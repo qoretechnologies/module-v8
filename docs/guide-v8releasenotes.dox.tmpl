@@ -5,6 +5,10 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - the status message that a \c ts-proxy child sends to its parent on \c SIGUSR1 can no longer be sent in the
+      middle of a reply, which the parent then read as a corrupt message; it is no longer sent before the child has
+      started, which ended the child, and its stack traces no longer leave out the two innermost frames of each thread
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/297">issue 297</a>)
     - a \c ts-proxy child process whose parent ended while an event function ran no longer runs forever: a reply
       that failed because the parent had ended, or an error that the child did not handle, ended its program with an
       exception, which waited for the event function, and an event that could not report its setup could not be
