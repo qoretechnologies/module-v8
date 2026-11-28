@@ -166,8 +166,15 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             # the functions of the calls that a provider of the tenant's own connection holds
             "provider call function": TenantConn + "auto ch = c.getDataProvider().getChildProviderEx(\"info\"); "
                 "hash<auto> f = (ch.dtmap ?? ch.omap ?? ch.dvmap).firstValue(); " + CallGuarded,
+            # a Qore library with the owner rules (qoretechnologies/qore#6842) refuses the subclass the non-public
+            # member of the tenant's copy, which its sandbox did not create: then the function cannot even be read,
+            # and the call is refused as well
             "api call function": TenantConn + "auto ch = c.getDataProvider().getChildProviderEx(\"info\"); "
-                "hash<auto> f = A::steal(ch); " + CallGuarded + "\n}\n"
+                "hash<auto> f; try { f = A::steal(ch); } catch (hash<ExceptionInfo> ex) { "
+                "if (ex.err == \"SANDBOX-OBJECT-ACCESS-ERROR\" && ex.desc =~ /^the code of class 'A', which "
+                "sandboxed code declared, cannot read non-public member 'api' of an object of class "
+                "'TypeScriptActionApiDataProvider' that its sandbox did not create$/) { return \"guarded\"; } "
+                "rethrow; } " + CallGuarded + "\n}\n"
                 "class A inherits TypeScriptActionInterface::TypeScriptActionApiDataProvider {\n"
                 "static hash<auto> steal(TypeScriptActionInterface::TypeScriptActionApiDataProvider p) { "
                 "return p.api; }",
