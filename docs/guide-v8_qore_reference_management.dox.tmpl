@@ -28,6 +28,11 @@
     default, when the thread that made the function ends), or \c CALL-REFERENCE-ERROR if %Qore no longer holds the
     closure or call reference.
 
+    The callbacks of @ref V8::JavaScriptPromise::then() "JavaScriptPromise::then()" and
+    @ref V8::JavaScriptPromise::doCatch() "doCatch()" are held by the @ref V8::JavaScriptPromise "JavaScriptPromise"
+    objects: a %Promise that settles after those objects were destroyed runs no callback, and the %Promise returned
+    by the call is rejected with \c CALLBACK-ERROR.
+
     @section v8_qore_referene_explicit Explicit Qore Reference Management
 
     References to %Qore data can be managed explicitly by using the

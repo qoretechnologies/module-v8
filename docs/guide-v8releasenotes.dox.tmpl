@@ -9,6 +9,12 @@
       made it has ended no longer reads freed memory when it is called, which could call another closure or crash the
       process: it raises \c CALLBACK-ERROR; see @ref v8_qore_callback_lifecycle
       (<a href="https://github.com/qoretechnologies/qore/issues/7955">issue 7955</a>)
+    - a %Promise that settles after the @ref V8::JavaScriptPromise "JavaScriptPromise" objects whose
+      @ref V8::JavaScriptPromise::then() "then()" or @ref V8::JavaScriptPromise::doCatch() "doCatch()" made its
+      reaction were destroyed no longer reads freed memory, which could call another callback or crash the process:
+      the reaction runs no callback, and the %Promise it returned is rejected with \c CALLBACK-ERROR; see
+      @ref v8_qore_callback_lifecycle
+      (<a href="https://github.com/qoretechnologies/qore/issues/7958">issue 7958</a>)
     - a \c ts-proxy child process whose parent ended while an event function ran no longer runs forever: a reply
       that failed because the parent had ended, or an error that the child did not handle, ended its program with an
       exception, which waited for the event function, and an event that could not report its setup could not be
