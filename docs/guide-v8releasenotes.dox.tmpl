@@ -5,6 +5,8 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - the copy of a child of the Google provider of an app that a provider gives trusted code no longer fails with
+      \c METHOD-IS-PRIVATE
     - a %JavaScript function made from a %Qore closure or call reference that %JavaScript keeps after the thread that
       made it has ended no longer reads freed memory when it is called, which could call another closure or crash the
       process: it raises \c CALLBACK-ERROR; see @ref v8_qore_callback_lifecycle
@@ -65,10 +67,12 @@
       the apps' REST schema providers, and the methods of the program pools and proxies) raises
       \c SANDBOX-REGISTRATION-ERROR for code that is sandboxed or acts for sandboxed code and requires the
       \c PROCESS_CONTROL functional domain; sandboxed code gets copies of the apps' providers with types of their own
-      and without the host's logger, a call that it registers stays in its own provider, the apps' calls no longer
-      hold their catalogue's program pool, REST reference data are cached per connection and never for sandboxed
-      callers, the interface that a tenant's program registers its apps with works only while the program is built,
-      and the module's initialization runs once
+      and without the host's logger (with the logger of its connection, if any, but for the children of a Google
+      provider; \c TypeScriptActionDataProviderBase::copyForConnection() gives a copy a connection), a call that it
+      registers stays in its own provider, the apps' calls no longer hold their catalogue's program pool, REST
+      reference data are cached per connection and never for sandboxed callers, the interface that a tenant's
+      program registers its apps with works only while the program is built, and the module's initialization runs
+      once
       (<a href="https://github.com/qoretechnologies/qore/issues/7185">issue 7185</a>)
     - requests of the actions of apps with REST schemas that run at the same time with different connections each
       use their own connection's REST client and credentials; a request could be made with the client of another
