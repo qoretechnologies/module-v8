@@ -191,7 +191,7 @@ public class JavaScriptThreadProcessPool {
     /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code
     */
     JavaScriptProgramProxy setupEventSource(Observable observable, string app, string action, string key,
-            *hash<DataContextInfo> options) [dom=PROCESS_CONTROL] {
+            *hash<DataContextInfo> options, *TypeScriptEventCheckpointCommit commit) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use the TypeScript action process pool");
         JavaScriptProgramProxy proxy;
         string pkey;
@@ -202,7 +202,7 @@ public class JavaScriptThreadProcessPool {
             foreach string cached_key in (keys amap) {
                 if (amap{cached_key}.p.supportsEvent(key)) {
                     on_success ++amap{cached_key}.ecount;
-                    amap{cached_key}.p.addEventSourceLocked(observable, key);
+                    amap{cached_key}.p.addEventSourceLocked(observable, key, commit);
                     return amap{cached_key}.p;
                 }
             }
@@ -233,7 +233,7 @@ public class JavaScriptThreadProcessPool {
                 releaseIntern(proxy);
             }
         }
-        proxy.setupEventSource(observable, app, action, key, options);
+        proxy.setupEventSource(observable, app, action, key, options, commit);
         return proxy;
     }
 

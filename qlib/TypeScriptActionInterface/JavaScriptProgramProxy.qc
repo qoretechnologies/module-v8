@@ -593,7 +593,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         the calls of trusted code in a child process with the host's catalogues
     */
     setupEventSource(TypeScriptActionEventDataProvider observable, string app, string action, string key,
-            *hash<DataContextInfo> options) [dom=PROCESS_CONTROL] {
+            *hash<DataContextInfo> options, *TypeScriptEventCheckpointCommit commit) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
         ASSERT(!event && !search_id);
         /*
@@ -611,6 +611,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 ekey: observable,
             },
         };
+        # the commit object with which the event listener stores the observer's checkpoints (qoretechnologies/qore#7940)
+        if (commit) {
+            event.commit_map{ekey} = commit;
+        }
 
         #event_cnt.inc();
         #on_error event_cnt.dec();
@@ -788,7 +792,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 }
                 foreach hash<auto> obs in (event.omap.pairIterator()) {
                     try {
-                        obs.value.persistEventCheckpoint(v.state);
+                        *TypeScriptEventCheckpointCommit commit = event.commit_map{obs.key};
+                        if (!commit) {
+                            error("No checkpoint commit object for observer %y for key %y; ignoring the checkpoint",
+                                obs.key, v.key);
+                            continue;
+                        }
+                        commit.commit(v.state);
                     } catch (hash<ExceptionInfo> ex) {
                         # the item covered by this checkpoint has already been delivered, so a failed write costs
                         # re-delivery on the next start, never a lost event
@@ -833,6 +843,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             on_exit global_lock.unlock();
 
             remove event.omap{ekey};
+            remove event.commit_map{ekey};
             if (!event.omap) {
                 remove event;
                 remove emap{self.uniqueHash()};
@@ -850,7 +861,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the proxies run
         the calls of trusted code in a child process with the host's catalogues
     */
-    addEventSourceLocked(TypeScriptActionEventDataProvider observable, string key) [dom=PROCESS_CONTROL] {
+    addEventSourceLocked(TypeScriptActionEventDataProvider observable, string key,
+            *TypeScriptEventCheckpointCommit commit) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
         if (!event) {
             throw "EVENT-ERROR", sprintf("Event key %y is not registered", key);
@@ -864,6 +876,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             throw "EVENT-ERROR", sprintf("Event key %y for observable %y is already registered", key, ekey);
         }
         event.omap{ekey} = observable;
+        if (commit) {
+            event.commit_map{ekey} = commit;
+        }
     }
 
     #! Called with the global lock held
@@ -890,6 +905,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             on_exit global_lock.lock();
 
             remove event.omap{ekey};
+            remove event.commit_map{ekey};
             if (!event.omap) {
                 info("Releasing event %y", key);
                 remove event;
@@ -1838,6 +1854,8 @@ hashdecl EventSourceInfo {
     string key;
     *hash<auto> options;
     hash<string, TypeScriptActionEventDataProvider> omap;
+    #! the checkpoint commit objects of the observers, by the same keys (qoretechnologies/qore#7940)
+    hash<string, TypeScriptEventCheckpointCommit> commit_map = {};
 }
 class RetryCounter {
     public {

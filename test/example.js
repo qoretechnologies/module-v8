@@ -1319,6 +1319,80 @@ exports.actionsCatalogue = {
             },
         });
 
+        api.registerAction({
+            "app": "js-openapi-test",
+            "action": "js-event-checkpoint-abuse",
+            "display_name": "JavaScript Checkpoint Abuse Event",
+            "short_desc": "JavaScript event action that stores checkpoints it must not be able to store",
+            "desc": "JavaScript event action that stores checkpoints it must not be able to store",
+            "action_code": 1,  // DPAT_EVENT == 1
+            "options": {},
+            /** Keeps the checkpoint API of its run for the next run, which stores with it; stores an oversized
+                state and a state with a function, then its own position, and reports each result in its event
+                (qoretechnologies/qore#7940)
+            */
+            "event_function": async function(ctx, update, should_stop, checkpoint) {
+                const attempt = async (api, state) => {
+                    try {
+                        await api.set(state);
+                        return "stored";
+                    } catch (e) {
+                        return "refused: " + (e && e.message ? e.message : String(e));
+                    }
+                };
+                const kept = globalThis.tsEventCheckpointAbuseKept;
+                globalThis.tsEventCheckpointAbuseKept = checkpoint;
+                const restored = checkpoint.get();
+                update({
+                    "kept": kept ? await attempt(kept, {"cursor": -1}) : "none",
+                    "big": await attempt(checkpoint, {"blob": "x".repeat(70000)}),
+                    "func": await attempt(checkpoint, {"f": function () { return 1; }}),
+                    "own": await attempt(checkpoint,
+                        {"cursor": (restored && restored.cursor ? restored.cursor : 0) + 1}),
+                });
+            },
+            "event_info": {
+                "desc": "Checkpoint abuse event",
+                "type": {
+                    "type": "hash",
+                    "fields": {
+                        "kept": {
+                            "type": "string",
+                            "display_name": "kept",
+                            "short_desc": "The result of storing with the checkpoint API of the previous run",
+                            "desc": "The result of storing with the checkpoint API of the previous run",
+                        },
+                        "big": {
+                            "type": "string",
+                            "display_name": "big",
+                            "short_desc": "The result of storing an oversized state",
+                            "desc": "The result of storing an oversized state",
+                        },
+                        "func": {
+                            "type": "string",
+                            "display_name": "func",
+                            "short_desc": "The result of storing a state with a function",
+                            "desc": "The result of storing a state with a function",
+                        },
+                        "own": {
+                            "type": "string",
+                            "display_name": "own",
+                            "short_desc": "The result of storing the run's own position",
+                            "desc": "The result of storing the run's own position",
+                        },
+                    },
+                },
+            },
+            "get_example_event_data": async function (ctx) {
+                return {
+                    "kept": "none",
+                    "big": "refused",
+                    "func": "refused",
+                    "own": "stored",
+                };
+            },
+        });
+
         // OpenAPI 3.0 test app
         api.registerApp({
             "name": "js-openapi3-test",

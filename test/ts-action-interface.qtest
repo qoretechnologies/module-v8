@@ -54,6 +54,8 @@ public class TypeScriptActionInterfaceTest inherits QUnit::Test {
         addTestCase("js events", \jsEventTest());
         addTestCase("event checkpoints", \eventCheckpointTest());
         addTestCase("event checkpoint validation", \eventCheckpointValidationTest());
+        addTestCase("event checkpoint commit objects", \eventCheckpointCommitTest());
+        addTestCase("event provider copies", \eventProviderCopyTest());
         addTestCase("webhook events", \webhookEventTest());
         addTestCase("webhook format_event_data transform", \webhookFormatEventDataTransformTest());
         addTestCase("webhook format_event_data filter", \webhookFormatEventDataFilterTest());
@@ -293,6 +295,125 @@ async function runWithTimeout(promise, delay) {
             cast<AbstractWatchDataProviderBase>(prov).setCheckpointPersistence({"version": 1, "seq": -1},
                 sub (hash<auto> checkpoint) {});
         });
+    }
+
+    #! Only the run of the event function that is the provider's current one can store its checkpoint
+    /** The checkpoint API of a run that a JavaScript event function keeps for a later run, commit objects that a
+        holder of the provider creates for it or for another provider, and states that are not plain data or too
+        large are refused (qoretechnologies/qore#7940)
+    */
+    private eventCheckpointCommitTest() {
+        hash<auto> config = {
+            "name": "test",
+            "url": "tsrest-js-openapi-test://",
+            "opts": {
+                "subdomain": "test",
+                "token": "x",
+            },
+        };
+        TypeScriptAppRestConnection conn(config);
+        TypeScriptActionEventDataProvider a = cast<TypeScriptActionEventDataProvider>(
+            TypeScriptActionInterface::getDataProvider("js-openapi-test", conn)
+                .getChildProviderEx("js-event-checkpoint-abuse"));
+        WaitableList saved_a();
+        MyObserver o();
+        a.registerObserver(o);
+        a.setCheckpointPersistence(NOTHING, sub (hash<auto> checkpoint) {
+            saved_a.add(checkpoint);
+        });
+        a.observersReady();
+        on_exit a.stopEvents();
+
+        # the first run: no API was kept; the oversized state and the state with a function are refused
+        hash<auto> event = o.waitForEventNo(1).data;
+        assertEq("none", event.kept);
+        assertRegex("EVENT-CHECKPOINT-ERROR.*bytes serialized; the limit is 65536", event.big, "oversized");
+        assertRegex("EVENT-CHECKPOINT-ERROR.*must be plain data", event.func, "a function");
+        assertEq("stored", event.own);
+        # the event is raised after every store, so all of them have reached the saver
+        assertEq(({"version": 1, "seq": 1, "state": {"cursor": 1}},), saved_a.get());
+
+        # a holder of the provider: a commit object that it creates is not the run's
+        TypeScriptEventCheckpointCommit forged(a);
+        assertThrows("EVENT-CHECKPOINT-ERROR", "not valid", sub () { forged.commit({"cursor": 99}); });
+        assertThrows("EVENT-CHECKPOINT-ERROR", "not valid", sub () {
+            a.persistEventCheckpoint(forged, {"cursor": 99});
+        });
+        # the commit object of another provider
+        TypeScriptActionEventDataProvider b = cast<TypeScriptActionEventDataProvider>(
+            TypeScriptActionInterface::getDataProvider("js-openapi-test", conn)
+                .getChildProviderEx("js-event-checkpoint-abuse"));
+        TypeScriptEventCheckpointCommit other(b);
+        assertThrows("EVENT-CHECKPOINT-ERROR", "not valid", sub () {
+            a.persistEventCheckpoint(other, {"cursor": 99});
+        });
+        assertEq(1, saved_a.get().size(), "no holder stored a checkpoint");
+
+        # a restart: the second run stores with the API that the first run kept, which is refused (the run's commit
+        # object is no longer valid, and the API's functions were released with the run's thread data:
+        # qoretechnologies/qore#7955)
+        a.stopEvents();
+        # a stopped provider has no current run
+        assertThrows("EVENT-CHECKPOINT-ERROR", "not valid", sub () { forged.commit({"cursor": 99}); });
+        a.observersReady();
+        event = o.waitForEventNo(2).data;
+        assertRegex("^refused: ", event.kept, "the API of the first run");
+        assertEq("stored", event.own);
+        assertEq(({"version": 1, "seq": 1, "state": {"cursor": 1}}, {"version": 1, "seq": 2, "state": {"cursor": 2}}),
+            saved_a.get());
+
+        # another provider's run stores with the API that the stopped provider's run kept, which is refused
+        a.stopEvents();
+        WaitableList saved_b();
+        MyObserver ob();
+        b.registerObserver(ob);
+        b.setCheckpointPersistence(NOTHING, sub (hash<auto> checkpoint) {
+            saved_b.add(checkpoint);
+        });
+        b.observersReady();
+        on_exit b.stopEvents();
+        event = ob.waitForEventNo(1).data;
+        assertRegex("^refused: ", event.kept, "the API of the stopped provider's run");
+        assertEq("stored", event.own);
+        assertEq(({"version": 1, "seq": 1, "state": {"cursor": 1}},), saved_b.get());
+        assertEq(2, saved_a.get().size(), "nothing stored in the stopped provider's place");
+    }
+
+    #! A copy of an event provider is a provider of its own
+    /** The data provider framework copies providers: a copy of a provider whose event function runs must not share
+        its run, so that destroying the copy neither waits for the original's event function nor stops it, and a
+        commit object for the copy is not valid (qoretechnologies/qore#7940)
+    */
+    private eventProviderCopyTest() {
+        hash<auto> config = {
+            "name": "test",
+            "url": "tsrest-js-openapi-test://",
+            "opts": {
+                "subdomain": "test",
+                "token": "x",
+            },
+        };
+        TypeScriptAppRestConnection conn(config);
+        DataProviderDataContextHelper dch({"name": "Fred"});
+        TypeScriptActionEventDataProvider prov = cast<TypeScriptActionEventDataProvider>(
+            TypeScriptActionInterface::getDataProvider("js-openapi-test", conn).getChildProviderEx("js-event-1"));
+        MyObserver o();
+        prov.registerObserver(o);
+        prov.observersReady();
+        on_exit prov.stopEvents();
+        # the event function runs until it is stopped
+        assertEq("name-1", o.waitForEvent().data.name);
+        assertTrue(prov.isActive());
+        {
+            TypeScriptActionEventDataProvider c = prov.copy();
+            assertFalse(c.isActive(), "the copy's event function does not run");
+            TypeScriptEventCheckpointCommit commit(c);
+            assertThrows("EVENT-CHECKPOINT-ERROR", "not valid", sub () { commit.commit({"cursor": 1}); });
+            # the copy's destructor stops the copy
+        }
+        assertTrue(prov.isActive(), "the original's event function still runs");
+        prov.stopEvents();
+        assertFalse(prov.isActive());
     }
 
     private jsEventTest() {
@@ -2199,6 +2320,11 @@ class MyObserver inherits Observer {
     #! Waits for the first event and returns it
     hash<auto> waitForEvent() {
         return events.waitFor(1, "event")[0];
+    }
+
+    #! Waits for the event with the given number (starting with 1) and returns it
+    hash<auto> waitForEventNo(int n) {
+        return events.waitFor(n, sprintf("event %d", n))[n - 1];
     }
 }
 
