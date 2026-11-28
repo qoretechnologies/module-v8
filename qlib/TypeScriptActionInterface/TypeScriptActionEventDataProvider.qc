@@ -120,6 +120,11 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         Condition cond();
         bool running;
         int waiting;
+        #! The number of the current run of the event function; protected by \c m
+        /** A stop waits for the run that it stops, not for a run that a restart started meanwhile
+            (qoretechnologies/qore#7940)
+        */
+        int run_id = 0;
 
         #! For external processes
         JavaScriptProgramProxy proxy;
@@ -411,9 +416,15 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         m.lock();
         on_exit m.unlock();
 
-        # the commit object of the run becomes invalid when the run has ended, so that the event function can store
-        # its position when it stops
-        on_exit invalidateCommit();
+        # the commit object of the run that this call stops becomes invalid when the run has ended, so that the event
+        # function can store its position when it stops; not the object of a run that a restart in another thread
+        # starts meanwhile
+        *TypeScriptEventCheckpointCommit stopped;
+        {
+            AutoLock al(checkpoint_lock);
+            stopped = current_commit;
+        }
+        on_exit invalidateCommit(stopped);
 
         if (*JavaScriptProgramProxy proxy = remove self.proxy) {
             TsaiProcessState::server.releaseEventSource(proxy, self, event.key, in_listener);
@@ -425,7 +436,9 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             if (!stop_flag) {
                 stop_flag = True;
             }
-            while (running) {
+            # the run that this call stops; a restart in another thread can start a new run meanwhile
+            int id = run_id;
+            while (running && run_id == id) {
                 ++waiting;
                 cond.wait(m);
                 --waiting;
@@ -433,12 +446,12 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         }
     }
 
-    #! Makes the commit object of the run invalid: the given one, if it is still the current one, or else any
+    #! Makes the commit object of a run invalid if it is still the current one
     /** Called with \c m held (the lock order is \c m, then \c checkpoint_lock)
     */
     private:internal invalidateCommit(*TypeScriptEventCheckpointCommit commit) {
         AutoLock al(checkpoint_lock);
-        if (!commit || current_commit == commit) {
+        if (commit && current_commit == commit) {
             remove current_commit;
         }
     }
@@ -457,6 +470,7 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         if (restart) {
             stop_flag = False;
         }
+        ++run_id;
 
         # the commit object of this run of the event function, given only to the code that stores its checkpoints
         TypeScriptEventCheckpointCommit commit(self);

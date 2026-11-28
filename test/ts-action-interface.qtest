@@ -502,12 +502,18 @@ async function runWithTimeout(promise, delay) {
         o.waitForEventNo(3);
         # the restart stops the run, which stores its position for each event it raised, and starts a new run
         prov.updateConnectionObjects(conn, conn.get(False));
-        int stored = saved.get().size();
-        hash<auto> last = saved.get()[stored - 1];
         int events = o.l.size();
-        hash<auto> next = o.waitForEventNo(events + 1).data;
-        assertEq(last.state.cursor + 1, next.code, "the restarted run resumes from the stored position");
+        # the restarted run raises events
+        o.waitForEventNo(events + 2);
         prov.stopEvents();
+        # the restarted run resumed from the position that the first run stored: the cursors of the events of both
+        # runs are contiguous
+        list<auto> codes = map $1.data.code, o.l;
+        list<int> expected_codes = ();
+        for (int i = 1; i <= codes.size(); ++i) {
+            push expected_codes, i;
+        }
+        assertEq(expected_codes, codes, "the restarted run resumes from the stored position");
         # the sequence numbers of both runs are contiguous
         list<auto> seqs = map $1.seq, saved.get();
         list<int> expected = ();
