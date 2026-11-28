@@ -47,6 +47,7 @@
 // Forward declarations for tracking wrapper data
 struct QoreV8NamespaceData;
 struct QoreV8ObjectRef;
+struct QoreV8CallbackInfo;
 struct QoreV8ClassData;
 struct QoreV8MethodData;
 struct QoreV8FunctionData;
@@ -338,6 +339,13 @@ public:
     //! Untrack an object reference (called from weak callback when GC'd normally)
     DLLLOCAL void untrackObjectRef(QoreV8ObjectRef* r) { objectRefs.erase(r); }
 
+    //! Track the data of a JavaScript function made from a Qore call reference for cleanup on program destruction
+    /** Called with the isolate lock held (qoretechnologies/qore#7955)
+    */
+    DLLLOCAL void trackCallbackInfo(QoreV8CallbackInfo* i) { callbackInfoRefs.insert(i); }
+    //! Untrack the data of a JavaScript function (called from its weak callback when the function is GC'd)
+    DLLLOCAL void untrackCallbackInfo(QoreV8CallbackInfo* i) { callbackInfoRefs.erase(i); }
+
     //! Track callback data objects for cleanup on program destruction
     DLLLOCAL void trackClassData(QoreV8ClassData* d) { classDataRefs.push_back(d); }
     DLLLOCAL void trackMethodData(QoreV8MethodData* d) { methodDataRefs.push_back(d); }
@@ -429,6 +437,8 @@ protected:
     std::set<QoreV8NamespaceData*> nsDataRefs;
     //! Tracked object references (QoreObject wrappers) for deterministic cleanup
     std::set<QoreV8ObjectRef*> objectRefs;
+    //! Tracked data of the JavaScript functions made from Qore call references, which the functions own
+    std::set<QoreV8CallbackInfo*> callbackInfoRefs;
     //! Tracked class callback data for cleanup
     std::vector<QoreV8ClassData*> classDataRefs;
     //! Tracked method callback data for cleanup
@@ -498,6 +508,9 @@ protected:
         child and runs the event loop, whose descriptors refer to the event loop of the parent on Linux
     */
     DLLLOCAL void abandonInForkedChild();
+
+    //! Releases the data of the JavaScript functions made from Qore call references for their functions
+    DLLLOCAL void releaseCallbackInfos();
 
     //! Waits for all pending platform tasks to complete before the isolate is unregistered from the platform
     /** Must be called after node::Stop() and while the node environment is still alive
