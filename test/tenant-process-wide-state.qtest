@@ -251,6 +251,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             # the providers: the objects that tenants get are their own copies
             "TypeScriptActionDataProviderBase::constructor": "the caller's own provider",
             "TypeScriptActionDataProviderBase::copy": "a copy for a sandboxed caller keeps nothing of the host's",
+            "TypeScriptActionDataProviderBase::copyForConnection": "a copy, as copy() makes it, with the caller's own "
+                "connection",
             "TypeScriptActionDataProviderBase::getCallContextInfo": "the caller's own context; no host path for "
                 "sandboxed callers",
             "TypeScriptActionDataProviderBase::getSupportedReferenceData": "keys of the caller's own provider",

@@ -101,9 +101,33 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         }
     }
 
+    #! Returns a copy of the provider that uses the given connection
+    /** The copy is made as by copy(); if a connection is given, it is set as by setConnection().  The copy is the
+        caller's alone, so the module's code gives it the connection's logger without the owner check of setLogger(),
+        which refuses code that is sandboxed or acts for sandboxed code an object that its sandbox did not create, as
+        a copy keeps the provenance of the object that it copies (qoretechnologies/qore#6842)
+
+        @param conn the connection for the copy, if any
+
+        @return the copy
+    */
+    TypeScriptActionDataProviderBase copyForConnection(*RestConnection conn) {
+        TypeScriptActionDataProviderBase rv = copy();
+        if (conn) {
+            if (!rv.logger && (*LoggerInterface clogger = conn.getLogger())) {
+                rv.logger = clogger;
+            }
+            rv.setConnection(conn);
+        }
+        return rv;
+    }
+
     #! Removes what is the host's from a copy for a sandboxed caller; see copy()
+    /** The logger of the copy is set by the module's code, without the owner check of setLogger(); see
+        copyForConnection()
+    */
     private:internal sanitizeForCaller() {
-        setLogger(conn ? conn.getLogger() : NOTHING);
+        logger = conn ? conn.getLogger() : NOTHING;
         omap = TsaiProcessState::callsForCaller(omap);
         eomap = TsaiProcessState::callsForCaller(eomap);
         dmap = TsaiProcessState::callsForCaller(dmap);

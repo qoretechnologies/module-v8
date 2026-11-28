@@ -111,6 +111,12 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         self.ofmap = ofmap;
 
         if (conn) {
+            # the new object gets its connection's logger from the module's code, as setConnection() would give it:
+            # the public setLogger() refuses code that acts for sandboxed code an object that its sandbox did not
+            # create, such as one that the module creates while it serves that code (qoretechnologies/qore#6842)
+            if (!logger && (*LoggerInterface clogger = conn.getLogger())) {
+                logger = clogger;
+            }
             setConnection(conn);
         }
     }

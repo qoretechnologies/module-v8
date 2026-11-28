@@ -5,6 +5,14 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - the copies of the providers of the TypeScript apps and of their children that code which is sandboxed or acts for
+      sandboxed code gets no longer fail with \c SANDBOX-OBJECT-ACCESS-ERROR with a %Qore library in which
+      \c setLogger() refuses such code an object that its sandbox did not create: the module gives a copy or a table
+      provider that it has just made its logger with its own code (the logger of the caller's connection or none);
+      \c TypeScriptActionDataProviderBase::copyForConnection() returns a copy of a provider with a connection.  The
+      copy of a child of an app's Google provider for trusted code no longer fails with \c METHOD-IS-PRIVATE, and
+      that for sandboxed code has no logger
+      (<a href="https://github.com/qoretechnologies/qore/issues/6842">issue 6842</a>)
     - a %JavaScript function made from a %Qore closure or call reference that %JavaScript keeps after the thread that
       made it has ended no longer reads freed memory when it is called, which could call another closure or crash the
       process: it raises \c CALLBACK-ERROR; see @ref v8_qore_callback_lifecycle
