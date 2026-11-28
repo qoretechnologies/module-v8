@@ -11,10 +11,18 @@
       a message of a type that the parent does not know fails the command and ends the child, whose reply could
       otherwise be read as the reply to another command
       (<a href="https://github.com/qoretechnologies/module-v8/issues/299">issue 299</a>)
+    - the copy of a child of the Google provider of an app that a provider gives trusted code no longer fails with
+      \c METHOD-IS-PRIVATE
     - a %JavaScript function made from a %Qore closure or call reference that %JavaScript keeps after the thread that
       made it has ended no longer reads freed memory when it is called, which could call another closure or crash the
       process: it raises \c CALLBACK-ERROR; see @ref v8_qore_callback_lifecycle
       (<a href="https://github.com/qoretechnologies/qore/issues/7955">issue 7955</a>)
+    - a %Promise that settles after the @ref V8::JavaScriptPromise "JavaScriptPromise" objects whose
+      @ref V8::JavaScriptPromise::then() "then()" or @ref V8::JavaScriptPromise::doCatch() "doCatch()" made its
+      reaction were destroyed no longer reads freed memory, which could call another callback or crash the process:
+      the reaction runs no callback, and the %Promise it returned is rejected with \c CALLBACK-ERROR; see
+      @ref v8_qore_callback_lifecycle
+      (<a href="https://github.com/qoretechnologies/qore/issues/7958">issue 7958</a>)
     - the status message that a \c ts-proxy child sends to its parent on \c SIGUSR1 can no longer be sent in the
       middle of a reply, which the parent then read as a corrupt message; it is no longer sent before the child has
       started, which ended the child, and its stack traces no longer leave out the two innermost frames of each thread
@@ -65,10 +73,12 @@
       the apps' REST schema providers, and the methods of the program pools and proxies) raises
       \c SANDBOX-REGISTRATION-ERROR for code that is sandboxed or acts for sandboxed code and requires the
       \c PROCESS_CONTROL functional domain; sandboxed code gets copies of the apps' providers with types of their own
-      and without the host's logger, a call that it registers stays in its own provider, the apps' calls no longer
-      hold their catalogue's program pool, REST reference data are cached per connection and never for sandboxed
-      callers, the interface that a tenant's program registers its apps with works only while the program is built,
-      and the module's initialization runs once
+      and without the host's logger (with the logger of its connection, if any, but for the children of a Google
+      provider; \c TypeScriptActionDataProviderBase::copyForConnection() gives a copy a connection), a call that it
+      registers stays in its own provider, the apps' calls no longer hold their catalogue's program pool, REST
+      reference data are cached per connection and never for sandboxed callers, the interface that a tenant's
+      program registers its apps with works only while the program is built, and the module's initialization runs
+      once
       (<a href="https://github.com/qoretechnologies/qore/issues/7185">issue 7185</a>)
     - requests of the actions of apps with REST schemas that run at the same time with different connections each
       use their own connection's REST client and credentials; a request could be made with the client of another
