@@ -49,6 +49,18 @@ The listener dispatches events to registered observers and detects premature
 event termination. If the listener exits unexpectedly, the parent triggers a
 restart attempt for the proxy.
 
+## Child Process End
+The child ends only with `exit()`, which ends the process at once when other threads run, whatever they do. The end
+of a program, also one that ends with an unhandled exception, waits for all of its threads, and an event function has
+no time limit: it runs until it is stopped, and one with nothing to send never sees that its parent has ended. A child
+whose program ended otherwise while an event ran never ended (module-v8#295). So:
+- the end of the parent shows on the command socket as `SOCKET-CLOSED` or `SOCKET-NOT-OPEN`, and on a send as
+  `SOCKET-SEND-ERROR` with `EPIPE` or `ECONNRESET` (`isSocketClosedError()`); either ends the command loop, after
+  which the child calls `exit(0)`
+- an error that the command loop does not handle ends the child with `exit(1)`
+- the event thread waits until the event setup has replied before it runs the event function, and is released also
+  when the reply fails: otherwise it waits forever, and with it a release of the event
+
 ## Restart Logic
 Restart handling is centralized in `JavaScriptProgramProxy::checkRestart()`.
 
@@ -108,6 +120,15 @@ send to fail. Both are used for negative and corner-case tests.
 `TS_PROXY_TEST_RESTART_WAIT_FAST_PATHS` enables a `getInfo()` debug probe used
 by `test/ts-proxy.qtest` to verify that no-restart teardown commands and
 restart-owner reentry do not wait on `cond_restart`.
+
+`TS_PROXY_TEST_COMMAND_LOOP_ERROR` makes the child raise an error that its command
+loop does not handle when the command that it names arrives (ex: `GET-DYNAMIC-OPTIONS`).
+`TS_PROXY_TEST_HOLD_COMMAND` makes the child hold the command that it names after
+reading it, until it reads a byte from the FIFO named by
+`TS_PROXY_TEST_HOLD_COMMAND_RELEASE`, so that a test can close the parent's end of the
+sockets before the command is answered.
+`test/ts-proxy-parent-close.qtest` uses both, and speaks the protocol of the sockets
+itself to close the parent's end of them at a given point while an event function runs.
 
 `TS_PROXY_TEST_CLOSE_COMMAND_SOCKET` (`read` or `unread`) makes the child close
 its command socket after reading the next command, or when it has arrived but

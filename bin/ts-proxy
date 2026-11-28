@@ -94,7 +94,15 @@ class TsProxy inherits TypeScriptProxy {
         }
         info("Connected to server: %y", s.getPeerInfo());
         startup_complete = True;
-        commandLoop();
+        try {
+            commandLoop();
+        } catch (hash<ExceptionInfo> ex) {
+            # the process must end with exit(), which ends it whatever its other threads do: a program that ends
+            # with an exception waits for all of its threads, and an event function, which has no time limit, runs
+            # until it is stopped, so a child whose parent has ended would never exit (module-v8#295)
+            on_exit exit(1);
+            fatal("Error in the command loop: %s; terminating the process", get_exception_string(ex));
+        }
     }
 
     private signalHandler(int signal) {
@@ -181,6 +189,20 @@ class TsProxy inherits TypeScriptProxy {
                 }
                 error("Error processing command from parent: %s", get_exception_string(ex));
                 break;
+            }
+            @debug {
+                # TEST: an error that the command loop does not handle, raised when the named command arrives
+                if (getenv("TS_PROXY_TEST_COMMAND_LOOP_ERROR") == h.cmd) {
+                    throw "TEST-COMMAND-LOOP-ERROR", sprintf("forced unhandled error on command %y for testing",
+                        h.cmd);
+                }
+                # TEST: the named command is run when the parent releases it through a FIFO, so that the parent can
+                # close its end of the sockets after the command has been read and before it is answered
+                if (getenv("TS_PROXY_TEST_HOLD_COMMAND") == h.cmd) {
+                    info("TEST: holding command %y until it is released", h.cmd);
+                    ReadOnlyFile release(getenv("TS_PROXY_TEST_HOLD_COMMAND_RELEASE"));
+                    release.read(1);
+                }
             }
 
             if (h.cmd == PC_EXIT) {
@@ -340,11 +362,13 @@ class TsProxy inherits TypeScriptProxy {
         Counter cnt(1);
         Counter ecnt(1);
         background eventThread(cnt, ecnt, event_socket, key, arg);
+        # the event thread waits for this before it runs the event function: it is released also when the reply
+        # cannot be sent, or the thread would wait forever, and with it a release of the event
+        on_exit ecnt.dec();
         cnt.waitForZero();
 
         yaml = makeSend(CC_OK);
         safeSendParent(yaml);
-        ecnt.dec();
         info("Started event thread");
     }
 
@@ -623,8 +647,20 @@ class TsProxy inherits TypeScriptProxy {
         }
     }
 
+    #! Returns True if the error is how the end of the other process shows on a socket
+    /** A send to a process that has closed its end of the socket fails with a broken pipe, or with a reset
+        (SOCKET-SEND-ERROR with EPIPE or ECONNRESET); a socket that has been closed raises SOCKET-CLOSED or
+        SOCKET-NOT-OPEN.
+    */
     private *bool isSocketClosedError(hash<ExceptionInfo> ex) {
-        return ex.err == "SOCKET-CLOSED" || ex.err == "SOCKET-NOT-OPEN" || ex.desc =~ /EPIPE/;
+        switch (ex.err) {
+            case "SOCKET-CLOSED":
+            case "SOCKET-NOT-OPEN":
+                return True;
+            case "SOCKET-SEND-ERROR":
+                return ex.arg == EPIPE || ex.arg == ECONNRESET || ex.desc =~ /Broken pipe/i;
+        }
+        return ex.desc =~ /EPIPE/;
     }
 
     private *bool retry(hash<ExceptionInfo> ex) {

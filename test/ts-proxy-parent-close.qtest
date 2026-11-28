@@ -1,0 +1,406 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module yaml
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%requires TypeScriptProxy
+
+%exec-class TsProxyParentCloseTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! A ts-proxy child process runs, with this test as its parent
+/** The test speaks the protocol of the command and event sockets itself (see design/ts-proxy.md), so that it can
+    close its end of the sockets at a given point, as a parent that ends does.  The child runs with
+    \c --enable-debug, so that its test hooks are active.
+*/
+class ProxyChild {
+    public {
+        #! the child process
+        Process proc;
+        #! the command socket
+        Socket cmd;
+        #! the event socket, once the child has connected it
+        *Socket ev;
+    }
+
+    private {
+        #! the listening socket that the child connects to
+        Socket listener();
+        #! the file that the output of the child goes to
+        string log_path;
+        #! the safety ceiling for a wait
+        date guard;
+    }
+
+    #! Starts the child and reads its startup message
+    /** @param dir the directory for the socket and the log of the child
+        @param name a name for the files of this child
+        @param catalogue the catalogue script that the child loads its apps from
+        @param guard the safety ceiling for each wait; no wait is expected to take it
+        @param env the test hooks of the child
+    */
+    constructor(string dir, string name, string catalogue, date guard, *hash<string, string> env) {
+        self.guard = guard;
+        string sock_path = sprintf("%s/%s.sock", dir, name);
+        listener.bindUNIX(sock_path);
+        listener.listen();
+        log_path = sprintf("%s/%s.log", dir, name);
+
+        hash<auto> child_env = Process::getEnvironment() + {
+            # only the test's catalogue: the child starts quickly and has the test's app
+            "QORE_TYPESCRIPT_ACTION_SCRIPTS": catalogue,
+            "TS_PROXY_PROCESS_KEY": name,
+            # the child loads the modules of this source tree
+            "QORE_MODULE_DIR": get_script_dir() + "/../qlib"
+                + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""),
+        } + env;
+        remove child_env.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT;
+        remove child_env.QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS;
+        # no hook of another test reaches the child
+        child_env -= (select keys child_env, $1.equalPartial("TS_PROXY_TEST_") && !env{$1});
+
+        File out();
+        out.open2(log_path, O_CREAT | O_TRUNC | O_WRONLY);
+        proc = new Process("qore", ("--enable-debug", get_script_dir() + "/../bin/ts-proxy", "-s=" + sock_path,
+            "-vvv"), {
+            "env": child_env,
+            "stdout": out,
+            "stderr": out,
+        });
+        on_error stop();
+        cmd = listener.accept(guard);
+        hash<auto> h = recv(cmd);
+        if (h.cmd != CC_STARTED) {
+            throw "TEST-ERROR", sprintf("expected %y from the child; got %y", CC_STARTED, h);
+        }
+    }
+
+    #! Sends a command on the command socket
+    send(string command, *softlist<auto> args) {
+        sendMessage(cmd, {"cmd": command, "args": args});
+    }
+
+    #! Sends a message
+    static sendMessage(Socket sock, hash<auto> msg) {
+        string yaml = make_yaml(msg);
+        sock.sendi8(yaml.size());
+        sock.send(yaml);
+    }
+
+    #! Reads a message from the socket
+    hash<auto> recv(Socket sock) {
+        int size = sock.recvi8(guard);
+        return parse_yaml(sock.recv(size, guard));
+    }
+
+    #! Accepts the event connection of the child and reads its first message
+    hash<auto> acceptEvent() {
+        ev = listener.accept(guard);
+        return recv(ev);
+    }
+
+    #! Starts the event of the given action and returns when the event function has raised its first event
+    startEvent(string app, string action) {
+        send(PC_SETUP_EVENT, (app, action, sprintf("app-%s-%s-event_function", app, action), NOTHING, NOTHING));
+        hash<auto> h = acceptEvent();
+        if (h.cmd != CC_EVENT_START) {
+            throw "TEST-ERROR", sprintf("expected %y on the event socket; got %y", CC_EVENT_START, h);
+        }
+        h = recv(cmd);
+        if (h.cmd != CC_OK) {
+            throw "TEST-ERROR", sprintf("expected %y for the event setup; got %y", CC_OK, h);
+        }
+        # the event function runs: it raises one event, and then waits until it is stopped
+        h = recv(ev);
+        if (h.cmd != CC_EVENT) {
+            throw "TEST-ERROR", sprintf("expected %y on the event socket; got %y", CC_EVENT, h);
+        }
+    }
+
+    #! Closes the parent's end of the sockets, as a parent that ends does
+    closeParent() {
+        cmd.close();
+        if (ev) {
+            ev.close();
+        }
+        listener.close();
+    }
+
+    #! Releases a command that the child holds (see TsProxyParentCloseTest::holdEnv())
+    static releaseCommand(string fifo) {
+        File f();
+        f.open2(fifo, O_WRONLY);
+        f.write("1");
+        f.close();
+    }
+
+    #! Returns True if the child has ended; waits at most for the safety ceiling
+    bool waitForEnd() {
+        return proc.wait(guard);
+    }
+
+    #! Returns the end of the output of the child
+    string getLog() {
+        list<string> lines = ReadOnlyFile::readTextFile(log_path).split("\n");
+        return lines.size() > 30 ? lines[-30..].join("\n") : lines.join("\n");
+    }
+
+    #! Ends the child if it still runs; the test ends every process that it starts
+    stop() {
+        if (proc.running()) {
+            proc.terminate();
+            proc.wait();
+        }
+    }
+}
+
+#! Tests that a ts-proxy child exits when its parent has ended while an event function runs (module-v8#295)
+/** An event function runs until it is stopped, and one with nothing to send never sees that the parent has ended.
+    The child must still end: the end of a program waits for all of its threads, so it must never end otherwise than
+    with exit(), which ends the process whatever its other threads do.
+*/
+class TsProxyParentCloseTest inherits QUnit::Test {
+    public {
+        #! Safety ceiling for a wait: a correct child ends at once; this only turns a hang into a failure
+        const HangGuard = 5m;
+
+        #! the app of the test's catalogue
+        const App = "ts-proxy-parent-close";
+
+        #! an event action whose function raises one event, and then waits until it is stopped without sending
+        const QuietAction = "quiet";
+
+        #! the catalogue of the test's app
+        const Catalogue = sprintf("exports.actionsCatalogue = {
+    registerAppActions: function(api) {
+        api.registerApp({
+            \"name\": \"%s\",
+            \"display_name\": \"ts-proxy parent close\",
+            \"short_desc\": \"ts-proxy parent close\",
+            \"desc\": \"ts-proxy parent close\",
+            \"groups\": [\"Other\"],
+            \"logo\": \"PHN2Zy8+\",
+            \"logo_file_name\": \"test.svg\",
+            \"logo_mime_type\": \"image/svg+xml\",
+        });
+        api.registerAction({
+            \"app\": \"%s\",
+            \"action\": \"%s\",
+            \"display_name\": \"quiet\",
+            \"short_desc\": \"quiet\",
+            \"desc\": \"quiet\",
+            \"action_code\": 1,
+            \"event_info\": {\"desc\": \"quiet\", \"type\": {\"type\": \"hash\", \"fields\": {\"n\": {\"type\": \"int\",
+                \"display_name\": \"n\", \"short_desc\": \"n\", \"desc\": \"n\"}}}},
+            // raises one event, so that the test knows that it runs, and has nothing to send after that
+            \"event_function\": async (ctx, emit, isStopped) => {
+                emit({\"n\": 1});
+                while (!isStopped()) {
+                    await new Promise((r) => setTimeout(r, 10));
+                }
+            },
+        });
+    }
+};
+", App, App, QuietAction);
+    }
+
+    private {
+        TmpDir dir;
+        string catalogue;
+        *string skip_reason;
+    }
+
+    constructor() : Test("TsProxyParentCloseTest", "1.0") {
+        dir = new TmpDir("tspc-");
+        catalogue = dir.path + "/catalogue.js";
+        File f();
+        f.open2(catalogue, O_CREAT | O_TRUNC | O_WRONLY);
+        f.write(Catalogue);
+        f.close();
+        if (!Process::searchPath("qore")) {
+            skip_reason = "qore is not in PATH";
+        }
+
+        addTestCase("the parent closes its sockets while an event runs", \parentClosesIdleTest());
+        addTestCase("the parent closes its command socket only while an event runs", \parentClosesCommandTest());
+        addTestCase("the reply to a command finds the parent closed while an event runs", \replyFailsTest());
+        addTestCase("the reply to the event setup finds the parent closed", \setupReplyFailsTest());
+        addTestCase("an event whose setup reply fails can be released", \setupReplyErrorReleaseTest());
+        addTestCase("an error that the command loop does not handle while an event runs", \commandLoopErrorTest());
+        addTestCase("the exit command while an event runs", \exitCommandTest());
+        addTestCase("an event is released and the child exits on the exit command", \releaseEventTest());
+
+        set_return_value(main());
+    }
+
+    private ProxyChild startChild(string name, *hash<string, string> env) {
+        if (skip_reason) {
+            testSkip(skip_reason);
+        }
+        return new ProxyChild(dir.path, name, catalogue, HangGuard, env);
+    }
+
+    #! Returns the test hooks that make the child hold the given command until releaseCommand() is called
+    /** The child reads the command, and then waits for the release: the test closes its end of the sockets in the
+        meantime, so that the reply to the command always finds the parent closed
+
+        @param name the name of the child
+        @param command the command to hold
+        @param fifo the FIFO that releases the command
+    */
+    private hash<string, string> holdEnv(string name, string command, reference<string> fifo) {
+        fifo = sprintf("%s/%s.fifo", dir.path, name);
+        if (mkfifo(fifo)) {
+            throw "TEST-ERROR", sprintf("%s: %s", fifo, strerror());
+        }
+        return {
+            "TS_PROXY_TEST_HOLD_COMMAND": command,
+            "TS_PROXY_TEST_HOLD_COMMAND_RELEASE": fifo,
+        };
+    }
+
+    #! Asserts that the child ends with the given exit code
+    private assertEnds(ProxyChild child, int rc, string what) {
+        bool ended = child.waitForEnd();
+        child.stop();
+        assertTrue(ended, sprintf("%s: the child ends (it still ran %y after the trigger); its output:\n%s", what,
+            HangGuard, child.getLog()));
+        if (ended) {
+            assertEq(rc, child.proc.exitCode(), what + ": the exit code; output:\n" + child.getLog());
+        }
+    }
+
+    #! The parent ends while the child waits for a command
+    private parentClosesIdleTest() {
+        ProxyChild child = startChild("idle");
+        on_exit child.stop();
+        child.startEvent(App, QuietAction);
+        child.closeParent();
+        assertEnds(child, 0, "parent closed");
+    }
+
+    #! The parent closes only its command socket
+    private parentClosesCommandTest() {
+        ProxyChild child = startChild("cmd");
+        on_exit child.stop();
+        child.startEvent(App, QuietAction);
+        child.cmd.close();
+        assertEnds(child, 0, "command socket closed");
+        child.closeParent();
+    }
+
+    #! The parent ends after sending a command: the reply to it fails with a broken pipe
+    private replyFailsTest() {
+        string fifo;
+        ProxyChild child = startChild("reply", holdEnv("reply", PC_GET_DYNAMIC_OPTIONS, \fifo));
+        on_exit child.stop();
+        child.startEvent(App, QuietAction);
+        # the child reads the command and holds it; the parent ends, and then the error reply cannot be sent
+        child.send(PC_GET_DYNAMIC_OPTIONS, ("no-such-app", "no-such-action", NOTHING, NOTHING, NOTHING));
+        child.closeParent();
+        ProxyChild::releaseCommand(fifo);
+        assertEnds(child, 0, "reply to a closed parent");
+        assertRegex("Parent socket closed", child.getLog(), "the child saw that the parent has closed its socket");
+    }
+
+    #! The parent ends after sending the event setup command: the reply fails after the event thread has started
+    private setupReplyFailsTest() {
+        string fifo;
+        ProxyChild child = startChild("setup", holdEnv("setup", PC_SETUP_EVENT, \fifo));
+        on_exit child.stop();
+        child.send(PC_SETUP_EVENT, (App, QuietAction, sprintf("app-%s-%s-event_function", App, QuietAction),
+            NOTHING, NOTHING));
+        # the child reads the command and holds it; the parent closes its command socket, and keeps listening so
+        # that the child can connect its event socket, after which the reply to the setup cannot be sent
+        child.cmd.close();
+        ProxyChild::releaseCommand(fifo);
+        hash<auto> h = child.acceptEvent();
+        assertEq(CC_EVENT_START, h.cmd);
+        assertEnds(child, 0, "event setup reply to a closed parent");
+        assertRegex("Parent socket closed", child.getLog(), "the child saw that the parent has closed its socket");
+        child.closeParent();
+    }
+
+    #! The reply to the event setup fails with an error that is not the end of the parent
+    /** The event thread waits until the setup has replied before it runs the event function; when the reply raised
+        an error, the thread was never released, and a release of the event waited forever for it
+    */
+    private setupReplyErrorReleaseTest() {
+        # the first send after startup, which is the reply to the event setup, raises an error
+        ProxyChild child = startChild("setup-error", {"TS_PROXY_TEST_FORCE_SEND_ERROR": "1"});
+        on_exit child.stop();
+        child.send(PC_SETUP_EVENT, (App, QuietAction, sprintf("app-%s-%s-event_function", App, QuietAction),
+            NOTHING, NOTHING));
+        hash<auto> h = child.acceptEvent();
+        assertEq(CC_EVENT_START, h.cmd);
+        h = child.recv(child.cmd);
+        assertEq(CC_ERR, h.cmd, "the setup reports the error of its reply");
+        assertRegex("Forced send error", h.ex.desc);
+        # the event function runs
+        h = child.recv(child.ev);
+        assertEq(CC_EVENT, h.cmd, "the event function runs");
+        # and the event is released
+        child.send(PC_RELEASE_EVENT, sprintf("app-%s-%s-event_function", App, QuietAction));
+        h = child.recv(child.cmd);
+        assertEq(CC_OK, h.cmd, "the event is released");
+        child.send(PC_EXIT);
+        assertEnds(child, 0, "exit after the release");
+        child.closeParent();
+    }
+
+    #! An error that the command loop does not handle ends the child while an event runs
+    private commandLoopErrorTest() {
+        ProxyChild child = startChild("loop-error", {"TS_PROXY_TEST_COMMAND_LOOP_ERROR": PC_GET_DYNAMIC_OPTIONS});
+        on_exit child.stop();
+        child.startEvent(App, QuietAction);
+        child.send(PC_GET_DYNAMIC_OPTIONS, ("no-such-app", "no-such-action", NOTHING, NOTHING, NOTHING));
+        assertEnds(child, 1, "unhandled error");
+        assertRegex("TEST-COMMAND-LOOP-ERROR", child.getLog(), "the error is logged");
+        child.closeParent();
+    }
+
+    #! The exit command ends the child while an event runs
+    private exitCommandTest() {
+        ProxyChild child = startChild("exit");
+        on_exit child.stop();
+        child.startEvent(App, QuietAction);
+        child.send(PC_EXIT);
+        assertEnds(child, 0, "exit command");
+        child.closeParent();
+    }
+
+    #! A released event stops, and the child then exits on the exit command
+    private releaseEventTest() {
+        ProxyChild child = startChild("release");
+        on_exit child.stop();
+        child.startEvent(App, QuietAction);
+        child.send(PC_RELEASE_EVENT, sprintf("app-%s-%s-event_function", App, QuietAction));
+        hash<auto> h = child.recv(child.cmd);
+        assertEq(CC_OK, h.cmd, "the event is released");
+        child.send(PC_EXIT);
+        assertEnds(child, 0, "exit after the release");
+        child.closeParent();
+    }
+}
+%else
+class TsProxyParentCloseTest inherits QUnit::Test {
+    constructor() : Test("TsProxyParentCloseTest", "1.0") {
+        addTestCase("process/yaml dependencies", sub () {
+            testSkip("the process or yaml module is unavailable");
+        });
+        set_return_value(main());
+    }
+}
+%endif
