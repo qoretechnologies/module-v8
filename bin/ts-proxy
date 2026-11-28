@@ -660,7 +660,7 @@ class TsProxy inherits TypeScriptProxy {
             case "SOCKET-SEND-ERROR":
                 return ex.arg == EPIPE || ex.arg == ECONNRESET || ex.desc =~ /Broken pipe/i;
         }
-        return ex.desc =~ /EPIPE/;
+        return False;
     }
 
     private *bool retry(hash<ExceptionInfo> ex) {

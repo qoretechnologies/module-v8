@@ -50,13 +50,15 @@ event termination. If the listener exits unexpectedly, the parent triggers a
 restart attempt for the proxy.
 
 ## Child Process End
-The child ends only with `exit()`, which ends the process at once when other threads run, whatever they do. The end
-of a program, also one that ends with an unhandled exception, waits for all of its threads, and an event function has
-no time limit: it runs until it is stopped, and one with nothing to send never sees that its parent has ended. A child
-whose program ended otherwise while an event ran never ended (module-v8#295). So:
-- the end of the parent shows on the command socket as `SOCKET-CLOSED` or `SOCKET-NOT-OPEN`, and on a send as
-  `SOCKET-SEND-ERROR` with `EPIPE` or `ECONNRESET` (`isSocketClosedError()`); either ends the command loop, after
-  which the child calls `exit(0)`
+Once it has started, the child ends only with `exit()`, which ends the process at once when other threads run,
+whatever they do. The end of a program, also one that ends with an unhandled exception, waits for all of its threads,
+and an event function has no time limit: it runs until it is stopped, and one with nothing to send never sees that its
+parent has ended. A child whose program ended otherwise while an event ran never ended (module-v8#295). So:
+- any error but a timeout while reading a command ends the command loop, after which the child calls `exit(0)`
+- a send sees the end of the other process as `SOCKET-SEND-ERROR` with `EPIPE` or `ECONNRESET`, or as
+  `SOCKET-CLOSED` or `SOCKET-NOT-OPEN` (`isSocketClosedError()`): on the command socket the parent is then closed,
+  and the command loop ends when it would send a reply or read the next command; on the event socket the event is
+  stopped, as when it is released
 - an error that the command loop does not handle ends the child with `exit(1)`
 - the event thread waits until the event setup has replied before it runs the event function, and is released also
   when the reply fails: otherwise it waits forever, and with it a release of the event

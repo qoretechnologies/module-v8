@@ -41,6 +41,8 @@ class ProxyChild {
         string log_path;
         #! the safety ceiling for a wait
         date guard;
+        #! the FIFO that releases a held command, open while the child runs (see releaseCommand())
+        *File hold_release;
     }
 
     #! Starts the child and reads its startup message
@@ -72,11 +74,15 @@ class ProxyChild {
 
         File out();
         out.open2(log_path, O_CREAT | O_TRUNC | O_WRONLY);
-        proc = new Process("qore", ("--enable-debug", get_script_dir() + "/../bin/ts-proxy", "-s=" + sock_path,
+        # the interpreter: this one, unless this test runs as an executable that qcc compiled
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        proc = new Process(qore, ("--enable-debug", get_script_dir() + "/../bin/ts-proxy", "-s=" + sock_path,
             "-vvv"), {
             "env": child_env,
             "stdout": out,
             "stderr": out,
+            "close_fds": True,
         });
         on_error stop();
         cmd = listener.accept(guard);
@@ -138,11 +144,13 @@ class ProxyChild {
     }
 
     #! Releases a command that the child holds (see TsProxyParentCloseTest::holdEnv())
-    static releaseCommand(string fifo) {
-        File f();
-        f.open2(fifo, O_WRONLY);
-        f.write("1");
-        f.close();
+    /** The FIFO is opened for reading and writing, which does not wait for the child to open it, and stays open
+        while the child runs, so that the child reads the byte whenever it opens its end
+    */
+    releaseCommand(string fifo) {
+        hold_release = new File();
+        hold_release.open2(fifo, O_RDWR);
+        hold_release.write("1");
     }
 
     #! Returns True if the child has ended; waits at most for the safety ceiling
@@ -162,6 +170,7 @@ class ProxyChild {
             proc.terminate();
             proc.wait();
         }
+        remove hold_release;
     }
 }
 
@@ -219,7 +228,6 @@ class TsProxyParentCloseTest inherits QUnit::Test {
     private {
         TmpDir dir;
         string catalogue;
-        *string skip_reason;
     }
 
     constructor() : Test("TsProxyParentCloseTest", "1.0") {
@@ -229,9 +237,6 @@ class TsProxyParentCloseTest inherits QUnit::Test {
         f.open2(catalogue, O_CREAT | O_TRUNC | O_WRONLY);
         f.write(Catalogue);
         f.close();
-        if (!Process::searchPath("qore")) {
-            skip_reason = "qore is not in PATH";
-        }
 
         addTestCase("the parent closes its sockets while an event runs", \parentClosesIdleTest());
         addTestCase("the parent closes its command socket only while an event runs", \parentClosesCommandTest());
@@ -246,9 +251,6 @@ class TsProxyParentCloseTest inherits QUnit::Test {
     }
 
     private ProxyChild startChild(string name, *hash<string, string> env) {
-        if (skip_reason) {
-            testSkip(skip_reason);
-        }
         return new ProxyChild(dir.path, name, catalogue, HangGuard, env);
     }
 
@@ -310,7 +312,7 @@ class TsProxyParentCloseTest inherits QUnit::Test {
         # the child reads the command and holds it; the parent ends, and then the error reply cannot be sent
         child.send(PC_GET_DYNAMIC_OPTIONS, ("no-such-app", "no-such-action", NOTHING, NOTHING, NOTHING));
         child.closeParent();
-        ProxyChild::releaseCommand(fifo);
+        child.releaseCommand(fifo);
         assertEnds(child, 0, "reply to a closed parent");
         assertRegex("Parent socket closed", child.getLog(), "the child saw that the parent has closed its socket");
     }
@@ -325,7 +327,7 @@ class TsProxyParentCloseTest inherits QUnit::Test {
         # the child reads the command and holds it; the parent closes its command socket, and keeps listening so
         # that the child can connect its event socket, after which the reply to the setup cannot be sent
         child.cmd.close();
-        ProxyChild::releaseCommand(fifo);
+        child.releaseCommand(fifo);
         hash<auto> h = child.acceptEvent();
         assertEq(CC_EVENT_START, h.cmd);
         assertEnds(child, 0, "event setup reply to a closed parent");
@@ -333,8 +335,8 @@ class TsProxyParentCloseTest inherits QUnit::Test {
         child.closeParent();
     }
 
-    #! The reply to the event setup fails with an error that is not the end of the parent
-    /** The event thread waits until the setup has replied before it runs the event function; when the reply raised
+    #! The reply to the event setup raises an error that the reply's send does not handle
+    /** The test hook raises the error outside the send's error handling.  The event thread waits until the setup has replied before it runs the event function; when the reply raised
         an error, the thread was never released, and a release of the event waited forever for it
     */
     private setupReplyErrorReleaseTest() {
