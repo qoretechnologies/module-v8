@@ -5,6 +5,10 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - a %JavaScript function made from a %Qore closure or call reference that %JavaScript keeps after the thread that
+      made it has ended no longer reads freed memory when it is called, which could call another closure or crash the
+      process: it raises \c CALLBACK-ERROR; see @ref v8_qore_callback_lifecycle
+      (<a href="https://github.com/qoretechnologies/qore/issues/7955">issue 7955</a>)
     - a \c ts-proxy child process whose parent ended while an event function ran no longer runs forever: a reply
       that failed because the parent had ended, or an error that the child did not handle, ended its program with an
       exception, which waited for the event function, and an event that could not report its setup could not be

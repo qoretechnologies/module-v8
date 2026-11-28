@@ -1108,6 +1108,8 @@ void QoreV8Program::deleteInForkedChild(ExceptionSink* xsink) {
     }
     objectRefs.clear();
     nsDataRefs.clear();
+    // the persistent handles of the functions are not accessed, so their data are never freed
+    callbackInfoRefs.clear();
     abandonInForkedChild();
 }
 
@@ -1177,6 +1179,9 @@ void QoreV8Program::deleteIntern(ExceptionSink* xsink) {
         delete ref;
     }
     objectRefs.clear();
+
+    // release the data of the JavaScript functions made from Qore call references for the functions
+    releaseCallbackInfos();
 
     // Clean up tracked namespace data (persistent handles + cache entries)
     for (auto* d : nsDataRefs) {
@@ -1630,29 +1635,102 @@ int QoreV8Program::spinEventLoop(ExceptionSink* xsink) {
     return rv;
 }
 
-// use a simple value to dereference callbacks
+// The data of a JavaScript function made from a Qore call reference
+/* It has two owners, as the function can outlive the thread that made it (qoretechnologies/qore#7955): the Qore side,
+   the dereferencer saved in the thread data of the thread that made the function, which releases the call reference
+   with destroy() when that thread data is released, and the V8 side, the function, whose weak handle releases it
+   when the function is collected or the program is destroyed.  It is freed when both have released it.
+*/
 struct QoreV8CallbackInfo : public QoreV8Dereferencable {
 public:
-    ResolvedCallReferenceNode* ref;
-    QoreV8Program* pgm;
+    //! the program of the function; valid while the function can be called
+    QoreV8Program* const pgm;
+    //! the weak handle of the function; accessed with the isolate lock held
+    v8::Global<v8::Function> persistent;
 
     DLLLOCAL QoreV8CallbackInfo(const ResolvedCallReferenceNode* ref, QoreV8Program* pgm)
-            : ref(const_cast<ResolvedCallReferenceNode*>(ref)), pgm(pgm) {
+            : pgm(pgm), ref(const_cast<ResolvedCallReferenceNode*>(ref)) {
         this->ref->weakRef();
     }
 
     DLLLOCAL virtual ~QoreV8CallbackInfo() {
+        assert(persistent.IsEmpty());
+        if (ref) {
+            ref->weakDeref();
+        }
     }
 
+    //! The Qore side releases the call reference; the function then raises CALLBACK-ERROR when called
+    /** Can be called in any thread
+    */
     DLLLOCAL virtual void destroy() {
-        assert(ref);
-        ref->weakDeref();
-        ref = nullptr;
-        pgm = nullptr;
+        ResolvedCallReferenceNode* r;
+        {
+            std::lock_guard<std::mutex> guard(m);
+            r = ref;
+            ref = nullptr;
+        }
+        if (r) {
+            r->weakDeref();
+        }
         d = nullptr;
-        delete this;
+        release();
+    }
+
+    //! The V8 side releases the object: the function was collected, or the program is destroyed
+    /** Called with the isolate lock held
+    */
+    DLLLOCAL void releaseFunction() {
+        persistent.Reset();
+        release();
+    }
+
+    //! Returns the call reference with a strong reference, or nullptr if the Qore side has released it
+    /** The strong reference is taken under the lock, so that destroy() in another thread cannot free the call
+        reference before it has been taken; raises an exception in \a xsink if the call reference no longer
+        references valid code
+    */
+    DLLLOCAL ResolvedCallReferenceNode* getCall(ExceptionSink* xsink) {
+        std::lock_guard<std::mutex> guard(m);
+        if (!ref) {
+            return nullptr;
+        }
+        if (!ref->optRef()) {
+            xsink->raiseException("CALL-REFERENCE-ERROR", "Cannot access a call reference that has already been "
+                "deleted");
+            return nullptr;
+        }
+        return ref;
+    }
+
+private:
+    //! protects ref
+    std::mutex m;
+    //! the call reference, held with a weak reference until the Qore side releases it
+    ResolvedCallReferenceNode* ref;
+    //! the owners that have not released the object: the Qore side and the V8 side
+    std::atomic<int> owners{2};
+
+    DLLLOCAL void release() {
+        if (owners.fetch_sub(1) == 1) {
+            delete this;
+        }
     }
 };
+
+// the weak callback of a JavaScript function made from a Qore call reference: the function was collected
+static void callback_info_weak_callback(const v8::WeakCallbackInfo<QoreV8CallbackInfo>& data) {
+    QoreV8CallbackInfo* cbinfo = data.GetParameter();
+    cbinfo->pgm->untrackCallbackInfo(cbinfo);
+    cbinfo->releaseFunction();
+}
+
+void QoreV8Program::releaseCallbackInfos() {
+    for (QoreV8CallbackInfo* cbinfo : callbackInfoRefs) {
+        cbinfo->releaseFunction();
+    }
+    callbackInfoRefs.clear();
+}
 
 static void call_callref(const v8::FunctionCallbackInfo<v8::Value>& info) {
     v8::Isolate* isolate = info.GetIsolate();
@@ -1666,18 +1744,14 @@ static void call_callref(const v8::FunctionCallbackInfo<v8::Value>& info) {
     }
 
     v8::Local<v8::External> ext = v8::Local<v8::External>::Cast(v);
+    // valid while the function exists: the function owns it (qoretechnologies/qore#7955)
     QoreV8CallbackInfo* cbinfo = reinterpret_cast<QoreV8CallbackInfo*>(ext->Value());
     ExceptionSink xsink;
-    if (!cbinfo || !cbinfo->ref) {
-        xsink.raiseException("CALLBACK-ERROR", "Cannot call a callback that has already gone out of scope");
-        // raise JS exception
-        QoreV8Program::raiseV8Exception(xsink, isolate);
-        return;
-    }
-
-    OptionalCallReferenceAccessHelper rh(&xsink, cbinfo->ref);
-    if (!rh) {
-        assert(xsink);
+    ReferenceHolder<ResolvedCallReferenceNode> call(cbinfo ? cbinfo->getCall(&xsink) : nullptr, &xsink);
+    if (!call) {
+        if (!xsink) {
+            xsink.raiseException("CALLBACK-ERROR", "Cannot call a callback that has already gone out of scope");
+        }
         // raise JS exception
         QoreV8Program::raiseV8Exception(xsink, isolate);
         return;
@@ -1702,7 +1776,7 @@ static void call_callref(const v8::FunctionCallbackInfo<v8::Value>& info) {
     //QoreV8ProgramHelper v8h(&xsink, cbinfo->pgm);
     //QoreV8StackLocationHelper slh(v8h);
 
-    ValueHolder rv(cbinfo->ref->execValue(*args, &xsink), &xsink);
+    ValueHolder rv(call->execValue(*args, &xsink), &xsink);
     if (xsink) {
         // raise JS exception
         QoreV8Program::raiseV8Exception(xsink, isolate);
@@ -1716,12 +1790,6 @@ static void call_callref(const v8::FunctionCallbackInfo<v8::Value>& info) {
     }
     info.GetReturnValue().Set(v8rv);
 }
-
-#if 0
-static void deref_callref(const v8::WeakCallbackInfo<QoreV8CallbackInfo>& data) {
-    delete data.GetParameter();
-}
-#endif
 
 v8::Local<v8::Value> QoreV8Program::getV8Value(const QoreValue val_arg, ExceptionSink* xsink) {
     // A member assigned with the weak reference operator ":=" or the opaque reference operator
@@ -1883,15 +1951,8 @@ v8::Local<v8::Value> QoreV8Program::getV8Value(const QoreValue val_arg, Exceptio
 
 v8::MaybeLocal<v8::Function> QoreV8Program::getV8Function(ExceptionSink* xsink, const ResolvedCallReferenceNode* call,
         const v8::TryCatch& tryCatch, v8::EscapableHandleScope& handle_scope) {
-    QoreV8CallbackInfo* cbinfo = new QoreV8CallbackInfo(call, this);
-    v8::Local<v8::External> ext = v8::External::New(isolate, (void*)cbinfo);
-
-#if 0
-    // add callback to external object
-    v8::Global<v8::External> gext;
-    gext.Reset(isolate, ext);
-    gext.SetWeak(cbinfo, deref_callref, v8::WeakCallbackType::kParameter);
-#endif
+    std::unique_ptr<QoreV8CallbackInfo> cbinfo(new QoreV8CallbackInfo(call, this));
+    v8::Local<v8::External> ext = v8::External::New(isolate, (void*)cbinfo.get());
 
     v8::Local<v8::Context> context = ctx.Get(isolate);
     v8::MaybeLocal<v8::Function> func = v8::Function::New(context, call_callref, ext);
@@ -1900,7 +1961,24 @@ v8::MaybeLocal<v8::Function> QoreV8Program::getV8Function(ExceptionSink* xsink, 
         checkException(xsink, tryCatch);
         return v8::MaybeLocal<v8::Function>();
     }
-    ReferenceHolder<QoreV8Dereferencer> rh(new QoreV8Dereferencer(cbinfo), xsink);
+    // the V8 side: the function owns the data, which its weak handle releases when it is collected or the program is
+    // destroyed, so that the function can be called after the thread that made it has ended
+    // (qoretechnologies/qore#7955); tracked before the weak handle is set, so that the data is never freed with a
+    // weak handle set if tracking fails
+    trackCallbackInfo(cbinfo.get());
+    cbinfo->persistent.Reset(isolate, func.ToLocalChecked());
+    cbinfo->persistent.SetWeak(cbinfo.get(), callback_info_weak_callback, v8::WeakCallbackType::kParameter);
+    QoreV8CallbackInfo* ci = cbinfo.release();
+    // the Qore side: the dereferencer saved in the thread data releases the call reference
+    QoreV8Dereferencer* d;
+    try {
+        d = new QoreV8Dereferencer(ci);
+    } catch (...) {
+        // the Qore side is released here; the V8 side releases the data when the function is collected
+        ci->destroy();
+        throw;
+    }
+    ReferenceHolder<QoreV8Dereferencer> rh(d, xsink);
     if (saveQoreReference(*rh, *xsink)) {
         //printd(5, "call: %p -> cannot save Qore reference\n", call);
         assert(*xsink);
