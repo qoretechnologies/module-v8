@@ -59,6 +59,7 @@ public class TypeScriptActionInterfaceTest inherits QUnit::Test {
         addTestCase("event final checkpoint", \eventFinalCheckpointTest());
         addTestCase("event provider copy checkpoints", \eventCopyCheckpointTest());
         addTestCase("event provider restart", \eventRestartTest());
+        addTestCase("event checkpoint persistence of a running provider", \eventRunningPersistenceTest());
         addTestCase("webhook events", \webhookEventTest());
         addTestCase("webhook format_event_data transform", \webhookFormatEventDataTransformTest());
         addTestCase("webhook format_event_data filter", \webhookFormatEventDataFilterTest());
@@ -521,6 +522,29 @@ async function runWithTimeout(promise, delay) {
             push expected, i;
         }
         assertEq(expected, seqs);
+    }
+
+    #! The checkpoint persistence of a provider whose event function runs cannot be configured
+    /** The saver and the restored position must not change under a run that stores checkpoints
+        (qoretechnologies/qore#7968)
+    */
+    private eventRunningPersistenceTest() {
+        TypeScriptAppRestConnection conn = getTestConnection();
+        DataProviderDataContextHelper dch({"name": "Fred"});
+        TypeScriptActionEventDataProvider prov = getEventProvider(conn, "js-event-1");
+        MyObserver o();
+        prov.registerObserver(o);
+        prov.observersReady();
+        on_exit prov.stopEvents();
+        o.waitForEvent();
+        assertThrows("WATCH-CHECKPOINT-ERROR", "while its event function runs", sub () {
+            prov.setCheckpointPersistence({"version": 1, "seq": 5, "state": {"cursor": 10}},
+                sub (hash<auto> checkpoint) {});
+        });
+        prov.stopEvents();
+        # a stopped provider can be configured again
+        prov.setCheckpointPersistence({"version": 1, "seq": 5, "state": {"cursor": 10}}, sub (hash<auto> checkpoint) {});
+        assertEq({"cursor": 10}, prov.getCheckpointState());
     }
 
     private jsEventTest() {

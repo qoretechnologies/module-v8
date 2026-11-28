@@ -33,12 +33,16 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
     public {
         #! the number of stops while the event function stores checkpoints
         const StopRounds = 10;
+
+        #! the number of stops while the event function ends
+        const EndRounds = 20;
     }
 
     constructor() : Test("TsEventCheckpointProxyTest", "1.0") {
         DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
         addTestCase("observers of one event source store their own checkpoints", \sharedSourceTest());
         addTestCase("stopping while the event listener stores checkpoints", \stopWhileStoringTest());
+        addTestCase("stopping while the event function ends in the child", \stopWhileEndingTest());
         set_return_value(main());
     }
 
@@ -100,6 +104,29 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
             p.stopEvents();
             assertFalse(p.isActive(), sprintf("round %d", i));
             checkContiguous(s.get(), sprintf("round %d", i));
+        }
+    }
+
+    #! Stopping a provider while its event function ends in the child process returns
+    /** The event listener calls terminated() when the event function ends, which stops the provider; a stop in
+        another thread releases the event source without the provider's lock, as the release waits for the listener
+        (qoretechnologies/qore#7968)
+    */
+    stopWhileEndingTest() {
+        TypeScriptAppRestConnection conn = getConnection();
+        for (int i = 0; i < EndRounds; ++i) {
+            # the event function raises one event, stores its position and returns
+            TypeScriptActionEventDataProvider p = cast<TypeScriptActionEventDataProvider>(
+                TypeScriptActionInterface::getDataProvider("js-openapi-test", conn)
+                    .getChildProviderEx("js-event-checkpoint"));
+            Saver s();
+            p.setCheckpointPersistence(NOTHING, \s.save());
+            p.registerObserver(new WaitingObserver());
+            p.observersReady();
+            on_exit p.stopEvents();
+            s.waitFor(1);
+            p.stopEvents();
+            assertFalse(p.isActive(), sprintf("round %d", i));
         }
     }
 

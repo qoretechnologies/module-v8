@@ -251,6 +251,22 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             "TypeScript event function owns its own loop", self.className());
     }
 
+    #! Configures durable checkpoint persistence for the provider
+    /** Refused while the event function runs, as the base class refuses it once polling has started: the saver and
+        the restored position must not change under a run that stores checkpoints (qoretechnologies/qore#7968)
+
+        @throw WATCH-CHECKPOINT-ERROR the event function runs
+    */
+    setCheckpointPersistence(*hash<auto> checkpoint, code<nothing(hash<auto>)> saver) {
+        m.lock();
+        on_exit m.unlock();
+        if (running || proxy) {
+            throw "WATCH-CHECKPOINT-ERROR", sprintf("checkpoint persistence of event data provider %y cannot be "
+                "configured while its event function runs", getName());
+        }
+        AbstractWatchDataProviderBase::setCheckpointPersistence(checkpoint, saver);
+    }
+
     #! Restores the checkpoint stored by a previous run of the event function
     /** @param checkpoint the envelope written by @ref persistEventCheckpoint()
 
@@ -262,6 +278,7 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             throw "WATCH-CHECKPOINT-ERROR", sprintf("invalid TypeScript event checkpoint for %y; expecting version 1 "
                 "and a non-negative seq", getName());
         }
+        AutoLock al(checkpoint_lock);
         checkpoint_state = checkpoint.state;
         checkpoint_seq = checkpoint.seq;
     }
@@ -413,25 +430,42 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
     }
 
     stop(*bool in_listener) {
-        m.lock();
-        on_exit m.unlock();
-
         # the commit object of the run that this call stops becomes invalid when the run has ended, so that the event
         # function can store its position when it stops; not the object of a run that a restart in another thread
         # starts meanwhile
         *TypeScriptEventCheckpointCommit stopped;
+        *JavaScriptProgramProxy proxy;
         {
-            AutoLock al(checkpoint_lock);
-            stopped = current_commit;
-        }
-        on_exit invalidateCommit(stopped);
+            m.lock();
+            on_exit m.unlock();
 
-        if (*JavaScriptProgramProxy proxy = remove self.proxy) {
-            TsaiProcessState::server.releaseEventSource(proxy, self, event.key, in_listener);
+            {
+                AutoLock al(checkpoint_lock);
+                stopped = current_commit;
+            }
+
+            proxy = remove self.proxy;
+            if (!proxy) {
+                on_exit invalidateCommit(stopped);
+                stopInProcessRun();
+                return;
+            }
             running = False;
-            return;
         }
 
+        # the event source is released without the provider's lock: for the last observer, the release waits for the
+        # proxy's event listener, which takes the lock when the event function ends in the child process and calls
+        # terminated() (qoretechnologies/qore#7968)
+        on_exit {
+            m.lock();
+            on_exit m.unlock();
+            invalidateCommit(stopped);
+        }
+        TsaiProcessState::server.releaseEventSource(proxy, self, event.key, in_listener);
+    }
+
+    #! Stops the run of the event function in this process and waits for it to end; called with \c m held
+    private:internal stopInProcessRun() {
         if (running) {
             if (!stop_flag) {
                 stop_flag = True;
