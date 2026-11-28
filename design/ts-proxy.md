@@ -70,16 +70,19 @@ other threads (and appends them to `/tmp/ts-proxy-<pid>.log`). Every send on the
 `safeSendParent()`, which holds `send_m` for the whole message, so that no message is sent between the two sends of
 another one: without it, the parent read a corrupt message (module-v8#297). The event thread sends only on the event
 socket, which has no other sender.
-- the signal thread never holds `send_m` when the handler starts, and the handler takes no other lock, so it cannot
-  deadlock; `releaseEvent()` holds `m` while it sends, so the order is `m` before `send_m`, and nothing takes `m`
-  while holding `send_m`
+- the signal thread never holds `send_m` when the handler starts, and the handler takes no lock before it; under
+  `send_m`, a send takes only the logger's locks, which are never held while `send_m` is taken, so it cannot deadlock;
+  `releaseEvent()` holds `m` while it sends, so the order is `m` before `send_m`, and nothing takes `m` while holding
+  `send_m`
 - a send holds `send_m` only until it ends: a closed parent fails it at once (`isSocketClosedError()`, after which
-  every send returns at once), and a parent that does not read fails it after `DefaultIoTimeout`
+  every send returns at once), and a parent that does not read fails it after `DefaultIoTimeout` (15s); the handler
+  can therefore wait that long for a reply that is being sent, and that long again for its own send, and Qore's
+  signal thread, which runs it, handles no other signal meanwhile (a `fork()` waits for it too)
 - the handler sends nothing before the startup message has been sent: before the socket is connected the send fails,
   which took the parent for closed and ended the child, and the parent reads its first message as the startup message
 
-The parent does not read `CC_STATUS`: a status message that arrives while it waits for a reply fails the command, as
-any message other than a reply does.
+The parent does not read `CC_STATUS` (module-v8#299): a status message that arrives while it waits for a reply fails
+the command, and one that arrives while no command runs is read as the reply to the next command, which then fails.
 
 ## Restart Logic
 Restart handling is centralized in `JavaScriptProgramProxy::checkRestart()`.
