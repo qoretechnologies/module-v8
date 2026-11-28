@@ -5,6 +5,10 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - a %JavaScript function made from a %Qore closure or call reference that %JavaScript keeps after the thread that
+      made it has ended no longer reads freed memory when it is called, which could call another closure or crash the
+      process: it raises \c CALLBACK-ERROR; see @ref v8_qore_callback_lifecycle
+      (<a href="https://github.com/qoretechnologies/qore/issues/7955">issue 7955</a>)
     - the status message that a \c ts-proxy child sends to its parent on \c SIGUSR1 can no longer be sent in the
       middle of a reply, which the parent then read as a corrupt message; it is no longer sent before the child has
       started, which ended the child, and its stack traces no longer leave out the two innermost frames of each thread
