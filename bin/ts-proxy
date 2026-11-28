@@ -139,24 +139,32 @@ class TsProxy inherits TypeScriptProxy {
         # send would fail and the parent would be taken as closed, and the parent reads the first message as the
         # startup message
         if (startup_complete) {
-            string yaml = makeSend(CC_STATUS, {
+            string cmd = CC_STATUS;
+            @debug {
+                # TEST: the message has the given type instead, which the parent does not know
+                if ((*string status_cmd = getenv("TS_PROXY_TEST_STATUS_CMD")).val()) {
+                    cmd = status_cmd;
+                }
+            }
+            string yaml = makeSend(cmd, {
                 "info": sprintf("%N", info),
             });
             safeSendParent(yaml, True);
         }
         @debug {
-            # TEST: the handler has sent its message, or has not sent it before the startup
+            # TEST: the handler has sent its message, or has not sent it before the startup; it writes "s", which a
+            # test can tell from the "w" that lockSend() writes when the handler waits for the lock of the sends
             if ((*string ready_fifo = getenv("TS_PROXY_TEST_SIGNAL_SEND_READY")).val()) {
-                testNotify(ready_fifo);
+                testNotify(ready_fifo, "s");
             }
         }
     }
 
     #! Writes a byte to the given FIFO, for the test hooks
-    private static testNotify(string fifo) {
+    private static testNotify(string fifo, string byte = "1") {
         File f();
         f.open2(fifo, O_WRONLY);
-        f.write("1");
+        f.write(byte);
     }
 
     private setupLogger(string name = "console") {
@@ -192,9 +200,10 @@ class TsProxy inherits TypeScriptProxy {
                 # when it waits for the child to end (JavaScriptProgramProxy::waitForChildEnd()), so that the parent
                 # always sees the end of the socket while the child is running: "read" closes it after reading the
                 # next command, "unread" when the next command has arrived but before reading it (with unread data,
-                # Linux reports a reset to the parent)
+                # Linux reports a reset to the parent); "held" closes it when a command held with
+                # TS_PROXY_TEST_HOLD_COMMAND is released (see below)
                 *string mode = getenv("TS_PROXY_TEST_CLOSE_COMMAND_SOCKET");
-                if (startup_complete && mode.val()) {
+                if (startup_complete && (mode == "read" || mode == "unread")) {
                     if (mode == "read") {
                         getCommand();
                     } else {
@@ -231,8 +240,21 @@ class TsProxy inherits TypeScriptProxy {
                 # close its end of the sockets after the command has been read and before it is answered
                 if (getenv("TS_PROXY_TEST_HOLD_COMMAND") == h.cmd) {
                     info("TEST: holding command %y until it is released", h.cmd);
+                    # TEST: the child reports that it holds the command, which the parent has therefore sent
+                    if ((*string hold_ready = getenv("TS_PROXY_TEST_HOLD_COMMAND_READY")).val()) {
+                        testNotify(hold_ready);
+                    }
                     ReadOnlyFile release(getenv("TS_PROXY_TEST_HOLD_COMMAND_RELEASE"));
                     release.read(1);
+                    # TEST: the command is not answered: the command socket is closed, and the child stays running
+                    # until the parent releases it, as with the "read" mode above
+                    if (getenv("TS_PROXY_TEST_CLOSE_COMMAND_SOCKET") == "held") {
+                        info("TEST: closing the command socket of the held command and waiting to be released");
+                        s.close();
+                        ReadOnlyFile close_release(getenv("TS_PROXY_TEST_CLOSE_COMMAND_SOCKET_RELEASE"));
+                        close_release.read(1);
+                        exit(0);
+                    }
                 }
             }
 
@@ -694,7 +716,7 @@ class TsProxy inherits TypeScriptProxy {
             if (from_signal && (*string ready_fifo = getenv("TS_PROXY_TEST_SIGNAL_SEND_READY")).val()) {
                 # trylock() returns 0 when it has acquired the lock
                 if (send_m.trylock()) {
-                    testNotify(ready_fifo);
+                    testNotify(ready_fifo, "w");
                     send_m.lock();
                 }
                 return;

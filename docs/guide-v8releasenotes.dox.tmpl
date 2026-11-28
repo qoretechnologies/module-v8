@@ -5,6 +5,12 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - the parent of a \c ts-proxy child process now logs the status message that the child sends on \c SIGUSR1 and
+      goes on waiting for the reply: the message failed the command that waited for its reply, whose reply was then
+      read as the reply to the next command, or, sent while no command ran, was read as the reply to the next command;
+      a message of a type that the parent does not know fails the command and ends the child, whose reply could
+      otherwise be read as the reply to another command
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/299">issue 299</a>)
     - the status message that a \c ts-proxy child sends to its parent on \c SIGUSR1 can no longer be sent in the
       middle of a reply, which the parent then read as a corrupt message; it is no longer sent before the child has
       started, which ended the child, and its stack traces no longer leave out the two innermost frames of each thread

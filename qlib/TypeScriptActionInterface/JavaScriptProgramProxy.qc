@@ -1445,10 +1445,6 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 sendString(yaml);
                 on_exit remove command_in_progress;
                 h = waitForResponse(response_timeout);
-                if (!ValidResponses{h.cmd}) {
-                    throw "CMD-ERROR", sprintf("Unknown response %y; valid responses: %y", h.cmd,
-                        keys ValidResponses);
-                }
             } catch (hash<ExceptionInfo> ex) {
                 bool restarted = retryIntern(ex, rc, flags);
                 if (restarted && !(flags & RF_NO_EVENT)) {
@@ -1461,13 +1457,31 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             break;
         }
         if (h.cmd != CC_OK) {
-            throw "CMD-ERROR", sprintf("Unexpected command %y; expected %y", h.cmd, CC_OK);
+            # a message of a type that the parent does not know: nothing tells whether it is the reply or a message
+            # that the child sent of its own accord, after which the reply is still to come and would be read as the
+            # reply to the next command.  The command fails, and is not retried, as the child may have run it; the
+            # child is terminated, so that the next command starts a new child and gets its own reply
+            error("Child PID %d sent a message of unknown type %y in reply to %y (valid replies: %y); terminating "
+                "it", proc.id(), h.cmd, cmd, keys ValidResponses);
+            try {
+                if (proc.running()) {
+                    proc.terminate();
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                # the child can end meanwhile; the error of the command is the unknown message
+                error("Error terminating child PID %d: %s", proc.id(), get_exception_string(ex));
+            }
+            throw "CMD-ERROR", sprintf("Unknown response %y to command %y; valid responses: %y; the child process "
+                "has been terminated", h.cmd, cmd, keys ValidResponses);
         }
         return h.rv;
     }
 
-    #! Wait for a command when the listener is active
-    /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the proxies run
+    #! Waits for the reply to the command that has been sent and returns it
+    /** A status message (\c CC_STATUS), which the child sends of its own accord on \c SIGUSR1, is logged and skipped;
+        a reply with \c CC_ERR is raised as an exception.  Any other message is returned.
+
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the proxies run
         the calls of trusted code in a child process with the host's catalogues
     */
     hash<auto> waitForResponse(date to = DefaultIoTimeout) [dom=PROCESS_CONTROL] {
@@ -1529,6 +1543,16 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             # the command only: an answer can hold a connection's token, as the answer of a post-auth call can;
             # the answers are in the module's debug messages
             info("Received from PID %d: %y", pid, v.cmd);
+            if (v.cmd == CC_STATUS) {
+                # the status message that the child sends of its own accord on SIGUSR1, with the stacks of its
+                # threads; it can arrive at any time, also while no command runs, as the parent reads the command
+                # socket only for a reply: it is logged, and the reply is still to come (module-v8#299)
+                info("Status message from PID %d (SIGUSR1); thread stacks: %s", pid, v.info);
+                # no reply has started yet: the end of the child before its reply is handled as if no message had
+                # arrived
+                reply_started = False;
+                continue;
+            }
             break;
         }
         if (v.cmd == CC_ERR) {
