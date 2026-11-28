@@ -141,7 +141,10 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         #! Lock protecting the checkpoint state
         Mutex checkpoint_lock();
 
-        #! The checkpoint commit object of the current run of the event function; protected by \c m
+        #! The checkpoint commit object of the current run of the event function; protected by \c checkpoint_lock
+        /** It is checked in the same critical section as the store, and not under \c m, which stop() holds while
+            it waits for the event listener of the proxy, which stores the checkpoints of a separate process
+        */
         *TypeScriptEventCheckpointCommit current_commit;
     }
 
@@ -174,6 +177,12 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         remove running;
         waiting = 0;
         remove current_commit;
+        # the copy does not store its checkpoints with the saver that the host configured for the original, and
+        # does not resume from the original's position: the host configures them for the copy
+        remove checkpoint_saver;
+        remove checkpoint_state;
+        checkpoint_seq = 0;
+        stop_flag = False;
     }
 
     #! Called when all observers have been added to the object
@@ -208,7 +217,8 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         self.rest = cast<RestClient>(connobj);
         try {
             stop();
-            startEvent();
+            # the restarted event function runs until the provider is stopped again
+            startEvent(True);
         } catch (hash<ExceptionInfo> ex) {
             error("EVENT-ERROR", "Exception restarting event listener: %s", get_exception_string(ex));
         }
@@ -279,21 +289,19 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         \c checkpoint.set() learns that the position was not made durable
     */
     persistEventCheckpoint(TypeScriptEventCheckpointCommit commit, auto state) {
-        {
-            m.lock();
-            on_exit m.unlock();
-            if (!current_commit || commit != current_commit) {
-                throw "EVENT-CHECKPOINT-ERROR", sprintf("the checkpoint commit object is not valid for event data "
-                    "provider %y: only the object of its current run of the event function is", getName());
-            }
-        }
         auto plain = TypeScriptActionEventDataProvider::plainCheckpointValue(state, "state");
         int size = Serializable::serialize(plain).size();
         if (size > EventCheckpointMaxSize) {
             throw "EVENT-CHECKPOINT-ERROR", sprintf("the checkpoint state of event data provider %y has %d bytes "
                 "serialized; the limit is %d", getName(), size, EventCheckpointMaxSize);
         }
+        # the commit object is checked in the critical section of the store, so that a run that ends meanwhile
+        # cannot store (qoretechnologies/qore#7940)
         AutoLock al(checkpoint_lock);
+        if (!current_commit || commit != current_commit) {
+            throw "EVENT-CHECKPOINT-ERROR", sprintf("the checkpoint commit object is not valid for event data "
+                "provider %y: only the object of its current run of the event function is", getName());
+        }
         int next_seq = checkpoint_seq + 1;
         # persist before updating the in-memory state: a failed write must not look like a stored position; the
         # host's saver, also if a subclass declares a method of the same name
@@ -369,6 +377,8 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         on_exit {
             m.lock();
             on_exit m.unlock();
+            # the run's commit object is no longer valid
+            invalidateCommit(commit);
             running = False;
             if (waiting) {
                 cond.broadcast();
@@ -401,8 +411,9 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         m.lock();
         on_exit m.unlock();
 
-        # the commit object of the run is no longer valid
-        remove current_commit;
+        # the commit object of the run becomes invalid when the run has ended, so that the event function can store
+        # its position when it stops
+        on_exit invalidateCommit();
 
         if (*JavaScriptProgramProxy proxy = remove self.proxy) {
             TsaiProcessState::server.releaseEventSource(proxy, self, event.key, in_listener);
@@ -422,18 +433,38 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         }
     }
 
+    #! Makes the commit object of the run invalid: the given one, if it is still the current one, or else any
+    /** Called with \c m held (the lock order is \c m, then \c checkpoint_lock)
+    */
+    private:internal invalidateCommit(*TypeScriptEventCheckpointCommit commit) {
+        AutoLock al(checkpoint_lock);
+        if (!commit || current_commit == commit) {
+            remove current_commit;
+        }
+    }
+
     #! Start event listening
-    private startEvent() {
+    /** @param restart True if the provider restarts its event function, which then runs until the provider is
+        stopped again
+    */
+    private startEvent(*bool restart) {
         m.lock();
         on_exit m.unlock();
 
         # events are not available to sandboxed code yet (qoretechnologies/qore#6845 P4)
         TenantActionRunner::refuseSandboxed("an event data provider");
 
+        if (restart) {
+            stop_flag = False;
+        }
+
         # the commit object of this run of the event function, given only to the code that stores its checkpoints
         TypeScriptEventCheckpointCommit commit(self);
-        current_commit = commit;
-        on_error remove current_commit;
+        {
+            AutoLock al(checkpoint_lock);
+            current_commit = commit;
+        }
+        on_error invalidateCommit(commit);
 
         if (TSAI::checkInProcessServer()) {
             # in-process pool uses the direct event thread path

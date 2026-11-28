@@ -78,6 +78,10 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         #! The process that created the object; see inheritedByFork()
         int owner_pid = getpid();
 
+        #! the checkpoint commit objects of the observers of the event source, by the keys of event.omap
+        #! (qoretechnologies/qore#7940); not public, as only the event listener stores the observers' checkpoints
+        hash<string, TypeScriptEventCheckpointCommit> event_commits = {};
+
         # Child process object
         Process proc;
 
@@ -613,7 +617,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         };
         # the commit object with which the event listener stores the observer's checkpoints (qoretechnologies/qore#7940)
         if (commit) {
-            event.commit_map{ekey} = commit;
+            event_commits{ekey} = commit;
         }
 
         #event_cnt.inc();
@@ -792,7 +796,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 }
                 foreach hash<auto> obs in (event.omap.pairIterator()) {
                     try {
-                        *TypeScriptEventCheckpointCommit commit = event.commit_map{obs.key};
+                        *TypeScriptEventCheckpointCommit commit = event_commits{obs.key};
                         if (!commit) {
                             error("No checkpoint commit object for observer %y for key %y; ignoring the checkpoint",
                                 obs.key, v.key);
@@ -843,9 +847,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             on_exit global_lock.unlock();
 
             remove event.omap{ekey};
-            remove event.commit_map{ekey};
+            remove event_commits{ekey};
             if (!event.omap) {
                 remove event;
+                event_commits = {};
                 remove emap{self.uniqueHash()};
                 stop = True;
             }
@@ -877,7 +882,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         }
         event.omap{ekey} = observable;
         if (commit) {
-            event.commit_map{ekey} = commit;
+            event_commits{ekey} = commit;
         }
     }
 
@@ -905,10 +910,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             on_exit global_lock.lock();
 
             remove event.omap{ekey};
-            remove event.commit_map{ekey};
+            remove event_commits{ekey};
             if (!event.omap) {
                 info("Releasing event %y", key);
                 remove event;
+                event_commits = {};
                 remove emap{self.uniqueHash()};
                 stop = True;
             }
@@ -1854,8 +1860,6 @@ hashdecl EventSourceInfo {
     string key;
     *hash<auto> options;
     hash<string, TypeScriptActionEventDataProvider> omap;
-    #! the checkpoint commit objects of the observers, by the same keys (qoretechnologies/qore#7940)
-    hash<string, TypeScriptEventCheckpointCommit> commit_map = {};
 }
 class RetryCounter {
     public {

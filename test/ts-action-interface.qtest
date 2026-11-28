@@ -56,6 +56,9 @@ public class TypeScriptActionInterfaceTest inherits QUnit::Test {
         addTestCase("event checkpoint validation", \eventCheckpointValidationTest());
         addTestCase("event checkpoint commit objects", \eventCheckpointCommitTest());
         addTestCase("event provider copies", \eventProviderCopyTest());
+        addTestCase("event final checkpoint", \eventFinalCheckpointTest());
+        addTestCase("event provider copy checkpoints", \eventCopyCheckpointTest());
+        addTestCase("event provider restart", \eventRestartTest());
         addTestCase("webhook events", \webhookEventTest());
         addTestCase("webhook format_event_data transform", \webhookFormatEventDataTransformTest());
         addTestCase("webhook format_event_data filter", \webhookFormatEventDataFilterTest());
@@ -414,6 +417,104 @@ async function runWithTimeout(promise, delay) {
         assertTrue(prov.isActive(), "the original's event function still runs");
         prov.stopEvents();
         assertFalse(prov.isActive());
+    }
+
+    #! Returns the connection of the js-openapi-test app
+    private TypeScriptAppRestConnection getTestConnection() {
+        return new TypeScriptAppRestConnection({
+            "name": "test",
+            "url": "tsrest-js-openapi-test://",
+            "opts": {
+                "subdomain": "test",
+                "token": "x",
+            },
+        });
+    }
+
+    #! Returns a new event provider of the js-openapi-test app
+    private TypeScriptActionEventDataProvider getEventProvider(TypeScriptAppRestConnection conn, string action) {
+        return cast<TypeScriptActionEventDataProvider>(
+            TypeScriptActionInterface::getDataProvider("js-openapi-test", conn).getChildProviderEx(action));
+    }
+
+    #! An event function that stores its position when it is stopped stores it (qoretechnologies/qore#7940)
+    private eventFinalCheckpointTest() {
+        TypeScriptAppRestConnection conn = getTestConnection();
+        TypeScriptActionEventDataProvider prov = getEventProvider(conn, "js-event-checkpoint-final");
+        WaitableList saved();
+        MyObserver o();
+        prov.registerObserver(o);
+        prov.setCheckpointPersistence(NOTHING, sub (hash<auto> checkpoint) {
+            saved.add(checkpoint);
+        });
+        prov.observersReady();
+        on_exit prov.stopEvents();
+        assertEq("started", o.waitForEvent().data.name);
+        # the stop waits for the event function, which stores its final position as the run ends
+        prov.stopEvents();
+        assertEq(({"version": 1, "seq": 1, "state": {"final": 1}},), saved.get());
+    }
+
+    #! A copy of a provider does not store with the saver that the host configured for the original
+    /** The copy also does not resume from the original's position (qoretechnologies/qore#7940)
+    */
+    private eventCopyCheckpointTest() {
+        TypeScriptAppRestConnection conn = getTestConnection();
+        TypeScriptActionEventDataProvider a = getEventProvider(conn, "js-event-checkpoint");
+        WaitableList saved_a();
+        a.setCheckpointPersistence({"version": 1, "seq": 5, "state": {"cursor": 10}}, sub (hash<auto> checkpoint) {
+            saved_a.add(checkpoint);
+        });
+        # a holder copies the provider and starts the copy
+        TypeScriptActionEventDataProvider c = a.copy();
+        MyObserver oc();
+        c.registerObserver(oc);
+        c.observersReady();
+        on_exit c.stopEvents();
+        assertEq(0, oc.waitForEvent().data.code, "the copy does not resume from the original's position");
+        c.stopEvents();
+        assertEq((), saved_a.get(), "nothing was stored in the original's place");
+        # the original's own run stores with its saver
+        MyObserver oa();
+        a.registerObserver(oa);
+        a.observersReady();
+        on_exit a.stopEvents();
+        assertEq(10, oa.waitForEvent().data.code, "the original resumes from its position");
+        saved_a.waitFor(1, "the original's checkpoint");
+        a.stopEvents();
+        assertEq(({"version": 1, "seq": 6, "state": {"cursor": 11}},), saved_a.get());
+    }
+
+    #! A provider that restarts its event function for a new connection keeps raising events
+    /** The restarted run resumes from the position that the previous run stored (qoretechnologies/qore#7940)
+    */
+    private eventRestartTest() {
+        TypeScriptAppRestConnection conn = getTestConnection();
+        TypeScriptActionEventDataProvider prov = getEventProvider(conn, "js-event-checkpoint-loop");
+        WaitableList saved();
+        MyObserver o();
+        prov.registerObserver(o);
+        prov.setCheckpointPersistence(NOTHING, sub (hash<auto> checkpoint) {
+            saved.add(checkpoint);
+        });
+        prov.observersReady();
+        on_exit prov.stopEvents();
+        o.waitForEventNo(3);
+        # the restart stops the run, which stores its position for each event it raised, and starts a new run
+        prov.updateConnectionObjects(conn, conn.get(False));
+        int stored = saved.get().size();
+        hash<auto> last = saved.get()[stored - 1];
+        int events = o.l.size();
+        hash<auto> next = o.waitForEventNo(events + 1).data;
+        assertEq(last.state.cursor + 1, next.code, "the restarted run resumes from the stored position");
+        prov.stopEvents();
+        # the sequence numbers of both runs are contiguous
+        list<auto> seqs = map $1.seq, saved.get();
+        list<int> expected = ();
+        for (int i = 1; i <= seqs.size(); ++i) {
+            push expected, i;
+        }
+        assertEq(expected, seqs);
     }
 
     private jsEventTest() {
