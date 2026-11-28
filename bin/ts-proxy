@@ -44,6 +44,13 @@ class TsProxy inherits TypeScriptProxy {
 
         Mutex m();
 
+        #! serializes the sends on the command socket
+        /** A message is two sends, its size and then its text, and the messages are sent by the command loop and by
+            the SIGUSR1 handler, which runs in Qore's signal thread: without the lock, a message could be sent between
+            the two sends of another one, and the parent would read a corrupt message (module-v8#297)
+        */
+        Mutex send_m();
+
         Logger logger;
 
         # event map
@@ -54,6 +61,7 @@ class TsProxy inherits TypeScriptProxy {
         bool parent_closed;
 
         bool test_send_error_used;
+        bool test_hold_reply_used;
         bool startup_complete;
     }
 
@@ -76,6 +84,14 @@ class TsProxy inherits TypeScriptProxy {
             if (getenv("TS_PROXY_TEST_STARTUP_HANG")) {
                 Queue never_started();
                 never_started.get();
+            }
+            # TEST: the child reports that it holds its startup before connecting, with its signal handler set, and
+            # connects when it is released
+            if ((*string release_fifo = getenv("TS_PROXY_TEST_STARTUP_HOLD_RELEASE")).val()
+                && (*string ready_fifo = getenv("TS_PROXY_TEST_SIGNAL_SEND_READY")).val()) {
+                testNotify(ready_fifo);
+                ReadOnlyFile release(release_fifo);
+                release.read(1);
             }
         }
         s.connectUNIX(opts.socket);
@@ -107,8 +123,8 @@ class TsProxy inherits TypeScriptProxy {
 
     private signalHandler(int signal) {
         hash<auto> info;
+        # the stacks of the other threads, whole: the signal thread that runs this handler is not among them
         foreach hash<auto> i in (get_all_thread_call_stacks().pairIterator()) {
-            splice i.value, 0, 2;
             info{i.key} = map $1.type != "new-thread"
                 ? sprintf("%s %s()", get_ex_pos($1), $1.function)
                 : "new-thread",
@@ -119,13 +135,28 @@ class TsProxy inherits TypeScriptProxy {
         string fn = sprintf("/tmp/ts-proxy-%d.log", getpid());
         f.open2(fn, O_CREAT | O_APPEND | O_WRONLY);
         f.printf("%s: %N\n", now_us().format("IF"), info);
-        # now send status message to parent
-        string yaml = makeSend(CC_STATUS, {
-            "info": sprintf("%N", info),
-        });
-        if (!safeSendParent(yaml)) {
-            return;
+        # now send status message to parent, once the child has started: before the command socket is connected, the
+        # send would fail and the parent would be taken as closed, and the parent reads the first message as the
+        # startup message
+        if (startup_complete) {
+            string yaml = makeSend(CC_STATUS, {
+                "info": sprintf("%N", info),
+            });
+            safeSendParent(yaml, True);
         }
+        @debug {
+            # TEST: the handler has sent its message, or has not sent it before the startup
+            if ((*string ready_fifo = getenv("TS_PROXY_TEST_SIGNAL_SEND_READY")).val()) {
+                testNotify(ready_fifo);
+            }
+        }
+    }
+
+    #! Writes a byte to the given FIFO, for the test hooks
+    private static testNotify(string fifo) {
+        File f();
+        f.open2(fifo, O_WRONLY);
+        f.write("1");
     }
 
     private setupLogger(string name = "console") {
@@ -608,8 +639,15 @@ class TsProxy inherits TypeScriptProxy {
         });
     }
 
-    private *bool safeSendParent(string yaml) {
+    #! Sends a message to the parent on the command socket; returns False if the parent has closed its end
+    /** @param yaml the message
+        @param from_signal True if the SIGUSR1 handler sends the message, which runs in Qore's signal thread, never
+        in a thread that holds the lock of the sends
+    */
+    private *bool safeSendParent(string yaml, *bool from_signal) {
         @assert(yaml.val());
+        lockSend(from_signal);
+        on_exit send_m.unlock();
         if (parent_closed) {
             return False;
         }
@@ -620,6 +658,20 @@ class TsProxy inherits TypeScriptProxy {
             }
         }
         try {
+            @debug {
+                # TEST: the first reply after the startup is held after its size has been sent, with the lock of the
+                # sends held, until it is released, so that a test can send SIGUSR1 while a reply is being sent
+                if (startup_complete && !from_signal && !test_hold_reply_used
+                    && (*string release_fifo = getenv("TS_PROXY_TEST_HOLD_REPLY_RELEASE")).val()) {
+                    test_hold_reply_used = True;
+                    s.sendi8(yaml.size(), DefaultIoTimeout);
+                    info("TEST: holding a reply after its size until it is released");
+                    ReadOnlyFile release(release_fifo);
+                    release.read(1);
+                    s.send(yaml, DefaultIoTimeout);
+                    return True;
+                }
+            }
             sendString(yaml);
             return True;
         } catch (hash<ExceptionInfo> ex) {
@@ -630,6 +682,25 @@ class TsProxy inherits TypeScriptProxy {
             }
             rethrow;
         }
+    }
+
+    #! Acquires the lock of the sends on the command socket
+    /** A send holds it only while it runs: a closed parent fails the send at once, and a parent that does not read
+        fails it after DefaultIoTimeout
+    */
+    private lockSend(*bool from_signal) {
+        @debug {
+            # TEST: the SIGUSR1 handler reports that it waits for the lock of the sends
+            if (from_signal && (*string ready_fifo = getenv("TS_PROXY_TEST_SIGNAL_SEND_READY")).val()) {
+                # trylock() returns 0 when it has acquired the lock
+                if (send_m.trylock()) {
+                    testNotify(ready_fifo);
+                    send_m.lock();
+                }
+                return;
+            }
+        }
+        send_m.lock();
     }
 
     private *bool safeSendEvent(Socket event_socket, string yaml) {
