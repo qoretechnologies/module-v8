@@ -134,7 +134,7 @@ class TsProxy inherits TypeScriptProxy {
         File f();
         string fn = sprintf("/tmp/ts-proxy-%d.log", getpid());
         f.open2(fn, O_CREAT | O_APPEND | O_WRONLY);
-        f.printf("%s: %N\n", now_us().format("IF"), info);
+        f.printf("%s: %Y\n", now_us().format("IF"), info);
         # now send status message to parent, once the child has started: before the command socket is connected, the
         # send would fail and the parent would be taken as closed, and the parent reads the first message as the
         # startup message
@@ -147,7 +147,7 @@ class TsProxy inherits TypeScriptProxy {
                 }
             }
             string yaml = makeSend(cmd, {
-                "info": sprintf("%N", info),
+                "info": sprintf("%Y", info),
             });
             safeSendParent(yaml, True);
         }
