@@ -63,6 +63,24 @@ parent has ended. A child whose program ended otherwise while an event ran never
 - the event thread waits until the event setup has replied before it runs the event function, and is released also
   when the reply fails: otherwise it waits forever, and with it a release of the event
 
+## Sends on the Command Socket
+A message is two sends, its size and then its text. The command loop sends the replies (and the startup message),
+and the `SIGUSR1` handler, which runs in Qore's signal thread, sends a `CC_STATUS` message with the stacks of the
+other threads (and appends them to `/tmp/ts-proxy-<pid>.log`). Every send on the command socket goes through
+`safeSendParent()`, which holds `send_m` for the whole message, so that no message is sent between the two sends of
+another one: without it, the parent read a corrupt message (module-v8#297). The event thread sends only on the event
+socket, which has no other sender.
+- the signal thread never holds `send_m` when the handler starts, and the handler takes no other lock, so it cannot
+  deadlock; `releaseEvent()` holds `m` while it sends, so the order is `m` before `send_m`, and nothing takes `m`
+  while holding `send_m`
+- a send holds `send_m` only until it ends: a closed parent fails it at once (`isSocketClosedError()`, after which
+  every send returns at once), and a parent that does not read fails it after `DefaultIoTimeout`
+- the handler sends nothing before the startup message has been sent: before the socket is connected the send fails,
+  which took the parent for closed and ended the child, and the parent reads its first message as the startup message
+
+The parent does not read `CC_STATUS`: a status message that arrives while it waits for a reply fails the command, as
+any message other than a reply does.
+
 ## Restart Logic
 Restart handling is centralized in `JavaScriptProgramProxy::checkRestart()`.
 
@@ -131,6 +149,14 @@ reading it, until it reads a byte from the FIFO named by
 sockets before the command is answered.
 `test/ts-proxy-parent-close.qtest` uses both, and speaks the protocol of the sockets
 itself to close the parent's end of them at a given point while an event function runs.
+
+`TS_PROXY_TEST_HOLD_REPLY_RELEASE` makes the child hold the first reply after its startup once it has sent its size,
+with `send_m` held, until it reads a byte from the FIFO that it names. `TS_PROXY_TEST_SIGNAL_SEND_READY` names a FIFO
+that the `SIGUSR1` handler writes a byte to when it must wait for `send_m`, and when it has ended; with
+`TS_PROXY_TEST_STARTUP_HOLD_RELEASE`, the child also writes a byte to it when it holds its startup before connecting
+the command socket, until it reads a byte from the FIFO named by `TS_PROXY_TEST_STARTUP_HOLD_RELEASE`.
+`test/ts-proxy-signal-status.qtest` uses them to send `SIGUSR1` while a reply is being sent and before the child has
+started, and reads the messages as they arrive on the socket.
 
 `TS_PROXY_TEST_CLOSE_COMMAND_SOCKET` (`read` or `unread`) makes the child close
 its command socket after reading the next command, or when it has arrived but
