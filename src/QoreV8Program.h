@@ -47,11 +47,61 @@
 // Forward declarations for tracking wrapper data
 struct QoreV8NamespaceData;
 struct QoreV8ObjectRef;
-struct QoreV8CallbackInfo;
 struct QoreV8ClassData;
 struct QoreV8MethodData;
 struct QoreV8FunctionData;
 struct QoreV8MemberHandlerData;
+class QoreV8Program;
+
+//! The data of a JavaScript function made from Qore code, which the function owns with one owner on the Qore side
+/** A JavaScript function can outlive the %Qore object or the thread data that made it: the function, whose weak
+    handle the program tracks, owns its data until it is collected or the program is destroyed, and the data is freed
+    when both the function and the %Qore side have released it (qoretechnologies/qore#7955,
+    qoretechnologies/qore#7958)
+*/
+class QoreV8OwnedFunctionData {
+public:
+    //! the program of the function; valid while the function can be called
+    QoreV8Program* const pgm;
+
+    DLLLOCAL QoreV8OwnedFunctionData(QoreV8Program* pgm) : pgm(pgm) {
+    }
+
+    DLLLOCAL virtual ~QoreV8OwnedFunctionData() {
+        assert(persistent.IsEmpty());
+    }
+
+    //! Makes the function the V8-side owner of the data; called with the isolate lock held
+    /** The data is tracked by the program before the weak handle is set, so that it is never freed with a weak
+        handle set if tracking fails (the only step that can throw)
+    */
+    DLLLOCAL void setFunction(v8::Isolate* isolate, v8::Local<v8::Function> func);
+
+    //! The V8 side releases the data: the function was collected, or the program is destroyed
+    /** Called with the isolate lock held
+    */
+    DLLLOCAL void releaseFunction() {
+        persistent.Reset();
+        releaseOwner();
+    }
+
+protected:
+    //! Releases one owner of the data; the last one frees it
+    DLLLOCAL void releaseOwner() {
+        if (owners.fetch_sub(1) == 1) {
+            delete this;
+        }
+    }
+
+private:
+    //! the weak handle of the function; accessed with the isolate lock held
+    v8::Global<v8::Function> persistent;
+    //! the owners that have not released the data: the Qore side and the V8 side
+    std::atomic<int> owners{2};
+
+    //! The weak callback of the function: the function was collected
+    DLLLOCAL static void weakCallback(const v8::WeakCallbackInfo<QoreV8OwnedFunctionData>& data);
+};
 
 #ifdef _QORE_HAS_PROGRAM_EXTERNAL_DATA_EX
 // the external data of a Program reports the errors of its copy and of its release in an ExceptionSink
@@ -339,12 +389,12 @@ public:
     //! Untrack an object reference (called from weak callback when GC'd normally)
     DLLLOCAL void untrackObjectRef(QoreV8ObjectRef* r) { objectRefs.erase(r); }
 
-    //! Track the data of a JavaScript function made from a Qore call reference for cleanup on program destruction
+    //! Track the data of a JavaScript function made from Qore code for cleanup on program destruction
     /** Called with the isolate lock held (qoretechnologies/qore#7955)
     */
-    DLLLOCAL void trackCallbackInfo(QoreV8CallbackInfo* i) { callbackInfoRefs.insert(i); }
+    DLLLOCAL void trackOwnedFunctionData(QoreV8OwnedFunctionData* d) { ownedFunctionDataRefs.insert(d); }
     //! Untrack the data of a JavaScript function (called from its weak callback when the function is GC'd)
-    DLLLOCAL void untrackCallbackInfo(QoreV8CallbackInfo* i) { callbackInfoRefs.erase(i); }
+    DLLLOCAL void untrackOwnedFunctionData(QoreV8OwnedFunctionData* d) { ownedFunctionDataRefs.erase(d); }
 
     //! Track callback data objects for cleanup on program destruction
     DLLLOCAL void trackClassData(QoreV8ClassData* d) { classDataRefs.push_back(d); }
@@ -437,8 +487,8 @@ protected:
     std::set<QoreV8NamespaceData*> nsDataRefs;
     //! Tracked object references (QoreObject wrappers) for deterministic cleanup
     std::set<QoreV8ObjectRef*> objectRefs;
-    //! Tracked data of the JavaScript functions made from Qore call references, which the functions own
-    std::set<QoreV8CallbackInfo*> callbackInfoRefs;
+    //! Tracked data of the JavaScript functions made from Qore code, which the functions own
+    std::set<QoreV8OwnedFunctionData*> ownedFunctionDataRefs;
     //! Tracked class callback data for cleanup
     std::vector<QoreV8ClassData*> classDataRefs;
     //! Tracked method callback data for cleanup
@@ -509,8 +559,8 @@ protected:
     */
     DLLLOCAL void abandonInForkedChild();
 
-    //! Releases the data of the JavaScript functions made from Qore call references for their functions
-    DLLLOCAL void releaseCallbackInfos();
+    //! Releases the data of the JavaScript functions made from Qore code for their functions
+    DLLLOCAL void releaseOwnedFunctionData();
 
     //! Waits for all pending platform tasks to complete before the isolate is unregistered from the platform
     /** Must be called after node::Stop() and while the node environment is still alive

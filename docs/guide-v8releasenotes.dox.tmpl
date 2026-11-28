@@ -9,6 +9,12 @@
       made it has ended no longer reads freed memory when it is called, which could call another closure or crash the
       process: it raises \c CALLBACK-ERROR; see @ref v8_qore_callback_lifecycle
       (<a href="https://github.com/qoretechnologies/qore/issues/7955">issue 7955</a>)
+    - a %Promise that settles after the @ref V8::JavaScriptPromise "JavaScriptPromise" objects whose
+      @ref V8::JavaScriptPromise::then() "then()" or @ref V8::JavaScriptPromise::doCatch() "doCatch()" made its
+      reaction were destroyed no longer reads freed memory, which could call another callback or crash the process:
+      the reaction runs no callback, and the %Promise it returned is rejected with \c CALLBACK-ERROR; see
+      @ref v8_qore_callback_lifecycle
+      (<a href="https://github.com/qoretechnologies/qore/issues/7958">issue 7958</a>)
     - the status message that a \c ts-proxy child sends to its parent on \c SIGUSR1 can no longer be sent in the
       middle of a reply, which the parent then read as a corrupt message; it is no longer sent before the child has
       started, which ended the child, and its stack traces no longer leave out the two innermost frames of each thread
