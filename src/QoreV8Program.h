@@ -413,7 +413,12 @@ public:
         them when it leaves it (see decrementOpcount()), or this thread, if no thread runs code of the isolate, after
         it has released the program lock.  The isolate lock is never waited for with the program lock held, as a
         thread that holds the isolate lock can wait for the program lock.  Every thread that holds the isolate lock to
-        run code of the isolate counts in \c opcount, which is changed only with the program lock held.
+        run code of the isolate counts in \c opcount, which is changed only with the program lock held.  While a thread
+        that runs no code of the isolate resets pending handles, a thread that enters the isolate waits for it (see
+        waitForResetsLocked()), so that the resetting thread holds the isolate lock only for the resets.
+
+        @note an exception that a deferred destruction of the program raises when this thread resets the handles is
+        reported as an uncaught exception, as no caller of the destructor of the wrapper can receive it
 
         @note the handle must be a strong handle: moving a strong handle does not access the handle's node (see
         v8::internal::GlobalHandles::MoveGlobal()), so it can be moved without the isolate lock
@@ -442,8 +447,10 @@ public:
                     pending_resets.emplace_back(std::move(reinterpret_cast<v8::Global<v8::Value>&>(obj)));
                     if (!opcount) {
                         // no thread runs code of the isolate: this thread resets the pending handles, counted in
-                        // opcount, so that no other thread destroys the program meanwhile
+                        // opcount, so that no other thread destroys the program meanwhile; threads that enter the
+                        // isolate wait until it has reset them
                         ++opcount;
+                        resetting = true;
                         reset_now = true;
                     }
                 }
@@ -453,11 +460,29 @@ public:
                     v8::Locker locker(isolate);
                     resetPendingHandles();
                 }
+                endResets();
                 ExceptionSink xsink;
                 decrementOpcount(&xsink);
             }
         }
         weakDeref();
+    }
+
+    //! Waits while a thread that runs no code of the isolate resets pending handles; called with \c m held
+    /** Called by a thread before it enters the isolate; a thread that already holds the isolate lock (a nested
+        entry) does not wait, as the resetting thread waits for that lock
+    */
+    DLLLOCAL void waitForResetsLocked() {
+        while (resetting && !v8::Locker::IsLocked(isolate)) {
+            resets_done.wait(m);
+        }
+    }
+
+    //! Ends the resets of pending handles of a thread that runs no code of the isolate and wakes up waiting threads
+    DLLLOCAL void endResets() {
+        AutoLocker al(m);
+        resetting = false;
+        resets_done.broadcast();
     }
 
     //! Resets the handles that resetObject() could not reset; called with the isolate lock held
@@ -550,6 +575,10 @@ protected:
     //! the handles of objects destroyed while another thread ran code of the isolate, which a thread that holds the
     //! isolate lock resets; protected by \c m (qoretechnologies/qore#7963)
     std::list<v8::Global<v8::Value>> pending_resets;
+    //! True while a thread that runs no code of the isolate resets pending handles; protected by \c m
+    bool resetting = false;
+    //! Signaled when \c resetting becomes false
+    QoreCondition resets_done;
     bool to_destroy = false;
     bool valid = true;
     bool heap_limit = false;
@@ -704,6 +733,9 @@ public:
         // in CI when loading many TypeScript data providers concurrently).
         {
             AutoLocker al(pgm->m);
+            // a thread that runs no code of the isolate and resets pending handles is not made to wait for this
+            // thread's call (qoretechnologies/qore#7963)
+            pgm->waitForResetsLocked();
             if (!pgm->isolate) {
                 if (!silent) {
                     xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR",

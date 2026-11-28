@@ -829,6 +829,7 @@ int QoreV8Program::initProgram(ExceptionSink* xsink) {
     // is decremented after the isolate lock is released
     {
         AutoLocker al(m);
+        waitForResetsLocked();
         ++opcount;
     }
     class InitOpcountHelper {
@@ -1573,6 +1574,9 @@ int QoreV8Program::checkSpinValid(ExceptionSink* xsink) {
     }
 
     AutoLocker al(m);
+    // a thread that runs no code of the isolate and resets pending handles is not made to wait for this thread's
+    // run of the event loop (qoretechnologies/qore#7963)
+    waitForResetsLocked();
     if (!valid || fatal_error || heap_limit || to_destroy) {
         if (xsink) {
             if (fatal_error) {
@@ -1607,19 +1611,29 @@ int QoreV8Program::checkSpinValid(ExceptionSink* xsink) {
 
 void QoreV8Program::decrementOpcount(ExceptionSink* xsink) {
     bool destroy;
-    while (true) {
-        {
-            AutoLocker al(m);
-            // the last thread that runs code of the isolate resets the handles of the objects destroyed meanwhile
-            // in other threads before it leaves (qoretechnologies/qore#7963)
-            if (opcount != 1 || pending_resets.empty() || !valid) {
-                destroy = !--opcount && to_destroy;
-                break;
+    if (qore_v8_forked_child()) {
+        // the program lock is not acquired in a child process created with fork(), and no handle is reset there
+        destroy = !--opcount && to_destroy;
+    } else {
+        while (true) {
+            {
+                AutoLocker al(m);
+                // the last thread that runs code of the isolate resets the handles of the objects destroyed
+                // meanwhile in other threads before it leaves (qoretechnologies/qore#7963); threads that enter the
+                // isolate meanwhile wait until it has reset them
+                if (opcount != 1 || pending_resets.empty() || !valid || resetting) {
+                    destroy = !--opcount && to_destroy;
+                    break;
+                }
+                resetting = true;
             }
+            // the isolate lock is taken without the program lock
+            {
+                v8::Locker locker(isolate);
+                resetPendingHandles();
+            }
+            endResets();
         }
-        // the isolate lock is taken without the program lock
-        v8::Locker locker(isolate);
-        resetPendingHandles();
     }
     // NOTE: the deferred destructor must be run with the program lock released; destructor() ->
     // deleteIntern() acquires the same (non-recursive) lock, and the program destructor acquires the global
