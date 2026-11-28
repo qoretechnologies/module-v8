@@ -15,6 +15,10 @@
       the reaction runs no callback, and the %Promise it returned is rejected with \c CALLBACK-ERROR; see
       @ref v8_qore_callback_lifecycle
       (<a href="https://github.com/qoretechnologies/qore/issues/7958">issue 7958</a>)
+    - destroying a @ref V8::JavaScriptObject "JavaScriptObject" or @ref V8::JavaScriptPromise "JavaScriptPromise"
+      in one thread while another thread runs the program's %JavaScript code no longer crashes the process: the
+      object's %JavaScript handle is released with the isolate lock held, by the thread that runs the code when that
+      thread holds the lock (<a href="https://github.com/qoretechnologies/qore/issues/7963">issue 7963</a>)
     - the status message that a \c ts-proxy child sends to its parent on \c SIGUSR1 can no longer be sent in the
       middle of a reply, which the parent then read as a corrupt message; it is no longer sent before the child has
       started, which ended the child, and its stack traces no longer leave out the two innermost frames of each thread

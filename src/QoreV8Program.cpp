@@ -824,8 +824,39 @@ int QoreV8Program::initProgram(ExceptionSink* xsink) {
         return -1;
     }
 
+    // the thread that runs the program's code counts in opcount while it holds the isolate lock, so that a wrapper
+    // that another thread destroys meanwhile defers the reset of its handle (qoretechnologies/qore#7963); opcount
+    // is decremented after the isolate lock is released
+    {
+        AutoLocker al(m);
+        ++opcount;
+    }
+    class InitOpcountHelper {
+    public:
+        DLLLOCAL InitOpcountHelper(QoreV8Program* pgm, ExceptionSink* xsink) : pgm(pgm), xsink(xsink) {
+        }
+        DLLLOCAL ~InitOpcountHelper() {
+            pgm->decrementOpcount(xsink);
+        }
+    private:
+        QoreV8Program* pgm;
+        ExceptionSink* xsink;
+    } init_opcount_helper(this, xsink);
+
     {
         v8::Locker locker(isolate);
+        // the handles of the objects destroyed by other threads while this thread runs the program's code; declared
+        // after the isolate lock, so that it runs before the lock is released
+        class InitPendingResetHelper {
+        public:
+            DLLLOCAL InitPendingResetHelper(QoreV8Program* pgm) : pgm(pgm) {
+            }
+            DLLLOCAL ~InitPendingResetHelper() {
+                pgm->resetPendingHandles();
+            }
+        private:
+            QoreV8Program* pgm;
+        } init_pending_reset_helper(this);
 
         v8::Isolate::Scope isolate_scope(isolate);
         v8::HandleScope handle_scope(isolate);
@@ -1128,6 +1159,9 @@ void QoreV8Program::abandonInForkedChild() {
     for (auto& i : classTemplateCache) {
         forgetHandle(i.second);
     }
+    for (v8::Global<v8::Value>& h : pending_resets) {
+        forgetHandle(h);
+    }
 }
 
 void QoreV8Program::deleteIntern(ExceptionSink* xsink) {
@@ -1182,6 +1216,19 @@ void QoreV8Program::deleteIntern(ExceptionSink* xsink) {
 
     // release the data of the JavaScript functions made from Qore code for the functions
     releaseOwnedFunctionData();
+
+    // reset the handles of the objects destroyed while another thread ran code of the isolate
+    // (qoretechnologies/qore#7963); none are added once the program is no longer valid
+    {
+        std::list<v8::Global<v8::Value>> l;
+        {
+            AutoLocker al(m);
+            l.swap(pending_resets);
+        }
+        for (v8::Global<v8::Value>& h : l) {
+            h.Reset();
+        }
+    }
 
     // Clean up tracked namespace data (persistent handles + cache entries)
     for (auto* d : nsDataRefs) {
@@ -1560,9 +1607,19 @@ int QoreV8Program::checkSpinValid(ExceptionSink* xsink) {
 
 void QoreV8Program::decrementOpcount(ExceptionSink* xsink) {
     bool destroy;
-    {
-        AutoLocker al(m);
-        destroy = !--opcount && to_destroy;
+    while (true) {
+        {
+            AutoLocker al(m);
+            // the last thread that runs code of the isolate resets the handles of the objects destroyed meanwhile
+            // in other threads before it leaves (qoretechnologies/qore#7963)
+            if (opcount != 1 || pending_resets.empty() || !valid) {
+                destroy = !--opcount && to_destroy;
+                break;
+            }
+        }
+        // the isolate lock is taken without the program lock
+        v8::Locker locker(isolate);
+        resetPendingHandles();
     }
     // NOTE: the deferred destructor must be run with the program lock released; destructor() ->
     // deleteIntern() acquires the same (non-recursive) lock, and the program destructor acquires the global
@@ -1580,6 +1637,8 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
     int rv;
     {
         v8::Locker locker(isolate);
+        // the handles of the objects destroyed while another thread held the lock (qoretechnologies/qore#7963)
+        resetPendingHandles();
         v8::Isolate::Scope isolate_scope(isolate);
         v8::HandleScope handle_scope(isolate);
         v8::Context::Scope context_scope(ctx.Get(isolate));
@@ -1602,6 +1661,7 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
         } else if (raiseUncaughtError(xsink)) {
             rv = -1;
         }
+        resetPendingHandles();
     }
 
     decrementOpcount(xsink);
@@ -1616,6 +1676,8 @@ int QoreV8Program::spinEventLoop(ExceptionSink* xsink) {
     int rv;
     {
         v8::Locker locker(isolate);
+        // the handles of the objects destroyed while another thread held the lock (qoretechnologies/qore#7963)
+        resetPendingHandles();
         v8::Isolate::Scope isolate_scope(isolate);
         v8::HandleScope handle_scope(isolate);
         v8::Context::Scope context_scope(ctx.Get(isolate));
@@ -1629,6 +1691,7 @@ int QoreV8Program::spinEventLoop(ExceptionSink* xsink) {
         } else if (raiseUncaughtError(xsink)) {
             rv = -1;
         }
+        resetPendingHandles();
     }
 
     decrementOpcount(xsink);
