@@ -1,0 +1,88 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+# test-platform: macos - V8 function handles of Promise reactions released by Qore objects and V8 garbage collection
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../build"
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires v8
+%requires QUnit
+
+%exec-class JsPromiseCallbackLifetimeTest
+
+#! The reaction function of a JavaScriptPromise outlives the Qore objects that made it (qoretechnologies/qore#7958)
+class JsPromiseCallbackLifetimeTest inherits QUnit::Test {
+    public {
+        #! the number of rounds: each frees the Qore side of a reaction and makes new reactions
+        const Rounds = 40;
+
+        #! the JavaScript code: promises that the test settles
+        const Source = "var resolvers = {};
+var errors = [];
+function make(name) { return new Promise(r => { resolvers[name] = r; }); }
+function fire(name, v) { resolvers[name](v); delete resolvers[name]; }
+function track(p) { p.catch(e => errors.push(String(e && e.err ? e.err : e))); }
+function takeErrors() { let rv = errors; errors = []; return rv.join(','); }
+";
+    }
+
+    private {
+        #! the callbacks that ran
+        list<string> ran;
+    }
+
+    constructor() : QUnit::Test("JavaScript Promise callback lifetime", "1.0", \ARGV) {
+        addTestCase("a reaction whose promise objects were destroyed", \droppedTest());
+        addTestCase("a reaction whose promise objects are kept", \keptTest());
+        set_return_value(main());
+    }
+
+    #! A reaction whose promise objects were destroyed while the promise was pending runs no callback
+    droppedTest() {
+        JavaScriptProgram pgm(Source, "promise-lifetime.js");
+        for (int i = 0; i < Rounds; ++i) {
+            ran = ();
+            {
+                JavaScriptPromise p = pgm.getGlobal().make("dropped");
+                JavaScriptPromise p2 = p.then(sub (auto v) { push ran, sprintf("dropped %y", v); });
+                # JavaScript handles the promise that then() returned
+                pgm.getGlobal().track(p2);
+                # both promise objects are destroyed here, while the promise is pending
+            }
+            # new reactions, whose data could take the memory of the dropped reaction's data if it were freed
+            list<JavaScriptPromise> others;
+            for (int j = 0; j < 8; ++j) {
+                string name = sprintf("other-%d", j);
+                JavaScriptPromise o = pgm.getGlobal().make(name);
+                push others, o;
+                push others, o.then(sub (auto v) { push ran, sprintf("other %y", v); });
+            }
+            pgm.getGlobal().fire("dropped", i);
+            pgm.spinEventLoop();
+            assertEq((), ran, sprintf("round %d: no callback ran", i));
+            assertEq("CALLBACK-ERROR: Promise callback has gone out of scope", pgm.getGlobal().takeErrors(),
+                sprintf("round %d: the promise that then() returned was rejected", i));
+            # the other reactions still run their own callbacks
+            for (int j = 0; j < 8; ++j) {
+                pgm.getGlobal().fire(sprintf("other-%d", j), j);
+            }
+            pgm.spinEventLoop();
+            assertEq(8, ran.size(), sprintf("round %d: the kept reactions ran", i));
+            assertEq(0, (select ran, $1 !~ /^other /).size(), sprintf("round %d: only the kept callbacks", i));
+        }
+    }
+
+    #! A reaction whose promise objects are kept runs its callback with the promise's value
+    keptTest() {
+        JavaScriptProgram pgm(Source, "promise-lifetime.js");
+        ran = ();
+        JavaScriptPromise p = pgm.getGlobal().make("kept");
+        JavaScriptPromise p2 = p.then(sub (auto v) { push ran, sprintf("kept %y", v); });
+        pgm.getGlobal().fire("kept", 1);
+        pgm.spinEventLoop();
+        assertEq(("kept 1",), ran);
+        assertEq(Fulfilled, p2.getState());
+    }
+}

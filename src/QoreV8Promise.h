@@ -64,11 +64,49 @@ protected:
             const ResolvedCallReferenceNode* call);
 };
 
+class QoreV8PromiseCallbackInfo;
+
+//! The data of a reaction function of a JavaScriptPromise, which the function owns (qoretechnologies/qore#7958)
+/** The Qore-side owner is the QoreV8PromiseCallbackInfo object, which the JavaScriptPromise objects hold; the
+    function can be called after they are destroyed, when the promise settles
+*/
+class QoreV8PromiseFunctionData : public QoreV8OwnedFunctionData {
+public:
+    DLLLOCAL QoreV8PromiseFunctionData(QoreV8Program* pgm, QoreV8PromiseCallbackInfo* info)
+            : QoreV8OwnedFunctionData(pgm), info(info) {
+    }
+
+    //! The Qore side releases the data; the function then raises CALLBACK-ERROR when called
+    /** Can be called in any thread; called before the callback object releases its call reference and promise
+    */
+    DLLLOCAL void releaseInfo() {
+        {
+            std::lock_guard<std::mutex> guard(m);
+            info = nullptr;
+        }
+        releaseOwner();
+    }
+
+    //! Returns the callback with a strong reference and the promise, or nullptr if the Qore side has released them
+    /** Called with the isolate lock held; the values are taken under the lock, so that the callback object cannot
+        release them meanwhile in another thread
+    */
+    DLLLOCAL ResolvedCallReferenceNode* getCall(v8::Isolate* isolate, v8::Local<v8::Promise>& promise);
+
+private:
+    //! protects info
+    std::mutex m;
+    //! the Qore-side owner, or nullptr once released
+    QoreV8PromiseCallbackInfo* info;
+};
+
 class QoreV8PromiseCallbackInfo : public BinaryNode {
 public:
     ResolvedCallReferenceNode* ref;
     QoreV8Program* pgm;
     v8::Global<v8::Promise> promise;
+    //! the data of the reaction function, which the function owns with this object (qoretechnologies/qore#7958)
+    QoreV8PromiseFunctionData* fdata = nullptr;
 
     DLLLOCAL QoreV8PromiseCallbackInfo(const ResolvedCallReferenceNode* ref, QoreV8Program* pgm,
             v8::Local<v8::Promise> promise) : ref(const_cast<ResolvedCallReferenceNode*>(ref)), pgm(pgm),
@@ -82,6 +120,7 @@ public:
     DLLLOCAL virtual ~QoreV8PromiseCallbackInfo() {
         //printd(5, "QoreV8PromiseCallbackInfo::~QoreV8PromiseCallbackInfo() this: %p ref: %p\n",
         //    this, ref);
+        releaseFunctionData();
         if (ref) {
             ExceptionSink xsink;
             ref->deref(&xsink);
@@ -91,9 +130,18 @@ public:
     }
 
     DLLLOCAL bool derefImpl(ExceptionSink* xsink) {
+        releaseFunctionData();
         ref->deref(xsink);
         ref = nullptr;
         return true;
+    }
+
+    //! Releases the Qore side of the reaction function's data, before the call reference and the promise
+    DLLLOCAL void releaseFunctionData() {
+        if (fdata) {
+            fdata->releaseInfo();
+            fdata = nullptr;
+        }
     }
 
     DLLLOCAL virtual int parseInit(QoreValue& val, QoreParseContext& parse_context) {
