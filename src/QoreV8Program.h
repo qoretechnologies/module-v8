@@ -474,7 +474,11 @@ public:
     */
     DLLLOCAL void waitForResetsLocked() {
         while (resetting && !v8::Locker::IsLocked(isolate)) {
+            // a waiting thread resets the pending handles itself when it has entered, so that the last thread that
+            // leaves the isolate does not start more resets meanwhile (see decrementOpcount())
+            ++reset_waiters;
             resets_done.wait(m);
+            --reset_waiters;
         }
     }
 
@@ -579,6 +583,8 @@ protected:
     bool resetting = false;
     //! Signaled when \c resetting becomes false
     QoreCondition resets_done;
+    //! The number of threads that wait for \c resetting to become false; protected by \c m
+    unsigned reset_waiters = 0;
     bool to_destroy = false;
     bool valid = true;
     bool heap_limit = false;

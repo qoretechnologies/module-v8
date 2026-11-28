@@ -1620,8 +1620,8 @@ void QoreV8Program::decrementOpcount(ExceptionSink* xsink) {
                 AutoLocker al(m);
                 // the last thread that runs code of the isolate resets the handles of the objects destroyed
                 // meanwhile in other threads before it leaves (qoretechnologies/qore#7963); threads that enter the
-                // isolate meanwhile wait until it has reset them
-                if (opcount != 1 || pending_resets.empty() || !valid || resetting) {
+                // isolate meanwhile wait until it has reset them; a thread that waits to enter resets them itself
+                if (opcount != 1 || pending_resets.empty() || !valid || resetting || reset_waiters) {
                     destroy = !--opcount && to_destroy;
                     break;
                 }
