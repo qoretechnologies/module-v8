@@ -5,6 +5,10 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - a \c ts-proxy child process whose parent ended while an event function ran no longer runs forever: a reply
+      that failed because the parent had ended, or an error that the child did not handle, ended its program with an
+      exception, which waited for the event function, and an event that could not report its setup could not be
+      released (<a href="https://github.com/qoretechnologies/module-v8/issues/295">issue 295</a>)
     - security: the directories that the calling code gives to
       @ref TypeScriptActionInterface::TypeScriptActionInterface::registerDynamicAppsFromJavaScript()
       "TypeScriptActionInterface::registerDynamicAppsFromJavaScript()", \c registerPendingAppsFromIndex() and
