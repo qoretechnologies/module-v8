@@ -114,10 +114,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     TypeScriptActionDataProviderBase copyForConnection(*RestConnection conn) {
         TypeScriptActionDataProviderBase rv = copy();
         if (conn) {
-            if (!rv.logger && (*LoggerInterface clogger = conn.getLogger())) {
-                rv.logger = clogger;
-            }
-            rv.setConnection(conn);
+            rv.setNewConnection(conn);
         }
         return rv;
     }
@@ -143,11 +140,36 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     }
 
     #! Sets the connection
+    /** If the provider has no logger, it gets the logger of the connection, if any, with setLogger(); the logger is
+        set first, so a refused change leaves the provider unchanged
+
+        @throw SANDBOX-OBJECT-ACCESS-ERROR the provider has no logger, the connection has one, and the calling code is
+        sandboxed or acts for sandboxed code whose sandbox did not create the provider (such as a copy that the module
+        made for it, which copyForConnection() gives a connection), with a %Qore library whose setLogger() refuses
+        such code (qoretechnologies/qore#6842)
+    */
     setConnection(RestConnection conn) {
-        self.conn = conn;
         if (!logger && (*LoggerInterface clogger = conn.getLogger())) {
             setLogger(clogger);
         }
+        self.conn = conn;
+        connectionSet();
+    }
+
+    #! Sets the connection of a provider that the module has just made, which no other code holds
+    /** If the provider has no logger, the module's code gives it the logger of the connection, if any, without the
+        owner check of setLogger(); see copyForConnection()
+    */
+    private setNewConnection(RestConnection conn) {
+        if (!logger) {
+            logger = conn.getLogger();
+        }
+        self.conn = conn;
+        connectionSet();
+    }
+
+    #! Called after the connection has been set; subclasses that process the connection override it
+    private connectionSet() {
     }
 
     #! Retrieves the current connection

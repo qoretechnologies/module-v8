@@ -64,6 +64,7 @@ class SandboxedCopyLoggerTest inherits QUnit::Test {
         addTestCase("copies of the providers of a connection", \connectionProviderTest());
         addTestCase("a copy for a connection", \copyForConnectionTest());
         addTestCase("a copy cannot be given another connection", \setConnectionTest());
+        addTestCase("the connection of a copy of a child", \childSetConnectionTest());
         addTestCase("the host's providers keep their loggers", \hostProviderTest());
         addTestCase("copies of the children of a Google provider", \googleProviderTest());
         set_return_value(main());
@@ -141,6 +142,26 @@ class SandboxedCopyLoggerTest inherits QUnit::Test {
             "auto c = conn(\"" + CatalogueApp + "\", \"tenant\"); "
             "try { c.getDataProvider().setConnection(c); } catch (hash<ExceptionInfo> ex) { return ex.err; } "
             "return \"set\"; }").callFunction("t"));
+    }
+
+    childSetConnectionTest() {
+        # a sandboxed caller that gives its copy of a child a connection with a logger: with a Qore library whose
+        # setLogger() refuses such code an object that its sandbox did not create, the change is refused before it
+        # changes the copy; otherwise the copy gets the connection and its logger
+        hash<auto> rv = SandboxedCopyLoggerTest::tenant("hash<auto> sub t() { "
+            "auto ch = TypeScriptActionInterface::getAppDataProvider(\"" + CatalogueApp + "\").getChildProviderEx("
+            "\"info\"); *string probe; try { ch.setLogger(); } catch (hash<ExceptionInfo> ex) { probe = ex.err; } "
+            "auto c = conn(\"" + CatalogueApp + "\", \"tenant\"); *string err; "
+            "try { ch.setConnection(c); } catch (hash<ExceptionInfo> ex) { err = ex.err; } "
+            "return {\"probe\": probe, \"err\": err, \"logger\": name(ch), "
+            "\"connection\": ch.getConnection() == c ? \"set\" : \"unchanged\"}; }").callFunction("t");
+        if (rv.probe) {
+            assertEq("SANDBOX-OBJECT-ACCESS-ERROR", rv.probe);
+            assertEq({"probe": rv.probe, "err": "SANDBOX-OBJECT-ACCESS-ERROR", "logger": "none",
+                "connection": "unchanged"}, rv);
+        } else {
+            assertEq({"probe": NOTHING, "err": NOTHING, "logger": "tenant", "connection": "set"}, rv);
+        }
     }
 
     hostProviderTest() {
