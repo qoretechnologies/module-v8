@@ -102,8 +102,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     }
 
     #! Returns a copy of the provider that uses the given connection
-    /** The copy is made as by copy(); if a connection is given, it is set as by setConnection().  The copy is the
-        caller's alone, so the module's code gives it the connection's logger without the owner check of setLogger(),
+    /** The copy is made as by copy(); if a connection is given, it is set as by setConnection().  No other code holds
+        the copy, so the module's code gives it the connection's logger without the owner check of setLogger(),
         which refuses code that is sandboxed or acts for sandboxed code an object that its sandbox did not create, as
         a copy keeps the provenance of the object that it copies (qoretechnologies/qore#6842)
 

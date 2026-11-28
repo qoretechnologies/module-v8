@@ -195,14 +195,11 @@ class TenantHostScopeTest inherits QUnit::Test {
                 "*HashDataType t = p.request_type_info.type; if (!t) { return \"added\"; } "
                 "t.addField(new QoreDataField(\"tenant_d\", \"x\", StringType)); return \"added\"; }",
         };
+        # with the owner rules, the subclass cannot read the copy's non-public state at all
+        string member_result = TenantHostScopeTest::ownerRules() ? "refused" : "added";
         foreach hash<auto> i in (cases.pairIterator()) {
-            string rv = TenantHostScopeTest::tenant("tenant-a", i.value).callFunction("t");
-            if (i.key == "copy's member" && rv == "refused") {
-                # the owner rules: the subclass cannot read the copy's non-public state at all; only with them
-                assertTrue(TenantHostScopeTest::ownerRules(), i.key);
-                continue;
-            }
-            assertEq("added", rv, i.key);
+            assertEq(i.key == "copy's member" ? member_result : "added",
+                TenantHostScopeTest::tenant("tenant-a", i.value).callFunction("t"), i.key);
         }
         # the host's types are unchanged
         TypeScriptAppRestConnection host_conn({"name": "qore-test-7185-host", "url": "tsrest-" + CatalogueApp
@@ -654,7 +651,6 @@ class TenantHostScopeTest inherits QUnit::Test {
         assertTrue(rv !~ /ERROR/, rv);
     }
 
-    #! Returns a tenant with a sandbox of its own whose \c t() function runs the given code
     #! Returns True if the Qore library refuses the code of a class that sandboxed code declared the non-public state
     #! of an object that its sandbox did not create (qoretechnologies/qore#6842)
     static bool ownerRules() {
@@ -665,11 +661,12 @@ class TenantHostScopeTest inherits QUnit::Test {
             "string sub probe(TypeScriptActionInterface::TypeScriptActionApiDataProvider p) { return P::r(p); }\n"
             "class P inherits TypeScriptActionInterface::TypeScriptActionApiDataProvider {\n"
             "static string r(TypeScriptActionInterface::TypeScriptActionApiDataProvider p) { "
-            "try { auto v = p.request_type_info; return \"read\"; } catch (hash<ExceptionInfo> ex) { "
+            "try { return exists p.request_type_info ? \"read\" : \"read\"; } catch (hash<ExceptionInfo> ex) { "
             "return ex.err; } }");
         return t.callFunction("probe", host) == "SANDBOX-OBJECT-ACCESS-ERROR";
     }
 
+    #! Returns a tenant with a sandbox of its own whose \c t() function runs the given code
     static Program tenant(string name, string body, *hash<auto> unused, *SandboxManager sm) {
         Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
         # the body can declare a class after its function; \c a is the argument hash of the caller
