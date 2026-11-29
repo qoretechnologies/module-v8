@@ -97,8 +97,10 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         rv.parent = parent.parent ?? parent;
         if (!SandboxManager::isProcessWideRegistrationAllowed()) {
             # a sandboxed caller's copy logs with its own connection's logger, never with the host's
-            # (qoretechnologies/qore#7185)
-            rv.setLogger();
+            # (qoretechnologies/qore#7185); the module's code clears the logger of the copy that it has just made
+            # itself: the public setter refuses code that acts for sandboxed code an object that its sandbox did not
+            # create, and a copy keeps the provenance of the shared provider (qoretechnologies/qore#6842)
+            rv.logger = NOTHING;
         }
         rv.setConnectionIntern(conn);
         return rv;
@@ -112,7 +114,8 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         TypeScriptActionAppDataProvider rv = copy();
         rv.parent = parent ?? self;
         if (!SandboxManager::isProcessWideRegistrationAllowed()) {
-            rv.setLogger();
+            # the copy, which no other code holds, is cleared by the module's code; see copyWithParent()
+            rv.logger = NOTHING;
         }
         return rv;
     }
@@ -134,10 +137,14 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
     }
 
     #! Sets the connection
+    /** Code that is sandboxed or acts for sandboxed code reaches it only for the copy that copyWithParent() has just
+        made (setConnection() refuses such code), so the connection's logger is set without the owner check of the
+        public setter, which refuses such code an object that its sandbox did not create (qoretechnologies/qore#6842)
+    */
     private:internal setConnectionIntern(RestConnection conn) {
         self.conn = conn;
-        if (!getLogger() && (*LoggerInterface clogger = conn.getLogger())) {
-            setLogger(clogger);
+        if (!logger && (*LoggerInterface clogger = conn.getLogger())) {
+            logger = clogger;
         }
     }
 
@@ -209,8 +216,7 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         # add children to the root data provider
         if (registerChildMethod) {
             registerChildMethod.call(pathname, AbstractDataProvider sub (string name, RestConnection conn) {
-                TypeScriptActionDataProviderBase child = childMap{name}.copy();
-                child.setConnection(conn);
+                TypeScriptActionDataProviderBase child = childMap{name}.copyForConnection(conn);
                 # the host's logger is not given to sandboxed callers (qoretechnologies/qore#7185)
                 if (!child.getLogger() && logger && SandboxManager::isProcessWideRegistrationAllowed()) {
                     child.setLogger(logger);
@@ -357,11 +363,8 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         *hash<string, DataProvider::AbstractDataProvider> childMap = self.childMap ?? parent.childMap;
         if (*TypeScriptActionDataProviderBase prov = childMap{name}) {
             if (!self.childMap) {
-                prov = prov.copy();
                 # a copy for a caller that gave no connection (see copyForCaller()) has none
-                if (conn) {
-                    prov.setConnection(conn);
-                }
+                prov = prov.copyForConnection(conn);
             }
             # the host's logger is not given to sandboxed callers (qoretechnologies/qore#7185)
             if (!prov.getLogger() && logger && SandboxManager::isProcessWideRegistrationAllowed()) {
@@ -372,10 +375,13 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         if (google_api_provider && (*AbstractDataProvider p = google_api_provider.getChildProvider(name))
             && (p instanceof GoogleDataProviderBase)) {
             p = p.copy();
-            if (!SandboxManager::isProcessWideRegistrationAllowed()) {
-                # the host's logger is not given to sandboxed callers (qoretechnologies/qore#7185)
-                p.setLogger(conn ? conn.getLogger() : NOTHING);
-            } else if (!p.getLogger() && logger) {
+            # the child has no logger: the Google provider of the app, whose logger is all that getChildProvider()
+            # gives a child, has none.  The host's logger is not given to sandboxed callers (qoretechnologies/qore#7185),
+            # and neither is the connection's: the child is an object of the Google library, which the module cannot
+            # give a logger without its public setter, and the setter refuses code that acts for sandboxed code an
+            # object that its sandbox did not create, as the copy keeps the provenance of the child that it copies
+            # (qoretechnologies/qore#6842)
+            if (logger && SandboxManager::isProcessWideRegistrationAllowed()) {
                 p.setLogger(logger);
             }
             if (conn) {
