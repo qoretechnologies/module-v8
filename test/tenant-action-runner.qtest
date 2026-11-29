@@ -57,11 +57,6 @@ hash<auto> sub run(hash<auto> ctx, string action, auto req, *string app) {
         const ConnSource = "%modern
 %requires TypeScriptActionInterface
 %requires RestClient
-class T inherits TypeScriptActionInterface::TypeScriptAppRestClient {
-    static *hash<auto> postAuth(TypeScriptActionInterface::TypeScriptAppRestClient client) {
-        return client.getUpdateOptionsAfterLogin({});
-    }
-}
 auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string kind) {
     try {
         AbstractDataProvider prov = conn.getDataProvider();
@@ -76,7 +71,14 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
                 AbstractDataProviderRecordIterator i = t.searchRecords();
                 return {\"result\": i.next() ? i.getValue() : NOTHING};
             }
-            case \"oauth\": return {\"result\": T::postAuth(conn.get(False)).marker};
+            case \"oauth\": {
+                # the tenant's own connection, whose client gets the options that the OAuth2 login gives it
+                TypeScriptActionInterface::TypeScriptAppRestConnection own({\"name\": conn.name, \"url\": conn.url, \"opts\": {\"token\": \"x\"}});
+                *hash<auto> updated;
+                own.setUpdateOptionsCode(sub (hash<auto> opts) { updated = opts; });
+                own.get(False).gotOAuth2LoginInfo({\"token_type\": \"Bearer\", \"access_token\": \"t\"});
+                return {\"result\": updated.marker};
+            }
             case \"refresh\": return {\"result\": prov.getChildProviderEx(\"refresh\").doRequest()};
             case \"pool\": return {\"result\": TypeScriptActionInterface::TypeScriptActionInterface::checkInProcessServer().get()};
         }

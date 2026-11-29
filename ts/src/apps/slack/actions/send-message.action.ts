@@ -1,3 +1,4 @@
+import { messageFormats } from '../../../global/models/message-formats';
 import {
   EQoreAppActionCode,
   QoreAppCreator,
@@ -24,6 +25,7 @@ const options = {
     metadata: SLACK_CREATE_CHANNEL_METADATA,
   },
   text: {
+    metadata: { message_role: 'text' },
     type: 'string',
     required: true,
   },
@@ -40,6 +42,7 @@ const options = {
     required: false,
   },
   blocks: {
+    metadata: { message_role: 'native' },
     type: 'any',
     required: false,
   },
@@ -49,6 +52,18 @@ const SendMessage = QoreAppCreator.createLocalizedAction<typeof options>({
   app: SLACK_APP_NAME,
   action,
   action_code: EQoreAppActionCode.ACTION,
+  ...messageFormats({
+    default: {
+      plain: { content: 'text' },
+      blocks: {
+        content: 'blocks',
+        native: 'slack-block-kit',
+        native_type: 'list',
+        fallback: 'text',
+        plain_alternative: true,
+      },
+    },
+  }),
   options,
   response_type: SlackSendMessageResponseType,
   api_function: async (obj, _opts, context) => {

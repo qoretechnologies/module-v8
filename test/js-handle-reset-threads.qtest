@@ -1,0 +1,186 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+# test-platform: macos - V8 handles reset by threads with and without the isolate lock
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../build"
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires v8
+%requires QUnit
+
+%exec-class JsHandleResetThreadsTest
+
+# called by the JavaScript code of initTest(): hands the wrapper of a JavaScript object to the dropping thread
+sub js_handle_reset_take(auto o) {
+    JsHandleResetThreadsTest::drop_queue.push(o);
+}
+
+# called by the JavaScript code of initTest(): uses a wrapper, which needs the program lock
+sub js_handle_reset_use(auto o) {
+    o.toData();
+}
+
+# called by the JavaScript code of destroyedInUseTest(): blocks the call until the test releases it
+sub js_handle_reset_block() {
+    JsHandleResetThreadsTest::in_call.dec();
+    JsHandleResetThreadsTest::release_call.waitForZero();
+}
+
+#! Qore wrappers of JavaScript values destroyed while another thread runs JavaScript (qoretechnologies/qore#7963)
+class JsHandleResetThreadsTest inherits QUnit::Test {
+    public {
+        #! the number of rounds
+        const Rounds = 60;
+
+        #! the number of wrappers that a round destroys
+        const Wrappers = 40;
+
+        #! the JavaScript code: values to wrap, and work that runs while the wrappers are destroyed
+        const Source = "var resolvers = []; var n = 0;
+function makePromise() { return new Promise(r => { resolvers.push(r); }); }
+function makeObject(i) { return {i: i, list: [i, i + 1]}; }
+function work() {
+    let rs = resolvers; resolvers = [];
+    for (let r of rs) { r(++n); }
+    let a = [];
+    for (let i = 0; i < 500; ++i) { a.push({i: i}); }
+    return a.length;
+}
+";
+    }
+
+    public {
+        #! the wrappers that the JavaScript code of initTest() hands to the dropping thread
+        static Queue drop_queue();
+        #! counted down when the call of destroyedInUseTest() runs
+        static Counter in_call();
+        #! released by destroyedInUseTest() to let its call return
+        static Counter release_call();
+    }
+
+    constructor() : QUnit::Test("JavaScript handle reset in threads", "1.0", \ARGV) {
+        addTestCase("wrappers destroyed while another thread runs JavaScript", \otherThreadTest());
+        addTestCase("wrappers destroyed while no thread runs JavaScript", \idleTest());
+        addTestCase("wrappers destroyed while the program's code is loaded", \initTest());
+        addTestCase("wrappers destroyed while a program destroyed in use is deleted", \destroyedInUseTest());
+        set_return_value(main());
+    }
+
+    #! Wrappers destroyed in a thread while the program's code is loaded, which uses wrappers itself
+    /** The thread that loads the code holds the isolate lock and needs the program lock to use a wrapper; a thread
+        that destroys a wrapper meanwhile must not wait for the isolate lock with the program lock held
+    */
+    initTest() {
+        Counter done(1);
+        background sub () {
+            on_exit done.dec();
+            while (True) {
+                auto o = drop_queue.get();
+                if (!exists o) {
+                    break;
+                }
+                remove o;
+            }
+        }();
+        {
+            on_exit {
+                drop_queue.push(NOTHING);
+                done.waitForZero();
+            }
+            JavaScriptProgram pgm("for (let i = 0; i < 3000; ++i) { qore.js_handle_reset_take({i: i}); "
+                "qore.js_handle_reset_use({j: i}); }\nfunction last() { return 1; }", "handle-reset-init.js");
+            assertEq(1, pgm.getGlobal().last());
+        }
+    }
+
+    #! Wrappers destroyed while a program that was destroyed during a call is deleted when the call returns
+    destroyedInUseTest() {
+        for (int i = 0; i < 10; ++i) {
+            JavaScriptProgram pgm(Source + "function block() { qore.js_handle_reset_block(); return 1; }",
+                "handle-reset-in-use.js");
+            list<auto> l = makeWrappers(pgm, i);
+            # a wrapper made before the call, which holds the isolate lock while it is blocked
+            JavaScriptObject global = pgm.getGlobal();
+            in_call = new Counter(1);
+            release_call = new Counter(1);
+            Counter call_done(1);
+            *hash<ExceptionInfo> err;
+            background sub () {
+                on_exit call_done.dec();
+                try {
+                    pgm.getGlobal().block();
+                } catch (hash<ExceptionInfo> ex) {
+                    err = ex;
+                }
+            }();
+            in_call.waitForZero();
+            # the program is destroyed while the call runs: it is deleted when the call returns
+            delete pgm;
+            Counter dropped(1);
+            background sub () {
+                on_exit dropped.dec();
+                remove l;
+                remove global;
+            }();
+            release_call.dec();
+            call_done.waitForZero();
+            dropped.waitForZero();
+            assertNothing(err, sprintf("round %d", i));
+        }
+    }
+
+    #! Wrappers destroyed in a thread while the main thread runs JavaScript
+    otherThreadTest() {
+        JavaScriptProgram pgm(Source, "handle-reset.js");
+        for (int i = 0; i < Rounds; ++i) {
+            list<auto> l = makeWrappers(pgm, i);
+            Counter started(1);
+            Counter done(1);
+            background sub () {
+                on_exit done.dec();
+                started.dec();
+                # the wrappers are destroyed here, while the main thread runs JavaScript
+                remove l;
+            }();
+            started.waitForZero();
+            for (int k = 0; k < 5; ++k) {
+                assertEq(500, pgm.getGlobal().work(), sprintf("round %d", i));
+                pgm.spinEventLoop();
+            }
+            done.waitForZero();
+        }
+        # the program still works after the handles that it reset
+        assertEq(7, pgm.getGlobal().makeObject(7).toData().i);
+    }
+
+    #! Wrappers destroyed in a thread while no thread runs JavaScript, and in a thread that runs it
+    idleTest() {
+        JavaScriptProgram pgm(Source, "handle-reset.js");
+        for (int i = 0; i < 10; ++i) {
+            list<auto> l = makeWrappers(pgm, i);
+            Counter done(1);
+            background sub () {
+                on_exit done.dec();
+                remove l;
+            }();
+            done.waitForZero();
+            # destroyed by this thread while it runs the code of another program: the wrappers' program is idle
+            list<auto> l2 = makeWrappers(pgm, i);
+            JavaScriptProgram cb("function call(f) { return f(); }", "handle-reset-cb.js");
+            assertEq(1, cb.getGlobal().call(int sub () { remove l2; return 1; }));
+        }
+        assertEq(3, pgm.getGlobal().makeObject(3).toData().i);
+    }
+
+    #! Returns wrappers of JavaScript objects and pending promises
+    private list<auto> makeWrappers(JavaScriptProgram pgm, int round) {
+        list<auto> l;
+        for (int j = 0; j < Wrappers; ++j) {
+            push l, pgm.getGlobal().makePromise();
+            push l, pgm.getGlobal().makeObject(round * Wrappers + j);
+        }
+        return l;
+    }
+}
