@@ -64,15 +64,16 @@ time; it failed with a type error when the event was removed between its check
 and its use.
 
 A proxy being destroyed is never restarted (module-v8#309): its destructor stops the child, whose end closes the
-event socket and ends the listener as if the child had ended by itself. The destructor sets `closing` (under
-the leaf lock `es_ctl_m`) before it stops anything; the listener starts its restart thread only when its own exit flag
-and `closing` are not set, counting it in `restart_cnt` under the same lock, `checkRestart()` restarts nothing once
-`closing` is set (it reads it under `m`, then `es_ctl_m`, the order that the destructor's `stopEventListener()` under
-`m` uses), and the destructor waits for `restart_cnt` to reach zero when it ends. A restart thread releases its count before its closure
-releases the proxy, so a destructor that the restart thread runs does not wait for itself, and the listener releases
-the count on every path on which the thread has not started (the closure cannot capture a proxy whose destruction
-began, or its logging raises an exception), or the destructor would wait forever. The listener
-takes neither `m` nor `es_lock`, which the destructor and `startEventListener()` hold while they wait for it.
+event socket and ends the listener as if the child had ended by itself. The destructor sets `closing` (under the leaf
+lock `es_ctl_m`) before it stops anything; the listener starts its restart thread only when its own exit flag and
+`closing` are not set, counting it in `restart_cnt` under the same lock (the exit flag is set by a stop without it), and
+`checkRestart()` restarts nothing once `closing` is set (it reads it under `m`, then `es_ctl_m`, the order that
+`stopChildProcess()` uses when it stops the listener under `m`); the destructor waits for `restart_cnt` to reach zero
+when it ends. Nothing is logged with `es_ctl_m` held. A restart thread releases its count before its closure releases
+the proxy, so a destructor that the restart thread runs does not wait for itself, and the listener releases the count
+on every path on which the thread has not started (the closure cannot capture a proxy whose destruction began, or its
+logging raises an exception), or the destructor would wait forever. The listener takes neither `m` nor `es_lock`,
+which the destructor and `startEventListener()` hold while they wait for it.
 
 The event source of a proxy (`event`, its observers in `event.omap` and `event_commits`) is changed only with the
 global lock held (module-v8#310): `setupEventSource()` registers it under the lock and then sets it up in the child

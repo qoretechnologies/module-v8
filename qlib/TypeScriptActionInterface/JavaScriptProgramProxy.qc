@@ -141,7 +141,7 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         /** The event listener starts no restart of the child process from then on, and checkRestart() restarts
             nothing (qoretechnologies/module-v8#309)
         */
-        bool closing;
+        bool closing = False;
 
         #! The number of threads that the event listener started to restart the child process
         /** Incremented with @ref es_ctl_m held when @ref closing is not set; the destructor waits for these
@@ -1033,18 +1033,24 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             }
         }
         bool restart = False;
+        bool is_closing = False;
         {
-            # the listener's own exit flag (module-v8#298), read with closing under the lock
+            # closing is read and the restart counted under the lock with which the destructor sets closing; the
+            # listener's own exit flag (module-v8#298) is set by a stop without it.  Nothing is logged with the lock
+            # held, as it is a leaf lock
             AutoLock al(es_ctl_m);
             if (!ctl.exit) {
                 if (closing) {
-                    info("Event listener thread terminated while the proxy is being destroyed; not restarting");
+                    is_closing = True;
                 } else {
                     # the destructor waits for the restart thread
                     restart_cnt.inc();
                     restart = True;
                 }
             }
+        }
+        if (is_closing) {
+            info("Event listener thread terminated while the proxy is being destroyed; not restarting");
         }
         # the count is the restart thread's once the thread has started; it is released here on every other path, or
         # the destructor would wait for it forever
@@ -2078,12 +2084,14 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             # a proxy being destroyed is not restarted: its destructor stops its child, and a restart would use the
             # object after it has been destroyed (qoretechnologies/module-v8#309); the lock order is m, then
             # es_ctl_m (a leaf lock)
+            bool is_closing = False;
             {
                 AutoLock al1(es_ctl_m);
-                if (closing) {
-                    info("Not restarting the child process: the proxy is being destroyed");
-                    return False;
-                }
+                is_closing = closing;
+            }
+            if (is_closing) {
+                info("Not restarting the child process: the proxy is being destroyed");
+                return False;
             }
             if (restarting) {
                 if (restarting_tid == gettid()) {
