@@ -60,6 +60,7 @@ public class TypeScriptActionInterfaceTest inherits QUnit::Test {
         addTestCase("event final checkpoint", \eventFinalCheckpointTest());
         addTestCase("event provider copy checkpoints", \eventCopyCheckpointTest());
         addTestCase("event provider restart", \eventRestartTest());
+        addTestCase("event checkpoint persistence of a running provider", \eventRunningPersistenceTest());
         addTestCase("webhook events", \webhookEventTest());
         addTestCase("webhook format_event_data transform", \webhookFormatEventDataTransformTest());
         addTestCase("webhook format_event_data filter", \webhookFormatEventDataFilterTest());
@@ -483,18 +484,18 @@ async function runWithTimeout(promise, delay) {
         assertEq("ran", rv."copy-notify", "the tenant notifies the observers of its own copy");
         assertEq((), (map $1.data.name, o.l, $1.data.name == "forged-via-copy") ?? (),
             "the host's observer gets no event of the tenant's copy");
-        assertRegex("^WATCH-CHECKPOINT-ERROR: .*run of the event function is current", rv.configure, "configure");
+        assertRegex("^WATCH-CHECKPOINT-ERROR: .*while its event function runs", rv.configure, "configure");
         # the tenant's subclass calling the non-public restoreCheckpoint() of the host's provider: refused by the core's
         # rule for sandboxed calls of non-public methods of objects that the sandbox did not create (qore#7102), where a
-        # Qore library has it, else by the provider because a run of the event function is current
-        assertRegex("^(SANDBOX-OBJECT-ACCESS-ERROR: .*restoreCheckpoint|WATCH-CHECKPOINT-ERROR: .*run of the event "
-            "function is current)", rv.restore, "restore");
+        # Qore library has it, else by the provider while its event function runs
+        assertRegex("^(SANDBOX-OBJECT-ACCESS-ERROR: .*restoreCheckpoint|WATCH-CHECKPOINT-ERROR: .*while its event "
+            "function runs)", rv.restore, "restore");
         assertEq((), saved.get(), "the tenant stored no checkpoint with the host's saver");
         assertEq({"cursor": 5}, prov.getCheckpointState(), "the host's position is unchanged");
         assertTrue(prov.isActive(), "the host's run continues");
 
         # the host itself cannot configure the persistence while the run is current, but can after it was stopped
-        assertThrows("WATCH-CHECKPOINT-ERROR", "run of the event function is current",
+        assertThrows("WATCH-CHECKPOINT-ERROR", "while its event function runs",
             \prov.setCheckpointPersistence(), (restored, saver));
         prov.stopEvents();
         assertFalse(prov.isActive());
@@ -604,6 +605,29 @@ async function runWithTimeout(promise, delay) {
             push expected, i;
         }
         assertEq(expected, seqs);
+    }
+
+    #! The checkpoint persistence of a provider whose event function runs cannot be configured
+    /** The saver and the restored position must not change under a run that stores checkpoints
+        (qoretechnologies/qore#7968)
+    */
+    private eventRunningPersistenceTest() {
+        TypeScriptAppRestConnection conn = getTestConnection();
+        DataProviderDataContextHelper dch({"name": "Fred"});
+        TypeScriptActionEventDataProvider prov = getEventProvider(conn, "js-event-1");
+        MyObserver o();
+        prov.registerObserver(o);
+        prov.observersReady();
+        on_exit prov.stopEvents();
+        o.waitForEvent();
+        assertThrows("WATCH-CHECKPOINT-ERROR", "while its event function runs", sub () {
+            prov.setCheckpointPersistence({"version": 1, "seq": 5, "state": {"cursor": 10}},
+                sub (hash<auto> checkpoint) {});
+        });
+        prov.stopEvents();
+        # a stopped provider can be configured again
+        prov.setCheckpointPersistence({"version": 1, "seq": 5, "state": {"cursor": 10}}, sub (hash<auto> checkpoint) {});
+        assertEq({"cursor": 10}, prov.getCheckpointState());
     }
 
     private jsEventTest() {
