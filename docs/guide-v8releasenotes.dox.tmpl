@@ -5,6 +5,16 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - the release of an event whose event function runs in a \c ts-proxy child process and does not return when it is
+      told to stop takes the caller's deadline (\c release_timeout of
+      @ref TypeScriptActionInterface::TypeScriptActionEventDataProvider::stop() "TypeScriptActionEventDataProvider::stop()"
+      and \c JavaScriptThreadProcessPool::releaseEventSource(), 90 seconds by default), at which the child process is
+      terminated and \c EVENT-RELEASE-TIMEOUT is raised (also by \c stopEvents(); the destructor logs it), where the
+      release waited 90 seconds, terminated the child and only logged the error; an event set up on a proxy whose child
+      had ended no longer fails while the child is restarted, and stopping the event listener of a proxy no longer fails
+      when the listener ends by itself at the same time, and a listener that starts as its event is released no longer
+      fails with \c RUNTIME-TYPE-ERROR
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/298">issue 298</a>)
     - the parent of a \c ts-proxy child process now logs the status message that the child sends on \c SIGUSR1 and
       goes on waiting for the reply: the message failed the command that waited for its reply, whose reply was then
       read as the reply to the next command, or, sent while no command ran, was read as the reply to the next command;

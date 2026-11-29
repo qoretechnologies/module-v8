@@ -494,6 +494,20 @@ class TsProxy inherits TypeScriptProxy {
         } catch (hash<ExceptionInfo> ex) {
             error("EVENT-THREAD-ERROR", "Exception in event thread: %s", get_exception_string(ex));
         }
+        @debug {
+            # TEST: an event function that does not return when it is told to stop: once the event function has
+            # returned on its stop flag, the thread still runs until a byte is read from the FIFO that the hook names,
+            # so that a release of the event waits for it (module-v8#298); the child writes a byte to the FIFO named
+            # by TS_PROXY_TEST_HOLD_EVENT_READY when it holds the thread, which the release has therefore reached
+            if (event.stop_flag && (*string hold_release = getenv("TS_PROXY_TEST_HOLD_EVENT_RELEASE")).val()) {
+                info("TEST: holding the event thread after its stop until it is released");
+                if ((*string hold_ready = getenv("TS_PROXY_TEST_HOLD_EVENT_READY")).val()) {
+                    testNotify(hold_ready);
+                }
+                ReadOnlyFile release(hold_release);
+                release.read(1);
+            }
+        }
         try {
             if (!event.stop_flag) {
                 error("The event thread terminated prematurely; notifying parent");

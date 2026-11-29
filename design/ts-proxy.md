@@ -39,7 +39,7 @@ manage event listeners without blocking core worker threads.
    plus `DefaultRequestTimeout` (90s); a child that has not answered by then is
    terminated, because its late answer would be read as the answer to the next
    command, and the next command starts a new child. Other commands wait
-   `DefaultRequestTimeout`.
+   `DefaultRequestTimeout`, except `RELEASE-EVENT` (see Event Release below).
 4) Parent validates responses and propagates errors.
 
 ## Event Listener Flow
@@ -48,6 +48,51 @@ with `CC_EVENT_START`, and the parent spins up a listener thread per proxy.
 The listener dispatches events to registered observers and detects premature
 event termination. If the listener exits unexpectedly, the parent triggers a
 restart attempt for the proxy.
+
+Each listener thread has its own control (`EventListenerControl`: the pipe that
+wakes it up, its stop flag and its TID), which the proxy holds in `es_ctl` under
+the leaf lock `es_ctl_m`. A listener can end by itself: it is started by the
+master listener when the event connection arrives, which can be after the event
+has been released, and it ends when its socket is closed. It then clears
+`es_ctl` only if it is still its own control, and a stop takes the control under
+the lock and uses that object, whose pipe stays open while it is held. With the
+state in members of the proxy that each thread cleared when it ended, a listener
+that ended by itself cleared the pipe of a stop that was using it, or that of a
+listener started after it (module-v8#298, seen under load). The listener reads
+the event of the proxy once when it starts, as the release removes it at any
+time; it failed with a type error when the event was removed between its check
+and its use.
+
+## Event Release
+When the last observer of an event is removed (`JavaScriptProgramProxy::releaseEventSourceLocked()`, called by
+`JavaScriptThreadProcessPool::releaseEventSource()` and `TypeScriptActionEventDataProvider::stop()`), the parent stops
+its event listener and sends `RELEASE-EVENT`. The child sets the stop flag of the event (`should_stop()` returns
+`True`) and replies when the event thread has ended, that is when the event function has returned. The wait stays in
+the child: the event function owns the child's JavaScript state, and code that does not check `should_stop()` cannot be
+stopped safely inside the process; the child has no timer for it.
+
+The wait is bounded in the parent (module-v8#298):
+- the deadline is the caller's `release_timeout` argument of the three methods above; without one it is
+  `DefaultRequestTimeout` (90s), the time that the parent waits for the reply to any command other than a call, which
+  the release used before. `JavaScriptProgramProxy::getReleaseTimeout()` resolves it, and refuses a value that is not
+  positive with `EVENT-RELEASE-ERROR` before anything is released: the wait is never unbounded. `stopEvents()` and the
+  destructor of the provider use the default
+- the parent reads the reply with `waitForResponse()` in its deadline mode: the read of the size of the reply waits
+  for the time left until the deadline, so the wait ends when the reply arrives or at the deadline, with no wake-up
+  before it; the text of the reply, which the child sends at once after its size, is read with `DefaultIoTimeout`. A
+  status message (`CC_STATUS`) on the way is skipped as for any command, and the next read waits for the time left
+- when the deadline passes, the parent terminates the child (`killChild()`: `Process::terminate()` sends `SIGKILL`
+  and returns when the process module has reaped the child, so it leaves no zombie), which ends the event function,
+  and raises `EVENT-RELEASE-TIMEOUT` to the caller, with the `key` of the event, the `pid` of the child and the
+  `timeout` in its `arg`. The observer and the event are removed before the release is sent, so the events are
+  stopped also then (`TypeScriptActionEventDataProvider::stop()` clears its running state in either case), and the
+  pool takes the proxy back
+- any other error of the release is logged, and a child that still runs is terminated, as before
+- a reply whose size has arrived but whose text does not follow within `DefaultIoTimeout` is not taken for the event
+  function: the child is terminated and the error is logged, as for any other error
+- `stopEvents()` raises `EVENT-RELEASE-TIMEOUT` as `stop()` does; the destructor of the provider logs it
+- the next command of the proxy finds the child ended (the send fails with a broken pipe, or the read sees the end of
+  the socket) and restarts it (see Restart Logic); an event setup is then retried on the new child
 
 ## Child Process End
 Once it has started, the child ends only with `exit()`, which ends the process at once when other threads run,
@@ -127,6 +172,16 @@ Key behaviors:
   setup from surviving after the parent has already removed the observer.
 - If a restart fails, the failure is logged and the caller receives an error;
   the proxy is no longer stuck in the restarting state.
+- A command that is sent with `RF_NO_EVENT` (an event setup, `SETUP-EVENT`) is
+  retried when its own call restarted the child (`checkRestart()` reports it
+  with `own_restart`): that restart does not set the event source up again, so
+  the retried command is the only setup that runs. It is not retried after a
+  restart of another thread that it waited for, which set the event source up
+  again itself, nor when no child was restarted. It was not retried before, and an
+  event setup sent to a child that had ended (for example, one that a release
+  whose deadline passed had terminated) failed with a broken pipe while the child
+  was restarted (module-v8#298). The commands that must not run on a new child
+  have `RF_NO_RESTART`, with which no child is restarted.
 - A child closes its command socket only by ending, and the parent sees the end
   of the socket before the child has been reaped, while `Process::running()`
   still reports it. When a command's socket fails before any reply has arrived
@@ -183,6 +238,20 @@ that the `SIGUSR1` handler writes a byte to when it must wait for `send_m` (`w`)
 the command socket, until it reads a byte from the FIFO named by `TS_PROXY_TEST_STARTUP_HOLD_RELEASE`.
 `test/ts-proxy-signal-status.qtest` uses them to send `SIGUSR1` while a reply is being sent and before the child has
 started, and reads the messages as they arrive on the socket.
+
+`TS_PROXY_TEST_HOLD_EVENT_RELEASE` names a FIFO that the event thread reads a byte from once the event function has
+returned on its stop flag, before the thread ends: an event function that does not return when it is told to stop, for
+which a release of the event waits. `TS_PROXY_TEST_HOLD_EVENT_READY` names a FIFO that the child writes a byte to when
+it holds the event thread so, which the release has therefore reached. `test/ts-proxy-release-deadline.qtest` uses them
+with real `ts-proxy` children through `JavaScriptThreadProcessPool` and `TypeScriptActionEventDataProvider` to check
+that a release ends the child at its deadline and reports it, that the next command and the next event setup run in a
+new child, and that a release without a deadline, or whose event function returns in time, returns without an error;
+only the deadline is a time, which the test checks as a lower bound (the other waits have only a safety ceiling).
+
+`TS_PROXY_TEST_LISTENER_HOLD` makes the parent's event listener thread hold once it has read the event of its proxy,
+until it reads a byte from the FIFO that it names, and `TS_PROXY_TEST_LISTENER_READY` names a FIFO that it writes a
+byte to then; `test/ts-proxy-release-deadline.qtest` releases the event meanwhile, which removes it while the listener
+starts.
 
 `TS_PROXY_TEST_HOLD_COMMAND_READY` names a FIFO that the child writes a byte to when it holds a command with
 `TS_PROXY_TEST_HOLD_COMMAND`, so that a test knows that the parent has sent the command and waits for its reply.

@@ -209,6 +209,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TenantActionRunner::plainData": "converts its argument",
             # constants
             "TypeScriptActionInterface::getCatalogueProtocolVersion": "a constant",
+            "JavaScriptProgramProxy::getReleaseTimeout": "converts its argument, or returns a constant",
             # what the catalogue publishes to every caller
             "TypeScriptActionInterface::appSupportsEvents": "a property of an app of the catalogue",
             "TypeScriptActionInterface::appSupportsRecords": "a property of an app of the catalogue",
