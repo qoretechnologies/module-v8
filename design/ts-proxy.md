@@ -59,6 +59,13 @@ releases the proxy, so a destructor that the restart thread runs does not wait f
 be started (the closure cannot capture a proxy whose destruction began) releases its count at once. The listener
 takes neither `m` nor `es_lock`, which the destructor and `startEventListener()` hold while they wait for it.
 
+The event source of a proxy (`event`, its observers in `event.omap`, `event_commits` and the proxy's place in
+`emap`) is changed only with the global lock held (module-v8#310): `setupEventSource()` registers it under the lock
+and then sets it up in the child without it, `addEventSourceLocked()` and `releaseEventSourceLocked()` are called
+with it, and `removeEventSource()` takes it. The release of the last observer removes the event source under the lock
+and releases the lock only for the blocking work (stopping the listener, `PC_RELEASE_EVENT`), so a setup for the
+same event meanwhile does not find the event source being released and gets a proxy of its own.
+
 ## Child Process End
 Once it has started, the child ends only with `exit()`, which ends the process at once when other threads run,
 whatever they do. The end of a program, also one that ends with an unhandled exception, waits for all of its threads,

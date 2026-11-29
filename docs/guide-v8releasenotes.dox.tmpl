@@ -5,6 +5,10 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - the release of the last observer of a \c ts-proxy event source no longer changes the event source without the
+      lock of the proxies, so a setup of the same event during the release no longer joins the event source being
+      released, and the observers of an event source are no longer changed by two threads at once
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/310">issue 310</a>)
     - a \c ts-proxy proxy that is destroyed while its event listener runs no longer starts a restart of its child
       process, which failed with \c BACKGROUND-CLOSURE-INVALID-CAPTURE or could start a child for the destroyed proxy
       (<a href="https://github.com/qoretechnologies/module-v8/issues/309">issue 309</a>)

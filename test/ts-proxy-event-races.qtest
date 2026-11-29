@@ -47,6 +47,8 @@ public class TsProxyEventRacesTest inherits QUnit::Test {
         DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
         addTestCase("destroying a proxy with an active event source starts no restart (module-v8#309)",
             \destroyWithEventTest());
+        addTestCase("a setup during the release of the last observer of the event source (module-v8#310)",
+            \setupDuringReleaseTest());
         set_return_value(main());
     }
 
@@ -92,6 +94,76 @@ public class TsProxyEventRacesTest inherits QUnit::Test {
         assertEq(0, restarts.getCount(), "restart threads started by the destroyed proxy");
         assertFalse(Process::checkPid(pid), "the child of the destroyed proxy has ended");
         assertEq((), getChildren(), "the child processes left");
+    }
+
+    #! A setup of the event source while the release of its last observer has released the global lock
+    #! (module-v8#310)
+    /** The release releases the lock while it stops the event listener and releases the event function in the child;
+        it changed the event source and the observers of the proxy only then, without the lock, so a setup for the same
+        event in the meantime joined the proxy whose event source was being released
+    */
+    setupDuringReleaseTest() {
+        skipIfNoHooks();
+        TypeScriptActionEventDataProvider a = getProvider();
+        TypeScriptActionEventDataProvider b = getProvider();
+        Counter b_events(1);
+        b.registerObserver(new CountingObserver(b_events));
+
+        JavaScriptThreadProcessPool pool();
+        on_exit delete pool;
+        JavaScriptProgramProxy pa = pool.setupEventSource(a, App, Action, Key);
+        on_exit delete pa;
+        int pid = pa.getInfo()."proxy-pid";
+
+        # the release has released the lock, and waits for the gate
+        Counter held(1);
+        Counter gate(1);
+        JavaScriptProgramProxy::setTestReleaseUnlockedHook(sub () {
+            if (held.getCount()) {
+                held.dec();
+                gate.waitForZero(DeadlockGuard);
+            }
+        });
+        on_exit JavaScriptProgramProxy::setTestReleaseUnlockedHook();
+
+        # the release of the only observer of the event source
+        Counter released(1);
+        *hash<ExceptionInfo> release_error;
+        background sub () {
+            on_exit released.dec();
+            try {
+                pool.releaseEventSource(pa, a, Key);
+            } catch (hash<ExceptionInfo> ex) {
+                release_error = ex;
+            }
+        }();
+        # the release is let go and waited for also when the test fails before
+        on_exit {
+            if (gate.getCount()) {
+                gate.dec();
+            }
+            released.waitForZero(DeadlockGuard);
+        }
+        assertEq(0, held.waitForZero(DeadlockGuard), "the release has released the lock");
+
+        # a setup for the same event meanwhile gets a proxy with an event source of its own: the event source of the
+        # proxy being released was released before the lock was released
+        JavaScriptProgramProxy pb = pool.setupEventSource(b, App, Action, Key);
+        on_exit delete pb;
+        assertNeq(pa.uniqueHash(), pb.uniqueHash(), "the proxy of the setup during the release");
+        assertFalse(pa.supportsEvent(Key), "the proxy whose event source is released supports the event");
+
+        gate.dec();
+        assertEq(0, released.waitForZero(DeadlockGuard), "the release returns");
+        assertEq(NOTHING, release_error, "the release");
+        assertFalse(pa.supportsEvent(Key), "the released proxy supports the event");
+        assertTrue(Process::checkPid(pid), "the child of the released proxy runs");
+
+        # the observer of the setup during the release receives the events of its own event source
+        assertTrue(pb.supportsEvent(Key), "the proxy of the setup supports the event");
+        assertEq(0, b_events.waitForZero(DeadlockGuard), "the observer of the setup during the release");
+        pool.releaseEventSource(pb, b, Key);
+        assertFalse(pb.supportsEvent(Key), "the proxy of the setup after its release");
     }
 
     #! Skips the test if the module's test hooks are not active

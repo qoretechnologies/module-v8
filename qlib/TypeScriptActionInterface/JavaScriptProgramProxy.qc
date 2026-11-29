@@ -214,6 +214,10 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         #! after it has ended without being stopped (see setTestRestartThreadHook())
         static *code test_restart_thread_hook;
 
+        #! Test hook called in debug mode by releaseEventSourceLocked() while it has released the global lock (see
+        #! setTestReleaseUnlockedHook())
+        static *code test_release_unlocked_hook;
+
         #! Event proxy map; proxy unique hash -> proxy with a registered event source
         /** A strong reference: a proxy with a registered event source is kept while its event source is registered,
             and the master listener starts its event listener when its child process connects for the event source
@@ -529,6 +533,21 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         test_restart_thread_hook = hook;
     }
 
+    #! Sets the code that the release of an event source calls in debug mode while it has released the global lock
+    #! (for tests)
+    /** The release of the last observer of an event source releases the lock while it stops the event listener and
+        releases the event function in the child process (qoretechnologies/module-v8#310); the hook is called before
+        that, without the lock
+
+        @param hook the code to call, or @ref nothing to remove it
+
+        @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code
+    */
+    static setTestReleaseUnlockedHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        test_release_unlocked_hook = hook;
+    }
+
     #! Returns @ref True if the module's test hooks are active: the module is compiled with debugging enabled (for tests)
     /** A test of the hooks skips otherwise, also when the module is loaded from a binary module compiled without it
 
@@ -687,39 +706,41 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         return rv;
     }
 
-    # Called with the global lock held
-    /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the proxies run
+    #! Sets up the event source of the proxy and starts its event function in the child process
+    /** Called without the global lock held, as it waits for the child process; the event source is registered with
+        the lock held, which addEventSourceLocked() and releaseEventSourceLocked() hold when they change it
+        (qoretechnologies/module-v8#310)
+
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the proxies run
         the calls of trusted code in a child process with the host's catalogues
     */
     setupEventSource(TypeScriptActionEventDataProvider observable, string app, string action, string key,
             *hash<DataContextInfo> options, *TypeScriptEventCheckpointCommit commit) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
         ASSERT(!event && !search_id);
-        /*
-        if (event) {
-            throw "EVENT-ERROR", sprintf("Event key %y is already registered", event.key);
-        }
-        */
         string ekey = observable.uniqueHash();
-        event = <EventSourceInfo>{
-            "key": key,
-            "app": app,
-            "action": action,
-            "options": options,
-            "omap": {
-                ekey: observable,
-            },
-        };
-        # the commit object with which the event listener stores the observer's checkpoints (qoretechnologies/qore#7940)
-        if (commit) {
-            event_commits{ekey} = commit;
+        {
+            global_lock.lock();
+            on_exit global_lock.unlock();
+
+            event = <EventSourceInfo>{
+                "key": key,
+                "app": app,
+                "action": action,
+                "options": options,
+                "omap": {
+                    ekey: observable,
+                },
+            };
+            # the commit object with which the event listener stores the observer's checkpoints
+            # (qoretechnologies/qore#7940)
+            if (commit) {
+                event_commits{ekey} = commit;
+            }
+
+            # the proxy is kept while it has an event source; the master listener starts its event listener
+            emap{self.uniqueHash()} = self;
         }
-
-        #event_cnt.inc();
-        #on_error event_cnt.dec();
-
-        # the proxy is kept while it has an event source; the master listener starts its event listener
-        emap{self.uniqueHash()} = self;
         on_error removeEventSource(ekey);
         setupEventSourceIntern();
     }
@@ -1063,29 +1084,36 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         if (!event.omap{ekey}) {
             throw "EVENT-ERROR", sprintf("Observable %y is not registered under event key %y", ekey, key);
         }
-        bool stop;
-        {
-            global_lock.unlock();
-            on_exit global_lock.lock();
-
-            remove event.omap{ekey};
-            remove event_commits{ekey};
-            if (!event.omap) {
-                info("Releasing event %y", key);
-                remove event;
-                event_commits = {};
-                remove emap{self.uniqueHash()};
-                stop = True;
-            }
+        # the event source and its observers are changed with the lock held, which the setup of an event source and
+        # the addition of an observer hold: a setup for the same event while the lock is released below does not
+        # find the event source being released (qoretechnologies/module-v8#310)
+        remove event.omap{ekey};
+        remove event_commits{ekey};
+        if (event.omap) {
+            return;
         }
-        if (stop && !in_listener) {
+        info("Releasing event %y", key);
+        remove event;
+        event_commits = {};
+        remove emap{self.uniqueHash()};
+        if (!in_listener) {
             # release global_lock while stopping the listener and sending PC_RELEASE_EVENT: stopEventListener() waits
             # for the listener thread to exit, but the listener thread may be running a notify() callback (FSM, etc.)
             # that needs to acquire global_lock through the JS proxy pool, which would deadlock. The contract for this
-            # method is that global_lock is held on entry and exit, so we re-acquire it before returning.
+            # method is that global_lock is held on entry and exit, so we re-acquire it before returning.  Only the
+            # blocking work runs without the lock, and no state of the event source is used after it: the pool keeps
+            # the proxy among its active proxies until the release returns, so it sets up no other event source on
+            # the proxy meanwhile (see JavaScriptThreadProcessPool::releaseEventSource())
             global_lock.unlock();
             on_exit global_lock.lock();
 
+            @debug {
+                # TEST: holds the release without the lock (see test/ts-proxy-event-races.qtest)
+                *code hook = test_release_unlocked_hook;
+                if (hook) {
+                    hook();
+                }
+            }
             stopEventListener();
             if (cancelRestartForEventRelease(key)) {
                 return;
