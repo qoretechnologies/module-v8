@@ -489,6 +489,20 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         test_stop_event_listener_hook = hook;
     }
 
+    #! Returns @ref True if the module's test hooks are active: the module is compiled with debugging enabled (for tests)
+    /** A test of the hooks skips otherwise, also when the module is loaded from a binary module compiled without it
+
+        @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code
+    */
+    static bool testHooksActive() [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("check the test hooks of the TypeScript action proxies");
+        bool rv = False;
+        @debug {
+            rv = True;
+        }
+        return rv;
+    }
+
     #! Returns the TID of the master listener thread (for tests)
     /** @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code
     */

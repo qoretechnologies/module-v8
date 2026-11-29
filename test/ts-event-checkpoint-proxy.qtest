@@ -146,8 +146,9 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
         releasing, and a second stop returns only once the first stop's release is done
     */
     stopDuringTerminatedTest() {
-        if (!debugHooks()) {
-            testSkip("the test hooks of the proxies need debugging enabled (--enable-debug)");
+        # the hooks are the module's: also a binary module compiled without debugging has none
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks of the proxies need the module with debugging enabled (--enable-debug)");
         }
         TypeScriptAppRestConnection conn = getConnection();
         # the event function raises one event, stores its position and returns
@@ -230,15 +231,6 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
         assertEq(0, second_done.waitForZero(DeadlockGuard), "the second stop returns");
         assertEq("configured", second_result, "the provider after the second stop");
         assertFalse(p.isActive());
-    }
-
-    #! returns True if the debug hooks of the module are active
-    private static bool debugHooks() {
-        bool rv = False;
-        @debug {
-            rv = True;
-        }
-        return rv;
     }
 
     #! Checks that the stored checkpoints have contiguous sequence numbers and increasing cursors
