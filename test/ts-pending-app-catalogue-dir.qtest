@@ -1,0 +1,79 @@
+#!/usr/bin/env qore
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+# An app registered pending from the data index resolves the paths of its definition (ex: "schemas/x.swagger.yaml")
+# relative to its catalogue directory when it is initialized, whatever the working directory of the process is
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires QUnit
+%requires v8
+%requires FsUtil
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%exec-class PendingAppCatalogueDirTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+class PendingAppCatalogueDirTest inherits QUnit::Test {
+    public {
+        const AppName = "PendingDirApp";
+
+        #! the master catalogue: loads the app of a directory on demand, as the real one does
+        const Master = "exports.actionsCatalogue = {
+    registerAppActions: function(api) {},
+    getNewAppDirs: function() { return []; },
+    loadAppFromPath: function(api, path) {
+        api.registerApp({
+            name: 'PendingDirApp', display_name: 'PendingDirApp', short_desc: 'pending', desc: 'pending',
+            groups: ['Other'], logo: 'AA==', logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml',
+            openapi: 'schemas/PetStore.swagger.yaml',
+        });
+        return 'PendingDirApp';
+    },
+};
+";
+    }
+
+    constructor() : Test("Pending app catalogue directory", "1.0") {
+        addTestCase("paths of a pending app are relative to its catalogue directory", \catalogueDirTest());
+        set_return_value(main());
+    }
+
+    private writeFile(string path, string data) {
+        File f();
+        f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+        f.write(data);
+    }
+
+    private catalogueDirTest() {
+        TmpDir tmp();
+        string cat = tmp.path + "/cat";
+        foreach string d in (cat, cat + "/apps", cat + "/apps/pending-dir-app", cat + "/schemas") {
+            mkdir(d);
+        }
+        writeFile(cat + "/index.js", Master);
+        writeFile(cat + "/ts-app-dirs.yaml", "pending-dir-app: " + AppName + "\n");
+        writeFile(cat + "/schemas/PetStore.swagger.yaml",
+            File::readTextFile(get_script_dir() + "/PetStore.swagger.yaml"));
+
+        hash<auto> env = ENV - ("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT", "QORE_TYPESCRIPT_ACTION_SCRIPTS",
+            "QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS", "QORE_DATA_PROVIDERS", "QORE_CONNECTION_PROVIDERS",
+            "QORE_DATASOURCE_PROVIDERS", "QORE_PROVIDER_INDEX_DIR");
+        env.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT = cat + "/index.js";
+        string module_dir = ENV.QORE_V8_TEST_QMOD_DIR ?? (get_script_dir() + "/../qlib");
+        env.QORE_MODULE_DIR = module_dir + ":" + (ENV.QORE_MODULE_DIR ?? "");
+        hash<auto> result = Process::run(Process::getExecutablePath(), ("-b", get_script_dir() + "/ts-pending-app-catalogue-dir-child.q"), {"env": env});
+        string out = result.stdout + result.stderr;
+        assertEq(0, result.exit_code, out);
+        assertRegex("pending=\\[\"" + AppName.lwr() + "\"\\]", result.stdout, out);
+        assertRegex("initialized", result.stdout, out);
+        assertFalse(out =~ /FILE-OPEN2-ERROR/, out);
+    }
+}
+%endif

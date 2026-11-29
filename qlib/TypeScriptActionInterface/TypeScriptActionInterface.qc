@@ -1001,6 +1001,18 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         return app_base_dir ?? getcwd();
     }
 
+    #! Returns the directory that the paths in the definition of an app that is being registered are relative to
+    /** The app base directory (see setAppBaseDir()), which the full load of the app catalogue sets; but an app that
+        was registered pending from the index and is being completed on first use (see initAppIntern()) keeps the
+        catalogue directory that its pending entry recorded: the completed entry replaces the pending one, and the
+        process that completes it is not the one that loaded the catalogue, nor does its working directory have to
+        be the catalogue's (the paths of the app were resolved against the arbitrary working directory
+        and the app failed to initialize with FILE-OPEN2-ERROR)
+    */
+    private:internal static string getRegistrationDir() {
+        return CompletingPendingAppHelper::getDir() ?? TypeScriptActionInterface::getAppBaseDirUnchecked();
+    }
+
     #! Registers the module's apps as pending from the data index, loaded on demand
     /** Reads the generated directory<->app-name map (\c ts-app-dirs.yaml, written next
         to \a apps_dir by a previous full load) rather than scanning the filesystem,
@@ -1782,7 +1794,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         appmap{app.name} = <AppInfo>{
             "app": app,
             "schema_metadata": schema_metadata,
-            "cwd": TypeScriptActionInterface::getAppBaseDirUnchecked(),
+            "cwd": TypeScriptActionInterface::getRegistrationDir(),
 
             "get_table_list": get_table_list,
             "begin_transaction": begin_transaction,
@@ -1871,7 +1883,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
         hash<AppInfo> info = <AppInfo>{
             "app": app,
-            "cwd": TypeScriptActionInterface::getAppBaseDirUnchecked(),
+            "cwd": TypeScriptActionInterface::getRegistrationDir(),
             "pool": pool,
         };
 
@@ -2042,7 +2054,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 # keeping the already-registered pending scheme + catalogue entry.
                 string load_path = info.pending_path;
                 {
-                    CompletingPendingAppHelper cpah();
+                    CompletingPendingAppHelper cpah(info.cwd);
                     TypeScriptActionInterfacePriv::loadAppFromPath(load_path);
                 }
                 if (!(info = appmap{app}) || info.pending_path) {
