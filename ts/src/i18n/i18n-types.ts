@@ -86134,6 +86134,20 @@ type RootTranslation = {
 							 */
 							longDesc: string
 						}
+						alternativeBody: {
+							/**
+							 * A​l​t​e​r​n​a​t​i​v​e​ ​b​o​d​y
+							 */
+							displayName: string
+							/**
+							 * S​e​c​o​n​d​ ​v​e​r​s​i​o​n​ ​o​f​ ​t​h​e​ ​s​a​m​e​ ​e​m​a​i​l
+							 */
+							shortDesc: string
+							/**
+							 * E​n​t​e​r​ ​H​T​M​L​ ​f​o​r​ ​a​ ​p​l​a​i​n​-​t​e​x​t​ ​b​o​d​y​ ​o​r​ ​p​l​a​i​n​ ​t​e​x​t​ ​f​o​r​ ​a​n​ ​H​T​M​L​ ​b​o​d​y​.​ ​B​o​t​h​ ​v​e​r​s​i​o​n​s​ ​a​r​e​ ​s​e​n​t​ ​i​n​ ​o​n​e​ ​e​m​a​i​l​ ​a​n​d​ ​a​ ​c​o​p​y​ ​i​s​ ​s​a​v​e​d​ ​i​n​ ​S​e​n​t​ ​I​t​e​m​s​.
+							 */
+							longDesc: string
+						}
 						bodyContentType: {
 							/**
 							 * B​o​d​y​ ​C​o​n​t​e​n​t​ ​T​y​p​e
@@ -203264,6 +203278,20 @@ export type TranslationFunctions = {
 							shortDesc: () => LocalizedString
 							/**
 							 * Enter the main message content of the email.
+							 */
+							longDesc: () => LocalizedString
+						}
+						alternativeBody: {
+							/**
+							 * Alternative body
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Second version of the same email
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Enter HTML for a plain-text body or plain text for an HTML body. Both versions are sent in one email and a copy is saved in Sent Items.
 							 */
 							longDesc: () => LocalizedString
 						}
