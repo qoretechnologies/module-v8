@@ -204,8 +204,8 @@
           "message": "Завантажити файл за допомогою multipart/form-data"
         },
         "app.TWFpbGNoaW1w.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.desc": {
-          "source": "Upload a file using `multipart/form-data`. The body must be a @ref DataProvider::FileDataType \"FileDataType\" structure (filename + content + mime_type). The framework builds the multipart envelope and sets the boundary header.",
-          "message": "Завантажити файл за допомогою `multipart/form-data`. Тіло має бути структурою @ref DataProvider::FileDataType \"FileDataType\" (filename + content + mime_type). Фреймворк створює конверт multipart і встановлює заголовок boundary."
+          "source": "Upload a file using `multipart/form-data`. The body must be a `FileDataType` structure (filename + content + mime_type). The framework builds the multipart envelope and sets the boundary header.",
+          "message": "Завантажити файл за допомогою `multipart/form-data`. Тіло має бути структурою `FileDataType` (filename + content + mime_type). Фреймворк створює конверт multipart і встановлює заголовок boundary."
         },
         "app.TWFpbGNoaW1w.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnhtbA.display_name": {
           "source": "XML",
@@ -700,7 +700,7 @@
           "message": "Розділений комами список полів для повернення. Посилайтеся на параметри вкладених об'єктів через крапкову нотацію."
         },
         "app.TWFpbGNoaW1w.action.Z2V0UmVwb3J0cw.option.ZXhjbHVkZV9maWVsZHM.display_name": {
-          "source": "Exclude Fields",
+          "source": "Exclude fields",
           "message": "Виключити поля"
         },
         "app.TWFpbGNoaW1w.action.Z2V0UmVwb3J0cw.option.ZXhjbHVkZV9maWVsZHM.short_desc": {
@@ -748,7 +748,7 @@
           "message": "Тип кампанії."
         },
         "app.TWFpbGNoaW1w.action.Z2V0UmVwb3J0cw.option.YmVmb3JlX3NlbmRfdGltZQ.display_name": {
-          "source": "Before Send Time",
+          "source": "Before send time",
           "message": "Час до відправлення"
         },
         "app.TWFpbGNoaW1w.action.Z2V0UmVwb3J0cw.option.YmVmb3JlX3NlbmRfdGltZQ.short_desc": {
@@ -760,7 +760,7 @@
           "message": "Обмежити відповідь кампаніями, надісланими до вказаного часу. Використовує формат часу ISO 8601: 2015-10-21T15:41:36+00:00."
         },
         "app.TWFpbGNoaW1w.action.Z2V0UmVwb3J0cw.option.c2luY2Vfc2VuZF90aW1l.display_name": {
-          "source": "Since Send Time",
+          "source": "Since send time",
           "message": "Час після відправлення"
         },
         "app.TWFpbGNoaW1w.action.Z2V0UmVwb3J0cw.option.c2luY2Vfc2VuZF90aW1l.short_desc": {
@@ -832,7 +832,7 @@
           "message": "Розділений комами список полів для повернення. Посилайтеся на параметри вкладених об'єктів через крапкову нотацію."
         },
         "app.TWFpbGNoaW1w.action.Z2V0U2VhcmNoQ2FtcGFpZ25z.option.ZXhjbHVkZV9maWVsZHM.display_name": {
-          "source": "Exclude Fields",
+          "source": "Exclude fields",
           "message": "Виключити поля"
         },
         "app.TWFpbGNoaW1w.action.Z2V0U2VhcmNoQ2FtcGFpZ25z.option.ZXhjbHVkZV9maWVsZHM.short_desc": {

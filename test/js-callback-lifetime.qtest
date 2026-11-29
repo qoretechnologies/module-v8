@@ -1,0 +1,120 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+# test-platform: macos - V8 function handles of Qore closures released by thread data and V8 garbage collection
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../build"
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires v8
+%requires QUnit
+
+%exec-class JsCallbackLifetimeTest
+
+#! The JavaScript function made from a Qore closure outlives the thread that made it (qoretechnologies/qore#7955)
+class JsCallbackLifetimeTest inherits QUnit::Test {
+    public {
+        #! the number of rounds: each frees the data of a kept function and makes new functions
+        const Rounds = 40;
+
+        #! the JavaScript code: keeps a function, calls it, and makes functions from closures
+        const Source = "var kept;
+function keep(f) { kept = f; }
+function callKept() {
+    try {
+        return 'called: ' + String(kept());
+    } catch (e) {
+        return 'refused: ' + (e && e.err ? e.err : String(e));
+    }
+}
+function callNow(f) { return 'called: ' + String(f()); }
+function convert(fs) { return fs.length; }
+";
+    }
+
+    constructor() : QUnit::Test("JavaScript callback lifetime", "1.0", \ARGV) {
+        addTestCase("a kept function of an ended thread", \keptAfterThreadTest());
+        addTestCase("a kept function while its thread lives", \keptInThreadTest());
+        addTestCase("functions of a destroyed program", \destroyedProgramTest());
+        set_return_value(main());
+    }
+
+    #! A function kept after the thread that made it ended is refused, and never calls another closure
+    keptAfterThreadTest() {
+        JavaScriptProgram pgm(Source, "callback-lifetime.js");
+        for (int i = 0; i < Rounds; ++i) {
+            # the thread that makes the function ends: its thread data releases the function's call reference
+            runInThread(sub () {
+                code kept = string sub () { return "kept closure"; };
+                pgm.getGlobal().keep(kept);
+                assertEq("called: kept closure", pgm.getGlobal().callKept(), sprintf("round %d: in its thread", i));
+            });
+            # another thread makes new functions while it calls the kept one: their data could take the memory
+            # of the kept function's data if it were freed
+            string result;
+            runInThread(sub () {
+                list<code> others;
+                for (int j = 0; j < 8; ++j) {
+                    push others, string sub () { return "another closure"; };
+                }
+                pgm.getGlobal().convert(others);
+                result = pgm.getGlobal().callKept();
+            });
+            assertRegex("^refused: ", result, sprintf("round %d", i));
+            assertEq(-1, result.find("closure"), sprintf("round %d: no closure ran", i));
+        }
+    }
+
+    #! A function kept while the thread that made it still lives calls its closure while the closure exists
+    /** The function references its closure weakly: once Qore no longer holds the closure, the function is refused
+    */
+    keptInThreadTest() {
+        JavaScriptProgram pgm(Source, "callback-lifetime.js");
+        string result;
+        string gone;
+        runInThread(sub () {
+            code kept = string sub () { return "kept closure"; };
+            pgm.getGlobal().keep(kept);
+            result = pgm.getGlobal().callKept();
+            remove kept;
+            gone = pgm.getGlobal().callKept();
+        });
+        assertEq("called: kept closure", result);
+        assertRegex("^refused: CALL-REFERENCE-ERROR", gone, "the closure no longer exists");
+        # a function made and called in the same call
+        assertEq("called: now", pgm.getGlobal().callNow(string sub () { return "now"; }));
+    }
+
+    #! The functions of a program that is destroyed release their data, also while their thread lives
+    destroyedProgramTest() {
+        runInThread(sub () {
+            JavaScriptProgram pgm(Source, "callback-lifetime.js");
+            code kept = string sub () { return "kept closure"; };
+            pgm.getGlobal().keep(kept);
+            assertEq("called: kept closure", pgm.getGlobal().callKept());
+            delete pgm;
+            # the thread data still holds the Qore side of the function's data
+        });
+        JavaScriptProgram pgm2(Source, "callback-lifetime.js");
+        assertEq("called: after", pgm2.getGlobal().callNow(string sub () { return "after"; }));
+    }
+
+    #! Runs the code in a thread of its own and waits for the thread to end
+    private runInThread(code c) {
+        Counter done(1);
+        *hash<ExceptionInfo> err;
+        background sub () {
+            on_exit done.dec();
+            try {
+                c();
+            } catch (hash<ExceptionInfo> ex) {
+                err = ex;
+            }
+        }();
+        done.waitForZero();
+        if (err) {
+            throw err.err, err.desc, err.arg;
+        }
+    }
+}

@@ -61,7 +61,7 @@ QoreV8Program::QoreV8Program() : save_ref_callback(nullptr) {
     //printd(5, "QoreV8Program::QoreV8Program() this: %p\n", this);
     if (qore_v8_forked_child()) {
         // no environment can be created in a child process created with fork(); the platform's threads do not
-        // exist in it; init() raises the exception
+        // exist in it; initProgram() raises the exception
         valid = false;
         return;
     }
@@ -79,7 +79,7 @@ QoreV8Program::QoreV8Program() : save_ref_callback(nullptr) {
         for (const std::string& err : errors) {
             fprintf(stderr, "v8 module init error: %s: %s\n", init_result->args()[0].c_str(), err.c_str());
         }
-        valid = false;  // Mark as invalid so init() will fail gracefully
+        valid = false;  // Mark as invalid so initProgram() will fail gracefully
         return;
     }
 
@@ -106,7 +106,7 @@ QoreV8Program::QoreV8Program(const QoreString& source_code, const QoreString& so
     source = source_code;
     label = source_label;
 
-    init(xsink);
+    initProgram(xsink);
 }
 
 QoreV8Program::QoreV8Program(const QoreString& source_code, const QoreString& source_label,
@@ -162,7 +162,7 @@ QoreV8Program::QoreV8Program(const QoreString& source_code, const QoreString& so
         }
     }
 
-    init(xsink);
+    initProgram(xsink);
 }
 
 void QoreV8Program::terminate() {
@@ -273,7 +273,7 @@ QoreV8Program::QoreV8Program(const QoreString& source_code, const QoreString& so
     label = source_label;
     this->transpile_ts = transpile_ts;
 
-    init(xsink);
+    initProgram(xsink);
 }
 
 QoreV8Program::QoreV8Program(ExceptionSink* xsink, const QoreV8Program& old, QoreObject* self) : QoreV8Program() {
@@ -285,7 +285,7 @@ QoreV8Program::QoreV8Program(ExceptionSink* xsink, const QoreV8Program& old, Qor
     restricted_roots = old.restricted_roots;
     restricted_bridge = old.restricted_bridge ? old.restricted_bridge->refRefSelf() : nullptr;
 
-    if (!init(xsink)) {
+    if (!initProgram(xsink)) {
         this->self = self;
     }
 }
@@ -807,7 +807,7 @@ static bool qore_v8_refuses_caller() {
 #endif
 }
 
-int QoreV8Program::init(ExceptionSink* xsink) {
+int QoreV8Program::initProgram(ExceptionSink* xsink) {
     if (qore_v8_refuses_caller()) {
         xsink->raiseException("INVALID-FUNCTION-ACCESS", "the sandbox that governs the calling code does not allow "
             "uncontrolled APIs, which a JavaScript program is: its code has file, process and network access that no "
@@ -1108,6 +1108,8 @@ void QoreV8Program::deleteInForkedChild(ExceptionSink* xsink) {
     }
     objectRefs.clear();
     nsDataRefs.clear();
+    // the persistent handles of the functions are not accessed, so their data are never freed
+    ownedFunctionDataRefs.clear();
     abandonInForkedChild();
 }
 
@@ -1177,6 +1179,9 @@ void QoreV8Program::deleteIntern(ExceptionSink* xsink) {
         delete ref;
     }
     objectRefs.clear();
+
+    // release the data of the JavaScript functions made from Qore code for the functions
+    releaseOwnedFunctionData();
 
     // Clean up tracked namespace data (persistent handles + cache entries)
     for (auto* d : nsDataRefs) {
@@ -1630,28 +1635,82 @@ int QoreV8Program::spinEventLoop(ExceptionSink* xsink) {
     return rv;
 }
 
-// use a simple value to dereference callbacks
-struct QoreV8CallbackInfo : public QoreV8Dereferencable {
-public:
-    ResolvedCallReferenceNode* ref;
-    QoreV8Program* pgm;
+void QoreV8OwnedFunctionData::setFunction(v8::Isolate* isolate, v8::Local<v8::Function> func) {
+    pgm->trackOwnedFunctionData(this);
+    persistent.Reset(isolate, func);
+    persistent.SetWeak(this, weakCallback, v8::WeakCallbackType::kParameter);
+}
 
+void QoreV8OwnedFunctionData::weakCallback(const v8::WeakCallbackInfo<QoreV8OwnedFunctionData>& data) {
+    QoreV8OwnedFunctionData* fdata = data.GetParameter();
+    fdata->pgm->untrackOwnedFunctionData(fdata);
+    fdata->releaseFunction();
+}
+
+void QoreV8Program::releaseOwnedFunctionData() {
+    for (QoreV8OwnedFunctionData* fdata : ownedFunctionDataRefs) {
+        fdata->releaseFunction();
+    }
+    ownedFunctionDataRefs.clear();
+}
+
+// The data of a JavaScript function made from a Qore call reference
+/* The Qore-side owner is the dereferencer saved in the thread data of the thread that made the function, which
+   releases the call reference with destroy() when that thread data is released (qoretechnologies/qore#7955)
+*/
+struct QoreV8CallbackInfo : public QoreV8Dereferencable, public QoreV8OwnedFunctionData {
+public:
     DLLLOCAL QoreV8CallbackInfo(const ResolvedCallReferenceNode* ref, QoreV8Program* pgm)
-            : ref(const_cast<ResolvedCallReferenceNode*>(ref)), pgm(pgm) {
+            : QoreV8OwnedFunctionData(pgm), ref(const_cast<ResolvedCallReferenceNode*>(ref)) {
         this->ref->weakRef();
     }
 
     DLLLOCAL virtual ~QoreV8CallbackInfo() {
+        if (ref) {
+            ref->weakDeref();
+        }
     }
 
+    //! The Qore side releases the call reference; the function then raises CALLBACK-ERROR when called
+    /** Can be called in any thread
+    */
     DLLLOCAL virtual void destroy() {
-        assert(ref);
-        ref->weakDeref();
-        ref = nullptr;
-        pgm = nullptr;
+        ResolvedCallReferenceNode* r;
+        {
+            std::lock_guard<std::mutex> guard(m);
+            r = ref;
+            ref = nullptr;
+        }
+        if (r) {
+            r->weakDeref();
+        }
         d = nullptr;
-        delete this;
+        releaseOwner();
     }
+
+    //! Returns the call reference with a strong reference, or nullptr if the Qore side has released it
+    /** The strong reference is taken under the lock, so that destroy() in another thread cannot free the call
+        reference before it has been taken; raises an exception in \a xsink if the call reference no longer
+        references valid code
+    */
+    DLLLOCAL ResolvedCallReferenceNode* getCall(ExceptionSink* xsink) {
+        std::lock_guard<std::mutex> guard(m);
+        if (!ref) {
+            return nullptr;
+        }
+        if (!ref->optRef()) {
+            xsink->raiseException("CALL-REFERENCE-ERROR", "Cannot access a call reference that has already been "
+                "deleted");
+            return nullptr;
+        }
+        return ref;
+    }
+
+private:
+    //! protects ref
+    std::mutex m;
+    //! the call reference, held with a weak reference until the Qore side releases it
+    ResolvedCallReferenceNode* ref;
 };
 
 static void call_callref(const v8::FunctionCallbackInfo<v8::Value>& info) {
@@ -1666,18 +1725,14 @@ static void call_callref(const v8::FunctionCallbackInfo<v8::Value>& info) {
     }
 
     v8::Local<v8::External> ext = v8::Local<v8::External>::Cast(v);
+    // valid while the function exists: the function owns it (qoretechnologies/qore#7955)
     QoreV8CallbackInfo* cbinfo = reinterpret_cast<QoreV8CallbackInfo*>(ext->Value());
     ExceptionSink xsink;
-    if (!cbinfo || !cbinfo->ref) {
-        xsink.raiseException("CALLBACK-ERROR", "Cannot call a callback that has already gone out of scope");
-        // raise JS exception
-        QoreV8Program::raiseV8Exception(xsink, isolate);
-        return;
-    }
-
-    OptionalCallReferenceAccessHelper rh(&xsink, cbinfo->ref);
-    if (!rh) {
-        assert(xsink);
+    ReferenceHolder<ResolvedCallReferenceNode> call(cbinfo ? cbinfo->getCall(&xsink) : nullptr, &xsink);
+    if (!call) {
+        if (!xsink) {
+            xsink.raiseException("CALLBACK-ERROR", "Cannot call a callback that has already gone out of scope");
+        }
         // raise JS exception
         QoreV8Program::raiseV8Exception(xsink, isolate);
         return;
@@ -1702,7 +1757,7 @@ static void call_callref(const v8::FunctionCallbackInfo<v8::Value>& info) {
     //QoreV8ProgramHelper v8h(&xsink, cbinfo->pgm);
     //QoreV8StackLocationHelper slh(v8h);
 
-    ValueHolder rv(cbinfo->ref->execValue(*args, &xsink), &xsink);
+    ValueHolder rv(call->execValue(*args, &xsink), &xsink);
     if (xsink) {
         // raise JS exception
         QoreV8Program::raiseV8Exception(xsink, isolate);
@@ -1716,12 +1771,6 @@ static void call_callref(const v8::FunctionCallbackInfo<v8::Value>& info) {
     }
     info.GetReturnValue().Set(v8rv);
 }
-
-#if 0
-static void deref_callref(const v8::WeakCallbackInfo<QoreV8CallbackInfo>& data) {
-    delete data.GetParameter();
-}
-#endif
 
 v8::Local<v8::Value> QoreV8Program::getV8Value(const QoreValue val_arg, ExceptionSink* xsink) {
     // A member assigned with the weak reference operator ":=" or the opaque reference operator
@@ -1883,15 +1932,8 @@ v8::Local<v8::Value> QoreV8Program::getV8Value(const QoreValue val_arg, Exceptio
 
 v8::MaybeLocal<v8::Function> QoreV8Program::getV8Function(ExceptionSink* xsink, const ResolvedCallReferenceNode* call,
         const v8::TryCatch& tryCatch, v8::EscapableHandleScope& handle_scope) {
-    QoreV8CallbackInfo* cbinfo = new QoreV8CallbackInfo(call, this);
-    v8::Local<v8::External> ext = v8::External::New(isolate, (void*)cbinfo);
-
-#if 0
-    // add callback to external object
-    v8::Global<v8::External> gext;
-    gext.Reset(isolate, ext);
-    gext.SetWeak(cbinfo, deref_callref, v8::WeakCallbackType::kParameter);
-#endif
+    std::unique_ptr<QoreV8CallbackInfo> cbinfo(new QoreV8CallbackInfo(call, this));
+    v8::Local<v8::External> ext = v8::External::New(isolate, (void*)cbinfo.get());
 
     v8::Local<v8::Context> context = ctx.Get(isolate);
     v8::MaybeLocal<v8::Function> func = v8::Function::New(context, call_callref, ext);
@@ -1900,7 +1942,21 @@ v8::MaybeLocal<v8::Function> QoreV8Program::getV8Function(ExceptionSink* xsink, 
         checkException(xsink, tryCatch);
         return v8::MaybeLocal<v8::Function>();
     }
-    ReferenceHolder<QoreV8Dereferencer> rh(new QoreV8Dereferencer(cbinfo), xsink);
+    // the V8 side: the function owns the data, which its weak handle releases when it is collected or the program is
+    // destroyed, so that the function can be called after the thread that made it has ended
+    // (qoretechnologies/qore#7955)
+    cbinfo->setFunction(isolate, func.ToLocalChecked());
+    QoreV8CallbackInfo* ci = cbinfo.release();
+    // the Qore side: the dereferencer saved in the thread data releases the call reference
+    QoreV8Dereferencer* d;
+    try {
+        d = new QoreV8Dereferencer(ci);
+    } catch (...) {
+        // the Qore side is released here; the V8 side releases the data when the function is collected
+        ci->destroy();
+        throw;
+    }
+    ReferenceHolder<QoreV8Dereferencer> rh(d, xsink);
     if (saveQoreReference(*rh, *xsink)) {
         //printd(5, "call: %p -> cannot save Qore reference\n", call);
         assert(*xsink);

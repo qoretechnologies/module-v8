@@ -204,8 +204,8 @@
           "message": "Eine Datei mit multipart/form-data hochladen"
         },
         "app.TWFpbGNoaW1w.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.desc": {
-          "source": "Upload a file using `multipart/form-data`. The body must be a @ref DataProvider::FileDataType \"FileDataType\" structure (filename + content + mime_type). The framework builds the multipart envelope and sets the boundary header.",
-          "message": "Laden Sie eine Datei mit `multipart/form-data` hoch. Der Body muss eine @ref DataProvider::FileDataType \"FileDataType\"-Struktur sein (filename + content + mime_type). Das Framework erstellt die Multipart-Hülle und setzt den Boundary-Header."
+          "source": "Upload a file using `multipart/form-data`. The body must be a `FileDataType` structure (filename + content + mime_type). The framework builds the multipart envelope and sets the boundary header.",
+          "message": "Laden Sie eine Datei mit `multipart/form-data` hoch. Der Body muss eine `FileDataType`-Struktur sein (filename + content + mime_type). Das Framework erstellt die Multipart-Hülle und setzt den Boundary-Header."
         },
         "app.TWFpbGNoaW1w.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnhtbA.display_name": {
           "source": "XML",
@@ -700,7 +700,7 @@
           "message": "Eine kommagetrennte Liste der zurückzugebenden Felder. Verweisen Sie auf Parameter von Unterobjekten mit Punktnotation."
         },
         "app.TWFpbGNoaW1w.action.Z2V0UmVwb3J0cw.option.ZXhjbHVkZV9maWVsZHM.display_name": {
-          "source": "Exclude Fields",
+          "source": "Exclude fields",
           "message": "Felder ausschließen"
         },
         "app.TWFpbGNoaW1w.action.Z2V0UmVwb3J0cw.option.ZXhjbHVkZV9maWVsZHM.short_desc": {
@@ -748,7 +748,7 @@
           "message": "Der Kampagnentyp."
         },
         "app.TWFpbGNoaW1w.action.Z2V0UmVwb3J0cw.option.YmVmb3JlX3NlbmRfdGltZQ.display_name": {
-          "source": "Before Send Time",
+          "source": "Before send time",
           "message": "Vor Sendezeitpunkt"
         },
         "app.TWFpbGNoaW1w.action.Z2V0UmVwb3J0cw.option.YmVmb3JlX3NlbmRfdGltZQ.short_desc": {
@@ -760,7 +760,7 @@
           "message": "Schränkt die Antwort auf Kampagnen ein, die vor dem festgelegten Zeitpunkt gesendet wurden. Verwendet das ISO-8601-Zeitformat: 2015-10-21T15:41:36+00:00."
         },
         "app.TWFpbGNoaW1w.action.Z2V0UmVwb3J0cw.option.c2luY2Vfc2VuZF90aW1l.display_name": {
-          "source": "Since Send Time",
+          "source": "Since send time",
           "message": "Seit Sendezeitpunkt"
         },
         "app.TWFpbGNoaW1w.action.Z2V0UmVwb3J0cw.option.c2luY2Vfc2VuZF90aW1l.short_desc": {
@@ -832,7 +832,7 @@
           "message": "Eine kommagetrennte Liste der zurückzugebenden Felder. Verweisen Sie auf Parameter von Unterobjekten mit Punktnotation."
         },
         "app.TWFpbGNoaW1w.action.Z2V0U2VhcmNoQ2FtcGFpZ25z.option.ZXhjbHVkZV9maWVsZHM.display_name": {
-          "source": "Exclude Fields",
+          "source": "Exclude fields",
           "message": "Felder ausschließen"
         },
         "app.TWFpbGNoaW1w.action.Z2V0U2VhcmNoQ2FtcGFpZ25z.option.ZXhjbHVkZV9maWVsZHM.short_desc": {

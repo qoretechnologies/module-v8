@@ -51,8 +51,65 @@ struct QoreV8ClassData;
 struct QoreV8MethodData;
 struct QoreV8FunctionData;
 struct QoreV8MemberHandlerData;
+class QoreV8Program;
 
+//! The data of a JavaScript function made from Qore code, which the function owns with one owner on the Qore side
+/** A JavaScript function can outlive the %Qore object or the thread data that made it: the function, whose weak
+    handle the program tracks, owns its data until it is collected or the program is destroyed, and the data is freed
+    when both the function and the %Qore side have released it (qoretechnologies/qore#7955,
+    qoretechnologies/qore#7958)
+*/
+class QoreV8OwnedFunctionData {
+public:
+    //! the program of the function; valid while the function can be called
+    QoreV8Program* const pgm;
+
+    DLLLOCAL QoreV8OwnedFunctionData(QoreV8Program* pgm) : pgm(pgm) {
+    }
+
+    DLLLOCAL virtual ~QoreV8OwnedFunctionData() {
+        assert(persistent.IsEmpty());
+    }
+
+    //! Makes the function the V8-side owner of the data; called with the isolate lock held
+    /** The data is tracked by the program before the weak handle is set, so that it is never freed with a weak
+        handle set if tracking fails (the only step that can throw)
+    */
+    DLLLOCAL void setFunction(v8::Isolate* isolate, v8::Local<v8::Function> func);
+
+    //! The V8 side releases the data: the function was collected, or the program is destroyed
+    /** Called with the isolate lock held
+    */
+    DLLLOCAL void releaseFunction() {
+        persistent.Reset();
+        releaseOwner();
+    }
+
+protected:
+    //! Releases one owner of the data; the last one frees it
+    DLLLOCAL void releaseOwner() {
+        if (owners.fetch_sub(1) == 1) {
+            delete this;
+        }
+    }
+
+private:
+    //! the weak handle of the function; accessed with the isolate lock held
+    v8::Global<v8::Function> persistent;
+    //! the owners that have not released the data: the Qore side and the V8 side
+    std::atomic<int> owners{2};
+
+    //! The weak callback of the function: the function was collected
+    DLLLOCAL static void weakCallback(const v8::WeakCallbackInfo<QoreV8OwnedFunctionData>& data);
+};
+
+#ifdef _QORE_HAS_PROGRAM_EXTERNAL_DATA_EX
+// the external data of a Program reports the errors of its copy and of its release in an ExceptionSink
+// (qoretechnologies/qore#6919)
+class QoreV8Program : public AbstractQoreProgramExternalDataEx {
+#else
 class QoreV8Program : public AbstractQoreProgramExternalData {
+#endif
     friend class QoreV8ProgramHelper;
     friend class QoreV8ProgramOperationHelper;
     friend class QoreV8Object;
@@ -124,6 +181,19 @@ public:
 
     DLLLOCAL ~QoreV8Program();
 
+#ifdef _QORE_HAS_PROGRAM_EXTERNAL_DATA_EX
+    using AbstractQoreProgramExternalDataEx::copy;
+    using AbstractQoreProgramExternalDataEx::doDeref;
+
+    //! Releases the program; errors are raised in \a xsink, and the program is released anyway
+    /** Also called for a copy whose creation failed, or for which initProgram() was never called
+    */
+    DLLLOCAL void doDeref(ExceptionSink* xsink) override {
+        printd(5, "QoreV8Program::doDeref() this: %p\n", this);
+        deleteIntern(xsink);
+        weakDeref();
+    }
+#else
     DLLLOCAL virtual void doDeref() {
         printd(5, "QoreV8Program::doDeref() this: %p\n", this);
         ExceptionSink xsink;
@@ -133,6 +203,7 @@ public:
         }
         weakDeref();
     }
+#endif
 
     DLLLOCAL void destructor(ExceptionSink* xsink) {
         deleteIntern(xsink);
@@ -144,9 +215,32 @@ public:
         return (bool)opcount;
     }
 
+#ifdef _QORE_HAS_PROGRAM_EXTERNAL_DATA_EX
+    //! Returns the program of a child Program; an error creating its environment fails the creation of the child
+    DLLLOCAL AbstractQoreProgramExternalData* copy(QoreProgram* pgm, ExceptionSink* xsink) const override {
+        QoreV8Program* rv;
+        try {
+            rv = new QoreV8Program(*this, pgm);
+        } catch (AbstractException& e) {
+            // a C++ exception must not leave the copy
+            e.convert(xsink);
+            return nullptr;
+        }
+        if (!rv->valid) {
+            xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", qore_v8_forked_child()
+                ? "a JavaScript program cannot be created in a child process created with fork(): the V8 and "
+                    "Node.js threads of the parent process do not exist in the child"
+                : "cannot create the JavaScript environment of the child Program");
+            rv->doDeref(xsink);
+            return nullptr;
+        }
+        return rv;
+    }
+#else
     DLLLOCAL virtual AbstractQoreProgramExternalData* copy(QoreProgram* pgm) const {
         return new QoreV8Program(*this, pgm);
     }
+#endif
 
     //! Returns a Qore value for the given V8 value
     DLLLOCAL QoreValue getQoreValue(ExceptionSink* xsink, v8::Local<v8::Value> val);
@@ -295,6 +389,13 @@ public:
     //! Untrack an object reference (called from weak callback when GC'd normally)
     DLLLOCAL void untrackObjectRef(QoreV8ObjectRef* r) { objectRefs.erase(r); }
 
+    //! Track the data of a JavaScript function made from Qore code for cleanup on program destruction
+    /** Called with the isolate lock held (qoretechnologies/qore#7955)
+    */
+    DLLLOCAL void trackOwnedFunctionData(QoreV8OwnedFunctionData* d) { ownedFunctionDataRefs.insert(d); }
+    //! Untrack the data of a JavaScript function (called from its weak callback when the function is GC'd)
+    DLLLOCAL void untrackOwnedFunctionData(QoreV8OwnedFunctionData* d) { ownedFunctionDataRefs.erase(d); }
+
     //! Track callback data objects for cleanup on program destruction
     DLLLOCAL void trackClassData(QoreV8ClassData* d) { classDataRefs.push_back(d); }
     DLLLOCAL void trackMethodData(QoreV8MethodData* d) { methodDataRefs.push_back(d); }
@@ -386,6 +487,8 @@ protected:
     std::set<QoreV8NamespaceData*> nsDataRefs;
     //! Tracked object references (QoreObject wrappers) for deterministic cleanup
     std::set<QoreV8ObjectRef*> objectRefs;
+    //! Tracked data of the JavaScript functions made from Qore code, which the functions own
+    std::set<QoreV8OwnedFunctionData*> ownedFunctionDataRefs;
     //! Tracked class callback data for cleanup
     std::vector<QoreV8ClassData*> classDataRefs;
     //! Tracked method callback data for cleanup
@@ -428,7 +531,8 @@ protected:
     //! protected constructor
     DLLLOCAL QoreV8Program();
 
-    DLLLOCAL int init(ExceptionSink* xsink);
+    //! Creates the program's environment and runs its code; not AbstractQoreProgramExternalDataEx::init()
+    DLLLOCAL int initProgram(ExceptionSink* xsink);
 
     //! Passes the source and its label to the bootstrap code in the program's own context
     /** Must be called with the program's context entered; the bootstrap code removes the data before it runs any
@@ -454,6 +558,9 @@ protected:
         child and runs the event loop, whose descriptors refer to the event loop of the parent on Linux
     */
     DLLLOCAL void abandonInForkedChild();
+
+    //! Releases the data of the JavaScript functions made from Qore code for their functions
+    DLLLOCAL void releaseOwnedFunctionData();
 
     //! Waits for all pending platform tasks to complete before the isolate is unregistered from the platform
     /** Must be called after node::Stop() and while the node environment is still alive
