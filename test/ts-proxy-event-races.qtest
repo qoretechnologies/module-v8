@@ -1,0 +1,420 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+# test-platform: macos - ts-proxy child processes, their event listener threads, sockets and restarts
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+%requires v8
+
+%exec-class TsProxyEventRacesTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! The event sources of ts-proxy child processes while their proxies are destroyed or released
+/** The test hooks of the proxies make each interleaving deterministic
+*/
+public class TsProxyEventRacesTest inherits QUnit::Test {
+    public {
+        #! The app of the event function
+        const App = "js-openapi-test";
+
+        #! The event function, which raises an event and stores a checkpoint until it is stopped
+        const Action = "js-event-checkpoint-loop";
+
+        #! The key of the call of the event function
+        const Key = sprintf("app-%s-%s-event_function", App, Action);
+
+        #! Safety ceiling for a wait: only a deadlock guard, never a measure of time
+        const DeadlockGuard = 2m;
+    }
+
+    constructor() : Test("TsProxyEventRacesTest", "1.0") {
+        DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+        addTestCase("destroying a proxy with an active event source starts no restart (module-v8#309)",
+            \destroyWithEventTest());
+        addTestCase("the listener of a closing proxy starts no restart (module-v8#309)", \closingListenerTest());
+        addTestCase("a restart thread during the destruction restarts nothing (module-v8#309)",
+            \restartDuringDestructionTest());
+        addTestCase("a restart thread that cannot start leaves no destructor waiting (module-v8#309)",
+            \restartStartErrorTest());
+        addTestCase("a setup during the release of the last observer of the event source (module-v8#310)",
+            \setupDuringReleaseTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        chdir(get_script_dir());
+        # the proxies start the ts-proxy program of this tree
+        string local_bin = get_script_dir() + DirSep + ".." + DirSep + "bin";
+        if (is_executable(local_bin + DirSep + "ts-proxy")) {
+            setenv("PATH", local_bin + ":" + (getenv("PATH") ?? ""));
+        }
+        # the child process loads the app from the script
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", get_script_dir() + DirSep + "example.js");
+        JavaScriptProgramPool pool("var exports = {};\n" + File::readTextFile("example.js"), "example.js",
+            sub (JavaScriptProgram pgm) {});
+        JavaScriptObject obj = pool.getProgram().getGlobal().exports;
+        obj.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+    }
+
+    #! A proxy destroyed while its event listener runs starts no restart of its child (module-v8#309)
+    /** The destructor stops the child process, whose end closes the event socket: the listener then ends without
+        having been stopped, and started a thread that restarted the child of the proxy being destroyed
+    */
+    destroyWithEventTest() {
+        skipIfNoHooks();
+        TypeScriptActionEventDataProvider a = getProvider();
+        Counter events(1);
+        a.registerObserver(new CountingObserver(events));
+
+        Counter restarts();
+        JavaScriptProgramProxy::setTestRestartThreadHook(sub (string stage, *bool rv) {
+            if (stage == "start") {
+                restarts.inc();
+            }
+        });
+        on_exit JavaScriptProgramProxy::setTestRestartThreadHook();
+
+        JavaScriptThreadProcessPool pool();
+        on_exit delete pool;
+        on_exit endChildren();
+        JavaScriptProgramProxy proxy = pool.setupEventSource(a, App, Action, Key);
+        int pid = proxy.getInfo()."proxy-pid";
+        # the event listener runs: it has delivered an event
+        assertEq(0, events.waitForZero(DeadlockGuard), "the event listener delivered an event");
+
+        # a smoke test of the destruction: the listener usually sees the end of the child before the destructor has
+        # told it to stop, which closingListenerTest() makes certain
+        delete proxy;
+        assertEq(0, restarts.getCount(), "restart threads started by the destroyed proxy");
+        assertFalse(Process::checkPid(pid), "the child of the destroyed proxy has ended");
+        assertEq((), getChildren(), "the child processes left");
+    }
+
+    #! The listener of a proxy whose destructor has marked it as closing starts no restart (module-v8#309)
+    /** The child ends before the destructor runs, and the test hooks hold the listener before it decides until the
+        destructor has marked the object as closing, and the destructor until the listener has decided: the listener
+        decides before the destructor tells it to stop, as when the destructor's stop of the child ends it
+    */
+    closingListenerTest() {
+        skipIfNoHooks();
+        TypeScriptActionEventDataProvider a = getProvider();
+        Counter events(1);
+        a.registerObserver(new CountingObserver(events));
+
+        # the listener is at its decision, the destructor has marked the object as closing, the listener has decided
+        Counter at_check(1);
+        Counter closing(1);
+        Counter decided(1);
+        *bool listener_restart;
+        Counter restarts();
+        JavaScriptProgramProxy::setTestListenerEndHook(sub (string stage, *bool restart) {
+            if (stage == "check") {
+                at_check.dec();
+                closing.waitForZero(DeadlockGuard);
+            } else {
+                listener_restart = restart;
+                decided.dec();
+            }
+        });
+        JavaScriptProgramProxy::setTestClosingHook(sub () {
+            closing.dec();
+            decided.waitForZero(DeadlockGuard);
+        });
+        JavaScriptProgramProxy::setTestRestartThreadHook(sub (string stage, *bool rv) {
+            if (stage == "start") {
+                restarts.inc();
+            }
+        });
+        on_exit {
+            JavaScriptProgramProxy::setTestListenerEndHook();
+            JavaScriptProgramProxy::setTestClosingHook();
+            JavaScriptProgramProxy::setTestRestartThreadHook();
+            # the hooks no longer wait
+            if (closing.getCount()) {
+                closing.dec();
+            }
+            if (decided.getCount()) {
+                decided.dec();
+            }
+        }
+
+        JavaScriptThreadProcessPool pool();
+        on_exit delete pool;
+        on_exit endChildren();
+        JavaScriptProgramProxy proxy = pool.setupEventSource(a, App, Action, Key);
+        int pid = proxy.getInfo()."proxy-pid";
+        assertEq(0, events.waitForZero(DeadlockGuard), "the event listener delivered an event");
+
+        # the end of the child ends the listener, which has not been told to stop
+        Process::terminate(pid);
+        assertEq(0, at_check.waitForZero(DeadlockGuard), "the listener is at its decision");
+
+        assertEq(0, destroy(proxy), "the destructor returns");
+        assertEq(0, decided.getCount(), "the listener decided");
+        assertFalse(listener_restart, "the listener of the closing proxy starts a restart");
+        assertEq(0, restarts.getCount(), "restart threads started by the destroyed proxy");
+        assertEq((), getChildren(), "the child processes left");
+    }
+
+    #! A restart thread started before the destructor runs restarts nothing, and the destructor waits for it
+    #! (module-v8#309)
+    /** The test hooks hold the restart thread that the end of the child started until the destructor has marked the
+        object as closing: checkRestart() then restarts nothing
+    */
+    restartDuringDestructionTest() {
+        skipIfNoHooks();
+        TypeScriptActionEventDataProvider a = getProvider();
+        Counter events(1);
+        a.registerObserver(new CountingObserver(events));
+
+        # the restart thread runs, and waits until the object is closing
+        Counter running(1);
+        Counter closing(1);
+        Counter done(1);
+        *bool restarted;
+        JavaScriptProgramProxy::setTestRestartThreadHook(sub (string stage, *bool rv) {
+            if (stage == "run") {
+                running.dec();
+                closing.waitForZero(DeadlockGuard);
+            } else if (stage == "done") {
+                restarted = rv;
+                done.dec();
+            }
+        });
+        JavaScriptProgramProxy::setTestClosingHook(sub () {
+            closing.dec();
+        });
+        on_exit {
+            JavaScriptProgramProxy::setTestRestartThreadHook();
+            JavaScriptProgramProxy::setTestClosingHook();
+            if (closing.getCount()) {
+                closing.dec();
+            }
+        }
+
+        JavaScriptThreadProcessPool pool();
+        on_exit delete pool;
+        on_exit endChildren();
+        JavaScriptProgramProxy proxy = pool.setupEventSource(a, App, Action, Key);
+        int pid = proxy.getInfo()."proxy-pid";
+        assertEq(0, events.waitForZero(DeadlockGuard), "the event listener delivered an event");
+
+        # the end of the child ends the listener, which starts a restart thread
+        Process::terminate(pid);
+        assertEq(0, running.waitForZero(DeadlockGuard), "the restart thread runs");
+
+        assertEq(0, destroy(proxy), "the destructor returns");
+        # the destructor waited for the restart thread
+        assertEq(0, done.getCount(), "the restart thread is done when the destructor returns");
+        assertEq(False, restarted, "the restart of the proxy being destroyed");
+        assertEq((), getChildren(), "the child processes left");
+    }
+
+    #! A restart thread that cannot be started does not leave the destructor waiting for it (module-v8#309)
+    /** The test hook raises an exception when the listener starts the restart thread
+    */
+    restartStartErrorTest() {
+        skipIfNoHooks();
+        TypeScriptActionEventDataProvider a = getProvider();
+        Counter events(1);
+        a.registerObserver(new CountingObserver(events));
+
+        Counter started(1);
+        JavaScriptProgramProxy::setTestRestartThreadHook(sub (string stage, *bool rv) {
+            if (stage == "start") {
+                started.dec();
+                throw "TEST-ERROR", "the restart thread is not started";
+            }
+        });
+        on_exit JavaScriptProgramProxy::setTestRestartThreadHook();
+
+        JavaScriptThreadProcessPool pool();
+        on_exit delete pool;
+        on_exit endChildren();
+        JavaScriptProgramProxy proxy = pool.setupEventSource(a, App, Action, Key);
+        int pid = proxy.getInfo()."proxy-pid";
+        assertEq(0, events.waitForZero(DeadlockGuard), "the event listener delivered an event");
+
+        # the end of the child ends the listener, which fails to start a restart thread
+        Process::terminate(pid);
+        assertEq(0, started.waitForZero(DeadlockGuard), "the listener tried to start a restart thread");
+
+        assertEq(0, destroy(proxy), "the destructor returns");
+        assertEq((), getChildren(), "the child processes left");
+    }
+
+    #! Destroys the proxy in another thread, and returns 0 if its destructor has returned before the deadlock guard
+    private int destroy(JavaScriptProgramProxy proxy) {
+        Counter destroyed(1);
+        background sub () {
+            on_exit destroyed.dec();
+            try {
+                delete proxy;
+            } catch (hash<ExceptionInfo> ex) {
+                printf("error destroying the proxy: %s\n", get_exception_string(ex));
+            }
+        }();
+        return destroyed.waitForZero(DeadlockGuard);
+    }
+
+    #! Ends the child processes that a failed case leaves, so that the test ends every process it starts
+    private static endChildren() {
+        foreach string child in (getChildren()) {
+            try {
+                Process::terminate(child.toInt());
+            } catch (hash<ExceptionInfo> ex) {
+                # the child has ended
+            }
+        }
+    }
+
+    #! A setup of the event source while the release of its last observer has released the global lock
+    #! (module-v8#310)
+    /** The release releases the lock while it stops the event listener and releases the event function in the child;
+        it changed the event source and the observers of the proxy only then, without the lock, so a setup for the same
+        event in the meantime joined the proxy whose event source was being released
+    */
+    setupDuringReleaseTest() {
+        skipIfNoHooks();
+        TypeScriptActionEventDataProvider a = getProvider();
+        TypeScriptActionEventDataProvider b = getProvider();
+        Counter b_events(1);
+        b.registerObserver(new CountingObserver(b_events));
+
+        JavaScriptThreadProcessPool pool();
+        on_exit delete pool;
+        JavaScriptProgramProxy pa = pool.setupEventSource(a, App, Action, Key);
+        on_exit delete pa;
+        int pid = pa.getInfo()."proxy-pid";
+
+        # the release has released the lock, and waits for the gate
+        Counter held(1);
+        Counter gate(1);
+        JavaScriptProgramProxy::setTestReleaseUnlockedHook(sub () {
+            if (held.getCount()) {
+                held.dec();
+                gate.waitForZero(DeadlockGuard);
+            }
+        });
+        on_exit JavaScriptProgramProxy::setTestReleaseUnlockedHook();
+
+        # the release of the only observer of the event source
+        Counter released(1);
+        *hash<ExceptionInfo> release_error;
+        background sub () {
+            on_exit released.dec();
+            try {
+                pool.releaseEventSource(pa, a, Key);
+            } catch (hash<ExceptionInfo> ex) {
+                release_error = ex;
+            }
+        }();
+        # the release is let go and waited for also when the test fails before
+        on_exit {
+            if (gate.getCount()) {
+                gate.dec();
+            }
+            released.waitForZero(DeadlockGuard);
+        }
+        assertEq(0, held.waitForZero(DeadlockGuard), "the release has released the lock");
+
+        # a setup for the same event meanwhile gets a proxy with an event source of its own: the event source of the
+        # proxy being released was released before the lock was released
+        JavaScriptProgramProxy pb = pool.setupEventSource(b, App, Action, Key);
+        on_exit delete pb;
+        assertNeq(pa.uniqueHash(), pb.uniqueHash(), "the proxy of the setup during the release");
+        assertFalse(pa.supportsEvent(Key), "the proxy whose event source is released supports the event");
+
+        gate.dec();
+        assertEq(0, released.waitForZero(DeadlockGuard), "the release returns");
+        assertEq(NOTHING, release_error, "the release");
+        assertFalse(pa.supportsEvent(Key), "the released proxy supports the event");
+        assertTrue(Process::checkPid(pid), "the child of the released proxy runs");
+
+        # the observer of the setup during the release receives the events of its own event source
+        assertTrue(pb.supportsEvent(Key), "the proxy of the setup supports the event");
+        assertEq(0, b_events.waitForZero(DeadlockGuard), "the observer of the setup during the release");
+        pool.releaseEventSource(pb, b, Key);
+        assertFalse(pb.supportsEvent(Key), "the proxy of the setup after its release");
+    }
+
+    #! Skips the test if the module's test hooks are not active
+    private skipIfNoHooks() {
+        # the hooks are the module's: also a binary module compiled without debugging has none
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks of the proxies need the module with debugging enabled (--enable-debug)");
+        }
+    }
+
+    #! Returns a new provider of the event function, which is not started
+    private TypeScriptActionEventDataProvider getProvider() {
+        # registers the app's REST options
+        DataProviderActionCatalog::getAppEx(App);
+        TypeScriptAppRestConnection conn({
+            "name": "test",
+            "url": "tsrest-js-openapi-test://",
+            "opts": {
+                "subdomain": "test",
+                "token": "x",
+            },
+        });
+        return cast<TypeScriptActionEventDataProvider>(TypeScriptActionInterface::getDataProvider(App, conn)
+            .getChildProviderEx(Action));
+    }
+
+    #! Returns the running (not ended) child processes of this process, other than the \c ps that lists them
+    private static list<string> getChildren() {
+        int pid = getpid();
+        list<string> rv = ();
+        foreach string line in (`ps -A -o pid=,ppid=,stat=,comm=`.split("\n")) {
+            *list<*string> f = (line =~ x/^\s*([0-9]+)\s+([0-9]+)\s+(\S+)\s+(.*)$/);
+            if (f && f[1].toInt() == pid && f[2] !~ /^Z/ && f[3] !~ /(^|\/)(ps|sh)$/) {
+                rv += sprintf("%s %s", f[0], f[3]);
+            }
+        }
+        return rv;
+    }
+}
+
+#! An observer that counts the events down
+class CountingObserver inherits Observer {
+    private {
+        Counter events;
+    }
+
+    constructor(Counter events) {
+        self.events = events;
+    }
+
+    update(string event_id, hash<auto> data_) {
+        if (events.getCount()) {
+            events.dec();
+        }
+    }
+}
+%else
+class TsProxyEventRacesTest inherits QUnit::Test {
+    constructor() : Test("External module dependencies", "1.0", \ARGV) {
+        addTestCase("process/uuid dependencies", sub() {
+            testSkip("process or uuid module is unavailable");
+        });
+        set_return_value(main());
+    }
+}
+%endif
