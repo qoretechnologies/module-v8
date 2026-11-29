@@ -56,6 +56,7 @@ public class TypeScriptActionInterfaceTest inherits QUnit::Test {
         addTestCase("event checkpoint validation", \eventCheckpointValidationTest());
         addTestCase("event checkpoint commit objects", \eventCheckpointCommitTest());
         addTestCase("event provider copies", \eventProviderCopyTest());
+        addTestCase("tenants cannot store the host's event checkpoints", \eventCheckpointTenantTest());
         addTestCase("event final checkpoint", \eventFinalCheckpointTest());
         addTestCase("event provider copy checkpoints", \eventCopyCheckpointTest());
         addTestCase("event provider restart", \eventRestartTest());
@@ -417,6 +418,59 @@ async function runWithTimeout(promise, delay) {
         assertTrue(prov.isActive(), "the original's event function still runs");
         prov.stopEvents();
         assertFalse(prov.isActive());
+    }
+
+    #! Sandboxed code that holds the host's running event provider cannot store or read its checkpoints
+    /** A commit object that sandboxed code creates for the provider is not the one of its current run, and a copy
+        that sandboxed code makes has none of the original's run, checkpoint saver or position; so the constructor of
+        @ref TypeScriptActionInterface::TypeScriptEventCheckpointCommit "TypeScriptEventCheckpointCommit", its
+        commit() and the copy() of the provider are allowed for tenants (test/tenant-process-wide-state.qtest)
+        (qoretechnologies/qore#7940)
+    */
+    private eventCheckpointTenantTest() {
+        TypeScriptAppRestConnection conn = getTestConnection();
+        DataProviderDataContextHelper dch({"name": "Fred"});
+        TypeScriptActionEventDataProvider prov = cast<TypeScriptActionEventDataProvider>(
+            TypeScriptActionInterface::getDataProvider("js-openapi-test", conn).getChildProviderEx("js-event-1"));
+        WaitableList saved();
+        prov.setCheckpointPersistence({"version": 1, "seq": 5, "state": {"cursor": 5}}, sub (hash<auto> checkpoint) {
+            saved.add(checkpoint);
+        });
+        MyObserver o();
+        prov.registerObserver(o);
+        prov.observersReady();
+        on_exit prov.stopEvents();
+        # the event function runs until it is stopped, so the provider has a current run with a valid commit object
+        assertEq("name-1", o.waitForEvent().data.name);
+        assertTrue(prov.isActive());
+        assertEq({"cursor": 5}, prov.getCheckpointState());
+
+        Program tenant(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        tenant.parse("%requires v8\n%requires TypeScriptActionInterface\n"
+            "string sub attempt(code c) { try { c(); return \"stored\"; } catch (hash<ExceptionInfo> ex) { "
+            "return ex.err + \": \" + ex.desc; } }\n"
+            "hash<auto> sub forge(object o) { "
+            "TypeScriptActionEventDataProvider p = cast<TypeScriptActionEventDataProvider>(o); "
+            "TypeScriptEventCheckpointCommit c(p); "
+            "TypeScriptActionEventDataProvider cp = p.copy(); "
+            "TypeScriptEventCheckpointCommit cc(cp); "
+            "return {"
+            "\"commit\": attempt(sub () { c.commit({\"cursor\": 98}); }), "
+            "\"persist\": attempt(sub () { p.persistEventCheckpoint(c, {\"cursor\": 97}); }), "
+            "\"copy-commit\": attempt(sub () { cc.commit({\"cursor\": 96}); }), "
+            "\"copy-state\": cp.getCheckpointState(), "
+            "\"copy-active\": cp.isActive(), "
+            "}; }\n", "tenant-forge");
+        tenant.setSandboxManager(new SandboxManager());
+        hash<auto> rv = tenant.callFunction("forge", prov);
+        foreach string k in ("commit", "persist", "copy-commit") {
+            assertRegex("^EVENT-CHECKPOINT-ERROR: .*not valid", rv{k}, k);
+        }
+        assertNothing(rv."copy-state", "the tenant's copy has not the original's position");
+        assertFalse(rv."copy-active", "the tenant's copy has not the original's run");
+        assertEq((), saved.get(), "the tenant stored no checkpoint with the host's saver");
+        assertEq({"cursor": 5}, prov.getCheckpointState(), "the host's position is unchanged");
+        assertTrue(prov.isActive(), "the host's run continues");
     }
 
     #! Returns the connection of the js-openapi-test app
