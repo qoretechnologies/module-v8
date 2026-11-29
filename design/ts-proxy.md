@@ -81,8 +81,31 @@ socket, which has no other sender.
 - the handler sends nothing before the startup message has been sent: before the socket is connected the send fails,
   which took the parent for closed and ended the child, and the parent reads its first message as the startup message
 
-The parent does not read `CC_STATUS` (module-v8#299): a status message that arrives while it waits for a reply fails
-the command, and one that arrives while no command runs is read as the reply to the next command, which then fails.
+## Messages on the Command Socket
+The child sends two kinds of message on the command socket: the replies to the commands (`CC_OK` and `CC_ERR`, one
+for each command, in the order of the commands; and `CC_STARTED`, the first message, which the master listener reads
+as the startup message), and the status message (`CC_STATUS`), which the `SIGUSR1` handler sends of its own accord at
+any time after the startup message. The parent tells them apart only by their type; no field marks a reply.
+- the parent reads the command socket only in `waitForResponse()`, while a command waits for its reply, and does not
+  read it between commands; a status message sent while no command runs therefore waits in the socket and is read by
+  the next command
+- `waitForResponse()` logs a status message (at info level, with the stacks of the child's threads) and goes on
+  waiting for the reply, so each command gets its own reply (module-v8#299). The message does not extend the wait,
+  and does not count as the start of a reply (`reply_started`): a child that ends after it and before its reply is
+  restarted and the command retried, as when no message came
+- a message of any other type fails closed: `sendCommandArgs()` fails the command with `CMD-ERROR` without retrying
+  it, as the child may have run it, and terminates the child. Nothing tells whether such a message is the reply or a
+  message of its own accord after which the reply is still to come; skipping it could make the parent read that
+  reply as the reply to the next command, and taking it as the reply could leave the real reply to the next command.
+  The next command starts a new child, or, for a proxy with an event source, the event listener does when it sees
+  the end of its socket. Every message type that a child of this module sends is known to the parent
+  of the same version; a new message that a child sends of its own accord must be added to the types that
+  `waitForResponse()` skips, in the same release
+- the master listener reads only the first message of a command connection, which is the startup message: the
+  handler sends nothing before it (see above)
+- the event socket carries only messages that the child sends of its own accord (`CC_EVENT`, `CC_EVENT_CHECKPOINT`,
+  `CC_EVENT_TERMINATED`), and no replies: its listener logs and skips a message of an unknown type
+- `PC_EXIT` has no reply: the parent does not read the command socket after sending it
 
 ## Restart Logic
 Restart handling is centralized in `JavaScriptProgramProxy::checkRestart()`.
@@ -155,15 +178,24 @@ itself to close the parent's end of them at a given point while an event functio
 
 `TS_PROXY_TEST_HOLD_REPLY_RELEASE` makes the child hold the first reply after its startup once it has sent its size,
 with `send_m` held, until it reads a byte from the FIFO that it names. `TS_PROXY_TEST_SIGNAL_SEND_READY` names a FIFO
-that the `SIGUSR1` handler writes a byte to when it must wait for `send_m`, and when it has ended; with
+that the `SIGUSR1` handler writes a byte to when it must wait for `send_m` (`w`), and when it has ended (`s`); with
 `TS_PROXY_TEST_STARTUP_HOLD_RELEASE`, the child also writes a byte to it when it holds its startup before connecting
 the command socket, until it reads a byte from the FIFO named by `TS_PROXY_TEST_STARTUP_HOLD_RELEASE`.
 `test/ts-proxy-signal-status.qtest` uses them to send `SIGUSR1` while a reply is being sent and before the child has
 started, and reads the messages as they arrive on the socket.
 
-`TS_PROXY_TEST_CLOSE_COMMAND_SOCKET` (`read` or `unread`) makes the child close
-its command socket after reading the next command, or when it has arrived but
-before reading it, and then stay running until it reads a byte from the FIFO
+`TS_PROXY_TEST_HOLD_COMMAND_READY` names a FIFO that the child writes a byte to when it holds a command with
+`TS_PROXY_TEST_HOLD_COMMAND`, so that a test knows that the parent has sent the command and waits for its reply.
+`TS_PROXY_TEST_STATUS_CMD` makes the `SIGUSR1` handler send its message with the type that it gives instead of
+`CC_STATUS`. `test/ts-proxy-status-routing.qtest` uses them with `TS_PROXY_TEST_SIGNAL_SEND_READY` to make a real
+child send its status message while the parent waits for a reply and while no command runs, and a message of an
+unknown type while the parent waits for a reply, and with `TS_PROXY_TEST_CLOSE_COMMAND_SOCKET=held` (below) to make
+the child end after its status message, before its reply.
+
+`TS_PROXY_TEST_CLOSE_COMMAND_SOCKET` (`read`, `unread` or `held`) makes the child close
+its command socket after reading the next command, when it has arrived but
+before reading it, or when a command held with `TS_PROXY_TEST_HOLD_COMMAND` is
+released, and then stay running until it reads a byte from the FIFO
 named by `TS_PROXY_TEST_CLOSE_COMMAND_SOCKET_RELEASE`; the parent writes that byte
 when it waits for the child to end. The parent therefore always sees the end of
 the socket while the child is running, which makes the race between the end of

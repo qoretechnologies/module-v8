@@ -1,0 +1,413 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%requires Logger
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+%requires v8
+
+%exec-class TsProxyStatusRoutingTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! Keeps the messages that the module logs, so that the test can check them
+class CaptureAppender inherits LoggerAppenderWithLayout {
+    private {
+        Mutex m();
+        list<string> lines;
+    }
+
+    constructor() : LoggerAppenderWithLayout("capture", new LoggerLayoutPattern("%m")) {
+        open();
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG) {
+            m.lock();
+            on_exit m.unlock();
+            lines += params;
+        }
+    }
+
+    #! Returns the messages logged so far that match the given regular expression
+    list<string> grep(string regex) {
+        m.lock();
+        on_exit m.unlock();
+        return select lines, $1.regex(regex);
+    }
+}
+
+#! Tests how the parent of a ts-proxy child handles the messages that the child sends of its own accord
+/** The \c SIGUSR1 handler of the child sends a status message (\c CC_STATUS) with the stacks of its threads on the
+    command socket, at any time: while a command waits for its reply, or while no command runs, as the parent reads
+    the command socket only for a reply.  The parent logs it and goes on waiting for the reply, so that each command
+    gets its own reply (module-v8#299).  A message of a type that the parent does not know fails the command and ends
+    the child, so that no later reply is read as the reply to another command.
+
+    The tests use real \c ts-proxy children with their debug hooks, which hold a command after reading it until the
+    test releases it through a FIFO, report through FIFOs that they hold it and that the \c SIGUSR1 handler has sent
+    its message, and change the type of the status message.  The distinct replies are the errors of commands for apps
+    that do not exist, which name the app.
+*/
+class TsProxyStatusRoutingTest inherits QUnit::Test {
+    public {
+        #! Safety ceiling for a wait: each wait ends when what it waits for happens; this only turns a hang into a
+        #! failure
+        const HangGuard = 5m;
+
+        #! the command that the hook of the child holds
+        const HeldCommand = "GET-DYNAMIC-OPTIONS";
+    }
+
+    private {
+        #! the directory of the FIFOs and the log of the children
+        TmpDir dir;
+        #! the messages that the module logs
+        CaptureAppender capture();
+        #! the FIFOs of the current case, open for reading and writing while it runs
+        hash<string, File> fifos;
+        #! the PIDs of the children that the test made the SIGUSR1 handler of, whose stack dumps it removes
+        hash<string, bool> signaled;
+        *string skip_reason;
+    }
+
+    constructor() : Test("TsProxyStatusRoutingTest", "1.0") {
+        dir = new TmpDir("ts-proxy-status-");
+        setenv("TS_PROXY_LOGDIR", dir.path);
+        string local_bin = get_script_dir() + "/../bin";
+        setenv("PATH", local_bin + ":" + getenv("PATH"));
+
+        Logger logger("ts-proxy-status-routing", LoggerLevel::getLevelInfo());
+        logger.addAppender(capture);
+        if (m_options.verbose > 2) {
+            logger.addAppender(new StdoutAppender());
+        }
+        DataProvider::setGlobalLogger(logger);
+
+        # a child that starts or answers slowly on a loaded host is not a failure
+        JavaScriptProgramProxy::setStartupTimeout(HangGuard);
+        setenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS", string(get_duration_milliseconds(HangGuard)));
+
+        bool debug_enabled;
+        @debug {
+            debug_enabled = True;
+        }
+        if (!debug_enabled) {
+            skip_reason = "the hooks of the child need debugging enabled (--enable-debug)";
+        } else if (get_module_hash().TypeScriptActionInterface.filename.endsWith(".qmod")) {
+            skip_reason = "the hooks need the TypeScriptActionInterface source with --enable-debug";
+        } else if (!trim(`which ts-proxy 2>/dev/null`).val()) {
+            skip_reason = "ts-proxy is not in PATH";
+        }
+
+        addTestCase("a status message between a command and its reply", \statusDuringCommandTest());
+        addTestCase("a status message while no command runs", \statusIdleTest());
+        addTestCase("a child that ends after a status message and before its reply is restarted",
+            \childEndAfterStatusTest());
+        addTestCase("a message of an unknown type fails the command and ends the child", \unknownTypeTest());
+
+        set_return_value(main());
+    }
+
+    #! Removes the stack dumps that the SIGUSR1 handlers of the children appended to
+    destructor() {
+        foreach string pid in (keys signaled) {
+            string dump = sprintf("/tmp/ts-proxy-%s.log", pid);
+            if (is_file(dump)) {
+                unlink(dump);
+            }
+        }
+    }
+
+    private skipIfNotReady() {
+        if (skip_reason) {
+            testSkip(skip_reason);
+        }
+    }
+
+    setUp() {
+        JavaScriptProgramProxy::init(new Mutex());
+    }
+
+    tearDown() {
+        # ends the children of the case
+        JavaScriptProgramProxy::shutdown();
+        remove fifos;
+    }
+
+    #! Makes a FIFO for the current case and opens it for reading and writing, which does not wait for the child
+    private string makeFifo(string name) {
+        string path = sprintf("%s/%s.fifo", dir.path, name);
+        if (mkfifo(path)) {
+            throw "TEST-ERROR", sprintf("%s: %s", path, strerror());
+        }
+        File f();
+        f.open2(path, O_RDWR);
+        fifos{path} = f;
+        return path;
+    }
+
+    #! Reads the byte that a hook of the child writes to the given FIFO
+    private waitFor(string fifo, string what) {
+        try {
+            fifos{fifo}.read(1, HangGuard);
+        } catch (hash<ExceptionInfo> ex) {
+            throw "TEST-ERROR", sprintf("%s: the child did not report it within %y: %s: %s", what, HangGuard, ex.err,
+                ex.desc);
+        }
+    }
+
+    #! Waits until the SIGUSR1 handler of the child has sent its message
+    /** The handler writes \c "s" to its FIFO when it has sent its message, and \c "w" before, when it must wait for
+        the lock of the sends, which a reply that the child is still sending holds
+    */
+    private waitForSignalSent(string fifo) {
+        while (True) {
+            *binary b;
+            try {
+                b = fifos{fifo}.readBinary(1, HangGuard);
+            } catch (hash<ExceptionInfo> ex) {
+                throw "TEST-ERROR", sprintf("the child did not report that its status message was sent within %y: "
+                    "%s: %s", HangGuard, ex.err, ex.desc);
+            }
+            if (b == <73>) {
+                break;
+            }
+            assertEq(<77>, b, "the handler reports only that it waits for the lock or that it has sent its message");
+        }
+    }
+
+    #! Writes a byte to the given FIFO, which releases the hook of the child that reads it
+    private release(string fifo) {
+        fifos{fifo}.write("1");
+    }
+
+    #! Returns a new proxy whose child has the given hooks; children that it starts later have none
+    private JavaScriptProgramProxy startProxy(hash<string, string> hooks) {
+        foreach hash<auto> i in (hooks.pairIterator()) {
+            setenv(i.key, i.value);
+        }
+        on_exit {
+            foreach string var in (keys hooks) {
+                unsetenv(var);
+            }
+        }
+        return new JavaScriptProgramProxy();
+    }
+
+    #! Sends SIGUSR1 to the given process
+    private signal(int pid) {
+        signaled{pid} = True;
+        assertEq(0, system(sprintf("kill -USR1 %d", pid)), "SIGUSR1 is sent");
+    }
+
+    #! Sends a command for the given app, which does not exist, in a background thread
+    /** @return the queue that gets the error of the command, or \c NOTHING if it has none
+    */
+    private Queue startCommand(JavaScriptProgramProxy proxy, string app) {
+        Queue q();
+        background sub () {
+            *hash<ExceptionInfo> err;
+            try {
+                proxy.getDynamicOptions(app, "no-such-action", NOTHING, NOTHING, NOTHING);
+            } catch (hash<ExceptionInfo> ex) {
+                err = ex;
+            }
+            q.push(err);
+        }();
+        return q;
+    }
+
+    #! Waits for the command started with startCommand() and returns its error
+    private *hash<ExceptionInfo> getResult(Queue q, string what) {
+        try {
+            return q.get(HangGuard);
+        } catch (hash<ExceptionInfo> ex) {
+            throw "TEST-ERROR", sprintf("%s: the command did not return within %y", what, HangGuard);
+        }
+    }
+
+    #! Sends a command for the given app, which does not exist, and checks that it gets its own reply
+    /** The child replies with an error that names the app
+    */
+    private assertOwnReply(*hash<ExceptionInfo> err, string app, string what) {
+        string desc = err ? sprintf("%s: %s", err.err, err.desc) : "no error";
+        assertEq("APP-ERROR", err.err, sprintf("%s: the reply to the command: %s", what, desc));
+        assertRegex(app, err.desc ?? "", sprintf("%s: the reply is the reply to the command for app %y: %s", what,
+            app, desc));
+    }
+
+    #! Runs a command for the given app, which does not exist, and checks that it gets its own reply
+    private assertCommand(JavaScriptProgramProxy proxy, string app, string what) {
+        assertOwnReply(getResult(startCommand(proxy, app), what), app, what);
+    }
+
+    #! Checks that the status message of the given child has been logged once, with the given frame in its stacks
+    private assertStatusLogged(int pid, string frame, string what) {
+        list<string> status = capture.grep(sprintf("Status message from PID %d ", pid));
+        assertEq(1, status.size(), what + ": the status message is logged once");
+        if (status) {
+            assertRegex(frame, status[0], sprintf("%s: the logged stacks include %y", what, frame));
+        }
+    }
+
+    #! A status message arrives after the child has read a command, and before it replies
+    /** The child holds the command after reading it, the handler sends its message, and the reply follows when the
+        test releases the command: the command gets its reply, and the next command gets its own
+    */
+    private statusDuringCommandTest() {
+        skipIfNotReady();
+        string hold = makeFifo("during-hold");
+        string hold_ready = makeFifo("during-hold-ready");
+        string signal_ready = makeFifo("during-signal-ready");
+        JavaScriptProgramProxy proxy = startProxy({
+            "TS_PROXY_TEST_HOLD_COMMAND": HeldCommand,
+            "TS_PROXY_TEST_HOLD_COMMAND_RELEASE": hold,
+            "TS_PROXY_TEST_HOLD_COMMAND_READY": hold_ready,
+            "TS_PROXY_TEST_SIGNAL_SEND_READY": signal_ready,
+        });
+        int pid = proxy.getInfo()."proxy-pid";
+
+        Queue q = startCommand(proxy, "no-such-app-during-one");
+        # the child has read the command and holds it
+        waitFor(hold_ready, "the first command is held");
+        signal(pid);
+        # the handler has sent the status message before the reply
+        waitForSignalSent(signal_ready);
+        release(hold);
+        assertOwnReply(getResult(q, "the first command"), "no-such-app-during-one", "the command during the status");
+        # the main thread of the child was held in the command loop
+        assertStatusLogged(pid, "commandLoop", "during a command");
+
+        # the next command gets its own reply: the hook holds it too, and it is released in advance
+        release(hold);
+        q = startCommand(proxy, "no-such-app-during-two");
+        waitFor(hold_ready, "the second command is held");
+        assertOwnReply(getResult(q, "the second command"), "no-such-app-during-two", "the command after the status");
+        assertEq(pid, proxy.getInfo()."proxy-pid", "the child keeps running");
+        assertEq(0, proxy.getInfo()."restart-count", "the child has not been restarted");
+    }
+
+    #! A status message arrives while no command runs
+    /** The parent does not read the command socket then: the next command must skip the message and get its own
+        reply, and the one after it too
+    */
+    private statusIdleTest() {
+        skipIfNotReady();
+        string signal_ready = makeFifo("idle-signal-ready");
+        JavaScriptProgramProxy proxy = startProxy({
+            "TS_PROXY_TEST_SIGNAL_SEND_READY": signal_ready,
+        });
+        int pid = proxy.getInfo()."proxy-pid";
+        # once a command has been answered, the child has started: its handler sends its message only then
+        assertCommand(proxy, "no-such-app-idle-one", "the first command");
+
+        signal(pid);
+        waitForSignalSent(signal_ready);
+        # the parent has not read the message yet
+        assertEq(0, capture.grep(sprintf("Status message from PID %d ", pid)).size(),
+            "the status message is not read while no command runs");
+
+        assertCommand(proxy, "no-such-app-idle-two", "the command after the status");
+        assertStatusLogged(pid, "commandLoop", "while no command runs");
+        assertCommand(proxy, "no-such-app-idle-three", "the command after that");
+        assertEq(pid, proxy.getInfo()."proxy-pid", "the child keeps running");
+        assertEq(0, proxy.getInfo()."restart-count", "the child has not been restarted");
+    }
+
+    #! The child ends after its status message, before it replies to the command that it holds
+    /** A status message is not the start of a reply: the end of the child is handled as when no message came, so
+        the parent waits for the child to end, restarts it and retries the command, which the new child answers.  The
+        child closes its command socket when the held command is released, and stays running until the parent, which
+        waits for it to end, releases it, so that the parent always sees the end of the socket while the child runs
+    */
+    private childEndAfterStatusTest() {
+        skipIfNotReady();
+        string hold = makeFifo("end-hold");
+        string hold_ready = makeFifo("end-hold-ready");
+        string signal_ready = makeFifo("end-signal-ready");
+        string close_release = makeFifo("end-close-release");
+        # the parent writes to this FIFO when it waits for the child to end
+        setenv("TS_PROXY_TEST_CLOSE_COMMAND_SOCKET_RELEASE", close_release);
+        on_exit unsetenv("TS_PROXY_TEST_CLOSE_COMMAND_SOCKET_RELEASE");
+        JavaScriptProgramProxy proxy = startProxy({
+            "TS_PROXY_TEST_HOLD_COMMAND": HeldCommand,
+            "TS_PROXY_TEST_HOLD_COMMAND_RELEASE": hold,
+            "TS_PROXY_TEST_HOLD_COMMAND_READY": hold_ready,
+            "TS_PROXY_TEST_SIGNAL_SEND_READY": signal_ready,
+            "TS_PROXY_TEST_CLOSE_COMMAND_SOCKET": "held",
+        });
+        int pid = proxy.getInfo()."proxy-pid";
+
+        Queue q = startCommand(proxy, "no-such-app-end-one");
+        waitFor(hold_ready, "the command is held");
+        signal(pid);
+        waitForSignalSent(signal_ready);
+        # the child closes its command socket without replying
+        release(hold);
+        assertOwnReply(getResult(q, "the command"), "no-such-app-end-one", "the retried command");
+        assertNeq(pid, proxy.getInfo()."proxy-pid", "the command was retried by a new child");
+        assertEq(1, proxy.getInfo()."restart-count", "the child has been restarted once");
+        assertStatusLogged(pid, "commandLoop", "before the end of the child");
+    }
+
+    #! A message of a type that the parent does not know arrives while a command waits for its reply
+    /** Nothing tells whether it is the reply: the command fails and is not retried, and the child is terminated, so
+        that its reply, which may still come, is never read as the reply to another command.  The next command starts
+        a new child and gets its own reply.
+    */
+    private unknownTypeTest() {
+        skipIfNotReady();
+        string hold = makeFifo("unknown-hold");
+        string hold_ready = makeFifo("unknown-hold-ready");
+        JavaScriptProgramProxy proxy = startProxy({
+            "TS_PROXY_TEST_HOLD_COMMAND": HeldCommand,
+            "TS_PROXY_TEST_HOLD_COMMAND_RELEASE": hold,
+            "TS_PROXY_TEST_HOLD_COMMAND_READY": hold_ready,
+            "TS_PROXY_TEST_STATUS_CMD": "TEST-UNKNOWN-TYPE",
+        });
+        int pid = proxy.getInfo()."proxy-pid";
+
+        Queue q = startCommand(proxy, "no-such-app-unknown-one");
+        waitFor(hold_ready, "the command is held");
+        signal(pid);
+        # the command returns when the parent has read the message; the parent then ends the child at once, also
+        # before its handler could report that it has sent the message, so the test waits for the command only
+        *hash<ExceptionInfo> err = getResult(q, "the command");
+        # the held command is released: a child that still runs replies to it, which the next command must not read
+        release(hold);
+        assertEq("CMD-ERROR", err.err, "the command fails: " + (err ? get_exception_string(err) : "no error"));
+        assertRegex("TEST-UNKNOWN-TYPE", err.desc ?? "", "the error names the type");
+
+        assertCommand(proxy, "no-such-app-unknown-two", "the next command");
+        assertNeq(pid, proxy.getInfo()."proxy-pid", "the next command runs in a new child");
+        assertEq(1, proxy.getInfo()."restart-count", "the child has been restarted once");
+        assertRegex("terminated", err.desc, "the error says that the child has been terminated");
+    }
+}
+%else
+class TsProxyStatusRoutingTest inherits QUnit::Test {
+    constructor() : Test("TsProxyStatusRoutingTest", "1.0") {
+        addTestCase("process/uuid/json dependencies", sub () {
+            testSkip("the process, uuid or json module is unavailable");
+        });
+        set_return_value(main());
+    }
+}
+%endif
