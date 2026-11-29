@@ -1297,7 +1297,8 @@ int QoreV8Program::saveQoreReference(const QoreValue& rv, ExceptionSink& xsink) 
 
         save_ref_callback->execValue(*args, &xsink);
         if (xsink) {
-            raiseV8Exception(xsink, isolate);
+            // the exception is left in xsink for the caller (qoretechnologies/qore#7961): a caller that converts a
+            // value for Qore code raises it there, and one that runs for a JavaScript callback raises it in JavaScript
             return -1;
         }
         return 0;
@@ -1343,7 +1344,7 @@ int QoreV8Program::saveQoreReferenceDefault(const QoreValue& rv, ExceptionSink& 
             previous.release()->deref(&xsink);
         }
         if (xsink) {
-            raiseV8Exception(xsink, isolate);
+            // left in xsink for the caller, as above (qoretechnologies/qore#7961)
             return -1;
         }
         //printd(5, "saveQoreReferenceDefault() domain: '%s' obj: %p %s\n", domain_name, rv.get<QoreObject>(),
@@ -1979,10 +1980,13 @@ v8::Local<v8::Value> QoreV8Program::getV8Value(const QoreValue val_arg, Exceptio
             // Wrap non-JavaScript Qore objects using the class wrapper
             v8::Local<v8::Context> context = ctx.Get(isolate);
             v8::Local<v8::Object> wrapped = QoreV8ClassWrapper::wrapExistingObject(
-                isolate, context, this, obj);
+                isolate, context, this, obj, xsink);
             if (wrapped.IsEmpty()) {
-                xsink->raiseException("JAVASCRIPT-TYPE-ERROR", "Cannot convert Qore values of type '%s' to a V8 "
-                    "value", val.getFullTypeName());
+                // the exception of the save-reference callback, if any, is the error (qoretechnologies/qore#7961)
+                if (!*xsink) {
+                    xsink->raiseException("JAVASCRIPT-TYPE-ERROR", "Cannot convert Qore values of type '%s' to a V8 "
+                        "value", val.getFullTypeName());
+                }
                 return v8::Null(isolate);
             }
             return handle_scope.Escape(wrapped);

@@ -519,7 +519,7 @@ void QoreV8ClassWrapper::static_method_callback(const v8::FunctionCallbackInfo<v
 }
 
 v8::Local<v8::Object> QoreV8ClassWrapper::wrapExistingObject(v8::Isolate* isolate,
-        v8::Local<v8::Context> context, QoreV8Program* pgm, QoreObject* qobj) {
+        v8::Local<v8::Context> context, QoreV8Program* pgm, QoreObject* qobj, ExceptionSink* xsink) {
     const QoreClass* cls = qobj->getClass();
 
     // Get or create the FunctionTemplate for this class
@@ -542,11 +542,9 @@ v8::Local<v8::Object> QoreV8ClassWrapper::wrapExistingObject(v8::Isolate* isolat
     obj_ref->persistent.SetWeak(obj_ref, weak_callback, v8::WeakCallbackType::kParameter);
     pgm->trackObjectRef(obj_ref);
 
-    // Save the Qore reference
-    ExceptionSink xsink;
-    pgm->saveQoreReference(qobj, xsink);
-    if (xsink) {
-        QoreV8Program::raiseV8Exception(xsink, isolate);
+    // Save the Qore reference; an exception is left in xsink for the caller, which raises it as a Qore exception or
+    // as a JavaScript exception, depending on where the value is converted (qoretechnologies/qore#7961)
+    if (pgm->saveQoreReference(qobj, *xsink)) {
         return v8::Local<v8::Object>();
     }
 

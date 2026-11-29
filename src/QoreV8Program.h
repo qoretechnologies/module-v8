@@ -368,6 +368,10 @@ public:
     */
     DLLLOCAL static bool shutdown();
 
+    //! Saves a reference to the Qore value that a JavaScript value holds; returns -1 with the exception in \a xsink
+    /** The caller raises the exception: as a Qore exception when it converts a value for Qore code, or as a
+        JavaScript exception when it runs for a JavaScript callback (qoretechnologies/qore#7961)
+    */
     DLLLOCAL int saveQoreReference(const QoreValue& rv, ExceptionSink& xsink);
 
     //! Calls a Qore function by fully-qualified name
