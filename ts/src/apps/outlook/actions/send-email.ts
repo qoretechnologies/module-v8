@@ -7,6 +7,7 @@ import {
   TQoreOptions,
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
+import { buildOutlookAlternativeMessage } from '../helpers/build-alternative-message';
 import { OUTLOOK_APP_NAME } from '../constants';
 import {
   getOutlookRecipientsAllowedValues,
@@ -88,6 +89,10 @@ const options = {
     type: 'string',
     required: true,
   },
+  alternativeBody: {
+    type: 'string',
+    required: false,
+  },
   bodyContentType: {
     metadata: { message_role: 'selector' },
     type: 'string',
@@ -149,6 +154,7 @@ const SendOutlookEmail = QoreAppCreator.createLocalizedAction<typeof options>({
     const subject = data?.subject;
     const body = data?.body;
     const bodyContentType = data?.bodyContentType || 'Text';
+    const alternativeBody = data?.alternativeBody;
     const saveToSentItems = data?.saveToSentItems !== false;
     const attachments = (data?.attachments || []) as TQoreFile[];
 
@@ -171,36 +177,62 @@ const SendOutlookEmail = QoreAppCreator.createLocalizedAction<typeof options>({
       },
     });
 
-    const processedAttachments = attachments.map((attachment) => {
-      return {
-        '@odata.type': '#microsoft.graph.fileAttachment',
-        name: attachment.name,
-        contentType: attachment.mime_type,
-        contentBytes: attachment.content,
-      };
-    });
-
-    const emailMessage = {
-      message: {
-        subject,
-        body: {
-          contentType: bodyContentType,
-          content: body,
-        },
-        toRecipients: toRecipients!.map(mapOutlookRecipientToAddress),
-        ccRecipients: ccRecipients.map(mapOutlookRecipientToAddress),
-        bccRecipients: bccRecipients.map(mapOutlookRecipientToAddress),
-        attachments: processedAttachments,
-      },
-      saveToSentItems,
-    };
-
     try {
-      await client.api('/me/sendMail').post(emailMessage);
+      const request = client.api('/me/sendMail');
+      if (alternativeBody != null) {
+        if (!saveToSentItems) {
+          throw new Error('Sending both body alternatives requires saveToSentItems=true');
+        }
+        if (
+          typeof alternativeBody !== 'string' ||
+          !alternativeBody ||
+          typeof body !== 'string' ||
+          (bodyContentType !== 'Text' && bodyContentType !== 'HTML')
+        ) {
+          throw new Error(
+            'Both Outlook body alternatives must be non-empty strings with a Text or HTML bodyContentType'
+          );
+        }
+        const mime = await buildOutlookAlternativeMessage({
+          subject: subject!,
+          text: bodyContentType === 'Text' ? body : alternativeBody,
+          html: bodyContentType === 'HTML' ? body : alternativeBody,
+          to: toRecipients,
+          cc: ccRecipients,
+          bcc: bccRecipients,
+          attachments,
+        });
+        await request.header('Content-Type', 'text/plain').post(mime);
+      } else {
+        const processedAttachments = attachments.map((attachment) => {
+          return {
+            '@odata.type': '#microsoft.graph.fileAttachment',
+            name: attachment.name,
+            contentType: attachment.mime_type,
+            contentBytes: attachment.content,
+          };
+        });
+
+        const emailMessage = {
+          message: {
+            subject,
+            body: {
+              contentType: bodyContentType,
+              content: body,
+            },
+            toRecipients: toRecipients!.map(mapOutlookRecipientToAddress),
+            ccRecipients: ccRecipients.map(mapOutlookRecipientToAddress),
+            bccRecipients: bccRecipients.map(mapOutlookRecipientToAddress),
+            attachments: processedAttachments,
+          },
+          saveToSentItems,
+        };
+        await request.post(emailMessage);
+      }
 
       return {
         success: true,
-        message: `Email with subject "${subject}" has been sent successfully`,
+        message: `Email with subject "${subject}" was accepted for processing`,
       };
     } catch (error) {
       throw new Error(`Failed to send Outlook email: ${error.message}`);
