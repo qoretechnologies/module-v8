@@ -190,9 +190,12 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
     /** The data provider framework copies providers (a child provider made from a template).  The copy has no run of
         the event function, no proxy and no checkpoint commit object of its own until it is started, and locks of its
         own, so that stopping or destroying it does not stop or release the original's event source, and no commit
-        object of the original is valid for it
+        object of the original is valid for it.  It has no observers: the events that it raises do not reach the
+        observers of the original
     */
     copy() {
+        # the observers of the original are not notified of the copy's events
+        observer_map = {};
         m = new Mutex();
         cond = new Condition();
         checkpoint_lock = new Mutex();
@@ -275,26 +278,52 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             "TypeScript event function owns its own loop", self.className());
     }
 
-    #! Configures durable checkpoint persistence for the provider
-    /** Refused while the event function runs, as the base class refuses it once polling has started: the saver and
-        the restored position must not change under a run that stores checkpoints (qoretechnologies/qore#7968)
+    #! Configures the checkpoint persistence of the provider: the position to resume from and the host's saver
+    /** As @ref DataProvider::AbstractWatchDataProviderBase::setCheckpointPersistence()
+        "AbstractWatchDataProviderBase::setCheckpointPersistence()", which this provider's event function does not
+        mark as started: refused while a run of the event function is current, so that no holder of the provider can
+        replace the saver or the position of a run (qoretechnologies/qore#7940), and refused while the event source
+        of a stopped run is being released (qoretechnologies/qore#7968); a stopped provider can be configured before
+        it is started again
 
-        @throw WATCH-CHECKPOINT-ERROR the event function runs
+        @param checkpoint the envelope last stored by the host's saver, if any
+        @param saver the host's saver, called with the envelope of each checkpoint that the event function stores
+
+        @throw WATCH-CHECKPOINT-ERROR a run of the event function is current, or the envelope is not in a recognized
+        format
     */
     setCheckpointPersistence(*hash<auto> checkpoint, code<nothing(hash<auto>)> saver) {
+        # the lock order is m, then checkpoint_lock (in restoreCheckpoint()); a run is started with m held
         m.lock();
         on_exit m.unlock();
         if (running || proxy || releasing) {
-            throw "WATCH-CHECKPOINT-ERROR", sprintf("checkpoint persistence of event data provider %y cannot be "
-                "configured while its event function runs", getName());
+            throwCurrentRun();
+        }
+        {
+            AutoLock al(checkpoint_lock);
+            checkNoCurrentRun();
         }
         AbstractWatchDataProviderBase::setCheckpointPersistence(checkpoint, saver);
+    }
+
+    #! Throws WATCH-CHECKPOINT-ERROR if a run of the event function is current; called with \c checkpoint_lock held
+    private:internal checkNoCurrentRun() {
+        if (current_commit) {
+            throwCurrentRun();
+        }
+    }
+
+    #! Throws the WATCH-CHECKPOINT-ERROR of a configuration while a run of the event function is current
+    private:internal throwCurrentRun() {
+        throw "WATCH-CHECKPOINT-ERROR", sprintf("the checkpoint persistence of event data provider %y cannot be "
+            "configured while its event function runs", getName());
     }
 
     #! Restores the checkpoint stored by a previous run of the event function
     /** @param checkpoint the envelope written by @ref persistEventCheckpoint()
 
-        @throw WATCH-CHECKPOINT-ERROR the envelope is not in a recognized format
+        @throw WATCH-CHECKPOINT-ERROR the envelope is not in a recognized format, or a run of the event function is
+        current
     */
     private restoreCheckpoint(hash<auto> checkpoint) {
         if (checkpoint.version.typeCode() != NT_INT || checkpoint.version != 1
@@ -303,6 +332,9 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
                 "and a non-negative seq", getName());
         }
         AutoLock al(checkpoint_lock);
+        # the position of a current run is the run's own, also for the code of a subclass
+        # (qoretechnologies/qore#7940)
+        checkNoCurrentRun();
         checkpoint_state = checkpoint.state;
         checkpoint_seq = checkpoint.seq;
     }
@@ -422,7 +454,7 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         stop(True, NOTHING, proxy);
     }
 
-    private startEventThread(Counter c, TypeScriptEventCheckpointCommit commit) {
+    private:internal startEventThread(Counter c, TypeScriptEventCheckpointCommit commit) {
         on_exit {
             m.lock();
             on_exit m.unlock();
@@ -580,17 +612,13 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         }
     }
 
-    #! Start event listening
-    /** @param restart True if the provider restarts its event function, which then runs until the provider is
+    #! Starts a run of the event function: returns the commit object of the run, which is the provider's current one
+    /** Called with \c m held; the commit object is given only to the code that stores the run's checkpoints
+
+        @param restart True if the provider restarts its event function, which then runs until the provider is
         stopped again
     */
-    private startEvent(*bool restart) {
-        m.lock();
-        on_exit m.unlock();
-
-        # events are not available to sandboxed code yet (qoretechnologies/qore#6845 P4)
-        TenantActionRunner::refuseSandboxed("an event data provider");
-
+    private:internal TypeScriptEventCheckpointCommit startRun(*bool restart) {
         # the event source of the provider's previous run is released first (qoretechnologies/qore#7968)
         while (releasing) {
             ++waiting;
@@ -603,12 +631,24 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         }
         ++run_id;
 
-        # the commit object of this run of the event function, given only to the code that stores its checkpoints
         TypeScriptEventCheckpointCommit commit(self);
-        {
-            AutoLock al(checkpoint_lock);
-            current_commit = commit;
-        }
+        AutoLock al(checkpoint_lock);
+        current_commit = commit;
+        return commit;
+    }
+
+    #! Start event listening
+    /** @param restart True if the provider restarts its event function, which then runs until the provider is
+        stopped again
+    */
+    private startEvent(*bool restart) {
+        m.lock();
+        on_exit m.unlock();
+
+        # events are not available to sandboxed code yet (qoretechnologies/qore#6845 P4)
+        TenantActionRunner::refuseSandboxed("an event data provider");
+
+        TypeScriptEventCheckpointCommit commit = startRun(restart);
         on_error invalidateCommit(commit);
 
         if (TSAI::checkInProcessServer()) {
