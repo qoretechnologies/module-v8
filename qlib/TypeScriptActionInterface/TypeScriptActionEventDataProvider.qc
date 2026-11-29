@@ -132,6 +132,10 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         */
         bool releasing = False;
 
+        #! Test hook called in debug mode by a stop that waits for a release by another thread; see
+        #! setTestStopWaitHook()
+        static *code test_stop_wait_hook;
+
         #! For external processes
         JavaScriptProgramProxy proxy;
 
@@ -186,6 +190,8 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         checkpoint_lock = new Mutex();
         remove proxy;
         remove running;
+        # a release of the original's event source in progress is not the copy's (qoretechnologies/qore#7968)
+        releasing = False;
         waiting = 0;
         remove current_commit;
         # the copy does not store its checkpoints with the saver that the host configured for the original, and
@@ -438,6 +444,19 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         }
     }
 
+    #! Sets the code that a stop calls in debug mode when it waits for a release of the event source by another
+    #! thread (for tests)
+    /** Called with the provider's lock held, each time before the stop waits (qoretechnologies/qore#7968)
+
+        @param hook the code to call, or @ref nothing to remove it
+
+        @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code
+    */
+    static setTestStopWaitHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript event data providers");
+        test_stop_wait_hook = hook;
+    }
+
     #! Stops the run of the event function
     /** @param in_listener True if called from the proxy's event listener thread
         @param expected the proxy of the run to stop (terminated()): a run with another proxy is not stopped
@@ -466,6 +485,21 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             if (!released) {
                 on_exit invalidateCommit(stopped);
                 stopInProcessRun();
+                # a release of the event source by another thread (or by the listener's terminated()) is done when
+                # the stop returns: its observer receives no more events, and the provider can be configured or
+                # destroyed (qoretechnologies/qore#7968); the listener's own stop does not get here (see above)
+                while (releasing) {
+                    @debug {
+                        # TEST: tells a test that the stop waits for the release (test/ts-event-checkpoint-proxy.qtest)
+                        *code hook = test_stop_wait_hook;
+                        if (hook) {
+                            hook();
+                        }
+                    }
+                    ++waiting;
+                    cond.wait(m);
+                    --waiting;
+                }
                 return;
             }
             running = False;

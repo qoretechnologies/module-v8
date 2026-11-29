@@ -190,6 +190,14 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         #! Test hook called by removeProxy() in debug mode with the key of the proxy removed; see removeProxy()
         static *code test_remove_hook;
 
+        #! Test hook called in debug mode by the event listener when the event function has ended in the child,
+        #! before it tells the observers (see setTestEventTerminatedHook())
+        static *code test_event_terminated_hook;
+
+        #! Test hook called in debug mode by stopEventListener() once it has told the listener to stop, before it
+        #! waits for it (see setTestStopEventListenerHook())
+        static *code test_stop_event_listener_hook;
+
         #! Event proxy map; proxy unique hash -> proxy with a registered event source
         /** A strong reference: a proxy with a registered event source is kept while its event source is registered,
             and the master listener starts its event listener when its child process connects for the event source
@@ -455,6 +463,32 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         test_remove_hook = hook;
     }
 
+    #! Sets the code that the event listener calls in debug mode when the event function has ended in the child (for
+    #! tests)
+    /** The listener calls it before it calls the observers' terminated() (qoretechnologies/qore#7968)
+
+        @param hook the code to call, or @ref nothing to remove it
+
+        @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code
+    */
+    static setTestEventTerminatedHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        test_event_terminated_hook = hook;
+    }
+
+    #! Sets the code that the stop of an event listener calls in debug mode once it has told the listener to stop
+    #! (for tests)
+    /** The stop calls it before it waits for the listener to end (qoretechnologies/qore#7968)
+
+        @param hook the code to call, or @ref nothing to remove it
+
+        @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code
+    */
+    static setTestStopEventListenerHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        test_stop_event_listener_hook = hook;
+    }
+
     #! Returns the TID of the master listener thread (for tests)
     /** @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code
     */
@@ -662,6 +696,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             es_exit = True;
             es_sem_write.write(".");
         }
+        @debug {
+            # TEST: tells a test that the listener has been told to stop (see test/ts-event-checkpoint-proxy.qtest)
+            *code hook = test_stop_event_listener_hook;
+            if (hook) {
+                hook();
+            }
+        }
         es_cnt.waitForZero();
         TSAI::info("Shut down event listener for PID %d", proc.id());
     }
@@ -829,6 +870,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 continue;
             }
             if (v.cmd == CC_EVENT_TERMINATED) {
+                @debug {
+                    # TEST: holds the listener before it tells the observers (see test/ts-event-checkpoint-proxy.qtest)
+                    *code hook = test_event_terminated_hook;
+                    if (hook) {
+                        hook();
+                    }
+                }
                 if (!event.omap) {
                     error("No observers for event for key %y; ignoring", v.key);
                 }
