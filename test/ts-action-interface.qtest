@@ -486,7 +486,7 @@ async function runWithTimeout(promise, delay) {
         assertRegex("^WATCH-CHECKPOINT-ERROR: .*run of the event function is current", rv.configure, "configure");
         # the tenant's subclass calling the non-public restoreCheckpoint() of the host's provider: refused by the core's
         # rule for sandboxed calls of non-public methods of objects that the sandbox did not create (qore#7102), where a
-        # Qore library has it, else by the provider run of the event function is current
+        # Qore library has it, else by the provider because a run of the event function is current
         assertRegex("^(SANDBOX-OBJECT-ACCESS-ERROR: .*restoreCheckpoint|WATCH-CHECKPOINT-ERROR: .*run of the event "
             "function is current)", rv.restore, "restore");
         assertEq((), saved.get(), "the tenant stored no checkpoint with the host's saver");
