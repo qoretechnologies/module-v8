@@ -836,12 +836,12 @@
           "message": "ID správy"
         },
         "app.R29vZ2xlQ2hhdA.action.c2VuZF9tZXNzYWdl.option.bWVzc2FnZUlk.short_desc": {
-          "source": "ID for message replies or updates",
-          "message": "ID pre odpovede na správy alebo ich aktualizácie"
+          "source": "Optional custom ID for the new message",
+          "message": "Voliteľné vlastné ID novej správy"
         },
         "app.R29vZ2xlQ2hhdA.action.c2VuZF9tZXNzYWdl.option.bWVzc2FnZUlk.desc": {
-          "source": "The ID of an existing message to reply to or update. Leave empty to send a new message.",
-          "message": "ID existujúcej správy, na ktorú chcete odpovedať alebo ktorú chcete aktualizovať. Ponechajte prázdne na odoslanie novej správy."
+          "source": "Choose an ID unique to this space, starting with client- and using up to 63 lowercase letters, digits, or hyphens. Omit it to let Google Chat assign the ID.",
+          "message": "Vyberte ID jedinečné v tomto priestore. Musí sa začínať na client- a môže obsahovať najviac 63 malých písmen latinky, číslic alebo spojovníkov. Ak ho neuvediete, ID pridelí Google Chat."
         },
         "app.R29vZ2xlQ2hhdA.action.bmV3X21lc3NhZ2U.display_name": {
           "source": "New Message",

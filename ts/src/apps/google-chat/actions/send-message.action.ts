@@ -1,3 +1,4 @@
+import { messageFormats } from '../../../global/models/message-formats';
 import { chat_v1 } from '@googleapis/chat';
 import {
   EQoreAppActionCode,
@@ -7,7 +8,6 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GOOGLE_CHAT_APP_NAME, GoogleChatError } from '../constants';
-import { getGoogleChatMessageIdAllowedValues } from '../helpers/get-message-id-allowed-values';
 import { getGoogleChatSpaceIdAllowedValues } from '../helpers/get-space-id-allowed-values';
 
 interface GoogleChatMessageRequest {
@@ -20,17 +20,15 @@ const options = {
     preselected: true,
     type: 'string',
     get_allowed_values: getGoogleChatSpaceIdAllowedValues,
-    on_change: ['refetch'],
   },
   text: {
+    metadata: { message_role: 'text' },
     type: 'string',
     required: true,
   },
   messageId: {
     required: false,
     type: 'string',
-    get_allowed_values: getGoogleChatMessageIdAllowedValues,
-    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -38,6 +36,9 @@ const sendMessage = QoreAppCreator.createLocalizedAction<typeof options>({
   app: GOOGLE_CHAT_APP_NAME,
   action: 'send_message',
   action_code: EQoreAppActionCode.ACTION,
+  ...messageFormats({
+    default: { plain: { content: 'text', plain_alternative: false } },
+  }),
   options,
   api_function: async (obj, _opts, context) => {
     const { token, spaceId } = getQoreContextRequiredValues({
@@ -51,6 +52,15 @@ const sendMessage = QoreAppCreator.createLocalizedAction<typeof options>({
 
     if (!text) {
       throw new GoogleChatError('text must be provided');
+    }
+
+    if (
+      messageId != null &&
+      (typeof messageId !== 'string' || !/^client-[a-z0-9-]{0,56}$/.test(messageId))
+    ) {
+      throw new GoogleChatError(
+        'messageId must start with "client-" and contain at most 63 lowercase letters, digits, or hyphens'
+      );
     }
 
     try {

@@ -164,8 +164,16 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
     }
 
     #! Stops the JavaScript I/O thread and deletes the object
+    /** An error stopping the events, such as an event function in a \c ts-proxy child process that did not return in
+        time (\c EVENT-RELEASE-TIMEOUT, see @ref stop()), is logged; the events are stopped in either case
+    */
     destructor() {
-        stop();
+        try {
+            stop();
+        } catch (hash<ExceptionInfo> ex) {
+            error("EVENT-ERROR", "Error stopping the events of data provider %y: %s", name,
+                get_exception_string(ex));
+        }
     }
 
     #! Makes the copy a provider of its own (qoretechnologies/qore#7940)
@@ -203,7 +211,11 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
     }
 
     #! Called to stop generating events
-    /** Stops polling for new events
+    /** Stops polling for new events; see @ref stop() for an event function that runs in a \c ts-proxy child process,
+        which is waited for with the default time
+
+        @throw EVENT-RELEASE-TIMEOUT the event function in a \c ts-proxy child process did not return in time; the
+        child process has been terminated, and the events are stopped
     */
     stopEvents() {
         stop();
@@ -412,7 +424,29 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         }
     }
 
-    stop(*bool in_listener) {
+    #! Stops the event function
+    /** An event function that runs in a \c ts-proxy child process is released in the child, which tells it to stop
+        and waits for it to return, at most for \a release_timeout: an event function that does not return when it is
+        told to stop (it does not check \c should_stop()) cannot be stopped safely inside the child, so the child
+        process is then terminated, and \c EVENT-RELEASE-TIMEOUT is raised; the next command of the proxy starts a
+        new child.  The events are stopped in either case.  An event function that runs in this process is told to
+        stop, and waited for until it returns.
+
+        @param in_listener True if called by the event listener thread of the proxy, when the event function has
+        ended in the child
+        @param release_timeout the time to wait for an event function in a \c ts-proxy child process to return; if
+        not given, the time that a proxy waits for the reply to any command other than a call (90 seconds); see
+        @ref JavaScriptProgramProxy::getReleaseTimeout().  @ref stopEvents() and the destructor use the default; the
+        destructor logs the error
+
+        @throw EVENT-RELEASE-TIMEOUT the event function in a \c ts-proxy child process did not return within
+        \a release_timeout; the child process has been terminated, and the events are stopped
+        @throw EVENT-RELEASE-ERROR \a release_timeout is not positive; the events have not been stopped
+    */
+    stop(*bool in_listener, *timeout release_timeout) {
+        # checked before anything is stopped
+        JavaScriptProgramProxy::getReleaseTimeout(release_timeout);
+
         m.lock();
         on_exit m.unlock();
 
@@ -426,9 +460,11 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         }
         on_exit invalidateCommit(stopped);
 
-        if (*JavaScriptProgramProxy proxy = remove self.proxy) {
-            TsaiProcessState::server.releaseEventSource(proxy, self, event.key, in_listener);
-            running = False;
+        if (self.proxy) {
+            JavaScriptProgramProxy proxy = remove self.proxy;
+            # the events are stopped also when the release fails
+            on_exit running = False;
+            TsaiProcessState::server.releaseEventSource(proxy, self, event.key, in_listener, release_timeout);
             return;
         }
 

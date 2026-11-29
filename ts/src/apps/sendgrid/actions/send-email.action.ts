@@ -1,3 +1,4 @@
+import { messageFormats } from '../../../global/models/message-formats';
 import {
   EQoreAppActionCode,
   QoreAppCreator,
@@ -30,14 +31,17 @@ const options = {
     required: false,
   },
   subject: {
+    metadata: { message_role: 'subject' },
     type: 'string',
     required: true,
   },
   textContent: {
+    metadata: { message_role: 'text' },
     type: 'string',
     required_groups: ['content'],
   },
   htmlContent: {
+    metadata: { message_role: 'text' },
     type: 'string',
     required_groups: ['content'],
   },
@@ -97,6 +101,17 @@ const sendSendGridEmail = QoreAppCreator.createLocalizedAction<typeof options>({
   app: SENDGRID_APP_NAME,
   action,
   action_code: EQoreAppActionCode.ACTION,
+  ...messageFormats({
+    default: {
+      plain: { content: 'textContent', subject: 'subject' },
+      html: {
+        content: 'htmlContent',
+        subject: 'subject',
+        fallback: 'textContent',
+        plain_alternative: true,
+      },
+    },
+  }),
   options,
   response_type: responseType,
   api_function: async (obj, _opts, context) => {
