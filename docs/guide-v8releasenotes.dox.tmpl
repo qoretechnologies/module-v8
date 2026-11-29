@@ -5,6 +5,11 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - an exception that the callback of
+      @ref V8::JavaScriptProgram::setSaveReferenceCallback() "JavaScriptProgram::setSaveReferenceCallback()" raises
+      is raised in the code that passed the value to %JavaScript (in %JavaScript code for a value returned to it by
+      a callback); it no longer ended a debug build with an assertion or was lost
+      (<a href="https://github.com/qoretechnologies/qore/issues/7961">issue 7961</a>)
     - the release of an event whose event function runs in a \c ts-proxy child process and does not return when it is
       told to stop takes the caller's deadline (\c release_timeout of
       @ref TypeScriptActionInterface::TypeScriptActionEventDataProvider::stop() "TypeScriptActionEventDataProvider::stop()"

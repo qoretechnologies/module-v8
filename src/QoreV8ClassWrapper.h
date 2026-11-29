@@ -66,7 +66,7 @@ public:
 
     //! Wraps an existing QoreObject as a V8 object with the class's methods on its prototype
     DLLLOCAL static v8::Local<v8::Object> wrapExistingObject(v8::Isolate* isolate,
-        v8::Local<v8::Context> context, QoreV8Program* pgm, QoreObject* qobj);
+        v8::Local<v8::Context> context, QoreV8Program* pgm, QoreObject* qobj, ExceptionSink* xsink);
 
 private:
     //! Creates or retrieves the FunctionTemplate for a class
