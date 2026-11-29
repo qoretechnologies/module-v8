@@ -13,6 +13,7 @@ jest.doMock('../apps/sendgrid/helpers/constants', () => ({
   createSendGridClient: () => ({ request }),
 }));
 jest.doMock('../apps/telegram/helpers/constants', () => ({
+  ...jest.requireActual('../apps/telegram/helpers/constants'),
   createTelegramClient: () => ({ sendMessage }),
 }));
 
@@ -69,7 +70,7 @@ test.each([
       'Hello',
       {
         ...(expected && { parse_mode: expected }),
-        disable_link_preview: true,
+        link_preview_options: JSON.stringify({ is_disabled: true }),
       },
     ],
   ]);
