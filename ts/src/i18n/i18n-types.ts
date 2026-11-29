@@ -50844,11 +50844,11 @@ type RootTranslation = {
 							 */
 							displayName: string
 							/**
-							 * I​D​ ​f​o​r​ ​m​e​s​s​a​g​e​ ​r​e​p​l​i​e​s​ ​o​r​ ​u​p​d​a​t​e​s
+							 * O​p​t​i​o​n​a​l​ ​c​u​s​t​o​m​ ​I​D​ ​f​o​r​ ​t​h​e​ ​n​e​w​ ​m​e​s​s​a​g​e
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​I​D​ ​o​f​ ​a​n​ ​e​x​i​s​t​i​n​g​ ​m​e​s​s​a​g​e​ ​t​o​ ​r​e​p​l​y​ ​t​o​ ​o​r​ ​u​p​d​a​t​e​.​ ​L​e​a​v​e​ ​e​m​p​t​y​ ​t​o​ ​s​e​n​d​ ​a​ ​n​e​w​ ​m​e​s​s​a​g​e​.
+							 * C​h​o​o​s​e​ ​a​n​ ​I​D​ ​u​n​i​q​u​e​ ​t​o​ ​t​h​i​s​ ​s​p​a​c​e​,​ ​s​t​a​r​t​i​n​g​ ​w​i​t​h​ ​c​l​i​e​n​t​-​ ​a​n​d​ ​u​s​i​n​g​ ​u​p​ ​t​o​ ​6​3​ ​l​o​w​e​r​c​a​s​e​ ​l​e​t​t​e​r​s​,​ ​d​i​g​i​t​s​,​ ​o​r​ ​h​y​p​h​e​n​s​.​ ​O​m​i​t​ ​i​t​ ​t​o​ ​l​e​t​ ​G​o​o​g​l​e​ ​C​h​a​t​ ​a​s​s​i​g​n​ ​t​h​e​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -167977,11 +167977,11 @@ export type TranslationFunctions = {
 							 */
 							displayName: () => LocalizedString
 							/**
-							 * ID for message replies or updates
+							 * Optional custom ID for the new message
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The ID of an existing message to reply to or update. Leave empty to send a new message.
+							 * Choose an ID unique to this space, starting with client- and using up to 63 lowercase letters, digits, or hyphens. Omit it to let Google Chat assign the ID.
 							 */
 							longDesc: () => LocalizedString
 						}

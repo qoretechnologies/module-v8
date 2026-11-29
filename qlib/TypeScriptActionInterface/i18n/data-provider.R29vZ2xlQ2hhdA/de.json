@@ -836,12 +836,12 @@
           "message": "Nachrichten-ID"
         },
         "app.R29vZ2xlQ2hhdA.action.c2VuZF9tZXNzYWdl.option.bWVzc2FnZUlk.short_desc": {
-          "source": "ID for message replies or updates",
-          "message": "ID für Nachrichtenantworten oder -aktualisierungen"
+          "source": "Optional custom ID for the new message",
+          "message": "Optionale benutzerdefinierte ID für die neue Nachricht"
         },
         "app.R29vZ2xlQ2hhdA.action.c2VuZF9tZXNzYWdl.option.bWVzc2FnZUlk.desc": {
-          "source": "The ID of an existing message to reply to or update. Leave empty to send a new message.",
-          "message": "Die ID einer vorhandenen Nachricht, auf die geantwortet oder die aktualisiert werden soll. Leer lassen, um eine neue Nachricht zu senden."
+          "source": "Choose an ID unique to this space, starting with client- and using up to 63 lowercase letters, digits, or hyphens. Omit it to let Google Chat assign the ID.",
+          "message": "Wählen Sie eine in diesem Bereich eindeutige ID. Sie muss mit client- beginnen und darf insgesamt bis zu 63 Kleinbuchstaben, Ziffern oder Bindestriche enthalten. Ohne Angabe weist Google Chat die ID zu."
         },
         "app.R29vZ2xlQ2hhdA.action.bmV3X21lc3NhZ2U.display_name": {
           "source": "New Message",
