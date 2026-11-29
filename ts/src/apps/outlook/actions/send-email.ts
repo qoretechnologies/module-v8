@@ -1,3 +1,4 @@
+import { messageFormats } from '../../../global/models/message-formats';
 import { Client } from '@microsoft/microsoft-graph-client';
 import {
   EQoreAppActionCode,
@@ -78,14 +79,17 @@ const options = {
     },
   },
   subject: {
+    metadata: { message_role: 'subject' },
     type: 'string',
     required: true,
   },
   body: {
+    metadata: { message_role: 'text' },
     type: 'string',
     required: true,
   },
   bodyContentType: {
+    metadata: { message_role: 'selector' },
     type: 'string',
     required: false,
     default_value: 'Text',
@@ -119,6 +123,24 @@ const SendOutlookEmail = QoreAppCreator.createLocalizedAction<typeof options>({
   action: 'send-email',
   app: OUTLOOK_APP_NAME,
   action_code: EQoreAppActionCode.ACTION,
+  ...messageFormats({
+    default: {
+      plain: {
+        content: 'body',
+        selector: 'bodyContentType',
+        selector_value: 'Text',
+        subject: 'subject',
+        plain_alternative: false,
+      },
+      html: {
+        content: 'body',
+        selector: 'bodyContentType',
+        selector_value: 'HTML',
+        subject: 'subject',
+        plain_alternative: false,
+      },
+    },
+  }),
   api_function: async (data, _opts, context) => {
     const token = context?.conn_opts?.token;
     const toRecipients = (data?.toRecipients || []) as IOutlookRecipient[];

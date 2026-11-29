@@ -891,6 +891,16 @@ var obj = {
                     return 1;
                 },
             });
+            api.registerAction({
+                app: 'TestApp', action: 'send', display_name: 'Send', short_desc: 'Send', desc: 'Send a message',
+                action_code: 2, options: {
+                    text: {type: 'string', display_name: 'Text', short_desc: 'Body', desc: 'Body',
+                        metadata: {message_role: 'text'}},
+                    channel: {type: 'string', display_name: 'Channel', short_desc: 'Channel', desc: 'Channel'}
+                },
+                message_formats: {chat: {plain: {content: 'text'}}},
+                api_function: request => request.channel + ': ' + request.text
+            });
         }
     }
 };", "test.js", sub (JavaScriptProgram pgm) {
@@ -902,6 +912,18 @@ var obj = {
         AbstractDataProvider prov = TypeScriptActionInterface::getAppDataProvider("TestApp").
             getChildProviderEx("test-api");
         assertEq(1, prov.doRequest());
+        hash<auto> action = DataProviderActionCatalog::getAppActionEx("TestApp", "send");
+        ProviderIndexUtil::addAppToCache(DataProviderActionCatalog::getAppEx("TestApp"));
+        ProviderIndexUtil::addActionToCache(action);
+        hash<auto> summary = ProviderIndexUtil::tryGetActionSummary("TestApp", "send");
+        assertFalse(summary.hasKey("options"));
+        assertEq("text", summary.message_formats.chat.plain.content);
+        hash<auto> indexed = ProviderIndexUtil::tryGetActionMetadata("TestApp", "send");
+        hash<auto> saved = DataProviderMessageFormat::selectForm(indexed, "chat", "plain");
+        hash<auto> options = DataProviderMessageFormat::bindForm(indexed, "chat", saved,
+            {"channel": "original"}, {"content": "Hello"});
+        AbstractDataProvider send = TypeScriptActionInterface::getAppDataProvider("TestApp").getChildProviderEx("send");
+        assertEq("original: Hello", send.doRequest(options));
     }
 
     private sanityTest() {

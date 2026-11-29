@@ -1,3 +1,4 @@
+import { messageFormats } from '../../../global/models/message-formats';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { MESSENGER360_APP_NAME, Messenger360Error } from '../constants';
@@ -12,6 +13,7 @@ const options = {
     allowed_values_creatable: true,
   },
   text: {
+    metadata: { message_role: 'text' },
     required: true,
     type: 'string',
   },
@@ -29,6 +31,9 @@ const sendTextMessage = QoreAppCreator.createLocalizedAction<typeof options>({
   app: MESSENGER360_APP_NAME,
   action: 'send_group_text_message',
   action_code: EQoreAppActionCode.ACTION,
+  ...messageFormats({
+    default: { plain: { content: 'text', plain_alternative: false } },
+  }),
   options,
   api_function: async (obj, _opts, context) => {
     const { token, groupId, text } = getQoreContextRequiredValues({

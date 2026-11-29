@@ -1,3 +1,4 @@
+import { messageFormats } from '../../../global/models/message-formats';
 import { chat_v1 } from '@googleapis/chat';
 import {
   EQoreAppActionCode,
@@ -21,6 +22,7 @@ const options = {
     get_allowed_values: getGoogleChatSpaceIdAllowedValues,
   },
   text: {
+    metadata: { message_role: 'text' },
     type: 'string',
     required: true,
   },
@@ -34,6 +36,9 @@ const sendMessage = QoreAppCreator.createLocalizedAction<typeof options>({
   app: GOOGLE_CHAT_APP_NAME,
   action: 'send_message',
   action_code: EQoreAppActionCode.ACTION,
+  ...messageFormats({
+    default: { plain: { content: 'text', plain_alternative: false } },
+  }),
   options,
   api_function: async (obj, _opts, context) => {
     const { token, spaceId } = getQoreContextRequiredValues({
