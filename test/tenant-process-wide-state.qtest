@@ -306,9 +306,10 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             # the data provider framework copies providers, also for tenants (copyForConnection())
             # (qoretechnologies/qore#7032), so the copy cannot refuse them (qoretechnologies/qore#7940)
             "TypeScriptActionEventDataProvider::copy": "the copy is a provider of its own: it has no run, proxy, "
-                "checkpoint commit object, checkpoint saver or position of the original, and locks of its own "
-                "(ts-action-interface.qtest: eventCheckpointTenantTest()); for a sandboxed caller the copy() of the "
-                "base classes keeps nothing of the host's",
+                "observers, checkpoint commit object, checkpoint saver or position of the original, and locks of its "
+                "own (ts-action-interface.qtest: eventCheckpointTenantTest()); the call of its event function is "
+                "private:internal and only startEvent(), which refuses sandboxed code, uses it; for a sandboxed "
+                "caller the copy() of the base classes drops the host's logger, post-processing references and types",
             "TypeScriptActionEventDataProvider::destructor": "runs for the caller's own object",
             "TypeScriptActionEventDataProvider::getCheckpointState": "the caller's own provider",
             "TypeScriptActionEventDataProvider::isActive": "the caller's own provider",
@@ -317,6 +318,9 @@ class TenantProcessWideStateTest inherits QUnit::Test {
                 "process pool and TenantActionRunner::dispatch() refuse it",
             "TypeScriptActionEventDataProvider::persistEventCheckpoint": "stores only with the commit object of the "
                 "provider's current run, which tenants cannot get: one that they create is refused",
+            "TypeScriptActionEventDataProvider::setCheckpointPersistence": "configures the caller's own provider; "
+                "refused while a run of the event function is current, so a holder cannot replace a run's saver or "
+                "position (ts-action-interface.qtest: eventCheckpointTenantTest())",
             "TypeScriptActionEventDataProvider::stop": "the caller's own provider",
             "TypeScriptActionEventDataProvider::stopEvents": "the caller's own provider",
             "TypeScriptActionEventDataProvider::terminated": "the caller's own provider",
@@ -467,7 +471,6 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionEventDataProvider::pollOnce": ROwnMethod,
             "TypeScriptActionEventDataProvider::restoreCheckpoint": ROwnMethod,
             "TypeScriptActionEventDataProvider::startEvent": ROwnMethod,
-            "TypeScriptActionEventDataProvider::startEventThread": ROwnMethod,
             "TypeScriptActionEventDataProviderBase::checkEventType": ROwnMethod,
             "TypeScriptActionEventDataProviderBase::getEventInfoWithOptionsImpl": RImpl,
             "TypeScriptActionEventDataProviderBase::getEventTypesImpl": RImpl,

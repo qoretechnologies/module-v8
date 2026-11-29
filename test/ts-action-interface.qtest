@@ -420,12 +420,13 @@ async function runWithTimeout(promise, delay) {
         assertFalse(prov.isActive());
     }
 
-    #! Sandboxed code that holds the host's running event provider cannot store or read its checkpoints
-    /** A commit object that sandboxed code creates for the provider is not the one of its current run, and a copy
-        that sandboxed code makes has none of the original's run, checkpoint saver or position; so the constructor of
-        @ref TypeScriptActionInterface::TypeScriptEventCheckpointCommit "TypeScriptEventCheckpointCommit", its
-        commit() and the copy() of the provider are allowed for tenants (test/tenant-process-wide-state.qtest)
-        (qoretechnologies/qore#7940)
+    #! Sandboxed code that holds the host's running event provider cannot change its checkpoints or its observers
+    /** A commit object that sandboxed code creates for the provider is not the one of its current run, a copy that
+        sandboxed code makes has none of the original's run, observers, checkpoint saver or position, and the
+        checkpoint persistence of a provider whose run is current cannot be configured, also not by a subclass; so the
+        constructor of @ref TypeScriptActionInterface::TypeScriptEventCheckpointCommit
+        "TypeScriptEventCheckpointCommit", its commit() and the copy() of the provider are allowed for tenants
+        (test/tenant-process-wide-state.qtest) (qoretechnologies/qore#7940)
     */
     private eventCheckpointTenantTest() {
         TypeScriptAppRestConnection conn = getTestConnection();
@@ -433,9 +434,11 @@ async function runWithTimeout(promise, delay) {
         TypeScriptActionEventDataProvider prov = cast<TypeScriptActionEventDataProvider>(
             TypeScriptActionInterface::getDataProvider("js-openapi-test", conn).getChildProviderEx("js-event-1"));
         WaitableList saved();
-        prov.setCheckpointPersistence({"version": 1, "seq": 5, "state": {"cursor": 5}}, sub (hash<auto> checkpoint) {
+        code saver = sub (hash<auto> checkpoint) {
             saved.add(checkpoint);
-        });
+        };
+        hash<auto> restored = {"version": 1, "seq": 5, "state": {"cursor": 5}};
+        prov.setCheckpointPersistence(restored, saver);
         MyObserver o();
         prov.registerObserver(o);
         prov.observersReady();
@@ -447,7 +450,10 @@ async function runWithTimeout(promise, delay) {
 
         Program tenant(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
         tenant.parse("%requires v8\n%requires TypeScriptActionInterface\n"
-            "string sub attempt(code c) { try { c(); return \"stored\"; } catch (hash<ExceptionInfo> ex) { "
+            "class Sub inherits TypeScriptActionEventDataProvider { "
+            "static restore(TypeScriptActionEventDataProvider p) { "
+            "p.restoreCheckpoint({\"version\": 1, \"seq\": 9, \"state\": {\"cursor\": \"tenant\"}}); } }\n"
+            "string sub attempt(code c) { try { c(); return \"ran\"; } catch (hash<ExceptionInfo> ex) { "
             "return ex.err + \": \" + ex.desc; } }\n"
             "hash<auto> sub forge(object o) { "
             "TypeScriptActionEventDataProvider p = cast<TypeScriptActionEventDataProvider>(o); "
@@ -460,17 +466,37 @@ async function runWithTimeout(promise, delay) {
             "\"copy-commit\": attempt(sub () { cc.commit({\"cursor\": 96}); }), "
             "\"copy-state\": cp.getCheckpointState(), "
             "\"copy-active\": cp.isActive(), "
+            "\"copy-observers\": cp.getObserverCount(), "
+            "\"copy-notify\": attempt(sub () { cp.notify({\"name\": \"forged-via-copy\"}); }), "
+            "\"configure\": attempt(sub () { p.setCheckpointPersistence({\"version\": 1, \"seq\": 9, "
+            "\"state\": {\"cursor\": \"tenant\"}}, sub (hash<auto> checkpoint) {}); }), "
+            "\"restore\": attempt(sub () { Sub::restore(p); }), "
             "}; }\n", "tenant-forge");
         tenant.setSandboxManager(new SandboxManager());
         hash<auto> rv = tenant.callFunction("forge", prov);
         foreach string k in ("commit", "persist", "copy-commit") {
             assertRegex("^EVENT-CHECKPOINT-ERROR: .*not valid", rv{k}, k);
         }
-        assertNothing(rv."copy-state", "the tenant's copy has not the original's position");
-        assertFalse(rv."copy-active", "the tenant's copy has not the original's run");
+        assertNothing(rv."copy-state", "the tenant's copy does not have the original's position");
+        assertFalse(rv."copy-active", "the tenant's copy does not have the original's run");
+        assertEq(0, rv."copy-observers", "the tenant's copy does not have the original's observers");
+        assertEq("ran", rv."copy-notify", "the tenant notifies the observers of its own copy");
+        assertEq((), (map $1.data.name, o.l, $1.data.name == "forged-via-copy") ?? (),
+            "the host's observer gets no event of the tenant's copy");
+        foreach string k in ("configure", "restore") {
+            assertRegex("^WATCH-CHECKPOINT-ERROR: .*run of the event function is current", rv{k}, k);
+        }
         assertEq((), saved.get(), "the tenant stored no checkpoint with the host's saver");
         assertEq({"cursor": 5}, prov.getCheckpointState(), "the host's position is unchanged");
         assertTrue(prov.isActive(), "the host's run continues");
+
+        # the host itself cannot configure the persistence while the run is current, but can after it was stopped
+        assertThrows("WATCH-CHECKPOINT-ERROR", "run of the event function is current",
+            \prov.setCheckpointPersistence(), (restored, saver));
+        prov.stopEvents();
+        assertFalse(prov.isActive());
+        prov.setCheckpointPersistence(restored + {"seq": 6, "state": {"cursor": 6}}, saver);
+        assertEq({"cursor": 6}, prov.getCheckpointState(), "configured after the run was stopped");
     }
 
     #! Returns the connection of the js-openapi-test app
