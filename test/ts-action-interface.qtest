@@ -483,9 +483,12 @@ async function runWithTimeout(promise, delay) {
         assertEq("ran", rv."copy-notify", "the tenant notifies the observers of its own copy");
         assertEq((), (map $1.data.name, o.l, $1.data.name == "forged-via-copy") ?? (),
             "the host's observer gets no event of the tenant's copy");
-        foreach string k in ("configure", "restore") {
-            assertRegex("^WATCH-CHECKPOINT-ERROR: .*run of the event function is current", rv{k}, k);
-        }
+        assertRegex("^WATCH-CHECKPOINT-ERROR: .*run of the event function is current", rv.configure, "configure");
+        # the tenant's subclass calling the non-public restoreCheckpoint() of the host's provider: refused by the core's
+        # rule for sandboxed calls of non-public methods of objects that the sandbox did not create (qore#7102), where a
+        # Qore library has it, else by the provider run of the event function is current
+        assertRegex("^(SANDBOX-OBJECT-ACCESS-ERROR: .*restoreCheckpoint|WATCH-CHECKPOINT-ERROR: .*run of the event "
+            "function is current)", rv.restore, "restore");
         assertEq((), saved.get(), "the tenant stored no checkpoint with the host's saver");
         assertEq({"cursor": 5}, prov.getCheckpointState(), "the host's position is unchanged");
         assertTrue(prov.isActive(), "the host's run continues");
