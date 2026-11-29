@@ -3,7 +3,7 @@ import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnolog
 import { ParseMode } from 'node-telegram-bot-api';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { TELEGRAM_APP_NAME, TelegramError } from '../constants';
-import { createTelegramClient } from '../helpers/constants';
+import { createTelegramClient, getTelegramLinkPreviewForm } from '../helpers/constants';
 import { GetTelegramRecentChatsAllowedValues } from '../helpers/get-recent-chats-allowed-values';
 
 const action = 'send_message';
@@ -77,16 +77,12 @@ const sendMessage = QoreAppCreator.createLocalizedAction<typeof options>({
 
     const client = createTelegramClient(token);
 
-    const {
-      disable_link_preview = false,
-      disable_notification = false,
-      format = 'plain',
-    } = obj || {};
+    const { disable_link_preview, disable_notification = false, format = 'plain' } = obj || {};
 
     try {
       const response = await client.sendMessage(chat, message, {
         ...(format !== 'plain' && { parse_mode: format as ParseMode }),
-        ...(disable_link_preview && { disable_link_preview }),
+        ...getTelegramLinkPreviewForm(disable_link_preview),
         ...(disable_notification && { disable_notification }),
       });
 

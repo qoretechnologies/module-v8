@@ -836,12 +836,12 @@
           "message": "ID zprávy"
         },
         "app.R29vZ2xlQ2hhdA.action.c2VuZF9tZXNzYWdl.option.bWVzc2FnZUlk.short_desc": {
-          "source": "ID for message replies or updates",
-          "message": "ID pro odpovědi nebo aktualizace zpráv"
+          "source": "Optional custom ID for the new message",
+          "message": "Volitelné vlastní ID nové zprávy"
         },
         "app.R29vZ2xlQ2hhdA.action.c2VuZF9tZXNzYWdl.option.bWVzc2FnZUlk.desc": {
-          "source": "The ID of an existing message to reply to or update. Leave empty to send a new message.",
-          "message": "ID existující zprávy, na kterou chcete odpovědět nebo ji aktualizovat. Ponechte prázdné pro odeslání nové zprávy."
+          "source": "Choose an ID unique to this space, starting with client- and using up to 63 lowercase letters, digits, or hyphens. Omit it to let Google Chat assign the ID.",
+          "message": "Zvolte ID jedinečné v tomto prostoru. Musí začínat na client- a smí obsahovat nejvýše 63 malých písmen latinky, číslic nebo spojovníků. Pokud ho neuvedete, přidělí ID Google Chat."
         },
         "app.R29vZ2xlQ2hhdA.action.bmV3X21lc3NhZ2U.display_name": {
           "source": "New Message",
