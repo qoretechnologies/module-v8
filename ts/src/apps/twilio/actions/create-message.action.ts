@@ -1,3 +1,4 @@
+import { messageFormats } from '../../../global/models/message-formats';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import {
   MessageListInstanceCreateOptions,
@@ -24,6 +25,7 @@ const options = {
     allowed_values_creatable: true,
   },
   body: {
+    metadata: { message_role: 'text' },
     type: 'string',
     required: false,
     required_groups: ['messageContent'],
@@ -73,6 +75,9 @@ const createTwilioMessage = QoreAppCreator.createLocalizedAction<typeof options>
   app: TWILIO_APP_NAME,
   action: 'create_message',
   action_code: EQoreAppActionCode.ACTION,
+  ...messageFormats({
+    sms: { plain: { content: 'body', plain_alternative: false, limit: 1600, unit: 'characters' } },
+  }),
   options,
   response_type: responseType,
   api_function: async (obj, _opts, context) => {

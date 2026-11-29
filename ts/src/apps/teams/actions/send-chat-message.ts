@@ -1,3 +1,4 @@
+import { messageFormats } from '../../../global/models/message-formats';
 import {
   EQoreAppActionCode,
   QoreAppCreator,
@@ -15,10 +16,12 @@ const options = {
     required: true,
   },
   message: {
+    metadata: { message_role: 'text' },
     type: 'string',
     required: true,
   },
   contentType: {
+    metadata: { message_role: 'selector' },
     type: 'string',
     required: false,
     allowed_values: [
@@ -48,6 +51,22 @@ const SendTeamsChatMessage = QoreAppCreator.createLocalizedAction<typeof options
   action: 'send-chat-message',
   app: TEAMS_APP_NAME,
   action_code: EQoreAppActionCode.ACTION,
+  ...messageFormats({
+    chat: {
+      plain: {
+        content: 'message',
+        selector: 'contentType',
+        selector_value: 'text',
+        plain_alternative: false,
+      },
+      html: {
+        content: 'message',
+        selector: 'contentType',
+        selector_value: 'html',
+        plain_alternative: false,
+      },
+    },
+  }),
   api_function: async (data, _opts, context) => {
     const token = context?.conn_opts?.token;
     const chatId = data?.chatId;

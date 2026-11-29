@@ -166,8 +166,15 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             # the functions of the calls that a provider of the tenant's own connection holds
             "provider call function": TenantConn + "auto ch = c.getDataProvider().getChildProviderEx(\"info\"); "
                 "hash<auto> f = (ch.dtmap ?? ch.omap ?? ch.dvmap).firstValue(); " + CallGuarded,
+            # a Qore library with the owner rules (qoretechnologies/qore#6842) refuses the subclass the non-public
+            # member of the tenant's copy, which its sandbox did not create: then the function cannot even be read,
+            # and the call is refused as well
             "api call function": TenantConn + "auto ch = c.getDataProvider().getChildProviderEx(\"info\"); "
-                "hash<auto> f = A::steal(ch); " + CallGuarded + "\n}\n"
+                "hash<auto> f; try { f = A::steal(ch); } catch (hash<ExceptionInfo> ex) { "
+                "if (ex.err == \"SANDBOX-OBJECT-ACCESS-ERROR\" && ex.desc =~ /^the code of class 'A', which "
+                "sandboxed code declared, cannot read non-public member 'api' of an object of class "
+                "'TypeScriptActionApiDataProvider' that its sandbox did not create$/) { return \"guarded\"; } "
+                "rethrow; } " + CallGuarded + "\n}\n"
                 "class A inherits TypeScriptActionInterface::TypeScriptActionApiDataProvider {\n"
                 "static hash<auto> steal(TypeScriptActionInterface::TypeScriptActionApiDataProvider p) { "
                 "return p.api; }",
@@ -202,6 +209,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TenantActionRunner::plainData": "converts its argument",
             # constants
             "TypeScriptActionInterface::getCatalogueProtocolVersion": "a constant",
+            "JavaScriptProgramProxy::getReleaseTimeout": "converts its argument, or returns a constant",
             # what the catalogue publishes to every caller
             "TypeScriptActionInterface::appSupportsEvents": "a property of an app of the catalogue",
             "TypeScriptActionInterface::appSupportsRecords": "a property of an app of the catalogue",
@@ -251,6 +259,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             # the providers: the objects that tenants get are their own copies
             "TypeScriptActionDataProviderBase::constructor": "the caller's own provider",
             "TypeScriptActionDataProviderBase::copy": "a copy for a sandboxed caller keeps nothing of the host's",
+            "TypeScriptActionDataProviderBase::copyForConnection": "a copy, as copy() makes it, with the caller's own "
+                "connection",
             "TypeScriptActionDataProviderBase::getCallContextInfo": "the caller's own context; no host path for "
                 "sandboxed callers",
             "TypeScriptActionDataProviderBase::getSupportedReferenceData": "keys of the caller's own provider",
@@ -314,7 +324,6 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionRecordBasedDataProvider::beginTransaction": "the caller's own provider",
             "TypeScriptActionRecordBasedDataProvider::commit": "the caller's own provider",
             "TypeScriptActionRecordBasedDataProvider::rollback": "the caller's own provider",
-            "TypeScriptActionRecordBasedDataProvider::setConnection": "the caller's own provider",
             "TypeScriptActionRecordBasedDataProvider::searchRecordsBulk": "a search of the caller's own provider",
             "TypeScriptActionTablesDataProvider::constructor": "the caller's own provider",
             "TypeScriptActionTablesDataProvider::getChildProviderSummaryInfo": "the caller's own provider",
@@ -413,6 +422,9 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionApiWithSchemaDataProvider::findNormalizedValue": RPure,
             "TypeScriptActionApiWithSchemaDataProvider::fixOptimizedValue": RPure,
             "TypeScriptActionDataProviderBase::checkRestClient": ROwnMethod,
+            "TypeScriptActionDataProviderBase::setNewConnection": ROwnMethod,
+            "TypeScriptActionDataProviderBase::connectionSet": ROwnMethod,
+            "TypeScriptActionRecordBasedDataProvider::connectionSet": ROwnMethod,
             "TypeScriptActionDataProviderBase::checkUpdateRestOptions": ROwnMethod,
             "TypeScriptActionDataProviderBase::getActionOptionsWithOptionsCached": ROwnMethod,
             "TypeScriptActionDataProviderBase::getActionOptionsWithOptionsIntern": ROwnMethod,

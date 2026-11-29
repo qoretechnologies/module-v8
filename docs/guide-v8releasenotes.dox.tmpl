@@ -5,6 +5,24 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - the release of an event whose event function runs in a \c ts-proxy child process and does not return when it is
+      told to stop takes the caller's deadline (\c release_timeout of
+      @ref TypeScriptActionInterface::TypeScriptActionEventDataProvider::stop() "TypeScriptActionEventDataProvider::stop()"
+      and \c JavaScriptThreadProcessPool::releaseEventSource(), 90 seconds by default), at which the child process is
+      terminated and \c EVENT-RELEASE-TIMEOUT is raised (also by \c stopEvents(); the destructor logs it), where the
+      release waited 90 seconds, terminated the child and only logged the error; an event set up on a proxy whose child
+      had ended no longer fails while the child is restarted, and stopping the event listener of a proxy no longer fails
+      when the listener ends by itself at the same time, and a listener that starts as its event is released no longer
+      fails with \c RUNTIME-TYPE-ERROR
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/298">issue 298</a>)
+    - the parent of a \c ts-proxy child process now logs the status message that the child sends on \c SIGUSR1 and
+      goes on waiting for the reply: the message failed the command that waited for its reply, whose reply was then
+      read as the reply to the next command, or, sent while no command ran, was read as the reply to the next command;
+      a message of a type that the parent does not know fails the command and ends the child, whose reply could
+      otherwise be read as the reply to another command
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/299">issue 299</a>)
+    - the copy of a child of the Google provider of an app that a provider gives trusted code no longer fails with
+      \c METHOD-IS-PRIVATE
     - a %JavaScript function made from a %Qore closure or call reference that %JavaScript keeps after the thread that
       made it has ended no longer reads freed memory when it is called, which could call another closure or crash the
       process: it raises \c CALLBACK-ERROR; see @ref v8_qore_callback_lifecycle
@@ -15,6 +33,10 @@
       the reaction runs no callback, and the %Promise it returned is rejected with \c CALLBACK-ERROR; see
       @ref v8_qore_callback_lifecycle
       (<a href="https://github.com/qoretechnologies/qore/issues/7958">issue 7958</a>)
+    - destroying a @ref V8::JavaScriptObject "JavaScriptObject" or @ref V8::JavaScriptPromise "JavaScriptPromise"
+      in one thread while another thread runs the program's %JavaScript code no longer crashes the process: the
+      object's %JavaScript handle is released with the isolate lock held, by the thread that runs the code when that
+      thread holds the lock (<a href="https://github.com/qoretechnologies/qore/issues/7963">issue 7963</a>)
     - the status message that a \c ts-proxy child sends to its parent on \c SIGUSR1 can no longer be sent in the
       middle of a reply, which the parent then read as a corrupt message; it is no longer sent before the child has
       started, which ended the child, and its stack traces no longer leave out the two innermost frames of each thread
@@ -65,10 +87,12 @@
       the apps' REST schema providers, and the methods of the program pools and proxies) raises
       \c SANDBOX-REGISTRATION-ERROR for code that is sandboxed or acts for sandboxed code and requires the
       \c PROCESS_CONTROL functional domain; sandboxed code gets copies of the apps' providers with types of their own
-      and without the host's logger, a call that it registers stays in its own provider, the apps' calls no longer
-      hold their catalogue's program pool, REST reference data are cached per connection and never for sandboxed
-      callers, the interface that a tenant's program registers its apps with works only while the program is built,
-      and the module's initialization runs once
+      and without the host's logger (with the logger of its connection, if any, but for the children of a Google
+      provider; \c TypeScriptActionDataProviderBase::copyForConnection() gives a copy a connection), a call that it
+      registers stays in its own provider, the apps' calls no longer hold their catalogue's program pool, REST
+      reference data are cached per connection and never for sandboxed callers, the interface that a tenant's
+      program registers its apps with works only while the program is built, and the module's initialization runs
+      once
       (<a href="https://github.com/qoretechnologies/qore/issues/7185">issue 7185</a>)
     - requests of the actions of apps with REST schemas that run at the same time with different connections each
       use their own connection's REST client and credentials; a request could be made with the client of another
