@@ -1016,12 +1016,36 @@
           "message": "Bloki"
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.YmxvY2tz.short_desc": {
-          "source": "Block Kit blocks for rich content",
-          "message": "Bloki Block Kit dla treści sformatowanych"
+          "source": "Up to 50 structured Slack message blocks",
+          "message": "Do 50 bloków strukturalnych w wiadomości Slack"
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.YmxvY2tz.desc": {
-          "source": "Add Block Kit blocks for rich, interactive content.",
-          "message": "Dodaj bloki Block Kit dla rozbudowanej, interaktywnej zawartości."
+          "source": "Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers.",
+          "message": "Podaj listę obiektów Block Kit. Sprawdzane są typowe struktury bloków i ich limity. Pozostałe typy bloków i pola są zachowywane. Podaj tekst zastępczy dla powiadomień i czytników ekranu."
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX2xpbmtz.display_name": {
+          "source": "Preview links",
+          "message": "Podgląd linków"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX2xpbmtz.short_desc": {
+          "source": "Expand text links",
+          "message": "Rozwijaj linki tekstowe"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX2xpbmtz.desc": {
+          "source": "Enable or disable Slack previews for text links. Omit to use the Slack default.",
+          "message": "Włącz lub wyłącz podgląd linków tekstowych. Pominięcie opcji zachowuje ustawienie domyślne Slacka."
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX21lZGlh.display_name": {
+          "source": "Preview media",
+          "message": "Podgląd multimediów"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX21lZGlh.short_desc": {
+          "source": "Expand media links",
+          "message": "Rozwijaj linki do multimediów"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX21lZGlh.desc": {
+          "source": "Enable or disable Slack previews for media links. Omit to use the Slack default.",
+          "message": "Włącz lub wyłącz podgląd linków do multimediów. Pominięcie opcji zachowuje ustawienie domyślne Slacka."
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.display_name": {
           "source": "Send Message to Channel",
@@ -1100,12 +1124,36 @@
           "message": "Bloki"
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.YmxvY2tz.short_desc": {
-          "source": "Block Kit blocks for rich content",
-          "message": "Bloki Block Kit dla treści sformatowanych"
+          "source": "Up to 50 structured Slack message blocks",
+          "message": "Do 50 bloków strukturalnych w wiadomości Slack"
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.YmxvY2tz.desc": {
-          "source": "Add Block Kit blocks for rich, interactive content. See https://api.slack.com/block-kit for specs.",
-          "message": "Dodaj bloki Block Kit do treści bogatych i interaktywnych. Zobacz https://api.slack.com/block-kit w celu uzyskania specyfikacji."
+          "source": "Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers.",
+          "message": "Podaj listę obiektów Block Kit. Sprawdzane są typowe struktury bloków i ich limity. Pozostałe typy bloków i pola są zachowywane. Podaj tekst zastępczy dla powiadomień i czytników ekranu."
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX2xpbmtz.display_name": {
+          "source": "Preview links",
+          "message": "Podgląd linków"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX2xpbmtz.short_desc": {
+          "source": "Expand text links",
+          "message": "Rozwijaj linki tekstowe"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX2xpbmtz.desc": {
+          "source": "Enable or disable Slack previews for text links. Omit to use the Slack default.",
+          "message": "Włącz lub wyłącz podgląd linków tekstowych. Pominięcie opcji zachowuje ustawienie domyślne Slacka."
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX21lZGlh.display_name": {
+          "source": "Preview media",
+          "message": "Podgląd multimediów"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX21lZGlh.short_desc": {
+          "source": "Expand media links",
+          "message": "Rozwijaj linki do multimediów"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX21lZGlh.desc": {
+          "source": "Enable or disable Slack previews for media links. Omit to use the Slack default.",
+          "message": "Włącz lub wyłącz podgląd linków do multimediów. Pominięcie opcji zachowuje ustawienie domyślne Slacka."
         },
         "app.U2xhY2s.action.dW5hcmNoaXZlX2NoYW5uZWw.display_name": {
           "source": "Unarchive Channel",
@@ -1220,12 +1268,12 @@
           "message": "Bloki"
         },
         "app.U2xhY2s.action.dXBkYXRlX21lc3NhZ2U.option.YmxvY2tz.short_desc": {
-          "source": "Updated Block Kit blocks",
-          "message": "Zaktualizowane bloki Block Kit"
+          "source": "Up to 50 structured Slack message blocks",
+          "message": "Do 50 bloków strukturalnych w wiadomości Slack"
         },
         "app.U2xhY2s.action.dXBkYXRlX21lc3NhZ2U.option.YmxvY2tz.desc": {
-          "source": "New Block Kit blocks for the message.",
-          "message": "Nowe bloki Block Kit dla wiadomości."
+          "source": "Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers.",
+          "message": "Podaj listę obiektów Block Kit. Sprawdzane są typowe struktury bloków i ich limity. Pozostałe typy bloków i pola są zachowywane. Podaj tekst zastępczy dla powiadomień i czytników ekranu."
         },
         "app.U2xhY2s.action.dXBkYXRlX3Byb2ZpbGU.display_name": {
           "source": "Update Profile",

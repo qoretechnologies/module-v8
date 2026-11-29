@@ -1016,12 +1016,36 @@
           "message": "Blöcke"
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.YmxvY2tz.short_desc": {
-          "source": "Block Kit blocks for rich content",
-          "message": "Block-Kit-Blöcke für Rich Content"
+          "source": "Up to 50 structured Slack message blocks",
+          "message": "Bis zu 50 strukturierte Slack-Nachrichtenblöcke"
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.YmxvY2tz.desc": {
-          "source": "Add Block Kit blocks for rich, interactive content.",
-          "message": "Fügen Sie Block Kit-Blöcke für reichhaltige, interaktive Inhalte hinzu."
+          "source": "Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers.",
+          "message": "Geben Sie eine Liste mit Block-Kit-Objekten an. Gängige Blockstrukturen und Grenzwerte werden geprüft. Weitere Blocktypen und Felder bleiben erhalten. Geben Sie einen Ersatztext für Benachrichtigungen und Screenreader an."
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX2xpbmtz.display_name": {
+          "source": "Preview links",
+          "message": "Linkvorschauen"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX2xpbmtz.short_desc": {
+          "source": "Expand text links",
+          "message": "Textlinks erweitern"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX2xpbmtz.desc": {
+          "source": "Enable or disable Slack previews for text links. Omit to use the Slack default.",
+          "message": "Schalten Sie Slack-Vorschauen für Textlinks ein oder aus. Ohne Angabe gilt die Slack-Standardeinstellung."
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX21lZGlh.display_name": {
+          "source": "Preview media",
+          "message": "Medienvorschauen"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX21lZGlh.short_desc": {
+          "source": "Expand media links",
+          "message": "Medienlinks erweitern"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX21lZGlh.desc": {
+          "source": "Enable or disable Slack previews for media links. Omit to use the Slack default.",
+          "message": "Schalten Sie Slack-Vorschauen für Medienlinks ein oder aus. Ohne Angabe gilt die Slack-Standardeinstellung."
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.display_name": {
           "source": "Send Message to Channel",
@@ -1100,12 +1124,36 @@
           "message": "Blöcke"
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.YmxvY2tz.short_desc": {
-          "source": "Block Kit blocks for rich content",
-          "message": "Block-Kit-Blöcke für Rich Content"
+          "source": "Up to 50 structured Slack message blocks",
+          "message": "Bis zu 50 strukturierte Slack-Nachrichtenblöcke"
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.YmxvY2tz.desc": {
-          "source": "Add Block Kit blocks for rich, interactive content. See https://api.slack.com/block-kit for specs.",
-          "message": "Fügen Sie Block Kit-Blöcke für reichhaltige, interaktive Inhalte hinzu. Siehe https://api.slack.com/block-kit für Spezifikationen."
+          "source": "Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers.",
+          "message": "Geben Sie eine Liste mit Block-Kit-Objekten an. Gängige Blockstrukturen und Grenzwerte werden geprüft. Weitere Blocktypen und Felder bleiben erhalten. Geben Sie einen Ersatztext für Benachrichtigungen und Screenreader an."
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX2xpbmtz.display_name": {
+          "source": "Preview links",
+          "message": "Linkvorschauen"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX2xpbmtz.short_desc": {
+          "source": "Expand text links",
+          "message": "Textlinks erweitern"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX2xpbmtz.desc": {
+          "source": "Enable or disable Slack previews for text links. Omit to use the Slack default.",
+          "message": "Schalten Sie Slack-Vorschauen für Textlinks ein oder aus. Ohne Angabe gilt die Slack-Standardeinstellung."
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX21lZGlh.display_name": {
+          "source": "Preview media",
+          "message": "Medienvorschauen"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX21lZGlh.short_desc": {
+          "source": "Expand media links",
+          "message": "Medienlinks erweitern"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX21lZGlh.desc": {
+          "source": "Enable or disable Slack previews for media links. Omit to use the Slack default.",
+          "message": "Schalten Sie Slack-Vorschauen für Medienlinks ein oder aus. Ohne Angabe gilt die Slack-Standardeinstellung."
         },
         "app.U2xhY2s.action.dW5hcmNoaXZlX2NoYW5uZWw.display_name": {
           "source": "Unarchive Channel",
@@ -1220,12 +1268,12 @@
           "message": "Blöcke"
         },
         "app.U2xhY2s.action.dXBkYXRlX21lc3NhZ2U.option.YmxvY2tz.short_desc": {
-          "source": "Updated Block Kit blocks",
-          "message": "Aktualisierte Block Kit-Blöcke"
+          "source": "Up to 50 structured Slack message blocks",
+          "message": "Bis zu 50 strukturierte Slack-Nachrichtenblöcke"
         },
         "app.U2xhY2s.action.dXBkYXRlX21lc3NhZ2U.option.YmxvY2tz.desc": {
-          "source": "New Block Kit blocks for the message.",
-          "message": "Neue Block Kit-Blöcke für die Nachricht."
+          "source": "Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers.",
+          "message": "Geben Sie eine Liste mit Block-Kit-Objekten an. Gängige Blockstrukturen und Grenzwerte werden geprüft. Weitere Blocktypen und Felder bleiben erhalten. Geben Sie einen Ersatztext für Benachrichtigungen und Screenreader an."
         },
         "app.U2xhY2s.action.dXBkYXRlX3Byb2ZpbGU.display_name": {
           "source": "Update Profile",

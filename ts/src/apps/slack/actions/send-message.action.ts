@@ -4,6 +4,7 @@ import {
   TQoreOptions,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { slackBlocksOption, slackUnfurlOptions, validateSlackMessageBlocks } from '../helpers/message-blocks';
 import { slackClient } from '../client';
 import { SLACK_APP_NAME, SlackError } from '../constants';
 import {
@@ -39,10 +40,8 @@ const options = {
     type: 'string',
     required: false,
   },
-  blocks: {
-    type: 'any',
-    required: false,
-  },
+  blocks: slackBlocksOption,
+  ...slackUnfurlOptions,
 } satisfies TQoreOptions;
 
 const SendMessage = QoreAppCreator.createLocalizedAction<typeof options>({
@@ -63,6 +62,7 @@ const SendMessage = QoreAppCreator.createLocalizedAction<typeof options>({
     const iconUrl = obj?.iconUrl;
     const threadTs = obj?.threadTs ? processMessageTimestamp(obj.threadTs) : undefined;
     const blocks = obj?.blocks;
+    validateSlackMessageBlocks(blocks, text);
 
     try {
       const body: Record<string, any> = {
@@ -74,6 +74,8 @@ const SendMessage = QoreAppCreator.createLocalizedAction<typeof options>({
       if (iconUrl) body.icon_url = iconUrl;
       if (threadTs) body.thread_ts = threadTs;
       if (blocks) body.blocks = blocks;
+      if (obj?.unfurl_links != null) body.unfurl_links = obj.unfurl_links;
+      if (obj?.unfurl_media != null) body.unfurl_media = obj.unfurl_media;
 
       const result = await slackClient.post<{ ok: boolean; channel: string; ts: string; message: any }>(
         'chat.postMessage',

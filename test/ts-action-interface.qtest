@@ -59,6 +59,7 @@ public class TypeScriptActionInterfaceTest inherits QUnit::Test {
         addTestCase("webhook format_event_data filter", \webhookFormatEventDataFilterTest());
         addTestCase("webhook format_event_data exception", \webhookFormatEventDataExceptionTest());
         addTestCase("pool", \poolTest());
+        addTestCase("Slack message block option index", \slackBlockOptionsTest());
         addTestCase("call time limit", \callTimeLimitTest());
         addTestCase("time limit settings", \timeLimitSettingsTest());
         addTestCase("sanity", \sanityTest());
@@ -842,6 +843,34 @@ printf(\"%d %d\\n\", TypeScriptActionInterface::getCallTimeout().durationSeconds
             "an invalid call time limit is reported");
         assertRegex("ignoring QORE_TYPESCRIPT_PROXY_STARTUP_TIMEOUT_SECS=\"0\"", result.stderr,
             "an invalid startup timeout is reported");
+    }
+
+    private slackBlockOptionsTest() {
+        *hash<DataProviderAppInfo> app = DataProviderActionCatalog::getApp("Slack");
+        if (!app) {
+            testSkip("requires the Slack app catalogue");
+        }
+        ProviderIndexUtil::addAppToCache(app);
+        foreach string name in (("send_message", "send_direct_message", "update_message")) {
+            hash<auto> action = DataProviderActionCatalog::getAppActionEx("Slack", name);
+            ProviderIndexUtil::addActionToCache(action);
+            hash<auto> indexed = ProviderIndexUtil::tryGetActionMetadata("Slack", name);
+            hash<auto> info = action.options.blocks.type.getInfo();
+            hash<auto> restored = indexed.options.blocks.type_info;
+            assertEq("list", info.base_type, name);
+            assertEq("hash", info.element_type.base_type, name);
+            assertEq(info.base_type, restored.base_type, name);
+            assertEq(info.element_type.base_type, restored.element_type.base_type, name);
+            assertEq(50, indexed.options.blocks.metadata.slack_block_kit.limits.max_blocks, name);
+            foreach string flag in (("unfurl_links", "unfurl_media")) {
+                if (name == "update_message") {
+                    assertFalse(indexed.options.hasKey(flag), flag);
+                } else {
+                    assertEq("bool", indexed.options{flag}.type_info.base_type, flag);
+                    assertFalse(indexed.options{flag}.required, flag);
+                }
+            }
+        }
     }
 
     private poolTest() {
