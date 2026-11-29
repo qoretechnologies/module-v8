@@ -1016,12 +1016,36 @@
           "message": "Bloques"
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.YmxvY2tz.short_desc": {
-          "source": "Block Kit blocks for rich content",
-          "message": "Bloques de Block Kit para contenido enriquecido"
+          "source": "Up to 50 structured Slack message blocks",
+          "message": "Hasta 50 bloques estructurados por mensaje de Slack"
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.YmxvY2tz.desc": {
-          "source": "Add Block Kit blocks for rich, interactive content.",
-          "message": "Añada bloques de Block Kit para obtener contenido enriquecido e interactivo."
+          "source": "Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers.",
+          "message": "Proporciona una lista de objetos Block Kit. Se comprueban las estructuras y los límites habituales. Se conservan los demás tipos de bloques y campos. Incluye texto alternativo para las notificaciones y los lectores de pantalla."
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX2xpbmtz.display_name": {
+          "source": "Preview links",
+          "message": "Vista previa de enlaces"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX2xpbmtz.short_desc": {
+          "source": "Expand text links",
+          "message": "Expandir enlaces de texto"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX2xpbmtz.desc": {
+          "source": "Enable or disable Slack previews for text links. Omit to use the Slack default.",
+          "message": "Activa o desactiva las vistas previas de enlaces de texto. Omite esta opción para usar el valor predeterminado de Slack."
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX21lZGlh.display_name": {
+          "source": "Preview media",
+          "message": "Vista previa de contenido multimedia"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX21lZGlh.short_desc": {
+          "source": "Expand media links",
+          "message": "Expandir enlaces multimedia"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX21lZGlh.desc": {
+          "source": "Enable or disable Slack previews for media links. Omit to use the Slack default.",
+          "message": "Activa o desactiva las vistas previas de enlaces multimedia. Omite esta opción para usar el valor predeterminado de Slack."
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.display_name": {
           "source": "Send Message to Channel",
@@ -1100,12 +1124,36 @@
           "message": "Bloques"
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.YmxvY2tz.short_desc": {
-          "source": "Block Kit blocks for rich content",
-          "message": "Bloques de Block Kit para contenido enriquecido"
+          "source": "Up to 50 structured Slack message blocks",
+          "message": "Hasta 50 bloques estructurados por mensaje de Slack"
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.YmxvY2tz.desc": {
-          "source": "Add Block Kit blocks for rich, interactive content. See https://api.slack.com/block-kit for specs.",
-          "message": "Añada bloques de Block Kit para contenido enriquecido e interactivo. Consulte https://api.slack.com/block-kit para ver las especificaciones."
+          "source": "Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers.",
+          "message": "Proporciona una lista de objetos Block Kit. Se comprueban las estructuras y los límites habituales. Se conservan los demás tipos de bloques y campos. Incluye texto alternativo para las notificaciones y los lectores de pantalla."
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX2xpbmtz.display_name": {
+          "source": "Preview links",
+          "message": "Vista previa de enlaces"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX2xpbmtz.short_desc": {
+          "source": "Expand text links",
+          "message": "Expandir enlaces de texto"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX2xpbmtz.desc": {
+          "source": "Enable or disable Slack previews for text links. Omit to use the Slack default.",
+          "message": "Activa o desactiva las vistas previas de enlaces de texto. Omite esta opción para usar el valor predeterminado de Slack."
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX21lZGlh.display_name": {
+          "source": "Preview media",
+          "message": "Vista previa de contenido multimedia"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX21lZGlh.short_desc": {
+          "source": "Expand media links",
+          "message": "Expandir enlaces multimedia"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX21lZGlh.desc": {
+          "source": "Enable or disable Slack previews for media links. Omit to use the Slack default.",
+          "message": "Activa o desactiva las vistas previas de enlaces multimedia. Omite esta opción para usar el valor predeterminado de Slack."
         },
         "app.U2xhY2s.action.dW5hcmNoaXZlX2NoYW5uZWw.display_name": {
           "source": "Unarchive Channel",
@@ -1220,12 +1268,12 @@
           "message": "Bloques"
         },
         "app.U2xhY2s.action.dXBkYXRlX21lc3NhZ2U.option.YmxvY2tz.short_desc": {
-          "source": "Updated Block Kit blocks",
-          "message": "Bloques de Block Kit actualizados"
+          "source": "Up to 50 structured Slack message blocks",
+          "message": "Hasta 50 bloques estructurados por mensaje de Slack"
         },
         "app.U2xhY2s.action.dXBkYXRlX21lc3NhZ2U.option.YmxvY2tz.desc": {
-          "source": "New Block Kit blocks for the message.",
-          "message": "Nuevos bloques de Block Kit para el mensaje."
+          "source": "Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers.",
+          "message": "Proporciona una lista de objetos Block Kit. Se comprueban las estructuras y los límites habituales. Se conservan los demás tipos de bloques y campos. Incluye texto alternativo para las notificaciones y los lectores de pantalla."
         },
         "app.U2xhY2s.action.dXBkYXRlX3Byb2ZpbGU.display_name": {
           "source": "Update Profile",
