@@ -90,6 +90,7 @@ const options = {
     required: true,
   },
   alternativeBody: {
+    metadata: { message_role: 'text' },
     type: 'string',
     required: false,
   },
@@ -104,6 +105,7 @@ const options = {
     ],
   },
   saveToSentItems: {
+    metadata: { message_role: 'eligibility' },
     type: 'bool',
     required: false,
     default_value: true,
@@ -143,6 +145,15 @@ const SendOutlookEmail = QoreAppCreator.createLocalizedAction<typeof options>({
         selector_value: 'HTML',
         subject: 'subject',
         plain_alternative: false,
+      },
+      html_with_plain: {
+        content: 'body',
+        selector: 'bodyContentType',
+        selector_value: 'HTML',
+        subject: 'subject',
+        fallback: 'alternativeBody',
+        plain_alternative: true,
+        eligible_when: { option: 'saveToSentItems', equals: true },
       },
     },
   }),
