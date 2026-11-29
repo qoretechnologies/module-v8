@@ -2,7 +2,7 @@ import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnolog
 import { ParseMode } from 'node-telegram-bot-api';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { TELEGRAM_APP_NAME, TelegramError } from '../constants';
-import { createTelegramClient } from '../helpers/constants';
+import { createTelegramClient, getTelegramLinkPreviewForm } from '../helpers/constants';
 import { GetTelegramRecentChatsAllowedValues } from '../helpers/get-recent-chats-allowed-values';
 
 const action = 'edit_message';
@@ -55,21 +55,14 @@ const editMessageText = QoreAppCreator.createLocalizedAction<typeof options>({
 
     const client = createTelegramClient(token);
 
-    const { parse_mode = 'plain', disable_web_page_preview = false } = obj || {};
+    const { parse_mode = 'plain', disable_web_page_preview } = obj || {};
 
     try {
-      const editOptions: any = {
-        disable_web_page_preview,
-      };
-
-      if (parse_mode !== 'plain') {
-        editOptions.parse_mode = parse_mode as ParseMode;
-      }
-
       const response = await client.editMessageText(text, {
         chat_id: chat,
         message_id,
-        ...editOptions,
+        ...(parse_mode !== 'plain' && { parse_mode: parse_mode as ParseMode }),
+        ...getTelegramLinkPreviewForm(disable_web_page_preview),
       });
 
       return response;

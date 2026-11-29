@@ -836,12 +836,12 @@
           "message": "Ідентифікатор повідомлення"
         },
         "app.R29vZ2xlQ2hhdA.action.c2VuZF9tZXNzYWdl.option.bWVzc2FnZUlk.short_desc": {
-          "source": "ID for message replies or updates",
-          "message": "ID для відповідей на повідомлення або їх оновлення"
+          "source": "Optional custom ID for the new message",
+          "message": "Необов’язковий власний ідентифікатор нового повідомлення"
         },
         "app.R29vZ2xlQ2hhdA.action.c2VuZF9tZXNzYWdl.option.bWVzc2FnZUlk.desc": {
-          "source": "The ID of an existing message to reply to or update. Leave empty to send a new message.",
-          "message": "ID наявного повідомлення для відповіді або оновлення. Залиште порожнім, щоб надіслати нове повідомлення."
+          "source": "Choose an ID unique to this space, starting with client- and using up to 63 lowercase letters, digits, or hyphens. Omit it to let Google Chat assign the ID.",
+          "message": "Виберіть унікальний для цього простору ідентифікатор. Він має починатися з client- і містити загалом не більше ніж 63 малі латинські літери, цифри або дефіси. Якщо його не вказати, ідентифікатор призначить Google Chat."
         },
         "app.R29vZ2xlQ2hhdA.action.bmV3X21lc3NhZ2U.display_name": {
           "source": "New Message",
