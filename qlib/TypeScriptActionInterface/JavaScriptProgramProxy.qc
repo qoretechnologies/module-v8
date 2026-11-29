@@ -210,9 +210,17 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         #! waits for it (see setTestStopEventListenerHook())
         static *code test_stop_event_listener_hook;
 
-        #! Test hook called in debug mode by the event listener when it starts a thread to restart the child process
-        #! after it has ended without being stopped (see setTestRestartThreadHook())
+        #! Test hook called in debug mode when the event listener starts a thread to restart the child process after it
+        #! has ended without being stopped, and by that thread (see setTestRestartThreadHook())
         static *code test_restart_thread_hook;
+
+        #! Test hook called in debug mode by the event listener when it ends, before and after it decides whether to
+        #! restart the child process (see setTestListenerEndHook())
+        static *code test_listener_end_hook;
+
+        #! Test hook called in debug mode by the destructor once it has marked the object as closing (see
+        #! setTestClosingHook())
+        static *code test_closing_hook;
 
         #! Test hook called in debug mode by releaseEventSourceLocked() while it has released the global lock (see
         #! setTestReleaseUnlockedHook())
@@ -317,6 +325,13 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         # waited for, as it uses the object.  A restart thread that releases the last reference of the object, and so
         # runs this destructor, has released its count before its closure releases the object
         on_exit restart_cnt.waitForZero();
+        @debug {
+            # TEST: tells a test that the object is closing (see test/ts-proxy-event-races.qtest)
+            *code hook = test_closing_hook;
+            if (hook) {
+                hook();
+            }
+        }
         # the master listener no longer finds the object for an event connection (it is only there when it is being
         # deleted explicitly, as it keeps the object alive), and no event listener is started for it from now on
         remove emap{uh};
@@ -519,10 +534,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         test_stop_event_listener_hook = hook;
     }
 
-    #! Sets the code that the event listener calls in debug mode when it starts a thread to restart the child process
-    #! (for tests)
-    /** The listener starts the thread when it has ended without being stopped, as when the child process has ended
-        (qoretechnologies/module-v8#309)
+    #! Sets the code that a restart of the child process after the end of the event listener calls in debug mode (for
+    #! tests)
+    /** The listener starts a thread for the restart when it has ended without being stopped, as when the child process
+        has ended (qoretechnologies/module-v8#309).  The hook is called with the stage as its first argument:
+        - \c "start": by the listener, before it starts the thread
+        - \c "run": by the thread, before it calls checkRestart()
+        - \c "done": by the thread, with the result of checkRestart() as the second argument
 
         @param hook the code to call, or @ref nothing to remove it
 
@@ -531,6 +549,33 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     static setTestRestartThreadHook(*code hook) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
         test_restart_thread_hook = hook;
+    }
+
+    #! Sets the code that the event listener calls in debug mode when it ends (for tests)
+    /** The hook is called with the stage as its first argument (qoretechnologies/module-v8#309):
+        - \c "check": before the listener decides whether to restart the child process
+        - \c "decided": after it, with @ref True as the second argument if it starts a restart
+
+        @param hook the code to call, or @ref nothing to remove it
+
+        @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code
+    */
+    static setTestListenerEndHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        test_listener_end_hook = hook;
+    }
+
+    #! Sets the code that the destructor calls in debug mode once it has marked the object as closing (for tests)
+    /** From then on, the event listener starts no restart of the child process, and checkRestart() restarts nothing
+        (qoretechnologies/module-v8#309)
+
+        @param hook the code to call, or @ref nothing to remove it
+
+        @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code
+    */
+    static setTestClosingHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        test_closing_hook = hook;
     }
 
     #! Sets the code that the release of an event source calls in debug mode while it has released the global lock
@@ -970,7 +1015,14 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         # a listener that was not stopped ended because the child process ended or closed the event socket: the
         # child is restarted in a thread of its own, unless the object is being destroyed, whose destructor stopped
         # the child (qoretechnologies/module-v8#309)
-        bool restart;
+        @debug {
+            # TEST: holds the listener before it decides (see test/ts-proxy-event-races.qtest)
+            *code hook = test_listener_end_hook;
+            if (hook) {
+                hook("check");
+            }
+        }
+        bool restart = False;
         {
             AutoLock al(es_state_lock);
             if (!es_exit) {
@@ -983,41 +1035,72 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 }
             }
         }
+        # the count is the restart thread's once the thread has started; it is released here on every other path, or
+        # the destructor would wait for it forever
+        bool started = False;
+        on_exit if (restart && !started) {
+            restart_cnt.dec();
+        }
+        @debug {
+            # TEST: tells a test the decision of the listener (see test/ts-proxy-event-races.qtest)
+            *code hook = test_listener_end_hook;
+            if (hook) {
+                hook("decided", restart);
+            }
+        }
         if (restart) {
             info("Event listener thread terminated prematurely");
-            startRestartThread();
+            started = startRestartThread();
         }
     }
 
     #! Starts a thread that restarts the child process after the event listener has ended prematurely
-    /** Called with the count of the thread in @ref restart_cnt, which the thread releases when it ends, or this
-        method when the thread cannot be started
+    /** Called with the count of the thread in @ref restart_cnt, which the thread releases when it ends; the caller
+        releases it if the thread is not started
+
+        @return @ref True if the thread was started
     */
-    private:internal startRestartThread() {
-        @debug {
-            # TEST: tells a test that a restart thread is started (see test/ts-proxy-event-races.qtest)
-            *code hook = test_restart_thread_hook;
-            if (hook) {
-                hook();
-            }
-        }
+    private:internal bool startRestartThread() {
         try {
+            @debug {
+                # TEST: tells a test that a restart thread is started (see test/ts-proxy-event-races.qtest)
+                *code hook = test_restart_thread_hook;
+                if (hook) {
+                    hook("start");
+                }
+            }
             background sub () {
                 # released before the closure releases the object, whose destructor waits for it
                 on_exit restart_cnt.dec();
                 try {
-                    checkRestart();
+                    @debug {
+                        # TEST: holds the restart thread before it restarts (see test/ts-proxy-event-races.qtest)
+                        *code hook = test_restart_thread_hook;
+                        if (hook) {
+                            hook("run");
+                        }
+                    }
+                    *bool restarted = checkRestart();
+                    debug("Restart after the end of the event listener: %y", restarted);
+                    @debug {
+                        # TEST: tells a test the result of the restart (see test/ts-proxy-event-races.qtest)
+                        *code hook = test_restart_thread_hook;
+                        if (hook) {
+                            hook("done", restarted);
+                        }
+                    }
                 } catch (hash<ExceptionInfo> ex) {
                     error("Error restarting proxy after event listener error: %s", get_exception_string(ex));
                 }
             }();
+            return True;
         } catch (hash<ExceptionInfo> ex) {
             # the thread was not started: when the destruction of the object began before it was marked as closing,
             # the closure cannot capture it (BACKGROUND-CLOSURE-INVALID-CAPTURE), and the child is not restarted
-            restart_cnt.dec();
             error("Cannot start the restart of the child process after the end of the event listener: %s",
                 get_exception_string(ex));
         }
+        return False;
     }
 
     private:internal removeEventSource(string ekey) {

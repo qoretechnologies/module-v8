@@ -55,14 +55,19 @@ event socket and ends the listener as if the child had ended by itself. The dest
 counting it in `restart_cnt` under the same lock, `checkRestart()` restarts nothing once `closing` is set (it reads it
 under `m`, then `es_state_lock`, the order that the destructor's `stopEventListener()` under `m` uses), and the
 destructor waits for `restart_cnt` to reach zero when it ends. A restart thread releases its count before its closure
-releases the proxy, so a destructor that the restart thread runs does not wait for itself, and a thread that cannot
-be started (the closure cannot capture a proxy whose destruction began) releases its count at once. The listener
+releases the proxy, so a destructor that the restart thread runs does not wait for itself, and the listener releases
+the count on every path on which the thread has not started (the closure cannot capture a proxy whose destruction
+began, or its logging raises an exception), or the destructor would wait forever. The listener
 takes neither `m` nor `es_lock`, which the destructor and `startEventListener()` hold while they wait for it.
 
-The event source of a proxy (`event`, its observers in `event.omap`, `event_commits` and the proxy's place in
-`emap`) is changed only with the global lock held (module-v8#310): `setupEventSource()` registers it under the lock
-and then sets it up in the child without it, `addEventSourceLocked()` and `releaseEventSourceLocked()` are called
-with it, and `removeEventSource()` takes it. The release of the last observer removes the event source under the lock
+The event source of a proxy (`event`, its observers in `event.omap` and `event_commits`) is changed only with the
+global lock held (module-v8#310): `setupEventSource()` registers it under the lock and then sets it up in the child
+without it, `addEventSourceLocked()` and `releaseEventSourceLocked()` are called with it, and `removeEventSource()`
+takes it. These paths also add and remove the proxy's place in `emap` under the lock; `emap` is changed without it
+elsewhere: by the destructor (which can run in a thread that holds the lock, as in `shutdown()`, or that must not wait
+for it, as in the master listener), by the abandonment of a forked child's inherited proxies (which takes no lock, as
+a thread of the parent could have held it) and by the test helpers `testConnectEventProxy()` and
+`testDisconnectEventProxy()`. The release of the last observer removes the event source under the lock
 and releases the lock only for the blocking work (stopping the listener, `PC_RELEASE_EVENT`), so a setup for the
 same event meanwhile does not find the event source being released and gets a proxy of its own.
 
