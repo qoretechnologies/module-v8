@@ -125,6 +125,12 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             (qoretechnologies/qore#7940)
         */
         int run_id = 0;
+        #! True while stop() releases the ts-proxy event source without \c m (qoretechnologies/qore#7968)
+        /** A start waits until the release is done (it would find the event source still registered for the
+            provider), and the checkpoint persistence cannot be configured meanwhile, as the stopped run can still
+            store its checkpoints until then; protected by \c m, signaled on \c cond
+        */
+        bool releasing = False;
 
         #! For external processes
         JavaScriptProgramProxy proxy;
@@ -260,7 +266,7 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
     setCheckpointPersistence(*hash<auto> checkpoint, code<nothing(hash<auto>)> saver) {
         m.lock();
         on_exit m.unlock();
-        if (running || proxy) {
+        if (running || proxy || releasing) {
             throw "WATCH-CHECKPOINT-ERROR", sprintf("checkpoint persistence of event data provider %y cannot be "
                 "configured while its event function runs", getName());
         }
@@ -389,10 +395,13 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
     }
 
     #! Called from the proxy event listener thread when the event thread terminates prematurely
-    terminated() {
+    /** @param proxy the proxy whose event listener calls the method: only its run is stopped, not a run that a
+        restart started meanwhile with another proxy (qoretechnologies/qore#7968)
+    */
+    terminated(*JavaScriptProgramProxy proxy) {
         info("Event thread terminated prematurely");
         # NOTE: terminated() is called from the proxy event listener thread
-        stop(True);
+        stop(True, proxy);
     }
 
     private startEventThread(Counter c, TypeScriptEventCheckpointCommit commit) {
@@ -429,39 +438,51 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         }
     }
 
-    stop(*bool in_listener) {
+    #! Stops the run of the event function
+    /** @param in_listener True if called from the proxy's event listener thread
+        @param expected the proxy of the run to stop (terminated()): a run with another proxy is not stopped
+    */
+    stop(*bool in_listener, *JavaScriptProgramProxy expected) {
         # the commit object of the run that this call stops becomes invalid when the run has ended, so that the event
         # function can store its position when it stops; not the object of a run that a restart in another thread
         # starts meanwhile
         *TypeScriptEventCheckpointCommit stopped;
-        *JavaScriptProgramProxy proxy;
+        *JavaScriptProgramProxy released;
         {
             m.lock();
             on_exit m.unlock();
+
+            # the run of another proxy than the listener's: a restart started it (qoretechnologies/qore#7968)
+            if (expected && self.proxy != expected) {
+                return;
+            }
 
             {
                 AutoLock al(checkpoint_lock);
                 stopped = current_commit;
             }
 
-            proxy = remove self.proxy;
-            if (!proxy) {
+            released = remove self.proxy;
+            if (!released) {
                 on_exit invalidateCommit(stopped);
                 stopInProcessRun();
                 return;
             }
             running = False;
+            releasing = True;
         }
 
         # the event source is released without the provider's lock: for the last observer, the release waits for the
         # proxy's event listener, which takes the lock when the event function ends in the child process and calls
-        # terminated() (qoretechnologies/qore#7968)
+        # terminated() (qoretechnologies/qore#7968); a start waits until the release is done
         on_exit {
             m.lock();
             on_exit m.unlock();
             invalidateCommit(stopped);
+            releasing = False;
+            cond.broadcast();
         }
-        TsaiProcessState::server.releaseEventSource(proxy, self, event.key, in_listener);
+        TsaiProcessState::server.releaseEventSource(released, self, event.key, in_listener);
     }
 
     #! Stops the run of the event function in this process and waits for it to end; called with \c m held
@@ -500,6 +521,13 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
 
         # events are not available to sandboxed code yet (qoretechnologies/qore#6845 P4)
         TenantActionRunner::refuseSandboxed("an event data provider");
+
+        # the event source of the provider's previous run is released first (qoretechnologies/qore#7968)
+        while (releasing) {
+            ++waiting;
+            cond.wait(m);
+            --waiting;
+        }
 
         if (restart) {
             stop_flag = False;

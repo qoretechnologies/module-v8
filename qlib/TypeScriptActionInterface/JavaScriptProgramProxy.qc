@@ -133,6 +133,13 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         #! Event socket exit flag
         bool es_exit;
 
+        #! Serializes the stop of the event listener with the end of its thread (qoretechnologies/qore#7968)
+        /** The listener thread clears its state (@ref es_tid, @ref es_exit, the pipe) with the lock held when it ends,
+            also when it ends by itself (the event function ended in the child); stopEventListener() signals it with
+            the lock held only while it runs, so that no exit flag is left set for the next listener
+        */
+        Mutex es_state_lock();
+
         #! Serializes the start of the event listener with the destruction of the object; see startEventListener()
         Mutex es_lock();
 
@@ -647,12 +654,16 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     }
 
     private:internal stopEventListener() {
-        if (es_tid) {
+        {
+            AutoLock al(es_state_lock);
+            if (!es_tid) {
+                return;
+            }
             es_exit = True;
             es_sem_write.write(".");
-            es_cnt.waitForZero();
-            TSAI::info("Shut down event listener for PID %d", proc.id());
         }
+        es_cnt.waitForZero();
+        TSAI::info("Shut down event listener for PID %d", proc.id());
     }
 
     #! Starts the event listener for the event connection of the child process; called by the master listener
@@ -673,6 +684,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             stopEventListener();
         }
 
+        # the thread clears this state when it ends, after it has been set here
+        AutoLock al(es_state_lock);
         # setup semaphor to stop the event listener thread efficiently
         hash<PipeInfo> info = File::getPipe();
         es_sem_read = info.read;
@@ -689,13 +702,16 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     private:internal eventListenerThread(Socket event_socket) {
         hash<auto> einfo;
         on_exit {
-            remove es_exit;
-            remove es_tid;
-            remove es_sem_read;
-            remove es_sem_write;
-            remove es_sem_info;
-
-            es_cnt.dec();
+            {
+                AutoLock al(es_state_lock);
+                remove es_exit;
+                remove es_tid;
+                remove es_sem_read;
+                remove es_sem_write;
+                remove es_sem_info;
+                # with the state: a stop that finds no listener has nothing to wait for
+                es_cnt.dec();
+            }
             if (einfo) {
                 info("Stopped event thread for PID %d for @%s/%s %y", proc.id(), einfo.app, einfo.action, einfo.key);
             } else {
@@ -818,7 +834,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 }
                 foreach hash<auto> obs in (event.omap.pairIterator()) {
                     try {
-                        obs.value.terminated();
+                        obs.value.terminated(self);
                     } catch (hash<ExceptionInfo> ex) {
                         error("Error notifying observer %y of terminated event thread for key %y: %s", obs.key, v.key,
                             get_exception_string(ex));

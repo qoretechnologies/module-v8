@@ -110,7 +110,11 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
     #! Stopping a provider while its event function ends in the child process returns
     /** The event listener calls terminated() when the event function ends, which stops the provider; a stop in
         another thread releases the event source without the provider's lock, as the release waits for the listener
-        (qoretechnologies/qore#7968)
+        (qoretechnologies/qore#7968).
+
+        A smoke test of the stop: the stop and the end of the event function overlap only by chance here, so the test
+        does not fail with a provider that holds its lock during the release (the deadlock was verified with a delay
+        in stop() after it takes the lock, which this test does not have)
     */
     stopWhileEndingTest() {
         TypeScriptAppRestConnection conn = getConnection();
