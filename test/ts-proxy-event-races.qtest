@@ -1,0 +1,160 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+# test-platform: macos - ts-proxy child processes, their event listener threads, sockets and restarts
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+%requires v8
+
+%exec-class TsProxyEventRacesTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! The event sources of ts-proxy child processes while their proxies are destroyed or released
+/** The test hooks of the proxies make each interleaving deterministic
+*/
+public class TsProxyEventRacesTest inherits QUnit::Test {
+    public {
+        #! The app of the event function
+        const App = "js-openapi-test";
+
+        #! The event function, which raises an event and stores a checkpoint until it is stopped
+        const Action = "js-event-checkpoint-loop";
+
+        #! The key of the call of the event function
+        const Key = sprintf("app-%s-%s-event_function", App, Action);
+
+        #! Safety ceiling for a wait: only a deadlock guard, never a measure of time
+        const DeadlockGuard = 2m;
+    }
+
+    constructor() : Test("TsProxyEventRacesTest", "1.0") {
+        DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+        addTestCase("destroying a proxy with an active event source starts no restart (module-v8#309)",
+            \destroyWithEventTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        chdir(get_script_dir());
+        # the proxies start the ts-proxy program of this tree
+        string local_bin = get_script_dir() + DirSep + ".." + DirSep + "bin";
+        if (is_executable(local_bin + DirSep + "ts-proxy")) {
+            setenv("PATH", local_bin + ":" + (getenv("PATH") ?? ""));
+        }
+        # the child process loads the app from the script
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", get_script_dir() + DirSep + "example.js");
+        JavaScriptProgramPool pool("var exports = {};\n" + File::readTextFile("example.js"), "example.js",
+            sub (JavaScriptProgram pgm) {});
+        JavaScriptObject obj = pool.getProgram().getGlobal().exports;
+        obj.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+    }
+
+    #! A proxy destroyed while its event listener runs starts no restart of its child (module-v8#309)
+    /** The destructor stops the child process, whose end closes the event socket: the listener then ends without
+        having been stopped, and started a thread that restarted the child of the proxy being destroyed
+    */
+    destroyWithEventTest() {
+        skipIfNoHooks();
+        TypeScriptActionEventDataProvider a = getProvider();
+        Counter events(1);
+        a.registerObserver(new CountingObserver(events));
+
+        Counter restarts();
+        JavaScriptProgramProxy::setTestRestartThreadHook(sub () {
+            restarts.inc();
+        });
+        on_exit JavaScriptProgramProxy::setTestRestartThreadHook();
+
+        JavaScriptThreadProcessPool pool();
+        on_exit delete pool;
+        JavaScriptProgramProxy proxy = pool.setupEventSource(a, App, Action, Key);
+        int pid = proxy.getInfo()."proxy-pid";
+        # the event listener runs: it has delivered an event
+        assertEq(0, events.waitForZero(DeadlockGuard), "the event listener delivered an event");
+
+        delete proxy;
+        assertEq(0, restarts.getCount(), "restart threads started by the destroyed proxy");
+        assertFalse(Process::checkPid(pid), "the child of the destroyed proxy has ended");
+        assertEq((), getChildren(), "the child processes left");
+    }
+
+    #! Skips the test if the module's test hooks are not active
+    private skipIfNoHooks() {
+        # the hooks are the module's: also a binary module compiled without debugging has none
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks of the proxies need the module with debugging enabled (--enable-debug)");
+        }
+    }
+
+    #! Returns a new provider of the event function, which is not started
+    private TypeScriptActionEventDataProvider getProvider() {
+        # registers the app's REST options
+        DataProviderActionCatalog::getAppEx(App);
+        TypeScriptAppRestConnection conn({
+            "name": "test",
+            "url": "tsrest-js-openapi-test://",
+            "opts": {
+                "subdomain": "test",
+                "token": "x",
+            },
+        });
+        return cast<TypeScriptActionEventDataProvider>(TypeScriptActionInterface::getDataProvider(App, conn)
+            .getChildProviderEx(Action));
+    }
+
+    #! Returns the running (not ended) child processes of this process, other than the \c ps that lists them
+    private static list<string> getChildren() {
+        int pid = getpid();
+        list<string> rv = ();
+        foreach string line in (`ps -A -o pid=,ppid=,stat=,comm=`.split("\n")) {
+            *list<*string> f = (line =~ x/^\s*([0-9]+)\s+([0-9]+)\s+(\S+)\s+(.*)$/);
+            if (f && f[1].toInt() == pid && f[2] !~ /^Z/ && f[3] !~ /(^|\/)(ps|sh)$/) {
+                rv += sprintf("%s %s", f[0], f[3]);
+            }
+        }
+        return rv;
+    }
+}
+
+#! An observer that counts the events down
+class CountingObserver inherits Observer {
+    private {
+        Counter events;
+    }
+
+    constructor(Counter events) {
+        self.events = events;
+    }
+
+    update(string event_id, hash<auto> data_) {
+        if (events.getCount()) {
+            events.dec();
+        }
+    }
+}
+%else
+class TsProxyEventRacesTest inherits QUnit::Test {
+    constructor() : Test("External module dependencies", "1.0", \ARGV) {
+        addTestCase("process/uuid dependencies", sub() {
+            testSkip("process or uuid module is unavailable");
+        });
+        set_return_value(main());
+    }
+}
+%endif

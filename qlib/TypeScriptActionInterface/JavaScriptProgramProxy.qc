@@ -140,6 +140,18 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         */
         Mutex es_state_lock();
 
+        #! Set when the object is being destroyed; protected by @ref es_state_lock
+        /** The event listener starts no restart of the child process from then on, and checkRestart() restarts
+            nothing (qoretechnologies/module-v8#309)
+        */
+        bool closing;
+
+        #! The number of threads that the event listener started to restart the child process
+        /** Incremented with @ref es_state_lock held when @ref closing is not set; the destructor waits for these
+            threads, so that no restart uses the object after it has been destroyed (qoretechnologies/module-v8#309)
+        */
+        Counter restart_cnt();
+
         #! Serializes the start of the event listener with the destruction of the object; see startEventListener()
         Mutex es_lock();
 
@@ -197,6 +209,10 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         #! Test hook called in debug mode by stopEventListener() once it has told the listener to stop, before it
         #! waits for it (see setTestStopEventListenerHook())
         static *code test_stop_event_listener_hook;
+
+        #! Test hook called in debug mode by the event listener when it starts a thread to restart the child process
+        #! after it has ended without being stopped (see setTestRestartThreadHook())
+        static *code test_restart_thread_hook;
 
         #! Event proxy map; proxy unique hash -> proxy with a registered event source
         /** A strong reference: a proxy with a registered event source is kept while its event source is registered,
@@ -287,6 +303,16 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
                 removeProxy(uh);
             }
         }
+        # the event listener starts no restart of the child from now on: stopping the child closes the event socket,
+        # which ends the listener as if the child had ended by itself (qoretechnologies/module-v8#309)
+        {
+            AutoLock al(es_state_lock);
+            closing = True;
+        }
+        # a restart thread that the listener started before finds the object closing and restarts nothing; it is
+        # waited for, as it uses the object.  A restart thread that releases the last reference of the object, and so
+        # runs this destructor, has released its count before its closure releases the object
+        on_exit restart_cnt.waitForZero();
         # the master listener no longer finds the object for an event connection (it is only there when it is being
         # deleted explicitly, as it keeps the object alive), and no event listener is started for it from now on
         remove emap{uh};
@@ -487,6 +513,20 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     static setTestStopEventListenerHook(*code hook) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
         test_stop_event_listener_hook = hook;
+    }
+
+    #! Sets the code that the event listener calls in debug mode when it starts a thread to restart the child process
+    #! (for tests)
+    /** The listener starts the thread when it has ended without being stopped, as when the child process has ended
+        (qoretechnologies/module-v8#309)
+
+        @param hook the code to call, or @ref nothing to remove it
+
+        @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code
+    */
+    static setTestRestartThreadHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        test_restart_thread_hook = hook;
     }
 
     #! Returns @ref True if the module's test hooks are active: the module is compiled with debugging enabled (for tests)
@@ -906,15 +946,56 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             }
             error("Unknown command received on event listener: %y; ignoring", v);
         }
-        if (!es_exit) {
+        # a listener that was not stopped ended because the child process ended or closed the event socket: the
+        # child is restarted in a thread of its own, unless the object is being destroyed, whose destructor stopped
+        # the child (qoretechnologies/module-v8#309)
+        bool restart;
+        {
+            AutoLock al(es_state_lock);
+            if (!es_exit) {
+                if (closing) {
+                    info("Event listener thread terminated while the proxy is being destroyed; not restarting");
+                } else {
+                    # the destructor waits for the restart thread
+                    restart_cnt.inc();
+                    restart = True;
+                }
+            }
+        }
+        if (restart) {
             info("Event listener thread terminated prematurely");
+            startRestartThread();
+        }
+    }
+
+    #! Starts a thread that restarts the child process after the event listener has ended prematurely
+    /** Called with the count of the thread in @ref restart_cnt, which the thread releases when it ends, or this
+        method when the thread cannot be started
+    */
+    private:internal startRestartThread() {
+        @debug {
+            # TEST: tells a test that a restart thread is started (see test/ts-proxy-event-races.qtest)
+            *code hook = test_restart_thread_hook;
+            if (hook) {
+                hook();
+            }
+        }
+        try {
             background sub () {
+                # released before the closure releases the object, whose destructor waits for it
+                on_exit restart_cnt.dec();
                 try {
                     checkRestart();
                 } catch (hash<ExceptionInfo> ex) {
                     error("Error restarting proxy after event listener error: %s", get_exception_string(ex));
                 }
             }();
+        } catch (hash<ExceptionInfo> ex) {
+            # the thread was not started: when the destruction of the object began before it was marked as closing,
+            # the closure cannot capture it (BACKGROUND-CLOSURE-INVALID-CAPTURE), and the child is not restarted
+            restart_cnt.dec();
+            error("Cannot start the restart of the child process after the end of the event listener: %s",
+                get_exception_string(ex));
         }
     }
 
@@ -1738,6 +1819,16 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         }
         {
             AutoLock al(m);
+            # a proxy being destroyed is not restarted: its destructor stops its child, and a restart would use the
+            # object after it has been destroyed (qoretechnologies/module-v8#309); the lock order is m, then
+            # es_state_lock
+            {
+                AutoLock al1(es_state_lock);
+                if (closing) {
+                    info("Not restarting the child process: the proxy is being destroyed");
+                    return False;
+                }
+            }
             if (restarting) {
                 if (restarting_tid == gettid()) {
                     error("Restart logic was re-entered by the restart owner; not waiting on itself");

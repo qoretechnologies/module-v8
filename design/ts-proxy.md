@@ -49,6 +49,16 @@ The listener dispatches events to registered observers and detects premature
 event termination. If the listener exits unexpectedly, the parent triggers a
 restart attempt for the proxy.
 
+A proxy being destroyed is never restarted (module-v8#309): its destructor stops the child, whose end closes the
+event socket and ends the listener as if the child had ended by itself. The destructor sets `closing` (under
+`es_state_lock`) before it stops anything; the listener starts its restart thread only when `closing` is not set,
+counting it in `restart_cnt` under the same lock, `checkRestart()` restarts nothing once `closing` is set (it reads it
+under `m`, then `es_state_lock`, the order that the destructor's `stopEventListener()` under `m` uses), and the
+destructor waits for `restart_cnt` to reach zero when it ends. A restart thread releases its count before its closure
+releases the proxy, so a destructor that the restart thread runs does not wait for itself, and a thread that cannot
+be started (the closure cannot capture a proxy whose destruction began) releases its count at once. The listener
+takes neither `m` nor `es_lock`, which the destructor and `startEventListener()` hold while they wait for it.
+
 ## Child Process End
 Once it has started, the child ends only with `exit()`, which ends the process at once when other threads run,
 whatever they do. The end of a program, also one that ends with an unhandled exception, waits for all of its threads,
