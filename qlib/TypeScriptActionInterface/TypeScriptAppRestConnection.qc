@@ -871,7 +871,7 @@ public class TypeScriptAwsAppRestConnection inherits TypeScriptAppRestConnection
             "TypeScriptActionInterface", "TypeScriptAwsAppRestConnection", "en", <ConnectionSchemeInfo>{
             "options": TypeScriptAppRestConnection::ConnectionScheme.options - ("username", "password") + {
                 "region": <ConnectionOptionInfo>{
-                    "display_name": "AWS Region",
+                    "display_name": "AWS region",
                     "short_desc": "The AWS region to use",
                     "type": "string",
                     "desc": "The AWS region to use",
@@ -919,13 +919,13 @@ public class TypeScriptAwsAppRestConnection inherits TypeScriptAppRestConnection
                     "allowed_values_creatable": True,
                 },
                 "service": <ConnectionOptionInfo>{
-                    "display_name": "AWS Service",
+                    "display_name": "AWS service",
                     "short_desc": "The AWS service to use",
                     "type": "string",
                     "desc": "The AWS service to use",
                 },
                 "access_key_id": <ConnectionOptionInfo>{
-                    "display_name": "AWS Access Key ID",
+                    "display_name": "AWS access key ID",
                     "short_desc": "The AWS Access Key ID",
                     "type": "string",
                     "desc": "This should be a severely restricted key that only has access to the specific resources "
@@ -934,7 +934,7 @@ public class TypeScriptAwsAppRestConnection inherits TypeScriptAppRestConnection
                     "sensitive": True,
                 },
                 "secret_access_key": <ConnectionOptionInfo>{
-                    "display_name": "AWS Secret Access Key",
+                    "display_name": "AWS secret access key",
                     "short_desc": "The AWS Secret Access Key",
                     "type": "string",
                     "desc": "The AWS Secret Access Key",
