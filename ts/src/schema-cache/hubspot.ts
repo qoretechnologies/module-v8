@@ -6,6 +6,7 @@ import * as path from 'node:path';
 import contract from './hubspot-contract.json';
 import compatibility from './hubspot-compatibility.json';
 import { SchemaRefusedError } from './schema-errors';
+import { SnapshotContractError } from './snapshot-contract-error';
 
 type JsonObject = Record<string, any>;
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete' | 'head' | 'options' | 'trace';
@@ -181,7 +182,7 @@ export function verifySnapshot(directory: string, validateSchemas = true): strin
   const manifest = JSON.parse(bytes.toString()) as SnapshotManifest;
   if (manifest.format !== 1 || manifest.contract !== contractDigest
       || JSON.stringify(Object.keys(manifest.files).sort()) !== JSON.stringify(schemaNames)) {
-    throw new SchemaRefusedError('HUBSPOT-SCHEMA-INCOMPATIBLE: snapshot contract differs from this catalogue');
+    throw new SnapshotContractError('HUBSPOT-SCHEMA-INCOMPATIBLE: snapshot contract differs from this catalogue', directory);
   }
   for (const name of schemaNames) {
     const data = readFile(path.join(directory, `${name}.json`));
@@ -218,6 +219,7 @@ export function hubspotSchemaMetadata(): {
     return { swagger_schema_map: Object.fromEntries(schemaNames.map(name =>
       [name, { swagger: path.join(pinnedSnapshot!, `${name}.json`) }])) };
   } catch (error) {
-    return { initialization_error: { err: 'HUBSPOT-SCHEMAS-UNAVAILABLE', desc: `${String(error)} ${SETUP_MESSAGE}` } };
+    const hint = error instanceof SnapshotContractError ? error.selectionHint(SNAPSHOT_ENV, readFile) : undefined;
+    return { initialization_error: { err: 'HUBSPOT-SCHEMAS-UNAVAILABLE', desc: `${String(error)} ${hint ?? SETUP_MESSAGE}` } };
   }
 }

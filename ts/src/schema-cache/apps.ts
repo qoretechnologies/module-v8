@@ -6,6 +6,7 @@ import * as path from 'node:path';
 import contracts from './app-contracts.json';
 import compatibility from './app-compatibility.json';
 import { SchemaRefusedError } from './schema-errors';
+import { SnapshotContractError } from './snapshot-contract-error';
 
 export type JsonObject = Record<string, any>;
 export type AppContract = {
@@ -266,7 +267,7 @@ export function verifySnapshot(id: string, directory: string, parse = true): str
   if (path.basename(directory) !== digest(raw)) throw new SchemaRefusedError('APP-SCHEMA-INVALID: manifest digest mismatch');
   const manifest = JSON.parse(raw.toString()) as SnapshotManifest;
   if (manifest.format !== 1 || manifest.app !== id || manifest.contract !== contractDigest(id)) {
-    throw new SchemaRefusedError(`APP-SCHEMA-INCOMPATIBLE: ${id}: snapshot contract differs from this catalogue`);
+    throw new SnapshotContractError(`APP-SCHEMA-INCOMPATIBLE: ${id}: snapshot contract differs from this catalogue`, directory);
   }
   const bytes = readFile(path.join(directory, 'schema.json'));
   if (digest(bytes) !== manifest.sha256) throw new SchemaRefusedError('APP-SCHEMA-INVALID: schema checksum mismatch');
@@ -305,8 +306,9 @@ function resolveAppSchemaMetadata(id: string): AppSchemaMetadata {
     const swagger = path.join(directory, 'schema.json');
     return contract.schemaKey ? { swagger_schema_map: { [contract.schemaKey]: { swagger } } } : { swagger };
   } catch (error) {
-    return { initialization_error: { err: 'APP-SCHEMAS-UNAVAILABLE', desc: `${contract.app}: ${String(error)}. `
-      + `Run qore-app-schemas update ${id} or qore-app-schemas import ${id} FILE, `
-      + 'then qore-app-schemas run -- COMMAND.' } };
+    const hint = error instanceof SnapshotContractError ? error.selectionHint(SNAPSHOTS_ENV, readFile) : undefined;
+    const setup = hint ?? (`Run qore-app-schemas update ${id} or qore-app-schemas import ${id} FILE, `
+      + 'then qore-app-schemas run -- COMMAND.');
+    return { initialization_error: { err: 'APP-SCHEMAS-UNAVAILABLE', desc: `${contract.app}: ${String(error)}. ${setup}` } };
   }
 }
