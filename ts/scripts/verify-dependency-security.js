@@ -34,6 +34,17 @@ function redirectedHeaders(followRedirects, location, options) {
   });
 }
 
+/** The cmd.exe metacharacters in text that are outside double quotes; cmd.exe toggles quoting at every quote. */
+function unquotedMetaChars(text) {
+  let quoted = false;
+  return [...text].filter(char => {
+    if (char === '"') {
+      quoted = !quoted;
+    }
+    return !quoted && '&|<>^()'.includes(char);
+  }).join('');
+}
+
 /** A Handlebars AST for {{#missing}}{{/missing}} whose block program has the given blockParams, if any. */
 function templateAst(blockParams) {
   const loc = { start: { line: 1, column: 0 } };
@@ -126,6 +137,21 @@ async function verifyDependencies(root, includeBuildDependencies = false) {
   ]) {
     assert.deepEqual(await redirectedHeaders(followRedirects, elsewhere, options), expected, advisory);
   }
+
+  // cross-spawn, as google-auth-library resolves it through gaxios, rimraf, glob and foreground-child: the arguments of
+  // a batch file stay inside double quotes for cmd.exe, which parses them twice, and line breaks, which cmd.exe cannot
+  // escape, are refused. Only Windows runs commands through cmd.exe, so the escaping is checked directly.
+  let spawnRequire = fromRoot;
+  for (const consumer of ['google-auth-library', 'gaxios', 'rimraf', 'glob', 'foreground-child']) {
+    spawnRequire = createRequire(spawnRequire.resolve(consumer));
+  }
+  const cmdEscape = spawnRequire('cross-spawn/lib/util/escape');
+  assert.equal(typeof cmdEscape.batchArgument, 'function', 'GHSA-ghv9-86vm-4v8m');
+  assert.equal(cmdEscape.batchArgument('two words'), '"two words"');
+  assert.equal(unquotedMetaChars(cmdEscape.batchArgument('" & calc & "')), '', 'GHSA-ghv9-86vm-4v8m');
+  for (const escapeFor of [cmdEscape.command, cmdEscape.argument, cmdEscape.batchCommand, cmdEscape.batchArgument]) {
+    assert.throws(() => escapeFor('first\r\nsecond'), { name: 'TypeError', message: /line breaks/ }, 'GHSA-ghv9-86vm-4v8m');
+  }
   if (includeBuildDependencies) {
     const braces = fromRoot('braces');
     assert.deepEqual(braces.expand('file-{a,b}.txt'), ['file-a.txt', 'file-b.txt']);
@@ -193,7 +219,7 @@ async function verifyDependencies(root, includeBuildDependencies = false) {
     assert.equal(handlebars.compile(inline)(), inline);
     assert.doesNotMatch(handlebars.precompile(inline), /<\/script/i, 'GHSA-xw65-4hp5-5hc7');
   }
-  return { uuid: 'PASS', stream_json: 'PASS', elliptic: 'PASS', follow_redirects: 'PASS',
+  return { uuid: 'PASS', stream_json: 'PASS', elliptic: 'PASS', follow_redirects: 'PASS', cross_spawn: 'PASS',
     ...(includeBuildDependencies ? { braces: 'PASS', http_cache_semantics: 'PASS', structured_clone: 'PASS',
       handlebars: 'PASS' } : {}) };
 }
