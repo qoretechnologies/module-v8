@@ -3,7 +3,7 @@
 import { createRequire } from 'node:module';
 
 describe('Transitive dependency security and compatibility', () => {
-  it('Checks UUID bounds, streaming limits, deterministic signing, redirect credentials and template compilation through their consumers', async () => {
+  it('Checks UUID bounds, streaming limits, deterministic signing, redirect credentials, cmd.exe escaping and template compilation through their consumers', async () => {
     const verifyDependencies = require('../../scripts/verify-dependency-security.js');
     await verifyDependencies(require('node:path').resolve(__dirname, '../..'), true);
   });
