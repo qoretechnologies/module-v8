@@ -6,6 +6,8 @@
 
 const plain = require("./actions/plain.action");
 const lazy = require("./actions/lazy.action");
+const imp = require("./actions/import.action");
+const exp = require("./actions/exports.action");
 
 exports.actionsCatalogue = {
     registerAppActions: function(api) {
@@ -21,5 +23,7 @@ exports.actionsCatalogue = {
         });
         api.registerAction(plain.definition);
         api.registerAction(lazy.definition);
+        api.registerAction(imp.definition);
+        api.registerAction(exp.definition);
     },
 };

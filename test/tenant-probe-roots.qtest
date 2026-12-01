@@ -1,0 +1,42 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+%modern
+%no-child-restrictions
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+
+%exec-class TenantProbeRootsTest
+
+#! The probe of the apps scans the packages that the program resolves from a root that is a node_modules directory
+#! (qoretechnologies/qore#6932)
+/** The restricted program serves bare names from the roots that are node_modules directories, as NODE_PATH does
+    (src/restricted-bootstrap.js); the probe resolves the modules as the program does, with the program's roots, so a
+    package that only such a root serves is scanned too
+*/
+class TenantProbeRootsTest inherits QUnit::Test {
+    constructor() : QUnit::Test("TenantProbeRoots", "1.0", \ARGV) {
+        addTestCase("a package of a node_modules root is scanned", \rootsTest());
+        set_return_value(main());
+    }
+
+    rootsTest() {
+        string dir = get_script_dir() + "/tenant-roots";
+        string script = dir + "/app/catalogue.js";
+        string nm_root = dir + "/nm-root/node_modules";
+        JavaScriptProgramPool pool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (dir + "/app", nm_root), pool);
+        hash<auto> probe = TenantActionRunner::probeApps("tenant-roots")."tenant-roots";
+        # the catalogue's shared code reaches the package, which requires fs in a function: the app is unavailable
+        assertEq(False, probe.available, sprintf("%y", probe));
+        assertEq("fs", probe.builtin, sprintf("%y", probe));
+        assertEq("roots-dep", probe.package, sprintf("%y", probe));
+    }
+}

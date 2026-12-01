@@ -1059,8 +1059,13 @@ public class TenantActionRunner {
         a function requires (lazily) is refused when the function runs, after the seal, so the app is marked
         unavailable when its shared code requires one, and otherwise each action whose own code does is marked
         unavailable (getActionInfo() reports it, and its calls are refused with \c TS-TENANT-APP-UNSUPPORTED); a
-        builtin that a source requires at its top is required before the seal, and is only reported.  The runtime
-        refusal of a builtin stays the backstop.
+        builtin that a source requires at its top is required before the seal, and is only reported.  The packages
+        are resolved as the restricted program resolves them, with its roots: a package entry declared with
+        \c exports in its \c package.json (the \c "." entry with the \c require, \c node or \c default
+        condition) before \c main, and bare names from the roots that are \c node_modules directories too.  A
+        dynamic \c import(), which the restricted program refuses whatever it imports, is a finding as a refused
+        builtin is (reported as \c "import()"), and so is a package outside of the program's roots, which the
+        program refuses to load.  The runtime refusal of a builtin stays the backstop.
 
         @return a hash by app: \c available (if tenants can run the app), \c builtin and \c package (the builtin
         that the load or the shared code needs, and the package that requires it, if refused), \c error (another
@@ -1153,21 +1158,20 @@ public class TenantActionRunner {
             return rv;
         }
         string entry;
-        string root;
         if (src.master) {
             *string dir = TenantActionRunner::getAppDir(app);
             if (!dir) {
                 return rv;
             }
             entry = dir;
-            # the catalogue's distribution: its node_modules are resolved up to its directory
-            root = dirname(dirname(src.script));
         } else {
             entry = src.script;
-            root = "/";
         }
+        # the directories that the app's programs may load, as buildProgram() gives them: the scan resolves the
+        # modules as the program does, also from a root that is a node_modules directory (qoretechnologies/qore#6932)
+        list<string> roots = src.roots ?? TenantActionRunner::getScriptRoots(dirname(src.script));
         hash<auto> h = parse_json(scanner.getGlobal().getProperty("qoreTenantScan").callAsFunctionArgs(NOTHING,
-            (entry, root)));
+            (entry, roots)));
         code to_finding = hash<auto> sub (list<auto> f) {
             return {"package": f[0], "builtin": f[1], "lazy": f[2]};
         };
@@ -1186,6 +1190,11 @@ const OTHER = new Set(["assert", "assert/strict", "buffer", "events", "stream", 
     "timers", "timers/promises", "perf_hooks", "async_hooks", "diagnostics_channel", "http", "https", "http2", "os",
     "process", "tty"]);
 const REQ = /require\(\s*["\x27](?:node:)?([^"\x27]+)["\x27]\s*\)/y;
+// a dynamic import(): "import" (not the end of a longer name, nor a property) followed by "("
+const IMPORT = /\s*\(/y;
+const IDENT = /[A-Za-z0-9_$.]/;
+// the finding of a dynamic import()
+const DYNAMIC_IMPORT = "import()";
 // the require() calls of a source, with whether each is in a function (lazy: run after the seal) or at the top
 function scan(text, out) {
     let depth = 0;
@@ -1215,51 +1224,105 @@ function scan(text, out) {
             if (m) {
                 out.push([m[1], depth > 0]);
             }
+        } else if (c === 105 && text.startsWith("import", i) && !IDENT.test(text.charAt(i - 1))) {
+            // a dynamic import(), whatever its argument: the restricted program refuses every one
+            // (src/restricted-bootstrap.js), so it is a finding as a refused builtin is (qoretechnologies/qore#6932)
+            IMPORT.lastIndex = i + 6;
+            if (IMPORT.test(text)) {
+                out.push([DYNAMIC_IMPORT, depth > 0]);
+            }
         }
     }
 }
-function resolve(pkg, start, root) {
-    for (let d = start; ; d = path.dirname(d)) {
-        const c = path.join(d, "node_modules", pkg);
-        try {
-            if (fs.statSync(c).isDirectory()) {
-                return c;
-            }
-        } catch (e) {
-        }
-        if (d === root || d === path.dirname(d)) {
-            return null;
+// the resolution of the restricted loader (src/restricted-bootstrap.js: tryFile(), resolveFile()), so that the
+// scan follows the files that the program loads (qoretechnologies/qore#6932)
+const isFile = (f) => { try { return fs.statSync(f).isFile(); } catch (e) { return false; } };
+const isDir = (f) => { try { return fs.statSync(f).isDirectory(); } catch (e) { return false; } };
+// a file, a file with an extension, or a directory: its package.json "exports" (the "." entry with the require, node
+// or default condition) or "main", else its index file
+function tryFile(f) {
+    for (const c of [f, f + ".js", f + ".cjs", f + ".json"]) {
+        if (isFile(c)) {
+            return c;
         }
     }
-}
-function resolveFile(base) {
-    for (const c of [base, base + ".js", base + ".cjs", path.join(base, "index.js")]) {
-        try {
-            if (fs.statSync(c).isFile()) {
-                return c;
+    if (isDir(f)) {
+        const pkgFile = path.join(f, "package.json");
+        if (isFile(pkgFile)) {
+            let pkg;
+            try { pkg = JSON.parse(fs.readFileSync(pkgFile, "utf8")); } catch (e) { pkg = {}; }
+            let entry = pkg.main;
+            const ex = pkg.exports;
+            if (typeof ex === "string") {
+                entry = ex;
+            } else if (ex && typeof ex === "object") {
+                const dot = ex["."] !== undefined ? ex["."] : ex;
+                const pick = (v) => {
+                    if (typeof v === "string") return v;
+                    if (v && typeof v === "object") {
+                        for (const k of ["require", "node", "default"]) {
+                            if (v[k] !== undefined) {
+                                const r = pick(v[k]);
+                                if (r) return r;
+                            }
+                        }
+                    }
+                    return undefined;
+                };
+                entry = pick(dot) || entry;
             }
-        } catch (e) {
+            if (entry) {
+                const r = tryFile(path.resolve(f, entry));
+                if (r) return r;
+            }
+        }
+        for (const c of ["index.js", "index.cjs", "index.json"]) {
+            const i = path.join(f, c);
+            if (isFile(i)) return i;
         }
     }
     return null;
 }
-// the file of the entry of a package, or of a subpath of it
-function packageFile(dir, sub) {
-    if (sub) {
-        return resolveFile(path.join(dir, sub));
+// the file of a module that a file in dir requires, or null: relative to dir, else from the node_modules directories
+// above dir, then from the roots that are node_modules directories (as NODE_PATH serves bare names)
+function resolveId(id, dir, roots) {
+    if (id.startsWith("./") || id.startsWith("../") || id.startsWith("/") || id === "." || id === "..") {
+        return tryFile(path.resolve(dir, id));
     }
-    let main = "index.js";
-    try {
-        const pj = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
-        if (typeof pj.main === "string" && pj.main) {
-            main = pj.main;
+    for (let d = dir; ; ) {
+        if (path.basename(d) !== "node_modules") {
+            const c = tryFile(path.join(d, "node_modules", id));
+            if (c) return c;
         }
-    } catch (e) {
+        const up = path.dirname(d);
+        if (up === d) break;
+        d = up;
     }
-    return resolveFile(path.join(dir, main)) || resolveFile(path.join(dir, "index"));
+    for (const r of roots) {
+        if (path.basename(r) === "node_modules") {
+            const c = tryFile(path.join(r, id));
+            if (c) return c;
+        }
+    }
+    return null;
+}
+// the real path of a file inside the roots, or null: the program refuses to load a file outside of them
+function insideRoots(file, roots) {
+    let real;
+    try {
+        real = fs.realpathSync(file);
+    } catch (e) {
+        return null;
+    }
+    for (const r of roots) {
+        if (real === r || real.startsWith(r + path.sep)) {
+            return real;
+        }
+    }
+    return null;
 }
 // the modules that a file requires and the refused builtins that it requires: {deps: [file], refused: [[name, lazy]]}
-function fileInfo(f, root, memo) {
+function fileInfo(f, roots, memo) {
     let info = memo.get(f);
     if (info) {
         return info;
@@ -1281,20 +1344,18 @@ function fileInfo(f, root, memo) {
     const reqs = [];
     scan(text, reqs);
     for (const [name, lazy] of reqs) {
-        if (REFUSED.has(name)) {
+        if (name === DYNAMIC_IMPORT || REFUSED.has(name)) {
             info.refused.push([name, lazy]);
-        } else if (name.startsWith(".") || name.startsWith("/")) {
-            const r = resolveFile(path.resolve(path.dirname(f), name));
-            if (r) {
-                info.deps.push(r);
-            }
         } else if (!OTHER.has(name)) {
-            const parts = name.split("/");
-            const n = name.startsWith("@") ? 2 : 1;
-            const dir = resolve(parts.slice(0, n).join("/"), path.dirname(f), root);
-            const r = dir && packageFile(dir, parts.slice(n).join("/"));
+            const r = resolveId(name, path.dirname(f), roots);
             if (r) {
-                info.deps.push(r);
+                const real = insideRoots(r, roots);
+                if (real) {
+                    info.deps.push(real);
+                } else {
+                    // the program refuses to load it, with the error of a refused builtin (src/restricted-bootstrap.js)
+                    info.refused.push(["loading a file outside of the module\x27s roots (" + name + ")", lazy]);
+                }
             }
         }
     }
@@ -1303,12 +1364,12 @@ function fileInfo(f, root, memo) {
 const ACTION_FILE = /\.(action|trigger)\.c?js$/;
 // the refused builtins in the modules that a module reaches: [package, builtin, lazy]; action files are not followed
 // when skip_actions is set, and are collected in actions instead
-function closure(start, root, memo, skip_actions, actions) {
+function closure(start, roots, memo, skip_actions, actions) {
     const found = new Map();
     const seen = new Set([start]);
     const queue = [start];
     while (queue.length) {
-        const info = fileInfo(queue.pop(), root, memo);
+        const info = fileInfo(queue.pop(), roots, memo);
         for (const [name, lazy] of info.refused) {
             const key = info.pkg + "\u0000" + name;
             const old = found.get(key);
@@ -1329,7 +1390,15 @@ function closure(start, root, memo, skip_actions, actions) {
     return Array.from(found.values());
 }
 // the findings of an app: those of its shared code (its entry, without its actions), and those of each action
-globalThis.qoreTenantScan = function (entry, root) {
+globalThis.qoreTenantScan = function (entry, root_list) {
+    // the real paths of the roots, as the program compares them
+    const roots = [];
+    for (const r of root_list) {
+        try {
+            roots.push(fs.realpathSync(r));
+        } catch (e) {
+        }
+    }
     const memo = new Map();
     const action_files = [];
     let start = entry;
@@ -1340,13 +1409,14 @@ globalThis.qoreTenantScan = function (entry, root) {
     } catch (e) {
         return JSON.stringify({shared: [], actions: {}});
     }
-    const shared = closure(start, root, memo, true, action_files);
+    const real_start = insideRoots(start, roots) || start;
+    const shared = closure(real_start, roots, memo, true, action_files);
     const actions = {};
     for (const af of action_files) {
-        const info = fileInfo(af, root, memo);
+        const info = fileInfo(af, roots, memo);
         const m = /\bconst action\s*=\s*["\x27]([^"\x27]+)["\x27]/.exec(info.text || "");
         const name = m ? m[1] : path.basename(af).replace(ACTION_FILE, "");
-        actions[name] = closure(af, root, memo, false, null);
+        actions[name] = closure(af, roots, memo, false, null);
     }
     return JSON.stringify({shared: shared, actions: actions});
 };

@@ -52,7 +52,13 @@ class TenantScriptAppsTest inherits QUnit::Test {
         # package that requires fs at its top is reported only
         hash<auto> g = rv.probe."tenant-graph";
         assertEq(True, g.available, sprintf("%y", g));
-        assertEq({"lazy": {"builtin": "fs", "package": "lazy-dep"}}, g.unavailable_actions);
+        # also the action whose package makes a dynamic import() in a function, and the action whose package's entry
+        # is declared only with "exports" in its package.json (qoretechnologies/qore#6932)
+        assertEq({
+            "lazy": {"builtin": "fs", "package": "lazy-dep"},
+            "import": {"builtin": "import()", "package": "import-dep"},
+            "exports": {"builtin": "child_process", "package": "exports-dep"},
+        }, g.unavailable_actions, sprintf("%y", g));
         assertEq((("package": "top-dep", "builtin": "fs", "lazy": False),), g.builtin_sources.actions.plain);
         assertEq({"plain": "top-dep"}, rv.graph_plain_before.result, sprintf("%y", rv.graph_plain_before));
         assertEq({"plain": "top-dep"}, rv.graph_plain.result, sprintf("%y", rv.graph_plain));
