@@ -58,7 +58,15 @@ class TenantScriptAppsTest inherits QUnit::Test {
             "lazy": {"builtin": "fs", "package": "lazy-dep"},
             "import": {"builtin": "import()", "package": "import-dep"},
             "exports": {"builtin": "child_process", "package": "exports-dep"},
+            # a dynamic import() with comments before its "(", and one in an arrow function without braces
+            "comment": {"builtin": "import()", "package": "comment-dep"},
+            "arrow": {"builtin": "import()", "package": "arrow-dep"},
         }, g.unavailable_actions, sprintf("%y", g));
+        # the arrow function ends with its line: the require() of the next line is at the top of the module
+        assertEq((("package": "arrow-dep", "builtin": "import()", "lazy": True),
+            ("package": "arrow-dep", "builtin": "fs", "lazy": False)), g.builtin_sources.actions.arrow);
+        # methods named import() are no dynamic import(): the action is available, with no finding
+        assertEq((), g.builtin_sources.actions.method, sprintf("%y", g.builtin_sources.actions));
         assertEq((("package": "top-dep", "builtin": "fs", "lazy": False),), g.builtin_sources.actions.plain);
         assertEq({"plain": "top-dep"}, rv.graph_plain_before.result, sprintf("%y", rv.graph_plain_before));
         assertEq({"plain": "top-dep"}, rv.graph_plain.result, sprintf("%y", rv.graph_plain));

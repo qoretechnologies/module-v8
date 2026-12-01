@@ -8,6 +8,9 @@ const plain = require("./actions/plain.action");
 const lazy = require("./actions/lazy.action");
 const imp = require("./actions/import.action");
 const exp = require("./actions/exports.action");
+const comment = require("./actions/comment.action");
+const arrow = require("./actions/arrow.action");
+const method = require("./actions/method.action");
 
 exports.actionsCatalogue = {
     registerAppActions: function(api) {
@@ -25,5 +28,8 @@ exports.actionsCatalogue = {
         api.registerAction(lazy.definition);
         api.registerAction(imp.definition);
         api.registerAction(exp.definition);
+        api.registerAction(comment.definition);
+        api.registerAction(arrow.definition);
+        api.registerAction(method.definition);
     },
 };

@@ -1190,14 +1190,55 @@ const OTHER = new Set(["assert", "assert/strict", "buffer", "events", "stream", 
     "timers", "timers/promises", "perf_hooks", "async_hooks", "diagnostics_channel", "http", "https", "http2", "os",
     "process", "tty"]);
 const REQ = /require\(\s*["\x27](?:node:)?([^"\x27]+)["\x27]\s*\)/y;
-// a dynamic import(): "import" (not the end of a longer name, nor a property) followed by "("
-const IMPORT = /\s*\(/y;
+// white space and comments
+const GAP = /(?:\s|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*/y;
 const IDENT = /[A-Za-z0-9_$.]/;
+// the characters that continue an expression on the next line: before the line break (an operator) or after it
+const CONT_BEFORE = "=+-*/%&|^!~?:<>,.([{";
+const CONT_AFTER = ".?:+-*/%&|^=<>,)]}([";
 // the finding of a dynamic import()
 const DYNAMIC_IMPORT = "import()";
-// the require() calls of a source, with whether each is in a function (lazy: run after the seal) or at the top
+// the offset of the first character after white space and comments from offset i
+function skipGap(text, i) {
+    GAP.lastIndex = i;
+    GAP.exec(text);
+    return GAP.lastIndex;
+}
+// the offset after the ")" that closes the "(" before offset i, skipping strings and comments
+function skipParens(text, i) {
+    for (let depth = 1, n = text.length; i < n; ++i) {
+        const c = text.charCodeAt(i);
+        if (c === 34 || c === 39 || c === 96) {
+            for (++i; i < n && text.charCodeAt(i) !== c; ++i) {
+                if (text.charCodeAt(i) === 92) {
+                    ++i;
+                }
+            }
+        } else if (c === 47 && (text.charCodeAt(i + 1) === 47 || text.charCodeAt(i + 1) === 42)) {
+            i = skipGap(text, i) - 1;
+        } else if (c === 40) {
+            ++depth;
+        } else if (c === 41 && !--depth) {
+            return i + 1;
+        }
+    }
+    return text.length;
+}
+// the require() calls and dynamic import() expressions of a source, with whether each is in a function (lazy: run
+// after the seal) or at the top: in braces, or in the body of an arrow function without braces, which ends with the
+// expression (at a "," or ";" or a closing bracket of its level, or at a line break that does not continue it)
 function scan(text, out) {
     let depth = 0;
+    // the nesting of all brackets, and the levels of the arrow functions without braces that the scan is in
+    let nest = 0;
+    const arrows = [];
+    // the last character of code before offset i (not white space nor a comment)
+    let last = 0;
+    const endArrows = (level) => {
+        while (arrows.length && arrows[arrows.length - 1] >= level) {
+            arrows.pop();
+        }
+    };
     for (let i = 0, n = text.length; i < n; ++i) {
         const c = text.charCodeAt(i);
         if (c === 34 || c === 39 || c === 96) {
@@ -1208,30 +1249,63 @@ function scan(text, out) {
             }
         } else if (c === 47 && text.charCodeAt(i + 1) === 47) {
             const e = text.indexOf("\n", i);
-            i = e < 0 ? n : e;
+            // the line break is scanned: it can end an arrow function
+            i = e < 0 ? n : e - 1;
+            continue;
         } else if (c === 47 && text.charCodeAt(i + 1) === 42) {
             const e = text.indexOf("*/", i + 2);
             i = e < 0 ? n : e + 1;
-        } else if (c === 123) {
-            ++depth;
-        } else if (c === 125) {
-            if (depth) {
+            continue;
+        } else if (c === 10) {
+            if (arrows.length && arrows[arrows.length - 1] === nest
+                && CONT_BEFORE.indexOf(String.fromCharCode(last)) < 0) {
+                const next = skipGap(text, i);
+                if (next >= n || CONT_AFTER.indexOf(text.charAt(next)) < 0) {
+                    endArrows(nest);
+                }
+            }
+            continue;
+        } else if (c <= 32) {
+            continue;
+        } else if (c === 40 || c === 91 || c === 123) {
+            ++nest;
+            if (c === 123) {
+                ++depth;
+            }
+        } else if (c === 41 || c === 93 || c === 125) {
+            if (nest) {
+                --nest;
+            }
+            endArrows(nest + 1);
+            if (c === 125 && depth) {
                 --depth;
+            }
+        } else if (c === 44 || c === 59) {
+            endArrows(nest);
+        } else if (c === 61 && text.charCodeAt(i + 1) === 62) {
+            ++i;
+            if (text.charCodeAt(skipGap(text, i + 1)) !== 123) {
+                arrows.push(nest);
             }
         } else if (c === 114 && text.startsWith("require(", i)) {
             REQ.lastIndex = i;
             const m = REQ.exec(text);
             if (m) {
-                out.push([m[1], depth > 0]);
+                out.push([m[1], depth > 0 || arrows.length > 0]);
             }
-        } else if (c === 105 && text.startsWith("import", i) && !IDENT.test(text.charAt(i - 1))) {
+        } else if (c === 105 && text.startsWith("import", i) && !IDENT.test(text.charAt(i - 1))
+            && !IDENT.test(text.charAt(i + 6))) {
             // a dynamic import(), whatever its argument: the restricted program refuses every one
-            // (src/restricted-bootstrap.js), so it is a finding as a refused builtin is (qoretechnologies/qore#6932)
-            IMPORT.lastIndex = i + 6;
-            if (IMPORT.test(text)) {
-                out.push([DYNAMIC_IMPORT, depth > 0]);
+            // (src/restricted-bootstrap.js), so it is a finding as a refused builtin is (qoretechnologies/qore#6932);
+            // white space and comments may come before its "(", and a method named import() is none: its ")" is
+            // followed by its body
+            const open = skipGap(text, i + 6);
+            if (text.charCodeAt(open) === 40
+                && text.charCodeAt(skipGap(text, skipParens(text, open + 1))) !== 123) {
+                out.push([DYNAMIC_IMPORT, depth > 0 || arrows.length > 0]);
             }
         }
+        last = text.charCodeAt(i);
     }
 }
 // the resolution of the restricted loader (src/restricted-bootstrap.js: tryFile(), resolveFile()), so that the
