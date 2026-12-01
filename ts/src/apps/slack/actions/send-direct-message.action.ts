@@ -4,6 +4,7 @@ import {
   TQoreOptions,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { slackBlocksOption, slackUnfurlOptions, validateSlackMessageBlocks } from '../helpers/message-blocks';
 import { slackClient } from '../client';
 import { SLACK_APP_NAME, SlackError } from '../constants';
 import { getSlackUsersAllowedValues } from '../helpers';
@@ -30,10 +31,8 @@ const options = {
     type: 'string',
     required: false,
   },
-  blocks: {
-    type: 'any',
-    required: false,
-  },
+  blocks: slackBlocksOption,
+  ...slackUnfurlOptions,
 } satisfies TQoreOptions;
 
 const SendDirectMessage = QoreAppCreator.createLocalizedAction<typeof options>({
@@ -53,6 +52,7 @@ const SendDirectMessage = QoreAppCreator.createLocalizedAction<typeof options>({
     const username = obj?.username;
     const iconUrl = obj?.iconUrl;
     const blocks = obj?.blocks;
+    validateSlackMessageBlocks(blocks, text);
 
     try {
       // First, open a DM conversation with the user
@@ -76,6 +76,8 @@ const SendDirectMessage = QoreAppCreator.createLocalizedAction<typeof options>({
       if (username) body.username = username;
       if (iconUrl) body.icon_url = iconUrl;
       if (blocks) body.blocks = blocks;
+      if (obj?.unfurl_links != null) body.unfurl_links = obj.unfurl_links;
+      if (obj?.unfurl_media != null) body.unfurl_media = obj.unfurl_media;
 
       const result = await slackClient.post<{ ok: boolean; channel: string; ts: string; message: any }>(
         'chat.postMessage',
