@@ -1245,9 +1245,10 @@ function scan(text, out) {
     let lastWord = "";
     // the kind of the bracket that holds the last ")": a ")" followed by "{" there declares a method
     let parenParent = "";
-    // the depths of a "function" or "class" keyword whose body is not open yet, and whether "=>" is followed by "{"
-    let fnPending = -1;
-    let classPending = -1;
+    // the depths of the "function" and "class" keywords whose bodies are not open yet (a default argument can declare
+    // a function of its own before the body opens), and whether "=>" is followed by "{"
+    const fnPending = new Set();
+    const classPending = new Set();
     let arrowBody = false;
     const top = () => stack.length ? stack[stack.length - 1] : null;
     const inFn = () => arrows.length > 0 || (stack.length > 0 && stack[stack.length - 1].fn);
@@ -1294,28 +1295,35 @@ function scan(text, out) {
             if (arrowBody) {
                 fn = true;
                 arrowBody = false;
-            } else if (fnPending === stack.length) {
+            } else if (fnPending.has(stack.length)) {
                 fn = true;
-                fnPending = -1;
+                fnPending.delete(stack.length);
             } else if (!lastWord && last === 41 && (parenParent === "obj" || parenParent === "class")) {
                 // the body of a method
                 fn = true;
-            } else if (classPending === stack.length) {
+            } else if (classPending.has(stack.length)) {
                 kind = "class";
-                classPending = -1;
+                classPending.delete(stack.length);
             } else if (lastWord ? EXPR_WORDS.has(lastWord) : (last && EXPR_BEFORE.indexOf(String.fromCharCode(last)) >= 0)) {
                 kind = "obj";
             }
-            stack.push({"c": c, "kind": kind, "fn": fn});
+            stack.push({"c": c, "kind": kind, "fn": fn, "static": false});
         } else if (c === 41 || c === 93 || c === 125) {
             stack.pop();
+            const t = top();
             if (c === 41) {
-                const t = top();
                 parenParent = t ? t.kind : "block";
+            } else if (c === 125 && t && t.kind === "class") {
+                // the end of the body of a method: the next member starts
+                t.static = false;
             }
             endArrows(stack.length + 1);
         } else if (c === 44 || c === 59) {
             endArrows(stack.length);
+            const t = top();
+            if (c === 59 && t && t.kind === "class") {
+                t.static = false;
+            }
         } else if (c === 63) {
             // a conditional expression, not "?." (optional chaining) nor "??"
             const d = text.charCodeAt(i + 1);
@@ -1337,6 +1345,16 @@ function scan(text, out) {
                 }
                 arrows.pop();
             }
+        } else if (c === 61 && text.charCodeAt(i + 1) !== 61 && text.charCodeAt(i + 1) !== 62
+            && stack.length && stack[stack.length - 1].kind === "class") {
+            // the initializer of a field: one of an instance runs when an instance is constructed, as the body of an
+            // arrow function without braces does when it is called (it ends with its expression); one of a static
+            // field runs when the class is declared
+            const t = stack[stack.length - 1];
+            if (!t.static) {
+                arrows.push({"level": stack.length, "q": 0});
+            }
+            t.static = false;
         } else if (c === 61 && text.charCodeAt(i + 1) === 62) {
             ++i;
             if (text.charCodeAt(skipGap(text, i + 1)) === 123) {
@@ -1349,9 +1367,11 @@ function scan(text, out) {
             WORD.lastIndex = i;
             const word = WORD.exec(text)[0];
             if (word === "function") {
-                fnPending = stack.length;
+                fnPending.add(stack.length);
             } else if (word === "class") {
-                classPending = stack.length;
+                classPending.add(stack.length);
+            } else if (word === "static" && stack.length && stack[stack.length - 1].kind === "class") {
+                stack[stack.length - 1].static = true;
             } else if (word === "require") {
                 REQ.lastIndex = i;
                 const m = REQ.exec(text);

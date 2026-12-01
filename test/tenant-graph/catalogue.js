@@ -12,6 +12,8 @@ const comment = require("./actions/comment.action");
 const arrow = require("./actions/arrow.action");
 const method = require("./actions/method.action");
 const block = require("./actions/block.action");
+const field = require("./actions/field.action");
+const defaultfn = require("./actions/defaultfn.action");
 
 exports.actionsCatalogue = {
     registerAppActions: function(api) {
@@ -33,5 +35,7 @@ exports.actionsCatalogue = {
         api.registerAction(arrow.definition);
         api.registerAction(method.definition);
         api.registerAction(block.definition);
+        api.registerAction(field.definition);
+        api.registerAction(defaultfn.definition);
     },
 };
