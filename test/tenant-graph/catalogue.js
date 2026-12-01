@@ -14,6 +14,7 @@ const method = require("./actions/method.action");
 const block = require("./actions/block.action");
 const field = require("./actions/field.action");
 const defaultfn = require("./actions/defaultfn.action");
+const staticname = require("./actions/staticname.action");
 
 exports.actionsCatalogue = {
     registerAppActions: function(api) {
@@ -37,5 +38,6 @@ exports.actionsCatalogue = {
         api.registerAction(block.definition);
         api.registerAction(field.definition);
         api.registerAction(defaultfn.definition);
+        api.registerAction(staticname.definition);
     },
 };

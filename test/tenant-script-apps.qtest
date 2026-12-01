@@ -67,6 +67,8 @@ class TenantScriptAppsTest inherits QUnit::Test {
             # argument
             "field": {"builtin": "fs", "package": "field-dep"},
             "defaultfn": {"builtin": "fs", "package": "defaultfn-dep"},
+            # an instance field named "static"
+            "staticname": {"builtin": "fs", "package": "staticname-dep"},
         }, g.unavailable_actions, sprintf("%y", g));
         # the arrow function ends with its line: the require() of the next line is at the top of the module, as are
         # the require() in the other arm of a conditional expression, in an object literal, in a block, and in a static
@@ -75,6 +77,7 @@ class TenantScriptAppsTest inherits QUnit::Test {
             ("package": "arrow-dep", "builtin": "import()", "lazy": True),
             ("package": "object-dep", "builtin": "fs", "lazy": False),
             ("package": "staticfield-dep", "builtin": "fs", "lazy": False),
+            ("package": "staticop-dep", "builtin": "fs", "lazy": False),
             ("package": "ternary-dep", "builtin": "fs", "lazy": False),
             ("package": "topblock-dep", "builtin": "fs", "lazy": False)),
             sort(g.builtin_sources.actions.arrow, int sub (hash<auto> a, hash<auto> b) {

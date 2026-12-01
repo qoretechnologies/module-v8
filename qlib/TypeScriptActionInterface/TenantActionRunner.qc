@@ -1226,6 +1226,8 @@ function skipParens(text, i) {
 }
 // a word: a keyword or a name
 const WORD = /[A-Za-z_$][A-Za-z0-9_$]*/y;
+// the characters that make an "=" after them part of an operator ("!=", "<=", "+=", "??=", ...)
+const OP_BEFORE_EQ = "=!<>+-*/%&|^?";
 // the characters and keywords after which a "{" opens an object literal (an expression), not a block
 const EXPR_BEFORE = "(,=:[?!&|+-*/%<>~^";
 const EXPR_WORDS = new Set(["return", "yield", "typeof", "void", "await", "case", "in", "of", "new", "delete", "throw"]);
@@ -1275,6 +1277,15 @@ function scan(text, out) {
             i = e < 0 ? n : e + 1;
             continue;
         } else if (c === 10) {
+            const ct = top();
+            if (ct && ct.kind === "class" && ct.init && (lastWord || CONT_BEFORE.indexOf(String.fromCharCode(last)) < 0)) {
+                // the end of a field declaration without ";": the next member starts
+                const next = skipGap(text, i);
+                if (next >= n || CONT_AFTER.indexOf(text.charAt(next)) < 0) {
+                    ct.init = false;
+                    ct.static = false;
+                }
+            }
             if (arrows.length && arrows[arrows.length - 1].level === stack.length
                 && (lastWord || CONT_BEFORE.indexOf(String.fromCharCode(last)) < 0)) {
                 const next = skipGap(text, i);
@@ -1307,7 +1318,7 @@ function scan(text, out) {
             } else if (lastWord ? EXPR_WORDS.has(lastWord) : (last && EXPR_BEFORE.indexOf(String.fromCharCode(last)) >= 0)) {
                 kind = "obj";
             }
-            stack.push({"c": c, "kind": kind, "fn": fn, "static": false});
+            stack.push({"c": c, "kind": kind, "fn": fn, "static": false, "init": false});
         } else if (c === 41 || c === 93 || c === 125) {
             stack.pop();
             const t = top();
@@ -1316,6 +1327,7 @@ function scan(text, out) {
             } else if (c === 125 && t && t.kind === "class") {
                 // the end of the body of a method: the next member starts
                 t.static = false;
+                t.init = false;
             }
             endArrows(stack.length + 1);
         } else if (c === 44 || c === 59) {
@@ -1323,6 +1335,7 @@ function scan(text, out) {
             const t = top();
             if (c === 59 && t && t.kind === "class") {
                 t.static = false;
+                t.init = false;
             }
         } else if (c === 63) {
             // a conditional expression, not "?." (optional chaining) nor "??"
@@ -1345,16 +1358,22 @@ function scan(text, out) {
                 }
                 arrows.pop();
             }
-        } else if (c === 61 && text.charCodeAt(i + 1) !== 61 && text.charCodeAt(i + 1) !== 62
-            && stack.length && stack[stack.length - 1].kind === "class") {
-            // the initializer of a field: one of an instance runs when an instance is constructed, as the body of an
+        } else if (c === 61 && text.charCodeAt(i + 1) === 61) {
+            // "==" or "===": an operator, not an assignment
+            while (text.charCodeAt(i + 1) === 61) {
+                ++i;
+            }
+        } else if (c === 61 && text.charCodeAt(i + 1) !== 62 && OP_BEFORE_EQ.indexOf(String.fromCharCode(last)) < 0
+            && stack.length && stack[stack.length - 1].kind === "class" && !stack[stack.length - 1].init) {
+            // the initializer of a field (not an operator ending with "=", such as "<=" or "+=", nor an "=" in the
+            // initializer of a field): one of an instance runs when an instance is constructed, as the body of an
             // arrow function without braces does when it is called (it ends with its expression); one of a static
             // field runs when the class is declared
             const t = stack[stack.length - 1];
             if (!t.static) {
                 arrows.push({"level": stack.length, "q": 0});
             }
-            t.static = false;
+            t.init = true;
         } else if (c === 61 && text.charCodeAt(i + 1) === 62) {
             ++i;
             if (text.charCodeAt(skipGap(text, i + 1)) === 123) {
@@ -1370,8 +1389,14 @@ function scan(text, out) {
                 fnPending.add(stack.length);
             } else if (word === "class") {
                 classPending.add(stack.length);
-            } else if (word === "static" && stack.length && stack[stack.length - 1].kind === "class") {
-                stack[stack.length - 1].static = true;
+            } else if (word === "static" && stack.length && stack[stack.length - 1].kind === "class"
+                && !stack[stack.length - 1].init) {
+                // a modifier, not a member named "static" (followed by "=", ";", "(" or the end of the line)
+                const next = skipGap(text, i + 6);
+                const d = text.charAt(next);
+                if (d !== "=" && d !== ";" && d !== "(" && text.lastIndexOf("\n", next) < i) {
+                    stack[stack.length - 1].static = true;
+                }
             } else if (word === "require") {
                 REQ.lastIndex = i;
                 const m = REQ.exec(text);
