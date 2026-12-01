@@ -1224,18 +1224,35 @@ function skipParens(text, i) {
     }
     return text.length;
 }
+// a word: a keyword or a name
+const WORD = /[A-Za-z_$][A-Za-z0-9_$]*/y;
+// the characters and keywords after which a "{" opens an object literal (an expression), not a block
+const EXPR_BEFORE = "(,=:[?!&|+-*/%<>~^";
+const EXPR_WORDS = new Set(["return", "yield", "typeof", "void", "await", "case", "in", "of", "new", "delete", "throw"]);
 // the require() calls and dynamic import() expressions of a source, with whether each is in a function (lazy: run
-// after the seal) or at the top: in braces, or in the body of an arrow function without braces, which ends with the
-// expression (at a "," or ";" or a closing bracket of its level, or at a line break that does not continue it)
+// after the seal) or runs when the module loads (also in an object literal or a block at the top of the module)
 function scan(text, out) {
-    let depth = 0;
-    // the nesting of all brackets, and the levels of the arrow functions without braces that the scan is in
-    let nest = 0;
+    // the open brackets: c is the character code of the bracket, kind is "obj" (an object literal), "class" (a class
+    // body), "block" or "" (parentheses and square brackets), fn is whether the code in it is in a function
+    const stack = [];
+    // the arrow functions without braces that the scan is in: level is the depth of the bracket stack where the body
+    // starts, q the count of the open conditional expressions of the body at that depth; the body ends with its
+    // expression (at a "," or ";" or a closing bracket of its level, at the ":" of an enclosing conditional
+    // expression, or at a line break that does not continue the expression)
     const arrows = [];
-    // the last character of code before offset i (not white space nor a comment)
+    // the last character of code (not white space nor a comment), and the last word if it is the last token
     let last = 0;
+    let lastWord = "";
+    // the kind of the bracket that holds the last ")": a ")" followed by "{" there declares a method
+    let parenParent = "";
+    // the depths of a "function" or "class" keyword whose body is not open yet, and whether "=>" is followed by "{"
+    let fnPending = -1;
+    let classPending = -1;
+    let arrowBody = false;
+    const top = () => stack.length ? stack[stack.length - 1] : null;
+    const inFn = () => arrows.length > 0 || (stack.length > 0 && stack[stack.length - 1].fn);
     const endArrows = (level) => {
-        while (arrows.length && arrows[arrows.length - 1] >= level) {
+        while (arrows.length && arrows[arrows.length - 1].level >= level) {
             arrows.pop();
         }
     };
@@ -1257,55 +1274,111 @@ function scan(text, out) {
             i = e < 0 ? n : e + 1;
             continue;
         } else if (c === 10) {
-            if (arrows.length && arrows[arrows.length - 1] === nest
-                && CONT_BEFORE.indexOf(String.fromCharCode(last)) < 0) {
+            if (arrows.length && arrows[arrows.length - 1].level === stack.length
+                && (lastWord || CONT_BEFORE.indexOf(String.fromCharCode(last)) < 0)) {
                 const next = skipGap(text, i);
                 if (next >= n || CONT_AFTER.indexOf(text.charAt(next)) < 0) {
-                    endArrows(nest);
+                    endArrows(stack.length);
                 }
             }
             continue;
         } else if (c <= 32) {
             continue;
-        } else if (c === 40 || c === 91 || c === 123) {
-            ++nest;
-            if (c === 123) {
-                ++depth;
+        } else if (c === 40 || c === 91) {
+            const t = top();
+            stack.push({"c": c, "kind": "", "fn": t ? t.fn : false});
+        } else if (c === 123) {
+            const t = top();
+            let fn = t ? t.fn : false;
+            let kind = "block";
+            if (arrowBody) {
+                fn = true;
+                arrowBody = false;
+            } else if (fnPending === stack.length) {
+                fn = true;
+                fnPending = -1;
+            } else if (!lastWord && last === 41 && (parenParent === "obj" || parenParent === "class")) {
+                // the body of a method
+                fn = true;
+            } else if (classPending === stack.length) {
+                kind = "class";
+                classPending = -1;
+            } else if (lastWord ? EXPR_WORDS.has(lastWord) : (last && EXPR_BEFORE.indexOf(String.fromCharCode(last)) >= 0)) {
+                kind = "obj";
             }
+            stack.push({"c": c, "kind": kind, "fn": fn});
         } else if (c === 41 || c === 93 || c === 125) {
-            if (nest) {
-                --nest;
+            stack.pop();
+            if (c === 41) {
+                const t = top();
+                parenParent = t ? t.kind : "block";
             }
-            endArrows(nest + 1);
-            if (c === 125 && depth) {
-                --depth;
-            }
+            endArrows(stack.length + 1);
         } else if (c === 44 || c === 59) {
-            endArrows(nest);
+            endArrows(stack.length);
+        } else if (c === 63) {
+            // a conditional expression, not "?." (optional chaining) nor "??"
+            const d = text.charCodeAt(i + 1);
+            const optional = d === 46 && !(text.charCodeAt(i + 2) >= 48 && text.charCodeAt(i + 2) <= 57);
+            if (d === 63 || last === 63 || optional) {
+                if (optional || d === 63) {
+                    ++i;
+                }
+            } else if (arrows.length && arrows[arrows.length - 1].level === stack.length) {
+                ++arrows[arrows.length - 1].q;
+            }
+        } else if (c === 58) {
+            // the ":" of a conditional expression of the body, or of one that encloses the arrow functions
+            while (arrows.length && arrows[arrows.length - 1].level === stack.length) {
+                const a = arrows[arrows.length - 1];
+                if (a.q) {
+                    --a.q;
+                    break;
+                }
+                arrows.pop();
+            }
         } else if (c === 61 && text.charCodeAt(i + 1) === 62) {
             ++i;
-            if (text.charCodeAt(skipGap(text, i + 1)) !== 123) {
-                arrows.push(nest);
+            if (text.charCodeAt(skipGap(text, i + 1)) === 123) {
+                arrowBody = true;
+            } else {
+                arrows.push({"level": stack.length, "q": 0});
             }
-        } else if (c === 114 && text.startsWith("require(", i)) {
-            REQ.lastIndex = i;
-            const m = REQ.exec(text);
-            if (m) {
-                out.push([m[1], depth > 0 || arrows.length > 0]);
+        } else if (((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 95 || c === 36)
+            && !IDENT.test(text.charAt(i - 1))) {
+            WORD.lastIndex = i;
+            const word = WORD.exec(text)[0];
+            if (word === "function") {
+                fnPending = stack.length;
+            } else if (word === "class") {
+                classPending = stack.length;
+            } else if (word === "require") {
+                REQ.lastIndex = i;
+                const m = REQ.exec(text);
+                if (m) {
+                    out.push([m[1], inFn()]);
+                }
+            } else if (word === "import") {
+                // a dynamic import(), whatever its argument: the restricted program refuses every one
+                // (src/restricted-bootstrap.js), so it is a finding as a refused builtin is
+                // (qoretechnologies/qore#6932); white space and comments may come before its "(", and an import()
+                // followed by a body directly in an object literal or a class body is the declaration of a method
+                const open = skipGap(text, i + 6);
+                if (text.charCodeAt(open) === 40) {
+                    const t = top();
+                    const member = t && (t.kind === "obj" || t.kind === "class");
+                    if (!member || text.charCodeAt(skipGap(text, skipParens(text, open + 1))) !== 123) {
+                        out.push([DYNAMIC_IMPORT, inFn()]);
+                    }
+                }
             }
-        } else if (c === 105 && text.startsWith("import", i) && !IDENT.test(text.charAt(i - 1))
-            && !IDENT.test(text.charAt(i + 6))) {
-            // a dynamic import(), whatever its argument: the restricted program refuses every one
-            // (src/restricted-bootstrap.js), so it is a finding as a refused builtin is (qoretechnologies/qore#6932);
-            // white space and comments may come before its "(", and a method named import() is none: its ")" is
-            // followed by its body
-            const open = skipGap(text, i + 6);
-            if (text.charCodeAt(open) === 40
-                && text.charCodeAt(skipGap(text, skipParens(text, open + 1))) !== 123) {
-                out.push([DYNAMIC_IMPORT, depth > 0 || arrows.length > 0]);
-            }
+            i += word.length - 1;
+            last = text.charCodeAt(i);
+            lastWord = word;
+            continue;
         }
         last = text.charCodeAt(i);
+        lastWord = "";
     }
 }
 // the resolution of the restricted loader (src/restricted-bootstrap.js: tryFile(), resolveFile()), so that the

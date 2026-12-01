@@ -61,10 +61,19 @@ class TenantScriptAppsTest inherits QUnit::Test {
             # a dynamic import() with comments before its "(", and one in an arrow function without braces
             "comment": {"builtin": "import()", "package": "comment-dep"},
             "arrow": {"builtin": "import()", "package": "arrow-dep"},
+            # a dynamic import() in a function followed by a separate block (no declaration of a method)
+            "block": {"builtin": "import()", "package": "block-dep"},
         }, g.unavailable_actions, sprintf("%y", g));
-        # the arrow function ends with its line: the require() of the next line is at the top of the module
-        assertEq((("package": "arrow-dep", "builtin": "import()", "lazy": True),
-            ("package": "arrow-dep", "builtin": "fs", "lazy": False)), g.builtin_sources.actions.arrow);
+        # the arrow function ends with its line: the require() of the next line is at the top of the module, as are
+        # the require() in the other arm of a conditional expression, in an object literal and in a block there
+        assertEq((("package": "arrow-dep", "builtin": "fs", "lazy": False),
+            ("package": "arrow-dep", "builtin": "import()", "lazy": True),
+            ("package": "object-dep", "builtin": "fs", "lazy": False),
+            ("package": "ternary-dep", "builtin": "fs", "lazy": False),
+            ("package": "topblock-dep", "builtin": "fs", "lazy": False)),
+            sort(g.builtin_sources.actions.arrow, int sub (hash<auto> a, hash<auto> b) {
+                return (a.package + "/" + a.builtin) <=> (b.package + "/" + b.builtin);
+            }));
         # methods named import() are no dynamic import(): the action is available, with no finding
         assertEq((), g.builtin_sources.actions.method, sprintf("%y", g.builtin_sources.actions));
         assertEq((("package": "top-dep", "builtin": "fs", "lazy": False),), g.builtin_sources.actions.plain);
