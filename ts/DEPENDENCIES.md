@@ -29,6 +29,28 @@ upstream advisories:
 - [Query-string buffer detection](https://github.com/ljharb/qs/security/advisories/GHSA-4mjr-xmp4-gh2g)
 - [Cookie-attribute injection](https://github.com/js-cookie/js-cookie/security/advisories/GHSA-qjx8-664m-686j)
 
+Two upgrades address the following advisories:
+
+- `handlebars` 4.7.10, through the global resolution. Its only consumer is
+  ts-jest, so it is not in the production tree. A template can no longer reach
+  the `Function` constructor through an own `constructor` property
+  ([GHSA-p8wg-vrv2-v86f](https://github.com/advisories/GHSA-p8wg-vrv2-v86f)),
+  a supplied AST can no longer inject code into the compiled template
+  ([GHSA-8r5x-fm3f-whwj](https://github.com/advisories/GHSA-8r5x-fm3f-whwj)),
+  and precompiled source escapes `</script`
+  ([GHSA-xw65-4hp5-5hc7](https://github.com/advisories/GHSA-xw65-4hp5-5hc7)).
+- `follow-redirects` 1.16.3, which axios's `^1.16.0` range allows, so it needs
+  no resolution. A cross-origin redirect drops credentials passed as array-form
+  headers ([GHSA-q3jh-wrc6-jgq8](https://github.com/advisories/GHSA-q3jh-wrc6-jgq8)),
+  `sensitiveHeaders` names with regular-expression metacharacters
+  ([GHSA-8r9p-f939-6h3c](https://github.com/advisories/GHSA-8r9p-f939-6h3c))
+  and a `sensitiveHeaders` array from another realm
+  ([GHSA-mrwp-f3q8-3g9p](https://github.com/advisories/GHSA-mrwp-f3q8-3g9p)).
+
+`scripts/verify-dependency-security.js` checks each of these through the
+consumer's own resolution. Each check fails against the previously locked
+handlebars 4.7.9 and follow-redirects 1.16.0.
+
 The catalogue registration and dependency regression tests run without service
 credentials or network access. Live integration tests require their respective
 service accounts and are separate qualification work.
