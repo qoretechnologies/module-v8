@@ -25,7 +25,7 @@ class TenantScriptAppsTest inherits QUnit::Test {
         string dir = get_script_dir();
         # the child inherits the environment, with the script and no master catalogue
         setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", dir + "/tenant-catalogue.js:" + dir + "/tenant-vm-catalogue.js:" + dir
-            + "/tenant-graph/catalogue.js");
+            + "/tenant-graph/catalogue.js:" + dir + "/tenant-scan-error/catalogue.js");
         unsetenv("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT");
         on_exit unsetenv("QORE_TYPESCRIPT_ACTION_SCRIPTS");
         # the interpreter: this one, unless this test runs as an executable that qcc compiled
@@ -50,6 +50,8 @@ class TenantScriptAppsTest inherits QUnit::Test {
         assertEq(("child_process", "fs", "vm"), rv.probe."tenant-test".runtime_builtins);
         # actions that are files of their own: only the action whose package requires fs lazily is unavailable; the
         # package that requires fs at its top is reported only
+        assertEq(False, rv.probe."tenant-scan-error".available, sprintf("%y", rv.probe));
+        assertTrue(rv.probe."tenant-scan-error".error =~ /malformed\.cjs/, sprintf("%y", rv.probe));
         hash<auto> g = rv.probe."tenant-graph";
         assertEq(True, g.available, sprintf("%y", g));
         # also the action whose package makes a dynamic import() in a function, and the action whose package's entry

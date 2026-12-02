@@ -37,7 +37,7 @@ rv.search = p.callFunction("run", "tenant-records", "search", {"table": "items"}
 # the host probes the apps when it builds its catalogue
 # the plain action of tenant-graph runs before the probe, which then refuses the lazy one
 rv.graph_plain_before = p.callFunction("run", "tenant-graph", "plain", NOTHING);
-rv.probe = TenantActionRunner::probeApps(("tenant-test", "tenant-vm-app", "tenant-graph"));
+rv.probe = TenantActionRunner::probeApps(("tenant-test", "tenant-vm-app", "tenant-scan-error", "tenant-graph"));
 rv.graph_plain = p.callFunction("run", "tenant-graph", "plain", NOTHING);
 rv.graph_lazy = p.callFunction("run", "tenant-graph", "lazy", NOTHING);
 rv.graph_lazy_info = TypeScriptActionInterface::TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "s"}, "tenant-graph", "lazy"){"tenant_available", "tenant_unsupported_builtin", "tenant_unsupported_package"};
