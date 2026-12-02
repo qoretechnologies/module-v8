@@ -15,6 +15,11 @@ The doc package contains three API references and test examples.
 Tracked container-build artifacts are excluded and all binaries are rebuilt.
 The separately built ts/ app catalogue is excluded from the +ds source archive.
 It needs its own offline npm dependency and third-party schema license inventory.
+The tenant compatibility probe ships Acorn separately in the common package,
+under TypeScriptActionInterface/js/acorn. It uses dist/acorn.js and LICENSE
+from the acorn@8.15.0 npm tarball. The adjacent CycloneDX inventory records the
+tarball and shipped file hashes. When updating Acorn, sync these files with the
+catalogue lockfile version and update debian/copyright and the RPM Provides.
 No npm install or network download occurs during these package builds. The bridge
 and user-supplied apps work without this optional catalogue. Configure an app
 script with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT or QORE_TYPESCRIPT_ACTION_SCRIPTS.

@@ -166,8 +166,8 @@ public class TenantActionRunner {
         #! the number of running calls per tenant
         static hash<string, int> running;
 
-        #! the apps that tenants cannot run: app -> the builtin that they need
-        static hash<string, string> unsupported;
+        #! the apps that tenants cannot run; a known refused builtin is recorded when available
+        static hash<string, hash<auto>> unsupported;
 
         #! the actions that tenants cannot run, found by probeApps(): app -> action -> {builtin, package}
         static hash<string, hash<string, hash<auto>>> unsupported_actions;
@@ -701,8 +701,12 @@ public class TenantActionRunner {
         TenantActionRunner::checkCallerDomain(new V8::SandboxCapture(), ctx);
         hash<auto> info = TenantActionRunner::getAction(app, action);
         AutoLock al(lock);
-        if (*string builtin = unsupported{info.app}) {
-            return info + {"tenant_available": False, "tenant_unsupported_builtin": builtin};
+        if (exists unsupported{info.app}) {
+            info.tenant_available = False;
+            if (exists unsupported{info.app}.builtin) {
+                info.tenant_unsupported_builtin = unsupported{info.app}.builtin;
+            }
+            return info;
         }
         if (*hash<auto> h = unsupported_actions{info.app}{info.action}) {
             return info + {"tenant_available": False, "tenant_unsupported_builtin": h.builtin,
@@ -734,7 +738,8 @@ public class TenantActionRunner {
         @throw TS-TENANT-TIMEOUT the call's time limit expired
         @throw TS-TENANT-EGRESS-DENIED a request of the action was refused
         @throw TS-TENANT-LIMIT the tenant's concurrency or memory limit was exceeded
-        @throw TS-TENANT-APP-UNSUPPORTED the app needs a builtin of Node.js that tenants do not get
+        @throw TS-TENANT-APP-UNSUPPORTED the app failed its compatibility probe or needs a Node.js builtin
+        unavailable to tenants
         @throw TS-TENANT-ACTION-ERROR the action failed
     */
     static auto exec(hash<TsTenantContext> ctx, string app, string action, auto request, *hash<auto> request_options) {
@@ -758,6 +763,17 @@ public class TenantActionRunner {
                 });
         }
         throw ErrorContext, sprintf("action %y of app %y is not an API or record action", action, app);
+    }
+
+    #! Checks cached app availability while the caller holds the lock
+    private:internal static checkAppAvailableLocked(string app) {
+        if (exists unsupported{app}) {
+            if (*string builtin = unsupported{app}.builtin) {
+                throw ErrorUnsupported, sprintf("app %y cannot run for tenants: it needs %y", app, builtin),
+                    {"app": app, "builtin": builtin};
+            }
+            throw ErrorUnsupported, sprintf("app %y failed its compatibility probe", app), {"app": app};
+        }
     }
 
     #! Refuses an action that probeApps() found to need a builtin that tenants do not get
@@ -836,7 +852,8 @@ public class TenantActionRunner {
         @throw TS-TENANT-ERROR the context is invalid, the action is unknown or not an event action of a function
         (webhook events are not available to tenants)
         @throw TS-TENANT-LIMIT the tenant runs its limit of event sources or of concurrent calls
-        @throw TS-TENANT-APP-UNSUPPORTED the app needs a builtin of Node.js that tenants do not get
+        @throw TS-TENANT-APP-UNSUPPORTED the app failed its compatibility probe or needs a Node.js builtin
+        unavailable to tenants
     */
     static string startEvents(hash<TsTenantContext> ctx, string app, string action, *hash<auto> options,
             auto checkpoint) {
@@ -852,10 +869,7 @@ public class TenantActionRunner {
         hash<TsTenantLimits> lim;
         {
             AutoLock al(lock);
-            if (*string builtin = unsupported{info.app}) {
-                throw ErrorUnsupported, sprintf("app %y cannot run for tenants: it needs %y", info.app, builtin),
-                    {"app": info.app, "builtin": builtin};
-            }
+            TenantActionRunner::checkAppAvailableLocked(info.app);
             lim = limits;
             int n = (select sources.iterator(), $1.tenant == ctx.tenant).size();
             if (n >= lim.max_event_sources) {
@@ -1068,8 +1082,8 @@ public class TenantActionRunner {
         program refuses to load.  The runtime refusal of a builtin stays the backstop.
 
         @return a hash by app: \c available (if tenants can run the app), \c builtin and \c package (the builtin
-        that the load or the shared code needs, and the package that requires it, if refused), \c error (another
-        error of the load, if any), \c unavailable_actions (the actions that tenants cannot run: action ->
+        that the load or the shared code needs, and the package that requires it, if refused), \c error (a load or dependency scan
+        error, if any), \c unavailable_actions (the actions that tenants cannot run: action ->
         \c builtin and \c package), \c runtime_builtins (the refused builtins that the app or its packages
         require, anywhere) and \c builtin_sources (the findings: \c shared and \c actions, each a list of
         \c package, \c builtin and \c lazy)
@@ -1079,7 +1093,9 @@ public class TenantActionRunner {
     static hash<string, hash<auto>> probeApps(*softlist<string> apps) [dom=PROCESS_CONTROL] {
         TenantActionRunner::checkTrusted("probeApps");
         hash<string, hash<auto>> rv = {};
-        V8::JavaScriptProgram scanner(replace(ScannerSource, "%REFUSED%", make_json(RefusedBuiltins)),
+        string scanner_path = get_script_dir() + "/js/scan-dependencies.cjs";
+        V8::JavaScriptProgram scanner(sprintf("const scanDependencies = require(%s);\n", make_json(scanner_path))
+            + replace(ScannerSource, "%REFUSED%", make_json(RefusedBuiltins)),
             "qore-tenant-scan.js");
         foreach string app in (apps ?? TsaiProcessState::getCatalogueAppNames()) {
             # mixed value types: not inferred from a literal
@@ -1097,7 +1113,22 @@ public class TenantActionRunner {
                     r.error = sprintf("%s: %s", mapped.err, mapped.desc);
                 }
             }
-            hash<auto> scan = TenantActionRunner::scanBuiltins(scanner, app);
+            hash<auto> scan = {"shared": (), "actions": {}};
+            try {
+                scan = TenantActionRunner::scanBuiltins(scanner, app);
+            } catch (hash<ExceptionInfo> ex) {
+                r.available = False;
+                r.error = r.error ?? sprintf("%s: %s", ex.err, ex.desc);
+            }
+            {
+                AutoLock al(lock);
+                if (r.error && !exists unsupported{app}.builtin) {
+                    # The host can inspect r.error; tenant callers receive only the availability decision.
+                    unsupported{app} = {};
+                } else if (!r.error && exists unsupported{app} && !exists unsupported{app}.builtin) {
+                    remove unsupported{app};
+                }
+            }
             list<hash<auto>> all = scan.shared;
             map all += $1, scan.actions.iterator();
             if (all) {
@@ -1115,7 +1146,7 @@ public class TenantActionRunner {
                 r.builtin = shared_lazy.builtin;
                 r.package = shared_lazy.package;
                 AutoLock al(lock);
-                unsupported{app} = shared_lazy.builtin;
+                unsupported{app} = {"builtin": shared_lazy.builtin};
             } else if (r.available) {
                 foreach hash<auto> i in (scan.actions.pairIterator()) {
                     *hash<auto> lazy = (sort((select i.value, $1.lazy), int sub (hash<auto> a, hash<auto> b) {
@@ -1189,243 +1220,7 @@ const OTHER = new Set(["assert", "assert/strict", "buffer", "events", "stream", 
     "string_decoder", "url", "util", "util/types", "querystring", "punycode", "zlib", "crypto", "path", "path/posix",
     "timers", "timers/promises", "perf_hooks", "async_hooks", "diagnostics_channel", "http", "https", "http2", "os",
     "process", "tty"]);
-const REQ = /require\(\s*["\x27](?:node:)?([^"\x27]+)["\x27]\s*\)/y;
-// white space and comments
-const GAP = /(?:\s|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*/y;
-const IDENT = /[A-Za-z0-9_$.]/;
-// the characters that continue an expression on the next line: before the line break (an operator) or after it
-const CONT_BEFORE = "=+-*/%&|^!~?:<>,.([{";
-const CONT_AFTER = ".?:+-*/%&|^=<>,)]}([";
-// the finding of a dynamic import()
 const DYNAMIC_IMPORT = "import()";
-// the offset of the first character after white space and comments from offset i
-function skipGap(text, i) {
-    GAP.lastIndex = i;
-    GAP.exec(text);
-    return GAP.lastIndex;
-}
-// the offset after the ")" that closes the "(" before offset i, skipping strings and comments
-function skipParens(text, i) {
-    for (let depth = 1, n = text.length; i < n; ++i) {
-        const c = text.charCodeAt(i);
-        if (c === 34 || c === 39 || c === 96) {
-            for (++i; i < n && text.charCodeAt(i) !== c; ++i) {
-                if (text.charCodeAt(i) === 92) {
-                    ++i;
-                }
-            }
-        } else if (c === 47 && (text.charCodeAt(i + 1) === 47 || text.charCodeAt(i + 1) === 42)) {
-            i = skipGap(text, i) - 1;
-        } else if (c === 40) {
-            ++depth;
-        } else if (c === 41 && !--depth) {
-            return i + 1;
-        }
-    }
-    return text.length;
-}
-// a word: a keyword or a name
-const WORD = /[A-Za-z_$][A-Za-z0-9_$]*/y;
-// the characters that make an "=" after them part of an operator ("!=", "<=", "+=", "??=", ...)
-const OP_BEFORE_EQ = "=!<>+-*/%&|^?";
-// the characters and keywords after which a "{" opens an object literal (an expression), not a block
-const EXPR_BEFORE = "(,=:[?!&|+-*/%<>~^";
-const EXPR_WORDS = new Set(["return", "yield", "typeof", "void", "await", "case", "in", "of", "new", "delete", "throw"]);
-// the require() calls and dynamic import() expressions of a source, with whether each is in a function (lazy: run
-// after the seal) or runs when the module loads (also in an object literal or a block at the top of the module)
-function scan(text, out) {
-    // the open brackets: c is the character code of the bracket, kind is "obj" (an object literal), "class" (a class
-    // body), "block" or "" (parentheses and square brackets), fn is whether the code in it is in a function
-    const stack = [];
-    // the arrow functions without braces that the scan is in: level is the depth of the bracket stack where the body
-    // starts, q the count of the open conditional expressions of the body at that depth; the body ends with its
-    // expression (at a "," or ";" or a closing bracket of its level, at the ":" of an enclosing conditional
-    // expression, or at a line break that does not continue the expression)
-    const arrows = [];
-    // the last character of code (not white space nor a comment), and the last word if it is the last token
-    let last = 0;
-    let lastWord = "";
-    // the kind of the bracket that holds the last ")": a ")" followed by "{" there declares a method
-    let parenParent = "";
-    // the depths of the "function" and "class" keywords whose bodies are not open yet (a default argument can declare
-    // a function of its own before the body opens), and whether "=>" is followed by "{"
-    const fnPending = new Set();
-    const classPending = new Set();
-    let arrowBody = false;
-    const top = () => stack.length ? stack[stack.length - 1] : null;
-    const inFn = () => arrows.length > 0 || (stack.length > 0 && stack[stack.length - 1].fn);
-    const endArrows = (level) => {
-        while (arrows.length && arrows[arrows.length - 1].level >= level) {
-            arrows.pop();
-        }
-    };
-    for (let i = 0, n = text.length; i < n; ++i) {
-        const c = text.charCodeAt(i);
-        if (c === 34 || c === 39 || c === 96) {
-            for (++i; i < n && text.charCodeAt(i) !== c; ++i) {
-                if (text.charCodeAt(i) === 92) {
-                    ++i;
-                }
-            }
-        } else if (c === 47 && text.charCodeAt(i + 1) === 47) {
-            const e = text.indexOf("\n", i);
-            // the line break is scanned: it can end an arrow function
-            i = e < 0 ? n : e - 1;
-            continue;
-        } else if (c === 47 && text.charCodeAt(i + 1) === 42) {
-            const e = text.indexOf("*/", i + 2);
-            i = e < 0 ? n : e + 1;
-            continue;
-        } else if (c === 10) {
-            const ct = top();
-            if (ct && ct.kind === "class" && ct.init && (lastWord || CONT_BEFORE.indexOf(String.fromCharCode(last)) < 0)) {
-                // the end of a field declaration without ";": the next member starts
-                const next = skipGap(text, i);
-                if (next >= n || CONT_AFTER.indexOf(text.charAt(next)) < 0) {
-                    ct.init = false;
-                    ct.static = false;
-                }
-            }
-            if (arrows.length && arrows[arrows.length - 1].level === stack.length
-                && (lastWord || CONT_BEFORE.indexOf(String.fromCharCode(last)) < 0)) {
-                const next = skipGap(text, i);
-                if (next >= n || CONT_AFTER.indexOf(text.charAt(next)) < 0) {
-                    endArrows(stack.length);
-                }
-            }
-            continue;
-        } else if (c <= 32) {
-            continue;
-        } else if (c === 40 || c === 91) {
-            const t = top();
-            stack.push({"c": c, "kind": "", "fn": t ? t.fn : false});
-        } else if (c === 123) {
-            const t = top();
-            let fn = t ? t.fn : false;
-            let kind = "block";
-            if (arrowBody) {
-                fn = true;
-                arrowBody = false;
-            } else if (fnPending.has(stack.length)) {
-                fn = true;
-                fnPending.delete(stack.length);
-            } else if (!lastWord && last === 41 && (parenParent === "obj" || parenParent === "class")) {
-                // the body of a method
-                fn = true;
-            } else if (classPending.has(stack.length)) {
-                kind = "class";
-                classPending.delete(stack.length);
-            } else if (lastWord ? EXPR_WORDS.has(lastWord) : (last && EXPR_BEFORE.indexOf(String.fromCharCode(last)) >= 0)) {
-                kind = "obj";
-            }
-            stack.push({"c": c, "kind": kind, "fn": fn, "static": false, "init": false});
-        } else if (c === 41 || c === 93 || c === 125) {
-            stack.pop();
-            const t = top();
-            if (c === 41) {
-                parenParent = t ? t.kind : "block";
-            } else if (c === 125 && t && t.kind === "class") {
-                // the end of the body of a method: the next member starts
-                t.static = false;
-                t.init = false;
-            }
-            endArrows(stack.length + 1);
-        } else if (c === 44 || c === 59) {
-            endArrows(stack.length);
-            const t = top();
-            if (c === 59 && t && t.kind === "class") {
-                t.static = false;
-                t.init = false;
-            }
-        } else if (c === 63) {
-            // a conditional expression, not "?." (optional chaining) nor "??"
-            const d = text.charCodeAt(i + 1);
-            const optional = d === 46 && !(text.charCodeAt(i + 2) >= 48 && text.charCodeAt(i + 2) <= 57);
-            if (d === 63 || last === 63 || optional) {
-                if (optional || d === 63) {
-                    ++i;
-                }
-            } else if (arrows.length && arrows[arrows.length - 1].level === stack.length) {
-                ++arrows[arrows.length - 1].q;
-            }
-        } else if (c === 58) {
-            // the ":" of a conditional expression of the body, or of one that encloses the arrow functions
-            while (arrows.length && arrows[arrows.length - 1].level === stack.length) {
-                const a = arrows[arrows.length - 1];
-                if (a.q) {
-                    --a.q;
-                    break;
-                }
-                arrows.pop();
-            }
-        } else if (c === 61 && text.charCodeAt(i + 1) === 61) {
-            // "==" or "===": an operator, not an assignment
-            while (text.charCodeAt(i + 1) === 61) {
-                ++i;
-            }
-        } else if (c === 61 && text.charCodeAt(i + 1) !== 62 && OP_BEFORE_EQ.indexOf(String.fromCharCode(last)) < 0
-            && stack.length && stack[stack.length - 1].kind === "class" && !stack[stack.length - 1].init) {
-            // the initializer of a field (not an operator ending with "=", such as "<=" or "+=", nor an "=" in the
-            // initializer of a field): one of an instance runs when an instance is constructed, as the body of an
-            // arrow function without braces does when it is called (it ends with its expression); one of a static
-            // field runs when the class is declared
-            const t = stack[stack.length - 1];
-            if (!t.static) {
-                arrows.push({"level": stack.length, "q": 0});
-            }
-            t.init = true;
-        } else if (c === 61 && text.charCodeAt(i + 1) === 62) {
-            ++i;
-            if (text.charCodeAt(skipGap(text, i + 1)) === 123) {
-                arrowBody = true;
-            } else {
-                arrows.push({"level": stack.length, "q": 0});
-            }
-        } else if (((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 95 || c === 36)
-            && !IDENT.test(text.charAt(i - 1))) {
-            WORD.lastIndex = i;
-            const word = WORD.exec(text)[0];
-            if (word === "function") {
-                fnPending.add(stack.length);
-            } else if (word === "class") {
-                classPending.add(stack.length);
-            } else if (word === "static" && stack.length && stack[stack.length - 1].kind === "class"
-                && !stack[stack.length - 1].init) {
-                // a modifier, not a member named "static" (followed by "=", ";", "(" or the end of the line)
-                const next = skipGap(text, i + 6);
-                const d = text.charAt(next);
-                if (d !== "=" && d !== ";" && d !== "(" && text.lastIndexOf("\n", next) < i) {
-                    stack[stack.length - 1].static = true;
-                }
-            } else if (word === "require") {
-                REQ.lastIndex = i;
-                const m = REQ.exec(text);
-                if (m) {
-                    out.push([m[1], inFn()]);
-                }
-            } else if (word === "import") {
-                // a dynamic import(), whatever its argument: the restricted program refuses every one
-                // (src/restricted-bootstrap.js), so it is a finding as a refused builtin is
-                // (qoretechnologies/qore#6932); white space and comments may come before its "(", and an import()
-                // followed by a body directly in an object literal or a class body is the declaration of a method
-                const open = skipGap(text, i + 6);
-                if (text.charCodeAt(open) === 40) {
-                    const t = top();
-                    const member = t && (t.kind === "obj" || t.kind === "class");
-                    if (!member || text.charCodeAt(skipGap(text, skipParens(text, open + 1))) !== 123) {
-                        out.push([DYNAMIC_IMPORT, inFn()]);
-                    }
-                }
-            }
-            i += word.length - 1;
-            last = text.charCodeAt(i);
-            lastWord = word;
-            continue;
-        }
-        last = text.charCodeAt(i);
-        lastWord = "";
-    }
-}
 // the resolution of the restricted loader (src/restricted-bootstrap.js: tryFile(), resolveFile()), so that the
 // scan follows the files that the program loads (qoretechnologies/qore#6932)
 const isFile = (f) => { try { return fs.statSync(f).isFile(); } catch (e) { return false; } };
@@ -1526,16 +1321,27 @@ function fileInfo(f, roots, memo) {
         const rest = f.slice(nm + 14).split(path.sep);
         info.pkg = rest[0].startsWith("@") ? rest[0] + "/" + rest[1] : rest[0];
     }
+    if (f.endsWith(".json")) {
+        return info;
+    }
     let text;
     try {
         text = fs.readFileSync(f, "utf8");
     } catch (e) {
         return info;
     }
+    let dependencies;
+    try {
+        dependencies = scanDependencies(text, f);
+    } catch (e) {
+        // A package can try to load optional data and handle its syntax error itself.
+        if (e instanceof SyntaxError && !f.endsWith(".js") && !f.endsWith(".cjs")) {
+            return info;
+        }
+        throw e;
+    }
     info.text = text;
-    const reqs = [];
-    scan(text, reqs);
-    for (const [name, lazy] of reqs) {
+    for (const [name, lazy] of dependencies) {
         if (name === DYNAMIC_IMPORT || REFUSED.has(name)) {
             info.refused.push([name, lazy]);
         } else if (!OTHER.has(name)) {
@@ -1672,10 +1478,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         hash<TsTenantLimits> lim;
         {
             AutoLock al(lock);
-            if (*string builtin = unsupported{app}) {
-                throw ErrorUnsupported, sprintf("app %y cannot run for tenants: it needs %y", app, builtin),
-                    {"app": app, "builtin": builtin};
-            }
+            TenantActionRunner::checkAppAvailableLocked(app);
             lim = limits;
             if (running{ctx.tenant} >= lim.max_concurrent) {
                 throw ErrorLimit, sprintf("the tenant runs %d calls already, its limit", running{ctx.tenant}),
@@ -1877,7 +1680,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         if (*string builtin = (desc =~ x/QORE_TENANT_DENIED_BUILTIN: (.*) is not available/)[0]) {
             {
                 AutoLock al(lock);
-                unsupported{app} = builtin;
+                unsupported{app} = {"builtin": builtin};
             }
             throw ErrorUnsupported, sprintf("app %y cannot run for tenants: it needs %y", app, builtin),
                 {"app": app, "builtin": builtin};

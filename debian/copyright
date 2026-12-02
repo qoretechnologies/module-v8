@@ -24,6 +24,13 @@ Files: src/QC_JavaScriptObject.qpp
 Copyright: 2020-2026 Qore Technologies, s.r.o.
 License: LGPL-2.1+
 
+Files: qlib/TypeScriptActionInterface/js/acorn/acorn.js
+       qlib/TypeScriptActionInterface/js/acorn/LICENSE
+Copyright: 2012-2022 various contributors to Acorn
+License: MIT
+Comment: The trusted tenant compatibility probe uses the CommonJS distribution
+ of Acorn 8.15.0. Its upstream notice is included alongside acorn.js.
+
 Files: test/PetStore*.yaml
 Copyright: 2015-2026 SmartBear Software and Swagger contributors
            2026 Qore Technologies, s.r.o.

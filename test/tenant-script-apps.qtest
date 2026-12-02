@@ -5,6 +5,7 @@
 %modern
 %no-child-restrictions
 
+%requires FsUtil
 %requires QUnit
 %requires json
 
@@ -23,9 +24,19 @@ class TenantScriptAppsTest inherits QUnit::Test {
 
     scriptAppsTest() {
         string dir = get_script_dir();
+        TmpDir tmp();
+        string build_script = tmp.path + "/catalogue.js";
+        {
+            File f();
+            f.open2(build_script, O_CREAT | O_WRONLY, 0600);
+            f.write(replace(File::readTextFile(dir + "/tenant-scan-error/catalogue.js"),
+                "tenant-scan-error", "tenant-build-error"));
+        }
+        setenv("QORE_TEST_BUILD_ERROR_CATALOGUE", build_script);
+        on_exit unsetenv("QORE_TEST_BUILD_ERROR_CATALOGUE");
         # the child inherits the environment, with the script and no master catalogue
         setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", dir + "/tenant-catalogue.js:" + dir + "/tenant-vm-catalogue.js:" + dir
-            + "/tenant-graph/catalogue.js");
+            + "/tenant-graph/catalogue.js:" + dir + "/tenant-scan-error/catalogue.js:" + build_script);
         unsetenv("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT");
         on_exit unsetenv("QORE_TYPESCRIPT_ACTION_SCRIPTS");
         # the interpreter: this one, unless this test runs as an executable that qcc compiled
@@ -48,6 +59,17 @@ class TenantScriptAppsTest inherits QUnit::Test {
         assertEq(False, rv.probe."tenant-test".available);
         assertEq("child_process", rv.probe."tenant-test".builtin);
         assertEq(("child_process", "fs", "vm"), rv.probe."tenant-test".runtime_builtins);
+        assertEq(False, rv.probe."tenant-scan-error".available, sprintf("%y", rv.probe));
+        assertTrue(rv.probe."tenant-scan-error".error =~ /\(2:14\).*malformed\.cjs/, sprintf("%y", rv.probe));
+        assertEq(False, rv.probe."tenant-build-error".available);
+        assertTrue(rv.probe."tenant-build-error".error =~ /planned load failure/);
+        foreach string app in ("tenant-scan-error", "tenant-build-error") {
+            assertEq(False, rv.info_available{app}, app);
+            assertEq("TS-TENANT-APP-UNSUPPORTED", rv.refusal{app}.err, app);
+            assertEq({"app": app}, rv.refusal{app}.arg, app);
+            assertEq("TS-TENANT-APP-UNSUPPORTED", rv.event_refusal{app}.err, rv.event_refusal{app}.desc);
+            assertEq({"app": app}, rv.event_refusal{app}.arg, app);
+        }
         # actions that are files of their own: only the action whose package requires fs lazily is unavailable; the
         # package that requires fs at its top is reported only
         hash<auto> g = rv.probe."tenant-graph";
@@ -83,7 +105,14 @@ class TenantScriptAppsTest inherits QUnit::Test {
             sort(g.builtin_sources.actions.arrow, int sub (hash<auto> a, hash<auto> b) {
                 return (a.package + "/" + a.builtin) <=> (b.package + "/" + b.builtin);
             }));
-        # methods named import() are no dynamic import(): the action is available, with no finding
+        # A dependency in a template in a default parameter also runs at invocation.
+        assertEq((("package": "defaultfn-dep", "builtin": "fs", "lazy": True),
+            ("package": "defaultfn-dep", "builtin": "tls", "lazy": True),
+            ("package": "defaultfn-dep", "builtin": "vm", "lazy": True)),
+            sort(g.builtin_sources.actions.defaultfn, int sub (hash<auto> a, hash<auto> b) {
+                return a.builtin <=> b.builtin;
+            }));
+        # A method named import, a property call, and a regexp literal leave the action available.
         assertEq((), g.builtin_sources.actions.method, sprintf("%y", g.builtin_sources.actions));
         assertEq((("package": "top-dep", "builtin": "fs", "lazy": False),), g.builtin_sources.actions.plain);
         assertEq({"plain": "top-dep"}, rv.graph_plain_before.result, sprintf("%y", rv.graph_plain_before));
