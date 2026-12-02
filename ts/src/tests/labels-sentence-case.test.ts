@@ -95,6 +95,10 @@ describe('app labels', () => {
     collectLabels(app, translation, labels);
   }
 
+  it('preserves the Google Ads product name in the connection picker', () => {
+    expect(en.apps.GoogleAds.displayName).toBe('Google Ads');
+  });
+
   it('finds the labels of every app', () => {
     expect(labels.length).toBeGreaterThan(3000);
   });

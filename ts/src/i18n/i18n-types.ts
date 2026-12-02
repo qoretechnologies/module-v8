@@ -161034,7 +161034,7 @@ export type TranslationFunctions = {
 		}
 		GoogleAds: {
 			/**
-			 * Google ads
+			 * Google Ads
 			 */
 			displayName: () => LocalizedString
 			groups: {

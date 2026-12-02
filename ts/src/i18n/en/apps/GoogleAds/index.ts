@@ -9,7 +9,7 @@ const customerIdOption = {
 };
 
 const GoogleAdsAppEn = {
-  displayName: 'Google ads',
+  displayName: 'Google Ads',
   groups: ['Advertising & Marketing', 'Google Workspace Suite'],
   shortDesc: 'Connect with Google Ads to manage campaigns, conversions, and audiences',
   longDesc:
