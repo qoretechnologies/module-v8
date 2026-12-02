@@ -5,15 +5,21 @@ const test = require("node:test");
 const acorn = require("../qlib/TypeScriptActionInterface/js/acorn/acorn.js");
 const scan = require("../qlib/TypeScriptActionInterface/js/scan-dependencies.cjs");
 
-test("the entire parsed script must be one CommonJS function body", (t) => {
-    const parse = acorn.parse;
-    t.mock.method(acorn, "parse", function (source, options) {
-        const ast = parse(source, options);
-        ast.body.push({type: "EmptyStatement"});
-        return ast;
+// Parse valid scripts with Acorn to exercise each structural check independently. Keep the fixture body inert.
+const wrapperChanges = [
+    ["additional statement", (source) => source + ";;"],
+    ["expression kind", (source) => source.replace("function", "async  ").replace(") {", ")=>{")],
+    ["function start", (source) => source.replace("(function(", "( function(").replace(") {", "){")],
+    ["function end", (source) => source.replace("1;", "1").replace(/\}\)$/, "} )")],
+    ["body start", (source) => source.replace(") {\n", "){ \n")],
+];
+for (const [name, change] of wrapperChanges) {
+    test("rejects a parsed CommonJS wrapper change: " + name, (t) => {
+        const parse = acorn.parse;
+        t.mock.method(acorn, "parse", (source, options) => parse(change(source), options));
+        assert.throws(() => scan("return 1;", "example.cjs"), /Invalid CommonJS function body in example\.cjs/);
     });
-    assert.throws(() => scan("return 1;", "example.cjs"), /Invalid CommonJS function body in example\.cjs/);
-});
+}
 
 test("parses a CommonJS return and reports invalid syntax at its original line", () => {
     assert.deepEqual(scan("return require('example');", "example.cjs"), [["example", false]]);

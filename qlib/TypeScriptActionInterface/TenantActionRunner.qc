@@ -738,7 +738,8 @@ public class TenantActionRunner {
         @throw TS-TENANT-TIMEOUT the call's time limit expired
         @throw TS-TENANT-EGRESS-DENIED a request of the action was refused
         @throw TS-TENANT-LIMIT the tenant's concurrency or memory limit was exceeded
-        @throw TS-TENANT-APP-UNSUPPORTED the app needs a builtin of Node.js that tenants do not get
+        @throw TS-TENANT-APP-UNSUPPORTED the app failed its compatibility probe or needs a Node.js builtin
+        unavailable to tenants
         @throw TS-TENANT-ACTION-ERROR the action failed
     */
     static auto exec(hash<TsTenantContext> ctx, string app, string action, auto request, *hash<auto> request_options) {
@@ -851,7 +852,8 @@ public class TenantActionRunner {
         @throw TS-TENANT-ERROR the context is invalid, the action is unknown or not an event action of a function
         (webhook events are not available to tenants)
         @throw TS-TENANT-LIMIT the tenant runs its limit of event sources or of concurrent calls
-        @throw TS-TENANT-APP-UNSUPPORTED the app needs a builtin of Node.js that tenants do not get
+        @throw TS-TENANT-APP-UNSUPPORTED the app failed its compatibility probe or needs a Node.js builtin
+        unavailable to tenants
     */
     static string startEvents(hash<TsTenantContext> ctx, string app, string action, *hash<auto> options,
             auto checkpoint) {
