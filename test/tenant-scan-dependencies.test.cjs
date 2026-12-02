@@ -30,3 +30,8 @@ test("a comma expression calls its last operand", () => {
     assert.deepEqual(scan("return (0, require)('example');", "example.cjs"), [["example", false]]);
     assert.deepEqual(scan("return (require, other)('example');", "example.cjs"), []);
 });
+
+test("reads dependencies after a shebang and before a trailing line comment", () => {
+    assert.deepEqual(scan("#!/usr/bin/env node\nrequire('a');", "bin"), [["a", false]]);
+    assert.deepEqual(scan("require('a'); // trailing", "example.cjs"), [["a", false]]);
+});
