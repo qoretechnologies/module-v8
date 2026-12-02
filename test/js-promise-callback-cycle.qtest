@@ -1,0 +1,110 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../build"
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires v8
+%requires QUnit
+
+%exec-class JsPromiseCallbackCycleTest
+
+#! the number of destructors of PromiseOwner objects that ran
+our int dtors;
+
+#! an object that holds JavaScriptPromise objects whose callbacks close over it
+class PromiseOwner {
+    public {
+        *JavaScriptPromise p;
+        *JavaScriptPromise p2;
+        *JavaScriptPromise p3;
+        #! the values that the callbacks got
+        list<auto> got = ();
+    }
+
+    destructor() {
+        ++dtors;
+    }
+}
+
+#! A pending promise whose Qore callback closes over an owner of the promise does not keep the owner alive
+/** The owner is destroyed exactly once when the roots are dropped: the callback and the lists that hold it are values
+    that Qore's reference accounting sees (qoretechnologies/qore#7238)
+*/
+class JsPromiseCallbackCycleTest inherits QUnit::Test {
+    public {
+        #! the JavaScript code: promises that are never settled unless the test settles them
+        const Source = "var resolvers = {};
+function make(name) { return new Promise(r => { resolvers[name] = r; }); }
+function fire(name, v) { resolvers[name](v); delete resolvers[name]; }
+";
+    }
+
+    constructor() : QUnit::Test("JavaScript Promise callback cycle", "1.0", \ARGV) {
+        addTestCase("then(): the owner holds the promise and the promise that then() returned", \thenBothTest());
+        addTestCase("then(): the owner holds only the promise that then() returned", \thenDerivedTest());
+        addTestCase("catch(): the owner holds the promise that catch() returned", \catchTest());
+        addTestCase("two then() calls on the same promise", \twoThenTest());
+        addTestCase("a kept owner still gets the value", \keptTest());
+        set_return_value(main());
+    }
+
+    #! runs \a c, which makes an owner and drops all of its roots, and checks that its destructor ran once
+    private checkDropped(string label, code c) {
+        dtors = 0;
+        c();
+        assertEq(1, dtors, label);
+    }
+
+    thenBothTest() {
+        checkDropped("then both", sub () {
+            JavaScriptProgram pgm(Source, "promise-cycle.js");
+            PromiseOwner o();
+            o.p = pgm.getGlobal().make("a");
+            o.p2 = o.p.then(sub (auto v) { push o.got, v; });
+        });
+    }
+
+    thenDerivedTest() {
+        checkDropped("then derived", sub () {
+            JavaScriptProgram pgm(Source, "promise-cycle.js");
+            PromiseOwner o();
+            JavaScriptPromise p = pgm.getGlobal().make("b");
+            o.p2 = p.then(sub (auto v) { push o.got, v; });
+        });
+    }
+
+    catchTest() {
+        checkDropped("catch", sub () {
+            JavaScriptProgram pgm(Source, "promise-cycle.js");
+            PromiseOwner o();
+            o.p = pgm.getGlobal().make("c");
+            o.p2 = o.p.doCatch(sub (auto v) { push o.got, v; });
+        });
+    }
+
+    twoThenTest() {
+        checkDropped("two then", sub () {
+            JavaScriptProgram pgm(Source, "promise-cycle.js");
+            PromiseOwner o();
+            o.p = pgm.getGlobal().make("d");
+            o.p2 = o.p.then(sub (auto v) { push o.got, v; });
+            o.p3 = o.p.then(sub (auto v) { push o.got, v + 1; });
+        });
+    }
+
+    #! an owner that is still referenced keeps its callbacks: they run when the promise settles
+    keptTest() {
+        dtors = 0;
+        JavaScriptProgram pgm(Source, "promise-cycle.js");
+        PromiseOwner o();
+        o.p = pgm.getGlobal().make("e");
+        o.p2 = o.p.then(sub (auto v) { push o.got, v; });
+        pgm.getGlobal().fire("e", 1);
+        pgm.spinEventLoop();
+        assertEq((1,), o.got);
+        assertEq(0, dtors);
+    }
+}
