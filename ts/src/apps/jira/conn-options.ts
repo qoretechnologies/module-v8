@@ -8,7 +8,7 @@ export const JIRA_CONN_OPTIONS = {
     type: 'string',
   },
   ping_path: {
-    display_name: 'Ping Path',
+    display_name: 'Ping path',
     short_desc: 'The custom ping path for oauth',
     desc: 'The path to ping',
     type: 'string',
