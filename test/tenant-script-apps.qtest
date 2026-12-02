@@ -83,7 +83,13 @@ class TenantScriptAppsTest inherits QUnit::Test {
             sort(g.builtin_sources.actions.arrow, int sub (hash<auto> a, hash<auto> b) {
                 return (a.package + "/" + a.builtin) <=> (b.package + "/" + b.builtin);
             }));
-        # methods named import() are no dynamic import(): the action is available, with no finding
+        # A dependency in a template in a default parameter also runs at invocation.
+        assertEq((("package": "defaultfn-dep", "builtin": "fs", "lazy": True),
+            ("package": "defaultfn-dep", "builtin": "vm", "lazy": True)),
+            sort(g.builtin_sources.actions.defaultfn, int sub (hash<auto> a, hash<auto> b) {
+                return a.builtin <=> b.builtin;
+            }));
+        # A method named import, a property call, and a regexp literal leave the action available.
         assertEq((), g.builtin_sources.actions.method, sprintf("%y", g.builtin_sources.actions));
         assertEq((("package": "top-dep", "builtin": "fs", "lazy": False),), g.builtin_sources.actions.plain);
         assertEq({"plain": "top-dep"}, rv.graph_plain_before.result, sprintf("%y", rv.graph_plain_before));
