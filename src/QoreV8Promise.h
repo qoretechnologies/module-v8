@@ -102,6 +102,11 @@ private:
 
 class QoreV8PromiseCallbackInfo : public BinaryNode {
 public:
+    //! the callback, borrowed: the list of the JavaScriptPromise objects that holds this object holds the reference
+    /** as a value that Qore's reference accounting sees (this object is opaque to it), so that a callback that closes
+        over an owner of the promise makes a cycle that is collected (qoretechnologies/qore#7238); the list releases
+        this object before the reference, as it is pushed first (see QoreV8Promise::getPromiseFunction())
+    */
     ResolvedCallReferenceNode* ref;
     QoreV8Program* pgm;
     v8::Global<v8::Promise> promise;
@@ -111,7 +116,6 @@ public:
     DLLLOCAL QoreV8PromiseCallbackInfo(const ResolvedCallReferenceNode* ref, QoreV8Program* pgm,
             v8::Local<v8::Promise> promise) : ref(const_cast<ResolvedCallReferenceNode*>(ref)), pgm(pgm),
             promise(pgm->getIsolate(), promise) {
-        this->ref->ref();
         // this object can outlive the program (ex: when stored in a JavaScriptPromise object that is destroyed
         // after the program); the weak reference keeps the program data valid until the handle is reset
         pgm->weakRef();
@@ -121,17 +125,12 @@ public:
         //printd(5, "QoreV8PromiseCallbackInfo::~QoreV8PromiseCallbackInfo() this: %p ref: %p\n",
         //    this, ref);
         releaseFunctionData();
-        if (ref) {
-            ExceptionSink xsink;
-            ref->deref(&xsink);
-            ref = nullptr;
-        }
+        ref = nullptr;
         pgm->resetObject(promise);
     }
 
     DLLLOCAL bool derefImpl(ExceptionSink* xsink) {
         releaseFunctionData();
-        ref->deref(xsink);
         ref = nullptr;
         return true;
     }
