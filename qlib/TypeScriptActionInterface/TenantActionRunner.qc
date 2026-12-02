@@ -166,8 +166,8 @@ public class TenantActionRunner {
         #! the number of running calls per tenant
         static hash<string, int> running;
 
-        #! the apps that tenants cannot run: app -> the builtin that they need
-        static hash<string, string> unsupported;
+        #! the apps that tenants cannot run; a known refused builtin is recorded when available
+        static hash<string, hash<auto>> unsupported;
 
         #! the actions that tenants cannot run, found by probeApps(): app -> action -> {builtin, package}
         static hash<string, hash<string, hash<auto>>> unsupported_actions;
@@ -701,8 +701,12 @@ public class TenantActionRunner {
         TenantActionRunner::checkCallerDomain(new V8::SandboxCapture(), ctx);
         hash<auto> info = TenantActionRunner::getAction(app, action);
         AutoLock al(lock);
-        if (*string builtin = unsupported{info.app}) {
-            return info + {"tenant_available": False, "tenant_unsupported_builtin": builtin};
+        if (exists unsupported{info.app}) {
+            info.tenant_available = False;
+            if (exists unsupported{info.app}.builtin) {
+                info.tenant_unsupported_builtin = unsupported{info.app}.builtin;
+            }
+            return info;
         }
         if (*hash<auto> h = unsupported_actions{info.app}{info.action}) {
             return info + {"tenant_available": False, "tenant_unsupported_builtin": h.builtin,
@@ -758,6 +762,17 @@ public class TenantActionRunner {
                 });
         }
         throw ErrorContext, sprintf("action %y of app %y is not an API or record action", action, app);
+    }
+
+    #! Checks cached app availability while the caller holds the lock
+    private:internal static checkAppAvailableLocked(string app) {
+        if (exists unsupported{app}) {
+            if (*string builtin = unsupported{app}.builtin) {
+                throw ErrorUnsupported, sprintf("app %y cannot run for tenants: it needs %y", app, builtin),
+                    {"app": app, "builtin": builtin};
+            }
+            throw ErrorUnsupported, sprintf("app %y failed its compatibility probe", app), {"app": app};
+        }
     }
 
     #! Refuses an action that probeApps() found to need a builtin that tenants do not get
@@ -852,10 +867,7 @@ public class TenantActionRunner {
         hash<TsTenantLimits> lim;
         {
             AutoLock al(lock);
-            if (*string builtin = unsupported{info.app}) {
-                throw ErrorUnsupported, sprintf("app %y cannot run for tenants: it needs %y", info.app, builtin),
-                    {"app": info.app, "builtin": builtin};
-            }
+            TenantActionRunner::checkAppAvailableLocked(info.app);
             lim = limits;
             int n = (select sources.iterator(), $1.tenant == ctx.tenant).size();
             if (n >= lim.max_event_sources) {
@@ -1068,8 +1080,8 @@ public class TenantActionRunner {
         program refuses to load.  The runtime refusal of a builtin stays the backstop.
 
         @return a hash by app: \c available (if tenants can run the app), \c builtin and \c package (the builtin
-        that the load or the shared code needs, and the package that requires it, if refused), \c error (another
-        error of the load, if any), \c unavailable_actions (the actions that tenants cannot run: action ->
+        that the load or the shared code needs, and the package that requires it, if refused), \c error (a load or dependency scan
+        error, if any), \c unavailable_actions (the actions that tenants cannot run: action ->
         \c builtin and \c package), \c runtime_builtins (the refused builtins that the app or its packages
         require, anywhere) and \c builtin_sources (the findings: \c shared and \c actions, each a list of
         \c package, \c builtin and \c lazy)
@@ -1099,14 +1111,21 @@ public class TenantActionRunner {
                     r.error = sprintf("%s: %s", mapped.err, mapped.desc);
                 }
             }
-            hash<auto> scan;
+            hash<auto> scan = {"shared": (), "actions": {}};
             try {
                 scan = TenantActionRunner::scanBuiltins(scanner, app);
             } catch (hash<ExceptionInfo> ex) {
                 r.available = False;
                 r.error = r.error ?? sprintf("%s: %s", ex.err, ex.desc);
-                rv{app} = r;
-                continue;
+            }
+            {
+                AutoLock al(lock);
+                if (r.error && !exists unsupported{app}.builtin) {
+                    # The host can inspect r.error; tenant callers receive only the availability decision.
+                    unsupported{app} = {};
+                } else if (!r.error && exists unsupported{app} && !exists unsupported{app}.builtin) {
+                    remove unsupported{app};
+                }
             }
             list<hash<auto>> all = scan.shared;
             map all += $1, scan.actions.iterator();
@@ -1125,7 +1144,7 @@ public class TenantActionRunner {
                 r.builtin = shared_lazy.builtin;
                 r.package = shared_lazy.package;
                 AutoLock al(lock);
-                unsupported{app} = shared_lazy.builtin;
+                unsupported{app} = {"builtin": shared_lazy.builtin};
             } else if (r.available) {
                 foreach hash<auto> i in (scan.actions.pairIterator()) {
                     *hash<auto> lazy = (sort((select i.value, $1.lazy), int sub (hash<auto> a, hash<auto> b) {
@@ -1300,7 +1319,7 @@ function fileInfo(f, roots, memo) {
         const rest = f.slice(nm + 14).split(path.sep);
         info.pkg = rest[0].startsWith("@") ? rest[0] + "/" + rest[1] : rest[0];
     }
-    if (f.endsWith(".json")) {
+    if (!f.endsWith(".js") && !f.endsWith(".cjs")) {
         return info;
     }
     let text;
@@ -1447,10 +1466,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         hash<TsTenantLimits> lim;
         {
             AutoLock al(lock);
-            if (*string builtin = unsupported{app}) {
-                throw ErrorUnsupported, sprintf("app %y cannot run for tenants: it needs %y", app, builtin),
-                    {"app": app, "builtin": builtin};
-            }
+            TenantActionRunner::checkAppAvailableLocked(app);
             lim = limits;
             if (running{ctx.tenant} >= lim.max_concurrent) {
                 throw ErrorLimit, sprintf("the tenant runs %d calls already, its limit", running{ctx.tenant}),
@@ -1652,7 +1668,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         if (*string builtin = (desc =~ x/QORE_TENANT_DENIED_BUILTIN: (.*) is not available/)[0]) {
             {
                 AutoLock al(lock);
-                unsupported{app} = builtin;
+                unsupported{app} = {"builtin": builtin};
             }
             throw ErrorUnsupported, sprintf("app %y cannot run for tenants: it needs %y", app, builtin),
                 {"app": app, "builtin": builtin};

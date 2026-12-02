@@ -8,10 +8,23 @@ const acorn = require("./acorn/acorn.js");
 // Functions declared inside it run on invocation, and instance fields on construction.
 module.exports = function scanDependencies(source, filename) {
     const body = source.startsWith("#!") ? "//" + source.slice(2) : source;
-    const ast = acorn.parse("(function(exports, require, module, __filename, __dirname) {\n" + body + "\n})", {
-        ecmaVersion: "latest",
-        sourceFile: filename,
-    });
+    const prefix = "(function(exports, require, module, __filename, __dirname) {\n";
+    const wrapped = prefix + body + "\n})";
+    let ast;
+    try {
+        ast = acorn.parse(wrapped, {ecmaVersion: "latest"});
+    } catch (error) {
+        if (!(error instanceof SyntaxError)) throw error;
+        const pos = Math.max(0, Math.min(body.length, error.pos - prefix.length));
+        const loc = acorn.getLineInfo(body, pos);
+        throw new SyntaxError(error.message.replace(/ \(\d+:\d+\)$/, "") +
+            ` (${loc.line}:${loc.column}) in ${filename}`);
+    }
+    const fn = ast.body[0]?.expression;
+    if (ast.body.length !== 1 || fn?.type !== "FunctionExpression" || fn.start !== 1 ||
+            fn.end !== wrapped.length - 1 || fn.body.start !== prefix.length - 2) {
+        throw new SyntaxError("Invalid CommonJS function body in " + filename);
+    }
     const findings = [];
     function visit(node, lazy) {
         switch (node.type) {
@@ -20,9 +33,17 @@ module.exports = function scanDependencies(source, filename) {
                 break;
             case "CallExpression": {
                 const [arg] = node.arguments;
-                if (node.callee.type === "Identifier" && node.callee.name === "require" &&
-                        node.arguments.length === 1 && arg.type === "Literal" && typeof arg.value === "string") {
-                    findings.push([arg.value.replace(/^node:/, ""), lazy]);
+                const callee = node.callee;
+                const direct = callee.type === "Identifier" && callee.name === "require";
+                const member = callee.type === "MemberExpression" && !callee.computed &&
+                    callee.object.type === "Identifier" && callee.object.name === "module" &&
+                    callee.property.name === "require";
+                if (direct || member) {
+                    const value = arg?.type === "TemplateLiteral" && !arg.expressions.length
+                        ? arg.quasis[0].value.cooked : arg?.value;
+                    if (typeof value === "string") {
+                        findings.push([value.replace(/^node:/, ""), lazy]);
+                    }
                 }
                 break;
             }
@@ -53,6 +74,6 @@ module.exports = function scanDependencies(source, filename) {
             }
         }
     }
-    visit(ast.body[0].expression.body, false);
+    visit(fn.body, false);
     return findings;
 };

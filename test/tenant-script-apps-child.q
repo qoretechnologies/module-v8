@@ -37,7 +37,17 @@ rv.search = p.callFunction("run", "tenant-records", "search", {"table": "items"}
 # the host probes the apps when it builds its catalogue
 # the plain action of tenant-graph runs before the probe, which then refuses the lazy one
 rv.graph_plain_before = p.callFunction("run", "tenant-graph", "plain", NOTHING);
-rv.probe = TenantActionRunner::probeApps(("tenant-test", "tenant-vm-app", "tenant-scan-error", "tenant-graph"));
+# Registration has completed. Simulate a catalogue that fails the host's next build.
+{
+    File f();
+    f.open2(ENV.QORE_TEST_BUILD_ERROR_CATALOGUE, O_WRONLY | O_TRUNC);
+    f.write("throw new Error('planned load failure');");
+}
+rv.probe = TenantActionRunner::probeApps(("tenant-test", "tenant-vm-app", "tenant-scan-error", "tenant-build-error", "tenant-graph"));
+foreach string app in ("tenant-scan-error", "tenant-build-error") {
+    rv.info_available{app} = TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "s"}, app, "run").tenant_available;
+    rv.refusal{app} = p.callFunction("run", app, "run", NOTHING);
+}
 rv.graph_plain = p.callFunction("run", "tenant-graph", "plain", NOTHING);
 rv.graph_lazy = p.callFunction("run", "tenant-graph", "lazy", NOTHING);
 rv.graph_lazy_info = TypeScriptActionInterface::TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "s"}, "tenant-graph", "lazy"){"tenant_available", "tenant_unsupported_builtin", "tenant_unsupported_package"};
