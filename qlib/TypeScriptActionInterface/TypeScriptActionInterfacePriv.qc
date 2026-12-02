@@ -917,28 +917,44 @@ class IgnoreDuplicateAppHelper {
     }
 }
 thread_local *bool _app_completing_pending;
+thread_local *string _app_completing_pending_dir;
 #! Set while loading the implementation of an app that was registered pending from the index
 /** When set, registerApp() completes the existing pending entry (fills in the app's
     closures/pool) instead of throwing "already registered" or re-registering the
     pending connection scheme + catalogue entry, which already point at the correct
     initApp() closure.  See design/lazy-app-loading.md.
+
+    The directory of the app catalogue that the pending entry recorded is kept too: the completed entry
+    replaces the pending one, and the paths in the app's definition (ex: \c "schemas/asana.swagger.json") are
+    relative to the catalogue directory, not to the working directory of the process that happens to initialize the
+    app, which is arbitrary (see getDir()).
 */
 class CompletingPendingAppHelper {
     private {
         *bool b;
+        *string d;
     }
 
-    constructor() {
+    #! @param dir the directory of the app catalogue that the pending entry recorded as the base of the app's paths
+    constructor(*string dir) {
         b = _app_completing_pending;
+        d = _app_completing_pending_dir;
         _app_completing_pending = True;
+        _app_completing_pending_dir = dir;
     }
 
     destructor() {
         _app_completing_pending = b;
+        _app_completing_pending_dir = d;
     }
 
     static *bool get() {
         return _app_completing_pending;
+    }
+
+    #! Returns the catalogue directory of the pending entry that is being completed, if any
+    static *string getDir() {
+        return _app_completing_pending_dir;
     }
 }
 thread_local *hash<auto> _app_ctx;

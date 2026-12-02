@@ -12,7 +12,13 @@
 class TypeScriptConnectionPresentationTest inherits QUnit::Test {
     constructor() : Test("TypeScript connection presentation", "1.0", \ARGV) {
         addTestCase("external REST options preserve base presentation ownership", \ownership());
+        addTestCase("AWS connection option labels use sentence case", \awsLabels());
         set_return_value(main());
+    }
+    private awsLabels() {
+        hash<auto> opts = TypeScriptAwsAppRestConnection::ConnectionScheme.options;
+        assertEq("AWS region", opts.region.display_name);
+        assertEq("AWS access key ID", opts.access_key_id.display_name);
     }
     private ownership() {
         string name = "ConnectionPresentation_" + get_random_string(8);

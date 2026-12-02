@@ -6,6 +6,15 @@
 
 const plain = require("./actions/plain.action");
 const lazy = require("./actions/lazy.action");
+const imp = require("./actions/import.action");
+const exp = require("./actions/exports.action");
+const comment = require("./actions/comment.action");
+const arrow = require("./actions/arrow.action");
+const method = require("./actions/method.action");
+const block = require("./actions/block.action");
+const field = require("./actions/field.action");
+const defaultfn = require("./actions/defaultfn.action");
+const staticname = require("./actions/staticname.action");
 
 exports.actionsCatalogue = {
     registerAppActions: function(api) {
@@ -21,5 +30,14 @@ exports.actionsCatalogue = {
         });
         api.registerAction(plain.definition);
         api.registerAction(lazy.definition);
+        api.registerAction(imp.definition);
+        api.registerAction(exp.definition);
+        api.registerAction(comment.definition);
+        api.registerAction(arrow.definition);
+        api.registerAction(method.definition);
+        api.registerAction(block.definition);
+        api.registerAction(field.definition);
+        api.registerAction(defaultfn.definition);
+        api.registerAction(staticname.definition);
     },
 };

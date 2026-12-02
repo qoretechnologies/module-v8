@@ -14,7 +14,7 @@ export const JIRA_CONN_OPTIONS = {
     type: 'string',
   },
   swagger_base_path: {
-    display_name: 'Swagger Base Path',
+    display_name: 'Swagger base path',
     short_desc: 'The custom base path for swagger',
     desc: 'The base path for swagger',
     type: 'string',

@@ -54,11 +54,19 @@ public class TypeScriptActionInterfaceTest inherits QUnit::Test {
         addTestCase("js events", \jsEventTest());
         addTestCase("event checkpoints", \eventCheckpointTest());
         addTestCase("event checkpoint validation", \eventCheckpointValidationTest());
+        addTestCase("event checkpoint commit objects", \eventCheckpointCommitTest());
+        addTestCase("event provider copies", \eventProviderCopyTest());
+        addTestCase("tenants cannot store the host's event checkpoints", \eventCheckpointTenantTest());
+        addTestCase("event final checkpoint", \eventFinalCheckpointTest());
+        addTestCase("event provider copy checkpoints", \eventCopyCheckpointTest());
+        addTestCase("event provider restart", \eventRestartTest());
+        addTestCase("event checkpoint persistence of a running provider", \eventRunningPersistenceTest());
         addTestCase("webhook events", \webhookEventTest());
         addTestCase("webhook format_event_data transform", \webhookFormatEventDataTransformTest());
         addTestCase("webhook format_event_data filter", \webhookFormatEventDataFilterTest());
         addTestCase("webhook format_event_data exception", \webhookFormatEventDataExceptionTest());
         addTestCase("pool", \poolTest());
+        addTestCase("Slack message block option index", \slackBlockOptionsTest());
         addTestCase("call time limit", \callTimeLimitTest());
         addTestCase("time limit settings", \timeLimitSettingsTest());
         addTestCase("sanity", \sanityTest());
@@ -293,6 +301,334 @@ async function runWithTimeout(promise, delay) {
             cast<AbstractWatchDataProviderBase>(prov).setCheckpointPersistence({"version": 1, "seq": -1},
                 sub (hash<auto> checkpoint) {});
         });
+    }
+
+    #! Only the run of the event function that is the provider's current one can store its checkpoint
+    /** The checkpoint API of a run that a JavaScript event function keeps for a later run, commit objects that a
+        holder of the provider creates for it or for another provider, and states that are not plain data or too
+        large are refused (qoretechnologies/qore#7940)
+    */
+    private eventCheckpointCommitTest() {
+        hash<auto> config = {
+            "name": "test",
+            "url": "tsrest-js-openapi-test://",
+            "opts": {
+                "subdomain": "test",
+                "token": "x",
+            },
+        };
+        TypeScriptAppRestConnection conn(config);
+        TypeScriptActionEventDataProvider a = cast<TypeScriptActionEventDataProvider>(
+            TypeScriptActionInterface::getDataProvider("js-openapi-test", conn)
+                .getChildProviderEx("js-event-checkpoint-abuse"));
+        WaitableList saved_a();
+        MyObserver o();
+        a.registerObserver(o);
+        a.setCheckpointPersistence(NOTHING, sub (hash<auto> checkpoint) {
+            saved_a.add(checkpoint);
+        });
+        a.observersReady();
+        on_exit a.stopEvents();
+
+        # the first run: no API was kept; the oversized state and the state with a function are refused
+        hash<auto> event = o.waitForEventNo(1).data;
+        assertEq("none", event.kept);
+        assertRegex("EVENT-CHECKPOINT-ERROR.*bytes serialized; the limit is 65536", event.big, "oversized");
+        assertRegex("EVENT-CHECKPOINT-ERROR.*must be plain data", event.func, "a function");
+        assertEq("stored", event.own);
+        # the event is raised after every store, so all of them have reached the saver
+        assertEq(({"version": 1, "seq": 1, "state": {"cursor": 1}},), saved_a.get());
+
+        # a holder of the provider: a commit object that it creates is not the run's
+        TypeScriptEventCheckpointCommit forged(a);
+        assertThrows("EVENT-CHECKPOINT-ERROR", "not valid", sub () { forged.commit({"cursor": 99}); });
+        assertThrows("EVENT-CHECKPOINT-ERROR", "not valid", sub () {
+            a.persistEventCheckpoint(forged, {"cursor": 99});
+        });
+        # the commit object of another provider
+        TypeScriptActionEventDataProvider b = cast<TypeScriptActionEventDataProvider>(
+            TypeScriptActionInterface::getDataProvider("js-openapi-test", conn)
+                .getChildProviderEx("js-event-checkpoint-abuse"));
+        TypeScriptEventCheckpointCommit other(b);
+        assertThrows("EVENT-CHECKPOINT-ERROR", "not valid", sub () {
+            a.persistEventCheckpoint(other, {"cursor": 99});
+        });
+        assertEq(1, saved_a.get().size(), "no holder stored a checkpoint");
+
+        # a restart: the second run stores with the API that the first run kept, which is refused (the run's commit
+        # object is no longer valid, and the API's functions were released with the run's thread data:
+        # qoretechnologies/qore#7955)
+        a.stopEvents();
+        # a stopped provider has no current run
+        assertThrows("EVENT-CHECKPOINT-ERROR", "not valid", sub () { forged.commit({"cursor": 99}); });
+        a.observersReady();
+        event = o.waitForEventNo(2).data;
+        assertRegex("^refused: ", event.kept, "the API of the first run");
+        assertEq("stored", event.own);
+        assertEq(({"version": 1, "seq": 1, "state": {"cursor": 1}}, {"version": 1, "seq": 2, "state": {"cursor": 2}}),
+            saved_a.get());
+
+        # another provider's run stores with the API that the stopped provider's run kept, which is refused
+        a.stopEvents();
+        WaitableList saved_b();
+        MyObserver ob();
+        b.registerObserver(ob);
+        b.setCheckpointPersistence(NOTHING, sub (hash<auto> checkpoint) {
+            saved_b.add(checkpoint);
+        });
+        b.observersReady();
+        on_exit b.stopEvents();
+        event = ob.waitForEventNo(1).data;
+        assertRegex("^refused: ", event.kept, "the API of the stopped provider's run");
+        assertEq("stored", event.own);
+        assertEq(({"version": 1, "seq": 1, "state": {"cursor": 1}},), saved_b.get());
+        assertEq(2, saved_a.get().size(), "nothing stored in the stopped provider's place");
+    }
+
+    #! A copy of an event provider is a provider of its own
+    /** The data provider framework copies providers: a copy of a provider whose event function runs must not share
+        its run, so that destroying the copy neither waits for the original's event function nor stops it, and a
+        commit object for the copy is not valid (qoretechnologies/qore#7940)
+    */
+    private eventProviderCopyTest() {
+        hash<auto> config = {
+            "name": "test",
+            "url": "tsrest-js-openapi-test://",
+            "opts": {
+                "subdomain": "test",
+                "token": "x",
+            },
+        };
+        TypeScriptAppRestConnection conn(config);
+        DataProviderDataContextHelper dch({"name": "Fred"});
+        TypeScriptActionEventDataProvider prov = cast<TypeScriptActionEventDataProvider>(
+            TypeScriptActionInterface::getDataProvider("js-openapi-test", conn).getChildProviderEx("js-event-1"));
+        MyObserver o();
+        prov.registerObserver(o);
+        prov.observersReady();
+        on_exit prov.stopEvents();
+        # the event function runs until it is stopped
+        assertEq("name-1", o.waitForEvent().data.name);
+        assertTrue(prov.isActive());
+        {
+            TypeScriptActionEventDataProvider c = prov.copy();
+            assertFalse(c.isActive(), "the copy's event function does not run");
+            TypeScriptEventCheckpointCommit commit(c);
+            assertThrows("EVENT-CHECKPOINT-ERROR", "not valid", sub () { commit.commit({"cursor": 1}); });
+            # the copy's destructor stops the copy
+        }
+        assertTrue(prov.isActive(), "the original's event function still runs");
+        prov.stopEvents();
+        assertFalse(prov.isActive());
+    }
+
+    #! Sandboxed code that holds the host's running event provider cannot change its checkpoints or its observers
+    /** A commit object that sandboxed code creates for the provider is not the one of its current run, a copy that
+        sandboxed code makes has none of the original's run, observers, checkpoint saver or position, and the
+        checkpoint persistence of a provider whose run is current cannot be configured, also not by a subclass; so the
+        constructor of @ref TypeScriptActionInterface::TypeScriptEventCheckpointCommit
+        "TypeScriptEventCheckpointCommit", its commit() and the copy() of the provider are allowed for tenants
+        (test/tenant-process-wide-state.qtest) (qoretechnologies/qore#7940)
+    */
+    private eventCheckpointTenantTest() {
+        TypeScriptAppRestConnection conn = getTestConnection();
+        DataProviderDataContextHelper dch({"name": "Fred"});
+        TypeScriptActionEventDataProvider prov = cast<TypeScriptActionEventDataProvider>(
+            TypeScriptActionInterface::getDataProvider("js-openapi-test", conn).getChildProviderEx("js-event-1"));
+        WaitableList saved();
+        code saver = sub (hash<auto> checkpoint) {
+            saved.add(checkpoint);
+        };
+        hash<auto> restored = {"version": 1, "seq": 5, "state": {"cursor": 5}};
+        prov.setCheckpointPersistence(restored, saver);
+        MyObserver o();
+        prov.registerObserver(o);
+        prov.observersReady();
+        on_exit prov.stopEvents();
+        # the event function runs until it is stopped, so the provider has a current run with a valid commit object
+        assertEq("name-1", o.waitForEvent().data.name);
+        assertTrue(prov.isActive());
+        assertEq({"cursor": 5}, prov.getCheckpointState());
+
+        Program tenant(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        tenant.parse("%requires v8\n%requires TypeScriptActionInterface\n"
+            "class Sub inherits TypeScriptActionEventDataProvider { "
+            "static restore(TypeScriptActionEventDataProvider p) { "
+            "p.restoreCheckpoint({\"version\": 1, \"seq\": 9, \"state\": {\"cursor\": \"tenant\"}}); } }\n"
+            "string sub attempt(code c) { try { c(); return \"ran\"; } catch (hash<ExceptionInfo> ex) { "
+            "return ex.err + \": \" + ex.desc; } }\n"
+            "hash<auto> sub forge(object o) { "
+            "TypeScriptActionEventDataProvider p = cast<TypeScriptActionEventDataProvider>(o); "
+            "TypeScriptEventCheckpointCommit c(p); "
+            "TypeScriptActionEventDataProvider cp = p.copy(); "
+            "TypeScriptEventCheckpointCommit cc(cp); "
+            "return {"
+            "\"commit\": attempt(sub () { c.commit({\"cursor\": 98}); }), "
+            "\"persist\": attempt(sub () { p.persistEventCheckpoint(c, {\"cursor\": 97}); }), "
+            "\"copy-commit\": attempt(sub () { cc.commit({\"cursor\": 96}); }), "
+            "\"copy-state\": cp.getCheckpointState(), "
+            "\"copy-active\": cp.isActive(), "
+            "\"copy-observers\": cp.getObserverCount(), "
+            "\"copy-notify\": attempt(sub () { cp.notify({\"name\": \"forged-via-copy\"}); }), "
+            "\"configure\": attempt(sub () { p.setCheckpointPersistence({\"version\": 1, \"seq\": 9, "
+            "\"state\": {\"cursor\": \"tenant\"}}, sub (hash<auto> checkpoint) {}); }), "
+            "\"restore\": attempt(sub () { Sub::restore(p); }), "
+            "}; }\n", "tenant-forge");
+        tenant.setSandboxManager(new SandboxManager());
+        hash<auto> rv = tenant.callFunction("forge", prov);
+        foreach string k in ("commit", "persist", "copy-commit") {
+            assertRegex("^EVENT-CHECKPOINT-ERROR: .*not valid", rv{k}, k);
+        }
+        assertNothing(rv."copy-state", "the tenant's copy does not have the original's position");
+        assertFalse(rv."copy-active", "the tenant's copy does not have the original's run");
+        assertEq(0, rv."copy-observers", "the tenant's copy does not have the original's observers");
+        assertEq("ran", rv."copy-notify", "the tenant notifies the observers of its own copy");
+        assertEq((), (map $1.data.name, o.l, $1.data.name == "forged-via-copy") ?? (),
+            "the host's observer gets no event of the tenant's copy");
+        assertRegex("^WATCH-CHECKPOINT-ERROR: .*while its event function runs", rv.configure, "configure");
+        # the tenant's subclass calling the non-public restoreCheckpoint() of the host's provider: refused by the core's
+        # rule for sandboxed calls of non-public methods of objects that the sandbox did not create (qore#7102), where a
+        # Qore library has it, else by the provider while its event function runs
+        assertRegex("^(SANDBOX-OBJECT-ACCESS-ERROR: .*restoreCheckpoint|WATCH-CHECKPOINT-ERROR: .*while its event "
+            "function runs)", rv.restore, "restore");
+        assertEq((), saved.get(), "the tenant stored no checkpoint with the host's saver");
+        assertEq({"cursor": 5}, prov.getCheckpointState(), "the host's position is unchanged");
+        assertTrue(prov.isActive(), "the host's run continues");
+
+        # the host itself cannot configure the persistence while the run is current, but can after it was stopped
+        assertThrows("WATCH-CHECKPOINT-ERROR", "while its event function runs",
+            \prov.setCheckpointPersistence(), (restored, saver));
+        prov.stopEvents();
+        assertFalse(prov.isActive());
+        prov.setCheckpointPersistence(restored + {"seq": 6, "state": {"cursor": 6}}, saver);
+        assertEq({"cursor": 6}, prov.getCheckpointState(), "configured after the run was stopped");
+    }
+
+    #! Returns the connection of the js-openapi-test app
+    private TypeScriptAppRestConnection getTestConnection() {
+        return new TypeScriptAppRestConnection({
+            "name": "test",
+            "url": "tsrest-js-openapi-test://",
+            "opts": {
+                "subdomain": "test",
+                "token": "x",
+            },
+        });
+    }
+
+    #! Returns a new event provider of the js-openapi-test app
+    private TypeScriptActionEventDataProvider getEventProvider(TypeScriptAppRestConnection conn, string action) {
+        return cast<TypeScriptActionEventDataProvider>(
+            TypeScriptActionInterface::getDataProvider("js-openapi-test", conn).getChildProviderEx(action));
+    }
+
+    #! An event function that stores its position when it is stopped stores it (qoretechnologies/qore#7940)
+    private eventFinalCheckpointTest() {
+        TypeScriptAppRestConnection conn = getTestConnection();
+        TypeScriptActionEventDataProvider prov = getEventProvider(conn, "js-event-checkpoint-final");
+        WaitableList saved();
+        MyObserver o();
+        prov.registerObserver(o);
+        prov.setCheckpointPersistence(NOTHING, sub (hash<auto> checkpoint) {
+            saved.add(checkpoint);
+        });
+        prov.observersReady();
+        on_exit prov.stopEvents();
+        assertEq("started", o.waitForEvent().data.name);
+        # the stop waits for the event function, which stores its final position as the run ends
+        prov.stopEvents();
+        assertEq(({"version": 1, "seq": 1, "state": {"final": 1}},), saved.get());
+    }
+
+    #! A copy of a provider does not store with the saver that the host configured for the original
+    /** The copy also does not resume from the original's position (qoretechnologies/qore#7940)
+    */
+    private eventCopyCheckpointTest() {
+        TypeScriptAppRestConnection conn = getTestConnection();
+        TypeScriptActionEventDataProvider a = getEventProvider(conn, "js-event-checkpoint");
+        WaitableList saved_a();
+        a.setCheckpointPersistence({"version": 1, "seq": 5, "state": {"cursor": 10}}, sub (hash<auto> checkpoint) {
+            saved_a.add(checkpoint);
+        });
+        # a holder copies the provider and starts the copy
+        TypeScriptActionEventDataProvider c = a.copy();
+        MyObserver oc();
+        c.registerObserver(oc);
+        c.observersReady();
+        on_exit c.stopEvents();
+        assertEq(0, oc.waitForEvent().data.code, "the copy does not resume from the original's position");
+        c.stopEvents();
+        assertEq((), saved_a.get(), "nothing was stored in the original's place");
+        # the original's own run stores with its saver
+        MyObserver oa();
+        a.registerObserver(oa);
+        a.observersReady();
+        on_exit a.stopEvents();
+        assertEq(10, oa.waitForEvent().data.code, "the original resumes from its position");
+        saved_a.waitFor(1, "the original's checkpoint");
+        a.stopEvents();
+        assertEq(({"version": 1, "seq": 6, "state": {"cursor": 11}},), saved_a.get());
+    }
+
+    #! A provider that restarts its event function for a new connection keeps raising events
+    /** The restarted run resumes from the position that the previous run stored (qoretechnologies/qore#7940)
+    */
+    private eventRestartTest() {
+        TypeScriptAppRestConnection conn = getTestConnection();
+        TypeScriptActionEventDataProvider prov = getEventProvider(conn, "js-event-checkpoint-loop");
+        WaitableList saved();
+        MyObserver o();
+        prov.registerObserver(o);
+        prov.setCheckpointPersistence(NOTHING, sub (hash<auto> checkpoint) {
+            saved.add(checkpoint);
+        });
+        prov.observersReady();
+        on_exit prov.stopEvents();
+        o.waitForEventNo(3);
+        # the restart stops the run, which stores its position for each event it raised, and starts a new run
+        prov.updateConnectionObjects(conn, conn.get(False));
+        int events = o.l.size();
+        # the restarted run raises events
+        o.waitForEventNo(events + 2);
+        prov.stopEvents();
+        # the restarted run resumed from the position that the first run stored: the cursors of the events of both
+        # runs are contiguous
+        list<auto> codes = map $1.data.code, o.l;
+        list<int> expected_codes = ();
+        for (int i = 1; i <= codes.size(); ++i) {
+            push expected_codes, i;
+        }
+        assertEq(expected_codes, codes, "the restarted run resumes from the stored position");
+        # the sequence numbers of both runs are contiguous
+        list<auto> seqs = map $1.seq, saved.get();
+        list<int> expected = ();
+        for (int i = 1; i <= seqs.size(); ++i) {
+            push expected, i;
+        }
+        assertEq(expected, seqs);
+    }
+
+    #! The checkpoint persistence of a provider whose event function runs cannot be configured
+    /** The saver and the restored position must not change under a run that stores checkpoints
+        (qoretechnologies/qore#7968)
+    */
+    private eventRunningPersistenceTest() {
+        TypeScriptAppRestConnection conn = getTestConnection();
+        DataProviderDataContextHelper dch({"name": "Fred"});
+        TypeScriptActionEventDataProvider prov = getEventProvider(conn, "js-event-1");
+        MyObserver o();
+        prov.registerObserver(o);
+        prov.observersReady();
+        on_exit prov.stopEvents();
+        o.waitForEvent();
+        assertThrows("WATCH-CHECKPOINT-ERROR", "while its event function runs", sub () {
+            prov.setCheckpointPersistence({"version": 1, "seq": 5, "state": {"cursor": 10}},
+                sub (hash<auto> checkpoint) {});
+        });
+        prov.stopEvents();
+        # a stopped provider can be configured again
+        prov.setCheckpointPersistence({"version": 1, "seq": 5, "state": {"cursor": 10}}, sub (hash<auto> checkpoint) {});
+        assertEq({"cursor": 10}, prov.getCheckpointState());
     }
 
     private jsEventTest() {
@@ -842,6 +1178,39 @@ printf(\"%d %d\\n\", TypeScriptActionInterface::getCallTimeout().durationSeconds
             "an invalid call time limit is reported");
         assertRegex("ignoring QORE_TYPESCRIPT_PROXY_STARTUP_TIMEOUT_SECS=\"0\"", result.stderr,
             "an invalid startup timeout is reported");
+    }
+
+    private slackBlockOptionsTest() {
+        *hash<DataProviderAppInfo> app = DataProviderActionCatalog::getApp("Slack");
+        if (!app) {
+            testSkip("requires the Slack app catalogue");
+        }
+        ProviderIndexUtil::addAppToCache(app);
+        foreach string name in (("send_message", "send_direct_message", "update_message")) {
+            hash<auto> action = DataProviderActionCatalog::getAppActionEx("Slack", name);
+            ProviderIndexUtil::addActionToCache(action);
+            hash<auto> indexed = ProviderIndexUtil::tryGetActionMetadata("Slack", name);
+            hash<auto> info = action.options.blocks.type.getInfo();
+            hash<auto> restored = indexed.options.blocks.type_info;
+            assertEq("list", info.base_type, name);
+            assertEq("hash", info.element_type.base_type, name);
+            assertEq(info.base_type, restored.base_type, name);
+            assertEq(info.element_type.base_type, restored.element_type.base_type, name);
+            assertEq(50, indexed.options.blocks.metadata.slack_block_kit.limits.max_blocks, name);
+            if (name == "send_message") {
+                assertEq("native", indexed.options.blocks.metadata.message_role);
+                assertEq("blocks", indexed.message_formats.default.blocks.content);
+                assertEq("text", indexed.message_formats.default.blocks.fallback);
+            }
+            foreach string flag in (("unfurl_links", "unfurl_media")) {
+                if (name == "update_message") {
+                    assertFalse(indexed.options.hasKey(flag), flag);
+                } else {
+                    assertEq("bool", indexed.options{flag}.type_info.base_type, flag);
+                    assertFalse(indexed.options{flag}.required, flag);
+                }
+            }
+        }
     }
 
     private poolTest() {
@@ -2221,6 +2590,11 @@ class MyObserver inherits Observer {
     #! Waits for the first event and returns it
     hash<auto> waitForEvent() {
         return events.waitFor(1, "event")[0];
+    }
+
+    #! Waits for the event with the given number (starting with 1) and returns it
+    hash<auto> waitForEventNo(int n) {
+        return events.waitFor(n, sprintf("event %d", n))[n - 1];
     }
 }
 

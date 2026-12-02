@@ -246,6 +246,10 @@ v8::MaybeLocal<v8::Function> QoreV8Promise::getPromiseFunction(QoreV8ProgramHelp
     fdata->setFunction(isolate, func.ToLocalChecked());
     cbinfo->fdata = fdata.release();
     cbh->push(cbinfo.release(), xsink);
+    // the callback's reference is also held as a value of the list, which Qore's reference accounting sees: the
+    // callback object is opaque to it, so a callback that closes over an owner of the promise would make a cycle
+    // that is never collected (qoretechnologies/qore#7238)
+    cbh->push(call->refSelf(), xsink);
 
     //printd(5, "call: %p -> returning JS function object\n", call);
     return v8::MaybeLocal<v8::Function>(handle_scope.Escape(func.ToLocalChecked()));
