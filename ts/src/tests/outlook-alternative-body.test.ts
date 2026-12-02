@@ -67,6 +67,30 @@ describe('Outlook Graph sendMail body alternatives', () => {
     };
   }
 
+  it.each([{}, { saveToSentItems: true }])(
+    'sends the declared HTML and plain form with options %j',
+    async (options) => {
+      const action = require('../apps/outlook/actions/send-email').default;
+      const form = action.message_formats.default.html_with_plain;
+      expect(form.eligible_when).toEqual({ option: 'saveToSentItems', equals: true });
+      expect(action.options[form.eligible_when.option]).toMatchObject({
+        type: 'bool',
+        default_value: true,
+        metadata: { message_role: 'eligibility' },
+      });
+      await submit({
+        ...options,
+        [form.content]: html,
+        [form.selector]: form.selector_value,
+        [form.fallback]: text,
+      });
+      expect(parseMime(request().body).bodies).toEqual([
+        ['text/plain', text],
+        ['text/html', html],
+      ]);
+    }
+  );
+
   it.each(['Text', 'HTML'])('preserves the single %s JSON submission', async (bodyContentType) => {
     const body = bodyContentType === 'Text' ? text : html;
     await expect(submit({ body, bodyContentType, saveToSentItems: false })).resolves.toMatchObject({
