@@ -2,6 +2,7 @@
 interface MessageForm {
   content: string;
   subject?: string;
+  eligible_when?: { option: string; equals: boolean };
   fallback?: string;
   plain_alternative?: boolean;
   selector?: string;

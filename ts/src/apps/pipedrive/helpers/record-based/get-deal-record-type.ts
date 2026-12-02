@@ -28,7 +28,7 @@ export const PipedriveDealFields = {
     desc: 'The optional date and time of archiving the deal in UTC. Format: YYYY-MM-DD HH:MM:SS. If omitted and is_archived is true, it will be set to the current date and time.',
   },
   status: { type: 'string', desc: 'The status of the deal' },
-  probability: { type: 'number', desc: 'The success probability percentage of the deal' },
+  probability: { type: 'int', desc: 'The success probability percentage of the deal' },
   lost_reason: {
     type: 'string',
     desc: 'The reason for losing the deal. Can only be set if deal status is lost.',
