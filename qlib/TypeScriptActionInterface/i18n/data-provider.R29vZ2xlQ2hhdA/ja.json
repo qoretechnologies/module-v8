@@ -204,8 +204,8 @@
           "message": "multipart/form-dataを使用してファイルをアップロード"
         },
         "app.R29vZ2xlQ2hhdA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.desc": {
-          "source": "Upload a file using `multipart/form-data`. The body must be a @ref DataProvider::FileDataType \"FileDataType\" structure (filename + content + mime_type). The framework builds the multipart envelope and sets the boundary header.",
-          "message": "`multipart/form-data`を使用してファイルをアップロードします。ボディは@ref DataProvider::FileDataType \"FileDataType\"構造（filename + content + mime_type）である必要があります。フレームワークがmultipartエンベロープを構築し、boundaryヘッダーを設定します。"
+          "source": "Upload a file using `multipart/form-data`. The body must be a `FileDataType` structure (filename + content + mime_type). The framework builds the multipart envelope and sets the boundary header.",
+          "message": "`multipart/form-data`を使用してファイルをアップロードします。ボディは`FileDataType`構造（filename + content + mime_type）である必要があります。フレームワークがmultipartエンベロープを構築し、boundaryヘッダーを設定します。"
         },
         "app.R29vZ2xlQ2hhdA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnhtbA.display_name": {
           "source": "XML",
@@ -836,12 +836,12 @@
           "message": "メッセージ ID"
         },
         "app.R29vZ2xlQ2hhdA.action.c2VuZF9tZXNzYWdl.option.bWVzc2FnZUlk.short_desc": {
-          "source": "ID for message replies or updates",
-          "message": "メッセージの返信または更新用の ID"
+          "source": "Optional custom ID for the new message",
+          "message": "新しいメッセージのカスタム ID（任意）"
         },
         "app.R29vZ2xlQ2hhdA.action.c2VuZF9tZXNzYWdl.option.bWVzc2FnZUlk.desc": {
-          "source": "The ID of an existing message to reply to or update. Leave empty to send a new message.",
-          "message": "返信または更新する既存メッセージの ID。新しいメッセージを送信する場合は空のままにしてください。"
+          "source": "Choose an ID unique to this space, starting with client- and using up to 63 lowercase letters, digits, or hyphens. Omit it to let Google Chat assign the ID.",
+          "message": "このスペースで一意の ID を指定します。ID は client- で始まり、英小文字、数字、ハイフンのみで合計 63 文字以内にしてください。省略すると Google Chat が ID を割り当てます。"
         },
         "app.R29vZ2xlQ2hhdA.action.bmV3X21lc3NhZ2U.display_name": {
           "source": "New Message",

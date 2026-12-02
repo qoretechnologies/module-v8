@@ -204,8 +204,8 @@
           "message": "Téléverser un fichier en utilisant multipart/form-data"
         },
         "app.T3V0bG9vaw.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.desc": {
-          "source": "Upload a file using `multipart/form-data`. The body must be a @ref DataProvider::FileDataType \"FileDataType\" structure (filename + content + mime_type). The framework builds the multipart envelope and sets the boundary header.",
-          "message": "Téléverser un fichier en utilisant `multipart/form-data`. Le corps doit être une structure @ref DataProvider::FileDataType \"FileDataType\" (filename + content + mime_type). Le framework construit l'enveloppe multipart et définit l'en-tête de limite (boundary)."
+          "source": "Upload a file using `multipart/form-data`. The body must be a `FileDataType` structure (filename + content + mime_type). The framework builds the multipart envelope and sets the boundary header.",
+          "message": "Téléverser un fichier en utilisant `multipart/form-data`. Le corps doit être une structure `FileDataType` (filename + content + mime_type). Le framework construit l'enveloppe multipart et définit l'en-tête de limite (boundary)."
         },
         "app.T3V0bG9vaw.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnhtbA.display_name": {
           "source": "XML",
@@ -1414,6 +1414,18 @@
         "app.T3V0bG9vaw.action.c2VuZC1lbWFpbA.option.Ym9keQ.desc": {
           "source": "Enter the main message content of the email.",
           "message": "Saisissez le contenu principal du message de l'e-mail."
+        },
+        "app.T3V0bG9vaw.action.c2VuZC1lbWFpbA.option.YWx0ZXJuYXRpdmVCb2R5.display_name": {
+          "source": "Alternative body",
+          "message": "Corps alternatif"
+        },
+        "app.T3V0bG9vaw.action.c2VuZC1lbWFpbA.option.YWx0ZXJuYXRpdmVCb2R5.short_desc": {
+          "source": "Second version of the same email",
+          "message": "Deuxième version du même courriel"
+        },
+        "app.T3V0bG9vaw.action.c2VuZC1lbWFpbA.option.YWx0ZXJuYXRpdmVCb2R5.desc": {
+          "source": "Enter HTML for a plain-text body or plain text for an HTML body. Both versions are sent in one email and a copy is saved in Sent Items.",
+          "message": "Saisissez du HTML pour compléter un corps en texte brut, ou du texte brut pour un corps HTML. Les deux versions sont envoyées dans un seul courriel et une copie est enregistrée dans les éléments envoyés."
         },
         "app.T3V0bG9vaw.action.c2VuZC1lbWFpbA.option.Ym9keUNvbnRlbnRUeXBl.display_name": {
           "source": "Body content type",

@@ -204,8 +204,8 @@
           "message": "Eine Datei mit multipart/form-data hochladen"
         },
         "app.T3V0bG9vaw.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.desc": {
-          "source": "Upload a file using `multipart/form-data`. The body must be a @ref DataProvider::FileDataType \"FileDataType\" structure (filename + content + mime_type). The framework builds the multipart envelope and sets the boundary header.",
-          "message": "Laden Sie eine Datei mit `multipart/form-data` hoch. Der Body muss eine @ref DataProvider::FileDataType \"FileDataType\"-Struktur sein (filename + content + mime_type). Das Framework erstellt die Multipart-Hülle und setzt den Boundary-Header."
+          "source": "Upload a file using `multipart/form-data`. The body must be a `FileDataType` structure (filename + content + mime_type). The framework builds the multipart envelope and sets the boundary header.",
+          "message": "Laden Sie eine Datei mit `multipart/form-data` hoch. Der Body muss eine `FileDataType`-Struktur sein (filename + content + mime_type). Das Framework erstellt die Multipart-Hülle und setzt den Boundary-Header."
         },
         "app.T3V0bG9vaw.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnhtbA.display_name": {
           "source": "XML",
@@ -1414,6 +1414,18 @@
         "app.T3V0bG9vaw.action.c2VuZC1lbWFpbA.option.Ym9keQ.desc": {
           "source": "Enter the main message content of the email.",
           "message": "Geben Sie den Hauptinhalt der E-Mail ein."
+        },
+        "app.T3V0bG9vaw.action.c2VuZC1lbWFpbA.option.YWx0ZXJuYXRpdmVCb2R5.display_name": {
+          "source": "Alternative body",
+          "message": "Alternativer Nachrichtentext"
+        },
+        "app.T3V0bG9vaw.action.c2VuZC1lbWFpbA.option.YWx0ZXJuYXRpdmVCb2R5.short_desc": {
+          "source": "Second version of the same email",
+          "message": "Zweite Fassung derselben E-Mail"
+        },
+        "app.T3V0bG9vaw.action.c2VuZC1lbWFpbA.option.YWx0ZXJuYXRpdmVCb2R5.desc": {
+          "source": "Enter HTML for a plain-text body or plain text for an HTML body. Both versions are sent in one email and a copy is saved in Sent Items.",
+          "message": "Geben Sie zu einem einfachen Text eine HTML-Fassung oder zu HTML eine Textfassung ein. Beide Fassungen werden in einer E-Mail gesendet. Eine Kopie wird unter „Gesendete Elemente“ gespeichert."
         },
         "app.T3V0bG9vaw.action.c2VuZC1lbWFpbA.option.Ym9keUNvbnRlbnRUeXBl.display_name": {
           "source": "Body content type",

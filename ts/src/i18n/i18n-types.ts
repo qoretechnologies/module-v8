@@ -50844,11 +50844,11 @@ type RootTranslation = {
 							 */
 							displayName: string
 							/**
-							 * I​D​ ​f​o​r​ ​m​e​s​s​a​g​e​ ​r​e​p​l​i​e​s​ ​o​r​ ​u​p​d​a​t​e​s
+							 * O​p​t​i​o​n​a​l​ ​c​u​s​t​o​m​ ​I​D​ ​f​o​r​ ​t​h​e​ ​n​e​w​ ​m​e​s​s​a​g​e
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​I​D​ ​o​f​ ​a​n​ ​e​x​i​s​t​i​n​g​ ​m​e​s​s​a​g​e​ ​t​o​ ​r​e​p​l​y​ ​t​o​ ​o​r​ ​u​p​d​a​t​e​.​ ​L​e​a​v​e​ ​e​m​p​t​y​ ​t​o​ ​s​e​n​d​ ​a​ ​n​e​w​ ​m​e​s​s​a​g​e​.
+							 * C​h​o​o​s​e​ ​a​n​ ​I​D​ ​u​n​i​q​u​e​ ​t​o​ ​t​h​i​s​ ​s​p​a​c​e​,​ ​s​t​a​r​t​i​n​g​ ​w​i​t​h​ ​c​l​i​e​n​t​-​ ​a​n​d​ ​u​s​i​n​g​ ​u​p​ ​t​o​ ​6​3​ ​l​o​w​e​r​c​a​s​e​ ​l​e​t​t​e​r​s​,​ ​d​i​g​i​t​s​,​ ​o​r​ ​h​y​p​h​e​n​s​.​ ​O​m​i​t​ ​i​t​ ​t​o​ ​l​e​t​ ​G​o​o​g​l​e​ ​C​h​a​t​ ​a​s​s​i​g​n​ ​t​h​e​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -86134,6 +86134,20 @@ type RootTranslation = {
 							 */
 							longDesc: string
 						}
+						alternativeBody: {
+							/**
+							 * A​l​t​e​r​n​a​t​i​v​e​ ​b​o​d​y
+							 */
+							displayName: string
+							/**
+							 * S​e​c​o​n​d​ ​v​e​r​s​i​o​n​ ​o​f​ ​t​h​e​ ​s​a​m​e​ ​e​m​a​i​l
+							 */
+							shortDesc: string
+							/**
+							 * E​n​t​e​r​ ​H​T​M​L​ ​f​o​r​ ​a​ ​p​l​a​i​n​-​t​e​x​t​ ​b​o​d​y​ ​o​r​ ​p​l​a​i​n​ ​t​e​x​t​ ​f​o​r​ ​a​n​ ​H​T​M​L​ ​b​o​d​y​.​ ​B​o​t​h​ ​v​e​r​s​i​o​n​s​ ​a​r​e​ ​s​e​n​t​ ​i​n​ ​o​n​e​ ​e​m​a​i​l​ ​a​n​d​ ​a​ ​c​o​p​y​ ​i​s​ ​s​a​v​e​d​ ​i​n​ ​S​e​n​t​ ​I​t​e​m​s​.
+							 */
+							longDesc: string
+						}
 						bodyContentType: {
 							/**
 							 * B​o​d​y​ ​c​o​n​t​e​n​t​ ​t​y​p​e
@@ -114096,11 +114110,39 @@ type RootTranslation = {
 							 */
 							displayName: string
 							/**
-							 * B​l​o​c​k​ ​K​i​t​ ​b​l​o​c​k​s​ ​f​o​r​ ​r​i​c​h​ ​c​o​n​t​e​n​t
+							 * U​p​ ​t​o​ ​5​0​ ​s​t​r​u​c​t​u​r​e​d​ ​S​l​a​c​k​ ​m​e​s​s​a​g​e​ ​b​l​o​c​k​s
 							 */
 							shortDesc: string
 							/**
-							 * A​d​d​ ​B​l​o​c​k​ ​K​i​t​ ​b​l​o​c​k​s​ ​f​o​r​ ​r​i​c​h​,​ ​i​n​t​e​r​a​c​t​i​v​e​ ​c​o​n​t​e​n​t​.​ ​S​e​e​ ​h​t​t​p​s​:​/​/​a​p​i​.​s​l​a​c​k​.​c​o​m​/​b​l​o​c​k​-​k​i​t​ ​f​o​r​ ​s​p​e​c​s​.
+							 * S​u​p​p​l​y​ ​a​ ​l​i​s​t​ ​o​f​ ​B​l​o​c​k​ ​K​i​t​ ​o​b​j​e​c​t​s​.​ ​C​o​m​m​o​n​ ​b​l​o​c​k​ ​s​h​a​p​e​s​ ​a​n​d​ ​l​i​m​i​t​s​ ​a​r​e​ ​c​h​e​c​k​e​d​.​ ​A​d​d​i​t​i​o​n​a​l​ ​b​l​o​c​k​ ​t​y​p​e​s​ ​a​n​d​ ​f​i​e​l​d​s​ ​a​r​e​ ​p​r​e​s​e​r​v​e​d​.​ ​P​r​o​v​i​d​e​ ​f​a​l​l​b​a​c​k​ ​t​e​x​t​ ​f​o​r​ ​n​o​t​i​f​i​c​a​t​i​o​n​s​ ​a​n​d​ ​s​c​r​e​e​n​ ​r​e​a​d​e​r​s​.
+							 */
+							longDesc: string
+						}
+						unfurl_links: {
+							/**
+							 * P​r​e​v​i​e​w​ ​l​i​n​k​s
+							 */
+							displayName: string
+							/**
+							 * E​x​p​a​n​d​ ​t​e​x​t​ ​l​i​n​k​s
+							 */
+							shortDesc: string
+							/**
+							 * E​n​a​b​l​e​ ​o​r​ ​d​i​s​a​b​l​e​ ​S​l​a​c​k​ ​p​r​e​v​i​e​w​s​ ​f​o​r​ ​t​e​x​t​ ​l​i​n​k​s​.​ ​O​m​i​t​ ​t​o​ ​u​s​e​ ​t​h​e​ ​S​l​a​c​k​ ​d​e​f​a​u​l​t​.
+							 */
+							longDesc: string
+						}
+						unfurl_media: {
+							/**
+							 * P​r​e​v​i​e​w​ ​m​e​d​i​a
+							 */
+							displayName: string
+							/**
+							 * E​x​p​a​n​d​ ​m​e​d​i​a​ ​l​i​n​k​s
+							 */
+							shortDesc: string
+							/**
+							 * E​n​a​b​l​e​ ​o​r​ ​d​i​s​a​b​l​e​ ​S​l​a​c​k​ ​p​r​e​v​i​e​w​s​ ​f​o​r​ ​m​e​d​i​a​ ​l​i​n​k​s​.​ ​O​m​i​t​ ​t​o​ ​u​s​e​ ​t​h​e​ ​S​l​a​c​k​ ​d​e​f​a​u​l​t​.
 							 */
 							longDesc: string
 						}
@@ -114188,11 +114230,39 @@ type RootTranslation = {
 							 */
 							displayName: string
 							/**
-							 * B​l​o​c​k​ ​K​i​t​ ​b​l​o​c​k​s​ ​f​o​r​ ​r​i​c​h​ ​c​o​n​t​e​n​t
+							 * U​p​ ​t​o​ ​5​0​ ​s​t​r​u​c​t​u​r​e​d​ ​S​l​a​c​k​ ​m​e​s​s​a​g​e​ ​b​l​o​c​k​s
 							 */
 							shortDesc: string
 							/**
-							 * A​d​d​ ​B​l​o​c​k​ ​K​i​t​ ​b​l​o​c​k​s​ ​f​o​r​ ​r​i​c​h​,​ ​i​n​t​e​r​a​c​t​i​v​e​ ​c​o​n​t​e​n​t​.
+							 * S​u​p​p​l​y​ ​a​ ​l​i​s​t​ ​o​f​ ​B​l​o​c​k​ ​K​i​t​ ​o​b​j​e​c​t​s​.​ ​C​o​m​m​o​n​ ​b​l​o​c​k​ ​s​h​a​p​e​s​ ​a​n​d​ ​l​i​m​i​t​s​ ​a​r​e​ ​c​h​e​c​k​e​d​.​ ​A​d​d​i​t​i​o​n​a​l​ ​b​l​o​c​k​ ​t​y​p​e​s​ ​a​n​d​ ​f​i​e​l​d​s​ ​a​r​e​ ​p​r​e​s​e​r​v​e​d​.​ ​P​r​o​v​i​d​e​ ​f​a​l​l​b​a​c​k​ ​t​e​x​t​ ​f​o​r​ ​n​o​t​i​f​i​c​a​t​i​o​n​s​ ​a​n​d​ ​s​c​r​e​e​n​ ​r​e​a​d​e​r​s​.
+							 */
+							longDesc: string
+						}
+						unfurl_links: {
+							/**
+							 * P​r​e​v​i​e​w​ ​l​i​n​k​s
+							 */
+							displayName: string
+							/**
+							 * E​x​p​a​n​d​ ​t​e​x​t​ ​l​i​n​k​s
+							 */
+							shortDesc: string
+							/**
+							 * E​n​a​b​l​e​ ​o​r​ ​d​i​s​a​b​l​e​ ​S​l​a​c​k​ ​p​r​e​v​i​e​w​s​ ​f​o​r​ ​t​e​x​t​ ​l​i​n​k​s​.​ ​O​m​i​t​ ​t​o​ ​u​s​e​ ​t​h​e​ ​S​l​a​c​k​ ​d​e​f​a​u​l​t​.
+							 */
+							longDesc: string
+						}
+						unfurl_media: {
+							/**
+							 * P​r​e​v​i​e​w​ ​m​e​d​i​a
+							 */
+							displayName: string
+							/**
+							 * E​x​p​a​n​d​ ​m​e​d​i​a​ ​l​i​n​k​s
+							 */
+							shortDesc: string
+							/**
+							 * E​n​a​b​l​e​ ​o​r​ ​d​i​s​a​b​l​e​ ​S​l​a​c​k​ ​p​r​e​v​i​e​w​s​ ​f​o​r​ ​m​e​d​i​a​ ​l​i​n​k​s​.​ ​O​m​i​t​ ​t​o​ ​u​s​e​ ​t​h​e​ ​S​l​a​c​k​ ​d​e​f​a​u​l​t​.
 							 */
 							longDesc: string
 						}
@@ -114266,11 +114336,11 @@ type RootTranslation = {
 							 */
 							displayName: string
 							/**
-							 * U​p​d​a​t​e​d​ ​B​l​o​c​k​ ​K​i​t​ ​b​l​o​c​k​s
+							 * U​p​ ​t​o​ ​5​0​ ​s​t​r​u​c​t​u​r​e​d​ ​S​l​a​c​k​ ​m​e​s​s​a​g​e​ ​b​l​o​c​k​s
 							 */
 							shortDesc: string
 							/**
-							 * N​e​w​ ​B​l​o​c​k​ ​K​i​t​ ​b​l​o​c​k​s​ ​f​o​r​ ​t​h​e​ ​m​e​s​s​a​g​e​.
+							 * S​u​p​p​l​y​ ​a​ ​l​i​s​t​ ​o​f​ ​B​l​o​c​k​ ​K​i​t​ ​o​b​j​e​c​t​s​.​ ​C​o​m​m​o​n​ ​b​l​o​c​k​ ​s​h​a​p​e​s​ ​a​n​d​ ​l​i​m​i​t​s​ ​a​r​e​ ​c​h​e​c​k​e​d​.​ ​A​d​d​i​t​i​o​n​a​l​ ​b​l​o​c​k​ ​t​y​p​e​s​ ​a​n​d​ ​f​i​e​l​d​s​ ​a​r​e​ ​p​r​e​s​e​r​v​e​d​.​ ​P​r​o​v​i​d​e​ ​f​a​l​l​b​a​c​k​ ​t​e​x​t​ ​f​o​r​ ​n​o​t​i​f​i​c​a​t​i​o​n​s​ ​a​n​d​ ​s​c​r​e​e​n​ ​r​e​a​d​e​r​s​.
 							 */
 							longDesc: string
 						}
@@ -167977,11 +168047,11 @@ export type TranslationFunctions = {
 							 */
 							displayName: () => LocalizedString
 							/**
-							 * ID for message replies or updates
+							 * Optional custom ID for the new message
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The ID of an existing message to reply to or update. Leave empty to send a new message.
+							 * Choose an ID unique to this space, starting with client- and using up to 63 lowercase letters, digits, or hyphens. Omit it to let Google Chat assign the ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -203267,6 +203337,20 @@ export type TranslationFunctions = {
 							 */
 							longDesc: () => LocalizedString
 						}
+						alternativeBody: {
+							/**
+							 * Alternative body
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Second version of the same email
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Enter HTML for a plain-text body or plain text for an HTML body. Both versions are sent in one email and a copy is saved in Sent Items.
+							 */
+							longDesc: () => LocalizedString
+						}
 						bodyContentType: {
 							/**
 							 * Body content type
@@ -231229,11 +231313,39 @@ export type TranslationFunctions = {
 							 */
 							displayName: () => LocalizedString
 							/**
-							 * Block Kit blocks for rich content
+							 * Up to 50 structured Slack message blocks
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Add Block Kit blocks for rich, interactive content. See https://api.slack.com/block-kit for specs.
+							 * Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers.
+							 */
+							longDesc: () => LocalizedString
+						}
+						unfurl_links: {
+							/**
+							 * Preview links
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Expand text links
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Enable or disable Slack previews for text links. Omit to use the Slack default.
+							 */
+							longDesc: () => LocalizedString
+						}
+						unfurl_media: {
+							/**
+							 * Preview media
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Expand media links
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Enable or disable Slack previews for media links. Omit to use the Slack default.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -231321,11 +231433,39 @@ export type TranslationFunctions = {
 							 */
 							displayName: () => LocalizedString
 							/**
-							 * Block Kit blocks for rich content
+							 * Up to 50 structured Slack message blocks
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Add Block Kit blocks for rich, interactive content.
+							 * Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers.
+							 */
+							longDesc: () => LocalizedString
+						}
+						unfurl_links: {
+							/**
+							 * Preview links
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Expand text links
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Enable or disable Slack previews for text links. Omit to use the Slack default.
+							 */
+							longDesc: () => LocalizedString
+						}
+						unfurl_media: {
+							/**
+							 * Preview media
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Expand media links
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Enable or disable Slack previews for media links. Omit to use the Slack default.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -231399,11 +231539,11 @@ export type TranslationFunctions = {
 							 */
 							displayName: () => LocalizedString
 							/**
-							 * Updated Block Kit blocks
+							 * Up to 50 structured Slack message blocks
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * New Block Kit blocks for the message.
+							 * Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers.
 							 */
 							longDesc: () => LocalizedString
 						}

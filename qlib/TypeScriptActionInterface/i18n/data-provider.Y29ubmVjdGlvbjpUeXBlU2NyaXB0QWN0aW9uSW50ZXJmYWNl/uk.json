@@ -8,8 +8,8 @@
           "message": "Це має бути дуже обмежений ключ, який має доступ лише до конкретних ресурсів, які ви хочете використовувати. Рекомендуємо створити нового користувача в (консолі IAM)[https://console.aws.amazon.com/iam/home#users]"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.YWNjZXNzX2tleV9pZA.display_name": {
-          "source": "AWS Access Key ID",
-          "message": "AWS Access Key ID"
+          "source": "AWS access key ID",
+          "message": "AWS access key ID"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.YWNjZXNzX2tleV9pZA.short_desc": {
           "source": "The AWS Access Key ID",
@@ -20,8 +20,8 @@
           "message": "Секретний ключ AWS"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.c2VjcmV0X2FjY2Vzc19rZXk.display_name": {
-          "source": "AWS Secret Access Key",
-          "message": "AWS Secret Access Key"
+          "source": "AWS secret access key",
+          "message": "AWS secret access key"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.c2VjcmV0X2FjY2Vzc19rZXk.short_desc": {
           "source": "The AWS Secret Access Key",
@@ -32,7 +32,7 @@
           "message": "Сервіс AWS для використання"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.c2VydmljZQ.display_name": {
-          "source": "AWS Service",
+          "source": "AWS service",
           "message": "Сервіс AWS"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.c2VydmljZQ.short_desc": {
@@ -44,7 +44,7 @@
           "message": "Регіон AWS для використання"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.cmVnaW9u.display_name": {
-          "source": "AWS Region",
+          "source": "AWS region",
           "message": "Регіон AWS"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.cmVnaW9u.short_desc": {
@@ -1476,7 +1476,7 @@
           "message": "Тип екземпляра QuickBooks, до якого потрібно підключитися."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXF1aWNrYm9va3M.option.aW5zdGFuY2VfdHlwZQ.display_name": {
-          "source": "Instance Type",
+          "source": "Instance type",
           "message": "Тип інстанції"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXF1aWNrYm9va3M.option.cmVhbG1faWQ.desc": {

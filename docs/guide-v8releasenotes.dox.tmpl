@@ -5,6 +5,65 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - Connection option labels for TypeScript REST apps and AWS connections now use sentence case (qore#8120).
+    - the release of the last observer of a \c ts-proxy event source no longer changes the event source without the
+      lock of the proxies, so a setup of the same event during the release no longer joins the event source being
+      released, and the observers of an event source are no longer changed by two threads at once
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/310">issue 310</a>)
+    - a \c ts-proxy proxy that is destroyed while its event listener runs no longer starts a restart of its child
+      process, which failed with \c BACKGROUND-CLOSURE-INVALID-CAPTURE or could start a child for the destroyed proxy
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/309">issue 309</a>)
+    - an exception that the callback of
+      @ref V8::JavaScriptProgram::setSaveReferenceCallback() "JavaScriptProgram::setSaveReferenceCallback()" raises
+      is raised in the code that passed the value to %JavaScript (in %JavaScript code for a value returned to it by
+      a callback); it no longer ended a debug build with an assertion or was lost
+      (<a href="https://github.com/qoretechnologies/qore/issues/7961">issue 7961</a>)
+    - the release of an event whose event function runs in a \c ts-proxy child process and does not return when it is
+      told to stop takes the caller's deadline (\c release_timeout of
+      @ref TypeScriptActionInterface::TypeScriptActionEventDataProvider::stop() "TypeScriptActionEventDataProvider::stop()"
+      and \c JavaScriptThreadProcessPool::releaseEventSource(), 90 seconds by default), at which the child process is
+      terminated and \c EVENT-RELEASE-TIMEOUT is raised (also by \c stopEvents(); the destructor logs it), where the
+      release waited 90 seconds, terminated the child and only logged the error; an event set up on a proxy whose child
+      had ended no longer fails while the child is restarted, and stopping the event listener of a proxy no longer fails
+      when the listener ends by itself at the same time, and a listener that starts as its event is released no longer
+      fails with \c RUNTIME-TYPE-ERROR
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/298">issue 298</a>)
+    - the parent of a \c ts-proxy child process now logs the status message that the child sends on \c SIGUSR1 and
+      goes on waiting for the reply: the message failed the command that waited for its reply, whose reply was then
+      read as the reply to the next command, or, sent while no command ran, was read as the reply to the next command;
+      a message of a type that the parent does not know fails the command and ends the child, whose reply could
+      otherwise be read as the reply to another command
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/299">issue 299</a>)
+    - the copy of a child of the Google provider of an app that a provider gives trusted code no longer fails with
+      \c METHOD-IS-PRIVATE
+    - a %JavaScript function made from a %Qore closure or call reference that %JavaScript keeps after the thread that
+      made it has ended no longer reads freed memory when it is called, which could call another closure or crash the
+      process: it raises \c CALLBACK-ERROR; see @ref v8_qore_callback_lifecycle
+      (<a href="https://github.com/qoretechnologies/qore/issues/7955">issue 7955</a>)
+    - a %Promise that settles after the @ref V8::JavaScriptPromise "JavaScriptPromise" objects whose
+      @ref V8::JavaScriptPromise::then() "then()" or @ref V8::JavaScriptPromise::doCatch() "doCatch()" made its
+      reaction were destroyed no longer reads freed memory, which could call another callback or crash the process:
+      the reaction runs no callback, and the %Promise it returned is rejected with \c CALLBACK-ERROR; see
+      @ref v8_qore_callback_lifecycle
+      (<a href="https://github.com/qoretechnologies/qore/issues/7958">issue 7958</a>)
+    - destroying a @ref V8::JavaScriptObject "JavaScriptObject" or @ref V8::JavaScriptPromise "JavaScriptPromise"
+      in one thread while another thread runs the program's %JavaScript code no longer crashes the process: the
+      object's %JavaScript handle is released with the isolate lock held, by the thread that runs the code when that
+      thread holds the lock (<a href="https://github.com/qoretechnologies/qore/issues/7963">issue 7963</a>)
+    - the status message that a \c ts-proxy child sends to its parent on \c SIGUSR1 can no longer be sent in the
+      middle of a reply, which the parent then read as a corrupt message; it is no longer sent before the child has
+      started, which ended the child, and its stack traces no longer leave out the two innermost frames of each thread
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/297">issue 297</a>)
+    - a \c ts-proxy child process whose parent ended while an event function ran no longer runs forever: a reply
+      that failed because the parent had ended, or an error that the child did not handle, ended its program with an
+      exception, which waited for the event function, and an event that could not report its setup could not be
+      released (<a href="https://github.com/qoretechnologies/module-v8/issues/295">issue 295</a>)
+    - security: the directories that the calling code gives to
+      @ref TypeScriptActionInterface::TypeScriptActionInterface::registerDynamicAppsFromJavaScript()
+      "TypeScriptActionInterface::registerDynamicAppsFromJavaScript()", \c registerPendingAppsFromIndex() and
+      \c initApp() are refused before they are used if that code is restricted from the file system; see
+      @ref typescriptactioninterface_caller_paths
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/290">issue 290</a>)
     - security: with a %Qore library that has isolation domains, reading, stopping or inspecting a tenant's event
       sources and actions (\c TenantActionRunner::pollEvents(), \c stopEvents() and \c getActionInfo()) is refused
       to sandboxed code whose isolation domain is another tenant's, as running them already was; an event source's
@@ -41,10 +100,12 @@
       the apps' REST schema providers, and the methods of the program pools and proxies) raises
       \c SANDBOX-REGISTRATION-ERROR for code that is sandboxed or acts for sandboxed code and requires the
       \c PROCESS_CONTROL functional domain; sandboxed code gets copies of the apps' providers with types of their own
-      and without the host's logger, a call that it registers stays in its own provider, the apps' calls no longer
-      hold their catalogue's program pool, REST reference data are cached per connection and never for sandboxed
-      callers, the interface that a tenant's program registers its apps with works only while the program is built,
-      and the module's initialization runs once
+      and without the host's logger (with the logger of its connection, if any, but for the children of a Google
+      provider; \c TypeScriptActionDataProviderBase::copyForConnection() gives a copy a connection), a call that it
+      registers stays in its own provider, the apps' calls no longer hold their catalogue's program pool, REST
+      reference data are cached per connection and never for sandboxed callers, the interface that a tenant's
+      program registers its apps with works only while the program is built, and the module's initialization runs
+      once
       (<a href="https://github.com/qoretechnologies/qore/issues/7185">issue 7185</a>)
     - requests of the actions of apps with REST schemas that run at the same time with different connections each
       use their own connection's REST client and credentials; a request could be made with the client of another

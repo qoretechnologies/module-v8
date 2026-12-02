@@ -1,0 +1,326 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+# test-platform: macos - event functions in ts-proxy child processes, their event listener threads and sockets
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+%requires v8
+
+%exec-class TsEventCheckpointProxyTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! The checkpoints of event functions that run in a ts-proxy child process (qoretechnologies/qore#7940)
+/** The child's event listener stores the checkpoints of the observers of an event source with their commit objects;
+    stopping a provider waits for the listener while the listener stores checkpoints
+*/
+public class TsEventCheckpointProxyTest inherits QUnit::Test {
+    public {
+        #! the number of stops while the event function stores checkpoints
+        const StopRounds = 10;
+
+        #! the number of stops while the event function ends
+        const EndRounds = 20;
+
+        #! Safety ceiling for a wait in stopDuringTerminatedTest(): only a deadlock guard, never a measure of time
+        const DeadlockGuard = 2m;
+    }
+
+    constructor() : Test("TsEventCheckpointProxyTest", "1.0") {
+        DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+        addTestCase("observers of one event source store their own checkpoints", \sharedSourceTest());
+        addTestCase("stopping while the event listener stores checkpoints", \stopWhileStoringTest());
+        addTestCase("stopping while the event function ends in the child", \stopWhileEndingTest());
+        addTestCase("stopping while the event listener handles the end of the event function",
+            \stopDuringTerminatedTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        chdir(get_script_dir());
+        # the child process loads the app from the script
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", get_script_dir() + DirSep + "example.js");
+        JavaScriptProgramPool pool("var exports = {};\n" + File::readTextFile("example.js"), "example.js",
+            sub (JavaScriptProgram pgm) {});
+        JavaScriptObject obj = pool.getProgram().getGlobal().exports;
+        obj.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+        # the event functions run in a ts-proxy child process
+        assertTrue(TypeScriptActionInterface::startServer());
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+    }
+
+    #! Two providers of one event source each store the checkpoints of the source with their own saver
+    sharedSourceTest() {
+        TypeScriptAppRestConnection conn = getConnection();
+        TypeScriptActionEventDataProvider a = getProvider(conn);
+        TypeScriptActionEventDataProvider b = getProvider(conn);
+        Saver sa();
+        Saver sb();
+        a.setCheckpointPersistence(NOTHING, \sa.save());
+        b.setCheckpointPersistence(NOTHING, \sb.save());
+        a.registerObserver(new WaitingObserver());
+        b.registerObserver(new WaitingObserver());
+        a.observersReady();
+        on_exit a.stopEvents();
+        b.observersReady();
+        on_exit b.stopEvents();
+        sa.waitFor(3);
+        sb.waitFor(3);
+        # a holder's commit object is refused for a provider whose event function runs in the child
+        TypeScriptEventCheckpointCommit forged(a);
+        assertThrows("EVENT-CHECKPOINT-ERROR", "not valid", sub () { forged.commit({"cursor": 99}); });
+        a.stopEvents();
+        b.stopEvents();
+        checkContiguous(sa.get(), "a");
+        checkContiguous(sb.get(), "b");
+    }
+
+    #! Stopping a provider while the event listener stores its checkpoints returns
+    /** stop() waits for the event listener, which stores checkpoints without the provider's lock
+    */
+    stopWhileStoringTest() {
+        TypeScriptAppRestConnection conn = getConnection();
+        for (int i = 0; i < StopRounds; ++i) {
+            TypeScriptActionEventDataProvider p = getProvider(conn);
+            Saver s();
+            p.setCheckpointPersistence(NOTHING, \s.save());
+            p.registerObserver(new WaitingObserver());
+            p.observersReady();
+            on_exit p.stopEvents();
+            s.waitFor(2);
+            p.stopEvents();
+            assertFalse(p.isActive(), sprintf("round %d", i));
+            checkContiguous(s.get(), sprintf("round %d", i));
+        }
+    }
+
+    #! Stopping a provider while its event function ends in the child process returns
+    /** The event listener calls terminated() when the event function ends, which stops the provider; a stop in
+        another thread releases the event source without the provider's lock, as the release waits for the listener
+        (qoretechnologies/qore#7968).
+
+        A smoke test of the stop: the stop and the end of the event function overlap only by chance here, so the test
+        does not fail with a provider that holds its lock during the release (the deadlock was verified with a delay
+        in stop() after it takes the lock, which this test does not have)
+    */
+    stopWhileEndingTest() {
+        TypeScriptAppRestConnection conn = getConnection();
+        for (int i = 0; i < EndRounds; ++i) {
+            # the event function raises one event, stores its position and returns
+            TypeScriptActionEventDataProvider p = cast<TypeScriptActionEventDataProvider>(
+                TypeScriptActionInterface::getDataProvider("js-openapi-test", conn)
+                    .getChildProviderEx("js-event-checkpoint"));
+            Saver s();
+            p.setCheckpointPersistence(NOTHING, \s.save());
+            p.registerObserver(new WaitingObserver());
+            p.observersReady();
+            on_exit p.stopEvents();
+            s.waitFor(1);
+            p.stopEvents();
+            assertFalse(p.isActive(), sprintf("round %d", i));
+        }
+    }
+
+    #! A stop while the event listener handles the end of the event function in the child (qoretechnologies/qore#7968)
+    /** The test hooks hold the listener when the event function has ended in the child, before it calls the
+        provider's terminated(), until a stop in another thread has told it to stop: the stop then waits for the
+        listener without the provider's lock, which terminated() takes.  Meanwhile a copy of the provider is not
+        releasing, and a second stop returns only once the first stop's release is done
+    */
+    stopDuringTerminatedTest() {
+        # the hooks are the module's: also a binary module compiled without debugging has none
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks of the proxies need the module with debugging enabled (--enable-debug)");
+        }
+        TypeScriptAppRestConnection conn = getConnection();
+        # the event function raises one event, stores its position and returns
+        TypeScriptActionEventDataProvider p = cast<TypeScriptActionEventDataProvider>(
+            TypeScriptActionInterface::getDataProvider("js-openapi-test", conn)
+                .getChildProviderEx("js-event-checkpoint"));
+        Saver s();
+        p.setCheckpointPersistence(NOTHING, \s.save());
+        p.registerObserver(new WaitingObserver());
+
+        # the listener has the end of the event function, and waits for the gate
+        Counter held(1);
+        Counter gate(1);
+        # a stop has told the listener to stop
+        Counter told(1);
+        # a stop waits for the release of another stop
+        Counter waits(1);
+        JavaScriptProgramProxy::setTestEventTerminatedHook(sub () {
+            held.dec();
+            gate.waitForZero();
+        });
+        JavaScriptProgramProxy::setTestStopEventListenerHook(sub () {
+            if (told.getCount()) {
+                told.dec();
+            }
+        });
+        TypeScriptActionEventDataProvider::setTestStopWaitHook(sub () {
+            if (waits.getCount()) {
+                waits.dec();
+            }
+        });
+        on_exit {
+            JavaScriptProgramProxy::setTestEventTerminatedHook();
+            JavaScriptProgramProxy::setTestStopEventListenerHook();
+            TypeScriptActionEventDataProvider::setTestStopWaitHook();
+            if (gate.getCount()) {
+                gate.dec();
+            }
+            p.stopEvents();
+        }
+        p.observersReady();
+        assertEq(0, held.waitForZero(DeadlockGuard), "the event function ended in the child");
+
+        # the first stop releases the event source, and waits for the listener
+        Counter first_done(1);
+        *hash<ExceptionInfo> first_error;
+        background sub () {
+            on_exit first_done.dec();
+            try {
+                p.stopEvents();
+            } catch (hash<ExceptionInfo> ex) {
+                first_error = ex;
+            }
+        }();
+        assertEq(0, told.waitForZero(DeadlockGuard), "the stop told the listener to stop");
+
+        # a copy made meanwhile is not releasing: its checkpoint persistence can be configured
+        TypeScriptActionEventDataProvider c = p.copy();
+        Saver cs();
+        c.setCheckpointPersistence(NOTHING, \cs.save());
+
+        # a second stop returns once the first stop's release is done: the provider can be configured then
+        Counter second_done(1);
+        *string second_result;
+        background sub () {
+            on_exit second_done.dec();
+            try {
+                p.stopEvents();
+                p.setCheckpointPersistence(NOTHING, \s.save());
+                second_result = "configured";
+            } catch (hash<ExceptionInfo> ex) {
+                second_result = ex.err;
+            }
+        }();
+        assertEq(0, waits.waitForZero(DeadlockGuard), "the second stop waits for the release");
+
+        gate.dec();
+        assertEq(0, first_done.waitForZero(DeadlockGuard), "the first stop returns");
+        assertEq(NOTHING, first_error, "the first stop");
+        assertEq(0, second_done.waitForZero(DeadlockGuard), "the second stop returns");
+        assertEq("configured", second_result, "the provider after the second stop");
+        assertFalse(p.isActive());
+    }
+
+    #! Checks that the stored checkpoints have contiguous sequence numbers and increasing cursors
+    private checkContiguous(list<hash<auto>> saved, string label) {
+        assertTrue(saved.size() >= 2, label);
+        for (int i = 0; i < saved.size(); ++i) {
+            assertEq(i + 1, saved[i].seq, sprintf("%s: seq of checkpoint %d", label, i));
+            if (i) {
+                assertTrue(saved[i].state.cursor > saved[i - 1].state.cursor, sprintf("%s: cursor %d", label, i));
+            }
+        }
+    }
+
+    #! Returns the connection of the js-openapi-test app
+    private TypeScriptAppRestConnection getConnection() {
+        # registers the app's REST options
+        DataProviderActionCatalog::getAppEx("js-openapi-test");
+        return new TypeScriptAppRestConnection({
+            "name": "test",
+            "url": "tsrest-js-openapi-test://",
+            "opts": {
+                "subdomain": "test",
+                "token": "x",
+            },
+        });
+    }
+
+    #! Returns a new provider of the event function that stores a checkpoint for each event
+    private TypeScriptActionEventDataProvider getProvider(TypeScriptAppRestConnection conn) {
+        return cast<TypeScriptActionEventDataProvider>(
+            TypeScriptActionInterface::getDataProvider("js-openapi-test", conn)
+                .getChildProviderEx("js-event-checkpoint-loop"));
+    }
+}
+
+#! A host checkpoint saver that the test waits on
+class Saver {
+    public {
+        #! Safety ceiling for a wait: only a deadlock guard, never a measure of how long storing takes
+        const HangGuard = 10m;
+    }
+
+    private {
+        list<hash<auto>> saved = ();
+        Mutex m();
+        Condition cond();
+    }
+
+    #! Stores the checkpoint
+    save(hash<auto> checkpoint) {
+        m.lock();
+        on_exit m.unlock();
+        push saved, checkpoint;
+        cond.broadcast();
+    }
+
+    #! Returns the stored checkpoints
+    list<hash<auto>> get() {
+        m.lock();
+        on_exit m.unlock();
+        return saved;
+    }
+
+    #! Waits until at least the given number of checkpoints have been stored
+    waitFor(int count) {
+        m.lock();
+        on_exit m.unlock();
+        date deadline = now_us() + HangGuard;
+        while (saved.size() < count) {
+            if (now_us() >= deadline) {
+                throw "TIMEOUT-ERROR", sprintf("%d checkpoint(s) stored after %y; expecting %d", saved.size(),
+                    HangGuard, count);
+            }
+            cond.wait(m, deadline - now_us());
+        }
+    }
+}
+
+#! An observer of the events
+class WaitingObserver inherits Observer {
+    update(string event_id, hash<auto> data_) {
+    }
+}
+%else
+class TsEventCheckpointProxyTest inherits QUnit::Test {
+    constructor() : Test("External module dependencies", "1.0", \ARGV) {
+        addTestCase("process/uuid dependencies", sub() {
+            testSkip("process or uuid module is unavailable");
+        });
+        set_return_value(main());
+    }
+}
+%endif

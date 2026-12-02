@@ -39,7 +39,7 @@ manage event listeners without blocking core worker threads.
    plus `DefaultRequestTimeout` (90s); a child that has not answered by then is
    terminated, because its late answer would be read as the answer to the next
    command, and the next command starts a new child. Other commands wait
-   `DefaultRequestTimeout`.
+   `DefaultRequestTimeout`, except `RELEASE-EVENT` (see Event Release below).
 4) Parent validates responses and propagates errors.
 
 ## Event Listener Flow
@@ -48,6 +48,132 @@ with `CC_EVENT_START`, and the parent spins up a listener thread per proxy.
 The listener dispatches events to registered observers and detects premature
 event termination. If the listener exits unexpectedly, the parent triggers a
 restart attempt for the proxy.
+
+Each listener thread has its own control (`EventListenerControl`: the pipe that
+wakes it up, its stop flag and its TID), which the proxy holds in `es_ctl` under
+the leaf lock `es_ctl_m`. A listener can end by itself: it is started by the
+master listener when the event connection arrives, which can be after the event
+has been released, and it ends when its socket is closed. It then clears
+`es_ctl` only if it is still its own control, and a stop takes the control under
+the lock and uses that object, whose pipe stays open while it is held. With the
+state in members of the proxy that each thread cleared when it ended, a listener
+that ended by itself cleared the pipe of a stop that was using it, or that of a
+listener started after it (module-v8#298, seen under load). The listener reads
+the event of the proxy once when it starts, as the release removes it at any
+time; it failed with a type error when the event was removed between its check
+and its use.
+
+A proxy being destroyed is never restarted (module-v8#309): its destructor stops the child, whose end closes the
+event socket and ends the listener as if the child had ended by itself. The destructor sets `closing` (under the leaf
+lock `es_ctl_m`) before it stops anything; the listener starts its restart thread only when its own exit flag and
+`closing` are not set, counting it in `restart_cnt` under the same lock (the exit flag is set by a stop without it), and
+`checkRestart()` restarts nothing once `closing` is set (it reads it under `m`, then `es_ctl_m`, the order that
+`stopChildProcess()` uses when it stops the listener under `m`); the destructor waits for `restart_cnt` to reach zero
+when it ends. Nothing is logged with `es_ctl_m` held. A restart thread releases its count before its closure releases
+the proxy, so a destructor that the restart thread runs does not wait for itself, and the listener releases the count
+on every path on which the thread has not started (the closure cannot capture a proxy whose destruction began, or its
+logging raises an exception), or the destructor would wait forever. The listener takes neither `m` nor `es_lock`,
+which the destructor and `startEventListener()` hold while they wait for it.
+
+The event source of a proxy (`event`, its observers in `event.omap` and `event_commits`) is changed only with the
+global lock held (module-v8#310): `setupEventSource()` registers it under the lock and then sets it up in the child
+without it, `addEventSourceLocked()` and `releaseEventSourceLocked()` are called with it, and `removeEventSource()`
+takes it. These paths also add and remove the proxy's place in `emap` under the lock; `emap` is changed without it
+elsewhere: by the destructor (which can run in a thread that holds the lock, as in `shutdown()`, or that must not wait
+for it, as in the master listener), by the abandonment of a forked child's inherited proxies (which takes no lock, as
+a thread of the parent could have held it) and by the test helpers `testConnectEventProxy()` and
+`testDisconnectEventProxy()`. The release of the last observer removes the event source under the lock
+and releases the lock only for the blocking work (stopping the listener, `PC_RELEASE_EVENT`), so a setup for the
+same event meanwhile does not find the event source being released and gets a proxy of its own.
+
+## Event Release
+When the last observer of an event is removed (`JavaScriptProgramProxy::releaseEventSourceLocked()`, called by
+`JavaScriptThreadProcessPool::releaseEventSource()` and `TypeScriptActionEventDataProvider::stop()`), the parent stops
+its event listener and sends `RELEASE-EVENT`. The child sets the stop flag of the event (`should_stop()` returns
+`True`) and replies when the event thread has ended, that is when the event function has returned. The wait stays in
+the child: the event function owns the child's JavaScript state, and code that does not check `should_stop()` cannot be
+stopped safely inside the process; the child has no timer for it.
+
+The wait is bounded in the parent (module-v8#298):
+- the deadline is the caller's `release_timeout` argument of the three methods above; without one it is
+  `DefaultRequestTimeout` (90s), the time that the parent waits for the reply to any command other than a call, which
+  the release used before. `JavaScriptProgramProxy::getReleaseTimeout()` resolves it, and refuses a value that is not
+  positive with `EVENT-RELEASE-ERROR` before anything is released: the wait is never unbounded. `stopEvents()` and the
+  destructor of the provider use the default
+- the parent reads the reply with `waitForResponse()` in its deadline mode: the read of the size of the reply waits
+  for the time left until the deadline, so the wait ends when the reply arrives or at the deadline, with no wake-up
+  before it; the text of the reply, which the child sends at once after its size, is read with `DefaultIoTimeout`. A
+  status message (`CC_STATUS`) on the way is skipped as for any command, and the next read waits for the time left
+- when the deadline passes, the parent terminates the child (`killChild()`: `Process::terminate()` sends `SIGKILL`
+  and returns when the process module has reaped the child, so it leaves no zombie), which ends the event function,
+  and raises `EVENT-RELEASE-TIMEOUT` to the caller, with the `key` of the event, the `pid` of the child and the
+  `timeout` in its `arg`. The observer and the event are removed before the release is sent, so the events are
+  stopped also then (`TypeScriptActionEventDataProvider::stop()` clears its running state in either case), and the
+  pool takes the proxy back
+- any other error of the release is logged, and a child that still runs is terminated, as before
+- a reply whose size has arrived but whose text does not follow within `DefaultIoTimeout` is not taken for the event
+  function: the child is terminated and the error is logged, as for any other error
+- `stopEvents()` raises `EVENT-RELEASE-TIMEOUT` as `stop()` does; the destructor of the provider logs it
+- the next command of the proxy finds the child ended (the send fails with a broken pipe, or the read sees the end of
+  the socket) and restarts it (see Restart Logic); an event setup is then retried on the new child
+
+## Child Process End
+Once it has started, the child ends only with `exit()`, which ends the process at once when other threads run,
+whatever they do. The end of a program, also one that ends with an unhandled exception, waits for all of its threads,
+and an event function has no time limit: it runs until it is stopped, and one with nothing to send never sees that its
+parent has ended. A child whose program ended otherwise while an event ran never ended (module-v8#295). So:
+- any error but a timeout while reading a command ends the command loop, after which the child calls `exit(0)`
+- a send sees the end of the other process as `SOCKET-SEND-ERROR` with `EPIPE` or `ECONNRESET`, or as
+  `SOCKET-CLOSED` or `SOCKET-NOT-OPEN` (`isSocketClosedError()`): on the command socket the parent is then closed,
+  and the command loop ends when it would send a reply or read the next command; on the event socket the event is
+  stopped, as when it is released
+- an error that the command loop does not handle ends the child with `exit(1)`
+- the event thread waits until the event setup has replied before it runs the event function, and is released also
+  when the reply fails: otherwise it waits forever, and with it a release of the event
+
+## Sends on the Command Socket
+A message is two sends, its size and then its text. The command loop sends the replies (and the startup message),
+and the `SIGUSR1` handler, which runs in Qore's signal thread, sends a `CC_STATUS` message with the stacks of the
+other threads (and appends them to `/tmp/ts-proxy-<pid>.log`). Every send on the command socket goes through
+`safeSendParent()`, which holds `send_m` for the whole message, so that no message is sent between the two sends of
+another one: without it, the parent read a corrupt message (module-v8#297). The event thread sends only on the event
+socket, which has no other sender.
+- the signal thread never holds `send_m` when the handler starts, and the handler takes no lock before it; under
+  `send_m`, a send takes only the logger's locks, which are never held while `send_m` is taken, so it cannot deadlock;
+  `releaseEvent()` holds `m` while it sends, so the order is `m` before `send_m`, and nothing takes `m` while holding
+  `send_m`
+- a send holds `send_m` only until it ends: a closed parent fails it at once (`isSocketClosedError()`, after which
+  every send returns at once), and a parent that does not read fails it after `DefaultIoTimeout` (15s); the handler
+  can therefore wait that long for a reply that is being sent, and that long again for its own send, and Qore's
+  signal thread, which runs it, handles no other signal meanwhile (a `fork()` waits for it too)
+- the handler sends nothing before the startup message has been sent: before the socket is connected the send fails,
+  which took the parent for closed and ended the child, and the parent reads its first message as the startup message
+
+## Messages on the Command Socket
+The child sends two kinds of message on the command socket: the replies to the commands (`CC_OK` and `CC_ERR`, one
+for each command, in the order of the commands; and `CC_STARTED`, the first message, which the master listener reads
+as the startup message), and the status message (`CC_STATUS`), which the `SIGUSR1` handler sends of its own accord at
+any time after the startup message. The parent tells them apart only by their type; no field marks a reply.
+- the parent reads the command socket only in `waitForResponse()`, while a command waits for its reply, and does not
+  read it between commands; a status message sent while no command runs therefore waits in the socket and is read by
+  the next command
+- `waitForResponse()` logs a status message (at info level, with the stacks of the child's threads) and goes on
+  waiting for the reply, so each command gets its own reply (module-v8#299). The message does not extend the wait,
+  and does not count as the start of a reply (`reply_started`): a child that ends after it and before its reply is
+  restarted and the command retried, as when no message came
+- a message of any other type fails closed: `sendCommandArgs()` fails the command with `CMD-ERROR` without retrying
+  it, as the child may have run it, and terminates the child. Nothing tells whether such a message is the reply or a
+  message of its own accord after which the reply is still to come; skipping it could make the parent read that
+  reply as the reply to the next command, and taking it as the reply could leave the real reply to the next command.
+  The next command starts a new child, or, for a proxy with an event source, the event listener does when it sees
+  the end of its socket. Every message type that a child of this module sends is known to the parent
+  of the same version; a new message that a child sends of its own accord must be added to the types that
+  `waitForResponse()` skips, in the same release
+- the master listener reads only the first message of a command connection, which is the startup message: the
+  handler sends nothing before it (see above)
+- the event socket carries only messages that the child sends of its own accord (`CC_EVENT`, `CC_EVENT_CHECKPOINT`,
+  `CC_EVENT_TERMINATED`), and no replies: its listener logs and skips a message of an unknown type
+- `PC_EXIT` has no reply: the parent does not read the command socket after sending it
 
 ## Restart Logic
 Restart handling is centralized in `JavaScriptProgramProxy::checkRestart()`.
@@ -69,6 +195,16 @@ Key behaviors:
   setup from surviving after the parent has already removed the observer.
 - If a restart fails, the failure is logged and the caller receives an error;
   the proxy is no longer stuck in the restarting state.
+- A command that is sent with `RF_NO_EVENT` (an event setup, `SETUP-EVENT`) is
+  retried when its own call restarted the child (`checkRestart()` reports it
+  with `own_restart`): that restart does not set the event source up again, so
+  the retried command is the only setup that runs. It is not retried after a
+  restart of another thread that it waited for, which set the event source up
+  again itself, nor when no child was restarted. It was not retried before, and an
+  event setup sent to a child that had ended (for example, one that a release
+  whose deadline passed had terminated) failed with a broken pipe while the child
+  was restarted (module-v8#298). The commands that must not run on a new child
+  have `RF_NO_RESTART`, with which no child is restarted.
 - A child closes its command socket only by ending, and the parent sees the end
   of the socket before the child has been reaped, while `Process::running()`
   still reports it. When a command's socket fails before any reply has arrived
@@ -109,9 +245,49 @@ send to fail. Both are used for negative and corner-case tests.
 by `test/ts-proxy.qtest` to verify that no-restart teardown commands and
 restart-owner reentry do not wait on `cond_restart`.
 
-`TS_PROXY_TEST_CLOSE_COMMAND_SOCKET` (`read` or `unread`) makes the child close
-its command socket after reading the next command, or when it has arrived but
-before reading it, and then stay running until it reads a byte from the FIFO
+`TS_PROXY_TEST_COMMAND_LOOP_ERROR` makes the child raise an error that its command
+loop does not handle when the command that it names arrives (ex: `GET-DYNAMIC-OPTIONS`).
+`TS_PROXY_TEST_HOLD_COMMAND` makes the child hold the command that it names after
+reading it, until it reads a byte from the FIFO named by
+`TS_PROXY_TEST_HOLD_COMMAND_RELEASE`, so that a test can close the parent's end of the
+sockets before the command is answered.
+`test/ts-proxy-parent-close.qtest` uses both, and speaks the protocol of the sockets
+itself to close the parent's end of them at a given point while an event function runs.
+
+`TS_PROXY_TEST_HOLD_REPLY_RELEASE` makes the child hold the first reply after its startup once it has sent its size,
+with `send_m` held, until it reads a byte from the FIFO that it names. `TS_PROXY_TEST_SIGNAL_SEND_READY` names a FIFO
+that the `SIGUSR1` handler writes a byte to when it must wait for `send_m` (`w`), and when it has ended (`s`); with
+`TS_PROXY_TEST_STARTUP_HOLD_RELEASE`, the child also writes a byte to it when it holds its startup before connecting
+the command socket, until it reads a byte from the FIFO named by `TS_PROXY_TEST_STARTUP_HOLD_RELEASE`.
+`test/ts-proxy-signal-status.qtest` uses them to send `SIGUSR1` while a reply is being sent and before the child has
+started, and reads the messages as they arrive on the socket.
+
+`TS_PROXY_TEST_HOLD_EVENT_RELEASE` names a FIFO that the event thread reads a byte from once the event function has
+returned on its stop flag, before the thread ends: an event function that does not return when it is told to stop, for
+which a release of the event waits. `TS_PROXY_TEST_HOLD_EVENT_READY` names a FIFO that the child writes a byte to when
+it holds the event thread so, which the release has therefore reached. `test/ts-proxy-release-deadline.qtest` uses them
+with real `ts-proxy` children through `JavaScriptThreadProcessPool` and `TypeScriptActionEventDataProvider` to check
+that a release ends the child at its deadline and reports it, that the next command and the next event setup run in a
+new child, and that a release without a deadline, or whose event function returns in time, returns without an error;
+only the deadline is a time, which the test checks as a lower bound (the other waits have only a safety ceiling).
+
+`TS_PROXY_TEST_LISTENER_HOLD` makes the parent's event listener thread hold once it has read the event of its proxy,
+until it reads a byte from the FIFO that it names, and `TS_PROXY_TEST_LISTENER_READY` names a FIFO that it writes a
+byte to then; `test/ts-proxy-release-deadline.qtest` releases the event meanwhile, which removes it while the listener
+starts.
+
+`TS_PROXY_TEST_HOLD_COMMAND_READY` names a FIFO that the child writes a byte to when it holds a command with
+`TS_PROXY_TEST_HOLD_COMMAND`, so that a test knows that the parent has sent the command and waits for its reply.
+`TS_PROXY_TEST_STATUS_CMD` makes the `SIGUSR1` handler send its message with the type that it gives instead of
+`CC_STATUS`. `test/ts-proxy-status-routing.qtest` uses them with `TS_PROXY_TEST_SIGNAL_SEND_READY` to make a real
+child send its status message while the parent waits for a reply and while no command runs, and a message of an
+unknown type while the parent waits for a reply, and with `TS_PROXY_TEST_CLOSE_COMMAND_SOCKET=held` (below) to make
+the child end after its status message, before its reply.
+
+`TS_PROXY_TEST_CLOSE_COMMAND_SOCKET` (`read`, `unread` or `held`) makes the child close
+its command socket after reading the next command, when it has arrived but
+before reading it, or when a command held with `TS_PROXY_TEST_HOLD_COMMAND` is
+released, and then stay running until it reads a byte from the FIFO
 named by `TS_PROXY_TEST_CLOSE_COMMAND_SOCKET_RELEASE`; the parent writes that byte
 when it waits for the child to end. The parent therefore always sees the end of
 the socket while the child is running, which makes the race between the end of

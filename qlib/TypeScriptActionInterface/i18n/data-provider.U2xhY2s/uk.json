@@ -204,8 +204,8 @@
           "message": "Завантажити файл за допомогою multipart/form-data"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.desc": {
-          "source": "Upload a file using `multipart/form-data`. The body must be a @ref DataProvider::FileDataType \"FileDataType\" structure (filename + content + mime_type). The framework builds the multipart envelope and sets the boundary header.",
-          "message": "Завантажити файл за допомогою `multipart/form-data`. Тіло має бути структурою @ref DataProvider::FileDataType \"FileDataType\" (filename + content + mime_type). Фреймворк створює конверт multipart і встановлює заголовок boundary."
+          "source": "Upload a file using `multipart/form-data`. The body must be a `FileDataType` structure (filename + content + mime_type). The framework builds the multipart envelope and sets the boundary header.",
+          "message": "Завантажити файл за допомогою `multipart/form-data`. Тіло має бути структурою `FileDataType` (filename + content + mime_type). Фреймворк створює конверт multipart і встановлює заголовок boundary."
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnhtbA.display_name": {
           "source": "XML",
@@ -1016,12 +1016,36 @@
           "message": "Блоки"
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.YmxvY2tz.short_desc": {
-          "source": "Block Kit blocks for rich content",
-          "message": "Блоки Block Kit для форматованого вмісту"
+          "source": "Up to 50 structured Slack message blocks",
+          "message": "До 50 структурованих блоків у повідомленні Slack"
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.YmxvY2tz.desc": {
-          "source": "Add Block Kit blocks for rich, interactive content.",
-          "message": "Додайте блоки Block Kit для інтерактивного вмісту з розширеним форматуванням."
+          "source": "Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers.",
+          "message": "Надайте список об’єктів Block Kit. Перевіряються поширені структури блоків та їхні обмеження. Інші типи блоків і поля зберігаються. Додайте альтернативний текст для сповіщень і програм зчитування з екрана."
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX2xpbmtz.display_name": {
+          "source": "Preview links",
+          "message": "Попередній перегляд посилань"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX2xpbmtz.short_desc": {
+          "source": "Expand text links",
+          "message": "Розгортати текстові посилання"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX2xpbmtz.desc": {
+          "source": "Enable or disable Slack previews for text links. Omit to use the Slack default.",
+          "message": "Увімкніть або вимкніть попередній перегляд текстових посилань. Якщо поле пропустити, Slack застосує типове налаштування."
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX21lZGlh.display_name": {
+          "source": "Preview media",
+          "message": "Попередній перегляд медіа"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX21lZGlh.short_desc": {
+          "source": "Expand media links",
+          "message": "Розгортати посилання на медіа"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX21lZGlh.desc": {
+          "source": "Enable or disable Slack previews for media links. Omit to use the Slack default.",
+          "message": "Увімкніть або вимкніть попередній перегляд посилань на медіа. Якщо поле пропустити, Slack застосує типове налаштування."
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.display_name": {
           "source": "Send message to channel",
@@ -1100,12 +1124,36 @@
           "message": "Блоки"
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.YmxvY2tz.short_desc": {
-          "source": "Block Kit blocks for rich content",
-          "message": "Блоки Block Kit для форматованого вмісту"
+          "source": "Up to 50 structured Slack message blocks",
+          "message": "До 50 структурованих блоків у повідомленні Slack"
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.YmxvY2tz.desc": {
-          "source": "Add Block Kit blocks for rich, interactive content. See https://api.slack.com/block-kit for specs.",
-          "message": "Додайте блоки Block Kit для багатофункціонального, інтерактивного вмісту. Див. https://api.slack.com/block-kit для специфікацій."
+          "source": "Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers.",
+          "message": "Надайте список об’єктів Block Kit. Перевіряються поширені структури блоків та їхні обмеження. Інші типи блоків і поля зберігаються. Додайте альтернативний текст для сповіщень і програм зчитування з екрана."
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX2xpbmtz.display_name": {
+          "source": "Preview links",
+          "message": "Попередній перегляд посилань"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX2xpbmtz.short_desc": {
+          "source": "Expand text links",
+          "message": "Розгортати текстові посилання"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX2xpbmtz.desc": {
+          "source": "Enable or disable Slack previews for text links. Omit to use the Slack default.",
+          "message": "Увімкніть або вимкніть попередній перегляд текстових посилань. Якщо поле пропустити, Slack застосує типове налаштування."
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX21lZGlh.display_name": {
+          "source": "Preview media",
+          "message": "Попередній перегляд медіа"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX21lZGlh.short_desc": {
+          "source": "Expand media links",
+          "message": "Розгортати посилання на медіа"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX21lZGlh.desc": {
+          "source": "Enable or disable Slack previews for media links. Omit to use the Slack default.",
+          "message": "Увімкніть або вимкніть попередній перегляд посилань на медіа. Якщо поле пропустити, Slack застосує типове налаштування."
         },
         "app.U2xhY2s.action.dW5hcmNoaXZlX2NoYW5uZWw.display_name": {
           "source": "Unarchive channel",
@@ -1220,12 +1268,12 @@
           "message": "Блоки"
         },
         "app.U2xhY2s.action.dXBkYXRlX21lc3NhZ2U.option.YmxvY2tz.short_desc": {
-          "source": "Updated Block Kit blocks",
-          "message": "Оновлені блоки Block Kit"
+          "source": "Up to 50 structured Slack message blocks",
+          "message": "До 50 структурованих блоків у повідомленні Slack"
         },
         "app.U2xhY2s.action.dXBkYXRlX21lc3NhZ2U.option.YmxvY2tz.desc": {
-          "source": "New Block Kit blocks for the message.",
-          "message": "Нові блоки Block Kit для повідомлення."
+          "source": "Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers.",
+          "message": "Надайте список об’єктів Block Kit. Перевіряються поширені структури блоків та їхні обмеження. Інші типи блоків і поля зберігаються. Додайте альтернативний текст для сповіщень і програм зчитування з екрана."
         },
         "app.U2xhY2s.action.dXBkYXRlX3Byb2ZpbGU.display_name": {
           "source": "Update profile",

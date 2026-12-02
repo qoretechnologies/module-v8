@@ -8,7 +8,7 @@
           "message": "Dies sollte ein stark eingeschränkter Schlüssel sein, der nur Zugriff auf die spezifischen Ressourcen hat, die Sie verwenden möchten. Wir empfehlen, einen neuen Benutzer im (IAM-Konsolen)[https://console.aws.amazon.com/iam/home#users] zu erstellen"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.YWNjZXNzX2tleV9pZA.display_name": {
-          "source": "AWS Access Key ID",
+          "source": "AWS access key ID",
           "message": "AWS Access Key-ID"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.YWNjZXNzX2tleV9pZA.short_desc": {
@@ -20,8 +20,8 @@
           "message": "Der AWS-Geheimzugriffsschlüssel"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.c2VjcmV0X2FjY2Vzc19rZXk.display_name": {
-          "source": "AWS Secret Access Key",
-          "message": "AWS Secret Access Key"
+          "source": "AWS secret access key",
+          "message": "AWS secret access key"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.c2VjcmV0X2FjY2Vzc19rZXk.short_desc": {
           "source": "The AWS Secret Access Key",
@@ -32,7 +32,7 @@
           "message": "Der AWS-Service, der verwendet werden soll"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.c2VydmljZQ.display_name": {
-          "source": "AWS Service",
+          "source": "AWS service",
           "message": "AWS-Service"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.c2VydmljZQ.short_desc": {
@@ -44,7 +44,7 @@
           "message": "Die AWS-Region, die verwendet werden soll"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.cmVnaW9u.display_name": {
-          "source": "AWS Region",
+          "source": "AWS region",
           "message": "AWS-Region"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.cmVnaW9u.short_desc": {
@@ -1476,7 +1476,7 @@
           "message": "Art des QuickBooks-Instanzen, mit der verbunden werden soll."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXF1aWNrYm9va3M.option.aW5zdGFuY2VfdHlwZQ.display_name": {
-          "source": "Instance Type",
+          "source": "Instance type",
           "message": "Instanztyp"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXF1aWNrYm9va3M.option.cmVhbG1faWQ.desc": {

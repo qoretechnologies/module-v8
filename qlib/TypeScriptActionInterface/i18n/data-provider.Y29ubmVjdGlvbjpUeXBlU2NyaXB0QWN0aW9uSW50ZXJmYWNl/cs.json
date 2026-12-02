@@ -8,8 +8,8 @@
           "message": "Toto by měl být velmi omezený klíč, který má přístup pouze k těm konkrétním prostředkům, které chcete použít. Doporučujeme vytvořit nového uživatele v (konzoli IAM)[https://console.aws.amazon.com/iam/home#users]"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.YWNjZXNzX2tleV9pZA.display_name": {
-          "source": "AWS Access Key ID",
-          "message": "AWS Access Key ID"
+          "source": "AWS access key ID",
+          "message": "AWS access key ID"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.YWNjZXNzX2tleV9pZA.short_desc": {
           "source": "The AWS Access Key ID",
@@ -20,8 +20,8 @@
           "message": "Tajný přístupový klíč AWS"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.c2VjcmV0X2FjY2Vzc19rZXk.display_name": {
-          "source": "AWS Secret Access Key",
-          "message": "AWS Secret Access Key"
+          "source": "AWS secret access key",
+          "message": "AWS secret access key"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.c2VjcmV0X2FjY2Vzc19rZXk.short_desc": {
           "source": "The AWS Secret Access Key",
@@ -32,7 +32,7 @@
           "message": "AWS služba, kterou použít"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.c2VydmljZQ.display_name": {
-          "source": "AWS Service",
+          "source": "AWS service",
           "message": "AWS služba"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.c2VydmljZQ.short_desc": {
@@ -44,7 +44,7 @@
           "message": "AWS oblast, kterou použít"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.cmVnaW9u.display_name": {
-          "source": "AWS Region",
+          "source": "AWS region",
           "message": "Region AWS"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.cmVnaW9u.short_desc": {
@@ -1476,7 +1476,7 @@
           "message": "Typ instancí QuickBooks, ke které se chcete připojit."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXF1aWNrYm9va3M.option.aW5zdGFuY2VfdHlwZQ.display_name": {
-          "source": "Instance Type",
+          "source": "Instance type",
           "message": "Typ instance"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXF1aWNrYm9va3M.option.cmVhbG1faWQ.desc": {

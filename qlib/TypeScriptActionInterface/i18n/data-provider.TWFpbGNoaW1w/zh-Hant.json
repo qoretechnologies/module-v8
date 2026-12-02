@@ -204,8 +204,8 @@
           "message": "使用 multipart/form-data 上傳檔案"
         },
         "app.TWFpbGNoaW1w.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.desc": {
-          "source": "Upload a file using `multipart/form-data`. The body must be a @ref DataProvider::FileDataType \"FileDataType\" structure (filename + content + mime_type). The framework builds the multipart envelope and sets the boundary header.",
-          "message": "使用 `multipart/form-data` 上傳檔案。主體必須是 @ref DataProvider::FileDataType \"FileDataType\" 結構（filename + content + mime_type）。架構會建立 multipart 封套並設定 boundary 標頭。"
+          "source": "Upload a file using `multipart/form-data`. The body must be a `FileDataType` structure (filename + content + mime_type). The framework builds the multipart envelope and sets the boundary header.",
+          "message": "使用 `multipart/form-data` 上傳檔案。主體必須是 `FileDataType` 結構（filename + content + mime_type）。架構會建立 multipart 封套並設定 boundary 標頭。"
         },
         "app.TWFpbGNoaW1w.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnhtbA.display_name": {
           "source": "XML",
@@ -700,7 +700,7 @@
           "message": "要返回的欄位清單，以逗號分隔。使用點標記法參照子物件的參數。"
         },
         "app.TWFpbGNoaW1w.action.Z2V0UmVwb3J0cw.option.ZXhjbHVkZV9maWVsZHM.display_name": {
-          "source": "Exclude Fields",
+          "source": "Exclude fields",
           "message": "排除欄位"
         },
         "app.TWFpbGNoaW1w.action.Z2V0UmVwb3J0cw.option.ZXhjbHVkZV9maWVsZHM.short_desc": {
@@ -748,7 +748,7 @@
           "message": "行銷活動類型。"
         },
         "app.TWFpbGNoaW1w.action.Z2V0UmVwb3J0cw.option.YmVmb3JlX3NlbmRfdGltZQ.display_name": {
-          "source": "Before Send Time",
+          "source": "Before send time",
           "message": "傳送時間之前"
         },
         "app.TWFpbGNoaW1w.action.Z2V0UmVwb3J0cw.option.YmVmb3JlX3NlbmRfdGltZQ.short_desc": {
@@ -760,7 +760,7 @@
           "message": "將回應限制在設定時間之前傳送的行銷活動。使用 ISO 8601 時間格式：2015-10-21T15:41:36+00:00。"
         },
         "app.TWFpbGNoaW1w.action.Z2V0UmVwb3J0cw.option.c2luY2Vfc2VuZF90aW1l.display_name": {
-          "source": "Since Send Time",
+          "source": "Since send time",
           "message": "傳送時間之後"
         },
         "app.TWFpbGNoaW1w.action.Z2V0UmVwb3J0cw.option.c2luY2Vfc2VuZF90aW1l.short_desc": {
@@ -832,7 +832,7 @@
           "message": "要返回的欄位清單，以逗號分隔。使用點標記法參照子物件的參數。"
         },
         "app.TWFpbGNoaW1w.action.Z2V0U2VhcmNoQ2FtcGFpZ25z.option.ZXhjbHVkZV9maWVsZHM.display_name": {
-          "source": "Exclude Fields",
+          "source": "Exclude fields",
           "message": "排除欄位"
         },
         "app.TWFpbGNoaW1w.action.Z2V0U2VhcmNoQ2FtcGFpZ25z.option.ZXhjbHVkZV9maWVsZHM.short_desc": {

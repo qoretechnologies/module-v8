@@ -92,8 +92,8 @@
           "message": "To connect to Amazon CloudFront, you will need your **AWS Access Key ID**, **Secret Access Key**, and **Region**.\n\n## Creating AWS Credentials\n\n1. Sign in to the [AWS Management Console](https://console.aws.amazon.com/iam/)\n2. Navigate to **IAM** → **Users** → **Create user**\n3. Enter a username and click **Next**\n4. Attach the **CloudFrontFullAccess** policy (or create a custom policy with minimum required permissions)\n5. Click **Create user**\n6. Select the user → **Security credentials** tab → **Create access key**\n7. Choose **Third-party service** and create the key\n8. Save your **Access Key ID** and **Secret Access Key** securely\n\n## Connection Details\n\n### Access Key ID\nYour AWS access key ID (starts with `AKIA`)\n\n### Secret Access Key\nYour AWS secret access key (only shown once when created)\n\n### Region\nThe AWS region for your CloudFront operations (e.g., `us-east-1`)\n\n**Note:** For security, create a dedicated IAM user with only the permissions needed for your use case. Avoid using root account credentials."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.YWNjZXNzX2tleV9pZA.display_name": {
-          "source": "AWS Access Key ID",
-          "message": "AWS Access Key ID"
+          "source": "AWS access key ID",
+          "message": "AWS access key ID"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.YWNjZXNzX2tleV9pZA.short_desc": {
           "source": "The AWS Access Key ID",
@@ -104,8 +104,8 @@
           "message": "This should be a severely restricted key that only has access to the specific resources you want to use. We recommend you create a new user in the (IAM console)[https://console.aws.amazon.com/iam/home#users]"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.cmVnaW9u.display_name": {
-          "source": "AWS Region",
-          "message": "AWS Region"
+          "source": "AWS region",
+          "message": "AWS region"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.cmVnaW9u.short_desc": {
           "source": "The AWS region to use",
@@ -116,8 +116,8 @@
           "message": "The AWS region to use"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.c2VjcmV0X2FjY2Vzc19rZXk.display_name": {
-          "source": "AWS Secret Access Key",
-          "message": "AWS Secret Access Key"
+          "source": "AWS secret access key",
+          "message": "AWS secret access key"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.c2VjcmV0X2FjY2Vzc19rZXk.short_desc": {
           "source": "The AWS Secret Access Key",
@@ -128,8 +128,8 @@
           "message": "The AWS Secret Access Key"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.c2VydmljZQ.display_name": {
-          "source": "AWS Service",
-          "message": "AWS Service"
+          "source": "AWS service",
+          "message": "AWS service"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.c2VydmljZQ.short_desc": {
           "source": "The AWS service to use",
@@ -1468,8 +1468,8 @@
           "message": "Connect to QuickBooks Online to manage customers, vendors, items, invoices, payments, and financial reports. Automate your accounting workflows and keep your financial data synchronized."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXF1aWNrYm9va3M.option.aW5zdGFuY2VfdHlwZQ.display_name": {
-          "source": "Instance Type",
-          "message": "Instance Type"
+          "source": "Instance type",
+          "message": "Instance type"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXF1aWNrYm9va3M.option.aW5zdGFuY2VfdHlwZQ.desc": {
           "source": "Type of Quickbooks instance to connect to.",

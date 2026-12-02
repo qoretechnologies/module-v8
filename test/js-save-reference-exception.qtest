@@ -1,0 +1,109 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires v8
+%requires QUnit
+
+%exec-class JsSaveReferenceExceptionTest
+
+#! An exception of the save-reference callback reaches the code that converted the value (qoretechnologies/qore#7961)
+class JsSaveReferenceExceptionTest inherits QUnit::Test {
+    public {
+        #! the JavaScript code
+        const Source = "function typeOf(v) { return typeof v; }
+function viaCallback(get) {
+    try {
+        get();
+        return 'no exception';
+    } catch (e) {
+        return 'caught: ' + (e && e.err ? e.err : String(e));
+    }
+}
+";
+    }
+
+    private {
+        #! the values saved by the callback that does not throw
+        list<auto> saved = ();
+        #! the number of calls of the callback
+        int calls = 0;
+    }
+
+    constructor() : QUnit::Test("JavaScript save-reference callback exceptions", "1.0", \ARGV) {
+        addTestCase("a value converted for Qore code", \qoreCallerTest());
+        addTestCase("a value converted for a JavaScript callback", \callbackTest());
+        addTestCase("an object converted for Qore code", \objectQoreCallerTest());
+        addTestCase("an object converted for a JavaScript callback", \objectCallbackTest());
+        addTestCase("a callback that does not throw", \savingCallbackTest());
+        set_return_value(main());
+    }
+
+    #! The exception of the callback is raised in the Qore code that passes the closure to JavaScript
+    qoreCallerTest() {
+        JavaScriptProgram pgm(Source, "save-reference.js");
+        pgm.setSaveReferenceCallback(sub (auto v) { throw "SAVE-REFERENCE-TEST", "cannot save"; });
+        assertThrows("SAVE-REFERENCE-TEST", "cannot save", sub () {
+            pgm.getGlobal().typeOf(sub () {});
+        });
+        # the program works after the exception
+        pgm.setSaveReferenceCallback(save_reference_callback: NOTHING);
+        assertEq("number", pgm.getGlobal().typeOf(1));
+    }
+
+    #! The exception of the callback for a value returned to JavaScript by Qore code is raised in JavaScript
+    callbackTest() {
+        JavaScriptProgram pgm(Source, "save-reference.js");
+        list<auto> kept;
+        # the first value (the closure passed to viaCallback()) is saved; the second one (the closure that it returns
+        # to JavaScript) is refused
+        pgm.setSaveReferenceCallback(sub (auto v) {
+            if (++calls > 1) {
+                throw "SAVE-REFERENCE-TEST", "cannot save";
+            }
+            push kept, v;
+        });
+        calls = 0;
+        assertRegex("^caught: SAVE-REFERENCE-TEST: cannot save", pgm.getGlobal().viaCallback(code sub () {
+            return sub () {};
+        }));
+        assertEq(2, calls);
+    }
+
+    #! The exception of the callback for a Qore object passed to JavaScript by Qore code is raised there
+    objectQoreCallerTest() {
+        JavaScriptProgram pgm(Source, "save-reference.js");
+        pgm.setSaveReferenceCallback(sub (auto v) { throw "SAVE-REFERENCE-TEST", "cannot save"; });
+        assertThrows("SAVE-REFERENCE-TEST", "cannot save", sub () {
+            pgm.getGlobal().typeOf(new Mutex());
+        });
+    }
+
+    #! The exception of the callback for a Qore object returned to JavaScript by a callback is raised in JavaScript
+    objectCallbackTest() {
+        JavaScriptProgram pgm(Source, "save-reference.js");
+        list<auto> kept;
+        pgm.setSaveReferenceCallback(sub (auto v) {
+            if (++calls > 1) {
+                throw "SAVE-REFERENCE-TEST", "cannot save";
+            }
+            push kept, v;
+        });
+        calls = 0;
+        assertRegex("^caught: SAVE-REFERENCE-TEST: cannot save", pgm.getGlobal().viaCallback(object sub () {
+            return new Mutex();
+        }));
+        assertEq(2, calls);
+    }
+
+    #! A callback that does not throw gets the value and the closure works
+    savingCallbackTest() {
+        JavaScriptProgram pgm(Source, "save-reference.js");
+        pgm.setSaveReferenceCallback(sub (auto v) { push saved, v; });
+        assertEq("function", pgm.getGlobal().typeOf(sub () {}));
+        assertEq(1, saved.size());
+    }
+}

@@ -166,8 +166,15 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             # the functions of the calls that a provider of the tenant's own connection holds
             "provider call function": TenantConn + "auto ch = c.getDataProvider().getChildProviderEx(\"info\"); "
                 "hash<auto> f = (ch.dtmap ?? ch.omap ?? ch.dvmap).firstValue(); " + CallGuarded,
+            # a Qore library with the owner rules (qoretechnologies/qore#6842) refuses the subclass the non-public
+            # member of the tenant's copy, which its sandbox did not create: then the function cannot even be read,
+            # and the call is refused as well
             "api call function": TenantConn + "auto ch = c.getDataProvider().getChildProviderEx(\"info\"); "
-                "hash<auto> f = A::steal(ch); " + CallGuarded + "\n}\n"
+                "hash<auto> f; try { f = A::steal(ch); } catch (hash<ExceptionInfo> ex) { "
+                "if (ex.err == \"SANDBOX-OBJECT-ACCESS-ERROR\" && ex.desc =~ /^the code of class 'A', which "
+                "sandboxed code declared, cannot read non-public member 'api' of an object of class "
+                "'TypeScriptActionApiDataProvider' that its sandbox did not create$/) { return \"guarded\"; } "
+                "rethrow; } " + CallGuarded + "\n}\n"
                 "class A inherits TypeScriptActionInterface::TypeScriptActionApiDataProvider {\n"
                 "static hash<auto> steal(TypeScriptActionInterface::TypeScriptActionApiDataProvider p) { "
                 "return p.api; }",
@@ -202,6 +209,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TenantActionRunner::plainData": "converts its argument",
             # constants
             "TypeScriptActionInterface::getCatalogueProtocolVersion": "a constant",
+            "JavaScriptProgramProxy::getReleaseTimeout": "converts its argument, or returns a constant",
             # what the catalogue publishes to every caller
             "TypeScriptActionInterface::appSupportsEvents": "a property of an app of the catalogue",
             "TypeScriptActionInterface::appSupportsRecords": "a property of an app of the catalogue",
@@ -251,6 +259,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             # the providers: the objects that tenants get are their own copies
             "TypeScriptActionDataProviderBase::constructor": "the caller's own provider",
             "TypeScriptActionDataProviderBase::copy": "a copy for a sandboxed caller keeps nothing of the host's",
+            "TypeScriptActionDataProviderBase::copyForConnection": "a copy, as copy() makes it, with the caller's own "
+                "connection",
             "TypeScriptActionDataProviderBase::getCallContextInfo": "the caller's own context; no host path for "
                 "sandboxed callers",
             "TypeScriptActionDataProviderBase::getSupportedReferenceData": "keys of the caller's own provider",
@@ -293,18 +303,39 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionEventDataProviderBase::copy": "a copy for a sandboxed caller has its own event type",
             "TypeScriptActionEventDataProviderBase::getEventId": "the provider's event ID",
             "TypeScriptActionEventDataProvider::constructor": "the caller's own provider",
+            # the data provider framework copies providers, also for tenants (copyForConnection())
+            # (qoretechnologies/qore#7032), so the copy cannot refuse them (qoretechnologies/qore#7940)
+            "TypeScriptActionEventDataProvider::copy": "the copy is a provider of its own: it has no run, proxy, "
+                "observers, checkpoint commit object, checkpoint saver or position of the original, and locks of its "
+                "own (ts-action-interface.qtest: eventCheckpointTenantTest()); the call of its event function is "
+                "private:internal and only startEvent(), which refuses sandboxed code, uses it; for a sandboxed "
+                "caller the copy() of the base classes drops the host's logger, post-processing references and types",
             "TypeScriptActionEventDataProvider::destructor": "runs for the caller's own object",
             "TypeScriptActionEventDataProvider::getCheckpointState": "the caller's own provider",
             "TypeScriptActionEventDataProvider::isActive": "the caller's own provider",
             "TypeScriptActionEventDataProvider::notify": "notifies the caller's own observers",
             "TypeScriptActionEventDataProvider::observersReady": "events are not available to sandboxed code: the "
                 "process pool and TenantActionRunner::dispatch() refuse it",
-            "TypeScriptActionEventDataProvider::persistEventCheckpoint": "the caller's own provider",
+            "TypeScriptActionEventDataProvider::persistEventCheckpoint": "stores only with the commit object of the "
+                "provider's current run, which tenants cannot get: one that they create is refused",
+            "TypeScriptActionEventDataProvider::setCheckpointPersistence": "configures the caller's own provider; "
+                "refused while a run of the event function is current, so a holder cannot replace a run's saver or "
+                "position (ts-action-interface.qtest: eventCheckpointTenantTest())",
             "TypeScriptActionEventDataProvider::stop": "the caller's own provider",
             "TypeScriptActionEventDataProvider::stopEvents": "the caller's own provider",
             "TypeScriptActionEventDataProvider::terminated": "the caller's own provider",
             "TypeScriptActionEventDataProvider::updateConnectionObjects": "the caller's own provider",
             "TypeScriptActionEventDataProvider::getSourceOrdering": "a constant of the provider",
+            # the capability with which a run of an event function stores the provider's checkpoints
+            # (qoretechnologies/qore#7940): persistEventCheckpoint() accepts only the object that the provider made for
+            # its current run (an identity check), which it gives only to the code that stores the run's checkpoints
+            # (the event function's checkpoint API, the event listener of its proxy) and keeps private:internal; an
+            # object that a tenant creates, for the host's running provider as well, stores nothing
+            # (ts-action-interface.qtest: eventCheckpointTenantTest())
+            "TypeScriptEventCheckpointCommit::constructor": "an object that the caller creates is never the one of "
+                "a provider's run, so it cannot store a checkpoint",
+            "TypeScriptEventCheckpointCommit::commit": "stores only with the object of the provider's current run, "
+                "which tenants cannot get; one that they create or keep from a finished run is refused",
             "TypeScriptActionWebhookEventDataProvider::constructor": "the caller's own provider",
             "TypeScriptActionWebhookEventDataProvider::destructor": "runs for the caller's own object; the webhook "
                 "API refuses sandboxed code",
@@ -314,7 +345,6 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionRecordBasedDataProvider::beginTransaction": "the caller's own provider",
             "TypeScriptActionRecordBasedDataProvider::commit": "the caller's own provider",
             "TypeScriptActionRecordBasedDataProvider::rollback": "the caller's own provider",
-            "TypeScriptActionRecordBasedDataProvider::setConnection": "the caller's own provider",
             "TypeScriptActionRecordBasedDataProvider::searchRecordsBulk": "a search of the caller's own provider",
             "TypeScriptActionTablesDataProvider::constructor": "the caller's own provider",
             "TypeScriptActionTablesDataProvider::getChildProviderSummaryInfo": "the caller's own provider",
@@ -413,6 +443,9 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionApiWithSchemaDataProvider::findNormalizedValue": RPure,
             "TypeScriptActionApiWithSchemaDataProvider::fixOptimizedValue": RPure,
             "TypeScriptActionDataProviderBase::checkRestClient": ROwnMethod,
+            "TypeScriptActionDataProviderBase::setNewConnection": ROwnMethod,
+            "TypeScriptActionDataProviderBase::connectionSet": ROwnMethod,
+            "TypeScriptActionRecordBasedDataProvider::connectionSet": ROwnMethod,
             "TypeScriptActionDataProviderBase::checkUpdateRestOptions": ROwnMethod,
             "TypeScriptActionDataProviderBase::getActionOptionsWithOptionsCached": ROwnMethod,
             "TypeScriptActionDataProviderBase::getActionOptionsWithOptionsIntern": ROwnMethod,
@@ -438,7 +471,6 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionEventDataProvider::pollOnce": ROwnMethod,
             "TypeScriptActionEventDataProvider::restoreCheckpoint": ROwnMethod,
             "TypeScriptActionEventDataProvider::startEvent": ROwnMethod,
-            "TypeScriptActionEventDataProvider::startEventThread": ROwnMethod,
             "TypeScriptActionEventDataProviderBase::checkEventType": ROwnMethod,
             "TypeScriptActionEventDataProviderBase::getEventInfoWithOptionsImpl": RImpl,
             "TypeScriptActionEventDataProviderBase::getEventTypesImpl": RImpl,
@@ -757,6 +789,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
         TypeScriptActionInterface::initApp("tenant-test", True);
         objects.TypeScriptActionEventDataProvider = TypeScriptActionInterface::getAppDataProvider("tenant-test")
             .getChildProviderEx("ticks");
+        objects.TypeScriptEventCheckpointCommit = new TypeScriptEventCheckpointCommit(
+            objects.TypeScriptActionEventDataProvider);
         TypeScriptAppRestConnection schema_conn({"name": "qore-test-7185-schema", "url": "tsrest-"
             + schema_app.lwr() + "://", "opts": {"token": "x"}});
         objects.TypeScriptActionApiWithSchemaDataProvider = TypeScriptActionInterface::getDataProvider(

@@ -204,8 +204,8 @@
           "message": "使用 multipart/form-data 上傳檔案"
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.desc": {
-          "source": "Upload a file using `multipart/form-data`. The body must be a @ref DataProvider::FileDataType \"FileDataType\" structure (filename + content + mime_type). The framework builds the multipart envelope and sets the boundary header.",
-          "message": "使用 `multipart/form-data` 上傳檔案。主體必須是 @ref DataProvider::FileDataType \"FileDataType\" 結構（filename + content + mime_type）。架構會建立 multipart 封套並設定 boundary 標頭。"
+          "source": "Upload a file using `multipart/form-data`. The body must be a `FileDataType` structure (filename + content + mime_type). The framework builds the multipart envelope and sets the boundary header.",
+          "message": "使用 `multipart/form-data` 上傳檔案。主體必須是 `FileDataType` 結構（filename + content + mime_type）。架構會建立 multipart 封套並設定 boundary 標頭。"
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnhtbA.display_name": {
           "source": "XML",
@@ -508,7 +508,7 @@
           "message": "#### 分頁\n\n* 游標分頁（建議）\n* 偏移分頁\n\n請參閱 [Pagination](-api-reference-introduction-pagination-)。\n\n每頁最多傳回 100 筆記錄。\n\n#### 允許對象\n\n* 管理員\n* 專員\n"
         },
         "app.WmVuZGVzaw.action.TGlzdEdyb3Vwcw.option.ZXhjbHVkZV9kZWxldGVk.display_name": {
-          "source": "Exclude Deleted",
+          "source": "Exclude deleted",
           "message": "排除已刪除"
         },
         "app.WmVuZGVzaw.action.TGlzdEdyb3Vwcw.option.ZXhjbHVkZV9kZWxldGVk.short_desc": {

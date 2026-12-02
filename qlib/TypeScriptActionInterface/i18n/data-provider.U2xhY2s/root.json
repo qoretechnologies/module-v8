@@ -204,8 +204,8 @@
           "message": "Upload a file using multipart/form-data"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.desc": {
-          "source": "Upload a file using `multipart/form-data`. The body must be a @ref DataProvider::FileDataType \"FileDataType\" structure (filename + content + mime_type). The framework builds the multipart envelope and sets the boundary header.",
-          "message": "Upload a file using `multipart/form-data`. The body must be a @ref DataProvider::FileDataType \"FileDataType\" structure (filename + content + mime_type). The framework builds the multipart envelope and sets the boundary header."
+          "source": "Upload a file using `multipart/form-data`. The body must be a `FileDataType` structure (filename + content + mime_type). The framework builds the multipart envelope and sets the boundary header.",
+          "message": "Upload a file using `multipart/form-data`. The body must be a `FileDataType` structure (filename + content + mime_type). The framework builds the multipart envelope and sets the boundary header."
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnhtbA.display_name": {
           "source": "XML",
@@ -1016,12 +1016,36 @@
           "message": "Blocks"
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.YmxvY2tz.short_desc": {
-          "source": "Block Kit blocks for rich content",
-          "message": "Block Kit blocks for rich content"
+          "source": "Up to 50 structured Slack message blocks",
+          "message": "Up to 50 structured Slack message blocks"
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.YmxvY2tz.desc": {
-          "source": "Add Block Kit blocks for rich, interactive content.",
-          "message": "Add Block Kit blocks for rich, interactive content."
+          "source": "Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers.",
+          "message": "Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers."
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX2xpbmtz.display_name": {
+          "source": "Preview links",
+          "message": "Preview links"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX2xpbmtz.short_desc": {
+          "source": "Expand text links",
+          "message": "Expand text links"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX2xpbmtz.desc": {
+          "source": "Enable or disable Slack previews for text links. Omit to use the Slack default.",
+          "message": "Enable or disable Slack previews for text links. Omit to use the Slack default."
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX21lZGlh.display_name": {
+          "source": "Preview media",
+          "message": "Preview media"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX21lZGlh.short_desc": {
+          "source": "Expand media links",
+          "message": "Expand media links"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX21lZGlh.desc": {
+          "source": "Enable or disable Slack previews for media links. Omit to use the Slack default.",
+          "message": "Enable or disable Slack previews for media links. Omit to use the Slack default."
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.display_name": {
           "source": "Send message to channel",
@@ -1100,12 +1124,36 @@
           "message": "Blocks"
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.YmxvY2tz.short_desc": {
-          "source": "Block Kit blocks for rich content",
-          "message": "Block Kit blocks for rich content"
+          "source": "Up to 50 structured Slack message blocks",
+          "message": "Up to 50 structured Slack message blocks"
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.YmxvY2tz.desc": {
-          "source": "Add Block Kit blocks for rich, interactive content. See https://api.slack.com/block-kit for specs.",
-          "message": "Add Block Kit blocks for rich, interactive content. See https://api.slack.com/block-kit for specs."
+          "source": "Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers.",
+          "message": "Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers."
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX2xpbmtz.display_name": {
+          "source": "Preview links",
+          "message": "Preview links"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX2xpbmtz.short_desc": {
+          "source": "Expand text links",
+          "message": "Expand text links"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX2xpbmtz.desc": {
+          "source": "Enable or disable Slack previews for text links. Omit to use the Slack default.",
+          "message": "Enable or disable Slack previews for text links. Omit to use the Slack default."
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX21lZGlh.display_name": {
+          "source": "Preview media",
+          "message": "Preview media"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX21lZGlh.short_desc": {
+          "source": "Expand media links",
+          "message": "Expand media links"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX21lZGlh.desc": {
+          "source": "Enable or disable Slack previews for media links. Omit to use the Slack default.",
+          "message": "Enable or disable Slack previews for media links. Omit to use the Slack default."
         },
         "app.U2xhY2s.action.dW5hcmNoaXZlX2NoYW5uZWw.display_name": {
           "source": "Unarchive channel",
@@ -1220,12 +1268,12 @@
           "message": "Blocks"
         },
         "app.U2xhY2s.action.dXBkYXRlX21lc3NhZ2U.option.YmxvY2tz.short_desc": {
-          "source": "Updated Block Kit blocks",
-          "message": "Updated Block Kit blocks"
+          "source": "Up to 50 structured Slack message blocks",
+          "message": "Up to 50 structured Slack message blocks"
         },
         "app.U2xhY2s.action.dXBkYXRlX21lc3NhZ2U.option.YmxvY2tz.desc": {
-          "source": "New Block Kit blocks for the message.",
-          "message": "New Block Kit blocks for the message."
+          "source": "Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers.",
+          "message": "Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers."
         },
         "app.U2xhY2s.action.dXBkYXRlX3Byb2ZpbGU.display_name": {
           "source": "Update profile",

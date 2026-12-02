@@ -1,3 +1,4 @@
+import { messageFormats } from '../../../global/models/message-formats';
 import { Client } from '@microsoft/microsoft-graph-client';
 import {
   EQoreAppActionCode,
@@ -6,6 +7,7 @@ import {
   TQoreOptions,
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
+import { buildOutlookAlternativeMessage } from '../helpers/build-alternative-message';
 import { OUTLOOK_APP_NAME } from '../constants';
 import {
   getOutlookRecipientsAllowedValues,
@@ -78,14 +80,22 @@ const options = {
     },
   },
   subject: {
+    metadata: { message_role: 'subject' },
     type: 'string',
     required: true,
   },
   body: {
+    metadata: { message_role: 'text' },
     type: 'string',
     required: true,
   },
+  alternativeBody: {
+    metadata: { message_role: 'text' },
+    type: 'string',
+    required: false,
+  },
   bodyContentType: {
+    metadata: { message_role: 'selector' },
     type: 'string',
     required: false,
     default_value: 'Text',
@@ -95,6 +105,7 @@ const options = {
     ],
   },
   saveToSentItems: {
+    metadata: { message_role: 'eligibility' },
     type: 'bool',
     required: false,
     default_value: true,
@@ -119,6 +130,33 @@ const SendOutlookEmail = QoreAppCreator.createLocalizedAction<typeof options>({
   action: 'send-email',
   app: OUTLOOK_APP_NAME,
   action_code: EQoreAppActionCode.ACTION,
+  ...messageFormats({
+    default: {
+      plain: {
+        content: 'body',
+        selector: 'bodyContentType',
+        selector_value: 'Text',
+        subject: 'subject',
+        plain_alternative: false,
+      },
+      html: {
+        content: 'body',
+        selector: 'bodyContentType',
+        selector_value: 'HTML',
+        subject: 'subject',
+        plain_alternative: false,
+      },
+      html_with_plain: {
+        content: 'body',
+        selector: 'bodyContentType',
+        selector_value: 'HTML',
+        subject: 'subject',
+        fallback: 'alternativeBody',
+        plain_alternative: true,
+        eligible_when: { option: 'saveToSentItems', equals: true },
+      },
+    },
+  }),
   api_function: async (data, _opts, context) => {
     const token = context?.conn_opts?.token;
     const toRecipients = (data?.toRecipients || []) as IOutlookRecipient[];
@@ -127,6 +165,7 @@ const SendOutlookEmail = QoreAppCreator.createLocalizedAction<typeof options>({
     const subject = data?.subject;
     const body = data?.body;
     const bodyContentType = data?.bodyContentType || 'Text';
+    const alternativeBody = data?.alternativeBody;
     const saveToSentItems = data?.saveToSentItems !== false;
     const attachments = (data?.attachments || []) as TQoreFile[];
 
@@ -149,36 +188,62 @@ const SendOutlookEmail = QoreAppCreator.createLocalizedAction<typeof options>({
       },
     });
 
-    const processedAttachments = attachments.map((attachment) => {
-      return {
-        '@odata.type': '#microsoft.graph.fileAttachment',
-        name: attachment.name,
-        contentType: attachment.mime_type,
-        contentBytes: attachment.content,
-      };
-    });
-
-    const emailMessage = {
-      message: {
-        subject,
-        body: {
-          contentType: bodyContentType,
-          content: body,
-        },
-        toRecipients: toRecipients!.map(mapOutlookRecipientToAddress),
-        ccRecipients: ccRecipients.map(mapOutlookRecipientToAddress),
-        bccRecipients: bccRecipients.map(mapOutlookRecipientToAddress),
-        attachments: processedAttachments,
-      },
-      saveToSentItems,
-    };
-
     try {
-      await client.api('/me/sendMail').post(emailMessage);
+      const request = client.api('/me/sendMail');
+      if (alternativeBody != null) {
+        if (!saveToSentItems) {
+          throw new Error('Sending both body alternatives requires saveToSentItems=true');
+        }
+        if (
+          typeof alternativeBody !== 'string' ||
+          !alternativeBody ||
+          typeof body !== 'string' ||
+          (bodyContentType !== 'Text' && bodyContentType !== 'HTML')
+        ) {
+          throw new Error(
+            'Both Outlook body alternatives must be non-empty strings with a Text or HTML bodyContentType'
+          );
+        }
+        const mime = await buildOutlookAlternativeMessage({
+          subject: subject!,
+          text: bodyContentType === 'Text' ? body : alternativeBody,
+          html: bodyContentType === 'HTML' ? body : alternativeBody,
+          to: toRecipients,
+          cc: ccRecipients,
+          bcc: bccRecipients,
+          attachments,
+        });
+        await request.header('Content-Type', 'text/plain').post(mime);
+      } else {
+        const processedAttachments = attachments.map((attachment) => {
+          return {
+            '@odata.type': '#microsoft.graph.fileAttachment',
+            name: attachment.name,
+            contentType: attachment.mime_type,
+            contentBytes: attachment.content,
+          };
+        });
+
+        const emailMessage = {
+          message: {
+            subject,
+            body: {
+              contentType: bodyContentType,
+              content: body,
+            },
+            toRecipients: toRecipients!.map(mapOutlookRecipientToAddress),
+            ccRecipients: ccRecipients.map(mapOutlookRecipientToAddress),
+            bccRecipients: bccRecipients.map(mapOutlookRecipientToAddress),
+            attachments: processedAttachments,
+          },
+          saveToSentItems,
+        };
+        await request.post(emailMessage);
+      }
 
       return {
         success: true,
-        message: `Email with subject "${subject}" has been sent successfully`,
+        message: `Email with subject "${subject}" was accepted for processing`,
       };
     } catch (error) {
       throw new Error(`Failed to send Outlook email: ${error.message}`);

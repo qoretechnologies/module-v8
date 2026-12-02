@@ -43,6 +43,7 @@
 #include <string>
 #include <memory>
 #include <optional>
+#include <list>
 
 // Forward declarations for tracking wrapper data
 struct QoreV8NamespaceData;
@@ -51,6 +52,57 @@ struct QoreV8ClassData;
 struct QoreV8MethodData;
 struct QoreV8FunctionData;
 struct QoreV8MemberHandlerData;
+class QoreV8Program;
+
+//! The data of a JavaScript function made from Qore code, which the function owns with one owner on the Qore side
+/** A JavaScript function can outlive the %Qore object or the thread data that made it: the function, whose weak
+    handle the program tracks, owns its data until it is collected or the program is destroyed, and the data is freed
+    when both the function and the %Qore side have released it (qoretechnologies/qore#7955,
+    qoretechnologies/qore#7958)
+*/
+class QoreV8OwnedFunctionData {
+public:
+    //! the program of the function; valid while the function can be called
+    QoreV8Program* const pgm;
+
+    DLLLOCAL QoreV8OwnedFunctionData(QoreV8Program* pgm) : pgm(pgm) {
+    }
+
+    DLLLOCAL virtual ~QoreV8OwnedFunctionData() {
+        assert(persistent.IsEmpty());
+    }
+
+    //! Makes the function the V8-side owner of the data; called with the isolate lock held
+    /** The data is tracked by the program before the weak handle is set, so that it is never freed with a weak
+        handle set if tracking fails (the only step that can throw)
+    */
+    DLLLOCAL void setFunction(v8::Isolate* isolate, v8::Local<v8::Function> func);
+
+    //! The V8 side releases the data: the function was collected, or the program is destroyed
+    /** Called with the isolate lock held
+    */
+    DLLLOCAL void releaseFunction() {
+        persistent.Reset();
+        releaseOwner();
+    }
+
+protected:
+    //! Releases one owner of the data; the last one frees it
+    DLLLOCAL void releaseOwner() {
+        if (owners.fetch_sub(1) == 1) {
+            delete this;
+        }
+    }
+
+private:
+    //! the weak handle of the function; accessed with the isolate lock held
+    v8::Global<v8::Function> persistent;
+    //! the owners that have not released the data: the Qore side and the V8 side
+    std::atomic<int> owners{2};
+
+    //! The weak callback of the function: the function was collected
+    DLLLOCAL static void weakCallback(const v8::WeakCallbackInfo<QoreV8OwnedFunctionData>& data);
+};
 
 #ifdef _QORE_HAS_PROGRAM_EXTERNAL_DATA_EX
 // the external data of a Program reports the errors of its copy and of its release in an ExceptionSink
@@ -316,6 +368,10 @@ public:
     */
     DLLLOCAL static bool shutdown();
 
+    //! Saves a reference to the Qore value that a JavaScript value holds; returns -1 with the exception in \a xsink
+    /** The caller raises the exception: as a Qore exception when it converts a value for Qore code, or as a
+        JavaScript exception when it runs for a JavaScript callback (qoretechnologies/qore#7961)
+    */
     DLLLOCAL int saveQoreReference(const QoreValue& rv, ExceptionSink& xsink);
 
     //! Calls a Qore function by fully-qualified name
@@ -338,6 +394,13 @@ public:
     //! Untrack an object reference (called from weak callback when GC'd normally)
     DLLLOCAL void untrackObjectRef(QoreV8ObjectRef* r) { objectRefs.erase(r); }
 
+    //! Track the data of a JavaScript function made from Qore code for cleanup on program destruction
+    /** Called with the isolate lock held (qoretechnologies/qore#7955)
+    */
+    DLLLOCAL void trackOwnedFunctionData(QoreV8OwnedFunctionData* d) { ownedFunctionDataRefs.insert(d); }
+    //! Untrack the data of a JavaScript function (called from its weak callback when the function is GC'd)
+    DLLLOCAL void untrackOwnedFunctionData(QoreV8OwnedFunctionData* d) { ownedFunctionDataRefs.erase(d); }
+
     //! Track callback data objects for cleanup on program destruction
     DLLLOCAL void trackClassData(QoreV8ClassData* d) { classDataRefs.push_back(d); }
     DLLLOCAL void trackMethodData(QoreV8MethodData* d) { methodDataRefs.push_back(d); }
@@ -346,7 +409,23 @@ public:
 
     //! Resets a persistent handle held by an object that can outlive the program and releases its weak reference
     /** The object holding the handle must hold a weak reference to the program, which keeps the isolate alive
-        until the handle is reset
+        until the handle is reset.
+
+        The handle is reset with the isolate lock held (qoretechnologies/qore#7963): now if this thread holds the
+        lock; otherwise it is moved to the list of pending handles, which a thread that holds the lock resets (see
+        resetPendingHandles()): the threads that run code of the isolate when they enter and leave it, the last of
+        them when it leaves it (see decrementOpcount()), or this thread, if no thread runs code of the isolate, after
+        it has released the program lock.  The isolate lock is never waited for with the program lock held, as a
+        thread that holds the isolate lock can wait for the program lock.  Every thread that holds the isolate lock to
+        run code of the isolate counts in \c opcount, which is changed only with the program lock held.  While a thread
+        that runs no code of the isolate resets pending handles, a thread that enters the isolate waits for it (see
+        waitForResetsLocked()), so that the resetting thread holds the isolate lock only for the resets.
+
+        @note an exception that a deferred destruction of the program raises when this thread resets the handles is
+        reported as an uncaught exception, as no caller of the destructor of the wrapper can receive it
+
+        @note the handle must be a strong handle: moving a strong handle does not access the handle's node (see
+        v8::internal::GlobalHandles::MoveGlobal()), so it can be moved without the isolate lock
     */
     template <typename T>
     DLLLOCAL void resetObject(v8::Global<T>& obj) {
@@ -355,15 +434,75 @@ public:
             // exist in the child could have held it when the process was copied
             forgetHandle(obj);
         } else {
-            AutoLocker al(m);
-            if (valid) {
-                obj.Reset();
-            } else {
-                // Forget the persistent slot without touching the (possibly already-disposed) isolate
-                forgetHandle(obj);
+            bool reset_now = false;
+            {
+                AutoLocker al(m);
+                if (!valid) {
+                    // Forget the persistent slot without touching the (possibly already-disposed) isolate
+                    forgetHandle(obj);
+                } else if (v8::Locker::IsLocked(isolate)) {
+                    // this thread holds the isolate lock
+                    obj.Reset();
+                } else {
+                    // a handle of any type is a single slot pointer whose type is only checked by the API (v8's
+                    // converting move assignment does not compile), so it is moved as a handle of a base type
+                    static_assert(std::is_base_of<v8::Value, T>::value, "the handle must be one of a value");
+                    static_assert(sizeof(v8::Global<T>) == sizeof(v8::Global<v8::Value>), "handle layout");
+                    pending_resets.emplace_back(std::move(reinterpret_cast<v8::Global<v8::Value>&>(obj)));
+                    if (!opcount) {
+                        // no thread runs code of the isolate: this thread resets the pending handles, counted in
+                        // opcount, so that no other thread destroys the program meanwhile; threads that enter the
+                        // isolate wait until it has reset them
+                        ++opcount;
+                        resetting = true;
+                        reset_now = true;
+                    }
+                }
+            }
+            if (reset_now) {
+                {
+                    v8::Locker locker(isolate);
+                    resetPendingHandles();
+                }
+                endResets();
+                ExceptionSink xsink;
+                decrementOpcount(&xsink);
             }
         }
         weakDeref();
+    }
+
+    //! Waits while a thread that runs no code of the isolate resets pending handles; called with \c m held
+    /** Called by a thread before it enters the isolate; a thread that already holds the isolate lock (a nested
+        entry) does not wait, as the resetting thread waits for that lock
+    */
+    DLLLOCAL void waitForResetsLocked() {
+        while (resetting && !v8::Locker::IsLocked(isolate)) {
+            // a waiting thread resets the pending handles itself when it has entered, so that the last thread that
+            // leaves the isolate does not start more resets meanwhile (see decrementOpcount())
+            ++reset_waiters;
+            resets_done.wait(m);
+            --reset_waiters;
+        }
+    }
+
+    //! Ends the resets of pending handles of a thread that runs no code of the isolate and wakes up waiting threads
+    DLLLOCAL void endResets() {
+        AutoLocker al(m);
+        resetting = false;
+        resets_done.broadcast();
+    }
+
+    //! Resets the handles that resetObject() could not reset; called with the isolate lock held
+    DLLLOCAL void resetPendingHandles() {
+        std::list<v8::Global<v8::Value>> l;
+        {
+            AutoLocker al(m);
+            l.swap(pending_resets);
+        }
+        for (v8::Global<v8::Value>& h : l) {
+            h.Reset();
+        }
     }
 
     //! Forgets a persistent handle without accessing its isolate
@@ -429,6 +568,8 @@ protected:
     std::set<QoreV8NamespaceData*> nsDataRefs;
     //! Tracked object references (QoreObject wrappers) for deterministic cleanup
     std::set<QoreV8ObjectRef*> objectRefs;
+    //! Tracked data of the JavaScript functions made from Qore code, which the functions own
+    std::set<QoreV8OwnedFunctionData*> ownedFunctionDataRefs;
     //! Tracked class callback data for cleanup
     std::vector<QoreV8ClassData*> classDataRefs;
     //! Tracked method callback data for cleanup
@@ -439,6 +580,15 @@ protected:
     std::vector<QoreV8MemberHandlerData*> memberHandlerDataRefs;
 
     unsigned opcount = 0;
+    //! the handles of objects destroyed while another thread ran code of the isolate, which a thread that holds the
+    //! isolate lock resets; protected by \c m (qoretechnologies/qore#7963)
+    std::list<v8::Global<v8::Value>> pending_resets;
+    //! True while a thread that runs no code of the isolate resets pending handles; protected by \c m
+    bool resetting = false;
+    //! Signaled when \c resetting becomes false
+    QoreCondition resets_done;
+    //! The number of threads that wait for \c resetting to become false; protected by \c m
+    unsigned reset_waiters = 0;
     bool to_destroy = false;
     bool valid = true;
     bool heap_limit = false;
@@ -498,6 +648,9 @@ protected:
         child and runs the event loop, whose descriptors refer to the event loop of the parent on Linux
     */
     DLLLOCAL void abandonInForkedChild();
+
+    //! Releases the data of the JavaScript functions made from Qore code for their functions
+    DLLLOCAL void releaseOwnedFunctionData();
 
     //! Waits for all pending platform tasks to complete before the isolate is unregistered from the platform
     /** Must be called after node::Stop() and while the node environment is still alive
@@ -590,6 +743,9 @@ public:
         // in CI when loading many TypeScript data providers concurrently).
         {
             AutoLocker al(pgm->m);
+            // a thread that runs no code of the isolate and resets pending handles is not made to wait for this
+            // thread's call (qoretechnologies/qore#7963)
+            pgm->waitForResetsLocked();
             if (!pgm->isolate) {
                 if (!silent) {
                     xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR",
@@ -648,6 +804,8 @@ public:
         // Now opcount > 0, so deleteIntern() will defer destruction — safe to create
         // V8 objects without the Qore mutex (V8 Locker provides its own synchronization)
         locker.emplace(pgm->isolate);
+        // the handles of the objects destroyed while another thread held the lock (qoretechnologies/qore#7963)
+        pgm->resetPendingHandles();
         isolate_scope.emplace(pgm->isolate);
         handle_scope.emplace(pgm->isolate);
         tryCatch.emplace(pgm->isolate);
@@ -669,21 +827,27 @@ public:
 
     DLLLOCAL ~QoreV8ProgramHelper() {
         if (pgm) {
-            bool destroy;
             if (qore_v8_forked_child()) {
                 // the helper was created before the process was forked, by the thread that called fork() from
                 // Qore code called by JavaScript; the program lock is not acquired in the child
-                destroy = !--pgm->opcount && pgm->to_destroy;
-            } else {
-                AutoLocker al(pgm->m);
-                destroy = !--pgm->opcount && pgm->to_destroy;
+                bool destroy = !--pgm->opcount && pgm->to_destroy;
+                if (destroy) {
+                    pgm->destructor(xsink);
+                }
+                return;
             }
-            // NOTE: the deferred destructor must be run with the program lock released; destructor() ->
-            // deleteIntern() acquires the same (non-recursive) lock, and the program destructor acquires the
-            // global lock, which must never be acquired while the program lock is held
-            if (destroy) {
-                pgm->destructor(xsink);
+            if (locker) {
+                // the handles of the objects destroyed while this thread held the lock (qoretechnologies/qore#7963)
+                pgm->resetPendingHandles();
             }
+            // the scopes and the isolate lock are released before opcount is decremented, so that no thread that
+            // finds opcount 0 waits for the lock that this thread still holds, and before the deferred destruction
+            context_scope.reset();
+            tryCatch.reset();
+            handle_scope.reset();
+            isolate_scope.reset();
+            locker.reset();
+            pgm->decrementOpcount(xsink);
         }
     }
 

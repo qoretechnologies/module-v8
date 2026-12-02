@@ -1,0 +1,565 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%requires Logger
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+%requires v8
+
+%exec-class TsProxyReleaseDeadlineTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! Keeps the messages that the module logs, so that the test can check them and wait for them
+class CaptureAppender inherits LoggerAppenderWithLayout {
+    private {
+        Mutex m();
+        Condition cond();
+        list<string> lines;
+    }
+
+    constructor() : LoggerAppenderWithLayout("capture", new LoggerLayoutPattern("%m")) {
+        open();
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG) {
+            m.lock();
+            on_exit m.unlock();
+            lines += params;
+            cond.broadcast();
+        }
+    }
+
+    #! Returns the messages logged so far that match the given regular expression
+    list<string> grep(string regex) {
+        m.lock();
+        on_exit m.unlock();
+        return select lines, $1.regex(regex);
+    }
+
+    #! Waits until a message that matches the given regular expression has been logged
+    /** @return True if one was logged within the given time
+    */
+    bool waitFor(string regex, date limit) {
+        date end = now_us() + limit;
+        m.lock();
+        on_exit m.unlock();
+        while (!(select lines, $1.regex(regex))) {
+            date left = end - now_us();
+            if (left <= 0s || cond.wait(m, left)) {
+                return (select lines, $1.regex(regex)) ? True : False;
+            }
+        }
+        return True;
+    }
+}
+
+#! Tests the deadline of the release of an event whose event function runs in a ts-proxy child (module-v8#298)
+/** The release of an event (\c RELEASE-EVENT) tells the event function to stop, and the child waits for it to return:
+    an event function that does not check \c should_stop() owns the JavaScript state of the child and cannot be stopped
+    safely inside it.  The parent waits for the reply until the deadline of the release; when it passes, the parent
+    terminates the child, which reaps it, and raises \c EVENT-RELEASE-TIMEOUT, and the next command of the proxy starts
+    a new child.
+
+    The children run with a debug hook that holds the event thread after the event function has returned on its stop
+    flag until the test releases it through a FIFO, as an event function that does not return when it is told to stop,
+    and that reports through another FIFO that it holds it.  Only the deadline itself is a time, which the test
+    checks as a lower bound; the other waits end when what they wait for happens, with a safety ceiling that only
+    turns a hang into a failure.
+*/
+class TsProxyReleaseDeadlineTest inherits QUnit::Test {
+    public {
+        #! Safety ceiling for a wait: each wait ends when what it waits for happens; this only turns a hang into a
+        #! failure
+        const HangGuard = 5m;
+
+        #! The deadline of a release whose event function does not return
+        const ReleaseDeadline = 1s;
+
+        #! The time a release whose deadline passes has to return
+        /** Below the time that the release waited before the fix (90 seconds, after which it returned without an
+            error), so that the test fails on a release that ignores its deadline; the release returns at its deadline
+            of one second
+        */
+        const ReleaseGuard = 60s;
+
+        #! the app of the test's catalogue
+        const App = "ts-proxy-release-deadline";
+
+        #! an event action whose function raises one event, and then waits until it is stopped
+        const Action = "quiet";
+
+        #! the key of the event of the action
+        const Key = sprintf("app-%s-%s-event_function", App, Action);
+
+        #! the catalogue of the test's app
+        const Catalogue = sprintf("exports.actionsCatalogue = {
+    registerAppActions: function(api) {
+        api.registerApp({
+            \"name\": \"%s\",
+            \"display_name\": \"ts-proxy release deadline\",
+            \"short_desc\": \"ts-proxy release deadline\",
+            \"desc\": \"ts-proxy release deadline\",
+            \"groups\": [\"Other\"],
+            \"logo\": \"PHN2Zy8+\",
+            \"logo_file_name\": \"test.svg\",
+            \"logo_mime_type\": \"image/svg+xml\",
+        });
+        api.registerAction({
+            \"app\": \"%s\",
+            \"action\": \"%s\",
+            \"display_name\": \"quiet\",
+            \"short_desc\": \"quiet\",
+            \"desc\": \"quiet\",
+            \"action_code\": 1,
+            \"event_info\": {\"desc\": \"quiet\", \"type\": {\"type\": \"hash\", \"fields\": {\"n\": {\"type\": \"int\",
+                \"display_name\": \"n\", \"short_desc\": \"n\", \"desc\": \"n\"}}}},
+            // raises one event, and returns when it is told to stop
+            \"event_function\": async (ctx, emit, isStopped) => {
+                emit({\"n\": 1});
+                while (!isStopped()) {
+                    await new Promise((r) => setTimeout(r, 10));
+                }
+            },
+        });
+    }
+};
+", App, App, Action);
+    }
+
+    private {
+        #! the directory of the catalogue, the FIFOs and the logs of the children
+        TmpDir dir;
+        #! the program pool of the test's catalogue in this process
+        JavaScriptProgramPool catalogue_pool;
+        #! the FIFOs of the current case, open for reading and writing while it runs
+        hash<string, File> fifos;
+        #! the PIDs of the children of the current case
+        hash<string, bool> pids;
+        #! the messages that the module logs
+        CaptureAppender capture();
+        *string skip_reason;
+    }
+
+    constructor() : Test("TsProxyReleaseDeadlineTest", "1.0") {
+        dir = new TmpDir("ts-proxy-release-");
+        setenv("TS_PROXY_LOGDIR", dir.path);
+        string local_bin = get_script_dir() + "/../bin";
+        setenv("PATH", local_bin + ":" + getenv("PATH"));
+
+        # the children load only the test's catalogue, so that they start quickly
+        string catalogue = dir.path + "/catalogue.js";
+        File f();
+        f.open2(catalogue, O_CREAT | O_TRUNC | O_WRONLY);
+        f.write(Catalogue);
+        f.close();
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", catalogue);
+        unsetenv("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT");
+        unsetenv("QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS");
+
+        Logger logger("ts-proxy-release-deadline", LoggerLevel::getLevelInfo());
+        logger.addAppender(capture);
+        if (m_options.verbose > 2) {
+            logger.addAppender(new StdoutAppender());
+        } else {
+            logger.addAppender(new LoggerAppenderNull());
+        }
+        DataProvider::setGlobalLogger(logger);
+
+        # a child that starts or answers slowly on a loaded host is not a failure
+        JavaScriptProgramProxy::setStartupTimeout(HangGuard);
+
+        bool debug_enabled;
+        @debug {
+            debug_enabled = True;
+        }
+        if (!debug_enabled) {
+            skip_reason = "the hooks of the child need debugging enabled (--enable-debug)";
+        } else if (get_module_hash().TypeScriptActionInterface.filename.endsWith(".qmod")) {
+            skip_reason = "the hooks need the TypeScriptActionInterface source with --enable-debug";
+        } else if (!trim(`which ts-proxy 2>/dev/null`).val()) {
+            skip_reason = "ts-proxy is not in PATH";
+        } else {
+            # the app of the catalogue in this process, for the event's data provider
+            catalogue_pool = new JavaScriptProgramPool("var exports = {};\n" + Catalogue, "catalogue.js",
+                sub (JavaScriptProgram pgm) {});
+            JavaScriptObject obj = catalogue_pool.getProgram().getGlobal().exports;
+            obj.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+        }
+
+        addTestCase("a release whose event function does not return ends the child at its deadline",
+            \deadlinePassesTest());
+        addTestCase("a release without a deadline waits for the event function", \noDeadlineTest());
+        addTestCase("a release whose event function returns in time", \returnsInTimeTest());
+        addTestCase("a release with a deadline that is not positive is refused", \invalidDeadlineTest());
+        addTestCase("stop() of the event data provider with a deadline", \providerStopTest());
+        addTestCase("an event listener that starts as its event is released", \listenerStartsAsReleasedTest());
+
+        set_return_value(main());
+    }
+
+    private skipIfNotReady() {
+        if (skip_reason) {
+            testSkip(skip_reason);
+        }
+    }
+
+    tearDown() {
+        remove fifos;
+        # every child of the case has ended
+        foreach string pid in (keys pids) {
+            assertFalse(Process::checkPid(pid.toInt()), sprintf("child PID %s has ended and been reaped", pid));
+        }
+        remove pids;
+    }
+
+    #! Makes a FIFO for the current case and opens it for reading and writing, which does not wait for the child
+    private string makeFifo(string name) {
+        string path = sprintf("%s/%s.fifo", dir.path, name);
+        if (mkfifo(path)) {
+            throw "TEST-ERROR", sprintf("%s: %s", path, strerror());
+        }
+        File f();
+        f.open2(path, O_RDWR);
+        fifos{path} = f;
+        return path;
+    }
+
+    #! Reads the byte that a hook of the child writes to the given FIFO
+    private waitFor(string fifo, string what) {
+        try {
+            fifos{fifo}.read(1, HangGuard);
+        } catch (hash<ExceptionInfo> ex) {
+            throw "TEST-ERROR", sprintf("%s: the child did not report it within %y: %s: %s", what, HangGuard, ex.err,
+                ex.desc);
+        }
+    }
+
+    #! Writes a byte to the given FIFO, which releases the hook of the child that reads it
+    private release(string fifo) {
+        fifos{fifo}.write("1");
+    }
+
+    #! Returns the hooks that hold the event thread of a child after its stop, until the test releases it
+    private hash<string, string> holdHooks(string name, reference<string> hold, reference<string> ready) {
+        hold = makeFifo(name + "-hold");
+        ready = makeFifo(name + "-ready");
+        return {
+            "TS_PROXY_TEST_HOLD_EVENT_RELEASE": hold,
+            "TS_PROXY_TEST_HOLD_EVENT_READY": ready,
+        };
+    }
+
+    #! Calls the given code with the given hooks in the environment; children that start later have none
+    private auto withHooks(*hash<string, string> hooks, code c) {
+        foreach hash<auto> i in (hooks.pairIterator()) {
+            setenv(i.key, i.value);
+        }
+        on_exit {
+            foreach string var in (keys hooks) {
+                unsetenv(var);
+            }
+        }
+        return c();
+    }
+
+    #! Returns a new process pool whose first child has the given hooks
+    private JavaScriptThreadProcessPool startPool(*hash<string, string> hooks) {
+        return withHooks(hooks, JavaScriptThreadProcessPool sub () {
+            return new JavaScriptThreadProcessPool();
+        });
+    }
+
+    #! Returns the event data provider of the test's action
+    private TypeScriptActionEventDataProvider getProvider() {
+        return cast<TypeScriptActionEventDataProvider>(TypeScriptActionInterface::getAppDataProvider(App)
+            .getChildProviderEx(Action));
+    }
+
+    #! Returns the PID of the child of the given proxy, which the case checks has ended when it ends
+    private int getPid(JavaScriptProgramProxy proxy) {
+        int pid = proxy.getInfo()."proxy-pid";
+        pids{pid} = True;
+        return pid;
+    }
+
+    #! Runs the given code in a background thread; returns the queue that gets its error, or NOTHING if it has none
+    private Queue startRelease(code release) {
+        Queue q();
+        background sub () {
+            *hash<ExceptionInfo> err;
+            try {
+                release();
+            } catch (hash<ExceptionInfo> ex) {
+                err = ex;
+            }
+            q.push(err);
+        }();
+        return q;
+    }
+
+    #! Waits for the release started with startRelease() and returns its error
+    private *hash<ExceptionInfo> getResult(Queue q, string what, date guard = HangGuard) {
+        try {
+            return q.get(guard);
+        } catch (hash<ExceptionInfo> ex) {
+            throw "TEST-ERROR", sprintf("%s: the release did not return within %y", what, guard);
+        }
+    }
+
+    #! Checks that a command of the given proxy is answered by a new child, which replaced the given one
+    private assertNewChild(JavaScriptProgramProxy proxy, int pid, string what) {
+        # an app that does not exist: the child replies with an error that names it
+        try {
+            proxy.getDynamicOptions("no-such-app-release-deadline", "no-such-action", NOTHING, NOTHING, NOTHING);
+            assertTrue(False, what + ": the command for an app that does not exist fails");
+        } catch (hash<ExceptionInfo> ex) {
+            assertEq("APP-ERROR", ex.err, sprintf("%s: the reply of the child: %s", what, get_exception_string(ex)));
+            assertRegex("no-such-app-release-deadline", ex.desc, what + ": the reply is the reply to the command");
+        }
+        int new_pid = getPid(proxy);
+        assertNeq(pid, new_pid, what + ": the command runs in a new child");
+        assertEq(1, proxy.getInfo()."restart-count", what + ": the child has been restarted once");
+        assertTrue(Process::checkPid(new_pid), what + ": the new child runs");
+    }
+
+    #! The event function does not return when it is told to stop: the release ends the child at its deadline
+    private deadlinePassesTest() {
+        skipIfNotReady();
+        string hold;
+        string ready;
+        JavaScriptThreadProcessPool pool = startPool(holdHooks("deadline", \hold, \ready));
+        on_exit delete pool;
+        TypeScriptActionEventDataProvider prov = getProvider();
+        JavaScriptProgramProxy proxy = pool.setupEventSource(prov, App, Action, Key, NOTHING);
+        int pid = getPid(proxy);
+
+        date start = now_us();
+        Queue q = startRelease(sub () {
+            pool.releaseEventSource(proxy, prov, Key, NOTHING, ReleaseDeadline);
+        });
+        *hash<ExceptionInfo> err = getResult(q, "the release with a deadline", ReleaseGuard);
+        date elapsed = now_us() - start;
+        # the event thread is held once the event function has seen its stop flag, or the event function has not
+        # seen it yet on a loaded host: either way the release waits for it, so the test does not wait for the hook
+
+        assertEq("EVENT-RELEASE-TIMEOUT", err.err, "the release fails at its deadline: "
+            + (err ? get_exception_string(err) : "no error"));
+        assertRegex(Key, err.desc ?? "", "the error names the event");
+        assertRegex("terminated", err.desc ?? "", "the error says that the child has been terminated");
+        assertEq(pid, err.arg.pid, "the error gives the PID of the child");
+        assertEq(Key, err.arg.key, "the error gives the key of the event");
+        assertEq(ReleaseDeadline, err.arg.timeout, "the error gives the deadline");
+        # the deadline is only a lower bound: a loaded host can take longer to end the child
+        assertTrue(elapsed >= ReleaseDeadline, sprintf("the release waited for its deadline of %y; it returned after "
+            "%y", ReleaseDeadline, elapsed));
+        assertFalse(Process::checkPid(pid), "the child has ended and been reaped");
+        assertFalse(proxy.supportsEvent(Key), "the event is no longer registered with the proxy");
+
+        # the next command starts a new child
+        assertNewChild(proxy, pid, "after the release");
+
+        # an event of the new child, which has no hooks, is set up and released in time
+        JavaScriptProgramProxy proxy2 = pool.setupEventSource(prov, App, Action, Key, NOTHING);
+        assertEq(proxy.uniqueHash(), proxy2.uniqueHash(), "the pool gives the same proxy");
+        int new_pid = getPid(proxy2);
+        pool.releaseEventSource(proxy2, prov, Key, NOTHING, HangGuard);
+        assertEq(new_pid, getPid(proxy2), "the release in time keeps the child");
+        assertTrue(Process::checkPid(new_pid), "the child still runs after a release in time");
+        assertEq(1, proxy2.getInfo()."restart-count", "the child has not been restarted again");
+    }
+
+    #! Without a deadline, the release waits for the event function, for at most the time of any command
+    /** The event thread is held until the test releases it, after the child reports that it holds it: the release
+        returns then, without an error, and the child keeps running
+    */
+    private noDeadlineTest() {
+        skipIfNotReady();
+        string hold;
+        string ready;
+        JavaScriptThreadProcessPool pool = startPool(holdHooks("nodeadline", \hold, \ready));
+        on_exit delete pool;
+        TypeScriptActionEventDataProvider prov = getProvider();
+        JavaScriptProgramProxy proxy = pool.setupEventSource(prov, App, Action, Key, NOTHING);
+        int pid = getPid(proxy);
+
+        Queue q = startRelease(sub () {
+            pool.releaseEventSource(proxy, prov, Key);
+        });
+        # the release has reached the child, which waits for the event thread
+        waitFor(ready, "the event thread is held after its stop");
+        assertEq(0, q.size(), "the release waits for the event function");
+        release(hold);
+        *hash<ExceptionInfo> err = getResult(q, "the release without a deadline");
+        assertEq(NOTHING, err, "the release returns when the event function has returned: "
+            + (err ? get_exception_string(err) : "no error"));
+        assertEq(pid, getPid(proxy), "the child keeps running");
+        assertTrue(Process::checkPid(pid), "the child runs");
+        assertEq(0, proxy.getInfo()."restart-count", "the child has not been restarted");
+        assertFalse(proxy.supportsEvent(Key), "the event is no longer registered with the proxy");
+    }
+
+    #! With a deadline, an event function that returns in time is released without an error
+    private returnsInTimeTest() {
+        skipIfNotReady();
+        string hold;
+        string ready;
+        JavaScriptThreadProcessPool pool = startPool(holdHooks("intime", \hold, \ready));
+        on_exit delete pool;
+        TypeScriptActionEventDataProvider prov = getProvider();
+        JavaScriptProgramProxy proxy = pool.setupEventSource(prov, App, Action, Key, NOTHING);
+        int pid = getPid(proxy);
+
+        # the event thread is released in advance: it is held only until it reads the byte
+        release(hold);
+        pool.releaseEventSource(proxy, prov, Key, NOTHING, HangGuard);
+        waitFor(ready, "the event thread was held after its stop");
+        assertEq(pid, getPid(proxy), "the child keeps running");
+        assertTrue(Process::checkPid(pid), "the child runs");
+        assertEq(0, proxy.getInfo()."restart-count", "the child has not been restarted");
+
+        # the child runs the next command
+        try {
+            proxy.getDynamicOptions("no-such-app-release-deadline", "no-such-action", NOTHING, NOTHING, NOTHING);
+            assertTrue(False, "the command for an app that does not exist fails");
+        } catch (hash<ExceptionInfo> ex) {
+            assertEq("APP-ERROR", ex.err, "the reply of the child: " + get_exception_string(ex));
+        }
+        assertEq(pid, getPid(proxy), "the same child answers the next command");
+    }
+
+    #! A deadline that is not positive is refused before anything is released
+    private invalidDeadlineTest() {
+        skipIfNotReady();
+        JavaScriptThreadProcessPool pool = startPool();
+        on_exit delete pool;
+        TypeScriptActionEventDataProvider prov = getProvider();
+        JavaScriptProgramProxy proxy = pool.setupEventSource(prov, App, Action, Key, NOTHING);
+        int pid = getPid(proxy);
+
+        assertThrows("EVENT-RELEASE-ERROR", "must be positive", \pool.releaseEventSource(), (proxy, prov, Key,
+            NOTHING, 0));
+        assertThrows("EVENT-RELEASE-ERROR", "must be positive", \pool.releaseEventSource(), (proxy, prov, Key,
+            NOTHING, -1));
+        assertThrows("EVENT-RELEASE-ERROR", "must be positive", \JavaScriptProgramProxy::getReleaseTimeout(), -5s);
+        assertTrue(proxy.supportsEvent(Key), "the event is still registered with the proxy");
+
+        # the event is then released
+        pool.releaseEventSource(proxy, prov, Key, NOTHING, HangGuard);
+        assertFalse(proxy.supportsEvent(Key), "the event is released");
+        assertEq(pid, getPid(proxy), "the child keeps running");
+
+        # the default: the time of any command other than a call
+        assertEq(JavaScriptProgramProxy::DefaultRequestTimeout, JavaScriptProgramProxy::getReleaseTimeout());
+        assertEq(2500ms, JavaScriptProgramProxy::getReleaseTimeout(2500ms));
+    }
+
+    #! stop() of the event data provider raises the error of a release whose deadline passes, and stops the events
+    private providerStopTest() {
+        skipIfNotReady();
+        string hold;
+        string ready;
+        bool started = withHooks(holdHooks("stop", \hold, \ready), bool sub () {
+            return TypeScriptActionInterface::startServer();
+        });
+        assertTrue(started, "the test starts the process server, whose first child has the hooks");
+        on_exit TypeScriptActionInterface::shutdownServer();
+        TypeScriptActionEventDataProvider prov = getProvider();
+        prov.observersReady();
+        assertTrue(prov.isActive(), "the events have started");
+
+        assertThrows("EVENT-RELEASE-ERROR", \prov.stop(), (NOTHING, 0));
+        assertTrue(prov.isActive(), "a refused deadline does not stop the events");
+
+        date start = now_us();
+        Queue q = startRelease(sub () {
+            prov.stop(NOTHING, ReleaseDeadline);
+        });
+        *hash<ExceptionInfo> err = getResult(q, "stop() with a deadline", ReleaseGuard);
+        date elapsed = now_us() - start;
+        assertEq("EVENT-RELEASE-TIMEOUT", err.err, "stop() fails at its deadline: "
+            + (err ? get_exception_string(err) : "no error"));
+        assertTrue(elapsed >= ReleaseDeadline, sprintf("stop() waited for its deadline of %y; it returned after %y",
+            ReleaseDeadline, elapsed));
+        if (err.arg.pid) {
+            pids{err.arg.pid} = True;
+            assertFalse(Process::checkPid(err.arg.pid), "the child has ended and been reaped");
+        }
+        assertFalse(prov.isActive(), "the events are stopped");
+
+        # the events start again, in a new child, and stop in time
+        prov.observersReady();
+        assertTrue(prov.isActive(), "the events have started again");
+        prov.stop(NOTHING, HangGuard);
+        assertFalse(prov.isActive(), "the events are stopped again");
+    }
+
+    #! The event of a proxy is released while its event listener thread starts
+    /** The listener is started by the master listener when the event connection of the child arrives, which can be
+        while the event is released: the listener holds once it has read the event, the release removes the event and
+        waits for the listener to stop, and the listener goes on then.  It read the event again, which had been removed,
+        and failed with a type error (module-v8#298)
+    */
+    private listenerStartsAsReleasedTest() {
+        skipIfNotReady();
+        string hold = makeFifo("listener-hold");
+        string ready = makeFifo("listener-ready");
+        JavaScriptThreadProcessPool pool = startPool();
+        on_exit delete pool;
+        # the hooks of this process: every listener of the case holds
+        setenv("TS_PROXY_TEST_LISTENER_HOLD", hold);
+        setenv("TS_PROXY_TEST_LISTENER_READY", ready);
+        on_exit {
+            unsetenv("TS_PROXY_TEST_LISTENER_HOLD");
+            unsetenv("TS_PROXY_TEST_LISTENER_READY");
+        }
+        TypeScriptActionEventDataProvider prov = getProvider();
+        JavaScriptProgramProxy proxy = pool.setupEventSource(prov, App, Action, Key, NOTHING);
+        int pid = getPid(proxy);
+        waitFor(ready, "the event listener has read the event");
+
+        Queue q = startRelease(sub () {
+            pool.releaseEventSource(proxy, prov, Key, NOTHING, HangGuard);
+        });
+        # the release has removed the event, and waits for the listener to stop
+        assertTrue(capture.waitFor(sprintf("Releasing event \"%s\"", Key), HangGuard), "the event is released");
+        release(hold);
+        *hash<ExceptionInfo> err = getResult(q, "the release while the listener starts");
+        assertEq(NOTHING, err, "the release returns: " + (err ? get_exception_string(err) : "no error"));
+        # the listener went on with the event that it had read, and was stopped
+        assertEq(1, capture.grep(sprintf("Started event thread for PID %d for @%s/%s", pid, App, Action)).size(),
+            "the listener went on with the event that it had read");
+        assertEq(1, capture.grep(sprintf("Stopped event thread for PID %d for @%s/%s", pid, App, Action)).size(),
+            "the listener was stopped");
+        assertEq(0, capture.grep(sprintf("Error in event listener thread for PID %d", pid)).size(),
+            "the listener had no error");
+        assertEq(pid, getPid(proxy), "the child keeps running");
+    }
+}
+%else
+class TsProxyReleaseDeadlineTest inherits QUnit::Test {
+    constructor() : Test("TsProxyReleaseDeadlineTest", "1.0") {
+        addTestCase("process/uuid/json dependencies", sub () {
+            testSkip("the process, uuid or json module is unavailable");
+        });
+        set_return_value(main());
+    }
+}
+%endif

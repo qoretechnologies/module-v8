@@ -82,18 +82,14 @@ static void resolve_promise(const v8::FunctionCallbackInfo<v8::Value>& info) {
     assert(v->IsExternal());
 
     v8::Local<v8::External> ext = v8::Local<v8::External>::Cast(v);
-    QoreV8PromiseCallbackInfo* cbinfo = reinterpret_cast<QoreV8PromiseCallbackInfo*>(ext->Value());
+    // valid while the function exists: the function owns it (qoretechnologies/qore#7958)
+    QoreV8PromiseFunctionData* fdata = reinterpret_cast<QoreV8PromiseFunctionData*>(ext->Value());
     v8::Isolate* isolate = info.GetIsolate();
     ExceptionSink xsink;
-    if (!cbinfo->ref) {
+    v8::Local<v8::Promise> p;
+    ReferenceHolder<ResolvedCallReferenceNode> call(fdata->getCall(isolate, p), &xsink);
+    if (!call) {
         xsink.raiseException("CALLBACK-ERROR", "Promise callback has gone out of scope");
-        QoreV8Program::raiseV8Exception(xsink, isolate);
-        return;
-    }
-    OptionalCallReferenceAccessHelper rh(&xsink, cbinfo->ref);
-    if (!rh) {
-        assert(xsink);
-        // raise JS exception
         QoreV8Program::raiseV8Exception(xsink, isolate);
         return;
     }
@@ -101,15 +97,14 @@ static void resolve_promise(const v8::FunctionCallbackInfo<v8::Value>& info) {
     ValueHolder arg(&xsink);
 
     // resolve Promise
-    v8::Local<v8::Promise> p = cbinfo->promise.Get(isolate);
 
     v8::Local<v8::Value> result = p->Result();
     if (!result.IsEmpty()) {
         //printd(5, "resolve_promise() setting result\n");
-        arg = cbinfo->pgm->getQoreValue(&xsink, p->Result());
+        arg = fdata->pgm->getQoreValue(&xsink, p->Result());
     } else if (info.Length()) {
         //printd(5, "resolve_promise() setting info[0]\n");
-        arg = cbinfo->pgm->getQoreValue(&xsink, info[0]);
+        arg = fdata->pgm->getQoreValue(&xsink, info[0]);
     }
 
     if (xsink) {
@@ -127,13 +122,13 @@ static void resolve_promise(const v8::FunctionCallbackInfo<v8::Value>& info) {
     ReferenceHolder<QoreListNode> args(new QoreListNode(autoTypeInfo), &xsink);
     args->push(arg.release(), &xsink);
 
-    ValueHolder rv(cbinfo->ref->execValue(*args, &xsink), &xsink);
+    ValueHolder rv(call->execValue(*args, &xsink), &xsink);
     if (xsink) {
         // raise JS exception
         QoreV8Program::raiseV8Exception(xsink, isolate);
         return;
     }
-    v8::Local<v8::Value> v8rv = cbinfo->pgm->getV8Value(*rv, &xsink);
+    v8::Local<v8::Value> v8rv = fdata->pgm->getV8Value(*rv, &xsink);
     if (xsink) {
         // raise JS exception
         QoreV8Program::raiseV8Exception(xsink, isolate);
@@ -209,11 +204,17 @@ v8::Promise::PromiseState QoreV8Promise::getState(QoreV8ProgramHelper& v8h) {
     return get()->State();
 }
 
-#if 0
-static void deref_callref(const v8::WeakCallbackInfo<QoreV8PromiseCallbackInfo>& data) {
-    delete data.GetParameter();
+ResolvedCallReferenceNode* QoreV8PromiseFunctionData::getCall(v8::Isolate* isolate,
+        v8::Local<v8::Promise>& promise) {
+    std::lock_guard<std::mutex> guard(m);
+    if (!info || !info->ref) {
+        return nullptr;
+    }
+    // the callback object holds a strong reference to the call until it has released this object
+    info->ref->ref();
+    promise = info->promise.Get(isolate);
+    return info->ref;
 }
-#endif
 
 v8::MaybeLocal<v8::Function> QoreV8Promise::getPromiseFunction(QoreV8ProgramHelper& v8h,
         ReferenceHolder<QoreListNode>& cbh,
@@ -227,14 +228,9 @@ v8::MaybeLocal<v8::Function> QoreV8Promise::getPromiseFunction(QoreV8ProgramHelp
     const v8::TryCatch tryCatch(isolate);
 
     std::unique_ptr<QoreV8PromiseCallbackInfo> cbinfo(new QoreV8PromiseCallbackInfo(call, v8h.getProgram(), get()));
-    v8::Local<v8::External> ext = v8::External::New(isolate, (void*)cbinfo.get());
-
-#if 0
-    // add callback to external object
-    v8::Global<v8::External> gext;
-    gext.Reset(isolate, ext);
-    gext.SetWeak(cbinfo, deref_callref, v8::WeakCallbackType::kParameter);
-#endif
+    std::unique_ptr<QoreV8PromiseFunctionData> fdata(new QoreV8PromiseFunctionData(v8h.getProgram(),
+        cbinfo.get()));
+    v8::Local<v8::External> ext = v8::External::New(isolate, (void*)fdata.get());
 
     v8::Local<v8::Context> context = v8h.getContext();
     v8::MaybeLocal<v8::Function> func = v8::Function::New(context, call_wrapper, ext);
@@ -245,7 +241,15 @@ v8::MaybeLocal<v8::Function> QoreV8Promise::getPromiseFunction(QoreV8ProgramHelp
         }
         return v8::MaybeLocal<v8::Function>();
     }
+    // the function owns its data with the callback object, which the JavaScriptPromise objects hold: the function
+    // can be called after they are destroyed (qoretechnologies/qore#7958)
+    fdata->setFunction(isolate, func.ToLocalChecked());
+    cbinfo->fdata = fdata.release();
     cbh->push(cbinfo.release(), xsink);
+    // the callback's reference is also held as a value of the list, which Qore's reference accounting sees: the
+    // callback object is opaque to it, so a callback that closes over an owner of the promise would make a cycle
+    // that is never collected (qoretechnologies/qore#7238)
+    cbh->push(call->refSelf(), xsink);
 
     //printd(5, "call: %p -> returning JS function object\n", call);
     return v8::MaybeLocal<v8::Function>(handle_scope.Escape(func.ToLocalChecked()));

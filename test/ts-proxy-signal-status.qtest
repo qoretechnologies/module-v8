@@ -1,0 +1,374 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module yaml
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%requires TypeScriptProxy
+
+%exec-class TsProxySignalStatusTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! A ts-proxy child process runs, with this test as its parent
+/** The test speaks the protocol of the command socket itself (see design/ts-proxy.md), so that it can read the
+    messages of the child as they arrive on the socket.  The child runs with \c --enable-debug, so that its test hooks
+    are active.
+*/
+class ProxyChild {
+    public {
+        #! the child process
+        Process proc;
+        #! the command socket, once the child has connected it
+        *Socket cmd;
+    }
+
+    private {
+        #! the listening socket that the child connects to
+        Socket listener();
+        #! the file that the output of the child goes to
+        string log_path;
+        #! the safety ceiling for a wait
+        date guard;
+        #! the FIFOs of the test hooks, open while the child runs
+        hash<string, File> fifos;
+    }
+
+    #! Starts the child
+    /** @param dir the directory for the socket and the log of the child
+        @param name a name for the files of this child
+        @param catalogue the catalogue script that the child loads its apps from
+        @param guard the safety ceiling for each wait; no wait is expected to take it
+        @param env the test hooks of the child
+        @param fifos the FIFOs of the test hooks; each is opened for reading and writing, which does not wait for the
+        child to open it, before the child starts, and stays open while the child runs
+    */
+    constructor(string dir, string name, string catalogue, date guard, *hash<string, string> env,
+            *list<string> fifos) {
+        self.guard = guard;
+        string sock_path = sprintf("%s/%s.sock", dir, name);
+        listener.bindUNIX(sock_path);
+        listener.listen();
+        log_path = sprintf("%s/%s.log", dir, name);
+
+        foreach string fifo in (fifos) {
+            File f();
+            f.open2(fifo, O_RDWR);
+            self.fifos{fifo} = f;
+        }
+
+        hash<auto> child_env = Process::getEnvironment() + {
+            # only the test's catalogue: the child starts quickly
+            "QORE_TYPESCRIPT_ACTION_SCRIPTS": catalogue,
+            "TS_PROXY_PROCESS_KEY": name,
+            # the child loads the modules of this source tree
+            "QORE_MODULE_DIR": get_script_dir() + "/../qlib"
+                + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""),
+        } + env;
+        remove child_env.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT;
+        remove child_env.QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS;
+        # no hook of another test reaches the child
+        child_env -= (select keys child_env, $1.equalPartial("TS_PROXY_TEST_") && !env{$1});
+
+        File out();
+        out.open2(log_path, O_CREAT | O_TRUNC | O_WRONLY);
+        # the interpreter: this one, unless this test runs as an executable that qcc compiled
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        proc = new Process(qore, ("--enable-debug", get_script_dir() + "/../bin/ts-proxy", "-s=" + sock_path,
+            "-vvv"), {
+            "env": child_env,
+            "stdout": out,
+            "stderr": out,
+            "close_fds": True,
+        });
+    }
+
+    #! Accepts the command connection of the child and reads its startup message
+    connect() {
+        cmd = listener.accept(guard);
+        if (!cmd) {
+            throw "TEST-ERROR", sprintf("the child has not connected after %y; its output:\n%s", guard, getLog());
+        }
+        hash<auto> h = recv();
+        if (h.cmd != CC_STARTED) {
+            throw "TEST-ERROR", sprintf("expected %y from the child; got %y", CC_STARTED, h);
+        }
+    }
+
+    #! Sends a command on the command socket
+    send(string command, *softlist<auto> args) {
+        string yaml = make_yaml({"cmd": command, "args": args});
+        cmd.sendi8(yaml.size());
+        cmd.send(yaml);
+    }
+
+    #! Reads the size of a message from the command socket
+    int recvSize() {
+        return cmd.recvi8(guard);
+    }
+
+    #! Reads the text of a message of the given size from the command socket and returns the message
+    /** @throw TEST-ERROR the text is not a message
+    */
+    hash<auto> recvMessage(int size) {
+        if (size <= 0) {
+            throw "TEST-ERROR", sprintf("invalid message size %d", size);
+        }
+        string yaml = cmd.recv(size, guard);
+        auto v;
+        try {
+            v = parse_yaml(yaml);
+        } catch (hash<ExceptionInfo> ex) {
+            throw "TEST-ERROR", sprintf("the message of size %d is not YAML: %s: %s; text: %y", size, ex.err,
+                ex.desc, yaml);
+        }
+        if (v.typeCode() != NT_HASH || v.cmd.typeCode() != NT_STRING) {
+            throw "TEST-ERROR", sprintf("the message of size %d is not a message: %y", size, v);
+        }
+        return v;
+    }
+
+    #! Reads a message from the command socket
+    hash<auto> recv() {
+        return recvMessage(recvSize());
+    }
+
+    #! Writes a byte to the given FIFO
+    release(string fifo) {
+        fifos{fifo}.write("1");
+    }
+
+    #! Reads a byte from the given FIFO; waits at most for the safety ceiling
+    /** @throw FILE-READ-TIMEOUT the child has not written the byte
+    */
+    waitFor(string fifo) {
+        fifos{fifo}.read(1, guard);
+    }
+
+    #! Returns True if the child has ended; waits at most for the safety ceiling
+    bool waitForEnd() {
+        return proc.wait(guard);
+    }
+
+    #! Returns the end of the output of the child
+    string getLog() {
+        list<string> lines = ReadOnlyFile::readTextFile(log_path).split("\n");
+        return lines.size() > 30 ? lines[-30..].join("\n") : lines.join("\n");
+    }
+
+    #! Ends the child if it still runs and removes the stack dump of its SIGUSR1 handler
+    /** The test ends every process that it starts
+    */
+    stop() {
+        int pid = proc.id();
+        if (proc.running()) {
+            proc.terminate();
+            proc.wait();
+        }
+        remove fifos;
+        if (cmd) {
+            cmd.close();
+        }
+        listener.close();
+        # the SIGUSR1 handler of the child appends its stack dump to this file
+        string dump = sprintf("/tmp/ts-proxy-%d.log", pid);
+        if (is_file(dump)) {
+            unlink(dump);
+        }
+    }
+}
+
+#! Tests the SIGUSR1 status message of a ts-proxy child (module-v8#297)
+/** The SIGUSR1 handler runs in Qore's signal thread and sends a status message to the parent on the command socket.
+    A message is two sends, its size and then its text: the handler's message must never be sent between the two
+    sends of a reply, or the parent reads a corrupt message.
+*/
+class TsProxySignalStatusTest inherits QUnit::Test {
+    public {
+        #! Safety ceiling for a wait: a correct child answers at once; this only turns a hang into a failure
+        const HangGuard = 5m;
+
+        #! the app of the test's catalogue
+        const App = "ts-proxy-signal-status";
+
+        #! the catalogue of the test's app
+        const Catalogue = sprintf("exports.actionsCatalogue = {
+    registerAppActions: function(api) {
+        api.registerApp({
+            \"name\": \"%s\",
+            \"display_name\": \"ts-proxy signal status\",
+            \"short_desc\": \"ts-proxy signal status\",
+            \"desc\": \"ts-proxy signal status\",
+            \"groups\": [\"Other\"],
+            \"logo\": \"PHN2Zy8+\",
+            \"logo_file_name\": \"test.svg\",
+            \"logo_mime_type\": \"image/svg+xml\",
+        });
+    }
+};
+", App);
+    }
+
+    private {
+        TmpDir dir;
+        string catalogue;
+    }
+
+    constructor() : Test("TsProxySignalStatusTest", "1.0") {
+        dir = new TmpDir("tsss-");
+        catalogue = dir.path + "/catalogue.js";
+        File f();
+        f.open2(catalogue, O_CREAT | O_TRUNC | O_WRONLY);
+        f.write(Catalogue);
+        f.close();
+
+        # the children handle the signal: they run with signal handling, also when this process runs without it
+        addTestCase("SIGUSR1 while a reply is being sent", \signalDuringReplyTest());
+        addTestCase("SIGUSR1 while the child waits for a command", \signalIdleTest());
+        addTestCase("SIGUSR1 before the child has started", \signalBeforeStartupTest());
+
+        set_return_value(main());
+    }
+
+    #! Returns a new FIFO in the test's directory
+    private string makeFifo(string name) {
+        string fifo = sprintf("%s/%s.fifo", dir.path, name);
+        if (mkfifo(fifo)) {
+            throw "TEST-ERROR", sprintf("%s: %s", fifo, strerror());
+        }
+        return fifo;
+    }
+
+    #! Asserts that the given message is the status message of the SIGUSR1 handler
+    /** @param h the message
+        @param what what the assertions are about
+        @param frame a function that the stack of the main thread has when the signal arrives: the stacks are whole
+    */
+    private assertStatus(hash<auto> h, string what, string frame) {
+        assertEq(CC_STATUS, h.cmd, what + ": the status message");
+        assertEq(Type::String, h.info.type(), what + ": the status message has the stacks of the threads");
+        assertRegex(frame, h.info, sprintf("%s: the stacks include %y", what, frame));
+    }
+
+    #! Asserts that the child ends with the exit command
+    private assertExits(ProxyChild child, string what) {
+        child.send(PC_EXIT);
+        bool ended = child.waitForEnd();
+        assertTrue(ended, sprintf("%s: the child ends on the exit command; its output:\n%s", what, child.getLog()));
+        if (ended) {
+            assertEq(0, child.proc.exitCode(), what + ": the exit code; output:\n" + child.getLog());
+        }
+    }
+
+    #! A signal arrives after a reply's size has been sent, and before its text has been sent
+    /** The child holds the reply between its two sends with the lock of the sends held; the handler reports when it
+        waits for the lock, or, without the lock, when it has sent its message.  The reply is then released, and the
+        test reads both messages: they must be whole, and the reply must come first, as it was being sent.
+    */
+    private signalDuringReplyTest() {
+        string hold = makeFifo("reply-hold");
+        string ready = makeFifo("reply-ready");
+        ProxyChild child(dir.path, "reply", catalogue, HangGuard, {
+            "TS_PROXY_TEST_HOLD_REPLY_RELEASE": hold,
+            "TS_PROXY_TEST_SIGNAL_SEND_READY": ready,
+        }, (hold, ready));
+        on_exit child.stop();
+        child.connect();
+
+        # the reply to this command is held after its size has been sent
+        child.send(PC_RELEASE_SEARCH);
+        int size = child.recvSize();
+        assertGt(0, size, "the size of the reply");
+
+        assertTrue(child.proc.sendSignal(SIGUSR1), "SIGUSR1 is sent");
+        # the handler waits for the lock of the sends (or has sent its message, which corrupts the reply)
+        child.waitFor(ready);
+        child.release(hold);
+
+        hash<auto> h;
+        try {
+            h = child.recvMessage(size);
+        } catch (hash<ExceptionInfo> ex) {
+            fail(sprintf("the reply is corrupt: %s: %s", ex.err, ex.desc));
+            return;
+        }
+        assertEq(CC_OK, h.cmd, "the reply comes first and is whole");
+        # the main thread is held in the send of the reply
+        assertStatus(child.recv(), "after the reply", "safeSendParent");
+
+        # the child goes on: a command is answered
+        child.send(PC_RELEASE_SEARCH);
+        assertEq(CC_OK, child.recv().cmd, "a command after the status message is answered");
+        assertExits(child, "after the reply");
+    }
+
+    #! A signal arrives while the child waits for a command
+    private signalIdleTest() {
+        string ready = makeFifo("idle-ready");
+        ProxyChild child(dir.path, "idle", catalogue, HangGuard, {
+            "TS_PROXY_TEST_SIGNAL_SEND_READY": ready,
+        }, (ready,));
+        on_exit child.stop();
+        child.connect();
+        # once a command has been answered, the main thread runs the command loop
+        child.send(PC_RELEASE_SEARCH);
+        assertEq(CC_OK, child.recv().cmd, "a command is answered");
+
+        assertTrue(child.proc.sendSignal(SIGUSR1), "SIGUSR1 is sent");
+        assertStatus(child.recv(), "idle", "commandLoop");
+        child.waitFor(ready);
+
+        # the child goes on: a command is answered
+        child.send(PC_RELEASE_SEARCH);
+        assertEq(CC_OK, child.recv().cmd, "a command after the status message is answered");
+        assertExits(child, "idle");
+    }
+
+    #! A signal arrives before the child has connected its command socket
+    /** The handler must not send its message: the send fails before the socket is connected, which took the parent
+        for closed and ended the child at once, and the parent reads the first message as the startup message
+    */
+    private signalBeforeStartupTest() {
+        string hold = makeFifo("startup-hold");
+        string ready = makeFifo("startup-ready");
+        ProxyChild child(dir.path, "startup", catalogue, HangGuard, {
+            "TS_PROXY_TEST_STARTUP_HOLD_RELEASE": hold,
+            "TS_PROXY_TEST_SIGNAL_SEND_READY": ready,
+        }, (hold, ready));
+        on_exit child.stop();
+
+        # the child holds its startup before connecting, with its signal handler set
+        child.waitFor(ready);
+        assertTrue(child.proc.sendSignal(SIGUSR1), "SIGUSR1 is sent");
+        # the handler has run
+        child.waitFor(ready);
+        child.release(hold);
+
+        # the first message is the startup message
+        child.connect();
+        # the child goes on: a command is answered, and no status message comes before the answer
+        child.send(PC_RELEASE_SEARCH);
+        assertEq(CC_OK, child.recv().cmd, "a command after the startup is answered");
+        assertExits(child, "startup");
+    }
+}
+%else
+class TsProxySignalStatusTest inherits QUnit::Test {
+    constructor() : Test("TsProxySignalStatusTest", "1.0") {
+        addTestCase("process/yaml dependencies", sub () {
+            testSkip("the process or yaml module is unavailable");
+        });
+        set_return_value(main());
+    }
+}
+%endif

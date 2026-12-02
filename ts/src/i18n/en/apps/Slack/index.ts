@@ -1,5 +1,26 @@
 import type { TAppGroups } from '../../../groups';
 
+const blockOptions = {
+  blocks: {
+    displayName: 'Blocks',
+    shortDesc: 'Up to 50 structured Slack message blocks',
+    longDesc:
+      'Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers.',
+  },
+};
+const unfurlOptions = {
+  unfurl_links: {
+    displayName: 'Preview links',
+    shortDesc: 'Expand text links',
+    longDesc: 'Enable or disable Slack previews for text links. Omit to use the Slack default.',
+  },
+  unfurl_media: {
+    displayName: 'Preview media',
+    shortDesc: 'Expand media links',
+    longDesc: 'Enable or disable Slack previews for media links. Omit to use the Slack default.',
+  },
+};
+
 const SlackAppEn = {
   displayName: 'Slack',
   groups: ['Messaging & Real-time Communication'] satisfies TAppGroups,
@@ -43,12 +64,8 @@ const SlackAppEn = {
           longDesc:
             'Provide the timestamp of a parent message to post this message as a reply in a thread.',
         },
-        blocks: {
-          displayName: 'Blocks',
-          shortDesc: 'Block Kit blocks for rich content',
-          longDesc:
-            'Add Block Kit blocks for rich, interactive content. See https://api.slack.com/block-kit for specs.',
-        },
+        ...blockOptions,
+        ...unfurlOptions,
       },
     },
     send_direct_message: {
@@ -77,11 +94,8 @@ const SlackAppEn = {
           shortDesc: 'Custom icon URL for the bot',
           longDesc: 'Override the default bot icon with a custom image URL.',
         },
-        blocks: {
-          displayName: 'Blocks',
-          shortDesc: 'Block Kit blocks for rich content',
-          longDesc: 'Add Block Kit blocks for rich, interactive content.',
-        },
+        ...blockOptions,
+        ...unfurlOptions,
       },
     },
     update_message: {
@@ -107,11 +121,7 @@ const SlackAppEn = {
           shortDesc: 'The updated message text',
           longDesc: 'The new text content for the message.',
         },
-        blocks: {
-          displayName: 'Blocks',
-          shortDesc: 'Updated Block Kit blocks',
-          longDesc: 'New Block Kit blocks for the message.',
-        },
+        ...blockOptions,
       },
     },
     get_channel_history: {

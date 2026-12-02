@@ -225,9 +225,9 @@ const GoogleChatAppEn = {
         },
         messageId: {
           displayName: 'Message ID',
-          shortDesc: 'ID for message replies or updates',
+          shortDesc: 'Optional custom ID for the new message',
           longDesc:
-            'The ID of an existing message to reply to or update. Leave empty to send a new message.',
+            'Choose an ID unique to this space, starting with client- and using up to 63 lowercase letters, digits, or hyphens. Omit it to let Google Chat assign the ID.',
         },
         cardTitle: {
           displayName: 'Card title',

@@ -593,6 +593,12 @@ const OutlookAppEn = {
           shortDesc: 'The content of the email.',
           longDesc: 'Enter the main message content of the email.',
         },
+        alternativeBody: {
+          displayName: 'Alternative body',
+          shortDesc: 'Second version of the same email',
+          longDesc:
+            'Enter HTML for a plain-text body or plain text for an HTML body. Both versions are sent in one email and a copy is saved in Sent Items.',
+        },
         bodyContentType: {
           displayName: 'Body content type',
           shortDesc: 'Format of the email body.',

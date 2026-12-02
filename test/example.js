@@ -1319,6 +1319,179 @@ exports.actionsCatalogue = {
             },
         });
 
+        api.registerAction({
+            "app": "js-openapi-test",
+            "action": "js-event-checkpoint-loop",
+            "display_name": "JavaScript Checkpoint Loop Event",
+            "short_desc": "JavaScript event action that stores a checkpoint for each event until it is stopped",
+            "desc": "JavaScript event action that stores a checkpoint for each event until it is stopped",
+            "action_code": 1,  // DPAT_EVENT == 1
+            "options": {},
+            /** Raises an event and stores its cursor for each event until it is stopped; a run that is stopped when it
+                starts raises no event (qoretechnologies/qore#7940)
+            */
+            "event_function": async function(ctx, update, should_stop, checkpoint) {
+                const restored = checkpoint.get();
+                let n = restored && restored.cursor ? restored.cursor : 0;
+                while (!should_stop()) {
+                    ++n;
+                    update({"name": "loop", "code": n});
+                    try {
+                        await checkpoint.set({"cursor": n});
+                    } catch (e) {
+                        // a checkpoint that is refused when the run stops costs re-delivery, never a lost event
+                    }
+                    await new Promise(r => setTimeout(r, 1));
+                }
+            },
+            "event_info": {
+                "desc": "Checkpoint loop event",
+                "type": {
+                    "type": "hash",
+                    "fields": {
+                        "name": {
+                            "type": "string",
+                            "display_name": "Event Name",
+                            "short_desc": "Event name",
+                            "desc": "Event name",
+                        },
+                        "code": {
+                            "type": "int",
+                            "display_name": "Cursor",
+                            "short_desc": "The cursor of the event",
+                            "desc": "The cursor of the event",
+                        },
+                    },
+                },
+            },
+            "get_example_event_data": async function (ctx) {
+                return {
+                    "name": "loop",
+                    "code": 0,
+                };
+            },
+        });
+
+        api.registerAction({
+            "app": "js-openapi-test",
+            "action": "js-event-checkpoint-final",
+            "display_name": "JavaScript Final Checkpoint Event",
+            "short_desc": "JavaScript event action that stores its position when it is stopped",
+            "desc": "JavaScript event action that stores its position when it is stopped",
+            "action_code": 1,  // DPAT_EVENT == 1
+            "options": {},
+            /** Raises one event, runs until it is stopped, and then stores its final position
+                (qoretechnologies/qore#7940)
+            */
+            "event_function": async function(ctx, update, should_stop, checkpoint) {
+                update({"name": "started", "code": 0});
+                while (!should_stop()) {
+                    await new Promise(r => setTimeout(r, 1));
+                }
+                await checkpoint.set({"final": 1});
+            },
+            "event_info": {
+                "desc": "Final checkpoint event",
+                "type": {
+                    "type": "hash",
+                    "fields": {
+                        "name": {
+                            "type": "string",
+                            "display_name": "Event Name",
+                            "short_desc": "Event name",
+                            "desc": "Event name",
+                        },
+                        "code": {
+                            "type": "int",
+                            "display_name": "Cursor",
+                            "short_desc": "The cursor of the event",
+                            "desc": "The cursor of the event",
+                        },
+                    },
+                },
+            },
+            "get_example_event_data": async function (ctx) {
+                return {
+                    "name": "started",
+                    "code": 0,
+                };
+            },
+        });
+
+        api.registerAction({
+            "app": "js-openapi-test",
+            "action": "js-event-checkpoint-abuse",
+            "display_name": "JavaScript Checkpoint Abuse Event",
+            "short_desc": "JavaScript event action that stores checkpoints it must not be able to store",
+            "desc": "JavaScript event action that stores checkpoints it must not be able to store",
+            "action_code": 1,  // DPAT_EVENT == 1
+            "options": {},
+            /** Keeps the checkpoint API of its run for the next run, which stores with it; stores an oversized
+                state and a state with a function, then its own position, and reports each result in its event
+                (qoretechnologies/qore#7940)
+            */
+            "event_function": async function(ctx, update, should_stop, checkpoint) {
+                const attempt = async (api, state) => {
+                    try {
+                        await api.set(state);
+                        return "stored";
+                    } catch (e) {
+                        return "refused: " + (e && e.message ? e.message : String(e));
+                    }
+                };
+                const kept = globalThis.tsEventCheckpointAbuseKept;
+                globalThis.tsEventCheckpointAbuseKept = checkpoint;
+                const restored = checkpoint.get();
+                update({
+                    "kept": kept ? await attempt(kept, {"cursor": -1}) : "none",
+                    "big": await attempt(checkpoint, {"blob": "x".repeat(70000)}),
+                    "func": await attempt(checkpoint, {"f": function () { return 1; }}),
+                    "own": await attempt(checkpoint,
+                        {"cursor": (restored && restored.cursor ? restored.cursor : 0) + 1}),
+                });
+            },
+            "event_info": {
+                "desc": "Checkpoint abuse event",
+                "type": {
+                    "type": "hash",
+                    "fields": {
+                        "kept": {
+                            "type": "string",
+                            "display_name": "kept",
+                            "short_desc": "The result of storing with the checkpoint API of the previous run",
+                            "desc": "The result of storing with the checkpoint API of the previous run",
+                        },
+                        "big": {
+                            "type": "string",
+                            "display_name": "big",
+                            "short_desc": "The result of storing an oversized state",
+                            "desc": "The result of storing an oversized state",
+                        },
+                        "func": {
+                            "type": "string",
+                            "display_name": "func",
+                            "short_desc": "The result of storing a state with a function",
+                            "desc": "The result of storing a state with a function",
+                        },
+                        "own": {
+                            "type": "string",
+                            "display_name": "own",
+                            "short_desc": "The result of storing the run's own position",
+                            "desc": "The result of storing the run's own position",
+                        },
+                    },
+                },
+            },
+            "get_example_event_data": async function (ctx) {
+                return {
+                    "kept": "none",
+                    "big": "refused",
+                    "func": "refused",
+                    "own": "stored",
+                };
+            },
+        });
+
         // OpenAPI 3.0 test app
         api.registerApp({
             "name": "js-openapi3-test",
