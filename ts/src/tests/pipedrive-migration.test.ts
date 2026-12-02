@@ -7,6 +7,7 @@ import { pipedriveRecordBody, pipedriveTablePath } from '../apps/pipedrive/helpe
 import { searchPipedriveRecords } from '../apps/pipedrive/helpers/record-based/search-records';
 import { createPipedriveRecords } from '../apps/pipedrive/helpers/record-based/create-records';
 import { updatePipedriveRecords } from '../apps/pipedrive/helpers/record-based/update-records';
+import { getPipedriveDealRecordType } from '../apps/pipedrive/helpers/record-based/get-deal-record-type';
 import { getPipedrivePersonRecordType } from '../apps/pipedrive/helpers/record-based/get-person-record-type';
 import { getPipedriveAttendeeAllowedValues } from '../apps/pipedrive/helpers/get-attendee-allowed-values';
 import appCompatibility from '../schema-cache/app-compatibility.json';
@@ -399,12 +400,108 @@ describe('Pipedrive API migration', () => {
     }
   });
 
-  it('accepts every reviewed Pipedrive revision, including the person email tracking consent revision', () => {
+  it('preserves activity custom-field selection, writes, and results across the four v2 operations', () => {
+    const input = bundle();
+    const fields = { type: 'object', additionalProperties: true };
+    const activity = { type: 'object', properties: { custom_fields: fields } };
+    const selection = [
+      { in: 'query', name: 'custom_fields', style: 'form', explode: false,
+        schema: { type: 'array', uniqueItems: true, maxItems: 15, items: { type: 'string' } } },
+      { in: 'query', name: 'include_option_labels', schema: { type: 'boolean' } },
+    ];
+    const operations = [['/activities', 'get'], ['/activities', 'post'],
+      ['/activities/{id}', 'get'], ['/activities/{id}', 'patch']];
+    for (const [path, method] of operations) {
+      const op = input.v2.paths[path][method];
+      if (method === 'get') op.parameters = selection;
+      else op.requestBody = { content: { 'application/json': { schema: activity } } };
+      op.responses['200'].content['application/json'].schema = path === '/activities' && method === 'get'
+        ? { type: 'array', items: activity } : activity;
+    }
+    const normalized = normalizeSchema('pipedrive', input);
+    for (const [path, method] of operations) {
+      const op = normalized.paths['/api/v2' + path][method];
+      if (method === 'get') expect(op.parameters).toEqual(selection);
+      else expect(op.requestBody.content['application/json'].schema).toEqual(activity);
+      const result = op.responses['200'].content['application/json'].schema;
+      expect(result.items ?? result).toEqual(activity);
+    }
+    const key = 'a'.repeat(40);
+    expect(pipedriveRecordBody('activities', { [key]: null }, 'update')).toEqual({ custom_fields: { [key]: null } });
+  });
+
+  it('preserves integer deal probabilities and distinguishes create nullability from update nullability', () => {
+    const input = bundle();
+    const operations = [['/deals', 'get'], ['/deals', 'post'], ['/deals/{id}', 'get'], ['/deals/{id}', 'patch']];
+    const probability = { type: 'integer' };
+    const deal = { type: 'object', properties: { probability } };
+    for (const [path, method] of operations) {
+      const op = input.v2.paths[path][method];
+      if (method !== 'get') {
+        const field = method === 'post' ? { ...probability, nullable: true } : probability;
+        op.requestBody = { content: { 'application/json': { schema: { properties: { probability: field } } } } };
+      }
+      op.responses['200'].content['application/json'].schema = path === '/deals' && method === 'get'
+        ? { type: 'array', items: deal } : deal;
+    }
+    const normalized = normalizeSchema('pipedrive', input);
+    for (const [path, method] of operations) {
+      const op = normalized.paths['/api/v2' + path][method];
+      const result = op.responses['200'].content['application/json'].schema;
+      expect((result.items ?? result).properties.probability).toEqual(probability);
+      if (method !== 'get') {
+        expect(op.requestBody.content['application/json'].schema.properties.probability)
+          .toEqual(method === 'post' ? { type: 'integer', nullable: true } : probability);
+      }
+    }
+    for (const operation of ['create', 'update'] as const) {
+      expect(pipedriveRecordBody('deals', { probability: 0 }, operation)).toEqual({ probability: 0 });
+      expect(() => pipedriveRecordBody('deals', { probability: 4.5 }, operation)).toThrow(/integer/);
+    }
+    expect(pipedriveRecordBody('deals', { probability: null }, 'create')).toEqual({ probability: null });
+    expect(() => pipedriveRecordBody('deals', { probability: null }, 'update')).toThrow(/integer/);
+  });
+
+  it('keeps the nullable create fields in the compatibility fingerprint', () => {
+    const input = bundle();
+    const createFields = {
+      owner_id: { type: 'integer' }, pipeline_id: { type: 'integer' }, stage_id: { type: 'integer' },
+      currency: { type: 'string' }, is_archived: { type: 'boolean' }, status: { type: 'string' },
+      probability: { type: 'integer' }, lost_reason: { type: 'string' }, visible_to: { type: 'integer' },
+      close_time: { type: 'string' }, won_time: { type: 'string' }, lost_time: { type: 'string' },
+      expected_close_date: { type: 'string', format: 'date' }, label_ids: { type: 'array', items: { type: 'integer' } },
+    };
+    const properties = Object.fromEntries(Object.entries(createFields).map(([field, schema]) =>
+      [field, { ...schema, nullable: true }]));
+    input.v2.paths['/deals'].post.requestBody = {
+      content: { 'application/json': { schema: { type: 'object', properties } } },
+    };
+    const doc = normalizeSchema('pipedrive', input);
+    const actual = doc.paths['/api/v2/deals'].post.requestBody.content['application/json'].schema.properties;
+    expect(actual).toEqual(properties);
+    const digest = schemaCompatibilityDigest(doc);
+    for (const field of Object.keys(createFields)) {
+      delete actual[field].nullable;
+      expect(schemaCompatibilityDigest(doc)).not.toBe(digest);
+      actual[field].nullable = true;
+    }
+  });
+
+  it('advertises integer deal probability even when the v1 field catalog reports a double', async () => {
+    const get = jest.spyOn(QorusRequest, 'get').mockResolvedValue(reply([
+      { key: 'probability', name: 'Probability', field_type: 'double' },
+    ]));
+    expect(await getPipedriveDealRecordType(ctx)).toMatchObject({ fields: { probability: { type: 'int' } } });
+    expect(get.mock.calls[0][0].path).toBe('/v1/dealFields');
+  });
+
+  it('accepts every reviewed Pipedrive revision, including activity custom fields and integer deal probabilities', () => {
     const fingerprints: string[] = appCompatibility.apps.pipedrive;
     expect(new Set(fingerprints).size).toBe(fingerprints.length);
-    expect(fingerprints.slice(-2)).toEqual([
+    expect(fingerprints.slice(-3)).toEqual([
       'b29d71d36f0cee57536aef6a19bff1010dc790bedfbca53fdf34682857b3204a',
       '730c22b78f883201baed647ce2b79792ee9d3956956184328d06a415005b3497',
+      'd87ed2fa0e195bb54bb0139c11c78c9de8c6df3e5ca5085469fcbd6c4ba788ab',
     ]);
   });
 

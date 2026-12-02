@@ -84,6 +84,11 @@ export function pipedriveRecordBody(table: string, record: Record<string, unknow
   pipedriveTablePath(table);
   const { custom_fields, ...body } = record;
   if (table === 'deals') {
+    const probability = body.probability;
+    if (probability !== undefined && !(operation === 'create' && probability === null)
+        && !Number.isInteger(probability)) {
+      throw new PipedriveError('Deal probability must be an integer' + (operation === 'create' ? ' or null' : ''));
+    }
     pipedriveDealDeletion(body, operation);
   }
   const custom: Record<string, unknown> = {};
