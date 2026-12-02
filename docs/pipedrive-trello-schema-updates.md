@@ -49,6 +49,12 @@ consumers against the [provider migration guide](https://pipedrive.readme.io/doc
   use `cursor`, `sort_by` and `sort_direction` instead of v1 offsets and sort
   expressions. Activity list filters follow the current schema, without the
   removed `type` parameter.
+- Activity list and get actions accept up to 15 unique custom field keys in
+  `custom_fields`. Set `include_option_labels` to receive labels with option IDs.
+  When creating or updating an activity, pass custom values in a `custom_fields`
+  object. A null value clears an individual custom field.
+- Supply a whole-number `probability` for deal creates and updates. A create
+  also accepts an explicit null probability. Deal responses report integer probabilities.
 - Activity attendees use `email`, and participants use `primary`. Set a primary
   participant to associate a person; the activity write API no longer has a
   standalone `person_id` input. `outcome` is an optional integer ID.

@@ -399,12 +399,75 @@ describe('Pipedrive API migration', () => {
     }
   });
 
-  it('accepts every reviewed Pipedrive revision, including the person email tracking consent revision', () => {
+  it('preserves activity custom-field selection, writes, and results across the four v2 operations', () => {
+    const input = bundle();
+    const fields = { type: 'object', additionalProperties: true };
+    const activity = { type: 'object', properties: { custom_fields: fields } };
+    const selection = [
+      { in: 'query', name: 'custom_fields', style: 'form', explode: false,
+        schema: { type: 'array', uniqueItems: true, maxItems: 15, items: { type: 'string' } } },
+      { in: 'query', name: 'include_option_labels', schema: { type: 'boolean' } },
+    ];
+    const operations = [['/activities', 'get'], ['/activities', 'post'],
+      ['/activities/{id}', 'get'], ['/activities/{id}', 'patch']];
+    for (const [path, method] of operations) {
+      const op = input.v2.paths[path][method];
+      if (method === 'get') op.parameters = selection;
+      else op.requestBody = { content: { 'application/json': { schema: activity } } };
+      op.responses['200'].content['application/json'].schema = path === '/activities' && method === 'get'
+        ? { type: 'array', items: activity } : activity;
+    }
+    const normalized = normalizeSchema('pipedrive', input);
+    for (const [path, method] of operations) {
+      const op = normalized.paths['/api/v2' + path][method];
+      if (method === 'get') expect(op.parameters).toEqual(selection);
+      else expect(op.requestBody.content['application/json'].schema).toEqual(activity);
+      const result = op.responses['200'].content['application/json'].schema;
+      expect(result.items ?? result).toEqual(activity);
+    }
+    const key = 'a'.repeat(40);
+    expect(pipedriveRecordBody('activities', { [key]: null }, 'update')).toEqual({ custom_fields: { [key]: null } });
+  });
+
+  it('preserves integer deal probabilities and distinguishes create nullability from update nullability', () => {
+    const input = bundle();
+    const operations = [['/deals', 'get'], ['/deals', 'post'], ['/deals/{id}', 'get'], ['/deals/{id}', 'patch']];
+    const probability = { type: 'integer' };
+    const deal = { type: 'object', properties: { probability } };
+    for (const [path, method] of operations) {
+      const op = input.v2.paths[path][method];
+      if (method !== 'get') {
+        const field = method === 'post' ? { ...probability, nullable: true } : probability;
+        op.requestBody = { content: { 'application/json': { schema: { properties: { probability: field } } } } };
+      }
+      op.responses['200'].content['application/json'].schema = path === '/deals' && method === 'get'
+        ? { type: 'array', items: deal } : deal;
+    }
+    const normalized = normalizeSchema('pipedrive', input);
+    for (const [path, method] of operations) {
+      const op = normalized.paths['/api/v2' + path][method];
+      const result = op.responses['200'].content['application/json'].schema;
+      expect((result.items ?? result).properties.probability).toEqual(probability);
+      if (method !== 'get') {
+        expect(op.requestBody.content['application/json'].schema.properties.probability)
+          .toEqual(method === 'post' ? { type: 'integer', nullable: true } : probability);
+      }
+    }
+    for (const operation of ['create', 'update'] as const) {
+      expect(pipedriveRecordBody('deals', { probability: 0 }, operation)).toEqual({ probability: 0 });
+      expect(() => pipedriveRecordBody('deals', { probability: 4.5 }, operation)).toThrow(/integer/);
+    }
+    expect(pipedriveRecordBody('deals', { probability: null }, 'create')).toEqual({ probability: null });
+    expect(() => pipedriveRecordBody('deals', { probability: null }, 'update')).toThrow(/integer/);
+  });
+
+  it('accepts every reviewed Pipedrive revision, including activity custom fields and integer deal probabilities', () => {
     const fingerprints: string[] = appCompatibility.apps.pipedrive;
     expect(new Set(fingerprints).size).toBe(fingerprints.length);
-    expect(fingerprints.slice(-2)).toEqual([
+    expect(fingerprints.slice(-3)).toEqual([
       'b29d71d36f0cee57536aef6a19bff1010dc790bedfbca53fdf34682857b3204a',
       '730c22b78f883201baed647ce2b79792ee9d3956956184328d06a415005b3497',
+      'd87ed2fa0e195bb54bb0139c11c78c9de8c6df3e5ca5085469fcbd6c4ba788ab',
     ]);
   });
 
