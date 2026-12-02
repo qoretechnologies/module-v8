@@ -33,7 +33,11 @@ module.exports = function scanDependencies(source, filename) {
                 break;
             case "CallExpression": {
                 const [arg] = node.arguments;
-                const callee = node.callee;
+                // A comma expression calls the value of its last operand.
+                let callee = node.callee;
+                while (callee.type === "SequenceExpression") {
+                    callee = callee.expressions[callee.expressions.length - 1];
+                }
                 const direct = callee.type === "Identifier" && callee.name === "require";
                 const member = callee.type === "MemberExpression" && !callee.computed &&
                     callee.object.type === "Identifier" && callee.object.name === "module" &&

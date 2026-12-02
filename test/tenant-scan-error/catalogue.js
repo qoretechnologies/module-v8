@@ -11,5 +11,10 @@ exports.actionsCatalogue = {
             app: "tenant-scan-error", action: "run", display_name: "run", short_desc: "run", desc: "run",
             action_code: 2, api_function: async () => require("./malformed.cjs"),
         });
+        api.registerAction({
+            app: "tenant-scan-error", action: "events", display_name: "events", short_desc: "events", desc: "events",
+            action_code: 1, event_function: async () => {},
+            event_info: {desc: "events", type: {type: "hash", fields: {}}},
+        });
     },
 };

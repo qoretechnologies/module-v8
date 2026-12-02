@@ -19,6 +19,13 @@ hash<auto> sub run(string app, string action, auto req) {
         return {\"err\": ex.err, \"desc\": ex.desc, \"arg\": ex.arg};
     }
 }
+hash<auto> sub eventRefusal(string app) {
+    try {
+        return {\"id\": TypeScriptActionInterface::TenantActionRunner::startEvents(<TypeScriptActionInterface::TsTenantContext>{\"tenant\": \"s\"}, app, \"events\")};
+    } catch (hash<ExceptionInfo> ex) {
+        return {\"err\": ex.err, \"arg\": ex.arg, \"desc\": ex.desc};
+    }
+}
 ";
 
 Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
@@ -47,6 +54,7 @@ rv.probe = TenantActionRunner::probeApps(("tenant-test", "tenant-vm-app", "tenan
 foreach string app in ("tenant-scan-error", "tenant-build-error") {
     rv.info_available{app} = TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "s"}, app, "run").tenant_available;
     rv.refusal{app} = p.callFunction("run", app, "run", NOTHING);
+    rv.event_refusal{app} = p.callFunction("eventRefusal", app);
 }
 rv.graph_plain = p.callFunction("run", "tenant-graph", "plain", NOTHING);
 rv.graph_lazy = p.callFunction("run", "tenant-graph", "lazy", NOTHING);

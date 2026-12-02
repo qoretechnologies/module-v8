@@ -67,6 +67,8 @@ class TenantScriptAppsTest inherits QUnit::Test {
             assertEq(False, rv.info_available{app}, app);
             assertEq("TS-TENANT-APP-UNSUPPORTED", rv.refusal{app}.err, app);
             assertEq({"app": app}, rv.refusal{app}.arg, app);
+            assertEq("TS-TENANT-APP-UNSUPPORTED", rv.event_refusal{app}.err, rv.event_refusal{app}.desc);
+            assertEq({"app": app}, rv.event_refusal{app}.arg, app);
         }
         # actions that are files of their own: only the action whose package requires fs lazily is unavailable; the
         # package that requires fs at its top is reported only

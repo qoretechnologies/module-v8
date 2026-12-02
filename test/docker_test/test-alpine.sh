@@ -104,6 +104,7 @@ python3 "$MODULE_SRC_DIR/test/test_connection_option_labels.py"
 # CI tree reuse: the develop skip decision and its GitHub status
 python3 "${MODULE_SRC_DIR}/test/docker_test/test_tree_tested.py"
 node --test \
+    "${MODULE_SRC_DIR}/test/tenant-scan-dependencies.test.cjs" \
     "${MODULE_SRC_DIR}/test/docker_test/schema-inputs.test.cjs" \
     "${MODULE_SRC_DIR}/test/docker_test/jest-suites.test.cjs" \
     "${MODULE_SRC_DIR}/test/docker_test/load-test-variables.test.cjs" \

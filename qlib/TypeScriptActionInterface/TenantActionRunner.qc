@@ -1319,7 +1319,7 @@ function fileInfo(f, roots, memo) {
         const rest = f.slice(nm + 14).split(path.sep);
         info.pkg = rest[0].startsWith("@") ? rest[0] + "/" + rest[1] : rest[0];
     }
-    if (!f.endsWith(".js") && !f.endsWith(".cjs")) {
+    if (f.endsWith(".json")) {
         return info;
     }
     let text;
@@ -1328,8 +1328,18 @@ function fileInfo(f, roots, memo) {
     } catch (e) {
         return info;
     }
+    let dependencies;
+    try {
+        dependencies = scanDependencies(text, f);
+    } catch (e) {
+        // A package can try to load optional data and handle its syntax error itself.
+        if (e instanceof SyntaxError && !f.endsWith(".js") && !f.endsWith(".cjs")) {
+            return info;
+        }
+        throw e;
+    }
     info.text = text;
-    for (const [name, lazy] of scanDependencies(text, f)) {
+    for (const [name, lazy] of dependencies) {
         if (name === DYNAMIC_IMPORT || REFUSED.has(name)) {
             info.refused.push([name, lazy]);
         } else if (!OTHER.has(name)) {
