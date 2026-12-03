@@ -10,8 +10,12 @@
     |\c number|\c float
     |\c array|\c list
     |\c string|\c string
+    |\c Date|absolute \c date in the local time zone, with millisecond precision (see below)
     |\c object|@ref V8::JavaScriptObject
     |\c null, \c undefined|\c NOTHING
+
+    @ref V8::JavaScriptObject::toData() "JavaScriptObject::toData()" converts a \c Date in an object or array in the
+    same way; an invalid \c Date (whose time value is \c NaN) raises \c JAVASCRIPT-TYPE-ERROR.
 
     Other JavaScript types cannot be converted to %Qore; attempting to convert an unsupported type will result in a
     runtime exception.

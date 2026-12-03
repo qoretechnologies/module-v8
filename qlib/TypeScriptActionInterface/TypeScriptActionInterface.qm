@@ -239,6 +239,29 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       the app unavailable if its shared code reaches it, and otherwise each action whose own code reaches it;
       @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" reports both
 
+    @section typescriptactioninterface_data_terms Data Processing and Billing Declarations
+
+    A %JavaScript app or action declares where it processes customer data with a \c processing object and how its
+    use is billed with a \c billing object; they are registered as the action catalog's
+    @ref DataProvider::DataProviderProcessingInfo "DataProviderProcessingInfo" and
+    @ref DataProvider::DataProviderBillingInfo "DataProviderBillingInfo" records, and an action inherits the fields
+    of its app's declarations that it does not declare itself (see
+    @ref DataProvider::DataProviderActionCatalog::getActionProcessing()
+    "DataProviderActionCatalog::getActionProcessing()" and
+    @ref DataProvider::DataProviderActionCatalog::getActionBilling() "getActionBilling()"):
+    @code{.js}
+processing: { locality: 'external', external_recipient: 'vendor.example.com' },
+billing: { model: 'metered', unit: 'page', source: 'https://vendor.example.com/terms',
+    effective_date: new Date('2026-11-02T00:00:00Z') },
+    @endcode
+
+    \c billing.effective_date is a %JavaScript \c Date or an ISO-8601 string: a date and time with a UTC offset or
+    \c Z (\c "2026-11-02T00:00:00Z", \c "2026-11-02T01:00:00+01:00") or a date alone (\c "2026-11-02"), which is
+    midnight UTC, as for a \c Date made from it.  A declaration that is not an object, that has a key that its record
+    does not declare, a value of another type, or an effective date in another form fails the registration of the app
+    or action (see @ref DataProvider::DataProviderActionCatalog::getInitializationFailures()
+    "DataProviderActionCatalog::getInitializationFailures()").
+
     @section typescriptactioninterface_caller_paths Paths Given by Restricted Callers
 
     The code of this module runs with its own %Program's options, so it decides with the restrictions of the code that
@@ -278,6 +301,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - the \c processing and \c billing declarations of %JavaScript apps and actions are registered in the action
+      catalog, where an app or action that declared them failed to register; see
+      @ref typescriptactioninterface_data_terms
+      (<a href="https://github.com/qoretechnologies/qore/issues/8376">issue 8376</a>)
     - the directories and locations that the calling code gives (to
       @ref TypeScriptActionInterface::TypeScriptActionInterface::registerDynamicAppsFromJavaScript()
       "registerDynamicAppsFromJavaScript()",

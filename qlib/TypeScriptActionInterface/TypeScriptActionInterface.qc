@@ -304,6 +304,10 @@ public class TypeScriptActionInterface {
 
         const AppMetadataKeys = map $1.getName(), TypedHash::forName("DataProviderAppInfo").getMembers();
 
+        #! An ISO-8601 date and time with a UTC offset, as \c billing.effective_date takes it (qoretechnologies/qore#8376)
+        const DataTermsDateTimeRegex = "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]{1,6})?)?"
+            "(Z|[-+][0-9]{2}:[0-9]{2})$";
+
         #! Init map for apps already initialized
         static hash<string, bool> initmap = {};
 
@@ -2561,6 +2565,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 "Rebuild and install the Qore module and JS dist from the same source revision, "
                 "including Qorus's qlib directory.", app.name, keys unknown, CatalogueProtocolVersion);
         }
+        TypeScriptActionInterface::convertDataTerms(\app0);
         DataProviderActionCatalog::registerApp(cast<hash<DataProviderAppInfo>>(app0));
 
         TypeScriptActionAppDataProvider prov(appname);
@@ -3034,8 +3039,74 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 action.app), $1.arg;
         }
         TypeScriptActionInterface::checkAppSchemaError(action.app);
+        TypeScriptActionInterface::convertDataTerms(\action);
         TypeScriptActionInterface::generateDataProvider(\action, pool);
         DataProviderActionCatalog::registerAction(cast<hash<DataProviderActionInfo>>(action));
+    }
+
+    #! Converts the \c processing and \c billing declarations of a JavaScript app or action to their records
+    /** They arrive from JavaScript as plain hashes, and a member typed as a hashdecl takes only a hash of the hashdecl
+        (qoretechnologies/qore#8376): they are converted with the keys and value types that
+        @ref DataProvider::DataProviderProcessingInfo "DataProviderProcessingInfo" and
+        @ref DataProvider::DataProviderBillingInfo "DataProviderBillingInfo" declare, so an unknown key or a value of
+        another type is an error.
+
+        \c billing.effective_date is a JavaScript \c Date, which the bridge converts to an absolute date, or an
+        ISO-8601 string: a date and time with a UTC offset or \c Z (\c "2026-11-02T00:00:00Z",
+        \c "2026-11-02T01:00:00+01:00") or a date alone (\c "2026-11-02"), which is midnight UTC, as for
+        JavaScript's \c Date.
+
+        @param h the declaration of the app or action, changed in place
+
+        @throw TYPESCRIPT-ACTION-ERROR \c processing or \c billing is not an object, or \c effective_date is neither
+        a \c Date nor such a string
+        @throw HASHDECL-INIT-ERROR a declaration has a key that its record does not declare
+        @throw RUNTIME-TYPE-ERROR a value has a type that its record does not accept
+    */
+    private:internal static convertDataTerms(reference<hash<auto>> h) {
+        if (exists h.processing) {
+            h.processing = cast<hash<DataProviderProcessingInfo>>(
+                TypeScriptActionInterface::getDataTermsHash(h.processing, "processing"));
+        }
+        if (exists h.billing) {
+            hash<auto> billing = TypeScriptActionInterface::getDataTermsHash(h.billing, "billing");
+            if (exists billing.effective_date) {
+                billing.effective_date = TypeScriptActionInterface::getDataTermsDate(billing.effective_date);
+            }
+            h.billing = cast<hash<DataProviderBillingInfo>>(billing);
+        }
+    }
+
+    #! Returns the hash of a \c processing or \c billing declaration, or throws an error if it is not one
+    private:internal static hash<auto> getDataTermsHash(auto v, string key) {
+        if (v.typeCode() != NT_HASH) {
+            throw "TYPESCRIPT-ACTION-ERROR", sprintf("%y must be an object; got type %y", key, v.type());
+        }
+        return v;
+    }
+
+    #! Returns the date of \c billing.effective_date: an absolute date or an ISO-8601 string (see convertDataTerms())
+    private:internal static date getDataTermsDate(auto v) {
+        switch (v.typeCode()) {
+            case NT_DATE:
+                if (!v.absolute()) {
+                    throw "TYPESCRIPT-ACTION-ERROR", sprintf("\"billing.effective_date\" must be a point in time; got "
+                        "the duration %y", v);
+                }
+                return v;
+            case NT_STRING:
+                # a date alone is midnight UTC, as for JavaScript's Date
+                if (v =~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) {
+                    return date(v + "T00:00:00Z");
+                }
+                if (regex(v, DataTermsDateTimeRegex)) {
+                    return date(v);
+                }
+                throw "TYPESCRIPT-ACTION-ERROR", sprintf("\"billing.effective_date\" %y is not an ISO-8601 date or a "
+                    "date and time with a UTC offset (ex: \"2026-11-02\" or \"2026-11-02T00:00:00Z\")", v);
+        }
+        throw "TYPESCRIPT-ACTION-ERROR", sprintf("\"billing.effective_date\" must be a Date or an ISO-8601 string; got "
+            "type %y", v.type());
     }
 
     #! Returns the path to the data provider

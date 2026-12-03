@@ -1491,6 +1491,11 @@ QoreValue QoreV8Program::getQoreValue(ExceptionSink* xsink, v8::Local<v8::Value>
         return rv.release();
     }
 
+    // a Date is a point in time, not an object of properties (qoretechnologies/qore#8376)
+    if (val->IsDate()) {
+        return getQoreDate(xsink, val.As<v8::Date>());
+    }
+
     if (val->IsPromise()) {
         v8::Local<v8::Promise> p = v8::Local<v8::Promise>::Cast(val);
         ReferenceHolder<QoreV8Promise> pd(new QoreV8Promise(xsink, this, p), xsink);
@@ -1518,6 +1523,24 @@ QoreValue QoreV8Program::getQoreValue(ExceptionSink* xsink, v8::Local<v8::Value>
     v8::String::Utf8Value utf8(isolate, str);
     xsink->raiseException("JAVASCRIPT-TYPE-ERROR", "Cannot convert v8 '%s' value to a Qore value", *utf8);
     return QoreValue();
+}
+
+DateTimeNode* QoreV8Program::getQoreDate(ExceptionSink* xsink, v8::Local<v8::Date> d) {
+    // the time value: milliseconds since the epoch (UTC), at most 8.64e15 in magnitude, or NaN for an invalid Date
+    double ms = d->ValueOf();
+    if (std::isnan(ms)) {
+        xsink->raiseException("JAVASCRIPT-TYPE-ERROR", "Cannot convert an invalid JavaScript Date to a Qore date");
+        return nullptr;
+    }
+    // the time value is a whole number of milliseconds; the seconds are rounded down for times before the epoch
+    int64 total_ms = static_cast<int64>(ms);
+    int64 secs = total_ms / 1000;
+    int64 rem = total_ms % 1000;
+    if (rem < 0) {
+        --secs;
+        rem += 1000;
+    }
+    return DateTimeNode::makeAbsolute(currentTZ(), secs, static_cast<int>(rem * 1000));
 }
 
 void QoreV8Program::raiseV8Exception(ExceptionSink& xsink, v8::Isolate* isolate) {
