@@ -1,0 +1,418 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+%modern
+
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires v8
+%requires FsUtil
+%requires DataProvider
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+
+%exec-class TypeScriptDynamicAppRollbackTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! A dynamic JavaScript app is registered completely or not at all (qore#8389)
+/** When the registration of a dynamic app with
+    @ref TypeScriptActionInterface::TypeScriptActionInterface::registerDynamicAppsFromJavaScript()
+    "registerDynamicAppsFromJavaScript()" fails, after the master catalogue has registered the app, the app is not
+    left in the action catalog, in the state of the module or in its discovery inventory, and its directory is
+    removed; with \c replace, the version of the app that was registered before stays registered, with its actions,
+    its directory and its inventory.  The test runs itself again in a child process with a master catalogue of its
+    own, so that it registers only its own apps.
+*/
+class TypeScriptDynamicAppRollbackTest inherits QUnit::Test {
+    public {
+        #! the environment variable that marks the child process
+        const ChildEnv = "QORE_V8_TEST_DYNAMIC_APP_ROLLBACK_CHILD";
+
+        #! the environment variables that give the module an app catalogue to load when it is initialized
+        const CatalogueEnv = ("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT", "QORE_TYPESCRIPT_ACTION_SCRIPTS",
+            "QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS", "QORE_DATA_PROVIDERS", "QORE_CONNECTION_PROVIDERS",
+            "QORE_DATASOURCE_PROVIDERS", "QORE_PROVIDER_INDEX_DIR");
+
+        #! the master catalogue: no apps of its own; registers the dynamic apps of a file with their actions through
+        #! the API, as the real one does: the app's inventory, then the app, then its actions one by one
+        /** A file exports its app as \c default; a file can export a second app as \c extra, which is registered
+            after the first, as a catalogue that registers more than one app from a file would
+        */
+        const Master = "const path = require('path');
+function registerOne(api, app) {
+    const { actions, ...rest } = app;
+    api.registerDiscoveryInventory([{ app: app.name },
+        ...actions.map((action) => ({ app: action.app, action: action.action }))]);
+    api.registerApp(rest);
+    actions.forEach((action) => api.registerAction(action));
+}
+exports.actionsCatalogue = {
+    registerAppActions: function(api) {},
+    getNewAppDirs: function() { return []; },
+    registerCustomApp: function(api, appFolder) {
+        const mod = require(path.join(appFolder, 'index.js'));
+        registerOne(api, mod.default);
+        if (mod.extra) {
+            registerOne(api, mod.extra);
+        }
+    },
+};
+";
+
+        #! an action that the bridge cannot convert: the registration fails after the app and the first action
+        const BadAction = "{ action: 'bad', billing: { effective_date: new Date('not a date') } }";
+    }
+
+    private {
+        #! the directory of the dynamic apps
+        string dir;
+
+        #! the temporary directory of the child
+        TmpDir tmp;
+    }
+
+    constructor() : Test("TypeScriptDynamicAppRollback", "1.0") {
+        if (!ENV{ChildEnv}) {
+            set_return_value(runChild());
+            return;
+        }
+        addTestCase("a failed registration of a new app leaves no trace", \newApp());
+        addTestCase("a failed replacement keeps the previous version", \replaceKeepsPrevious());
+        addTestCase("a previous version that cannot be registered again is reported", \previousNotRestored());
+        addTestCase("a replaced app keeps its pool", \replacedAppPool());
+        addTestCase("a failure before the app is registered leaves no inventory", \failureBeforeApp());
+        addTestCase("a file with more than one app registers none of them", \moreThanOneApp());
+        addTestCase("an app name that is not a directory name leaves no trace", \invalidName());
+        addTestCase("an app that cannot be initialized leaves no trace", \initFailureNew());
+        addTestCase("an app that cannot be initialized does not replace the previous version",
+            \initFailureReplace());
+        addTestCase("a new version whose directory cannot be removed is not registered as the previous one",
+            \newDirNotRemoved());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        if (ENV{ChildEnv}) {
+            tmp = new TmpDir();
+            dir = tmp.path + "/dynamic";
+            mkdir(dir);
+        }
+    }
+
+    #! runs this test in a child process with the master catalogue of the test; returns its exit code
+    private int runChild() {
+        TmpDir cat();
+        File f();
+        f.open2(cat.path + "/index.js", O_CREAT | O_WRONLY | O_TRUNC, 0644);
+        f.write(Master);
+        f.close();
+        hash<auto> env = ENV - CatalogueEnv;
+        env.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT = cat.path + "/index.js";
+        env{ChildEnv} = "1";
+        string module_dir = ENV.QORE_V8_TEST_QMOD_DIR ?? (get_script_dir() + "/../qlib");
+        env.QORE_MODULE_DIR = module_dir + ":" + (ENV.QORE_MODULE_DIR ?? "");
+        hash<auto> result = Process::run(Process::getExecutablePath(), QORE_ARGV[1..], {"env": env});
+        print(result.stdout);
+        stderr.print(result.stderr);
+        return result.exit_code;
+    }
+
+    newApp() {
+        # without and with replace: there is no previous version
+        foreach bool replace in ((False, True)) {
+            string app = sprintf("RollbackNew%s", replace ? "Replace" : "");
+            assertThrows("APP-REGISTRATION-ERROR", "invalid JavaScript Date", \register(), (app, "v1",
+                ("{ action: 'first' }", BadAction), replace), app);
+            assertNoTrace(app);
+
+            # the name is free: the app is registered again without replace
+            register(app, "v2", ("{ action: 'first' }",));
+            assertEq(("first",), getActionNames(app), app);
+            assertEq("v2", DataProviderActionCatalog::getAppActionEx(app, "first").desc, app);
+            assertEq((app,), getDirs(), app);
+            TypeScriptActionInterface::deregisterDynamicApp(app);
+            assertNoTrace(app);
+        }
+    }
+
+    replaceKeepsPrevious() {
+        string app = "RollbackReplace";
+        string v1 = register(app, "v1", ("{ action: 'first' }", "{ action: 'old-only' }"));
+        hash<auto> inventory = getInventory(app);
+        assertEq({"": True, "first": True, "old-only": True}, inventory);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+
+        assertThrows("APP-REGISTRATION-ERROR", "invalid JavaScript Date", \register(), (app, "v2",
+            ("{ action: 'first' }", "{ action: 'new-only' }", BadAction), True));
+        # the previous version is registered, with its actions, directory and inventory
+        assertPrevious(app, v1, inventory);
+
+        # a failure before the app is registered: the bridge cannot convert the app
+        assertThrows("APP-REGISTRATION-ERROR", "invalid JavaScript Date", \register(), (app, "v3",
+            ("{ action: 'first' }",), True, "billing: { effective_date: new Date('not a date') },"));
+        assertPrevious(app, v1, inventory);
+
+        # the replacement is registered when it does not fail
+        string v4 = register(app, "v4", ("{ action: 'first' }", "{ action: 'new-only' }"), True);
+        assertEq(("first", "new-only"), getActionNames(app));
+        assertEq("v4", DataProviderActionCatalog::getAppActionEx(app, "first").desc);
+        assertEq(v4, File::readTextFile(dir + "/" + app + "/index.js"));
+        assertEq({"": True, "first": True, "new-only": True}, getInventory(app));
+        assertEq((app,), getDirs());
+
+        # the version that is registered now is the one kept, not a version that was loaded before
+        inventory = getInventory(app);
+        assertThrows("APP-REGISTRATION-ERROR", "invalid JavaScript Date", \register(), (app, "v5",
+            ("{ action: 'first' }", BadAction), True));
+        assertPrevious(app, v4, inventory, "v4");
+    }
+
+    previousNotRestored() {
+        string app = "RollbackNotRestored";
+        register(app, "v1", ("{ action: 'first' }",));
+        # the source of the previous version can no longer be registered
+        string bad_src = "throw new Error('the previous version cannot be loaded');\n";
+        {
+            File f();
+            f.open2(dir + "/" + app + "/index.js", O_WRONLY | O_TRUNC);
+            f.write(bad_src);
+        }
+        assertThrows("APP-REGISTRATION-ERROR", "invalid JavaScript Date.*could not be undone completely.*"
+            "previous version of app \"" + app + "\" could not be registered again", \register(), (app, "v2",
+            ("{ action: 'first' }", BadAction), True));
+        # nothing of either version is registered; the directory of the previous version is kept
+        assertNothing(DataProviderActionCatalog::getApp(app));
+        assertEq((), getActionNames(app));
+        assertNothing(TypeScriptActionInterface::getAppPool(app));
+        assertNothing(getInventory(app));
+        assertEq((app,), getDirs());
+        assertEq(bad_src, File::readTextFile(dir + "/" + app + "/index.js"));
+
+        # the app is registered again
+        register(app, "v3", ("{ action: 'first' }",), True);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        assertEq("v3", DataProviderActionCatalog::getAppActionEx(app, "first").desc);
+        assertEq((app,), getDirs());
+    }
+
+    replacedAppPool() {
+        string app = "RollbackPool";
+        register(app, "v1", ("{ action: 'first' }",));
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        JavaScriptProgramPool pool = TypeScriptActionInterface::getAppPool(app);
+        assertEq(True, inlist(app, TypeScriptActionInterface::getCatalogueAppNames()));
+
+        register(app, "v2", ("{ action: 'first' }",), True);
+        assertEq(pool, TypeScriptActionInterface::getAppPool(app));
+        assertEq(True, inlist(app, TypeScriptActionInterface::getCatalogueAppNames()));
+
+        # a refused registration of the same name does not change the pool of the app that is registered
+        assertThrows("APP-REGISTRATION-ERROR", "already been registered", \register(), (app, "v3",
+            ("{ action: 'first' }",)));
+        assertEq(pool, TypeScriptActionInterface::getAppPool(app));
+        assertEq("v2", DataProviderActionCatalog::getAppActionEx(app, "first").desc);
+
+        TypeScriptActionInterface::deregisterDynamicApp(app);
+        assertNothing(TypeScriptActionInterface::getAppPool(app));
+        assertEq(False, inlist(app, TypeScriptActionInterface::getCatalogueAppNames()));
+    }
+
+    failureBeforeApp() {
+        # the master catalogue publishes the app's inventory before the bridge converts the app
+        foreach bool replace in ((False, True)) {
+            string app = sprintf("RollbackBeforeApp%s", replace ? "Replace" : "");
+            assertThrows("APP-REGISTRATION-ERROR", "invalid JavaScript Date", \register(), (app, "v1",
+                ("{ action: 'first' }",), replace, "billing: { effective_date: new Date('not a date') },"), app);
+            assertNoTrace(app);
+        }
+    }
+
+    moreThanOneApp() {
+        string app = "RollbackFirst";
+        string extra = "RollbackExtra";
+        # one more app in the same file
+        string more = sprintf("module.exports.extra = { ...module.exports.default, name: '%s', display_name: '%s', "
+            "actions: [{ ...module.exports.default.actions[0], app: '%s' }] };\n", extra, extra, extra);
+        assertThrows("APP-REGISTRATION-ERROR", "More than one dynamic app", \register(), (app, "v1",
+            ("{ action: 'first' }",), False, NOTHING, more));
+        assertNoTrace(app);
+        assertNoTrace(extra);
+
+        # with a previous version of the first app
+        string v1 = register(app, "v1", ("{ action: 'first' }",));
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        hash<auto> inventory = getInventory(app);
+        assertThrows("APP-REGISTRATION-ERROR", "More than one dynamic app", \register(), (app, "v2",
+            ("{ action: 'first' }",), True, NOTHING, more));
+        assertPrevious(app, v1, inventory);
+        assertNoTrace(extra, app);
+    }
+
+    invalidName() {
+        # the name of a dynamic app becomes the name of its directory
+        string app = "Rollback/Invalid";
+        assertThrows("APP-REGISTRATION-ERROR", "APP-ERROR", \register(), (app, "v1", ("{ action: 'first' }",)));
+        assertNoTrace(app);
+    }
+
+    initFailureNew() {
+        string app = "RollbackInitNew";
+        # the app is registered, but its schema metadata cannot be used when it is initialized
+        assertThrows("APP-REGISTRATION-ERROR", "Invalid schema_metadata result", \register(), (app, "v1", ("{ action: 'first' }",), False,
+            "schema_metadata: () => 1,"));
+        assertNoTrace(app);
+
+        # the app is registered when it can be initialized
+        register(app, "v2", ("{ action: 'first' }",));
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        assertEq("v2", DataProviderActionCatalog::getAppActionEx(app, "first").desc);
+        assertEq((app,), getDirs());
+    }
+
+    initFailureReplace() {
+        string app = "RollbackInitReplace";
+        string v1 = register(app, "v1", ("{ action: 'first' }", "{ action: 'old-only' }"));
+        hash<auto> inventory = getInventory(app);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+
+        assertThrows("APP-REGISTRATION-ERROR", "Invalid schema_metadata result", \register(), (app, "v2",
+            ("{ action: 'first' }", "{ action: 'new-only' }"), True, "schema_metadata: () => 1,"));
+        # the previous version is registered, with its actions, directory and inventory
+        assertPrevious(app, v1, inventory);
+    }
+
+    newDirNotRemoved() {
+        if (!getuid()) {
+            testSkip("the directory permissions do not apply to root");
+        }
+        string app = "RollbackDirNotRemoved";
+        register(app, "v1", ("{ action: 'first' }",));
+        on_exit {
+            # the directories are made writable again, so that they can be removed
+            foreach string d in (getDirs()) {
+                chmod(dir + "/" + d, 0755);
+            }
+            TypeScriptActionInterface::deregisterDynamicApp(app);
+            foreach string d in (getDirs()) {
+                remove_path(dir + "/" + d);
+            }
+        }
+        # the new version makes its directory read-only when it is loaded, so that its files cannot be removed
+        string more = "require('fs').chmodSync(__dirname, 0o555);\n";
+        assertThrows("APP-REGISTRATION-ERROR", "Invalid schema_metadata result.*could not be undone completely: "
+            "the directory \"" + dir + "/" + app + "\" of the new version could not be removed.*the directory of "
+            "the previous version is kept in \"" + dir + "/\\.[-0-9a-f]+\\.previous\".*the previous version of app \""
+            + app + "\" could not be registered again: .*its directory is not in place", \register(), (app, "v2",
+            ("{ action: 'first' }",), True, "schema_metadata: () => 1,", more));
+        # neither version is registered
+        assertNothing(DataProviderActionCatalog::getApp(app));
+        assertEq((), getActionNames(app));
+        assertEq(False, inlist(app, TypeScriptActionInterface::getCatalogueAppNames()));
+        assertNothing(getInventory(app));
+        assertEq((), (select DataProviderActionCatalog::getInitializationFailures(), $1.app == app));
+        # the previous version's directory is kept
+        list<string> prev = select getDirs(), $1 =~ /^\..*\.previous$/;
+        assertEq(1, prev.size());
+        assertRegex("v1", File::readTextFile(dir + "/" + prev[0] + "/index.js"));
+    }
+
+    #! asserts that nothing of a failed registration is left; \a other is the name of an app that may be registered
+    private assertNoTrace(string app, *string other) {
+        assertNothing(DataProviderActionCatalog::getApp(app), app);
+        assertEq((), getActionNames(app), app);
+        assertNothing(TypeScriptActionInterface::getAppPool(app), app);
+        assertEq(False, inlist(app, TypeScriptActionInterface::getCatalogueAppNames()), app);
+        assertNothing(getInventory(app), app);
+        assertEq((), (select DataProviderActionCatalog::getInitializationFailures(), $1.app == app), app);
+        assertEq(other ? (other,) : (), getDirs(), app);
+    }
+
+    #! asserts that the version of an app with the source given is registered, with its directory and inventory
+    private assertPrevious(string app, string src, hash<auto> inventory, string desc = "v1") {
+        assertEq(app, DataProviderActionCatalog::getApp(app).name);
+        # the actions of the previous version are those of its inventory
+        assertEq(sort(keys (inventory - "")), getActionNames(app));
+        assertEq(desc, DataProviderActionCatalog::getAppActionEx(app, "first").desc);
+        assertEq(src, File::readTextFile(dir + "/" + app + "/index.js"));
+        assertEq(inventory, getInventory(app));
+        assertEq(True, exists TypeScriptActionInterface::getAppPool(app));
+        assertEq((app,), getDirs());
+        # no failure of the failed registration is retained
+        assertEq((), (select DataProviderActionCatalog::getInitializationFailures(), $1.app == app));
+    }
+
+    #! returns the sorted names of the actions of an app in the catalog
+    static list<string> getActionNames(string app) {
+        return sort(map $1.action, DataProviderActionCatalog::getActions(app)) ?? ();
+    }
+
+    #! returns the discovery inventory of an app: action names (the app itself as "") -> True
+    static *hash<string, bool> getInventory(string app) {
+        *hash<string, bool> rv;
+        foreach hash<DataProviderDiscoveryExpectedIdentityInfo> i in (TypeScriptActionInterface::getDiscoveryInventory()) {
+            if (i.app == app) {
+                rv{i.action ?? ""} = True;
+            }
+        }
+        return rv;
+    }
+
+    #! returns the sorted names of the entries in the directory of the dynamic apps
+    private list<string> getDirs() {
+        Dir d();
+        d.chdir(dir);
+        return sort(d.list() ?? ()) ?? ();
+    }
+
+    #! registers a dynamic app; returns its source
+    /** @param app the name of the app
+        @param desc the description of the action \c first
+        @param actions the JavaScript objects of the actions, without the fields that every action has
+        @param replace whether an app of the same name is replaced
+        @param app_decl more declarations of the app
+        @param more more JavaScript code of the file
+    */
+    private string register(string app, string desc, list<string> actions, *bool replace, *string app_decl,
+            *string more) {
+        string src = sprintf("const app = '%s';
+module.exports.default = {
+  name: app,
+  display_name: app,
+  desc: 'Rollback test app',
+  short_desc: 'Rollback test app',
+  logo: 'PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=',
+  logo_file_name: 'fixture.svg',
+  logo_mime_type: 'image/svg+xml',
+  %s
+  actions: [%s],
+};
+%s", app, app_decl ?? "", (foldl $1 + ", " + $2, (map addActionDefaults($1, desc), actions)) ?? "",
+            more ?? "");
+        TypeScriptActionInterface::registerDynamicAppsFromJavaScript(dir, src, replace);
+        return src;
+    }
+
+    #! adds the fields that every action needs to the JavaScript object of an action
+    static string addActionDefaults(string action, string desc) {
+        return regex_subst(action, "^\\{", sprintf("{ app, action_code: 2, display_name: 'Action', "
+            "short_desc: 'Action', desc: '%s', response_type: 'string', api_function: () => 'x', ", desc));
+    }
+}
+%else
+class TypeScriptDynamicAppRollbackTest inherits QUnit::Test {
+    constructor() : Test("TypeScriptDynamicAppRollback", "1.0") {
+        addTestCase("skipped", \skipped());
+        set_return_value(main());
+    }
+
+    skipped() {
+        testSkip("the process module is not available");
+    }
+}
+%endif

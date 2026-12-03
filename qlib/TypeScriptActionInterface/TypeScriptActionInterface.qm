@@ -301,6 +301,19 @@ billing: { model: 'metered', unit: 'page', source: 'https://vendor.example.com/t
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - @ref TypeScriptActionInterface::TypeScriptActionInterface::registerDynamicAppsFromJavaScript()
+      "registerDynamicAppsFromJavaScript()" registers and initializes its apps completely or not at all: when the
+      registration fails, also after the app was registered (for example, when an action cannot be converted or the
+      app cannot be initialized), the app is not left in the action catalog, in the module's state or in its
+      discovery inventory, its new directory is removed and no failure of it is retained; the error is raised as
+      \c APP-REGISTRATION-ERROR, also when the app cannot be initialized, and its description says what could not be
+      undone, if anything; with \c replace, the version of the app that was registered before is registered again
+      from its directory, which is kept, as a pending app that is initialized when it is first used, and a replaced
+      app keeps the program pool of its catalogue (\c getAppPool()); an app that cannot be initialized is no longer
+      left registered as a pending app to be retried when it is used;
+      @ref TypeScriptActionInterface::TypeScriptActionInterface::deregisterDynamicApp() "deregisterDynamicApp()"
+      also removes the directory of a dynamic app that is pending initialization
+      (<a href="https://github.com/qoretechnologies/qore/issues/8389">issue 8389</a>)
     - the \c processing and \c billing declarations of %JavaScript apps and actions are registered in the action
       catalog, where an app or action that declared them failed to register; see
       @ref typescriptactioninterface_data_terms
