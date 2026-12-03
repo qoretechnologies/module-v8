@@ -5642,12 +5642,16 @@ class TSAI inherits TypeScriptActionInterface {
     #! Logs a message with the module's logger
     /** A message logged while serving a tenant can hold text that the tenant controls (its errors, field names and
         call stacks): only its first line goes to the host's log, bounded and marked as a tenant's, so that a tenant
-        can neither flood the host's log nor write lines of its own to it (qoretechnologies/qore#7185)
+        can neither flood the host's log nor write lines of its own to it (qoretechnologies/qore#7185).
+
+        Each string of the arguments, also in their lists and hashes, is cut at its first line before the message is
+        formatted, as a format such as \c "%y" can write a line break of a string escaped, which keeps the text after
+        it on the message's first line
     */
     static logIntern(Logger::LoggerLevel level, string fmt, *list<auto> args, File out) {
         if (TSAI::forTenant()) {
-            string msg = vsprintf(fmt, args);
-            msg = (msg =~ x/^([^\r\n]*)/)[0] ?? "";
+            string msg = vsprintf(fmt, TSAI::firstLines(args));
+            msg = TSAI::firstLine(msg);
             if (msg.length() > MaxTenantMessage) {
                 msg = msg.substr(0, MaxTenantMessage) + "...";
             }
@@ -5659,6 +5663,31 @@ class TSAI inherits TypeScriptActionInterface {
         } else {
             out.vprintf(fmt + "\n", args);
         }
+    }
+
+    #! Returns the value with each string, also in its lists and hashes (keys included), cut at its first line
+    private:internal static auto firstLines(auto v) {
+        switch (v.typeCode()) {
+            case NT_STRING: {
+                return TSAI::firstLine(v);
+            }
+            case NT_LIST: {
+                return map TSAI::firstLines($1), v;
+            }
+            case NT_HASH: {
+                hash<auto> rv = {};
+                foreach hash<auto> i in (v.pairIterator()) {
+                    rv{TSAI::firstLine(i.key)} = TSAI::firstLines(i.value);
+                }
+                return rv;
+            }
+        }
+        return v;
+    }
+
+    #! Returns the first line of a string
+    private:internal static string firstLine(string str) {
+        return (str =~ x/^([^\r\n]*)/)[0] ?? "";
     }
 }
 
