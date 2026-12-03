@@ -224,8 +224,11 @@ exports.actionsCatalogue = {
         } catch (hash<ExceptionInfo> ex) {
             err = ex;
         }
-        list<hash<auto>> f = select DataProviderActionCatalog::getInitializationFailures(), $1.app == app;
-        assertEq("HASHDECL-INIT-ERROR", err.err ?? f[0].error, failures(app));
+        # the app is registered, but cannot be initialized: the registration is refused and has no effect
+        # (qore#8389)
+        assertEq("APP-REGISTRATION-ERROR", err.err, failures(app));
+        assertRegex("DataProviderBillingInfo.*unknown key 'rate'", err.desc);
+        assertEq((), (select DataProviderActionCatalog::getInitializationFailures(), $1.app == app));
         assertNothing(DataProviderActionCatalog::getApp(app));
     }
 

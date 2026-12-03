@@ -186,6 +186,8 @@ public class TypeScriptActionInterface {
             "initApp": \TypeScriptActionInterface::initAppUnchecked(),
             "checkAppActions": \TypeScriptActionInterface::checkAppActionsUnchecked(),
             "getSchemaDataProvider": \TypeScriptActionInterface::getSchemaDataProviderUnchecked(),
+            "deregisterFailedDynamicApp": \TypeScriptActionInterface::deregisterFailedDynamicAppUnchecked(),
+            "restoreDynamicInventory": \TypeScriptActionInterface::restoreDynamicInventoryUnchecked(),
         });
     }
 
@@ -540,12 +542,21 @@ TypeScriptActionInterface::setCallTimeout(1h);
     /** The JavaScript source is written to a new directory below \a base_dir, which is renamed after the app that it
         registers.
 
+        The app is registered and initialized. The registration is complete or has no effect: if it fails, also after
+        the app was registered (for example, when one of its actions cannot be converted or the app cannot be
+        initialized), the app is deregistered, its new directory is removed and the failure is not retained in the
+        catalog before the error is raised; with \a replace, the version of the app that was registered before is
+        registered again from its directory, which is kept until the replacement succeeds, as a pending app that is
+        initialized when it is first used, and the discovery inventory of the app is restored.
+
         @param base_dir the custom apps directory, which the app's files are written to
         @param fdata the JavaScript source of the app
         @param replace if @ref True, an app of the same name is replaced
 
         @return the names of the apps registered
 
+        @throw APP-REGISTRATION-ERROR the registration failed; if it could not be undone completely, the description
+        says what is left
         @throw PERMISSION-DENIED the calling code, or the code that a host-created object whose method calls this
         method was lent to, is restricted from the \c FILESYSTEM functional domain (see
         @ref typescriptactioninterface_caller_paths)
@@ -568,13 +579,12 @@ TypeScriptActionInterface::setCallTimeout(1h);
             *bool replace) [dom=PROCESS_CONTROL] {
         # process-wide (qoretechnologies/qore#6749)
         TsaiProcessState::checkHostScope("register dynamic apps in the TypeScript action interface");
-        *list<string> rv = TypeScriptActionInterfacePriv::processDynamicJavaScriptAppFile(base_dir, fdata, replace);
-        map TypeScriptActionInterface::initAppUnchecked($1), rv;
-        return rv;
+        # the apps are initialized in the registration (qore#8389)
+        return TypeScriptActionInterfacePriv::processDynamicJavaScriptAppFile(base_dir, fdata, replace);
     }
 
     #! Deregister a dynamic app given the app name
-    /** The app's directory is removed
+    /** The app's directory is removed, also when the app is still pending initialization
 
         @throw PERMISSION-DENIED the code that a host-created object whose method calls this method was lent to is
         restricted from the \c FILESYSTEM functional domain (see @ref typescriptactioninterface_caller_paths)
@@ -591,12 +601,23 @@ TypeScriptActionInterface::setCallTimeout(1h);
     }
 
     #! Deregisters runtime state while optionally retaining an already-published replacement inventory batch
-    private:internal static deregisterDynamicAppIntern(string name,
-            bool preserve_discovery_inventory = False) {
+    /** @param name the name of the app
+        @param preserve_discovery_inventory if @ref True, the app's discovery inventory is kept
+        @param keep_dir if @ref True, the app's directory is kept; it is returned
+
+        @return @ref nothing if no app of the name was registered, else a hash with key \c path: the directory
+        of the dynamic app, if any (qore#8389)
+    */
+    private:internal static *hash<auto> deregisterDynamicAppIntern(string name,
+            bool preserve_discovery_inventory = False, bool keep_dir = False) {
+        # the directory of an app that is registered pending, without a catalog record yet; only a dynamic app
+        # has one
+        *string pending_path = appmap{name}.app.dynamic ? appmap{name}.app.info.path : NOTHING;
         *hash<DataProviderAppInfo> app = DataProviderActionCatalog::deregisterDynamicApp(name);
         bool inventory_changed = False;
         if (!preserve_discovery_inventory) {
             AutoLock al(discovery_inventory_lock);
+            TypeScriptActionInterface::noteDynamicInventory(name);
             inventory_changed = exists discovery_inventory_map{name};
             remove discovery_inventory_map{name};
             remove discovery_inventory_batch_map{name};
@@ -614,8 +635,9 @@ TypeScriptActionInterface::setCallTimeout(1h);
         if (!app && !exists appcasemap{name.lwr()}) {
             return;
         }
-        on_success if (app.info.path.val()) {
-            remove_path(app.info.path);
+        *string path = app.info.path ?? pending_path;
+        on_success if (!keep_dir && path.val()) {
+            remove_path(path);
         }
 
         string appname = name.lwr();
@@ -646,6 +668,76 @@ TypeScriptActionInterface::setCallTimeout(1h);
         remove google_app_map{appname};
         remove atmap{appname};
         ConnectionSchemeCache::deregisterScheme(sname);
+        return {"path": path};
+    }
+
+    #! Records the discovery inventory of an app before a dynamic registration changes it (qore#8389)
+    /** Called with @ref discovery_inventory_lock held before the inventory of \a app is changed; in a dynamic
+        registration (see DynamicAppContextHelper), the inventory that the app had before the registration changed it
+        first is recorded, so that it can be restored if the registration fails
+    */
+    private:internal static noteDynamicInventory(string app) {
+        if (DynamicAppContextHelper::active() && !DynamicAppContextHelper::hasInventory(app)) {
+            DynamicAppContextHelper::addInventory(app, {
+                "exists": exists discovery_inventory_map{app},
+                "actions": discovery_inventory_map{app},
+                "batch": exists discovery_inventory_batch_map{app},
+            });
+        }
+    }
+
+    #! Restores the discovery inventory of apps that a failed dynamic registration changed (qore#8389)
+    /** @param inventory app name -> the inventory recorded by noteDynamicInventory()
+    */
+    private:internal static restoreDynamicInventoryUnchecked(hash<string, hash<auto>> inventory) {
+        AutoLock al(discovery_inventory_lock);
+        bool changed;
+        foreach hash<auto> i in (inventory.pairIterator()) {
+            if (i.value."exists") {
+                if (!exists discovery_inventory_map{i.key} || discovery_inventory_map{i.key} != i.value.actions) {
+                    discovery_inventory_map{i.key} = i.value.actions;
+                    changed = True;
+                }
+            } else if (exists discovery_inventory_map{i.key}) {
+                remove discovery_inventory_map{i.key};
+                changed = True;
+            }
+            if (i.value.batch) {
+                discovery_inventory_batch_map{i.key} = True;
+            } else {
+                remove discovery_inventory_batch_map{i.key};
+            }
+        }
+        if (changed) {
+            # as for a new batch: the producer mutation and the catalog revision change under one lock interval
+            DataProviderActionCatalog::markDiscoveryInventoryChanged(DiscoveryInventoryProviderName);
+        }
+    }
+
+    #! Deregisters an app that a failed dynamic registration registered; its directory is kept (qore#8389)
+    private:internal static deregisterFailedDynamicAppUnchecked(string name) {
+        TypeScriptActionInterface::deregisterDynamicAppIntern(name, True, True);
+    }
+
+    #! Reports the failure of a registration; in a dynamic registration, only if the registration succeeds
+    /** A dynamic registration (see DynamicAppContextHelper) that fails is undone and its error is raised to the
+        caller, so a failure that it reports is retained in the catalog only when the registration succeeds; see
+        TypeScriptActionInterfacePriv::processDynamicJavaScriptAppFile() (qore#8389)
+    */
+    private:internal static reportRegistrationFailure(string kind, string app, *string action,
+            hash<ExceptionInfo> ex) {
+        if (DynamicAppContextHelper::active()) {
+            DynamicAppContextHelper::addFailure({
+                "kind": kind,
+                "app": app,
+                "action": action,
+                "ex": ex,
+                "module_context": TypeScriptActionInterface::getModulePath(),
+            });
+            return;
+        }
+        DataProviderActionCatalog::reportInitializationFailure(kind, app, action, ex,
+            TypeScriptActionInterface::getModulePath());
     }
 
     #! Initialize all pending apps
@@ -932,6 +1024,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         bool changed;
         {
             AutoLock al(discovery_inventory_lock);
+            TypeScriptActionInterface::noteDynamicInventory(app);
             changed = !exists discovery_inventory_map{app}
                 || discovery_inventory_map{app} != actions;
             if (changed) {
@@ -1607,8 +1700,6 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         if (_pool_clone_mode) {
             TypeScriptActionInterface::normalizeProviderSchemaVersion(\app,
                 "app", app.name);
-        } else {
-            TsaiProcessState::app_pools{app.name} = pool;
         }
 
         if (!_pool_clone_mode) {
@@ -1616,9 +1707,10 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             bool has_complete_inventory_batch
                 = TypeScriptActionInterface::consumeDiscoveryInventoryBatch(
                     app.name);
-            on_error DataProviderActionCatalog::reportInitializationFailure(
-                "app", app.name, NOTHING, $1,
-                TypeScriptActionInterface::getModulePath());
+            # in a dynamic registration, which is undone if it fails, the failure is retained only if the
+            # registration succeeds (qore#8389)
+            on_error TypeScriptActionInterface::reportRegistrationFailure(
+                "app", app.name, NOTHING, $1);
             # Validation only needed for first registration
             if (app.name =~ / /) {
                 throw "APP-ERROR", sprintf("App name %y is invalid; it contains one or more spaces", app.name);
@@ -1631,8 +1723,12 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 # replacement batch. Preserve it while removing the old
                 # runtime registration so an early replacement failure cannot
                 # erase later expected action identities.
-                TypeScriptActionInterface::deregisterDynamicAppIntern(
-                    app.name, has_complete_inventory_batch);
+                # The directory of the previous version is kept: if the registration of the replacement fails,
+                # the previous version is registered again from it (qore#8389)
+                if (*hash<auto> prev = TypeScriptActionInterface::deregisterDynamicAppIntern(
+                        app.name, has_complete_inventory_batch, True)) {
+                    DynamicAppContextHelper::addReplaced(app.name, prev.path);
+                }
                 TypeScriptActionInterface::rememberDiscoveryIdentity(app.name);
             }
             if (exists appcasemap{appname}) {
@@ -1795,6 +1891,10 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             search_options = remove app.search_options;
         }
         *code<auto()> schema_metadata = remove app.schema_metadata;
+        # the pool is set with the app's registration, after the checks above: an app that is refused (for
+        # example as a duplicate) does not change the pool of the app that is registered, and a replacement,
+        # which deregisters the previous version above, keeps the pool (qore#8389)
+        TsaiProcessState::app_pools{app.name} = pool;
         appmap{app.name} = <AppInfo>{
             "app": app,
             "schema_metadata": schema_metadata,
@@ -4317,6 +4417,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         bool changed;
         {
             AutoLock al(discovery_inventory_lock);
+            TypeScriptActionInterface::noteDynamicInventory(app);
             if (action) {
                 changed = !exists discovery_inventory_map{app}{action};
                 discovery_inventory_map{app}{action} = True;
@@ -4336,6 +4437,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
     #! Consumes the complete-batch marker paired with one app registration attempt
     private:internal static bool consumeDiscoveryInventoryBatch(string app) {
         AutoLock al(discovery_inventory_lock);
+        TypeScriptActionInterface::noteDynamicInventory(app);
         bool rv = exists discovery_inventory_batch_map{app};
         remove discovery_inventory_batch_map{app};
         return rv;
@@ -4435,9 +4537,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             # replacement batch.
             TypeScriptActionInterface::consumeDiscoveryInventoryBatch(app);
         }
-        DataProviderActionCatalog::reportInitializationFailure(
-            kind, app, kind == "action" ? action : NOTHING, ex,
-            TypeScriptActionInterface::getModulePath());
+        TypeScriptActionInterface::reportRegistrationFailure(kind, app, kind == "action" ? action : NOTHING, ex);
     }
 
     static hash<auto> getOptionHashInfo(string path, hash<auto> opt, *ActionFunctionContext fctx,
