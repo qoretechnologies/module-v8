@@ -163,6 +163,10 @@ AbstractQoreNode* QoreV8Object::toData(QoreV8ProgramHelper& v8h, v8::Local<v8::V
     if (obj->IsCallable()) {
         return new QoreV8CallReference(this, parent);
     }
+    // a Date is a point in time and has no properties of its own (qoretechnologies/qore#8376)
+    if (obj->IsDate()) {
+        return QoreV8Program::getQoreDate(v8h.getExceptionSink(), obj.As<v8::Date>());
+    }
 
     v8::Isolate* isolate = v8h.getIsolate();
     v8::EscapableHandleScope handle_scope(isolate);

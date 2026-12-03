@@ -246,6 +246,12 @@ public:
     //! Returns a Qore value for the given V8 value
     DLLLOCAL QoreValue getQoreValue(ExceptionSink* xsink, v8::Local<v8::Value> val);
 
+    //! Returns the absolute Qore date of a JavaScript Date, in the local time zone, with its millisecond precision
+    /** Raises JAVASCRIPT-TYPE-ERROR and returns nullptr for an invalid Date (whose time value is NaN)
+        (qoretechnologies/qore#8376)
+    */
+    DLLLOCAL static DateTimeNode* getQoreDate(ExceptionSink* xsink, v8::Local<v8::Date> d);
+
     //! Returns a V8 value for the given Qore value
     DLLLOCAL v8::Local<v8::Value> getV8Value(const QoreValue val, ExceptionSink* xsink);
 

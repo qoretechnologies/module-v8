@@ -5,6 +5,12 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - a %JavaScript \c Date is converted to an absolute %Qore \c date (see @ref v8javascript_javascript_to_qoreguide),
+      where it was a @ref V8::JavaScriptObject "JavaScriptObject" without a value, or an empty hash with
+      \c toData(); the \c processing and \c billing declarations of %JavaScript apps and actions are registered
+      in the action catalog, where an app or action that declared them failed to register, and their
+      \c billing.effective_date is a \c Date or an ISO-8601 string (see @ref typescriptactioninterface_data_terms)
+      (<a href="https://github.com/qoretechnologies/qore/issues/8376">issue 8376</a>)
     - Connection option labels for TypeScript REST apps and AWS connections now use sentence case (qore#8120).
     - the release of the last observer of a \c ts-proxy event source no longer changes the event source without the
       lock of the proxies, so a setup of the same event during the release no longer joins the event source being
