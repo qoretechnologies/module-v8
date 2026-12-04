@@ -222,17 +222,29 @@ hash<auto> metadata = client.introspectOAuth2Token(
             conn.name, conn.getAppName(), keys h, keys rv, post_auth, refresh);
         # do not call "post_auth" when refreshing
         if (post_auth && !refresh) {
-            rv += makePostAuthCall(post_auth, h, rv);
+            rv += makePostAuthCall(post_auth, h, rv, refresh);
         }
         # always call "post_auth_code" if it exists
         if (post_auth_code) {
-            rv += makePostAuthCall(post_auth_code, h, rv);
+            rv += makePostAuthCall(post_auth_code, h, rv, refresh);
         }
         LoggerWrapper::debug("Connection %y app %y post-auth options: %y", conn.name, conn.getAppName(), keys rv);
         return rv;
     }
 
-    private *hash<auto> makePostAuthCall(hash<AsyncCallInfo> call, hash<auto> h, *hash<auto> new_opts) {
+    #! Calls an app's post-auth function after a login and returns the options it adds
+    /** @param call the function
+        @param h the login answer
+        @param new_opts the options taken from the answer
+        @param refresh @ref True if the login refreshed the token: the connection then has the function's options
+        from its first login, so a failure is logged and the options are kept; it is not raised, as the client would
+        then drop the new token, and with it a refresh token that the provider has replaced
+
+        @throw CONNECTION-OPTION-ERROR the function refused an option after a first login
+        @throw TYPESCRIPT-POST-AUTH-ERROR the function failed otherwise after a first login
+    */
+    private *hash<auto> makePostAuthCall(hash<AsyncCallInfo> call, hash<auto> h, *hash<auto> new_opts,
+            *bool refresh) {
         *hash<auto> rv;
         try {
             rv = TypeScriptActionDataProviderBase::getAsyncValueArgs(self, call, {
@@ -249,6 +261,9 @@ hash<auto> metadata = client.introspectOAuth2Token(
         } catch (hash<ExceptionInfo> ex) {
             LoggerWrapper::error("Error executing %s for connection %y: %s: %s (new_opts: %y)", call.label, conn.name,
                 ex.err, ex.desc, keys new_opts);
+            if (!refresh) {
+                TypeScriptAppRestConnection::raisePostAuthError(conn.getAppName(), call.label, ex);
+            }
         }
 
         hash<auto> config = {
@@ -481,6 +496,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         } catch (hash<ExceptionInfo> ex) {
             LoggerWrapper::error("Error executing %s for connection %y: %s: %s (new_opts: %y)", call.label, name,
                 ex.err, ex.desc, keys new_opts);
+            # the token that was just authorized cannot be used without the function's options
+            TypeScriptAppRestConnection::raisePostAuthError(app, call.label, ex);
         }
     }
 
@@ -575,13 +592,155 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return url;
     }
 
+    #! Raises the error that a post-auth function of an app reported, for the user
+    /** An app's \c set_options_post_auth or \c set_options_post_auth_code function derives connection options
+        (its URL, headers, ping) from the connection's own; when it fails, the connection cannot work as configured.
+        Its error is raised with the function's own message, naming the app, rather than logged: a connection that
+        went on without the function's options failed later with an error that did not name the cause
+        (qoretechnologies/qore#8493).
+
+        A function that refuses an option throws an error whose \c err property is \c "CONNECTION-OPTION-ERROR"
+        (the TypeScript \c ConnectionOptionError); it is raised as \c CONNECTION-OPTION-ERROR.  A function whose
+        lookup is optional handles that lookup's failure itself.
+
+        The original exception is not passed on: the error of a JavaScript HTTP client can hold the request with its
+        credentials.
+
+        @param app the app name
+        @param label the function's description
+        @param ex the function's exception
+
+        @throw CONNECTION-OPTION-ERROR the function refused an option
+        @throw TYPESCRIPT-POST-AUTH-ERROR the function failed otherwise
+
+        @since %TypeScriptActionInterface 1.1
+    */
+    static raisePostAuthError(string app, string label, hash<ExceptionInfo> ex) {
+        *string display_name = ConnectionSchemeCache::getScheme("tsrest-" + app.lwr()).display_name;
+        bool option_error = ex.err == "CONNECTION-OPTION-ERROR"
+            || (ex.arg.typeCode() == NT_HASH && ex.arg.err === "CONNECTION-OPTION-ERROR");
+        string message;
+        if (ex.arg.typeCode() == NT_HASH && ex.arg.message.typeCode() == NT_STRING && ex.arg.message.val()) {
+            # the message of a rejected promise's error
+            message = ex.arg.message;
+        } else {
+            message = ex.desc;
+            # the call adds the function's description, which the error's arg gives
+            string suffix = sprintf(" (context: %s)", label);
+            if (message.size() > suffix.size() && message.substr(-suffix.size()) == suffix) {
+                message = message.substr(0, -suffix.size());
+            }
+            # the first line only, without the stack that the description of a rejected promise's error adds: it
+            # names the files of the app's bundle
+            message = (message =~ x/^([^\n]*)/)[0] ?? message;
+            message =~ s/ detail: .*$//;
+            if (ex.err == "JAVASCRIPT-EXCEPTION") {
+                # a JavaScript exception's description starts with the error's class name ("TypeError: ...")
+                message =~ s/^[A-Za-z0-9_$]*(Error|Exception): //;
+            }
+        }
+        throw option_error ? "CONNECTION-OPTION-ERROR" : "TYPESCRIPT-POST-AUTH-ERROR",
+            sprintf("%s: %s", display_name ?? app, message), {
+                "app": app,
+                "function": label,
+                "cause": ex.err,
+            };
+    }
+
+    #! Validates the body of a successful ping response with the app's \c ping_response_errors rules
+    /** Some APIs report a refused login in the body of an HTTP 2xx response (Odoo's JSON-RPC login answers a wrong
+        password with \c "result": \c false), so the ping succeeded and the error appeared only when the connection
+        was used (qoretechnologies/qore#8494).  An app declares the rules that recognize such a response in its
+        \c ping_response_errors REST modifier (see TypeScriptActionInterface::getPingResponseErrors()); the first
+        rule that matches fails the ping with its message.
+
+        The rules are data: a monitored connection is pinged on an I/O thread, where the app's JavaScript cannot be
+        called.
+
+        @param body the response body, deserialized, or a string that is parsed as JSON; other bodies are accepted
+
+        @throw REST-PING-ERROR a rule matched the body; the description names the app and gives the rule's message
+        and the text at its \c message_path, if any
+
+        @since %TypeScriptActionInterface 1.1
+    */
+    validatePingResponse(auto body) {
+        RestConnection::validatePingResponse(body);
+        *list<hash<auto>> rules = TypeScriptActionInterface::getPingResponseErrors(app);
+        if (!rules) {
+            return;
+        }
+        if (body.typeCode() == NT_STRING) {
+            try {
+                body = parse_json(body);
+            } catch (hash<ExceptionInfo> ex) {
+                # not a JSON document: the rules address a structured body
+                return;
+            }
+        }
+        if (body.typeCode() != NT_HASH && body.typeCode() != NT_LIST) {
+            return;
+        }
+        foreach hash<auto> rule in (rules) {
+            auto value = TypeScriptAppRestConnection::getBodyValue(body, rule.path);
+            if (!exists value || value === NULL) {
+                continue;
+            }
+            if (rule.hasKey("value") && !TypeScriptAppRestConnection::sameValue(value, rule.value)) {
+                continue;
+            }
+            string message = rule.message;
+            if (rule.message_path) {
+                auto detail = TypeScriptAppRestConnection::getBodyValue(body, rule.message_path);
+                if (detail.typeCode() == NT_STRING && detail.val() && detail != message) {
+                    message += ": " + detail;
+                }
+            }
+            throw "REST-PING-ERROR", sprintf("%s: %s", info.display_name ?? appname, message);
+        }
+    }
+
+    #! Returns the value at a dot-separated path in a response body; a numeric part indexes a list
+    private:internal static auto getBodyValue(auto body, string path) {
+        foreach string part in (path.split(".")) {
+            switch (body.typeCode()) {
+                case NT_HASH:
+                    body = body{part};
+                    break;
+                case NT_LIST:
+                    if (part !~ /^[0-9]+$/) {
+                        return;
+                    }
+                    body = body[part.toInt()];
+                    break;
+                default:
+                    return;
+            }
+        }
+        return body;
+    }
+
+    #! Returns @ref True if a response value is a rule's value: numbers by value, other types only the same type
+    private:internal static bool sameValue(auto value, auto expected) {
+        softlist<int> numeric = (NT_INT, NT_FLOAT, NT_NUMBER);
+        if (inlist(value.typeCode(), numeric) && inlist(expected.typeCode(), numeric)) {
+            return value == expected;
+        }
+        return value.typeCode() == expected.typeCode() && value == expected;
+    }
+
     #! Returns options for @ref TypeScriptAppRestConnection::constructor()
     static private hash<auto> getConfig(hash<auto> config) {
+        # a copy that holds any value: the caller's hash keeps its own value type, and a configuration without
+        # options, as {"name": "x", "url": "tsrest-app://"}, is a hash<string, string> that cannot take the options
+        # below
+        hash<auto!> wide_config = config;
+        config = wide_config;
+        hash<auto> orig_config = config;
         *string url = config.url;
         if (!url.val()) {
             throw "TYPESCRIPT-REST-CONNECTION-ERROR", "Cannot determine TypeScript REST app; missing URL";
         }
-        # Merge instead of inserting into a potentially narrower caller-owned hash type.
         config.opts = (config.opts ?? {}) + {"app": (url =~ x/^tsrest-(.+):\/\//)[0]};
         if (!exists config.opts.app) {
             throw "TYPESCRIPT-REST-CONNECTION-ERROR", sprintf("Cannot determine TypeScript REST app from URL %y",
@@ -607,61 +766,82 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         # For non-OAuth2 connections, call post-auth hooks during construction
         # (for OAuth2 connections, these are called via checkLogin() -> getUpdateOptionsAfterLogin())
         *string grant_type = rv.opts.oauth2_grant_type;
-        if (!grant_type.val() || grant_type == "none") {
+        if ((!grant_type.val() || grant_type == "none") && !_tsrc_probe) {
             string appname = config.opts.app;
-            string conn_scheme = "tsrest-" + appname.lwr() + "://";
-            if (*hash<AsyncCallInfo> post_auth = TsaiProcessState::getPostAuthCall(appname)) {
-                try {
-                    *hash<auto> new_opts = TypeScriptActionDataProviderBase::getAsyncValueArgs(NOTHING, post_auth, {
-                        "conn_name": config.name,
-                        "conn_opts": {
-                            "url": rv.url,
-                        } + rv.opts,
-                    });
-                    if (new_opts) {
-                        rv.opts += new_opts;
-                        if (new_opts.url.val()) {
-                            if (new_opts.url =~ /^https?:\/\//) {
-                                rv.url = regex_subst(new_opts.url, "^https?://", conn_scheme);
-                            } else {
-                                rv.url = new_opts.url;
-                            }
-                        }
+            *hash<AsyncCallInfo> post_auth = TsaiProcessState::getPostAuthCall(appname);
+            *hash<AsyncCallInfo> post_auth_code = TsaiProcessState::getPostAuthCodeCall(appname);
+            if (post_auth || post_auth_code) {
+                # a sandboxed caller's call is made for the connection that the host's resolver gives the tenant
+                # context of; a trusted caller's call needs none
+                *TypeScriptAppRestConnection probe = SandboxManager::isSandboxed()
+                    ? TypeScriptAppRestConnection::getProbe(orig_config)
+                    : NOTHING;
+                foreach *hash<AsyncCallInfo> call in ((post_auth, post_auth_code)) {
+                    if (call) {
+                        TypeScriptAppRestConnection::applyPostAuthCall(probe, call, \rv,
+                            "tsrest-" + appname.lwr() + "://");
                     }
-                } catch (hash<ExceptionInfo> ex) {
-                    TSAI::error("Error executing post-auth for non-OAuth2 app %y: %s: %s",
-                        appname, ex.err, ex.desc);
-                }
-            }
-            if (*hash<AsyncCallInfo> post_auth_code = TsaiProcessState::getPostAuthCodeCall(appname)) {
-                try {
-                    *hash<auto> new_opts = TypeScriptActionDataProviderBase::getAsyncValueArgs(NOTHING,
-                            post_auth_code, {
-                        "conn_name": config.name,
-                        "conn_opts": {
-                            "url": rv.url,
-                        } + rv.opts,
-                    });
-                    if (new_opts) {
-                        rv.opts += new_opts;
-                        if (new_opts.url.val()) {
-                            if (new_opts.url =~ /^https?:\/\//) {
-                                rv.url = regex_subst(new_opts.url, "^https?://", conn_scheme);
-                            } else {
-                                rv.url = new_opts.url;
-                            }
-                        }
-                    }
-                } catch (hash<ExceptionInfo> ex) {
-                    TSAI::error("Error executing post-auth-code for non-OAuth2 app %y: %s: %s",
-                        appname, ex.err, ex.desc);
                 }
             }
         }
 
         return rv;
     }
+
+    #! Returns the connection that a sandboxed caller's post-auth call is made for while a connection is created
+    /** The function runs before the connection exists, and the call of sandboxed code is made for a connection: the
+        host's tenant resolver gives the call's tenant context from it (TenantActionRunner::dispatch()).  Without one,
+        the call was refused, which was only logged: a tenant's connection went on without the function's options
+        (qoretechnologies/qore#8493).
+
+        The probe is a connection with the same configuration, created without calling the post-auth functions.
+
+        @param config the configuration of the connection being created
+    */
+    private:internal static TypeScriptAppRestConnection getProbe(hash<auto> config) {
+        _tsrc_probe = True;
+        on_exit remove _tsrc_probe;
+        return new TypeScriptAppRestConnection(config);
+    }
+
+    #! Calls an app's post-auth function for a connection being created and adds the options it returns
+    /** @param probe the connection that a sandboxed caller's call is made for (getProbe())
+        @param call the function
+        @param rv the connection's configuration, updated with the function's options
+        @param conn_scheme the scheme of the app's connections, which replaces the scheme of a returned HTTP URL
+
+        @throw CONNECTION-OPTION-ERROR the function refused an option
+        @throw TYPESCRIPT-POST-AUTH-ERROR the function failed otherwise
+    */
+    private:internal static applyPostAuthCall(*TypeScriptAppRestConnection probe, hash<AsyncCallInfo> call,
+            reference<hash<auto>> rv, string conn_scheme) {
+        *hash<auto> new_opts;
+        try {
+            new_opts = TypeScriptActionDataProviderBase::getAsyncValueArgs(probe, call, {
+                "conn_name": rv.name,
+                "conn_opts": {
+                    "url": rv.url,
+                } + rv.opts,
+            });
+        } catch (hash<ExceptionInfo> ex) {
+            TypeScriptAppRestConnection::raisePostAuthError(rv.opts.app, call.label, ex);
+        }
+        if (!new_opts) {
+            return;
+        }
+        rv.opts += new_opts;
+        if (new_opts.url.val()) {
+            if (new_opts.url =~ /^https?:\/\//) {
+                rv.url = regex_subst(new_opts.url, "^https?://", conn_scheme);
+            } else {
+                rv.url = new_opts.url;
+            }
+        }
+    }
 }
+
+#! Set while the probe of a connection is created (TypeScriptAppRestConnection::getProbe())
+thread_local *bool _tsrc_probe;
 
 #! Generic REST client class for apps provided by the TypeScript API
 public class TypeScriptAwsAppRestClient inherits TypeScriptAppRestClient {

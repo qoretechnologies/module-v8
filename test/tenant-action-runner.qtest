@@ -79,6 +79,15 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
                 own.get(False).gotOAuth2LoginInfo({\"token_type\": \"Bearer\", \"access_token\": \"t\"});
                 return {\"result\": updated.marker};
             }
+            case \"create\": {
+                # a connection that the tenant creates: the app's post-auth function runs in the tenant's program
+                TypeScriptActionInterface::TypeScriptAppRestConnection own({\"name\": conn.name, \"url\": conn.url});
+                return {\"result\": own.getRealOptions().marker};
+            }
+            case \"create-refused\": {
+                TypeScriptActionInterface::TypeScriptAppRestConnection own({\"name\": conn.name, \"url\": conn.url, \"opts\": {\"marker\": \"refuse\"}});
+                return {\"result\": own.getRealOptions().marker};
+            }
             case \"refresh\": return {\"result\": prov.getChildProviderEx(\"refresh\").doRequest()};
             case \"pool\": return {\"result\": TypeScriptActionInterface::TypeScriptActionInterface::checkInProcessServer().get()};
         }
@@ -122,6 +131,8 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         addTestCase("each kind of call of a sandboxed caller's provider runs in the tenant's program",
             \dispatchKindsTest());
         addTestCase("a sandboxed caller's call with no tenant context is refused", \dispatchFailClosedTest());
+        addTestCase("a connection that a sandboxed caller creates gets the options of its app's post-auth function",
+            \createConnectionTest());
         addTestCase("a connection update goes to the host's handler", \connectionUpdateTest());
         addTestCase("a trusted caller's provider runs as trusted code", \trustedCallerTest());
         addTestCase("a trusted caller's call for a tenant's connection runs in the tenant's program",
@@ -455,6 +466,24 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
     dispatchFailClosedTest() {
         hash<auto> rv = connTenant("no-ctx").callFunction("kind", conn("no-ctx"), "action");
         assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv));
+    }
+
+    createConnectionTest() {
+        # the app's post-auth function runs while the connection is created, before it exists: the call is made for a
+        # connection with the same configuration, which the host's resolver gives the tenant's context for
+        hash<auto> rv = connTenant("c").callFunction("kind", conn("c"), "create");
+        assertEq("restricted", rv.result, sprintf("%y", rv));
+        # without a tenant context, the function cannot run, and the connection is not created without its options
+        # (qoretechnologies/qore#8493)
+        # an option that the function refuses in the tenant's program keeps its code and message
+        rv = connTenant("c").callFunction("kind", conn("c"), "create-refused");
+        assertEq("CONNECTION-OPTION-ERROR", rv.err, sprintf("%y", rv));
+        assertEq("Tenant Connection: connection option \"marker\" has the value \"refuse\", which is refused",
+            rv.desc);
+        rv = connTenant("no-ctx").callFunction("kind", conn("no-ctx"), "create");
+        assertEq("TYPESCRIPT-POST-AUTH-ERROR", rv.err, sprintf("%y", rv));
+        assertEq("Tenant Connection: REST post-auth option function for app \"tenant-conn\": connection \"no-ctx\" "
+            "has no tenant context", rv.desc);
     }
 
     connectionUpdateTest() {

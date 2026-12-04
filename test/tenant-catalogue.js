@@ -160,8 +160,16 @@ exports.actionsCatalogue = {
                 "options": {
                     "marker": opt("marker", {}),
                 },
-                // the OAuth hook
-                "set_options_post_auth": async (ctx) => ({"marker": where()}),
+                // the OAuth hook; it refuses the marker "refuse" as the TypeScript ConnectionOptionError does
+                "set_options_post_auth": async (ctx) => {
+                    if (ctx && ctx.conn_opts && ctx.conn_opts.marker === 'refuse') {
+                        const e = new Error('connection option "marker" has the value "refuse", which is refused');
+                        e.err = 'CONNECTION-OPTION-ERROR';
+                        e.option = 'marker';
+                        throw e;
+                    }
+                    return {"marker": where()};
+                },
             },
             ...recordFns,
         });

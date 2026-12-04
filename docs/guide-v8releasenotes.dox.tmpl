@@ -5,6 +5,19 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+<<<<<<< HEAD
+    - the error of a TypeScript app's post-auth function is raised with the app's display name and the function's
+      own message (\c CONNECTION-OPTION-ERROR for an option that the function refuses, \c TYPESCRIPT-POST-AUTH-ERROR
+      otherwise), where it was only logged and the connection went on without the function's options; the Freshdesk
+      and Supabase apps refuse a missing option with a message that says what to enter, and the Supabase connection
+      no longer fails when the lookup that chooses its ping fails (see
+      @ref typescriptactioninterface_connection_errors)
+      (<a href="https://github.com/qoretechnologies/qore/issues/8493">issue 8493</a>)
+    - a TypeScript app declares the errors that its API reports in a successful response with the
+      \c ping_response_errors REST modifier, so that the connection test fails with a message for a refused login
+      that the API answers with HTTP 200 (see @ref typescriptactioninterface_connection_errors)
+      (<a href="https://github.com/qoretechnologies/qore/issues/8494">issue 8494</a>)
+=======
     - a connection option that an app substitutes into a host name of its URLs, such as Shopify's \c shop in
       <tt>https://{{shop}}.myshopify.com</tt>, takes the host name part alone (\c mystore) or the complete host
       name (\c mystore.myshopify.com), with or without \c https:// and a trailing \c /; the full store domain gave
@@ -18,6 +31,7 @@
       the apps build themselves accept the same forms and refuse other values
     - NetSuite: a company ID with a lowercase sandbox suffix (\c 1234567_sb1) gives the account ID
       \c 1234567-sb1, as an uppercase one did, instead of a host name with \c _
+>>>>>>> origin/develop
     - a %JavaScript \c Date is converted to an absolute %Qore \c date (see @ref v8javascript_javascript_to_qoreguide),
       where it was a @ref V8::JavaScriptObject "JavaScriptObject" without a value, or an empty hash with
       \c toData(); the \c processing and \c billing declarations of %JavaScript apps and actions are registered

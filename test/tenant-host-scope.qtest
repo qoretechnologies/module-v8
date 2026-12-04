@@ -72,9 +72,13 @@ class TenantHostScopeTest inherits QUnit::Test {
         const CatalogueApp = "tenant-conn";
 
         #! A tenant's own connection to the catalogue's app
+        /** an OAuth2 connection with a token: the app's post-auth function runs when it gets a token, not when it is
+            created; these tenants' sandboxes have no isolation domain, so the function of a connection created
+            without OAuth2 cannot run for them, and its creation fails (qoretechnologies/qore#8493)
+        */
         const TenantConn = "TypeScriptActionInterface::TypeScriptAppRestConnection c({\"name\": \"t\", "
             "\"url\": \"tsrest-" + CatalogueApp + "://conn.example.com\", \"opts\": {\"app\": \"" + CatalogueApp
-            + "\"}}); ";
+            + "\", \"oauth2_grant_type\": \"authorization_code\", \"token\": \"x\"}}); ";
 
         #! The tenant's child provider of the catalogue's action
         const TenantChild = TenantConn + "auto ch = c.getDataProvider().getChildProviderEx(\"info\"); ";
