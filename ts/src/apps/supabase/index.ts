@@ -23,6 +23,7 @@ import { SupabaseSearchOptions } from './helpers/record-based/get-search-options
 import { updateSupabaseRecords } from './helpers/record-based/update-records';
 import { upsertSupabaseRecord } from './helpers/record-based/upsert-records';
 import * as SUPABASE_TRIGGERS from './triggers';
+import { getSupabaseBaseUrl } from './base-url';
 
 export default (locale: Locales) =>
   ({
@@ -63,7 +64,7 @@ export default (locale: Locales) =>
             },
           },
           {
-            url: `https://${projectId}.supabase.co`,
+            url: getSupabaseBaseUrl(projectId),
             endpointId: SUPABASE_APP_NAME,
           }
         );
