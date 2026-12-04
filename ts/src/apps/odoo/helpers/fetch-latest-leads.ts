@@ -1,6 +1,7 @@
 import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { OdooError } from '../constants';
 import { createOdooClient, TOdooConnection } from './constants';
+import { getOdooAvailableFields, getOdooFieldDefinitions, getOdooIsoDateTime } from './records';
 
 const LeadFields = [
   'id',
@@ -72,9 +73,14 @@ export const fetchLatestOdooLeadsForTriggers = async (
       ...(tag_ids && tag_ids.length > 0 && { tag_ids }),
     };
 
-    const leads = await client.searchRead('crm.lead', domain, LeadFields, {
+    // only the fields that the server has: Odoo 20 removed "email_cc"
+    const fields = getOdooAvailableFields(
+      await getOdooFieldDefinitions(client, 'crm.lead'),
+      LeadFields
+    );
+    const leads = await client.searchRead('crm.lead', domain, fields, {
       limit,
-      order: type === 'new_lead' ? 'create_date desc' : 'write_date desc',
+      order: type === 'new_lead' ? 'create_date desc, id desc' : 'write_date desc, id desc',
     });
 
     if (leads.length === 0) {
@@ -83,6 +89,14 @@ export const fetchLatestOdooLeadsForTriggers = async (
 
     return leads.map((lead: any) => {
       const transformedLead = { ...lead };
+
+      // Odoo's dates and times are UTC without a time zone ("2026-12-04 17:41:22"); ISO 8601 says so, which
+      // the trigger for changed leads relies on to compare them
+      for (const field of ['create_date', 'write_date']) {
+        if (typeof transformedLead[field] === 'string') {
+          transformedLead[field] = getOdooIsoDateTime(transformedLead[field]);
+        }
+      }
 
       const many2oneFields = [
         'country_id',

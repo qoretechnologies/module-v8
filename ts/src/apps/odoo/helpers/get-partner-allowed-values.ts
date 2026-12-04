@@ -5,16 +5,15 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { fetchOdooAllowedValues, getOdooConnection } from './constants';
 
-const OdooPartnerFields = ['id', 'name', 'email', 'company_type'] as const;
+// "is_company" rather than "company_type", which Odoo 20 removed
+const OdooPartnerFields = ['id', 'name', 'email', 'is_company'] as const;
 
-type TOdooPartner = { id: number } & {
-  [K in (typeof OdooPartnerFields)[number]]: string;
-};
+type TOdooPartner = { id: number; name: string; email: string | false; is_company: boolean };
 
 const mapOdooPartnerToAllowedValue = (partner: TOdooPartner): IQoreAllowedValue<number> => ({
   value: partner.id,
   display_name: partner.name,
-  desc: `Email: ${partner.email}\nType: ${partner.company_type}`,
+  desc: `Email: ${partner.email || ''}\nType: ${partner.is_company ? 'company' : 'person'}`,
 });
 
 export const getOdooPartnerAllowedValues: TQoreGetAllowedValuesFunction<

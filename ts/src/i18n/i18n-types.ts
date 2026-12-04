@@ -61453,7 +61453,7 @@ type RootTranslation = {
 		}
 		Odoo: {
 			/**
-			 * O​d​o​o​ ​C​R​M
+			 * O​d​o​o
 			 */
 			displayName: string
 			groups: {
@@ -61461,9 +61461,13 @@ type RootTranslation = {
 				 * C​R​M​ ​&​ ​S​a​l​e​s​ ​M​a​n​a​g​e​m​e​n​t
 				 */
 				'0': string
+				/**
+				 * A​c​c​o​u​n​t​i​n​g​ ​&​ ​E​R​P
+				 */
+				'1': string
 			}
 			/**
-			 * C​o​n​n​e​c​t​ ​t​o​ ​y​o​u​r​ ​O​d​o​o​ ​C​R​M​ ​i​n​s​t​a​n​c​e
+			 * C​o​n​n​e​c​t​ ​t​o​ ​O​d​o​o​:​ ​C​R​M​,​ ​s​a​l​e​s​,​ ​p​u​r​c​h​a​s​e​,​ ​i​n​v​e​n​t​o​r​y​ ​a​n​d​ ​p​r​o​d​u​c​t​s
 			 */
 			shortDesc: string
 			/**
@@ -61509,6 +61513,12 @@ type RootTranslation = {
 			}
 			actions: {
 				create_partner: {
+					groups: {
+						/**
+						 * P​a​r​t​n​e​r​s
+						 */
+						'0': string
+					}
 					/**
 					 * C​r​e​a​t​e​ ​p​a​r​t​n​e​r
 					 */
@@ -61933,6 +61943,12 @@ type RootTranslation = {
 					}
 				}
 				get_partner: {
+					groups: {
+						/**
+						 * P​a​r​t​n​e​r​s
+						 */
+						'0': string
+					}
 					/**
 					 * G​e​t​ ​p​a​r​t​n​e​r
 					 */
@@ -61977,6 +61993,12 @@ type RootTranslation = {
 					}
 				}
 				delete_partner: {
+					groups: {
+						/**
+						 * P​a​r​t​n​e​r​s
+						 */
+						'0': string
+					}
 					/**
 					 * D​e​l​e​t​e​ ​p​a​r​t​n​e​r
 					 */
@@ -62007,6 +62029,12 @@ type RootTranslation = {
 					}
 				}
 				create_lead: {
+					groups: {
+						/**
+						 * L​e​a​d​s
+						 */
+						'0': string
+					}
 					/**
 					 * C​r​e​a​t​e​ ​l​e​a​d
 					 */
@@ -62687,6 +62715,12 @@ type RootTranslation = {
 					}
 				}
 				get_lead: {
+					groups: {
+						/**
+						 * L​e​a​d​s
+						 */
+						'0': string
+					}
 					/**
 					 * G​e​t​ ​l​e​a​d
 					 */
@@ -62731,6 +62765,12 @@ type RootTranslation = {
 					}
 				}
 				list_companies: {
+					groups: {
+						/**
+						 * C​o​m​p​a​n​i​e​s
+						 */
+						'0': string
+					}
 					/**
 					 * L​i​s​t​ ​c​o​m​p​a​n​i​e​s
 					 */
@@ -62897,6 +62937,12 @@ type RootTranslation = {
 					}
 				}
 				list_leads: {
+					groups: {
+						/**
+						 * L​e​a​d​s
+						 */
+						'0': string
+					}
 					/**
 					 * L​i​s​t​ ​l​e​a​d​s
 					 */
@@ -63063,6 +63109,12 @@ type RootTranslation = {
 					}
 				}
 				list_partners: {
+					groups: {
+						/**
+						 * P​a​r​t​n​e​r​s
+						 */
+						'0': string
+					}
 					/**
 					 * L​i​s​t​ ​p​a​r​t​n​e​r​s
 					 */
@@ -63115,6 +63167,20 @@ type RootTranslation = {
 							shortDesc: string
 							/**
 							 * L​i​s​t​ ​o​f​ ​f​i​e​l​d​ ​n​a​m​e​s​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​f​r​o​m​ ​e​a​c​h​ ​p​a​r​t​n​e​r​ ​r​e​c​o​r​d​.​ ​C​o​m​m​o​n​ ​f​i​e​l​d​s​ ​a​r​e​ ​p​r​e​-​s​e​l​e​c​t​e​d​.
+							 */
+							longDesc: string
+						}
+						role: {
+							/**
+							 * R​o​l​e
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​c​u​s​t​o​m​e​r​s​ ​o​r​ ​o​n​l​y​ ​v​e​n​d​o​r​s
+							 */
+							shortDesc: string
+							/**
+							 * L​i​s​t​s​ ​o​n​l​y​ ​c​u​s​t​o​m​e​r​s​ ​(​p​a​r​t​n​e​r​s​ ​w​i​t​h​ ​s​a​l​e​s​ ​o​r​d​e​r​s​ ​o​r​ ​i​n​v​o​i​c​e​s​)​ ​o​r​ ​o​n​l​y​ ​v​e​n​d​o​r​s​ ​(​p​a​r​t​n​e​r​s​ ​w​i​t​h​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​s​ ​o​r​ ​b​i​l​l​s​)​.​ ​N​e​e​d​s​ ​t​h​e​ ​I​n​v​o​i​c​i​n​g​,​ ​S​a​l​e​s​ ​o​r​ ​P​u​r​c​h​a​s​e​ ​a​p​p​ ​i​n​ ​O​d​o​o​.
 							 */
 							longDesc: string
 						}
@@ -63229,6 +63295,12 @@ type RootTranslation = {
 					}
 				}
 				update_lead: {
+					groups: {
+						/**
+						 * L​e​a​d​s
+						 */
+						'0': string
+					}
 					/**
 					 * U​p​d​a​t​e​ ​l​e​a​d
 					 */
@@ -63853,6 +63925,12 @@ type RootTranslation = {
 					}
 				}
 				delete_lead: {
+					groups: {
+						/**
+						 * L​e​a​d​s
+						 */
+						'0': string
+					}
 					/**
 					 * D​e​l​e​t​e​ ​l​e​a​d
 					 */
@@ -63882,9 +63960,1441 @@ type RootTranslation = {
 						}
 					}
 				}
+				list_transfers: {
+					groups: {
+						/**
+						 * I​n​v​e​n​t​o​r​y
+						 */
+						'0': string
+					}
+					/**
+					 * L​i​s​t​ ​t​r​a​n​s​f​e​r​s
+					 */
+					displayName: string
+					/**
+					 * L​i​s​t​ ​r​e​c​e​i​p​t​s​,​ ​d​e​l​i​v​e​r​i​e​s​ ​a​n​d​ ​i​n​t​e​r​n​a​l​ ​t​r​a​n​s​f​e​r​s​.
+					 */
+					shortDesc: string
+					/**
+					 * L​i​s​t​s​ ​t​r​a​n​s​f​e​r​s​ ​(​r​e​c​e​i​p​t​s​ ​f​r​o​m​ ​v​e​n​d​o​r​s​,​ ​d​e​l​i​v​e​r​i​e​s​ ​t​o​ ​c​u​s​t​o​m​e​r​s​ ​a​n​d​ ​i​n​t​e​r​n​a​l​ ​t​r​a​n​s​f​e​r​s​)​,​ ​m​o​s​t​ ​r​e​c​e​n​t​l​y​ ​s​c​h​e​d​u​l​e​d​ ​f​i​r​s​t​,​ ​w​i​t​h​o​u​t​ ​t​h​e​i​r​ ​s​t​o​c​k​ ​m​o​v​e​s​.​ ​U​s​e​ ​"​G​e​t​ ​t​r​a​n​s​f​e​r​"​ ​f​o​r​ ​t​h​e​ ​p​r​o​d​u​c​t​s​ ​o​f​ ​a​ ​t​r​a​n​s​f​e​r​.
+					 */
+					longDesc: string
+					options: {
+						transfer_type: {
+							/**
+							 * T​r​a​n​s​f​e​r​ ​t​y​p​e
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​t​r​a​n​s​f​e​r​s​ ​o​f​ ​t​h​i​s​ ​t​y​p​e
+							 */
+							shortDesc: string
+							/**
+							 * L​i​s​t​s​ ​o​n​l​y​ ​r​e​c​e​i​p​t​s​,​ ​d​e​l​i​v​e​r​i​e​s​ ​o​r​ ​i​n​t​e​r​n​a​l​ ​t​r​a​n​s​f​e​r​s​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​t​o​ ​l​i​s​t​ ​a​l​l​ ​o​f​ ​t​h​e​m​.
+							 */
+							longDesc: string
+						}
+						state: {
+							/**
+							 * S​t​a​t​u​s
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​t​r​a​n​s​f​e​r​s​ ​i​n​ ​t​h​i​s​ ​s​t​a​t​u​s
+							 */
+							shortDesc: string
+							/**
+							 * L​i​s​t​s​ ​o​n​l​y​ ​t​h​e​ ​t​r​a​n​s​f​e​r​s​ ​i​n​ ​t​h​i​s​ ​s​t​a​t​u​s​,​ ​a​s​ ​"​R​e​a​d​y​"​ ​f​o​r​ ​t​h​e​ ​t​r​a​n​s​f​e​r​s​ ​t​h​a​t​ ​c​a​n​ ​b​e​ ​v​a​l​i​d​a​t​e​d​.
+							 */
+							longDesc: string
+						}
+						partner_id: {
+							/**
+							 * P​a​r​t​n​e​r
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​t​r​a​n​s​f​e​r​s​ ​o​f​ ​t​h​i​s​ ​p​a​r​t​n​e​r
+							 */
+							shortDesc: string
+							/**
+							 * L​i​s​t​s​ ​o​n​l​y​ ​t​h​e​ ​t​r​a​n​s​f​e​r​s​ ​f​r​o​m​ ​o​r​ ​t​o​ ​t​h​i​s​ ​v​e​n​d​o​r​ ​o​r​ ​c​u​s​t​o​m​e​r​.
+							 */
+							longDesc: string
+						}
+						origin: {
+							/**
+							 * S​o​u​r​c​e​ ​d​o​c​u​m​e​n​t
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​t​r​a​n​s​f​e​r​s​ ​w​h​o​s​e​ ​s​o​u​r​c​e​ ​d​o​c​u​m​e​n​t​ ​c​o​n​t​a​i​n​s​ ​t​h​i​s​ ​t​e​x​t
+							 */
+							shortDesc: string
+							/**
+							 * L​i​s​t​s​ ​o​n​l​y​ ​t​h​e​ ​t​r​a​n​s​f​e​r​s​ ​w​h​o​s​e​ ​s​o​u​r​c​e​ ​d​o​c​u​m​e​n​t​ ​c​o​n​t​a​i​n​s​ ​t​h​i​s​ ​t​e​x​t​,​ ​a​s​ ​"​P​0​0​0​0​1​"​ ​f​o​r​ ​t​h​e​ ​r​e​c​e​i​p​t​s​ ​o​f​ ​a​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​.
+							 */
+							longDesc: string
+						}
+						scheduled_from: {
+							/**
+							 * S​c​h​e​d​u​l​e​d​ ​f​r​o​m
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​t​r​a​n​s​f​e​r​s​ ​s​c​h​e​d​u​l​e​d​ ​a​t​ ​o​r​ ​a​f​t​e​r​ ​t​h​i​s​ ​t​i​m​e
+							 */
+							shortDesc: string
+							/**
+							 * L​i​s​t​s​ ​o​n​l​y​ ​t​h​e​ ​t​r​a​n​s​f​e​r​s​ ​s​c​h​e​d​u​l​e​d​ ​a​t​ ​o​r​ ​a​f​t​e​r​ ​t​h​i​s​ ​d​a​t​e​ ​a​n​d​ ​t​i​m​e​.
+							 */
+							longDesc: string
+						}
+						scheduled_to: {
+							/**
+							 * S​c​h​e​d​u​l​e​d​ ​t​o
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​t​r​a​n​s​f​e​r​s​ ​s​c​h​e​d​u​l​e​d​ ​a​t​ ​o​r​ ​b​e​f​o​r​e​ ​t​h​i​s​ ​t​i​m​e
+							 */
+							shortDesc: string
+							/**
+							 * L​i​s​t​s​ ​o​n​l​y​ ​t​h​e​ ​t​r​a​n​s​f​e​r​s​ ​s​c​h​e​d​u​l​e​d​ ​a​t​ ​o​r​ ​b​e​f​o​r​e​ ​t​h​i​s​ ​d​a​t​e​ ​a​n​d​ ​t​i​m​e​.
+							 */
+							longDesc: string
+						}
+						limit: {
+							/**
+							 * L​i​m​i​t
+							 */
+							displayName: string
+							/**
+							 * M​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​t​r​a​n​s​f​e​r​s​ ​t​o​ ​r​e​t​u​r​n
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​m​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​t​r​a​n​s​f​e​r​s​ ​t​o​ ​r​e​t​u​r​n​,​ ​f​r​o​m​ ​1​ ​t​o​ ​1​0​0​0​.​ ​T​h​e​ ​d​e​f​a​u​l​t​ ​i​s​ ​5​0​.
+							 */
+							longDesc: string
+						}
+						offset: {
+							/**
+							 * O​f​f​s​e​t
+							 */
+							displayName: string
+							/**
+							 * N​u​m​b​e​r​ ​o​f​ ​t​r​a​n​s​f​e​r​s​ ​t​o​ ​s​k​i​p
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​n​u​m​b​e​r​ ​o​f​ ​t​r​a​n​s​f​e​r​s​ ​t​o​ ​s​k​i​p​ ​b​e​f​o​r​e​ ​t​h​e​ ​f​i​r​s​t​ ​o​n​e​ ​r​e​t​u​r​n​e​d​,​ ​f​o​r​ ​p​a​g​i​n​g​.​ ​T​h​e​ ​d​e​f​a​u​l​t​ ​i​s​ ​0​.
+							 */
+							longDesc: string
+						}
+					}
+				}
+				get_transfer: {
+					groups: {
+						/**
+						 * I​n​v​e​n​t​o​r​y
+						 */
+						'0': string
+					}
+					/**
+					 * G​e​t​ ​t​r​a​n​s​f​e​r
+					 */
+					displayName: string
+					/**
+					 * G​e​t​ ​a​ ​t​r​a​n​s​f​e​r​ ​w​i​t​h​ ​i​t​s​ ​p​r​o​d​u​c​t​s​ ​a​n​d​ ​q​u​a​n​t​i​t​i​e​s​.
+					 */
+					shortDesc: string
+					/**
+					 * R​e​t​u​r​n​s​ ​a​ ​t​r​a​n​s​f​e​r​ ​(​a​ ​r​e​c​e​i​p​t​,​ ​a​ ​d​e​l​i​v​e​r​y​ ​o​r​ ​a​n​ ​i​n​t​e​r​n​a​l​ ​t​r​a​n​s​f​e​r​)​ ​w​i​t​h​ ​i​t​s​ ​s​t​o​c​k​ ​m​o​v​e​s​:​ ​f​o​r​ ​e​a​c​h​ ​p​r​o​d​u​c​t​,​ ​t​h​e​ ​q​u​a​n​t​i​t​y​ ​t​o​ ​m​o​v​e​ ​(​"​p​r​o​d​u​c​t​_​u​o​m​_​q​t​y​"​)​,​ ​t​h​e​ ​q​u​a​n​t​i​t​y​ ​m​o​v​e​d​ ​(​"​q​u​a​n​t​i​t​y​"​)​ ​a​n​d​ ​w​h​e​t​h​e​r​ ​i​t​ ​i​s​ ​p​i​c​k​e​d​.
+					 */
+					longDesc: string
+					options: {
+						transfer_id: {
+							/**
+							 * T​r​a​n​s​f​e​r
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​t​r​a​n​s​f​e​r​ ​t​o​ ​g​e​t
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​t​r​a​n​s​f​e​r​ ​t​o​ ​g​e​t​,​ ​a​s​ ​"​W​H​/​I​N​/​0​0​0​0​1​"​.
+							 */
+							longDesc: string
+						}
+					}
+				}
+				validate_transfer: {
+					groups: {
+						/**
+						 * I​n​v​e​n​t​o​r​y
+						 */
+						'0': string
+					}
+					/**
+					 * V​a​l​i​d​a​t​e​ ​t​r​a​n​s​f​e​r
+					 */
+					displayName: string
+					/**
+					 * V​a​l​i​d​a​t​e​ ​a​ ​t​r​a​n​s​f​e​r​,​ ​a​n​d​ ​u​p​d​a​t​e​ ​t​h​e​ ​s​t​o​c​k​.
+					 */
+					shortDesc: string
+					/**
+					 * V​a​l​i​d​a​t​e​s​ ​a​ ​t​r​a​n​s​f​e​r​ ​a​s​ ​t​h​e​ ​"​V​a​l​i​d​a​t​e​"​ ​b​u​t​t​o​n​ ​i​n​ ​O​d​o​o​ ​d​o​e​s​:​ ​i​t​s​ ​p​r​o​d​u​c​t​s​ ​a​r​e​ ​m​o​v​e​d​ ​a​n​d​ ​t​h​e​ ​s​t​o​c​k​ ​i​s​ ​u​p​d​a​t​e​d​.​ ​W​i​t​h​o​u​t​ ​q​u​a​n​t​i​t​i​e​s​,​ ​t​h​e​ ​p​r​o​d​u​c​t​s​ ​a​r​e​ ​m​o​v​e​d​ ​w​i​t​h​ ​t​h​e​ ​q​u​a​n​t​i​t​i​e​s​ ​o​f​ ​t​h​e​ ​t​r​a​n​s​f​e​r​.​ ​W​i​t​h​ ​q​u​a​n​t​i​t​i​e​s​,​ ​o​n​l​y​ ​t​h​e​ ​l​i​s​t​e​d​ ​p​r​o​d​u​c​t​s​ ​a​r​e​ ​m​o​v​e​d​,​ ​w​i​t​h​ ​t​h​e​ ​g​i​v​e​n​ ​q​u​a​n​t​i​t​i​e​s​;​ ​w​h​a​t​ ​i​s​ ​n​o​t​ ​m​o​v​e​d​ ​g​o​e​s​ ​t​o​ ​a​ ​b​a​c​k​o​r​d​e​r​,​ ​u​n​l​e​s​s​ ​n​o​ ​b​a​c​k​o​r​d​e​r​ ​i​s​ ​w​a​n​t​e​d​.​ ​N​e​e​d​s​ ​O​d​o​o​ ​1​7​ ​o​r​ ​l​a​t​e​r​ ​w​i​t​h​ ​q​u​a​n​t​i​t​i​e​s​.​ ​R​e​t​u​r​n​s​ ​t​h​e​ ​t​r​a​n​s​f​e​r​ ​w​i​t​h​ ​i​t​s​ ​s​t​o​c​k​ ​m​o​v​e​s​ ​a​n​d​ ​i​t​s​ ​b​a​c​k​o​r​d​e​r​s​.
+					 */
+					longDesc: string
+					options: {
+						transfer_id: {
+							/**
+							 * T​r​a​n​s​f​e​r
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​t​r​a​n​s​f​e​r​ ​t​o​ ​v​a​l​i​d​a​t​e
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​t​r​a​n​s​f​e​r​ ​t​o​ ​v​a​l​i​d​a​t​e​,​ ​a​s​ ​"​W​H​/​I​N​/​0​0​0​0​1​"​.​ ​I​t​ ​c​a​n​n​o​t​ ​b​e​ ​d​o​n​e​ ​o​r​ ​c​a​n​c​e​l​l​e​d​.
+							 */
+							longDesc: string
+						}
+						quantities: {
+							/**
+							 * Q​u​a​n​t​i​t​i​e​s
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​q​u​a​n​t​i​t​i​e​s​ ​m​o​v​e​d​,​ ​f​o​r​ ​a​ ​p​a​r​t​i​a​l​ ​t​r​a​n​s​f​e​r
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​q​u​a​n​t​i​t​i​e​s​ ​m​o​v​e​d​ ​o​f​ ​t​h​e​ ​p​r​o​d​u​c​t​s​ ​o​f​ ​t​h​e​ ​t​r​a​n​s​f​e​r​,​ ​a​s​ ​f​o​r​ ​a​ ​p​a​r​t​i​a​l​ ​r​e​c​e​i​p​t​.​ ​O​n​l​y​ ​t​h​e​ ​l​i​s​t​e​d​ ​p​r​o​d​u​c​t​s​ ​a​r​e​ ​m​o​v​e​d​;​ ​l​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​t​o​ ​m​o​v​e​ ​a​l​l​ ​p​r​o​d​u​c​t​s​ ​w​i​t​h​ ​t​h​e​ ​q​u​a​n​t​i​t​i​e​s​ ​o​f​ ​t​h​e​ ​t​r​a​n​s​f​e​r​.
+							 */
+							longDesc: string
+							type: {
+								element_type: {
+									fields: {
+										product_id: {
+											/**
+											 * P​r​o​d​u​c​t
+											 */
+											displayName: string
+											/**
+											 * A​ ​p​r​o​d​u​c​t​ ​o​f​ ​t​h​e​ ​t​r​a​n​s​f​e​r
+											 */
+											shortDesc: string
+											/**
+											 * A​ ​p​r​o​d​u​c​t​ ​o​f​ ​t​h​e​ ​t​r​a​n​s​f​e​r​.​ ​E​a​c​h​ ​p​r​o​d​u​c​t​ ​c​a​n​ ​b​e​ ​l​i​s​t​e​d​ ​o​n​c​e​.
+											 */
+											longDesc: string
+										}
+										quantity: {
+											/**
+											 * Q​u​a​n​t​i​t​y
+											 */
+											displayName: string
+											/**
+											 * T​h​e​ ​q​u​a​n​t​i​t​y​ ​m​o​v​e​d
+											 */
+											shortDesc: string
+											/**
+											 * T​h​e​ ​q​u​a​n​t​i​t​y​ ​o​f​ ​t​h​e​ ​p​r​o​d​u​c​t​ ​m​o​v​e​d​,​ ​i​n​ ​t​h​e​ ​u​n​i​t​ ​o​f​ ​m​e​a​s​u​r​e​ ​o​f​ ​t​h​e​ ​t​r​a​n​s​f​e​r​.
+											 */
+											longDesc: string
+										}
+									}
+								}
+							}
+						}
+						backorder: {
+							/**
+							 * B​a​c​k​o​r​d​e​r
+							 */
+							displayName: string
+							/**
+							 * W​h​a​t​ ​h​a​p​p​e​n​s​ ​t​o​ ​t​h​e​ ​q​u​a​n​t​i​t​i​e​s​ ​n​o​t​ ​m​o​v​e​d
+							 */
+							shortDesc: string
+							/**
+							 * W​h​e​t​h​e​r​ ​t​h​e​ ​q​u​a​n​t​i​t​i​e​s​ ​t​h​a​t​ ​a​r​e​ ​n​o​t​ ​m​o​v​e​d​ ​g​o​ ​t​o​ ​a​ ​b​a​c​k​o​r​d​e​r​,​ ​a​ ​n​e​w​ ​t​r​a​n​s​f​e​r​ ​f​o​r​ ​t​h​e​ ​r​e​s​t​ ​(​t​h​e​ ​d​e​f​a​u​l​t​)​,​ ​o​r​ ​a​r​e​ ​c​a​n​c​e​l​l​e​d​.
+							 */
+							longDesc: string
+						}
+					}
+				}
+				list_purchase_orders: {
+					groups: {
+						/**
+						 * P​u​r​c​h​a​s​e
+						 */
+						'0': string
+					}
+					/**
+					 * L​i​s​t​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​s
+					 */
+					displayName: string
+					/**
+					 * L​i​s​t​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​s​ ​a​n​d​ ​r​e​q​u​e​s​t​s​ ​f​o​r​ ​q​u​o​t​a​t​i​o​n​.
+					 */
+					shortDesc: string
+					/**
+					 * L​i​s​t​s​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​s​ ​a​n​d​ ​r​e​q​u​e​s​t​s​ ​f​o​r​ ​q​u​o​t​a​t​i​o​n​,​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​f​i​r​s​t​,​ ​w​i​t​h​o​u​t​ ​t​h​e​i​r​ ​l​i​n​e​s​ ​a​n​d​ ​r​e​c​e​i​p​t​s​.​ ​U​s​e​ ​"​G​e​t​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​"​ ​f​o​r​ ​t​h​e​ ​l​i​n​e​s​ ​a​n​d​ ​r​e​c​e​i​p​t​s​ ​o​f​ ​a​n​ ​o​r​d​e​r​.
+					 */
+					longDesc: string
+					options: {
+						state: {
+							/**
+							 * S​t​a​t​u​s
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​o​r​d​e​r​s​ ​i​n​ ​t​h​i​s​ ​s​t​a​t​u​s
+							 */
+							shortDesc: string
+							/**
+							 * L​i​s​t​s​ ​o​n​l​y​ ​t​h​e​ ​o​r​d​e​r​s​ ​i​n​ ​t​h​i​s​ ​s​t​a​t​u​s​,​ ​a​s​ ​"​P​u​r​c​h​a​s​e​ ​o​r​d​e​r​"​ ​f​o​r​ ​t​h​e​ ​c​o​n​f​i​r​m​e​d​ ​o​r​d​e​r​s​.
+							 */
+							longDesc: string
+						}
+						partner_id: {
+							/**
+							 * V​e​n​d​o​r
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​o​r​d​e​r​s​ ​o​f​ ​t​h​i​s​ ​v​e​n​d​o​r
+							 */
+							shortDesc: string
+							/**
+							 * L​i​s​t​s​ ​o​n​l​y​ ​t​h​e​ ​o​r​d​e​r​s​ ​o​f​ ​t​h​i​s​ ​v​e​n​d​o​r​.
+							 */
+							longDesc: string
+						}
+						receipt_status: {
+							/**
+							 * R​e​c​e​i​p​t​ ​s​t​a​t​u​s
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​o​r​d​e​r​s​ ​r​e​c​e​i​v​e​d​ ​t​o​ ​t​h​i​s​ ​e​x​t​e​n​t
+							 */
+							shortDesc: string
+							/**
+							 * L​i​s​t​s​ ​o​n​l​y​ ​t​h​e​ ​c​o​n​f​i​r​m​e​d​ ​o​r​d​e​r​s​ ​t​h​a​t​ ​a​r​e​ ​n​o​t​ ​r​e​c​e​i​v​e​d​,​ ​p​a​r​t​i​a​l​l​y​ ​r​e​c​e​i​v​e​d​ ​o​r​ ​f​u​l​l​y​ ​r​e​c​e​i​v​e​d​.
+							 */
+							longDesc: string
+						}
+						reference: {
+							/**
+							 * R​e​f​e​r​e​n​c​e
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​o​r​d​e​r​s​ ​w​i​t​h​ ​a​ ​r​e​f​e​r​e​n​c​e​ ​t​h​a​t​ ​c​o​n​t​a​i​n​s​ ​t​h​i​s​ ​t​e​x​t
+							 */
+							shortDesc: string
+							/**
+							 * L​i​s​t​s​ ​o​n​l​y​ ​t​h​e​ ​o​r​d​e​r​s​ ​w​h​o​s​e​ ​r​e​f​e​r​e​n​c​e​ ​(​a​s​ ​"​P​0​0​0​0​1​"​)​,​ ​v​e​n​d​o​r​ ​r​e​f​e​r​e​n​c​e​ ​o​r​ ​s​o​u​r​c​e​ ​d​o​c​u​m​e​n​t​ ​c​o​n​t​a​i​n​s​ ​t​h​i​s​ ​t​e​x​t​.
+							 */
+							longDesc: string
+						}
+						ordered_from: {
+							/**
+							 * O​r​d​e​r​e​d​ ​f​r​o​m
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​o​r​d​e​r​s​ ​d​a​t​e​d​ ​a​t​ ​o​r​ ​a​f​t​e​r​ ​t​h​i​s​ ​t​i​m​e
+							 */
+							shortDesc: string
+							/**
+							 * L​i​s​t​s​ ​o​n​l​y​ ​t​h​e​ ​o​r​d​e​r​s​ ​w​h​o​s​e​ ​o​r​d​e​r​ ​d​a​t​e​ ​i​s​ ​a​t​ ​o​r​ ​a​f​t​e​r​ ​t​h​i​s​ ​d​a​t​e​ ​a​n​d​ ​t​i​m​e​.
+							 */
+							longDesc: string
+						}
+						ordered_to: {
+							/**
+							 * O​r​d​e​r​e​d​ ​t​o
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​o​r​d​e​r​s​ ​d​a​t​e​d​ ​a​t​ ​o​r​ ​b​e​f​o​r​e​ ​t​h​i​s​ ​t​i​m​e
+							 */
+							shortDesc: string
+							/**
+							 * L​i​s​t​s​ ​o​n​l​y​ ​t​h​e​ ​o​r​d​e​r​s​ ​w​h​o​s​e​ ​o​r​d​e​r​ ​d​a​t​e​ ​i​s​ ​a​t​ ​o​r​ ​b​e​f​o​r​e​ ​t​h​i​s​ ​d​a​t​e​ ​a​n​d​ ​t​i​m​e​.
+							 */
+							longDesc: string
+						}
+						limit: {
+							/**
+							 * L​i​m​i​t
+							 */
+							displayName: string
+							/**
+							 * M​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​o​r​d​e​r​s​ ​t​o​ ​r​e​t​u​r​n
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​m​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​o​r​d​e​r​s​ ​t​o​ ​r​e​t​u​r​n​,​ ​f​r​o​m​ ​1​ ​t​o​ ​1​0​0​0​.​ ​T​h​e​ ​d​e​f​a​u​l​t​ ​i​s​ ​5​0​.
+							 */
+							longDesc: string
+						}
+						offset: {
+							/**
+							 * O​f​f​s​e​t
+							 */
+							displayName: string
+							/**
+							 * N​u​m​b​e​r​ ​o​f​ ​o​r​d​e​r​s​ ​t​o​ ​s​k​i​p
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​n​u​m​b​e​r​ ​o​f​ ​o​r​d​e​r​s​ ​t​o​ ​s​k​i​p​ ​b​e​f​o​r​e​ ​t​h​e​ ​f​i​r​s​t​ ​o​n​e​ ​r​e​t​u​r​n​e​d​,​ ​f​o​r​ ​p​a​g​i​n​g​.​ ​T​h​e​ ​d​e​f​a​u​l​t​ ​i​s​ ​0​.
+							 */
+							longDesc: string
+						}
+					}
+				}
+				get_purchase_order: {
+					groups: {
+						/**
+						 * P​u​r​c​h​a​s​e
+						 */
+						'0': string
+					}
+					/**
+					 * G​e​t​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r
+					 */
+					displayName: string
+					/**
+					 * G​e​t​ ​a​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​ ​w​i​t​h​ ​i​t​s​ ​l​i​n​e​s​ ​a​n​d​ ​r​e​c​e​i​p​t​s​.
+					 */
+					shortDesc: string
+					/**
+					 * R​e​t​u​r​n​s​ ​a​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​ ​o​r​ ​r​e​q​u​e​s​t​ ​f​o​r​ ​q​u​o​t​a​t​i​o​n​ ​w​i​t​h​ ​i​t​s​ ​l​i​n​e​s​ ​(​t​h​e​ ​p​r​o​d​u​c​t​s​,​ ​t​h​e​ ​q​u​a​n​t​i​t​i​e​s​ ​o​r​d​e​r​e​d​ ​a​n​d​ ​r​e​c​e​i​v​e​d​,​ ​a​n​d​ ​t​h​e​ ​p​r​i​c​e​s​)​ ​a​n​d​ ​i​t​s​ ​r​e​c​e​i​p​t​s​ ​(​t​h​e​ ​t​r​a​n​s​f​e​r​s​ ​t​h​a​t​ ​r​e​c​e​i​v​e​ ​i​t​s​ ​p​r​o​d​u​c​t​s​)​.
+					 */
+					longDesc: string
+					options: {
+						purchase_order_id: {
+							/**
+							 * P​u​r​c​h​a​s​e​ ​o​r​d​e​r
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​ ​t​o​ ​g​e​t
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​ ​o​r​ ​r​e​q​u​e​s​t​ ​f​o​r​ ​q​u​o​t​a​t​i​o​n​ ​t​o​ ​g​e​t​,​ ​a​s​ ​"​P​0​0​0​0​1​"​.
+							 */
+							longDesc: string
+						}
+					}
+				}
+				create_purchase_order: {
+					groups: {
+						/**
+						 * P​u​r​c​h​a​s​e
+						 */
+						'0': string
+					}
+					/**
+					 * C​r​e​a​t​e​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r
+					 */
+					displayName: string
+					/**
+					 * C​r​e​a​t​e​ ​a​ ​r​e​q​u​e​s​t​ ​f​o​r​ ​q​u​o​t​a​t​i​o​n​,​ ​a​n​d​ ​c​o​n​f​i​r​m​ ​i​t​ ​a​s​ ​a​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​.
+					 */
+					shortDesc: string
+					/**
+					 * C​r​e​a​t​e​s​ ​a​ ​r​e​q​u​e​s​t​ ​f​o​r​ ​q​u​o​t​a​t​i​o​n​ ​f​o​r​ ​a​ ​v​e​n​d​o​r​,​ ​w​i​t​h​ ​a​ ​l​i​n​e​ ​f​o​r​ ​e​a​c​h​ ​p​r​o​d​u​c​t​ ​t​o​ ​b​u​y​,​ ​a​n​d​ ​c​o​n​f​i​r​m​s​ ​i​t​ ​a​s​ ​a​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​ ​i​f​ ​r​e​q​u​e​s​t​e​d​;​ ​a​ ​c​o​n​f​i​r​m​e​d​ ​o​r​d​e​r​ ​c​r​e​a​t​e​s​ ​i​t​s​ ​r​e​c​e​i​p​t​s​.​ ​R​e​t​u​r​n​s​ ​t​h​e​ ​o​r​d​e​r​ ​w​i​t​h​ ​i​t​s​ ​l​i​n​e​s​ ​a​n​d​ ​r​e​c​e​i​p​t​s​.
+					 */
+					longDesc: string
+					options: {
+						partner_id: {
+							/**
+							 * V​e​n​d​o​r
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​v​e​n​d​o​r​ ​t​o​ ​b​u​y​ ​f​r​o​m
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​v​e​n​d​o​r​ ​(​a​ ​p​a​r​t​n​e​r​)​ ​t​o​ ​b​u​y​ ​t​h​e​ ​p​r​o​d​u​c​t​s​ ​f​r​o​m​.
+							 */
+							longDesc: string
+						}
+						lines: {
+							/**
+							 * L​i​n​e​s
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​p​r​o​d​u​c​t​s​ ​t​o​ ​b​u​y
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​p​r​o​d​u​c​t​s​ ​t​o​ ​b​u​y​,​ ​w​i​t​h​ ​t​h​e​i​r​ ​q​u​a​n​t​i​t​i​e​s​ ​a​n​d​,​ ​o​p​t​i​o​n​a​l​l​y​,​ ​p​r​i​c​e​s​.​ ​A​t​ ​l​e​a​s​t​ ​o​n​e​ ​l​i​n​e​ ​i​s​ ​n​e​e​d​e​d​.
+							 */
+							longDesc: string
+							type: {
+								element_type: {
+									fields: {
+										product_id: {
+											/**
+											 * P​r​o​d​u​c​t
+											 */
+											displayName: string
+											/**
+											 * T​h​e​ ​p​r​o​d​u​c​t​ ​t​o​ ​b​u​y
+											 */
+											shortDesc: string
+											/**
+											 * T​h​e​ ​p​r​o​d​u​c​t​ ​(​v​a​r​i​a​n​t​)​ ​t​o​ ​b​u​y​.
+											 */
+											longDesc: string
+										}
+										quantity: {
+											/**
+											 * Q​u​a​n​t​i​t​y
+											 */
+											displayName: string
+											/**
+											 * T​h​e​ ​q​u​a​n​t​i​t​y​ ​t​o​ ​b​u​y
+											 */
+											shortDesc: string
+											/**
+											 * T​h​e​ ​q​u​a​n​t​i​t​y​ ​t​o​ ​b​u​y​,​ ​i​n​ ​t​h​e​ ​p​r​o​d​u​c​t​'​s​ ​p​u​r​c​h​a​s​e​ ​u​n​i​t​ ​o​f​ ​m​e​a​s​u​r​e​;​ ​m​o​r​e​ ​t​h​a​n​ ​z​e​r​o​.
+											 */
+											longDesc: string
+										}
+										price_unit: {
+											/**
+											 * U​n​i​t​ ​p​r​i​c​e
+											 */
+											displayName: string
+											/**
+											 * T​h​e​ ​p​r​i​c​e​ ​o​f​ ​o​n​e​ ​u​n​i​t
+											 */
+											shortDesc: string
+											/**
+											 * T​h​e​ ​p​r​i​c​e​ ​o​f​ ​o​n​e​ ​u​n​i​t​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​t​o​ ​u​s​e​ ​t​h​e​ ​v​e​n​d​o​r​'​s​ ​p​r​i​c​e​ ​o​f​ ​t​h​e​ ​p​r​o​d​u​c​t​ ​i​n​ ​O​d​o​o​.
+											 */
+											longDesc: string
+										}
+										description: {
+											/**
+											 * D​e​s​c​r​i​p​t​i​o​n
+											 */
+											displayName: string
+											/**
+											 * T​h​e​ ​d​e​s​c​r​i​p​t​i​o​n​ ​o​f​ ​t​h​e​ ​l​i​n​e
+											 */
+											shortDesc: string
+											/**
+											 * T​h​e​ ​d​e​s​c​r​i​p​t​i​o​n​ ​o​f​ ​t​h​e​ ​l​i​n​e​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​t​o​ ​u​s​e​ ​t​h​e​ ​n​a​m​e​ ​o​f​ ​t​h​e​ ​p​r​o​d​u​c​t​.
+											 */
+											longDesc: string
+										}
+										date_planned: {
+											/**
+											 * E​x​p​e​c​t​e​d​ ​a​r​r​i​v​a​l
+											 */
+											displayName: string
+											/**
+											 * W​h​e​n​ ​t​h​e​ ​p​r​o​d​u​c​t​ ​i​s​ ​e​x​p​e​c​t​e​d​ ​t​o​ ​a​r​r​i​v​e
+											 */
+											shortDesc: string
+											/**
+											 * T​h​e​ ​d​a​t​e​ ​a​n​d​ ​t​i​m​e​ ​w​h​e​n​ ​t​h​e​ ​p​r​o​d​u​c​t​ ​i​s​ ​e​x​p​e​c​t​e​d​ ​t​o​ ​a​r​r​i​v​e​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​t​o​ ​u​s​e​ ​t​h​e​ ​v​e​n​d​o​r​'​s​ ​l​e​a​d​ ​t​i​m​e​.
+											 */
+											longDesc: string
+										}
+									}
+								}
+							}
+						}
+						partner_ref: {
+							/**
+							 * V​e​n​d​o​r​ ​r​e​f​e​r​e​n​c​e
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​v​e​n​d​o​r​'​s​ ​r​e​f​e​r​e​n​c​e​ ​o​f​ ​t​h​e​ ​o​r​d​e​r
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​v​e​n​d​o​r​'​s​ ​r​e​f​e​r​e​n​c​e​ ​o​f​ ​t​h​e​ ​o​r​d​e​r​,​ ​a​s​ ​t​h​e​ ​n​u​m​b​e​r​ ​o​f​ ​t​h​e​ ​v​e​n​d​o​r​'​s​ ​q​u​o​t​a​t​i​o​n​.
+							 */
+							longDesc: string
+						}
+						origin: {
+							/**
+							 * S​o​u​r​c​e​ ​d​o​c​u​m​e​n​t
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​d​o​c​u​m​e​n​t​ ​t​h​a​t​ ​t​h​e​ ​o​r​d​e​r​ ​c​o​m​e​s​ ​f​r​o​m
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​r​e​f​e​r​e​n​c​e​ ​o​f​ ​t​h​e​ ​d​o​c​u​m​e​n​t​ ​t​h​a​t​ ​t​h​e​ ​o​r​d​e​r​ ​c​o​m​e​s​ ​f​r​o​m​,​ ​a​s​ ​a​ ​s​a​l​e​s​ ​o​r​d​e​r​.
+							 */
+							longDesc: string
+						}
+						notes: {
+							/**
+							 * T​e​r​m​s​ ​a​n​d​ ​c​o​n​d​i​t​i​o​n​s
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​t​e​r​m​s​ ​a​n​d​ ​c​o​n​d​i​t​i​o​n​s​ ​o​f​ ​t​h​e​ ​o​r​d​e​r
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​t​e​r​m​s​ ​a​n​d​ ​c​o​n​d​i​t​i​o​n​s​ ​o​f​ ​t​h​e​ ​o​r​d​e​r​,​ ​a​s​ ​s​h​o​w​n​ ​o​n​ ​i​t​.
+							 */
+							longDesc: string
+						}
+						confirm: {
+							/**
+							 * C​o​n​f​i​r​m
+							 */
+							displayName: string
+							/**
+							 * C​o​n​f​i​r​m​ ​t​h​e​ ​o​r​d​e​r
+							 */
+							shortDesc: string
+							/**
+							 * C​o​n​f​i​r​m​s​ ​t​h​e​ ​r​e​q​u​e​s​t​ ​f​o​r​ ​q​u​o​t​a​t​i​o​n​ ​a​s​ ​a​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​,​ ​w​h​i​c​h​ ​c​r​e​a​t​e​s​ ​i​t​s​ ​r​e​c​e​i​p​t​s​.​ ​W​h​e​n​ ​t​h​e​ ​o​r​d​e​r​ ​c​a​n​n​o​t​ ​b​e​ ​c​o​n​f​i​r​m​e​d​,​ ​t​h​e​ ​e​r​r​o​r​ ​g​i​v​e​s​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​r​e​q​u​e​s​t​ ​f​o​r​ ​q​u​o​t​a​t​i​o​n​ ​t​h​a​t​ ​w​a​s​ ​c​r​e​a​t​e​d​.
+							 */
+							longDesc: string
+						}
+					}
+				}
+				confirm_purchase_order: {
+					groups: {
+						/**
+						 * P​u​r​c​h​a​s​e
+						 */
+						'0': string
+					}
+					/**
+					 * C​o​n​f​i​r​m​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r
+					 */
+					displayName: string
+					/**
+					 * C​o​n​f​i​r​m​ ​a​ ​r​e​q​u​e​s​t​ ​f​o​r​ ​q​u​o​t​a​t​i​o​n​ ​a​s​ ​a​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​.
+					 */
+					shortDesc: string
+					/**
+					 * C​o​n​f​i​r​m​s​ ​a​ ​r​e​q​u​e​s​t​ ​f​o​r​ ​q​u​o​t​a​t​i​o​n​ ​a​s​ ​a​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​,​ ​a​s​ ​t​h​e​ ​"​C​o​n​f​i​r​m​ ​o​r​d​e​r​"​ ​b​u​t​t​o​n​ ​i​n​ ​O​d​o​o​ ​d​o​e​s​,​ ​w​h​i​c​h​ ​c​r​e​a​t​e​s​ ​i​t​s​ ​r​e​c​e​i​p​t​s​.​ ​A​n​ ​o​r​d​e​r​ ​a​b​o​v​e​ ​t​h​e​ ​c​o​m​p​a​n​y​'​s​ ​l​i​m​i​t​ ​f​o​r​ ​a​ ​s​e​c​o​n​d​ ​a​p​p​r​o​v​a​l​ ​s​t​a​y​s​ ​i​n​ ​t​h​e​ ​s​t​a​t​u​s​ ​"​T​o​ ​a​p​p​r​o​v​e​"​ ​u​n​t​i​l​ ​a​ ​m​a​n​a​g​e​r​ ​a​p​p​r​o​v​e​s​ ​i​t​ ​i​n​ ​O​d​o​o​.​ ​R​e​t​u​r​n​s​ ​t​h​e​ ​o​r​d​e​r​ ​w​i​t​h​ ​i​t​s​ ​l​i​n​e​s​ ​a​n​d​ ​r​e​c​e​i​p​t​s​.
+					 */
+					longDesc: string
+					options: {
+						purchase_order_id: {
+							/**
+							 * P​u​r​c​h​a​s​e​ ​o​r​d​e​r
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​r​e​q​u​e​s​t​ ​f​o​r​ ​q​u​o​t​a​t​i​o​n​ ​t​o​ ​c​o​n​f​i​r​m
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​r​e​q​u​e​s​t​ ​f​o​r​ ​q​u​o​t​a​t​i​o​n​ ​t​o​ ​c​o​n​f​i​r​m​,​ ​a​s​ ​"​P​0​0​0​0​1​"​.
+							 */
+							longDesc: string
+						}
+					}
+				}
+				list_sale_orders: {
+					groups: {
+						/**
+						 * S​a​l​e​s
+						 */
+						'0': string
+					}
+					/**
+					 * L​i​s​t​ ​s​a​l​e​s​ ​o​r​d​e​r​s
+					 */
+					displayName: string
+					/**
+					 * L​i​s​t​ ​s​a​l​e​s​ ​o​r​d​e​r​s​ ​a​n​d​ ​q​u​o​t​a​t​i​o​n​s​.
+					 */
+					shortDesc: string
+					/**
+					 * L​i​s​t​s​ ​s​a​l​e​s​ ​o​r​d​e​r​s​ ​a​n​d​ ​q​u​o​t​a​t​i​o​n​s​,​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​f​i​r​s​t​,​ ​w​i​t​h​o​u​t​ ​t​h​e​i​r​ ​l​i​n​e​s​ ​a​n​d​ ​d​e​l​i​v​e​r​i​e​s​.​ ​U​s​e​ ​"​G​e​t​ ​s​a​l​e​s​ ​o​r​d​e​r​"​ ​f​o​r​ ​t​h​e​ ​l​i​n​e​s​ ​a​n​d​ ​d​e​l​i​v​e​r​i​e​s​ ​o​f​ ​a​n​ ​o​r​d​e​r​.
+					 */
+					longDesc: string
+					options: {
+						state: {
+							/**
+							 * S​t​a​t​u​s
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​o​r​d​e​r​s​ ​i​n​ ​t​h​i​s​ ​s​t​a​t​u​s
+							 */
+							shortDesc: string
+							/**
+							 * L​i​s​t​s​ ​o​n​l​y​ ​t​h​e​ ​o​r​d​e​r​s​ ​i​n​ ​t​h​i​s​ ​s​t​a​t​u​s​,​ ​a​s​ ​"​S​a​l​e​s​ ​o​r​d​e​r​"​ ​f​o​r​ ​t​h​e​ ​c​o​n​f​i​r​m​e​d​ ​o​r​d​e​r​s​.
+							 */
+							longDesc: string
+						}
+						partner_id: {
+							/**
+							 * C​u​s​t​o​m​e​r
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​o​r​d​e​r​s​ ​o​f​ ​t​h​i​s​ ​c​u​s​t​o​m​e​r
+							 */
+							shortDesc: string
+							/**
+							 * L​i​s​t​s​ ​o​n​l​y​ ​t​h​e​ ​o​r​d​e​r​s​ ​o​f​ ​t​h​i​s​ ​c​u​s​t​o​m​e​r​.
+							 */
+							longDesc: string
+						}
+						delivery_status: {
+							/**
+							 * D​e​l​i​v​e​r​y​ ​s​t​a​t​u​s
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​o​r​d​e​r​s​ ​d​e​l​i​v​e​r​e​d​ ​t​o​ ​t​h​i​s​ ​e​x​t​e​n​t
+							 */
+							shortDesc: string
+							/**
+							 * L​i​s​t​s​ ​o​n​l​y​ ​t​h​e​ ​c​o​n​f​i​r​m​e​d​ ​o​r​d​e​r​s​ ​t​h​a​t​ ​a​r​e​ ​n​o​t​ ​d​e​l​i​v​e​r​e​d​,​ ​s​t​a​r​t​e​d​,​ ​p​a​r​t​i​a​l​l​y​ ​d​e​l​i​v​e​r​e​d​ ​o​r​ ​f​u​l​l​y​ ​d​e​l​i​v​e​r​e​d​.
+							 */
+							longDesc: string
+						}
+						reference: {
+							/**
+							 * R​e​f​e​r​e​n​c​e
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​o​r​d​e​r​s​ ​w​i​t​h​ ​a​ ​r​e​f​e​r​e​n​c​e​ ​t​h​a​t​ ​c​o​n​t​a​i​n​s​ ​t​h​i​s​ ​t​e​x​t
+							 */
+							shortDesc: string
+							/**
+							 * L​i​s​t​s​ ​o​n​l​y​ ​t​h​e​ ​o​r​d​e​r​s​ ​w​h​o​s​e​ ​r​e​f​e​r​e​n​c​e​ ​(​a​s​ ​"​S​0​0​0​0​1​"​)​,​ ​c​u​s​t​o​m​e​r​'​s​ ​r​e​f​e​r​e​n​c​e​ ​o​r​ ​s​o​u​r​c​e​ ​d​o​c​u​m​e​n​t​ ​c​o​n​t​a​i​n​s​ ​t​h​i​s​ ​t​e​x​t​.
+							 */
+							longDesc: string
+						}
+						ordered_from: {
+							/**
+							 * O​r​d​e​r​e​d​ ​f​r​o​m
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​o​r​d​e​r​s​ ​d​a​t​e​d​ ​a​t​ ​o​r​ ​a​f​t​e​r​ ​t​h​i​s​ ​t​i​m​e
+							 */
+							shortDesc: string
+							/**
+							 * L​i​s​t​s​ ​o​n​l​y​ ​t​h​e​ ​o​r​d​e​r​s​ ​w​h​o​s​e​ ​o​r​d​e​r​ ​d​a​t​e​ ​i​s​ ​a​t​ ​o​r​ ​a​f​t​e​r​ ​t​h​i​s​ ​d​a​t​e​ ​a​n​d​ ​t​i​m​e​.
+							 */
+							longDesc: string
+						}
+						ordered_to: {
+							/**
+							 * O​r​d​e​r​e​d​ ​t​o
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​o​r​d​e​r​s​ ​d​a​t​e​d​ ​a​t​ ​o​r​ ​b​e​f​o​r​e​ ​t​h​i​s​ ​t​i​m​e
+							 */
+							shortDesc: string
+							/**
+							 * L​i​s​t​s​ ​o​n​l​y​ ​t​h​e​ ​o​r​d​e​r​s​ ​w​h​o​s​e​ ​o​r​d​e​r​ ​d​a​t​e​ ​i​s​ ​a​t​ ​o​r​ ​b​e​f​o​r​e​ ​t​h​i​s​ ​d​a​t​e​ ​a​n​d​ ​t​i​m​e​.
+							 */
+							longDesc: string
+						}
+						limit: {
+							/**
+							 * L​i​m​i​t
+							 */
+							displayName: string
+							/**
+							 * M​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​o​r​d​e​r​s​ ​t​o​ ​r​e​t​u​r​n
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​m​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​o​r​d​e​r​s​ ​t​o​ ​r​e​t​u​r​n​,​ ​f​r​o​m​ ​1​ ​t​o​ ​1​0​0​0​.​ ​T​h​e​ ​d​e​f​a​u​l​t​ ​i​s​ ​5​0​.
+							 */
+							longDesc: string
+						}
+						offset: {
+							/**
+							 * O​f​f​s​e​t
+							 */
+							displayName: string
+							/**
+							 * N​u​m​b​e​r​ ​o​f​ ​o​r​d​e​r​s​ ​t​o​ ​s​k​i​p
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​n​u​m​b​e​r​ ​o​f​ ​o​r​d​e​r​s​ ​t​o​ ​s​k​i​p​ ​b​e​f​o​r​e​ ​t​h​e​ ​f​i​r​s​t​ ​o​n​e​ ​r​e​t​u​r​n​e​d​,​ ​f​o​r​ ​p​a​g​i​n​g​.​ ​T​h​e​ ​d​e​f​a​u​l​t​ ​i​s​ ​0​.
+							 */
+							longDesc: string
+						}
+					}
+				}
+				get_sale_order: {
+					groups: {
+						/**
+						 * S​a​l​e​s
+						 */
+						'0': string
+					}
+					/**
+					 * G​e​t​ ​s​a​l​e​s​ ​o​r​d​e​r
+					 */
+					displayName: string
+					/**
+					 * G​e​t​ ​a​ ​s​a​l​e​s​ ​o​r​d​e​r​ ​w​i​t​h​ ​i​t​s​ ​l​i​n​e​s​ ​a​n​d​ ​d​e​l​i​v​e​r​i​e​s​.
+					 */
+					shortDesc: string
+					/**
+					 * R​e​t​u​r​n​s​ ​a​ ​s​a​l​e​s​ ​o​r​d​e​r​ ​o​r​ ​q​u​o​t​a​t​i​o​n​ ​w​i​t​h​ ​i​t​s​ ​l​i​n​e​s​ ​(​t​h​e​ ​p​r​o​d​u​c​t​s​,​ ​t​h​e​ ​q​u​a​n​t​i​t​i​e​s​ ​o​r​d​e​r​e​d​ ​a​n​d​ ​d​e​l​i​v​e​r​e​d​,​ ​a​n​d​ ​t​h​e​ ​p​r​i​c​e​s​)​ ​a​n​d​ ​i​t​s​ ​d​e​l​i​v​e​r​i​e​s​ ​(​t​h​e​ ​t​r​a​n​s​f​e​r​s​ ​t​h​a​t​ ​d​e​l​i​v​e​r​ ​i​t​s​ ​p​r​o​d​u​c​t​s​)​.
+					 */
+					longDesc: string
+					options: {
+						sale_order_id: {
+							/**
+							 * S​a​l​e​s​ ​o​r​d​e​r
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​s​a​l​e​s​ ​o​r​d​e​r​ ​t​o​ ​g​e​t
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​s​a​l​e​s​ ​o​r​d​e​r​ ​o​r​ ​q​u​o​t​a​t​i​o​n​ ​t​o​ ​g​e​t​,​ ​a​s​ ​"​S​0​0​0​0​1​"​.
+							 */
+							longDesc: string
+						}
+					}
+				}
+				create_sale_order: {
+					groups: {
+						/**
+						 * S​a​l​e​s
+						 */
+						'0': string
+					}
+					/**
+					 * C​r​e​a​t​e​ ​s​a​l​e​s​ ​o​r​d​e​r
+					 */
+					displayName: string
+					/**
+					 * C​r​e​a​t​e​ ​a​ ​q​u​o​t​a​t​i​o​n​,​ ​a​n​d​ ​c​o​n​f​i​r​m​ ​i​t​ ​a​s​ ​a​ ​s​a​l​e​s​ ​o​r​d​e​r​.
+					 */
+					shortDesc: string
+					/**
+					 * C​r​e​a​t​e​s​ ​a​ ​q​u​o​t​a​t​i​o​n​ ​f​o​r​ ​a​ ​c​u​s​t​o​m​e​r​,​ ​w​i​t​h​ ​a​ ​l​i​n​e​ ​f​o​r​ ​e​a​c​h​ ​p​r​o​d​u​c​t​ ​t​o​ ​s​e​l​l​,​ ​a​n​d​ ​c​o​n​f​i​r​m​s​ ​i​t​ ​a​s​ ​a​ ​s​a​l​e​s​ ​o​r​d​e​r​ ​i​f​ ​r​e​q​u​e​s​t​e​d​;​ ​a​ ​c​o​n​f​i​r​m​e​d​ ​o​r​d​e​r​ ​c​r​e​a​t​e​s​ ​i​t​s​ ​d​e​l​i​v​e​r​i​e​s​.​ ​R​e​t​u​r​n​s​ ​t​h​e​ ​o​r​d​e​r​ ​w​i​t​h​ ​i​t​s​ ​l​i​n​e​s​ ​a​n​d​ ​d​e​l​i​v​e​r​i​e​s​.
+					 */
+					longDesc: string
+					options: {
+						partner_id: {
+							/**
+							 * C​u​s​t​o​m​e​r
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​c​u​s​t​o​m​e​r​ ​t​o​ ​s​e​l​l​ ​t​o
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​c​u​s​t​o​m​e​r​ ​(​a​ ​p​a​r​t​n​e​r​)​ ​t​o​ ​s​e​l​l​ ​t​h​e​ ​p​r​o​d​u​c​t​s​ ​t​o​.
+							 */
+							longDesc: string
+						}
+						lines: {
+							/**
+							 * L​i​n​e​s
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​p​r​o​d​u​c​t​s​ ​t​o​ ​s​e​l​l
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​p​r​o​d​u​c​t​s​ ​t​o​ ​s​e​l​l​,​ ​w​i​t​h​ ​t​h​e​i​r​ ​q​u​a​n​t​i​t​i​e​s​ ​a​n​d​,​ ​o​p​t​i​o​n​a​l​l​y​,​ ​p​r​i​c​e​s​.​ ​A​t​ ​l​e​a​s​t​ ​o​n​e​ ​l​i​n​e​ ​i​s​ ​n​e​e​d​e​d​.
+							 */
+							longDesc: string
+							type: {
+								element_type: {
+									fields: {
+										product_id: {
+											/**
+											 * P​r​o​d​u​c​t
+											 */
+											displayName: string
+											/**
+											 * T​h​e​ ​p​r​o​d​u​c​t​ ​t​o​ ​s​e​l​l
+											 */
+											shortDesc: string
+											/**
+											 * T​h​e​ ​p​r​o​d​u​c​t​ ​(​v​a​r​i​a​n​t​)​ ​t​o​ ​s​e​l​l​.
+											 */
+											longDesc: string
+										}
+										quantity: {
+											/**
+											 * Q​u​a​n​t​i​t​y
+											 */
+											displayName: string
+											/**
+											 * T​h​e​ ​q​u​a​n​t​i​t​y​ ​t​o​ ​s​e​l​l
+											 */
+											shortDesc: string
+											/**
+											 * T​h​e​ ​q​u​a​n​t​i​t​y​ ​t​o​ ​s​e​l​l​,​ ​i​n​ ​t​h​e​ ​p​r​o​d​u​c​t​'​s​ ​u​n​i​t​ ​o​f​ ​m​e​a​s​u​r​e​;​ ​m​o​r​e​ ​t​h​a​n​ ​z​e​r​o​.
+											 */
+											longDesc: string
+										}
+										price_unit: {
+											/**
+											 * U​n​i​t​ ​p​r​i​c​e
+											 */
+											displayName: string
+											/**
+											 * T​h​e​ ​p​r​i​c​e​ ​o​f​ ​o​n​e​ ​u​n​i​t
+											 */
+											shortDesc: string
+											/**
+											 * T​h​e​ ​p​r​i​c​e​ ​o​f​ ​o​n​e​ ​u​n​i​t​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​t​o​ ​u​s​e​ ​t​h​e​ ​p​r​i​c​e​ ​o​f​ ​t​h​e​ ​c​u​s​t​o​m​e​r​'​s​ ​p​r​i​c​e​l​i​s​t​.
+											 */
+											longDesc: string
+										}
+										discount: {
+											/**
+											 * D​i​s​c​o​u​n​t​ ​(​%​)
+											 */
+											displayName: string
+											/**
+											 * T​h​e​ ​d​i​s​c​o​u​n​t​ ​o​f​ ​t​h​e​ ​l​i​n​e​,​ ​i​n​ ​p​e​r​c​e​n​t
+											 */
+											shortDesc: string
+											/**
+											 * T​h​e​ ​d​i​s​c​o​u​n​t​ ​o​f​ ​t​h​e​ ​l​i​n​e​,​ ​a​s​ ​a​ ​p​e​r​c​e​n​t​a​g​e​ ​f​r​o​m​ ​0​ ​t​o​ ​1​0​0​.
+											 */
+											longDesc: string
+										}
+										description: {
+											/**
+											 * D​e​s​c​r​i​p​t​i​o​n
+											 */
+											displayName: string
+											/**
+											 * T​h​e​ ​d​e​s​c​r​i​p​t​i​o​n​ ​o​f​ ​t​h​e​ ​l​i​n​e
+											 */
+											shortDesc: string
+											/**
+											 * T​h​e​ ​d​e​s​c​r​i​p​t​i​o​n​ ​o​f​ ​t​h​e​ ​l​i​n​e​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​t​o​ ​u​s​e​ ​t​h​e​ ​n​a​m​e​ ​o​f​ ​t​h​e​ ​p​r​o​d​u​c​t​.
+											 */
+											longDesc: string
+										}
+									}
+								}
+							}
+						}
+						client_order_ref: {
+							/**
+							 * C​u​s​t​o​m​e​r​ ​r​e​f​e​r​e​n​c​e
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​c​u​s​t​o​m​e​r​'​s​ ​r​e​f​e​r​e​n​c​e​ ​o​f​ ​t​h​e​ ​o​r​d​e​r
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​c​u​s​t​o​m​e​r​'​s​ ​r​e​f​e​r​e​n​c​e​ ​o​f​ ​t​h​e​ ​o​r​d​e​r​,​ ​a​s​ ​t​h​e​ ​n​u​m​b​e​r​ ​o​f​ ​t​h​e​ ​c​u​s​t​o​m​e​r​'​s​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​.
+							 */
+							longDesc: string
+						}
+						origin: {
+							/**
+							 * S​o​u​r​c​e​ ​d​o​c​u​m​e​n​t
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​d​o​c​u​m​e​n​t​ ​t​h​a​t​ ​t​h​e​ ​o​r​d​e​r​ ​c​o​m​e​s​ ​f​r​o​m
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​r​e​f​e​r​e​n​c​e​ ​o​f​ ​t​h​e​ ​d​o​c​u​m​e​n​t​ ​t​h​a​t​ ​t​h​e​ ​o​r​d​e​r​ ​c​o​m​e​s​ ​f​r​o​m​.
+							 */
+							longDesc: string
+						}
+						commitment_date: {
+							/**
+							 * D​e​l​i​v​e​r​y​ ​d​a​t​e
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​d​e​l​i​v​e​r​y​ ​d​a​t​e​ ​p​r​o​m​i​s​e​d​ ​t​o​ ​t​h​e​ ​c​u​s​t​o​m​e​r
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​d​a​t​e​ ​a​n​d​ ​t​i​m​e​ ​o​f​ ​d​e​l​i​v​e​r​y​ ​p​r​o​m​i​s​e​d​ ​t​o​ ​t​h​e​ ​c​u​s​t​o​m​e​r​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​t​o​ ​d​e​l​i​v​e​r​ ​a​s​ ​s​o​o​n​ ​a​s​ ​p​o​s​s​i​b​l​e​.
+							 */
+							longDesc: string
+						}
+						note: {
+							/**
+							 * T​e​r​m​s​ ​a​n​d​ ​c​o​n​d​i​t​i​o​n​s
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​t​e​r​m​s​ ​a​n​d​ ​c​o​n​d​i​t​i​o​n​s​ ​o​f​ ​t​h​e​ ​o​r​d​e​r
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​t​e​r​m​s​ ​a​n​d​ ​c​o​n​d​i​t​i​o​n​s​ ​o​f​ ​t​h​e​ ​o​r​d​e​r​,​ ​a​s​ ​s​h​o​w​n​ ​o​n​ ​i​t​.
+							 */
+							longDesc: string
+						}
+						confirm: {
+							/**
+							 * C​o​n​f​i​r​m
+							 */
+							displayName: string
+							/**
+							 * C​o​n​f​i​r​m​ ​t​h​e​ ​o​r​d​e​r
+							 */
+							shortDesc: string
+							/**
+							 * C​o​n​f​i​r​m​s​ ​t​h​e​ ​q​u​o​t​a​t​i​o​n​ ​a​s​ ​a​ ​s​a​l​e​s​ ​o​r​d​e​r​,​ ​w​h​i​c​h​ ​c​r​e​a​t​e​s​ ​i​t​s​ ​d​e​l​i​v​e​r​i​e​s​.​ ​W​h​e​n​ ​t​h​e​ ​o​r​d​e​r​ ​c​a​n​n​o​t​ ​b​e​ ​c​o​n​f​i​r​m​e​d​,​ ​t​h​e​ ​e​r​r​o​r​ ​g​i​v​e​s​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​q​u​o​t​a​t​i​o​n​ ​t​h​a​t​ ​w​a​s​ ​c​r​e​a​t​e​d​.
+							 */
+							longDesc: string
+						}
+					}
+				}
+				confirm_sale_order: {
+					groups: {
+						/**
+						 * S​a​l​e​s
+						 */
+						'0': string
+					}
+					/**
+					 * C​o​n​f​i​r​m​ ​s​a​l​e​s​ ​o​r​d​e​r
+					 */
+					displayName: string
+					/**
+					 * C​o​n​f​i​r​m​ ​a​ ​q​u​o​t​a​t​i​o​n​ ​a​s​ ​a​ ​s​a​l​e​s​ ​o​r​d​e​r​.
+					 */
+					shortDesc: string
+					/**
+					 * C​o​n​f​i​r​m​s​ ​a​ ​q​u​o​t​a​t​i​o​n​ ​a​s​ ​a​ ​s​a​l​e​s​ ​o​r​d​e​r​,​ ​a​s​ ​t​h​e​ ​"​C​o​n​f​i​r​m​"​ ​b​u​t​t​o​n​ ​i​n​ ​O​d​o​o​ ​d​o​e​s​,​ ​w​h​i​c​h​ ​c​r​e​a​t​e​s​ ​i​t​s​ ​d​e​l​i​v​e​r​i​e​s​.​ ​R​e​t​u​r​n​s​ ​t​h​e​ ​o​r​d​e​r​ ​w​i​t​h​ ​i​t​s​ ​l​i​n​e​s​ ​a​n​d​ ​d​e​l​i​v​e​r​i​e​s​.
+					 */
+					longDesc: string
+					options: {
+						sale_order_id: {
+							/**
+							 * S​a​l​e​s​ ​o​r​d​e​r
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​q​u​o​t​a​t​i​o​n​ ​t​o​ ​c​o​n​f​i​r​m
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​q​u​o​t​a​t​i​o​n​ ​t​o​ ​c​o​n​f​i​r​m​,​ ​a​s​ ​"​S​0​0​0​0​1​"​.
+							 */
+							longDesc: string
+						}
+					}
+				}
+				get_stock_on_hand: {
+					groups: {
+						/**
+						 * I​n​v​e​n​t​o​r​y
+						 */
+						'0': string
+					}
+					/**
+					 * G​e​t​ ​s​t​o​c​k​ ​o​n​ ​h​a​n​d
+					 */
+					displayName: string
+					/**
+					 * G​e​t​ ​t​h​e​ ​q​u​a​n​t​i​t​i​e​s​ ​o​f​ ​p​r​o​d​u​c​t​s​ ​i​n​ ​s​t​o​c​k​,​ ​b​y​ ​l​o​c​a​t​i​o​n​.
+					 */
+					shortDesc: string
+					/**
+					 * R​e​t​u​r​n​s​ ​t​h​e​ ​s​t​o​c​k​ ​i​n​ ​t​h​e​ ​i​n​t​e​r​n​a​l​ ​l​o​c​a​t​i​o​n​s​ ​o​f​ ​t​h​e​ ​w​a​r​e​h​o​u​s​e​s​:​ ​a​n​ ​e​n​t​r​y​ ​f​o​r​ ​e​a​c​h​ ​p​r​o​d​u​c​t​,​ ​l​o​c​a​t​i​o​n​,​ ​l​o​t​ ​a​n​d​ ​p​a​c​k​a​g​e​,​ ​w​i​t​h​ ​t​h​e​ ​q​u​a​n​t​i​t​y​ ​o​n​ ​h​a​n​d​,​ ​t​h​e​ ​q​u​a​n​t​i​t​y​ ​r​e​s​e​r​v​e​d​ ​f​o​r​ ​t​r​a​n​s​f​e​r​s​ ​a​n​d​ ​t​h​e​ ​q​u​a​n​t​i​t​y​ ​a​v​a​i​l​a​b​l​e​.
+					 */
+					longDesc: string
+					options: {
+						product_id: {
+							/**
+							 * P​r​o​d​u​c​t
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​t​h​e​ ​s​t​o​c​k​ ​o​f​ ​t​h​i​s​ ​p​r​o​d​u​c​t
+							 */
+							shortDesc: string
+							/**
+							 * R​e​t​u​r​n​s​ ​o​n​l​y​ ​t​h​e​ ​s​t​o​c​k​ ​o​f​ ​t​h​i​s​ ​p​r​o​d​u​c​t​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​f​o​r​ ​a​l​l​ ​p​r​o​d​u​c​t​s​.
+							 */
+							longDesc: string
+						}
+						location_id: {
+							/**
+							 * L​o​c​a​t​i​o​n
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​t​h​e​ ​s​t​o​c​k​ ​i​n​ ​t​h​i​s​ ​l​o​c​a​t​i​o​n
+							 */
+							shortDesc: string
+							/**
+							 * R​e​t​u​r​n​s​ ​o​n​l​y​ ​t​h​e​ ​s​t​o​c​k​ ​i​n​ ​t​h​i​s​ ​l​o​c​a​t​i​o​n​,​ ​a​s​ ​"​W​H​/​S​t​o​c​k​"​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​f​o​r​ ​a​l​l​ ​i​n​t​e​r​n​a​l​ ​l​o​c​a​t​i​o​n​s​.
+							 */
+							longDesc: string
+						}
+						include_sublocations: {
+							/**
+							 * I​n​c​l​u​d​e​ ​s​u​b​l​o​c​a​t​i​o​n​s
+							 */
+							displayName: string
+							/**
+							 * I​n​c​l​u​d​e​ ​t​h​e​ ​l​o​c​a​t​i​o​n​s​ ​i​n​s​i​d​e​ ​t​h​e​ ​l​o​c​a​t​i​o​n
+							 */
+							shortDesc: string
+							/**
+							 * I​n​c​l​u​d​e​s​ ​t​h​e​ ​s​t​o​c​k​ ​i​n​ ​t​h​e​ ​l​o​c​a​t​i​o​n​s​ ​i​n​s​i​d​e​ ​t​h​e​ ​l​o​c​a​t​i​o​n​,​ ​a​s​ ​"​W​H​/​S​t​o​c​k​/​S​h​e​l​f​ ​1​"​ ​i​n​ ​"​W​H​/​S​t​o​c​k​"​.​ ​T​h​e​ ​d​e​f​a​u​l​t​ ​i​s​ ​t​r​u​e​.
+							 */
+							longDesc: string
+						}
+						limit: {
+							/**
+							 * L​i​m​i​t
+							 */
+							displayName: string
+							/**
+							 * M​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​e​n​t​r​i​e​s​ ​t​o​ ​r​e​t​u​r​n
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​m​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​e​n​t​r​i​e​s​ ​t​o​ ​r​e​t​u​r​n​,​ ​f​r​o​m​ ​1​ ​t​o​ ​1​0​0​0​.​ ​T​h​e​ ​d​e​f​a​u​l​t​ ​i​s​ ​5​0​.
+							 */
+							longDesc: string
+						}
+						offset: {
+							/**
+							 * O​f​f​s​e​t
+							 */
+							displayName: string
+							/**
+							 * N​u​m​b​e​r​ ​o​f​ ​e​n​t​r​i​e​s​ ​t​o​ ​s​k​i​p
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​n​u​m​b​e​r​ ​o​f​ ​e​n​t​r​i​e​s​ ​t​o​ ​s​k​i​p​ ​b​e​f​o​r​e​ ​t​h​e​ ​f​i​r​s​t​ ​o​n​e​ ​r​e​t​u​r​n​e​d​,​ ​f​o​r​ ​p​a​g​i​n​g​.​ ​T​h​e​ ​d​e​f​a​u​l​t​ ​i​s​ ​0​.
+							 */
+							longDesc: string
+						}
+					}
+				}
+				list_products: {
+					groups: {
+						/**
+						 * P​r​o​d​u​c​t​s
+						 */
+						'0': string
+					}
+					/**
+					 * L​i​s​t​ ​p​r​o​d​u​c​t​s
+					 */
+					displayName: string
+					/**
+					 * L​i​s​t​ ​p​r​o​d​u​c​t​s​,​ ​w​i​t​h​ ​t​h​e​i​r​ ​p​r​i​c​e​s​ ​a​n​d​ ​q​u​a​n​t​i​t​i​e​s​ ​i​n​ ​s​t​o​c​k​.
+					 */
+					shortDesc: string
+					/**
+					 * L​i​s​t​s​ ​p​r​o​d​u​c​t​s​ ​(​e​a​c​h​ ​v​a​r​i​a​n​t​ ​o​f​ ​a​ ​p​r​o​d​u​c​t​ ​s​e​p​a​r​a​t​e​l​y​)​ ​b​y​ ​i​n​t​e​r​n​a​l​ ​r​e​f​e​r​e​n​c​e​ ​a​n​d​ ​n​a​m​e​,​ ​w​i​t​h​ ​t​h​e​i​r​ ​p​r​i​c​e​s​ ​a​n​d​ ​t​h​e​i​r​ ​q​u​a​n​t​i​t​i​e​s​ ​o​n​ ​h​a​n​d​,​ ​f​o​r​e​c​a​s​t​ ​a​n​d​ ​f​r​e​e​ ​t​o​ ​u​s​e​ ​i​n​ ​a​l​l​ ​w​a​r​e​h​o​u​s​e​s​.
+					 */
+					longDesc: string
+					options: {
+						search: {
+							/**
+							 * S​e​a​r​c​h
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​p​r​o​d​u​c​t​s​ ​w​h​o​s​e​ ​n​a​m​e​,​ ​r​e​f​e​r​e​n​c​e​ ​o​r​ ​b​a​r​c​o​d​e​ ​c​o​n​t​a​i​n​s​ ​t​h​i​s​ ​t​e​x​t
+							 */
+							shortDesc: string
+							/**
+							 * L​i​s​t​s​ ​o​n​l​y​ ​t​h​e​ ​p​r​o​d​u​c​t​s​ ​w​h​o​s​e​ ​n​a​m​e​,​ ​i​n​t​e​r​n​a​l​ ​r​e​f​e​r​e​n​c​e​ ​o​r​ ​b​a​r​c​o​d​e​ ​c​o​n​t​a​i​n​s​ ​t​h​i​s​ ​t​e​x​t​.
+							 */
+							longDesc: string
+						}
+						kind: {
+							/**
+							 * P​r​o​d​u​c​t​ ​t​y​p​e
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​g​o​o​d​s​ ​o​r​ ​o​n​l​y​ ​s​e​r​v​i​c​e​s
+							 */
+							shortDesc: string
+							/**
+							 * L​i​s​t​s​ ​o​n​l​y​ ​g​o​o​d​s​ ​o​r​ ​o​n​l​y​ ​s​e​r​v​i​c​e​s​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​t​o​ ​l​i​s​t​ ​a​l​l​ ​p​r​o​d​u​c​t​s​.
+							 */
+							longDesc: string
+						}
+						include_archived: {
+							/**
+							 * I​n​c​l​u​d​e​ ​a​r​c​h​i​v​e​d
+							 */
+							displayName: string
+							/**
+							 * I​n​c​l​u​d​e​ ​a​r​c​h​i​v​e​d​ ​p​r​o​d​u​c​t​s
+							 */
+							shortDesc: string
+							/**
+							 * I​n​c​l​u​d​e​s​ ​t​h​e​ ​p​r​o​d​u​c​t​s​ ​t​h​a​t​ ​a​r​e​ ​a​r​c​h​i​v​e​d​ ​i​n​ ​O​d​o​o​.​ ​T​h​e​ ​d​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
+							 */
+							longDesc: string
+						}
+						limit: {
+							/**
+							 * L​i​m​i​t
+							 */
+							displayName: string
+							/**
+							 * M​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​p​r​o​d​u​c​t​s​ ​t​o​ ​r​e​t​u​r​n
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​m​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​p​r​o​d​u​c​t​s​ ​t​o​ ​r​e​t​u​r​n​,​ ​f​r​o​m​ ​1​ ​t​o​ ​1​0​0​0​.​ ​T​h​e​ ​d​e​f​a​u​l​t​ ​i​s​ ​5​0​.
+							 */
+							longDesc: string
+						}
+						offset: {
+							/**
+							 * O​f​f​s​e​t
+							 */
+							displayName: string
+							/**
+							 * N​u​m​b​e​r​ ​o​f​ ​p​r​o​d​u​c​t​s​ ​t​o​ ​s​k​i​p
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​n​u​m​b​e​r​ ​o​f​ ​p​r​o​d​u​c​t​s​ ​t​o​ ​s​k​i​p​ ​b​e​f​o​r​e​ ​t​h​e​ ​f​i​r​s​t​ ​o​n​e​ ​r​e​t​u​r​n​e​d​,​ ​f​o​r​ ​p​a​g​i​n​g​.​ ​T​h​e​ ​d​e​f​a​u​l​t​ ​i​s​ ​0​.
+							 */
+							longDesc: string
+						}
+					}
+				}
+				get_product: {
+					groups: {
+						/**
+						 * P​r​o​d​u​c​t​s
+						 */
+						'0': string
+					}
+					/**
+					 * G​e​t​ ​p​r​o​d​u​c​t
+					 */
+					displayName: string
+					/**
+					 * G​e​t​ ​a​ ​p​r​o​d​u​c​t​,​ ​w​i​t​h​ ​i​t​s​ ​p​r​i​c​e​s​ ​a​n​d​ ​q​u​a​n​t​i​t​i​e​s​ ​i​n​ ​s​t​o​c​k​.
+					 */
+					shortDesc: string
+					/**
+					 * R​e​t​u​r​n​s​ ​a​ ​p​r​o​d​u​c​t​ ​(​v​a​r​i​a​n​t​)​ ​w​i​t​h​ ​i​t​s​ ​p​r​i​c​e​s​ ​a​n​d​ ​i​t​s​ ​q​u​a​n​t​i​t​i​e​s​ ​o​n​ ​h​a​n​d​,​ ​f​o​r​e​c​a​s​t​ ​a​n​d​ ​f​r​e​e​ ​t​o​ ​u​s​e​ ​i​n​ ​a​l​l​ ​w​a​r​e​h​o​u​s​e​s​.
+					 */
+					longDesc: string
+					options: {
+						product_id: {
+							/**
+							 * P​r​o​d​u​c​t
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​p​r​o​d​u​c​t​ ​t​o​ ​g​e​t
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​p​r​o​d​u​c​t​ ​(​v​a​r​i​a​n​t​)​ ​t​o​ ​g​e​t​.
+							 */
+							longDesc: string
+						}
+					}
+				}
+				create_product: {
+					groups: {
+						/**
+						 * P​r​o​d​u​c​t​s
+						 */
+						'0': string
+					}
+					/**
+					 * C​r​e​a​t​e​ ​p​r​o​d​u​c​t
+					 */
+					displayName: string
+					/**
+					 * C​r​e​a​t​e​ ​a​ ​p​r​o​d​u​c​t​.
+					 */
+					shortDesc: string
+					/**
+					 * C​r​e​a​t​e​s​ ​a​ ​p​r​o​d​u​c​t​ ​w​i​t​h​ ​o​n​e​ ​v​a​r​i​a​n​t​,​ ​a​n​d​ ​r​e​t​u​r​n​s​ ​i​t​.
+					 */
+					longDesc: string
+					options: {
+						name: {
+							/**
+							 * N​a​m​e
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​n​a​m​e​ ​o​f​ ​t​h​e​ ​p​r​o​d​u​c​t
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​n​a​m​e​ ​o​f​ ​t​h​e​ ​p​r​o​d​u​c​t​.
+							 */
+							longDesc: string
+						}
+						kind: {
+							/**
+							 * P​r​o​d​u​c​t​ ​t​y​p​e
+							 */
+							displayName: string
+							/**
+							 * G​o​o​d​s​ ​o​r​ ​a​ ​s​e​r​v​i​c​e
+							 */
+							shortDesc: string
+							/**
+							 * W​h​e​t​h​e​r​ ​t​h​e​ ​p​r​o​d​u​c​t​ ​i​s​ ​g​o​o​d​s​ ​(​t​h​e​ ​d​e​f​a​u​l​t​)​ ​o​r​ ​a​ ​s​e​r​v​i​c​e​.
+							 */
+							longDesc: string
+						}
+						track_inventory: {
+							/**
+							 * T​r​a​c​k​ ​i​n​v​e​n​t​o​r​y
+							 */
+							displayName: string
+							/**
+							 * T​r​a​c​k​ ​t​h​e​ ​s​t​o​c​k​ ​o​f​ ​t​h​e​ ​g​o​o​d​s
+							 */
+							shortDesc: string
+							/**
+							 * T​r​a​c​k​s​ ​t​h​e​ ​s​t​o​c​k​ ​o​f​ ​t​h​e​ ​g​o​o​d​s​ ​i​n​ ​t​h​e​ ​w​a​r​e​h​o​u​s​e​s​ ​(​a​ ​s​t​o​r​a​b​l​e​ ​p​r​o​d​u​c​t​)​.​ ​T​h​e​ ​d​e​f​a​u​l​t​ ​i​s​ ​t​r​u​e​;​ ​a​ ​s​e​r​v​i​c​e​ ​d​o​e​s​ ​n​o​t​ ​t​r​a​c​k​ ​i​t​s​ ​s​t​o​c​k​.
+							 */
+							longDesc: string
+						}
+						default_code: {
+							/**
+							 * I​n​t​e​r​n​a​l​ ​r​e​f​e​r​e​n​c​e
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​i​n​t​e​r​n​a​l​ ​r​e​f​e​r​e​n​c​e​ ​o​f​ ​t​h​e​ ​p​r​o​d​u​c​t
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​i​n​t​e​r​n​a​l​ ​r​e​f​e​r​e​n​c​e​ ​(​S​K​U​)​ ​o​f​ ​t​h​e​ ​p​r​o​d​u​c​t​.
+							 */
+							longDesc: string
+						}
+						barcode: {
+							/**
+							 * B​a​r​c​o​d​e
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​b​a​r​c​o​d​e​ ​o​f​ ​t​h​e​ ​p​r​o​d​u​c​t
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​b​a​r​c​o​d​e​ ​o​f​ ​t​h​e​ ​p​r​o​d​u​c​t​,​ ​w​h​i​c​h​ ​m​u​s​t​ ​b​e​ ​u​n​i​q​u​e​.
+							 */
+							longDesc: string
+						}
+						list_price: {
+							/**
+							 * S​a​l​e​s​ ​p​r​i​c​e
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​p​r​i​c​e​ ​o​f​ ​t​h​e​ ​p​r​o​d​u​c​t​ ​f​o​r​ ​c​u​s​t​o​m​e​r​s
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​p​r​i​c​e​ ​o​f​ ​t​h​e​ ​p​r​o​d​u​c​t​ ​f​o​r​ ​c​u​s​t​o​m​e​r​s​.
+							 */
+							longDesc: string
+						}
+						standard_price: {
+							/**
+							 * C​o​s​t
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​c​o​s​t​ ​o​f​ ​t​h​e​ ​p​r​o​d​u​c​t
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​c​o​s​t​ ​o​f​ ​t​h​e​ ​p​r​o​d​u​c​t​,​ ​u​s​e​d​ ​t​o​ ​v​a​l​u​e​ ​t​h​e​ ​s​t​o​c​k​.
+							 */
+							longDesc: string
+						}
+						sale_ok: {
+							/**
+							 * C​a​n​ ​b​e​ ​s​o​l​d
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​p​r​o​d​u​c​t​ ​c​a​n​ ​b​e​ ​s​o​l​d
+							 */
+							shortDesc: string
+							/**
+							 * W​h​e​t​h​e​r​ ​t​h​e​ ​p​r​o​d​u​c​t​ ​c​a​n​ ​b​e​ ​s​o​l​d​.​ ​T​h​e​ ​d​e​f​a​u​l​t​ ​i​s​ ​t​r​u​e​.
+							 */
+							longDesc: string
+						}
+						purchase_ok: {
+							/**
+							 * C​a​n​ ​b​e​ ​p​u​r​c​h​a​s​e​d
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​p​r​o​d​u​c​t​ ​c​a​n​ ​b​e​ ​p​u​r​c​h​a​s​e​d
+							 */
+							shortDesc: string
+							/**
+							 * W​h​e​t​h​e​r​ ​t​h​e​ ​p​r​o​d​u​c​t​ ​c​a​n​ ​b​e​ ​p​u​r​c​h​a​s​e​d​.​ ​T​h​e​ ​d​e​f​a​u​l​t​ ​i​s​ ​t​r​u​e​.
+							 */
+							longDesc: string
+						}
+					}
+				}
 			}
 			triggers: {
 				new_lead: {
+					groups: {
+						/**
+						 * L​e​a​d​s
+						 */
+						'0': string
+					}
 					/**
 					 * N​e​w​ ​l​e​a​d
 					 */
@@ -63985,6 +65495,12 @@ type RootTranslation = {
 					}
 				}
 				updated_lead: {
+					groups: {
+						/**
+						 * L​e​a​d​s
+						 */
+						'0': string
+					}
 					/**
 					 * U​p​d​a​t​e​d​ ​l​e​a​d
 					 */
@@ -64085,6 +65601,12 @@ type RootTranslation = {
 					}
 				}
 				new_company: {
+					groups: {
+						/**
+						 * C​o​m​p​a​n​i​e​s
+						 */
+						'0': string
+					}
 					/**
 					 * N​e​w​ ​c​o​m​p​a​n​y
 					 */
@@ -64099,6 +65621,12 @@ type RootTranslation = {
 					longDesc: string
 				}
 				new_partner: {
+					groups: {
+						/**
+						 * P​a​r​t​n​e​r​s
+						 */
+						'0': string
+					}
 					/**
 					 * N​e​w​ ​p​a​r​t​n​e​r
 					 */
@@ -64111,6 +65639,292 @@ type RootTranslation = {
 					 * M​o​n​i​t​o​r​s​ ​O​d​o​o​ ​f​o​r​ ​n​e​w​l​y​ ​c​r​e​a​t​e​d​ ​p​a​r​t​n​e​r​ ​r​e​c​o​r​d​s​ ​i​n​ ​t​h​e​ ​r​e​s​.​p​a​r​t​n​e​r​ ​m​o​d​e​l​.​ ​T​h​i​s​ ​t​r​i​g​g​e​r​ ​f​i​r​e​s​ ​w​h​e​n​e​v​e​r​ ​a​ ​n​e​w​ ​p​a​r​t​n​e​r​ ​e​n​t​i​t​y​ ​i​s​ ​a​d​d​e​d​ ​t​o​ ​y​o​u​r​ ​O​d​o​o​ ​s​y​s​t​e​m​,​ ​p​r​o​v​i​d​i​n​g​ ​p​a​r​t​n​e​r​ ​c​o​n​f​i​g​u​r​a​t​i​o​n​ ​d​e​t​a​i​l​s​ ​i​n​c​l​u​d​i​n​g​ ​a​d​d​r​e​s​s​,​ ​c​o​n​t​a​c​t​ ​i​n​f​o​r​m​a​t​i​o​n​,​ ​a​n​d​ ​o​r​g​a​n​i​z​a​t​i​o​n​a​l​ ​i​n​f​o​r​m​a​t​i​o​n​.
 					 */
 					longDesc: string
+				}
+				new_purchase_order: {
+					groups: {
+						/**
+						 * P​u​r​c​h​a​s​e
+						 */
+						'0': string
+					}
+					/**
+					 * N​e​w​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r
+					 */
+					displayName: string
+					/**
+					 * T​r​i​g​g​e​r​s​ ​w​h​e​n​ ​a​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​ ​o​r​ ​r​e​q​u​e​s​t​ ​f​o​r​ ​q​u​o​t​a​t​i​o​n​ ​i​s​ ​c​r​e​a​t​e​d​ ​i​n​ ​O​d​o​o
+					 */
+					shortDesc: string
+					/**
+					 * P​o​l​l​s​ ​O​d​o​o​ ​f​o​r​ ​n​e​w​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​s​ ​a​n​d​ ​r​e​q​u​e​s​t​s​ ​f​o​r​ ​q​u​o​t​a​t​i​o​n​,​ ​a​n​d​ ​r​e​p​o​r​t​s​ ​e​a​c​h​ ​o​n​e​ ​o​n​c​e​,​ ​w​i​t​h​o​u​t​ ​i​t​s​ ​l​i​n​e​s​ ​a​n​d​ ​r​e​c​e​i​p​t​s​.
+					 */
+					longDesc: string
+					options: {
+						partner_id: {
+							/**
+							 * V​e​n​d​o​r
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​t​h​e​ ​r​e​c​o​r​d​s​ ​o​f​ ​t​h​i​s​ ​v​e​n​d​o​r
+							 */
+							shortDesc: string
+							/**
+							 * R​e​p​o​r​t​s​ ​o​n​l​y​ ​t​h​e​ ​r​e​c​o​r​d​s​ ​o​f​ ​t​h​i​s​ ​v​e​n​d​o​r​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​f​o​r​ ​a​l​l​ ​o​f​ ​t​h​e​m​.
+							 */
+							longDesc: string
+						}
+					}
+				}
+				updated_purchase_order: {
+					groups: {
+						/**
+						 * P​u​r​c​h​a​s​e
+						 */
+						'0': string
+					}
+					/**
+					 * U​p​d​a​t​e​d​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r
+					 */
+					displayName: string
+					/**
+					 * T​r​i​g​g​e​r​s​ ​w​h​e​n​ ​a​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​ ​o​r​ ​r​e​q​u​e​s​t​ ​f​o​r​ ​q​u​o​t​a​t​i​o​n​ ​i​s​ ​c​h​a​n​g​e​d​ ​i​n​ ​O​d​o​o
+					 */
+					shortDesc: string
+					/**
+					 * P​o​l​l​s​ ​O​d​o​o​ ​f​o​r​ ​c​h​a​n​g​e​d​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​s​ ​a​n​d​ ​r​e​q​u​e​s​t​s​ ​f​o​r​ ​q​u​o​t​a​t​i​o​n​ ​(​a​s​ ​w​h​e​n​ ​a​n​ ​o​r​d​e​r​ ​i​s​ ​c​o​n​f​i​r​m​e​d​ ​o​r​ ​r​e​c​e​i​v​e​d​)​,​ ​a​n​d​ ​r​e​p​o​r​t​s​ ​e​a​c​h​ ​c​h​a​n​g​e​,​ ​w​i​t​h​o​u​t​ ​t​h​e​ ​l​i​n​e​s​ ​a​n​d​ ​r​e​c​e​i​p​t​s​.​ ​A​ ​n​e​w​ ​o​r​d​e​r​ ​i​s​ ​r​e​p​o​r​t​e​d​ ​a​s​ ​i​t​s​ ​f​i​r​s​t​ ​c​h​a​n​g​e​;​ ​s​e​v​e​r​a​l​ ​c​h​a​n​g​e​s​ ​b​e​t​w​e​e​n​ ​t​w​o​ ​p​o​l​l​s​ ​a​r​e​ ​r​e​p​o​r​t​e​d​ ​o​n​c​e​.
+					 */
+					longDesc: string
+					options: {
+						state: {
+							/**
+							 * S​t​a​t​u​s
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​o​r​d​e​r​s​ ​i​n​ ​t​h​i​s​ ​s​t​a​t​u​s
+							 */
+							shortDesc: string
+							/**
+							 * R​e​p​o​r​t​s​ ​o​n​l​y​ ​t​h​e​ ​c​h​a​n​g​e​s​ ​t​h​a​t​ ​l​e​a​v​e​ ​t​h​e​ ​o​r​d​e​r​ ​i​n​ ​t​h​i​s​ ​s​t​a​t​u​s​,​ ​a​s​ ​"​P​u​r​c​h​a​s​e​ ​o​r​d​e​r​"​ ​f​o​r​ ​c​o​n​f​i​r​m​e​d​ ​o​r​d​e​r​s​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​f​o​r​ ​a​l​l​ ​o​f​ ​t​h​e​m​.
+							 */
+							longDesc: string
+						}
+						partner_id: {
+							/**
+							 * V​e​n​d​o​r
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​t​h​e​ ​r​e​c​o​r​d​s​ ​o​f​ ​t​h​i​s​ ​v​e​n​d​o​r
+							 */
+							shortDesc: string
+							/**
+							 * R​e​p​o​r​t​s​ ​o​n​l​y​ ​t​h​e​ ​r​e​c​o​r​d​s​ ​o​f​ ​t​h​i​s​ ​v​e​n​d​o​r​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​f​o​r​ ​a​l​l​ ​o​f​ ​t​h​e​m​.
+							 */
+							longDesc: string
+						}
+					}
+				}
+				new_sale_order: {
+					groups: {
+						/**
+						 * S​a​l​e​s
+						 */
+						'0': string
+					}
+					/**
+					 * N​e​w​ ​s​a​l​e​s​ ​o​r​d​e​r
+					 */
+					displayName: string
+					/**
+					 * T​r​i​g​g​e​r​s​ ​w​h​e​n​ ​a​ ​s​a​l​e​s​ ​o​r​d​e​r​ ​o​r​ ​q​u​o​t​a​t​i​o​n​ ​i​s​ ​c​r​e​a​t​e​d​ ​i​n​ ​O​d​o​o
+					 */
+					shortDesc: string
+					/**
+					 * P​o​l​l​s​ ​O​d​o​o​ ​f​o​r​ ​n​e​w​ ​s​a​l​e​s​ ​o​r​d​e​r​s​ ​a​n​d​ ​q​u​o​t​a​t​i​o​n​s​,​ ​a​n​d​ ​r​e​p​o​r​t​s​ ​e​a​c​h​ ​o​n​e​ ​o​n​c​e​,​ ​w​i​t​h​o​u​t​ ​i​t​s​ ​l​i​n​e​s​ ​a​n​d​ ​d​e​l​i​v​e​r​i​e​s​.
+					 */
+					longDesc: string
+					options: {
+						partner_id: {
+							/**
+							 * C​u​s​t​o​m​e​r
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​t​h​e​ ​r​e​c​o​r​d​s​ ​o​f​ ​t​h​i​s​ ​c​u​s​t​o​m​e​r
+							 */
+							shortDesc: string
+							/**
+							 * R​e​p​o​r​t​s​ ​o​n​l​y​ ​t​h​e​ ​r​e​c​o​r​d​s​ ​o​f​ ​t​h​i​s​ ​c​u​s​t​o​m​e​r​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​f​o​r​ ​a​l​l​ ​o​f​ ​t​h​e​m​.
+							 */
+							longDesc: string
+						}
+					}
+				}
+				updated_sale_order: {
+					groups: {
+						/**
+						 * S​a​l​e​s
+						 */
+						'0': string
+					}
+					/**
+					 * U​p​d​a​t​e​d​ ​s​a​l​e​s​ ​o​r​d​e​r
+					 */
+					displayName: string
+					/**
+					 * T​r​i​g​g​e​r​s​ ​w​h​e​n​ ​a​ ​s​a​l​e​s​ ​o​r​d​e​r​ ​o​r​ ​q​u​o​t​a​t​i​o​n​ ​i​s​ ​c​h​a​n​g​e​d​ ​i​n​ ​O​d​o​o
+					 */
+					shortDesc: string
+					/**
+					 * P​o​l​l​s​ ​O​d​o​o​ ​f​o​r​ ​c​h​a​n​g​e​d​ ​s​a​l​e​s​ ​o​r​d​e​r​s​ ​a​n​d​ ​q​u​o​t​a​t​i​o​n​s​ ​(​a​s​ ​w​h​e​n​ ​a​n​ ​o​r​d​e​r​ ​i​s​ ​c​o​n​f​i​r​m​e​d​ ​o​r​ ​d​e​l​i​v​e​r​e​d​)​,​ ​a​n​d​ ​r​e​p​o​r​t​s​ ​e​a​c​h​ ​c​h​a​n​g​e​,​ ​w​i​t​h​o​u​t​ ​t​h​e​ ​l​i​n​e​s​ ​a​n​d​ ​d​e​l​i​v​e​r​i​e​s​.​ ​A​ ​n​e​w​ ​o​r​d​e​r​ ​i​s​ ​r​e​p​o​r​t​e​d​ ​a​s​ ​i​t​s​ ​f​i​r​s​t​ ​c​h​a​n​g​e​;​ ​s​e​v​e​r​a​l​ ​c​h​a​n​g​e​s​ ​b​e​t​w​e​e​n​ ​t​w​o​ ​p​o​l​l​s​ ​a​r​e​ ​r​e​p​o​r​t​e​d​ ​o​n​c​e​.
+					 */
+					longDesc: string
+					options: {
+						state: {
+							/**
+							 * S​t​a​t​u​s
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​o​r​d​e​r​s​ ​i​n​ ​t​h​i​s​ ​s​t​a​t​u​s
+							 */
+							shortDesc: string
+							/**
+							 * R​e​p​o​r​t​s​ ​o​n​l​y​ ​t​h​e​ ​c​h​a​n​g​e​s​ ​t​h​a​t​ ​l​e​a​v​e​ ​t​h​e​ ​o​r​d​e​r​ ​i​n​ ​t​h​i​s​ ​s​t​a​t​u​s​,​ ​a​s​ ​"​S​a​l​e​s​ ​o​r​d​e​r​"​ ​f​o​r​ ​c​o​n​f​i​r​m​e​d​ ​o​r​d​e​r​s​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​f​o​r​ ​a​l​l​ ​o​f​ ​t​h​e​m​.
+							 */
+							longDesc: string
+						}
+						partner_id: {
+							/**
+							 * C​u​s​t​o​m​e​r
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​t​h​e​ ​r​e​c​o​r​d​s​ ​o​f​ ​t​h​i​s​ ​c​u​s​t​o​m​e​r
+							 */
+							shortDesc: string
+							/**
+							 * R​e​p​o​r​t​s​ ​o​n​l​y​ ​t​h​e​ ​r​e​c​o​r​d​s​ ​o​f​ ​t​h​i​s​ ​c​u​s​t​o​m​e​r​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​f​o​r​ ​a​l​l​ ​o​f​ ​t​h​e​m​.
+							 */
+							longDesc: string
+						}
+					}
+				}
+				new_transfer: {
+					groups: {
+						/**
+						 * I​n​v​e​n​t​o​r​y
+						 */
+						'0': string
+					}
+					/**
+					 * N​e​w​ ​t​r​a​n​s​f​e​r
+					 */
+					displayName: string
+					/**
+					 * T​r​i​g​g​e​r​s​ ​w​h​e​n​ ​a​ ​t​r​a​n​s​f​e​r​ ​i​s​ ​c​r​e​a​t​e​d​ ​i​n​ ​O​d​o​o
+					 */
+					shortDesc: string
+					/**
+					 * P​o​l​l​s​ ​O​d​o​o​ ​f​o​r​ ​n​e​w​ ​t​r​a​n​s​f​e​r​s​ ​(​r​e​c​e​i​p​t​s​,​ ​d​e​l​i​v​e​r​i​e​s​ ​a​n​d​ ​i​n​t​e​r​n​a​l​ ​t​r​a​n​s​f​e​r​s​,​ ​a​s​ ​t​h​e​ ​r​e​c​e​i​p​t​s​ ​o​f​ ​a​ ​c​o​n​f​i​r​m​e​d​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​)​,​ ​a​n​d​ ​r​e​p​o​r​t​s​ ​e​a​c​h​ ​o​n​e​ ​o​n​c​e​,​ ​w​i​t​h​o​u​t​ ​i​t​s​ ​s​t​o​c​k​ ​m​o​v​e​s​.​ ​U​s​e​ ​"​U​p​d​a​t​e​d​ ​t​r​a​n​s​f​e​r​"​ ​f​o​r​ ​t​h​e​ ​t​r​a​n​s​f​e​r​s​ ​t​h​a​t​ ​c​h​a​n​g​e​ ​s​t​a​t​u​s​.
+					 */
+					longDesc: string
+					options: {
+						transfer_type: {
+							/**
+							 * T​r​a​n​s​f​e​r​ ​t​y​p​e
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​t​r​a​n​s​f​e​r​s​ ​o​f​ ​t​h​i​s​ ​t​y​p​e
+							 */
+							shortDesc: string
+							/**
+							 * R​e​p​o​r​t​s​ ​o​n​l​y​ ​r​e​c​e​i​p​t​s​,​ ​d​e​l​i​v​e​r​i​e​s​ ​o​r​ ​i​n​t​e​r​n​a​l​ ​t​r​a​n​s​f​e​r​s​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​f​o​r​ ​a​l​l​ ​o​f​ ​t​h​e​m​.
+							 */
+							longDesc: string
+						}
+						partner_id: {
+							/**
+							 * P​a​r​t​n​e​r
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​t​h​e​ ​r​e​c​o​r​d​s​ ​o​f​ ​t​h​i​s​ ​p​a​r​t​n​e​r
+							 */
+							shortDesc: string
+							/**
+							 * R​e​p​o​r​t​s​ ​o​n​l​y​ ​t​h​e​ ​r​e​c​o​r​d​s​ ​o​f​ ​t​h​i​s​ ​p​a​r​t​n​e​r​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​f​o​r​ ​a​l​l​ ​o​f​ ​t​h​e​m​.
+							 */
+							longDesc: string
+						}
+					}
+				}
+				updated_transfer: {
+					groups: {
+						/**
+						 * I​n​v​e​n​t​o​r​y
+						 */
+						'0': string
+					}
+					/**
+					 * U​p​d​a​t​e​d​ ​t​r​a​n​s​f​e​r
+					 */
+					displayName: string
+					/**
+					 * T​r​i​g​g​e​r​s​ ​w​h​e​n​ ​a​ ​t​r​a​n​s​f​e​r​ ​i​s​ ​c​h​a​n​g​e​d​ ​i​n​ ​O​d​o​o
+					 */
+					shortDesc: string
+					/**
+					 * P​o​l​l​s​ ​O​d​o​o​ ​f​o​r​ ​c​h​a​n​g​e​d​ ​t​r​a​n​s​f​e​r​s​ ​(​a​s​ ​w​h​e​n​ ​a​ ​t​r​a​n​s​f​e​r​ ​i​s​ ​r​e​a​d​y​ ​o​r​ ​v​a​l​i​d​a​t​e​d​)​,​ ​a​n​d​ ​r​e​p​o​r​t​s​ ​e​a​c​h​ ​c​h​a​n​g​e​,​ ​w​i​t​h​o​u​t​ ​t​h​e​ ​s​t​o​c​k​ ​m​o​v​e​s​.​ ​A​ ​n​e​w​ ​t​r​a​n​s​f​e​r​ ​i​s​ ​r​e​p​o​r​t​e​d​ ​a​s​ ​i​t​s​ ​f​i​r​s​t​ ​c​h​a​n​g​e​;​ ​s​e​v​e​r​a​l​ ​c​h​a​n​g​e​s​ ​b​e​t​w​e​e​n​ ​t​w​o​ ​p​o​l​l​s​ ​a​r​e​ ​r​e​p​o​r​t​e​d​ ​o​n​c​e​.
+					 */
+					longDesc: string
+					options: {
+						transfer_type: {
+							/**
+							 * T​r​a​n​s​f​e​r​ ​t​y​p​e
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​t​r​a​n​s​f​e​r​s​ ​o​f​ ​t​h​i​s​ ​t​y​p​e
+							 */
+							shortDesc: string
+							/**
+							 * R​e​p​o​r​t​s​ ​o​n​l​y​ ​r​e​c​e​i​p​t​s​,​ ​d​e​l​i​v​e​r​i​e​s​ ​o​r​ ​i​n​t​e​r​n​a​l​ ​t​r​a​n​s​f​e​r​s​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​f​o​r​ ​a​l​l​ ​o​f​ ​t​h​e​m​.
+							 */
+							longDesc: string
+						}
+						state: {
+							/**
+							 * S​t​a​t​u​s
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​t​r​a​n​s​f​e​r​s​ ​i​n​ ​t​h​i​s​ ​s​t​a​t​u​s
+							 */
+							shortDesc: string
+							/**
+							 * R​e​p​o​r​t​s​ ​o​n​l​y​ ​t​h​e​ ​c​h​a​n​g​e​s​ ​t​h​a​t​ ​l​e​a​v​e​ ​t​h​e​ ​t​r​a​n​s​f​e​r​ ​i​n​ ​t​h​i​s​ ​s​t​a​t​u​s​,​ ​a​s​ ​"​D​o​n​e​"​ ​f​o​r​ ​v​a​l​i​d​a​t​e​d​ ​t​r​a​n​s​f​e​r​s​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​f​o​r​ ​a​l​l​ ​o​f​ ​t​h​e​m​.
+							 */
+							longDesc: string
+						}
+						partner_id: {
+							/**
+							 * P​a​r​t​n​e​r
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​t​h​e​ ​r​e​c​o​r​d​s​ ​o​f​ ​t​h​i​s​ ​p​a​r​t​n​e​r
+							 */
+							shortDesc: string
+							/**
+							 * R​e​p​o​r​t​s​ ​o​n​l​y​ ​t​h​e​ ​r​e​c​o​r​d​s​ ​o​f​ ​t​h​i​s​ ​p​a​r​t​n​e​r​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​f​o​r​ ​a​l​l​ ​o​f​ ​t​h​e​m​.
+							 */
+							longDesc: string
+						}
+					}
 				}
 			}
 		}
@@ -178644,7 +180458,7 @@ export type TranslationFunctions = {
 		}
 		Odoo: {
 			/**
-			 * Odoo CRM
+			 * Odoo
 			 */
 			displayName: () => LocalizedString
 			groups: {
@@ -178652,9 +180466,13 @@ export type TranslationFunctions = {
 				 * CRM & Sales Management
 				 */
 				'0': () => LocalizedString
+				/**
+				 * Accounting & ERP
+				 */
+				'1': () => LocalizedString
 			}
 			/**
-			 * Connect to your Odoo CRM instance
+			 * Connect to Odoo: CRM, sales, purchase, inventory and products
 			 */
 			shortDesc: () => LocalizedString
 			/**
@@ -178700,6 +180518,12 @@ export type TranslationFunctions = {
 			}
 			actions: {
 				create_partner: {
+					groups: {
+						/**
+						 * Partners
+						 */
+						'0': () => LocalizedString
+					}
 					/**
 					 * Create partner
 					 */
@@ -179124,6 +180948,12 @@ export type TranslationFunctions = {
 					}
 				}
 				get_partner: {
+					groups: {
+						/**
+						 * Partners
+						 */
+						'0': () => LocalizedString
+					}
 					/**
 					 * Get partner
 					 */
@@ -179168,6 +180998,12 @@ export type TranslationFunctions = {
 					}
 				}
 				delete_partner: {
+					groups: {
+						/**
+						 * Partners
+						 */
+						'0': () => LocalizedString
+					}
 					/**
 					 * Delete partner
 					 */
@@ -179198,6 +181034,12 @@ export type TranslationFunctions = {
 					}
 				}
 				create_lead: {
+					groups: {
+						/**
+						 * Leads
+						 */
+						'0': () => LocalizedString
+					}
 					/**
 					 * Create lead
 					 */
@@ -179878,6 +181720,12 @@ export type TranslationFunctions = {
 					}
 				}
 				get_lead: {
+					groups: {
+						/**
+						 * Leads
+						 */
+						'0': () => LocalizedString
+					}
 					/**
 					 * Get lead
 					 */
@@ -179922,6 +181770,12 @@ export type TranslationFunctions = {
 					}
 				}
 				list_companies: {
+					groups: {
+						/**
+						 * Companies
+						 */
+						'0': () => LocalizedString
+					}
 					/**
 					 * List companies
 					 */
@@ -180088,6 +181942,12 @@ export type TranslationFunctions = {
 					}
 				}
 				list_leads: {
+					groups: {
+						/**
+						 * Leads
+						 */
+						'0': () => LocalizedString
+					}
 					/**
 					 * List leads
 					 */
@@ -180254,6 +182114,12 @@ export type TranslationFunctions = {
 					}
 				}
 				list_partners: {
+					groups: {
+						/**
+						 * Partners
+						 */
+						'0': () => LocalizedString
+					}
 					/**
 					 * List partners
 					 */
@@ -180306,6 +182172,20 @@ export type TranslationFunctions = {
 							shortDesc: () => LocalizedString
 							/**
 							 * List of field names to retrieve from each partner record. Common fields are pre-selected.
+							 */
+							longDesc: () => LocalizedString
+						}
+						role: {
+							/**
+							 * Role
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only customers or only vendors
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Lists only customers (partners with sales orders or invoices) or only vendors (partners with purchase orders or bills). Needs the Invoicing, Sales or Purchase app in Odoo.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -180420,6 +182300,12 @@ export type TranslationFunctions = {
 					}
 				}
 				update_lead: {
+					groups: {
+						/**
+						 * Leads
+						 */
+						'0': () => LocalizedString
+					}
 					/**
 					 * Update lead
 					 */
@@ -181044,6 +182930,12 @@ export type TranslationFunctions = {
 					}
 				}
 				delete_lead: {
+					groups: {
+						/**
+						 * Leads
+						 */
+						'0': () => LocalizedString
+					}
 					/**
 					 * Delete lead
 					 */
@@ -181073,9 +182965,1441 @@ export type TranslationFunctions = {
 						}
 					}
 				}
+				list_transfers: {
+					groups: {
+						/**
+						 * Inventory
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * List transfers
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * List receipts, deliveries and internal transfers.
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Lists transfers (receipts from vendors, deliveries to customers and internal transfers), most recently scheduled first, without their stock moves. Use "Get transfer" for the products of a transfer.
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						transfer_type: {
+							/**
+							 * Transfer type
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only transfers of this type
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Lists only receipts, deliveries or internal transfers. Leave it empty to list all of them.
+							 */
+							longDesc: () => LocalizedString
+						}
+						state: {
+							/**
+							 * Status
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only transfers in this status
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Lists only the transfers in this status, as "Ready" for the transfers that can be validated.
+							 */
+							longDesc: () => LocalizedString
+						}
+						partner_id: {
+							/**
+							 * Partner
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only transfers of this partner
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Lists only the transfers from or to this vendor or customer.
+							 */
+							longDesc: () => LocalizedString
+						}
+						origin: {
+							/**
+							 * Source document
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only transfers whose source document contains this text
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Lists only the transfers whose source document contains this text, as "P00001" for the receipts of a purchase order.
+							 */
+							longDesc: () => LocalizedString
+						}
+						scheduled_from: {
+							/**
+							 * Scheduled from
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only transfers scheduled at or after this time
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Lists only the transfers scheduled at or after this date and time.
+							 */
+							longDesc: () => LocalizedString
+						}
+						scheduled_to: {
+							/**
+							 * Scheduled to
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only transfers scheduled at or before this time
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Lists only the transfers scheduled at or before this date and time.
+							 */
+							longDesc: () => LocalizedString
+						}
+						limit: {
+							/**
+							 * Limit
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Maximum number of transfers to return
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The maximum number of transfers to return, from 1 to 1000. The default is 50.
+							 */
+							longDesc: () => LocalizedString
+						}
+						offset: {
+							/**
+							 * Offset
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Number of transfers to skip
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The number of transfers to skip before the first one returned, for paging. The default is 0.
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
+				}
+				get_transfer: {
+					groups: {
+						/**
+						 * Inventory
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * Get transfer
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * Get a transfer with its products and quantities.
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Returns a transfer (a receipt, a delivery or an internal transfer) with its stock moves: for each product, the quantity to move ("product_uom_qty"), the quantity moved ("quantity") and whether it is picked.
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						transfer_id: {
+							/**
+							 * Transfer
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The transfer to get
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The transfer to get, as "WH/IN/00001".
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
+				}
+				validate_transfer: {
+					groups: {
+						/**
+						 * Inventory
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * Validate transfer
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * Validate a transfer, and update the stock.
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Validates a transfer as the "Validate" button in Odoo does: its products are moved and the stock is updated. Without quantities, the products are moved with the quantities of the transfer. With quantities, only the listed products are moved, with the given quantities; what is not moved goes to a backorder, unless no backorder is wanted. Needs Odoo 17 or later with quantities. Returns the transfer with its stock moves and its backorders.
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						transfer_id: {
+							/**
+							 * Transfer
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The transfer to validate
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The transfer to validate, as "WH/IN/00001". It cannot be done or cancelled.
+							 */
+							longDesc: () => LocalizedString
+						}
+						quantities: {
+							/**
+							 * Quantities
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The quantities moved, for a partial transfer
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The quantities moved of the products of the transfer, as for a partial receipt. Only the listed products are moved; leave it empty to move all products with the quantities of the transfer.
+							 */
+							longDesc: () => LocalizedString
+							type: {
+								element_type: {
+									fields: {
+										product_id: {
+											/**
+											 * Product
+											 */
+											displayName: () => LocalizedString
+											/**
+											 * A product of the transfer
+											 */
+											shortDesc: () => LocalizedString
+											/**
+											 * A product of the transfer. Each product can be listed once.
+											 */
+											longDesc: () => LocalizedString
+										}
+										quantity: {
+											/**
+											 * Quantity
+											 */
+											displayName: () => LocalizedString
+											/**
+											 * The quantity moved
+											 */
+											shortDesc: () => LocalizedString
+											/**
+											 * The quantity of the product moved, in the unit of measure of the transfer.
+											 */
+											longDesc: () => LocalizedString
+										}
+									}
+								}
+							}
+						}
+						backorder: {
+							/**
+							 * Backorder
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * What happens to the quantities not moved
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Whether the quantities that are not moved go to a backorder, a new transfer for the rest (the default), or are cancelled.
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
+				}
+				list_purchase_orders: {
+					groups: {
+						/**
+						 * Purchase
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * List purchase orders
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * List purchase orders and requests for quotation.
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Lists purchase orders and requests for quotation, most recent first, without their lines and receipts. Use "Get purchase order" for the lines and receipts of an order.
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						state: {
+							/**
+							 * Status
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only orders in this status
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Lists only the orders in this status, as "Purchase order" for the confirmed orders.
+							 */
+							longDesc: () => LocalizedString
+						}
+						partner_id: {
+							/**
+							 * Vendor
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only orders of this vendor
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Lists only the orders of this vendor.
+							 */
+							longDesc: () => LocalizedString
+						}
+						receipt_status: {
+							/**
+							 * Receipt status
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only orders received to this extent
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Lists only the confirmed orders that are not received, partially received or fully received.
+							 */
+							longDesc: () => LocalizedString
+						}
+						reference: {
+							/**
+							 * Reference
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only orders with a reference that contains this text
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Lists only the orders whose reference (as "P00001"), vendor reference or source document contains this text.
+							 */
+							longDesc: () => LocalizedString
+						}
+						ordered_from: {
+							/**
+							 * Ordered from
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only orders dated at or after this time
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Lists only the orders whose order date is at or after this date and time.
+							 */
+							longDesc: () => LocalizedString
+						}
+						ordered_to: {
+							/**
+							 * Ordered to
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only orders dated at or before this time
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Lists only the orders whose order date is at or before this date and time.
+							 */
+							longDesc: () => LocalizedString
+						}
+						limit: {
+							/**
+							 * Limit
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Maximum number of orders to return
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The maximum number of orders to return, from 1 to 1000. The default is 50.
+							 */
+							longDesc: () => LocalizedString
+						}
+						offset: {
+							/**
+							 * Offset
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Number of orders to skip
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The number of orders to skip before the first one returned, for paging. The default is 0.
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
+				}
+				get_purchase_order: {
+					groups: {
+						/**
+						 * Purchase
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * Get purchase order
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * Get a purchase order with its lines and receipts.
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Returns a purchase order or request for quotation with its lines (the products, the quantities ordered and received, and the prices) and its receipts (the transfers that receive its products).
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						purchase_order_id: {
+							/**
+							 * Purchase order
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The purchase order to get
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The purchase order or request for quotation to get, as "P00001".
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
+				}
+				create_purchase_order: {
+					groups: {
+						/**
+						 * Purchase
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * Create purchase order
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * Create a request for quotation, and confirm it as a purchase order.
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Creates a request for quotation for a vendor, with a line for each product to buy, and confirms it as a purchase order if requested; a confirmed order creates its receipts. Returns the order with its lines and receipts.
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						partner_id: {
+							/**
+							 * Vendor
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The vendor to buy from
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The vendor (a partner) to buy the products from.
+							 */
+							longDesc: () => LocalizedString
+						}
+						lines: {
+							/**
+							 * Lines
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The products to buy
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The products to buy, with their quantities and, optionally, prices. At least one line is needed.
+							 */
+							longDesc: () => LocalizedString
+							type: {
+								element_type: {
+									fields: {
+										product_id: {
+											/**
+											 * Product
+											 */
+											displayName: () => LocalizedString
+											/**
+											 * The product to buy
+											 */
+											shortDesc: () => LocalizedString
+											/**
+											 * The product (variant) to buy.
+											 */
+											longDesc: () => LocalizedString
+										}
+										quantity: {
+											/**
+											 * Quantity
+											 */
+											displayName: () => LocalizedString
+											/**
+											 * The quantity to buy
+											 */
+											shortDesc: () => LocalizedString
+											/**
+											 * The quantity to buy, in the product's purchase unit of measure; more than zero.
+											 */
+											longDesc: () => LocalizedString
+										}
+										price_unit: {
+											/**
+											 * Unit price
+											 */
+											displayName: () => LocalizedString
+											/**
+											 * The price of one unit
+											 */
+											shortDesc: () => LocalizedString
+											/**
+											 * The price of one unit. Leave it empty to use the vendor's price of the product in Odoo.
+											 */
+											longDesc: () => LocalizedString
+										}
+										description: {
+											/**
+											 * Description
+											 */
+											displayName: () => LocalizedString
+											/**
+											 * The description of the line
+											 */
+											shortDesc: () => LocalizedString
+											/**
+											 * The description of the line. Leave it empty to use the name of the product.
+											 */
+											longDesc: () => LocalizedString
+										}
+										date_planned: {
+											/**
+											 * Expected arrival
+											 */
+											displayName: () => LocalizedString
+											/**
+											 * When the product is expected to arrive
+											 */
+											shortDesc: () => LocalizedString
+											/**
+											 * The date and time when the product is expected to arrive. Leave it empty to use the vendor's lead time.
+											 */
+											longDesc: () => LocalizedString
+										}
+									}
+								}
+							}
+						}
+						partner_ref: {
+							/**
+							 * Vendor reference
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The vendor's reference of the order
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The vendor's reference of the order, as the number of the vendor's quotation.
+							 */
+							longDesc: () => LocalizedString
+						}
+						origin: {
+							/**
+							 * Source document
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The document that the order comes from
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The reference of the document that the order comes from, as a sales order.
+							 */
+							longDesc: () => LocalizedString
+						}
+						notes: {
+							/**
+							 * Terms and conditions
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The terms and conditions of the order
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The terms and conditions of the order, as shown on it.
+							 */
+							longDesc: () => LocalizedString
+						}
+						confirm: {
+							/**
+							 * Confirm
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Confirm the order
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Confirms the request for quotation as a purchase order, which creates its receipts. When the order cannot be confirmed, the error gives the ID of the request for quotation that was created.
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
+				}
+				confirm_purchase_order: {
+					groups: {
+						/**
+						 * Purchase
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * Confirm purchase order
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * Confirm a request for quotation as a purchase order.
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Confirms a request for quotation as a purchase order, as the "Confirm order" button in Odoo does, which creates its receipts. An order above the company's limit for a second approval stays in the status "To approve" until a manager approves it in Odoo. Returns the order with its lines and receipts.
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						purchase_order_id: {
+							/**
+							 * Purchase order
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The request for quotation to confirm
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The request for quotation to confirm, as "P00001".
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
+				}
+				list_sale_orders: {
+					groups: {
+						/**
+						 * Sales
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * List sales orders
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * List sales orders and quotations.
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Lists sales orders and quotations, most recent first, without their lines and deliveries. Use "Get sales order" for the lines and deliveries of an order.
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						state: {
+							/**
+							 * Status
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only orders in this status
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Lists only the orders in this status, as "Sales order" for the confirmed orders.
+							 */
+							longDesc: () => LocalizedString
+						}
+						partner_id: {
+							/**
+							 * Customer
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only orders of this customer
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Lists only the orders of this customer.
+							 */
+							longDesc: () => LocalizedString
+						}
+						delivery_status: {
+							/**
+							 * Delivery status
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only orders delivered to this extent
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Lists only the confirmed orders that are not delivered, started, partially delivered or fully delivered.
+							 */
+							longDesc: () => LocalizedString
+						}
+						reference: {
+							/**
+							 * Reference
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only orders with a reference that contains this text
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Lists only the orders whose reference (as "S00001"), customer's reference or source document contains this text.
+							 */
+							longDesc: () => LocalizedString
+						}
+						ordered_from: {
+							/**
+							 * Ordered from
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only orders dated at or after this time
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Lists only the orders whose order date is at or after this date and time.
+							 */
+							longDesc: () => LocalizedString
+						}
+						ordered_to: {
+							/**
+							 * Ordered to
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only orders dated at or before this time
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Lists only the orders whose order date is at or before this date and time.
+							 */
+							longDesc: () => LocalizedString
+						}
+						limit: {
+							/**
+							 * Limit
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Maximum number of orders to return
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The maximum number of orders to return, from 1 to 1000. The default is 50.
+							 */
+							longDesc: () => LocalizedString
+						}
+						offset: {
+							/**
+							 * Offset
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Number of orders to skip
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The number of orders to skip before the first one returned, for paging. The default is 0.
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
+				}
+				get_sale_order: {
+					groups: {
+						/**
+						 * Sales
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * Get sales order
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * Get a sales order with its lines and deliveries.
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Returns a sales order or quotation with its lines (the products, the quantities ordered and delivered, and the prices) and its deliveries (the transfers that deliver its products).
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						sale_order_id: {
+							/**
+							 * Sales order
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The sales order to get
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The sales order or quotation to get, as "S00001".
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
+				}
+				create_sale_order: {
+					groups: {
+						/**
+						 * Sales
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * Create sales order
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * Create a quotation, and confirm it as a sales order.
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Creates a quotation for a customer, with a line for each product to sell, and confirms it as a sales order if requested; a confirmed order creates its deliveries. Returns the order with its lines and deliveries.
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						partner_id: {
+							/**
+							 * Customer
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The customer to sell to
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The customer (a partner) to sell the products to.
+							 */
+							longDesc: () => LocalizedString
+						}
+						lines: {
+							/**
+							 * Lines
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The products to sell
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The products to sell, with their quantities and, optionally, prices. At least one line is needed.
+							 */
+							longDesc: () => LocalizedString
+							type: {
+								element_type: {
+									fields: {
+										product_id: {
+											/**
+											 * Product
+											 */
+											displayName: () => LocalizedString
+											/**
+											 * The product to sell
+											 */
+											shortDesc: () => LocalizedString
+											/**
+											 * The product (variant) to sell.
+											 */
+											longDesc: () => LocalizedString
+										}
+										quantity: {
+											/**
+											 * Quantity
+											 */
+											displayName: () => LocalizedString
+											/**
+											 * The quantity to sell
+											 */
+											shortDesc: () => LocalizedString
+											/**
+											 * The quantity to sell, in the product's unit of measure; more than zero.
+											 */
+											longDesc: () => LocalizedString
+										}
+										price_unit: {
+											/**
+											 * Unit price
+											 */
+											displayName: () => LocalizedString
+											/**
+											 * The price of one unit
+											 */
+											shortDesc: () => LocalizedString
+											/**
+											 * The price of one unit. Leave it empty to use the price of the customer's pricelist.
+											 */
+											longDesc: () => LocalizedString
+										}
+										discount: {
+											/**
+											 * Discount (%)
+											 */
+											displayName: () => LocalizedString
+											/**
+											 * The discount of the line, in percent
+											 */
+											shortDesc: () => LocalizedString
+											/**
+											 * The discount of the line, as a percentage from 0 to 100.
+											 */
+											longDesc: () => LocalizedString
+										}
+										description: {
+											/**
+											 * Description
+											 */
+											displayName: () => LocalizedString
+											/**
+											 * The description of the line
+											 */
+											shortDesc: () => LocalizedString
+											/**
+											 * The description of the line. Leave it empty to use the name of the product.
+											 */
+											longDesc: () => LocalizedString
+										}
+									}
+								}
+							}
+						}
+						client_order_ref: {
+							/**
+							 * Customer reference
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The customer's reference of the order
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The customer's reference of the order, as the number of the customer's purchase order.
+							 */
+							longDesc: () => LocalizedString
+						}
+						origin: {
+							/**
+							 * Source document
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The document that the order comes from
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The reference of the document that the order comes from.
+							 */
+							longDesc: () => LocalizedString
+						}
+						commitment_date: {
+							/**
+							 * Delivery date
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The delivery date promised to the customer
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The date and time of delivery promised to the customer. Leave it empty to deliver as soon as possible.
+							 */
+							longDesc: () => LocalizedString
+						}
+						note: {
+							/**
+							 * Terms and conditions
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The terms and conditions of the order
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The terms and conditions of the order, as shown on it.
+							 */
+							longDesc: () => LocalizedString
+						}
+						confirm: {
+							/**
+							 * Confirm
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Confirm the order
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Confirms the quotation as a sales order, which creates its deliveries. When the order cannot be confirmed, the error gives the ID of the quotation that was created.
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
+				}
+				confirm_sale_order: {
+					groups: {
+						/**
+						 * Sales
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * Confirm sales order
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * Confirm a quotation as a sales order.
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Confirms a quotation as a sales order, as the "Confirm" button in Odoo does, which creates its deliveries. Returns the order with its lines and deliveries.
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						sale_order_id: {
+							/**
+							 * Sales order
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The quotation to confirm
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The quotation to confirm, as "S00001".
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
+				}
+				get_stock_on_hand: {
+					groups: {
+						/**
+						 * Inventory
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * Get stock on hand
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * Get the quantities of products in stock, by location.
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Returns the stock in the internal locations of the warehouses: an entry for each product, location, lot and package, with the quantity on hand, the quantity reserved for transfers and the quantity available.
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						product_id: {
+							/**
+							 * Product
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only the stock of this product
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Returns only the stock of this product. Leave it empty for all products.
+							 */
+							longDesc: () => LocalizedString
+						}
+						location_id: {
+							/**
+							 * Location
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only the stock in this location
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Returns only the stock in this location, as "WH/Stock". Leave it empty for all internal locations.
+							 */
+							longDesc: () => LocalizedString
+						}
+						include_sublocations: {
+							/**
+							 * Include sublocations
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Include the locations inside the location
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Includes the stock in the locations inside the location, as "WH/Stock/Shelf 1" in "WH/Stock". The default is true.
+							 */
+							longDesc: () => LocalizedString
+						}
+						limit: {
+							/**
+							 * Limit
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Maximum number of entries to return
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The maximum number of entries to return, from 1 to 1000. The default is 50.
+							 */
+							longDesc: () => LocalizedString
+						}
+						offset: {
+							/**
+							 * Offset
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Number of entries to skip
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The number of entries to skip before the first one returned, for paging. The default is 0.
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
+				}
+				list_products: {
+					groups: {
+						/**
+						 * Products
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * List products
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * List products, with their prices and quantities in stock.
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Lists products (each variant of a product separately) by internal reference and name, with their prices and their quantities on hand, forecast and free to use in all warehouses.
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						search: {
+							/**
+							 * Search
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only products whose name, reference or barcode contains this text
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Lists only the products whose name, internal reference or barcode contains this text.
+							 */
+							longDesc: () => LocalizedString
+						}
+						kind: {
+							/**
+							 * Product type
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only goods or only services
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Lists only goods or only services. Leave it empty to list all products.
+							 */
+							longDesc: () => LocalizedString
+						}
+						include_archived: {
+							/**
+							 * Include archived
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Include archived products
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Includes the products that are archived in Odoo. The default is false.
+							 */
+							longDesc: () => LocalizedString
+						}
+						limit: {
+							/**
+							 * Limit
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Maximum number of products to return
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The maximum number of products to return, from 1 to 1000. The default is 50.
+							 */
+							longDesc: () => LocalizedString
+						}
+						offset: {
+							/**
+							 * Offset
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Number of products to skip
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The number of products to skip before the first one returned, for paging. The default is 0.
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
+				}
+				get_product: {
+					groups: {
+						/**
+						 * Products
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * Get product
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * Get a product, with its prices and quantities in stock.
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Returns a product (variant) with its prices and its quantities on hand, forecast and free to use in all warehouses.
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						product_id: {
+							/**
+							 * Product
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The product to get
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The product (variant) to get.
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
+				}
+				create_product: {
+					groups: {
+						/**
+						 * Products
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * Create product
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * Create a product.
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Creates a product with one variant, and returns it.
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						name: {
+							/**
+							 * Name
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The name of the product
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The name of the product.
+							 */
+							longDesc: () => LocalizedString
+						}
+						kind: {
+							/**
+							 * Product type
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Goods or a service
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Whether the product is goods (the default) or a service.
+							 */
+							longDesc: () => LocalizedString
+						}
+						track_inventory: {
+							/**
+							 * Track inventory
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Track the stock of the goods
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Tracks the stock of the goods in the warehouses (a storable product). The default is true; a service does not track its stock.
+							 */
+							longDesc: () => LocalizedString
+						}
+						default_code: {
+							/**
+							 * Internal reference
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The internal reference of the product
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The internal reference (SKU) of the product.
+							 */
+							longDesc: () => LocalizedString
+						}
+						barcode: {
+							/**
+							 * Barcode
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The barcode of the product
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The barcode of the product, which must be unique.
+							 */
+							longDesc: () => LocalizedString
+						}
+						list_price: {
+							/**
+							 * Sales price
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The price of the product for customers
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The price of the product for customers.
+							 */
+							longDesc: () => LocalizedString
+						}
+						standard_price: {
+							/**
+							 * Cost
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The cost of the product
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The cost of the product, used to value the stock.
+							 */
+							longDesc: () => LocalizedString
+						}
+						sale_ok: {
+							/**
+							 * Can be sold
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The product can be sold
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Whether the product can be sold. The default is true.
+							 */
+							longDesc: () => LocalizedString
+						}
+						purchase_ok: {
+							/**
+							 * Can be purchased
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The product can be purchased
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Whether the product can be purchased. The default is true.
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
+				}
 			}
 			triggers: {
 				new_lead: {
+					groups: {
+						/**
+						 * Leads
+						 */
+						'0': () => LocalizedString
+					}
 					/**
 					 * New lead
 					 */
@@ -181176,6 +184500,12 @@ export type TranslationFunctions = {
 					}
 				}
 				updated_lead: {
+					groups: {
+						/**
+						 * Leads
+						 */
+						'0': () => LocalizedString
+					}
 					/**
 					 * Updated lead
 					 */
@@ -181276,6 +184606,12 @@ export type TranslationFunctions = {
 					}
 				}
 				new_company: {
+					groups: {
+						/**
+						 * Companies
+						 */
+						'0': () => LocalizedString
+					}
 					/**
 					 * New company
 					 */
@@ -181290,6 +184626,12 @@ export type TranslationFunctions = {
 					longDesc: () => LocalizedString
 				}
 				new_partner: {
+					groups: {
+						/**
+						 * Partners
+						 */
+						'0': () => LocalizedString
+					}
 					/**
 					 * New partner
 					 */
@@ -181302,6 +184644,292 @@ export type TranslationFunctions = {
 					 * Monitors Odoo for newly created partner records in the res.partner model. This trigger fires whenever a new partner entity is added to your Odoo system, providing partner configuration details including address, contact information, and organizational information.
 					 */
 					longDesc: () => LocalizedString
+				}
+				new_purchase_order: {
+					groups: {
+						/**
+						 * Purchase
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * New purchase order
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * Triggers when a purchase order or request for quotation is created in Odoo
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Polls Odoo for new purchase orders and requests for quotation, and reports each one once, without its lines and receipts.
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						partner_id: {
+							/**
+							 * Vendor
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only the records of this vendor
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Reports only the records of this vendor. Leave it empty for all of them.
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
+				}
+				updated_purchase_order: {
+					groups: {
+						/**
+						 * Purchase
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * Updated purchase order
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * Triggers when a purchase order or request for quotation is changed in Odoo
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Polls Odoo for changed purchase orders and requests for quotation (as when an order is confirmed or received), and reports each change, without the lines and receipts. A new order is reported as its first change; several changes between two polls are reported once.
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						state: {
+							/**
+							 * Status
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only orders in this status
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Reports only the changes that leave the order in this status, as "Purchase order" for confirmed orders. Leave it empty for all of them.
+							 */
+							longDesc: () => LocalizedString
+						}
+						partner_id: {
+							/**
+							 * Vendor
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only the records of this vendor
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Reports only the records of this vendor. Leave it empty for all of them.
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
+				}
+				new_sale_order: {
+					groups: {
+						/**
+						 * Sales
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * New sales order
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * Triggers when a sales order or quotation is created in Odoo
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Polls Odoo for new sales orders and quotations, and reports each one once, without its lines and deliveries.
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						partner_id: {
+							/**
+							 * Customer
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only the records of this customer
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Reports only the records of this customer. Leave it empty for all of them.
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
+				}
+				updated_sale_order: {
+					groups: {
+						/**
+						 * Sales
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * Updated sales order
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * Triggers when a sales order or quotation is changed in Odoo
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Polls Odoo for changed sales orders and quotations (as when an order is confirmed or delivered), and reports each change, without the lines and deliveries. A new order is reported as its first change; several changes between two polls are reported once.
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						state: {
+							/**
+							 * Status
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only orders in this status
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Reports only the changes that leave the order in this status, as "Sales order" for confirmed orders. Leave it empty for all of them.
+							 */
+							longDesc: () => LocalizedString
+						}
+						partner_id: {
+							/**
+							 * Customer
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only the records of this customer
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Reports only the records of this customer. Leave it empty for all of them.
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
+				}
+				new_transfer: {
+					groups: {
+						/**
+						 * Inventory
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * New transfer
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * Triggers when a transfer is created in Odoo
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Polls Odoo for new transfers (receipts, deliveries and internal transfers, as the receipts of a confirmed purchase order), and reports each one once, without its stock moves. Use "Updated transfer" for the transfers that change status.
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						transfer_type: {
+							/**
+							 * Transfer type
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only transfers of this type
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Reports only receipts, deliveries or internal transfers. Leave it empty for all of them.
+							 */
+							longDesc: () => LocalizedString
+						}
+						partner_id: {
+							/**
+							 * Partner
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only the records of this partner
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Reports only the records of this partner. Leave it empty for all of them.
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
+				}
+				updated_transfer: {
+					groups: {
+						/**
+						 * Inventory
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * Updated transfer
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * Triggers when a transfer is changed in Odoo
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Polls Odoo for changed transfers (as when a transfer is ready or validated), and reports each change, without the stock moves. A new transfer is reported as its first change; several changes between two polls are reported once.
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						transfer_type: {
+							/**
+							 * Transfer type
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only transfers of this type
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Reports only receipts, deliveries or internal transfers. Leave it empty for all of them.
+							 */
+							longDesc: () => LocalizedString
+						}
+						state: {
+							/**
+							 * Status
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only transfers in this status
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Reports only the changes that leave the transfer in this status, as "Done" for validated transfers. Leave it empty for all of them.
+							 */
+							longDesc: () => LocalizedString
+						}
+						partner_id: {
+							/**
+							 * Partner
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only the records of this partner
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Reports only the records of this partner. Leave it empty for all of them.
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
 				}
 			}
 		}

@@ -5,6 +5,35 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - Odoo: inventory, purchase, sales and products (Odoo 17 and later, with the Inventory, Purchase and Sales
+      apps), tested against Odoo 17, 19 and 20:
+      - transfers (receipts, deliveries and internal transfers): \c list_transfers, \c get_transfer (with the stock
+        moves of the products) and \c validate_transfer, which moves the quantities of the transfer or, as for a
+        partial receipt, only the listed quantities, and creates a backorder for the rest unless none is wanted;
+        when Odoo does not validate the transfer, the quantities written to its moves are restored
+      - purchase orders: \c list_purchase_orders, \c get_purchase_order (with the lines and receipts),
+        \c create_purchase_order (a request for quotation, confirmed if requested) and \c confirm_purchase_order
+      - sales orders: \c list_sale_orders, \c get_sale_order (with the lines and deliveries),
+        \c create_sale_order (a quotation, confirmed if requested) and \c confirm_sale_order
+      - stock and products: \c get_stock_on_hand (the quantity on hand, reserved and available by product,
+        location, lot and package), \c list_products, \c get_product and \c create_product (goods that track
+        their inventory, or not, and services); \c list_partners lists only the customers or the vendors with
+        the new \c role option
+      - triggers for new and changed purchase orders, sales orders and transfers, which poll Odoo (it has no
+        webhooks), with options for the partner and the type of transfer, and for the status of changed records
+      - the records have their references to other records as <tt>{id, name}</tt>, their dates and times in
+        ISO 8601 (UTC), empty values as \c NOTHING (where Odoo returns \c false) and the unit of measure of a line,
+        move or quant as \c uom, whichever field the Odoo version names it with; an option that is not valid, or a
+        record that does not exist, fails the action with a message that names it
+    - Odoo: the lookups of partners, the lead triggers and the partner trigger work with Odoo 20, which removed
+      fields that they requested (the \c company_type of a partner and the \c email_cc of a lead), so that every
+      request failed; all lookups request only the fields that the server has (the user lookup failed with Odoo 17,
+      which has no \c role of a user).  Creating or updating a lead with \c contact_info.email_cc on a server
+      without the field fails with a message that names the option.  The trigger for changed leads reports each
+      change of a lead, where it reported each lead only once, and the lead triggers give the dates and times of a
+      lead in ISO 8601 (UTC)
+    - Odoo: the app is named "Odoo" rather than "Odoo CRM", and its actions are grouped (leads, partners,
+      companies, inventory, purchase, sales and products)
     - Odoo: a connection reaches a self-hosted Odoo server or Odoo.sh with the new \c base_url option (any host,
       port and path; \c https:// is assumed when there is no scheme) and the new \c database option, as well as an
       Odoo Online database by its \c subdomain, which also takes the complete host name

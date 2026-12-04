@@ -3,6 +3,7 @@ import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-trigge
 import { ODOO_APP_NAME, OdooError } from '../constants';
 import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { createOdooClient, getOdooConnection, TOdooConnection } from '../helpers/constants';
+import { getOdooAvailableFields, getOdooFieldDefinitions } from '../helpers/records';
 
 const OdooNewPartnerTrigger = QoreAppCreator.createLocalizedTrigger({
   app: ODOO_APP_NAME,
@@ -154,10 +155,16 @@ const fetchLatestPartners = async (connection: TOdooConnection) => {
       'write_date',
     ];
 
-    const partners = await client.searchRead('res.partner', [], fields, {
-      limit,
-      order: 'create_date desc',
-    });
+    // only the fields that the server has, which differ between Odoo versions
+    const partners = await client.searchRead(
+      'res.partner',
+      [],
+      getOdooAvailableFields(await getOdooFieldDefinitions(client, 'res.partner'), fields),
+      {
+        limit,
+        order: 'create_date desc',
+      }
+    );
 
     const transformedPartners = partners.map((partner: any) => {
       const transformed = { ...partner };

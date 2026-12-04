@@ -28,6 +28,7 @@ import { getOdooStageIdAllowedValues } from '../apps/odoo/helpers/get-stage-allo
 import { getOdooLeadTagAllowedValues } from '../apps/odoo/helpers/get-tag-allowed-values';
 import { getOdooTeamIdAllowedValues } from '../apps/odoo/helpers/get-team-allowed-values';
 import { getOdooUserIdAllowedValues } from '../apps/odoo/helpers/get-user-allowed-values';
+import { NewOdooLead, NewOdooPartner, UpdatedOdooLead } from '../apps/odoo/triggers';
 configDotenv({ path: '.env' });
 
 describe('Tests Odoo Actions', () => {
@@ -371,6 +372,28 @@ describe('Tests Odoo Actions', () => {
 
       expect(result).toBeDefined();
       expect(result.partner_id).toBe(created_partner_id);
+    });
+  });
+
+  describe('Should test Odoo triggers', () => {
+    // the fields of a lead and a partner differ between Odoo versions (Odoo 20 removed "email_cc" of a lead): the
+    // triggers read only the fields that the server has
+    it.each([
+      ['new lead', NewOdooLead],
+      ['updated lead', UpdatedOdooLead],
+      ['new partner', NewOdooPartner],
+    ])('Should give an example event for a %s', async (_name, trigger: any) => {
+      const event = await trigger.get_example_event_data(base_context);
+
+      expect(event).toBeDefined();
+      expect(event.id).toBeGreaterThan(0);
+      expect(event.write_date).toEqual(expect.any(String));
+    });
+
+    it('Should give the changed leads with their write dates in ISO 8601 (UTC)', async () => {
+      const event = await (UpdatedOdooLead as any).get_example_event_data(base_context);
+
+      expect(event.write_date).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
     });
   });
 });
