@@ -14,11 +14,11 @@ TOKEN = re.compile(r'#[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[{
 LITERAL = re.compile(r'\s*:\s*"([^"\\]*)"')
 OPTION_MESSAGE = re.compile(r"^connection\..*\.option\.[^.]+\.display_name$")
 WORD = re.compile(r"Content-Type|[A-Za-z][A-Za-z0-9]*")
-# Product names and protocol terms can appear after the first word. Mixed-case
+# Product names and protocol terms can appear after the first word ("Online" as in "Odoo Online"). Mixed-case
 # names (OAuth2, WebSocket) and uppercase acronyms are preserved automatically.
 PROPER_NAMES = {
     "Anthropic", "Basic", "Content-Type", "Entra", "Freshsales", "Google", "Gorgias",
-    "Kafka", "Kerberos", "Mews", "Negotiate", "Swagger", "URLs", "Zeyos",
+    "Kafka", "Kerberos", "Mews", "Negotiate", "Online", "Swagger", "URLs", "Zeyos",
 }
 
 
