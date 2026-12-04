@@ -7,6 +7,7 @@ import {
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ODOO_APP_NAME, OdooError } from '../constants';
 import { createOdooClient, getOdooConnection } from '../helpers/constants';
+import { checkOdooWritableFields } from '../helpers/records';
 import { getOdooActivityIdAllowedValues } from '../helpers/get-activity-type-allowed-values';
 import { getOdooUtmCampaignIdAllowedValues } from '../helpers/get-campaign-allowed-values';
 import { getOdooCompanyAllowedValues } from '../helpers/get-company-allowed-values';
@@ -307,6 +308,10 @@ const createLead = QoreAppCreator.createLocalizedAction<typeof options>({
         if (activity_type_id) leadData.activity_type_id = activity_type_id;
       }
 
+      // Odoo 20 removed "email_cc" of a lead
+      await checkOdooWritableFields(client, 'crm.lead', leadData, {
+        email_cc: 'contact_info.email_cc',
+      });
       const leadId = await client.create('crm.lead', leadData);
 
       const createdLead = await client.read('crm.lead', leadId, [

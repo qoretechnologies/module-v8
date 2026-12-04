@@ -55,6 +55,19 @@ export interface IOdooClient {
   delete(model: string, ids: number | number[]): Promise<boolean>;
   /** Returns the field definitions of a model, with the given attributes (all attributes when there are none) */
   getFields(model: string, attributes?: string[]): Promise<Record<string, any>>;
+  /**
+   * Calls a method of the given records, as a button of Odoo's forms does (as "action_confirm" of a sales order),
+   * and returns its result
+   *
+   * @param context the context of the call, which some methods read (as "skip_backorder" when validating a
+   * transfer)
+   */
+  callMethod(
+    model: string,
+    method: string,
+    ids: number | number[],
+    context?: Record<string, unknown>
+  ): Promise<any>;
 }
 
 /** The time allowed for each request to Odoo */
@@ -332,6 +345,15 @@ class OdooJson2Client implements IOdooClient {
   async getFields(model: string, attributes: string[] = []): Promise<Record<string, any>> {
     return this.call(model, 'fields_get', attributes.length ? { attributes } : {});
   }
+
+  async callMethod(
+    model: string,
+    method: string,
+    ids: number | number[],
+    context?: Record<string, unknown>
+  ): Promise<any> {
+    return this.call(model, method, { ids: getIds(ids), ...(context ? { context } : {}) });
+  }
 }
 
 /** Calls models through the JSON-RPC API (/jsonrpc, "execute_kw") as a user logged in with a password */
@@ -437,6 +459,15 @@ class OdooJsonRpcClient implements IOdooClient {
 
   async getFields(model: string, attributes: string[] = []): Promise<Record<string, any>> {
     return this.execute(model, 'fields_get', [], attributes.length ? { attributes } : {});
+  }
+
+  async callMethod(
+    model: string,
+    method: string,
+    ids: number | number[],
+    context?: Record<string, unknown>
+  ): Promise<any> {
+    return this.execute(model, method, [getIds(ids)], context ? { context } : {});
   }
 }
 

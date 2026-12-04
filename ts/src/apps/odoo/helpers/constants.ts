@@ -5,6 +5,7 @@ import { IQoreAllowedValue } from '@qoretechnologies/ts-toolkit';
 import { OdooError } from '../constants';
 import { createOdooClient, TOdooConnection } from '../client';
 import { delay } from '../../../global/helpers';
+import { getOdooAvailableFields, getOdooFieldDefinitions } from './records';
 
 export { createOdooClient } from '../client';
 export type { IOdooClient, TOdooConnection } from '../client';
@@ -50,7 +51,9 @@ export type TFetchOdooAllowedValuesOptions<ItemType = unknown> = TOdooConnection
   limit?: number;
   maxResults?: number;
   fields?: string[];
-  filter?: Record<string, any>;
+  filter?: Record<string, any> | unknown[];
+  /** the order of the records, as "id desc" for the most recent first */
+  order?: string;
   mapItemToAllowedValue: (item: ItemType) => IQoreAllowedValue<any>;
 };
 
@@ -76,6 +79,11 @@ export const fetchOdooRecords = async <ItemType = unknown>(
   let hasMore = true;
 
   const client = await createOdooClient(options);
+  // only the fields that the server has, which differ between Odoo versions (as "role" of a user, which Odoo 17
+  // does not have): Odoo fails a request for a field that it does not have
+  const available = fields?.length
+    ? getOdooAvailableFields(await getOdooFieldDefinitions(client, model), fields)
+    : [];
 
   do {
     if (Date.now() - startTime >= ODOO_ALLOWED_VALUES_TIMEOUT) {
@@ -86,9 +94,10 @@ export const fetchOdooRecords = async <ItemType = unknown>(
       break;
     }
 
-    const data: ItemType[] = await client.searchRead(model, filter, fields || [], {
+    const data: ItemType[] = await client.searchRead(model, filter, available, {
       limit,
       offset,
+      ...(options.order ? { order: options.order } : {}),
     });
     if (Date.now() - startTime >= ODOO_ALLOWED_VALUES_TIMEOUT) {
       throw new Error(`Timeout fetching Odoo allowed values for ${model}`);

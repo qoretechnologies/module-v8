@@ -497,6 +497,71 @@ describe('the JSON-2 client', () => {
   });
 });
 
+describe('the method calls of the clients', () => {
+  it('calls a method of records through JSON-2 with the IDs and the context as named arguments', async () => {
+    respond({ body: true }, { body: { res_model: 'stock.backorder.confirmation' } });
+    const client = await createOdooClient({ base_url: 'http://127.0.0.1:8169', api_key: 'secret' });
+
+    await expect(client.callMethod('purchase.order', 'button_confirm', 4)).resolves.toBe(true);
+    await expect(
+      client.callMethod('stock.picking', 'button_validate', [1, 2], { skip_backorder: true })
+    ).resolves.toEqual({ res_model: 'stock.backorder.confirmation' });
+
+    calls = recordCalls();
+    expect(calls.map((call) => [call.url, call.body])).toEqual([
+      ['http://127.0.0.1:8169/json/2/purchase.order/button_confirm', { ids: [4] }],
+      [
+        'http://127.0.0.1:8169/json/2/stock.picking/button_validate',
+        { ids: [1, 2], context: { skip_backorder: true } },
+      ],
+    ]);
+  });
+
+  it('calls a method of records through JSON-RPC with the IDs as its argument and the context', async () => {
+    const rpc = (result: unknown) => ({ body: { jsonrpc: '2.0', id: 1, result } });
+    respond(rpc(7), rpc(true), rpc(true));
+    const client = await createOdooClient({
+      base_url: 'http://127.0.0.1:8169',
+      database: 'kestrel',
+      username: 'admin',
+      password: 'pw',
+    });
+
+    await client.callMethod('sale.order', 'action_confirm', 9);
+    await client.callMethod('stock.picking', 'button_validate', 3, { skip_backorder: true });
+
+    expect(recordCalls().map((call) => call.body.params.args)).toEqual([
+      ['kestrel', 'admin', 'pw'],
+      ['kestrel', 7, 'pw', 'sale.order', 'action_confirm', [[9]], {}],
+      [
+        'kestrel',
+        7,
+        'pw',
+        'stock.picking',
+        'button_validate',
+        [[3]],
+        { context: { skip_backorder: true } },
+      ],
+    ]);
+  });
+
+  it('reports the error of a method that Odoo refuses', async () => {
+    respond({
+      status: 422,
+      body: {
+        name: 'odoo.exceptions.UserError',
+        message: 'You cannot validate a transfer if no quantities are reserved.',
+      },
+    });
+    const client = await createOdooClient({ base_url: 'http://127.0.0.1:8169', api_key: 'secret' });
+
+    await expect(client.callMethod('stock.picking', 'button_validate', 1)).rejects.toThrow(
+      'Odoo returned HTTP 422 for http://127.0.0.1:8169/json/2/stock.picking/button_validate: UserError: You cannot ' +
+        'validate a transfer if no quantities are reserved.'
+    );
+  });
+});
+
 describe('the JSON-RPC client', () => {
   const connection = { subdomain: 'mycompany', username: ' admin@example.com ', password: 'pw' };
   const rpc = (result: unknown) => ({ body: { jsonrpc: '2.0', id: 1, result } });
@@ -756,11 +821,15 @@ describe('actions and lookups', () => {
   });
 
   it('send them with the request of a lookup', async () => {
-    respond({ body: [{ id: 1, name: 'Tag' }] });
+    // the fields of the model, then the records
+    respond(
+      { body: { id: { type: 'integer' }, name: { type: 'char' } } },
+      { body: [{ id: 1, name: 'Tag' }] }
+    );
     await expect(getOdooLeadTagAllowedValues(context)).resolves.toEqual([
       expect.objectContaining({ value: 1 }),
     ]);
-    expect(recordCalls()[0]).toMatchObject({
+    expect(recordCalls()[1]).toMatchObject({
       url: 'http://127.0.0.1:8169/json/2/crm.tag/search_read',
       headers: { 'X-Odoo-Database': 'kestrel' },
     });

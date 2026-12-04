@@ -1,5 +1,5 @@
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
-import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { pollUpdatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { ODOO_APP_NAME } from '../constants';
 import { fetchLatestOdooLeadsForTriggers } from '../helpers/fetch-latest-leads';
 import { getOdooCompanyAllowedValues } from '../helpers/get-company-allowed-values';
@@ -71,9 +71,11 @@ const OdooUpdatedLeadTrigger = QoreAppCreator.createLocalizedTrigger({
       });
     };
 
-    await pollCreatedItemsForTrigger({
+    // each change of a lead, by its write_date, rather than each lead once
+    await pollUpdatedItemsForTrigger({
       trigger_name: 'odoo_updated_lead',
       uniqueField: 'id',
+      updatedDateField: 'write_date',
       getItems,
       update,
       should_stop,

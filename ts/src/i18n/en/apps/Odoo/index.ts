@@ -1,8 +1,8 @@
 /* eslint-disable max-len */
 const OdooAppEn = {
-  displayName: 'Odoo CRM',
-  groups: ['CRM & Sales Management'],
-  shortDesc: 'Connect to your Odoo CRM instance',
+  displayName: 'Odoo',
+  groups: ['CRM & Sales Management', 'Accounting & ERP'],
+  shortDesc: 'Connect to Odoo: CRM, sales, purchase, inventory and products',
   longDesc: `Odoo is a suite of open-source business apps that cover all your company needs: CRM, eCommerce, accounting, inventory, point of sale, project management, etc.`,
   connectionMessage: {
     title: 'Connect to Odoo',
@@ -39,6 +39,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
     // Locales for partner actions
 
     create_partner: {
+      groups: ['Partners'],
       displayName: 'Create partner',
       shortDesc: 'Create a new partner (contact or company) in Odoo',
       longDesc:
@@ -207,6 +208,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
     },
 
     get_partner: {
+      groups: ['Partners'],
       displayName: 'Get partner',
       shortDesc: 'Retrieve a single partner record from Odoo',
       longDesc:
@@ -227,6 +229,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
     },
 
     delete_partner: {
+      groups: ['Partners'],
       displayName: 'Delete partner',
       shortDesc: 'Delete a partner record from Odoo',
       longDesc:
@@ -240,6 +243,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
       },
     },
     create_lead: {
+      groups: ['Leads'],
       displayName: 'Create lead',
       shortDesc: 'Create a new lead or opportunity in Odoo CRM',
       longDesc:
@@ -523,6 +527,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
       },
     },
     get_lead: {
+      groups: ['Leads'],
       displayName: 'Get lead',
       shortDesc: 'Retrieve a specific lead by ID with customizable fields.',
       longDesc:
@@ -543,6 +548,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
     },
 
     list_companies: {
+      groups: ['Companies'],
       displayName: 'List companies',
       shortDesc: 'List companies with filtering, sorting, and pagination options.',
       longDesc:
@@ -614,6 +620,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
     },
 
     list_leads: {
+      groups: ['Leads'],
       displayName: 'List leads',
       shortDesc: 'List leads with filtering, sorting, and pagination options.',
       longDesc:
@@ -685,6 +692,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
     },
 
     list_partners: {
+      groups: ['Partners'],
       displayName: 'List partners',
       shortDesc: 'List partners with filtering, sorting, and pagination options.',
       longDesc:
@@ -706,6 +714,12 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           shortDesc: 'Fields to retrieve',
           longDesc:
             'List of field names to retrieve from each partner record. Common fields are pre-selected.',
+        },
+        role: {
+          displayName: 'Role',
+          shortDesc: 'Only customers or only vendors',
+          longDesc:
+            'Lists only customers (partners with sales orders or invoices) or only vendors (partners with purchase orders or bills). Needs the Invoicing, Sales or Purchase app in Odoo.',
         },
         sort: {
           displayName: 'Sort',
@@ -756,6 +770,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
     },
 
     update_lead: {
+      groups: ['Leads'],
       displayName: 'Update lead',
       shortDesc: 'Update an existing lead with new information.',
       longDesc:
@@ -997,6 +1012,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
     },
 
     delete_lead: {
+      groups: ['Leads'],
       displayName: 'Delete lead',
       shortDesc: 'Delete a lead from Odoo CRM.',
       longDesc:
@@ -1009,9 +1025,598 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         },
       },
     },
+
+    // Locales for inventory, purchase, sales and product actions
+
+    list_transfers: {
+      groups: ['Inventory'],
+      displayName: 'List transfers',
+      shortDesc: 'List receipts, deliveries and internal transfers.',
+      longDesc:
+        'Lists transfers (receipts from vendors, deliveries to customers and internal transfers), most recently scheduled first, without their stock moves. Use "Get transfer" for the products of a transfer.',
+      options: {
+        transfer_type: {
+          displayName: 'Transfer type',
+          shortDesc: 'Only transfers of this type',
+          longDesc:
+            'Lists only receipts, deliveries or internal transfers. Leave it empty to list all of them.',
+        },
+        state: {
+          displayName: 'Status',
+          shortDesc: 'Only transfers in this status',
+          longDesc:
+            'Lists only the transfers in this status, as "Ready" for the transfers that can be validated.',
+        },
+        partner_id: {
+          displayName: 'Partner',
+          shortDesc: 'Only transfers of this partner',
+          longDesc: 'Lists only the transfers from or to this vendor or customer.',
+        },
+        origin: {
+          displayName: 'Source document',
+          shortDesc: 'Only transfers whose source document contains this text',
+          longDesc:
+            'Lists only the transfers whose source document contains this text, as "P00001" for the receipts of a purchase order.',
+        },
+        scheduled_from: {
+          displayName: 'Scheduled from',
+          shortDesc: 'Only transfers scheduled at or after this time',
+          longDesc: 'Lists only the transfers scheduled at or after this date and time.',
+        },
+        scheduled_to: {
+          displayName: 'Scheduled to',
+          shortDesc: 'Only transfers scheduled at or before this time',
+          longDesc: 'Lists only the transfers scheduled at or before this date and time.',
+        },
+        limit: {
+          displayName: 'Limit',
+          shortDesc: 'Maximum number of transfers to return',
+          longDesc: 'The maximum number of transfers to return, from 1 to 1000. The default is 50.',
+        },
+        offset: {
+          displayName: 'Offset',
+          shortDesc: 'Number of transfers to skip',
+          longDesc:
+            'The number of transfers to skip before the first one returned, for paging. The default is 0.',
+        },
+      },
+    },
+
+    get_transfer: {
+      groups: ['Inventory'],
+      displayName: 'Get transfer',
+      shortDesc: 'Get a transfer with its products and quantities.',
+      longDesc:
+        'Returns a transfer (a receipt, a delivery or an internal transfer) with its stock moves: for each product, the quantity to move ("product_uom_qty"), the quantity moved ("quantity") and whether it is picked.',
+      options: {
+        transfer_id: {
+          displayName: 'Transfer',
+          shortDesc: 'The transfer to get',
+          longDesc: 'The transfer to get, as "WH/IN/00001".',
+        },
+      },
+    },
+
+    validate_transfer: {
+      groups: ['Inventory'],
+      displayName: 'Validate transfer',
+      shortDesc: 'Validate a transfer, and update the stock.',
+      longDesc:
+        'Validates a transfer as the "Validate" button in Odoo does: its products are moved and the stock is updated. Without quantities, the products are moved with the quantities of the transfer. With quantities, only the listed products are moved, with the given quantities; what is not moved goes to a backorder, unless no backorder is wanted. Needs Odoo 17 or later with quantities. Returns the transfer with its stock moves and its backorders.',
+      options: {
+        transfer_id: {
+          displayName: 'Transfer',
+          shortDesc: 'The transfer to validate',
+          longDesc: 'The transfer to validate, as "WH/IN/00001". It cannot be done or cancelled.',
+        },
+        quantities: {
+          displayName: 'Quantities',
+          shortDesc: 'The quantities moved, for a partial transfer',
+          longDesc:
+            'The quantities moved of the products of the transfer, as for a partial receipt. Only the listed products are moved; leave it empty to move all products with the quantities of the transfer.',
+          type: {
+            element_type: {
+              fields: {
+                product_id: {
+                  displayName: 'Product',
+                  shortDesc: 'A product of the transfer',
+                  longDesc: 'A product of the transfer. Each product can be listed once.',
+                },
+                quantity: {
+                  displayName: 'Quantity',
+                  shortDesc: 'The quantity moved',
+                  longDesc:
+                    'The quantity of the product moved, in the unit of measure of the transfer.',
+                },
+              },
+            },
+          },
+        },
+        backorder: {
+          displayName: 'Backorder',
+          shortDesc: 'What happens to the quantities not moved',
+          longDesc:
+            'Whether the quantities that are not moved go to a backorder, a new transfer for the rest (the default), or are cancelled.',
+        },
+      },
+    },
+
+    list_purchase_orders: {
+      groups: ['Purchase'],
+      displayName: 'List purchase orders',
+      shortDesc: 'List purchase orders and requests for quotation.',
+      longDesc:
+        'Lists purchase orders and requests for quotation, most recent first, without their lines and receipts. Use "Get purchase order" for the lines and receipts of an order.',
+      options: {
+        state: {
+          displayName: 'Status',
+          shortDesc: 'Only orders in this status',
+          longDesc:
+            'Lists only the orders in this status, as "Purchase order" for the confirmed orders.',
+        },
+        partner_id: {
+          displayName: 'Vendor',
+          shortDesc: 'Only orders of this vendor',
+          longDesc: 'Lists only the orders of this vendor.',
+        },
+        receipt_status: {
+          displayName: 'Receipt status',
+          shortDesc: 'Only orders received to this extent',
+          longDesc:
+            'Lists only the confirmed orders that are not received, partially received or fully received.',
+        },
+        reference: {
+          displayName: 'Reference',
+          shortDesc: 'Only orders with a reference that contains this text',
+          longDesc:
+            'Lists only the orders whose reference (as "P00001"), vendor reference or source document contains this text.',
+        },
+        ordered_from: {
+          displayName: 'Ordered from',
+          shortDesc: 'Only orders dated at or after this time',
+          longDesc: 'Lists only the orders whose order date is at or after this date and time.',
+        },
+        ordered_to: {
+          displayName: 'Ordered to',
+          shortDesc: 'Only orders dated at or before this time',
+          longDesc: 'Lists only the orders whose order date is at or before this date and time.',
+        },
+        limit: {
+          displayName: 'Limit',
+          shortDesc: 'Maximum number of orders to return',
+          longDesc: 'The maximum number of orders to return, from 1 to 1000. The default is 50.',
+        },
+        offset: {
+          displayName: 'Offset',
+          shortDesc: 'Number of orders to skip',
+          longDesc:
+            'The number of orders to skip before the first one returned, for paging. The default is 0.',
+        },
+      },
+    },
+
+    get_purchase_order: {
+      groups: ['Purchase'],
+      displayName: 'Get purchase order',
+      shortDesc: 'Get a purchase order with its lines and receipts.',
+      longDesc:
+        'Returns a purchase order or request for quotation with its lines (the products, the quantities ordered and received, and the prices) and its receipts (the transfers that receive its products).',
+      options: {
+        purchase_order_id: {
+          displayName: 'Purchase order',
+          shortDesc: 'The purchase order to get',
+          longDesc: 'The purchase order or request for quotation to get, as "P00001".',
+        },
+      },
+    },
+
+    create_purchase_order: {
+      groups: ['Purchase'],
+      displayName: 'Create purchase order',
+      shortDesc: 'Create a request for quotation, and confirm it as a purchase order.',
+      longDesc:
+        'Creates a request for quotation for a vendor, with a line for each product to buy, and confirms it as a purchase order if requested; a confirmed order creates its receipts. Returns the order with its lines and receipts.',
+      options: {
+        partner_id: {
+          displayName: 'Vendor',
+          shortDesc: 'The vendor to buy from',
+          longDesc: 'The vendor (a partner) to buy the products from.',
+        },
+        lines: {
+          displayName: 'Lines',
+          shortDesc: 'The products to buy',
+          longDesc:
+            'The products to buy, with their quantities and, optionally, prices. At least one line is needed.',
+          type: {
+            element_type: {
+              fields: {
+                product_id: {
+                  displayName: 'Product',
+                  shortDesc: 'The product to buy',
+                  longDesc: 'The product (variant) to buy.',
+                },
+                quantity: {
+                  displayName: 'Quantity',
+                  shortDesc: 'The quantity to buy',
+                  longDesc:
+                    "The quantity to buy, in the product's purchase unit of measure; more than zero.",
+                },
+                price_unit: {
+                  displayName: 'Unit price',
+                  shortDesc: 'The price of one unit',
+                  longDesc:
+                    "The price of one unit. Leave it empty to use the vendor's price of the product in Odoo.",
+                },
+                description: {
+                  displayName: 'Description',
+                  shortDesc: 'The description of the line',
+                  longDesc:
+                    'The description of the line. Leave it empty to use the name of the product.',
+                },
+                date_planned: {
+                  displayName: 'Expected arrival',
+                  shortDesc: 'When the product is expected to arrive',
+                  longDesc:
+                    "The date and time when the product is expected to arrive. Leave it empty to use the vendor's lead time.",
+                },
+              },
+            },
+          },
+        },
+        partner_ref: {
+          displayName: 'Vendor reference',
+          shortDesc: "The vendor's reference of the order",
+          longDesc: "The vendor's reference of the order, as the number of the vendor's quotation.",
+        },
+        origin: {
+          displayName: 'Source document',
+          shortDesc: 'The document that the order comes from',
+          longDesc: 'The reference of the document that the order comes from, as a sales order.',
+        },
+        notes: {
+          displayName: 'Terms and conditions',
+          shortDesc: 'The terms and conditions of the order',
+          longDesc: 'The terms and conditions of the order, as shown on it.',
+        },
+        confirm: {
+          displayName: 'Confirm',
+          shortDesc: 'Confirm the order',
+          longDesc:
+            'Confirms the request for quotation as a purchase order, which creates its receipts. When the order cannot be confirmed, the error gives the ID of the request for quotation that was created.',
+        },
+      },
+    },
+
+    confirm_purchase_order: {
+      groups: ['Purchase'],
+      displayName: 'Confirm purchase order',
+      shortDesc: 'Confirm a request for quotation as a purchase order.',
+      longDesc:
+        'Confirms a request for quotation as a purchase order, as the "Confirm order" button in Odoo does, which creates its receipts. An order above the company\'s limit for a second approval stays in the status "To approve" until a manager approves it in Odoo. Returns the order with its lines and receipts.',
+      options: {
+        purchase_order_id: {
+          displayName: 'Purchase order',
+          shortDesc: 'The request for quotation to confirm',
+          longDesc: 'The request for quotation to confirm, as "P00001".',
+        },
+      },
+    },
+
+    list_sale_orders: {
+      groups: ['Sales'],
+      displayName: 'List sales orders',
+      shortDesc: 'List sales orders and quotations.',
+      longDesc:
+        'Lists sales orders and quotations, most recent first, without their lines and deliveries. Use "Get sales order" for the lines and deliveries of an order.',
+      options: {
+        state: {
+          displayName: 'Status',
+          shortDesc: 'Only orders in this status',
+          longDesc:
+            'Lists only the orders in this status, as "Sales order" for the confirmed orders.',
+        },
+        partner_id: {
+          displayName: 'Customer',
+          shortDesc: 'Only orders of this customer',
+          longDesc: 'Lists only the orders of this customer.',
+        },
+        delivery_status: {
+          displayName: 'Delivery status',
+          shortDesc: 'Only orders delivered to this extent',
+          longDesc:
+            'Lists only the confirmed orders that are not delivered, started, partially delivered or fully delivered.',
+        },
+        reference: {
+          displayName: 'Reference',
+          shortDesc: 'Only orders with a reference that contains this text',
+          longDesc:
+            'Lists only the orders whose reference (as "S00001"), customer\'s reference or source document contains this text.',
+        },
+        ordered_from: {
+          displayName: 'Ordered from',
+          shortDesc: 'Only orders dated at or after this time',
+          longDesc: 'Lists only the orders whose order date is at or after this date and time.',
+        },
+        ordered_to: {
+          displayName: 'Ordered to',
+          shortDesc: 'Only orders dated at or before this time',
+          longDesc: 'Lists only the orders whose order date is at or before this date and time.',
+        },
+        limit: {
+          displayName: 'Limit',
+          shortDesc: 'Maximum number of orders to return',
+          longDesc: 'The maximum number of orders to return, from 1 to 1000. The default is 50.',
+        },
+        offset: {
+          displayName: 'Offset',
+          shortDesc: 'Number of orders to skip',
+          longDesc:
+            'The number of orders to skip before the first one returned, for paging. The default is 0.',
+        },
+      },
+    },
+
+    get_sale_order: {
+      groups: ['Sales'],
+      displayName: 'Get sales order',
+      shortDesc: 'Get a sales order with its lines and deliveries.',
+      longDesc:
+        'Returns a sales order or quotation with its lines (the products, the quantities ordered and delivered, and the prices) and its deliveries (the transfers that deliver its products).',
+      options: {
+        sale_order_id: {
+          displayName: 'Sales order',
+          shortDesc: 'The sales order to get',
+          longDesc: 'The sales order or quotation to get, as "S00001".',
+        },
+      },
+    },
+
+    create_sale_order: {
+      groups: ['Sales'],
+      displayName: 'Create sales order',
+      shortDesc: 'Create a quotation, and confirm it as a sales order.',
+      longDesc:
+        'Creates a quotation for a customer, with a line for each product to sell, and confirms it as a sales order if requested; a confirmed order creates its deliveries. Returns the order with its lines and deliveries.',
+      options: {
+        partner_id: {
+          displayName: 'Customer',
+          shortDesc: 'The customer to sell to',
+          longDesc: 'The customer (a partner) to sell the products to.',
+        },
+        lines: {
+          displayName: 'Lines',
+          shortDesc: 'The products to sell',
+          longDesc:
+            'The products to sell, with their quantities and, optionally, prices. At least one line is needed.',
+          type: {
+            element_type: {
+              fields: {
+                product_id: {
+                  displayName: 'Product',
+                  shortDesc: 'The product to sell',
+                  longDesc: 'The product (variant) to sell.',
+                },
+                quantity: {
+                  displayName: 'Quantity',
+                  shortDesc: 'The quantity to sell',
+                  longDesc:
+                    "The quantity to sell, in the product's unit of measure; more than zero.",
+                },
+                price_unit: {
+                  displayName: 'Unit price',
+                  shortDesc: 'The price of one unit',
+                  longDesc:
+                    "The price of one unit. Leave it empty to use the price of the customer's pricelist.",
+                },
+                discount: {
+                  displayName: 'Discount (%)',
+                  shortDesc: 'The discount of the line, in percent',
+                  longDesc: 'The discount of the line, as a percentage from 0 to 100.',
+                },
+                description: {
+                  displayName: 'Description',
+                  shortDesc: 'The description of the line',
+                  longDesc:
+                    'The description of the line. Leave it empty to use the name of the product.',
+                },
+              },
+            },
+          },
+        },
+        client_order_ref: {
+          displayName: 'Customer reference',
+          shortDesc: "The customer's reference of the order",
+          longDesc:
+            "The customer's reference of the order, as the number of the customer's purchase order.",
+        },
+        origin: {
+          displayName: 'Source document',
+          shortDesc: 'The document that the order comes from',
+          longDesc: 'The reference of the document that the order comes from.',
+        },
+        commitment_date: {
+          displayName: 'Delivery date',
+          shortDesc: 'The delivery date promised to the customer',
+          longDesc:
+            'The date and time of delivery promised to the customer. Leave it empty to deliver as soon as possible.',
+        },
+        note: {
+          displayName: 'Terms and conditions',
+          shortDesc: 'The terms and conditions of the order',
+          longDesc: 'The terms and conditions of the order, as shown on it.',
+        },
+        confirm: {
+          displayName: 'Confirm',
+          shortDesc: 'Confirm the order',
+          longDesc:
+            'Confirms the quotation as a sales order, which creates its deliveries. When the order cannot be confirmed, the error gives the ID of the quotation that was created.',
+        },
+      },
+    },
+
+    confirm_sale_order: {
+      groups: ['Sales'],
+      displayName: 'Confirm sales order',
+      shortDesc: 'Confirm a quotation as a sales order.',
+      longDesc:
+        'Confirms a quotation as a sales order, as the "Confirm" button in Odoo does, which creates its deliveries. Returns the order with its lines and deliveries.',
+      options: {
+        sale_order_id: {
+          displayName: 'Sales order',
+          shortDesc: 'The quotation to confirm',
+          longDesc: 'The quotation to confirm, as "S00001".',
+        },
+      },
+    },
+
+    get_stock_on_hand: {
+      groups: ['Inventory'],
+      displayName: 'Get stock on hand',
+      shortDesc: 'Get the quantities of products in stock, by location.',
+      longDesc:
+        'Returns the stock in the internal locations of the warehouses: an entry for each product, location, lot and package, with the quantity on hand, the quantity reserved for transfers and the quantity available.',
+      options: {
+        product_id: {
+          displayName: 'Product',
+          shortDesc: 'Only the stock of this product',
+          longDesc: 'Returns only the stock of this product. Leave it empty for all products.',
+        },
+        location_id: {
+          displayName: 'Location',
+          shortDesc: 'Only the stock in this location',
+          longDesc:
+            'Returns only the stock in this location, as "WH/Stock". Leave it empty for all internal locations.',
+        },
+        include_sublocations: {
+          displayName: 'Include sublocations',
+          shortDesc: 'Include the locations inside the location',
+          longDesc:
+            'Includes the stock in the locations inside the location, as "WH/Stock/Shelf 1" in "WH/Stock". The default is true.',
+        },
+        limit: {
+          displayName: 'Limit',
+          shortDesc: 'Maximum number of entries to return',
+          longDesc: 'The maximum number of entries to return, from 1 to 1000. The default is 50.',
+        },
+        offset: {
+          displayName: 'Offset',
+          shortDesc: 'Number of entries to skip',
+          longDesc:
+            'The number of entries to skip before the first one returned, for paging. The default is 0.',
+        },
+      },
+    },
+
+    list_products: {
+      groups: ['Products'],
+      displayName: 'List products',
+      shortDesc: 'List products, with their prices and quantities in stock.',
+      longDesc:
+        'Lists products (each variant of a product separately) by internal reference and name, with their prices and their quantities on hand, forecast and free to use in all warehouses.',
+      options: {
+        search: {
+          displayName: 'Search',
+          shortDesc: 'Only products whose name, reference or barcode contains this text',
+          longDesc:
+            'Lists only the products whose name, internal reference or barcode contains this text.',
+        },
+        kind: {
+          displayName: 'Product type',
+          shortDesc: 'Only goods or only services',
+          longDesc: 'Lists only goods or only services. Leave it empty to list all products.',
+        },
+        include_archived: {
+          displayName: 'Include archived',
+          shortDesc: 'Include archived products',
+          longDesc: 'Includes the products that are archived in Odoo. The default is false.',
+        },
+        limit: {
+          displayName: 'Limit',
+          shortDesc: 'Maximum number of products to return',
+          longDesc: 'The maximum number of products to return, from 1 to 1000. The default is 50.',
+        },
+        offset: {
+          displayName: 'Offset',
+          shortDesc: 'Number of products to skip',
+          longDesc:
+            'The number of products to skip before the first one returned, for paging. The default is 0.',
+        },
+      },
+    },
+
+    get_product: {
+      groups: ['Products'],
+      displayName: 'Get product',
+      shortDesc: 'Get a product, with its prices and quantities in stock.',
+      longDesc:
+        'Returns a product (variant) with its prices and its quantities on hand, forecast and free to use in all warehouses.',
+      options: {
+        product_id: {
+          displayName: 'Product',
+          shortDesc: 'The product to get',
+          longDesc: 'The product (variant) to get.',
+        },
+      },
+    },
+
+    create_product: {
+      groups: ['Products'],
+      displayName: 'Create product',
+      shortDesc: 'Create a product.',
+      longDesc: 'Creates a product with one variant, and returns it.',
+      options: {
+        name: {
+          displayName: 'Name',
+          shortDesc: 'The name of the product',
+          longDesc: 'The name of the product.',
+        },
+        kind: {
+          displayName: 'Product type',
+          shortDesc: 'Goods or a service',
+          longDesc: 'Whether the product is goods (the default) or a service.',
+        },
+        track_inventory: {
+          displayName: 'Track inventory',
+          shortDesc: 'Track the stock of the goods',
+          longDesc:
+            'Tracks the stock of the goods in the warehouses (a storable product). The default is true; a service does not track its stock.',
+        },
+        default_code: {
+          displayName: 'Internal reference',
+          shortDesc: 'The internal reference of the product',
+          longDesc: 'The internal reference (SKU) of the product.',
+        },
+        barcode: {
+          displayName: 'Barcode',
+          shortDesc: 'The barcode of the product',
+          longDesc: 'The barcode of the product, which must be unique.',
+        },
+        list_price: {
+          displayName: 'Sales price',
+          shortDesc: 'The price of the product for customers',
+          longDesc: 'The price of the product for customers.',
+        },
+        standard_price: {
+          displayName: 'Cost',
+          shortDesc: 'The cost of the product',
+          longDesc: 'The cost of the product, used to value the stock.',
+        },
+        sale_ok: {
+          displayName: 'Can be sold',
+          shortDesc: 'The product can be sold',
+          longDesc: 'Whether the product can be sold. The default is true.',
+        },
+        purchase_ok: {
+          displayName: 'Can be purchased',
+          shortDesc: 'The product can be purchased',
+          longDesc: 'Whether the product can be purchased. The default is true.',
+        },
+      },
+    },
   },
   triggers: {
     new_lead: {
+      groups: ['Leads'],
       displayName: 'New lead',
       shortDesc: 'Triggers when a new lead is created in Odoo',
       longDesc:
@@ -1056,6 +1661,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
     },
 
     updated_lead: {
+      groups: ['Leads'],
       displayName: 'Updated lead',
       shortDesc: 'Triggers when an existing lead is updated in Odoo',
       longDesc:
@@ -1099,16 +1705,138 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
       },
     },
     new_company: {
+      groups: ['Companies'],
       displayName: 'New company',
       shortDesc: 'Triggers when a new company is created in Odoo',
       longDesc:
         'Monitors Odoo for newly created company records in the res.company model. This trigger fires whenever a new company entity is added to your Odoo system, providing company configuration details including address, currency, and organizational information.',
     },
     new_partner: {
+      groups: ['Partners'],
       displayName: 'New partner',
       shortDesc: 'Triggers when a new partner is created in Odoo',
       longDesc:
         'Monitors Odoo for newly created partner records in the res.partner model. This trigger fires whenever a new partner entity is added to your Odoo system, providing partner configuration details including address, contact information, and organizational information.',
+    },
+
+    new_purchase_order: {
+      groups: ['Purchase'],
+      displayName: 'New purchase order',
+      shortDesc: 'Triggers when a purchase order or request for quotation is created in Odoo',
+      longDesc:
+        'Polls Odoo for new purchase orders and requests for quotation, and reports each one once, without its lines and receipts.',
+      options: {
+        partner_id: {
+          displayName: 'Vendor',
+          shortDesc: 'Only the records of this vendor',
+          longDesc: 'Reports only the records of this vendor. Leave it empty for all of them.',
+        },
+      },
+    },
+
+    updated_purchase_order: {
+      groups: ['Purchase'],
+      displayName: 'Updated purchase order',
+      shortDesc: 'Triggers when a purchase order or request for quotation is changed in Odoo',
+      longDesc:
+        'Polls Odoo for changed purchase orders and requests for quotation (as when an order is confirmed or received), and reports each change, without the lines and receipts. A new order is reported as its first change; several changes between two polls are reported once.',
+      options: {
+        state: {
+          displayName: 'Status',
+          shortDesc: 'Only orders in this status',
+          longDesc:
+            'Reports only the changes that leave the order in this status, as "Purchase order" for confirmed orders. Leave it empty for all of them.',
+        },
+        partner_id: {
+          displayName: 'Vendor',
+          shortDesc: 'Only the records of this vendor',
+          longDesc: 'Reports only the records of this vendor. Leave it empty for all of them.',
+        },
+      },
+    },
+
+    new_sale_order: {
+      groups: ['Sales'],
+      displayName: 'New sales order',
+      shortDesc: 'Triggers when a sales order or quotation is created in Odoo',
+      longDesc:
+        'Polls Odoo for new sales orders and quotations, and reports each one once, without its lines and deliveries.',
+      options: {
+        partner_id: {
+          displayName: 'Customer',
+          shortDesc: 'Only the records of this customer',
+          longDesc: 'Reports only the records of this customer. Leave it empty for all of them.',
+        },
+      },
+    },
+
+    updated_sale_order: {
+      groups: ['Sales'],
+      displayName: 'Updated sales order',
+      shortDesc: 'Triggers when a sales order or quotation is changed in Odoo',
+      longDesc:
+        'Polls Odoo for changed sales orders and quotations (as when an order is confirmed or delivered), and reports each change, without the lines and deliveries. A new order is reported as its first change; several changes between two polls are reported once.',
+      options: {
+        state: {
+          displayName: 'Status',
+          shortDesc: 'Only orders in this status',
+          longDesc:
+            'Reports only the changes that leave the order in this status, as "Sales order" for confirmed orders. Leave it empty for all of them.',
+        },
+        partner_id: {
+          displayName: 'Customer',
+          shortDesc: 'Only the records of this customer',
+          longDesc: 'Reports only the records of this customer. Leave it empty for all of them.',
+        },
+      },
+    },
+
+    new_transfer: {
+      groups: ['Inventory'],
+      displayName: 'New transfer',
+      shortDesc: 'Triggers when a transfer is created in Odoo',
+      longDesc:
+        'Polls Odoo for new transfers (receipts, deliveries and internal transfers, as the receipts of a confirmed purchase order), and reports each one once, without its stock moves. Use "Updated transfer" for the transfers that change status.',
+      options: {
+        transfer_type: {
+          displayName: 'Transfer type',
+          shortDesc: 'Only transfers of this type',
+          longDesc:
+            'Reports only receipts, deliveries or internal transfers. Leave it empty for all of them.',
+        },
+        partner_id: {
+          displayName: 'Partner',
+          shortDesc: 'Only the records of this partner',
+          longDesc: 'Reports only the records of this partner. Leave it empty for all of them.',
+        },
+      },
+    },
+
+    updated_transfer: {
+      groups: ['Inventory'],
+      displayName: 'Updated transfer',
+      shortDesc: 'Triggers when a transfer is changed in Odoo',
+      longDesc:
+        'Polls Odoo for changed transfers (as when a transfer is ready or validated), and reports each change, without the stock moves. A new transfer is reported as its first change; several changes between two polls are reported once.',
+      options: {
+        transfer_type: {
+          displayName: 'Transfer type',
+          shortDesc: 'Only transfers of this type',
+          longDesc:
+            'Reports only receipts, deliveries or internal transfers. Leave it empty for all of them.',
+        },
+        state: {
+          displayName: 'Status',
+          shortDesc: 'Only transfers in this status',
+          longDesc:
+            'Reports only the changes that leave the transfer in this status, as "Done" for validated transfers. Leave it empty for all of them.',
+        },
+        partner_id: {
+          displayName: 'Partner',
+          shortDesc: 'Only the records of this partner',
+          longDesc: 'Reports only the records of this partner. Leave it empty for all of them.',
+        },
+      },
     },
   },
 };
