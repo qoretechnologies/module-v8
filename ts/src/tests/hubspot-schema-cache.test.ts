@@ -78,6 +78,65 @@ describe('HubSpot schema snapshots', () => {
       '07d177d24f26b9dae1597bd86890ce16a0ca791206a25a568ca8ec029971449b',
       '5a9e312967141de2461dc0f6e34f5710aeba1c2b32e694104f81f34b375fa510',
     ]);
+    // the revision of 2026-12-04 replaces the legacy ticket scopes in HubSpot's shared OAuth scope catalogue; the
+    // previous fingerprint stays accepted and the reviewed one is the latest
+    const scopeRevision: Record<string, string> = {
+      companies: '85e2728036845303c944774b3dbbb70bd4e806792458c3eaa3b795ad345c5c44',
+      contacts: '47055d7a22c839979304f76bf5104d27a7b32099012e475119987369346d0f57',
+      'custom-objects': '70d5fc4be265caeac77152b895fe72816fd442bc0721de2c2dc076055cadef58',
+      deals: 'de188c4727657c919815a185a5d246120a83ada5dcd20986edcec53097c69666',
+      leads: '9656ed57c3adc1cafbf08f1aeb725e9c9c8c760a05efb301a3ca2437578be32d',
+      products: '2dfc47249ec0cb18bd186646d0c6f04d50eff2cf4a9d8f0236848148b90b6f7a',
+      tickets: 'cf39d46f40cd9e3863a951cf3d6bfe1bb826119f98d7bc9e3df7a28286a90e09',
+      users: 'c4ea26c5bd0503a270a45159c671ef9d1515b38dc7e672710623f1f9c11aa4a1',
+    };
+    for (const [name, fingerprint] of Object.entries(scopeRevision)) {
+      const fingerprints: string[] = (compatibility.schemas as Record<string, string[]>)[name];
+      expect(fingerprints.length).toBeGreaterThan(1);
+      expect(fingerprints[fingerprints.length - 1]).toBe(fingerprint);
+    }
+  });
+
+  it('Fingerprints the OAuth scope catalogue and the scope alternatives of every supported operation', () => {
+    const scopes = (names: string[]) => Object.fromEntries(names.map(name => [name, '']));
+    const legacy = ['crm.objects.custom.read', 'tickets.sensitive.v2', 'tickets.highly_sensitive.v2'];
+    const current = ['crm.objects.custom.read', 'crm.objects.deal_splits.read', 'crm.objects.quote_templates.read'];
+    const withScopes = (names: string[]) => {
+      const doc = normalizeSchema('custom-objects', JSON.parse(inputs()['custom-objects'].bytes.toString()));
+      doc.components.securitySchemes = { oauth2: { type: 'oauth2', flows: { authorizationCode: {
+        authorizationUrl: 'https://app.hubspot.com/oauth/authorize', tokenUrl: 'https://api.hubapi.com/oauth/v1/token',
+        scopes: scopes(names) } } } };
+      for (const methods of Object.values<any>(doc.paths)) {
+        for (const operation of Object.values<any>(methods)) {
+          operation.security = names.map(name => ({ oauth2: [name] }));
+        }
+      }
+      return doc;
+    };
+    const before = withScopes(legacy);
+    const after = withScopes(current);
+    // only the authorization metadata differs: the routes and operation identities are the same
+    expect(Object.keys(after.paths)).toEqual(Object.keys(before.paths));
+    for (const [route, methods] of Object.entries<any>(after.paths)) {
+      for (const [method, operation] of Object.entries<any>(methods)) {
+        expect(operation.operationId).toBe(before.paths[route][method].operationId);
+      }
+    }
+    const reviewed = schemaCompatibilityDigest(after);
+    expect(reviewed).not.toBe(schemaCompatibilityDigest(before));
+    // the digest is independent of the order of the catalogue's keys
+    const reordered = withScopes(current);
+    reordered.components.securitySchemes.oauth2.flows.authorizationCode.scopes = scopes([...current].reverse());
+    expect(schemaCompatibilityDigest(reordered)).toBe(reviewed);
+    // removing a scope from the catalogue or from one operation's alternatives is a further change
+    for (const change of [
+      (doc: any) => { delete doc.components.securitySchemes.oauth2.flows.authorizationCode.scopes[current[1]]; },
+      (doc: any) => { Object.values<any>(Object.values<any>(doc.paths)[0])[0].security.pop(); },
+    ]) {
+      const changed = structuredClone(after);
+      change(changed);
+      expect(schemaCompatibilityDigest(changed)).not.toBe(reviewed);
+    }
   });
 
   it('Rejects a named pipe without blocking while opening an offline input', () => {
