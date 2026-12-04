@@ -237,10 +237,11 @@ hash<auto> metadata = client.introspectOAuth2Token(
         @param h the login answer
         @param new_opts the options taken from the answer
         @param refresh @ref True if the login refreshed the token: the connection then has the function's options
-        from its first login, and a failure that is not a refused option is logged and the options are kept
+        from its first login, so a failure is logged and the options are kept; it is not raised, as the client would
+        then drop the new token, and with it a refresh token that the provider has replaced
 
-        @throw CONNECTION-OPTION-ERROR the function refused an option
-        @throw TYPESCRIPT-POST-AUTH-ERROR the function failed after a first login
+        @throw CONNECTION-OPTION-ERROR the function refused an option after a first login
+        @throw TYPESCRIPT-POST-AUTH-ERROR the function failed otherwise after a first login
     */
     private *hash<auto> makePostAuthCall(hash<AsyncCallInfo> call, hash<auto> h, *hash<auto> new_opts,
             *bool refresh) {
@@ -260,8 +261,7 @@ hash<auto> metadata = client.introspectOAuth2Token(
         } catch (hash<ExceptionInfo> ex) {
             LoggerWrapper::error("Error executing %s for connection %y: %s: %s (new_opts: %y)", call.label, conn.name,
                 ex.err, ex.desc, keys new_opts);
-            if (!refresh || ex.err == "CONNECTION-OPTION-ERROR"
-                || (ex.arg.typeCode() == NT_HASH && ex.arg.err === "CONNECTION-OPTION-ERROR")) {
+            if (!refresh) {
                 TypeScriptAppRestConnection::raisePostAuthError(conn.getAppName(), call.label, ex);
             }
         }
@@ -630,10 +630,12 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             if (message.size() > suffix.size() && message.substr(-suffix.size()) == suffix) {
                 message = message.substr(0, -suffix.size());
             }
+            # the first line only, without the stack that the description of a rejected promise's error adds: it
+            # names the files of the app's bundle
+            message = (message =~ x/^([^\n]*)/)[0] ?? message;
+            message =~ s/ detail: .*$//;
             if (ex.err == "JAVASCRIPT-EXCEPTION") {
-                # a JavaScript exception's description can end with the line of code that threw it, and starts with
-                # the error's class name ("TypeError: ...")
-                message = (message =~ x/^([^\n]*)/)[0] ?? message;
+                # a JavaScript exception's description starts with the error's class name ("TypeError: ...")
                 message =~ s/^[A-Za-z0-9_$]*(Error|Exception): //;
             }
         }

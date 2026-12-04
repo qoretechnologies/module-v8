@@ -315,7 +315,8 @@ billing: { model: 'metered', unit: 'page', source: 'https://vendor.example.com/t
     (\c TYPESCRIPT-POST-AUTH-ERROR is raised by
     @ref TypeScriptActionInterface::TypeScriptAppRestConnection::processOAuth2TokenResponse() "processOAuth2TokenResponse()"
     and by the first login of a client), and when its token is refreshed: the connection then keeps the options of its
-    first login, so only \c CONNECTION-OPTION-ERROR is raised and another failure is logged.  For a connection that
+    first login, and the failure is logged, not raised, so that the new token (and a refresh token that the provider
+    replaced) is kept.  For a connection that
     sandboxed code creates, the function is called in the tenant's program, with the tenant context that the host's
     resolver gives for the connection (see @ref typescriptactioninterface_tenants); without one, the connection is not
     created.

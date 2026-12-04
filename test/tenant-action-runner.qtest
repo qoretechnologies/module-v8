@@ -84,6 +84,10 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
                 TypeScriptActionInterface::TypeScriptAppRestConnection own({\"name\": conn.name, \"url\": conn.url});
                 return {\"result\": own.getRealOptions().marker};
             }
+            case \"create-refused\": {
+                TypeScriptActionInterface::TypeScriptAppRestConnection own({\"name\": conn.name, \"url\": conn.url, \"opts\": {\"marker\": \"refuse\"}});
+                return {\"result\": own.getRealOptions().marker};
+            }
             case \"refresh\": return {\"result\": prov.getChildProviderEx(\"refresh\").doRequest()};
             case \"pool\": return {\"result\": TypeScriptActionInterface::TypeScriptActionInterface::checkInProcessServer().get()};
         }
@@ -471,6 +475,11 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         assertEq("restricted", rv.result, sprintf("%y", rv));
         # without a tenant context, the function cannot run, and the connection is not created without its options
         # (qoretechnologies/qore#8493)
+        # an option that the function refuses in the tenant's program keeps its code and message
+        rv = connTenant("c").callFunction("kind", conn("c"), "create-refused");
+        assertEq("CONNECTION-OPTION-ERROR", rv.err, sprintf("%y", rv));
+        assertEq("Tenant Connection: connection option \"marker\" has the value \"refuse\", which is refused",
+            rv.desc);
         rv = connTenant("no-ctx").callFunction("kind", conn("no-ctx"), "create");
         assertEq("TYPESCRIPT-POST-AUTH-ERROR", rv.err, sprintf("%y", rv));
         assertEq("Tenant Connection: REST post-auth option function for app \"tenant-conn\": connection \"no-ctx\" "
