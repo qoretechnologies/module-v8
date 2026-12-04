@@ -6,6 +6,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { SUPABASE_APP_NAME, SupabaseError } from '../constants';
+import { getSupabaseBaseUrl } from '../base-url';
 
 export const getSupabaseTableAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -32,7 +33,7 @@ export const getSupabaseTableAllowedValues: TQoreGetAllowedValuesFunction<
         },
       },
       {
-        url: `https://${projectId}.supabase.co`,
+        url: getSupabaseBaseUrl(projectId),
         endpointId: SUPABASE_APP_NAME,
       }
     );

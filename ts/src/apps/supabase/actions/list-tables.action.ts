@@ -7,6 +7,7 @@ import {
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { SUPABASE_APP_NAME, SupabaseError } from '../constants';
 import { TSupabaseTablesResponse } from '../helpers/constants';
+import { getSupabaseBaseUrl } from '../base-url';
 
 const action = 'list_tables';
 
@@ -82,7 +83,7 @@ const listTables = QoreAppCreator.createLocalizedAction<typeof options>({
           },
         },
         {
-          url: `https://${projectId}.supabase.co`,
+          url: getSupabaseBaseUrl(projectId),
           endpointId: SUPABASE_APP_NAME,
         }
       );

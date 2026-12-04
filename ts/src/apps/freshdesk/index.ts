@@ -20,6 +20,7 @@ import { searchFreshdeskRecords } from './helpers/record-based/search-records';
 import { updateFreshdeskRecords } from './helpers/record-based/update-records';
 import { ConnectionOptionError } from '../../global/helpers/connection-option-error';
 import * as FRESHDESK_TRIGGERS from './triggers';
+import { getFreshdeskBaseUrl } from './base-url';
 
 export default (locale: Locales) =>
   ({
@@ -83,7 +84,7 @@ export default (locale: Locales) =>
         }
 
         return {
-          url: `https://${subdomain}.freshdesk.com`,
+          url: getFreshdeskBaseUrl(subdomain),
           apiKey,
           subdomain,
           token: btoa(`${apiKey}:X`),

@@ -1,4 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { getSupabaseBaseUrl } from '../base-url';
 
 export const createSupabaseClient = (options: {
   projectId: string;
@@ -6,7 +7,7 @@ export const createSupabaseClient = (options: {
 }): SupabaseClient => {
   const { projectId, token } = options;
 
-  const supabaseUrl = `https://${projectId}.supabase.co`;
+  const supabaseUrl = getSupabaseBaseUrl(projectId);
   return createClient(supabaseUrl, token);
 };
 

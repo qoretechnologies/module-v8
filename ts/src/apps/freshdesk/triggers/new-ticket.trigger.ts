@@ -7,6 +7,7 @@ import {
   getFreshdeskTicketPriorityAllowedValues,
   getFreshdeskTicketStatusAllowedValues,
 } from '../helpers/get-ticket-allowed-values';
+import { getFreshdeskBaseUrl } from '../base-url';
 
 type TTicket = {
   id: string;
@@ -24,7 +25,7 @@ const mapTicketToEventTicket = (ticket: TTicket, subdomain: string) => {
     ticket_id: ticket.id,
     ticket_subject: ticket.subject,
     ticket_description: ticket.description,
-    ticket_url: `https://${subdomain}.freshdesk.com/helpdesk/tickets/${ticket.id}`,
+    ticket_url: `${getFreshdeskBaseUrl(subdomain)}/helpdesk/tickets/${ticket.id}`,
     ticket_due_by_time: ticket.due_by,
     ticket_status:
       FreshdeskTicketStatusAllowedValues.find((status) => status.value === ticket.status)

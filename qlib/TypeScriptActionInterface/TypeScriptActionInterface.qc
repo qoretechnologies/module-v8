@@ -5284,15 +5284,95 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         return config;
     }
 
+    #! Substitutes the URL template options of an app's connection into a URL
+    /** @param url the URL, with \c {{option}} placeholders
+        @param opts the connection's options
+        @param url_template_options the options that the app substitutes into its URLs
+
+        @return the URL with the placeholders replaced
+
+        A placeholder in the host name of an absolute URL, as in \c https://{{shop}}.myshopify.com, is given the
+        host name part that its value names: the value can be the part alone (\c mystore) or the complete host
+        name (\c mystore.myshopify.com), with or without \c https:// and a trailing \c /.  The value must then be
+        a host name part: letters, digits, \c - and \c ., with a port only when the placeholder ends the host
+        name, so that a value cannot direct the connection or its OAuth2 authorization to another host.
+
+        A value with a scheme in a host name also gives the URL its scheme.  A placeholder outside a host name, in
+        a path or a query, is replaced by its value as it is, and a value that is a URL is refused there, as it
+        would direct the request to the host that it names.
+
+        @throw CONNECTION-OPTION-ERROR the value of a placeholder in a host name is not a host name part, or the
+        value of a placeholder outside a host name is a URL
+    */
     static string processUrl(string url, hash<auto> opts, hash<string, bool> url_template_options) {
         foreach string pat in (keys url_template_options) {
-            if (opts{pat} =~ /^https?:\/\//) {
-                url = regex_subst(url, "^(https?://)?.*{{" + pat + "}}", opts{pat});
-            } else {
-                url = replace(url, "{{" + pat + "}}", opts{pat} ?? "");
+            string tag = "{{" + pat + "}}";
+            *string host = (url =~ x/^https?:\/\/([^\/?#]*)/i)[0];
+            if (host && host.find(tag) >= 0) {
+                # a value with a scheme also gives the URL its scheme, as "http://" for a local server
+                *string scheme = (opts{pat}.typeCode() == NT_STRING)
+                    ? (opts{pat} =~ x/^\s*(https?):\/\//i)[0]
+                    : NOTHING;
+                url = replace(url, tag, TypeScriptActionInterface::getHostTemplateValue(pat, opts{pat}, host,
+                    tag));
+                if (scheme) {
+                    url = regex_subst(url, "^https?://", scheme.lwr() + "://", RE_Caseless);
+                }
+                continue;
             }
+            # outside a host name, a value that is a URL would replace the host before it, or be taken as the
+            # URL of a relative path, and send the request elsewhere
+            if (opts{pat}.typeCode() == NT_STRING && opts{pat} =~ /^\s*([a-z][a-z0-9+.-]*:)?\/\//i) {
+                throw "CONNECTION-OPTION-ERROR", sprintf("connection option %y has the value %y, which is a URL; "
+                    "the option is not a host name, so enter its value alone", pat, opts{pat});
+            }
+            url = replace(url, tag, opts{pat} ?? "");
         }
         return url;
+    }
+
+    #! Returns the host name part that the value of a URL template option in a host name names
+    /** @param pat the option
+        @param value the option's value
+        @param host the host name of the URL template, with its placeholders
+        @param tag the option's placeholder
+
+        @return the host name part, or an empty string for no value
+
+        @throw CONNECTION-OPTION-ERROR the value is not a host name part
+    */
+    private:internal static string getHostTemplateValue(string pat, auto value, string host, string tag) {
+        if (!exists value || value === "") {
+            return "";
+        }
+        string str = trim(value.toString());
+        # a complete URL or host name: the scheme and a trailing "/" are not part of the host name
+        str = regex_subst(str, "^https?://", "", RE_Caseless);
+        str = regex_subst(str, "/+$", "");
+        # the text that the template puts after the placeholder in the host name, as ".myshopify.com" in
+        # "{{shop}}.myshopify.com"; a value that already ends with it is the complete host name
+        string prefix = host.substr(0, host.find(tag));
+        string suffix = host.substr(host.find(tag) + tag.size());
+        if (suffix.val() && suffix.find("{{") < 0 && str.size() > suffix.size()
+            && str.substr(-suffix.size()).lwr() == suffix.lwr()) {
+            str = str.substr(0, str.size() - suffix.size());
+            # and with it the text before the placeholder, as "sqs." in "sqs.{{region}}.amazonaws.com"
+            if (prefix.val() && prefix.find("}}") < 0 && str.size() > prefix.size()
+                && str.substr(0, prefix.size()).lwr() == prefix.lwr()) {
+                str = str.substr(prefix.size());
+            }
+        }
+        # a port can follow only a placeholder that ends the host name
+        if (str !~ /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/i
+            && (suffix.val() || str !~ /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*:[0-9]{1,5}$/i)) {
+            string example = suffix.val() && suffix.find("{{") < 0
+                ? sprintf("; enter the name alone (for example \"mystore\") or the complete host name (for "
+                    "example \"mystore%s\")", suffix)
+                : "; enter a host name, for example \"example.com\"";
+            throw "CONNECTION-OPTION-ERROR", sprintf("connection option %y has the value %y, which is not a host "
+                "name%s", pat, value, example);
+        }
+        return str;
     }
 
     static *string getDynamicAppPath(*string app) [dom=PROCESS_CONTROL] {

@@ -9,6 +9,7 @@ import { ZENDESK_CONN_OPTIONS } from '../conn-options';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ZendeskError } from '../constants';
 import { zendeskApiClient } from '../helpers/constants';
+import { getZendeskBaseUrl } from '../base-url';
 
 const createZendeskNewTicketWebhookRegistrar = (): IQoreAppActionWithWebhookBase<
   typeof ZENDESK_CONN_OPTIONS
@@ -21,7 +22,7 @@ const createZendeskNewTicketWebhookRegistrar = (): IQoreAppActionWithWebhookBase
       throw new Error('The token and subdomain are required to register a Zendesk webhook');
     }
 
-    const zendeskUrl = `https://${subdomain}.zendesk.com`;
+    const zendeskUrl = getZendeskBaseUrl(subdomain);
     const {
       data: { webhook },
     } = await QorusRequest.post<any>(
@@ -90,7 +91,7 @@ const createZendeskNewTicketWebhookRegistrar = (): IQoreAppActionWithWebhookBase
         },
         path: '/api/v2/triggers',
       },
-      { url: `https://${subdomain}.zendesk.com`, endpointId: 'Zendesk' }
+      { url: getZendeskBaseUrl(subdomain), endpointId: 'Zendesk' }
     );
 
     return { webhook, trigger };
@@ -110,7 +111,7 @@ export const createZendeskNewTicketWebhookDeRegistrar = (): IQoreAppActionWithWe
       );
     }
 
-    const zendeskUrl = `https://${subdomain}.zendesk.com`;
+    const zendeskUrl = getZendeskBaseUrl(subdomain);
     const { webhook, trigger } = regInfo;
 
     await Promise.all([
@@ -226,7 +227,7 @@ const zendeskNewTicketTrigger = QoreAppCreator.createLocalizedTrigger({
         ticket_priority: ticket.priority || '',
         ticket_status: ticket.status || '',
         ticket_type: ticket.type || '',
-        ticket_url: `https://${subdomain}.zendesk.com/agent/tickets/${ticket.id}`,
+        ticket_url: `${getZendeskBaseUrl(subdomain)}/agent/tickets/${ticket.id}`,
         requester_name: requester?.user?.name || '',
         requester_email: requester?.user?.email || '',
         assignee_name: assignee?.user?.name || '',

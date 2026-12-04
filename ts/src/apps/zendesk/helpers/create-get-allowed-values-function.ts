@@ -10,6 +10,7 @@ import { ZENDESK_CONN_OPTIONS } from '../app-constants';
 import { delay } from '../../../global/helpers';
 import { Debugger } from '../../../utils/Debugger';
 import { ZENDESK_ALLOWED_VALUES_FETCH_DELAY, ZENDESK_ALLOWED_VALUES_TIMEOUT } from './constants';
+import { getZendeskBaseUrl } from '../base-url';
 
 type TEntityData = {
   [displayNameField: string]: string;
@@ -61,7 +62,7 @@ export const CreateZendeskGetAllowedValuesFunction = (
           path: `/api/v2/${entity}`,
           params,
         },
-        { url: `https://${subdomain}.zendesk.com`, endpointId: 'Zendesk' }
+        { url: getZendeskBaseUrl(subdomain), endpointId: 'Zendesk' }
       );
       if (Date.now() - startTime >= ZENDESK_ALLOWED_VALUES_TIMEOUT) {
         throw new Error(`Timeout fetching Zendesk ${entity}`);

@@ -80,6 +80,15 @@ describe('the post-auth functions of the apps', () => {
     expect(get).not.toHaveBeenCalled();
   });
 
+  it('Supabase refuses a project ID that is not a host name, which the lookup does not hide', async () => {
+    const get = jest.spyOn(QorusRequest, 'get');
+
+    const result = supabasePostAuth({ projectId: 'not a host', token: 'key' });
+    await expect(result).rejects.toBeInstanceOf(ConnectionOptionError);
+    await expect(result).rejects.toMatchObject({ option: 'projectId', err: 'CONNECTION-OPTION-ERROR' });
+    expect(get).not.toHaveBeenCalled();
+  });
+
   it('Supabase keeps the default ping when the lookup of its tables fails', async () => {
     jest.spyOn(QorusRequest, 'get').mockRejectedValue(new Error('getaddrinfo ENOTFOUND p.supabase.co'));
 

@@ -24,6 +24,7 @@ import { updateSupabaseRecords } from './helpers/record-based/update-records';
 import { upsertSupabaseRecord } from './helpers/record-based/upsert-records';
 import { ConnectionOptionError } from '../../global/helpers/connection-option-error';
 import * as SUPABASE_TRIGGERS from './triggers';
+import { getSupabaseBaseUrl } from './base-url';
 
 export default (locale: Locales) =>
   ({
@@ -57,6 +58,9 @@ export default (locale: Locales) =>
           ErrorClass: ConnectionOptionError,
         });
 
+        // an invalid project ID refuses the connection; the lookup below does not
+        const url = getSupabaseBaseUrl(projectId);
+
         // the lookup only chooses a table for the ping: without it (no network, a refused key), the ping uses the
         // API root and reports the failure itself, so it must not keep the connection from being created
         let response: { data: { paths: Record<string, any> } } | undefined;
@@ -69,7 +73,7 @@ export default (locale: Locales) =>
               },
             },
             {
-              url: `https://${projectId}.supabase.co`,
+              url,
               endpointId: SUPABASE_APP_NAME,
             }
           );

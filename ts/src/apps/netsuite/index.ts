@@ -83,7 +83,7 @@ export default (locale: Locales) =>
         if (!context?.conn_opts?.company) {
           throw new Error(`Couldn't set netsuite account id: company is not set`);
         }
-        const company: string = context.conn_opts.company.replace(/_SB([0-9]+)/, '-sb$1');
+        const company: string = context.conn_opts.company.replace(/_SB([0-9]+)/i, '-sb$1');
 
         return {
           account_id: company,
