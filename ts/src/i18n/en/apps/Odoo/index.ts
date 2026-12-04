@@ -6,46 +6,34 @@ const OdooAppEn = {
   longDesc: `Odoo is a suite of open-source business apps that cover all your company needs: CRM, eCommerce, accounting, inventory, point of sale, project management, etc.`,
   connectionMessage: {
     title: 'Connect to Odoo',
-    content: `To connect to Odoo, you will need your **Subdomain/URL**, **Database name**, **Username**, and either your **Password** or an **API Key**.
+    content: `To connect to Odoo, enter where your database is (**Odoo Online subdomain** or **Server URL**) and how to log in (**API key**, or **Username** and **Password**).
 
-## Finding Your Connection Details
+## Where your database is
 
-### For Odoo Online (SaaS)
-- **Subdomain**: Your company subdomain (e.g., \`mycompany\` from \`https://mycompany.odoo.com\`)
-- **Database**: Usually your subdomain name
+### Odoo Online
+- **Odoo Online subdomain**: the first part of the address you open Odoo at; for \`https://mycompany.odoo.com\`, enter \`mycompany\` or \`mycompany.odoo.com\`
+- **Database**: leave it empty; Odoo Online uses the subdomain
 
-### For Self-Hosted Odoo
-- **URL**: Your Odoo instance URL (e.g., \`https://odoo.yourcompany.com\`)
-- **Database**: The name of your Odoo database
+### Self-hosted Odoo or Odoo.sh
+- **Server URL**: the address you open Odoo at, with its port if it has one (for example \`https://erp.example.com\` or \`http://192.168.1.20:8069\`)
+- **Database**: the name of the database, as shown in the database selector; needed to log in with a password, and when the server hosts more than one database
 
-## Getting Your API Key (Recommended)
+## How to log in
 
-1. Log in to your Odoo instance
-2. Click on your **user avatar** in the top right corner
-3. Select **My Profile** or **Preferences**
-4. Go to the **Account Security** tab
-5. Scroll down to **API Keys** section
-6. Click **New API Key**
-7. Enter a description (e.g., "Qore Integration")
-8. Click **Generate Key**
-9. Copy the generated API key immediately (it won't be shown again)
+### API key (Odoo 19 and later, recommended)
+1. Log in to Odoo
+2. Click your **user avatar** in the top right corner and select **My Profile**
+3. Open the **Account Security** tab
+4. Click **New API Key**, enter a description (for example "Qore integration") and click **Generate Key**
+5. Copy the key immediately (it is not shown again) and enter it as the **API key**
 
-## Connection Details
+With an API key, the connection uses Odoo's JSON-2 API, and the username and password are not used. API keys can be revoked without changing your password.
 
-### Subdomain / URL
-- For Odoo Online: Just the subdomain (e.g., \`mycompany\`)
-- For Self-hosted: The full URL (e.g., \`https://odoo.yourcompany.com\`)
+### Username and password (all versions)
+- **Username**: your Odoo login, usually your email address
+- **Password**: your Odoo password, or an API key in its place
 
-### Database
-The name of your Odoo database. For Odoo Online, this is typically the same as your subdomain.
-
-### Username
-Your Odoo login email address.
-
-### Password / API Key
-Either your Odoo password or a generated API key. API keys are recommended for better security as they can be revoked without changing your password.
-
-**Note for Odoo Online users:** If you're using Google/social login, you may need to set a local password first. Go to **Settings** → **Users & Companies** → **Users**, select your user, and set a password in the **Account Security** tab.`,
+**Note for Odoo Online users:** if you sign in with Google, another external provider or two-factor authentication, use an API key as the password.`,
   },
   actions: {
     // Locales for partner actions

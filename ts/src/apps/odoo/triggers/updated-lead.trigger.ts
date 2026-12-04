@@ -1,13 +1,13 @@
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
-import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
-import { ODOO_APP_NAME, OdooError } from '../constants';
+import { ODOO_APP_NAME } from '../constants';
 import { fetchLatestOdooLeadsForTriggers } from '../helpers/fetch-latest-leads';
 import { getOdooCompanyAllowedValues } from '../helpers/get-company-allowed-values';
 import { getOdooStageIdAllowedValues } from '../helpers/get-stage-allowed-values';
 import { getOdooLeadTagAllowedValues } from '../helpers/get-tag-allowed-values';
 import { getOdooTeamIdAllowedValues } from '../helpers/get-team-allowed-values';
 import { getOdooUserIdAllowedValues } from '../helpers/get-user-allowed-values';
+import { getOdooConnection } from '../helpers/constants';
 
 const OdooUpdatedLeadTrigger = QoreAppCreator.createLocalizedTrigger({
   app: ODOO_APP_NAME,
@@ -54,19 +54,13 @@ const OdooUpdatedLeadTrigger = QoreAppCreator.createLocalizedTrigger({
     },
   },
   event_function: async (context, update, should_stop) => {
-    const { subdomain, username, password } = getQoreContextRequiredValues({
-      context,
-      connectionFields: ['subdomain', 'username', 'password'],
-      ErrorClass: OdooError,
-    });
+    const connection = getOdooConnection(context);
 
     const { company_id, team_id, user_id, stage_id, lead_type, tag_ids } = context?.opts || {};
 
     const getItems = () => {
       return fetchLatestOdooLeadsForTriggers({
-        subdomain,
-        username,
-        password,
+        ...connection,
         company_id,
         team_id,
         user_id,
@@ -86,16 +80,10 @@ const OdooUpdatedLeadTrigger = QoreAppCreator.createLocalizedTrigger({
     });
   },
   get_example_event_data: async (context) => {
-    const { subdomain, username, password } = getQoreContextRequiredValues({
-      context,
-      connectionFields: ['subdomain', 'username', 'password'],
-      ErrorClass: OdooError,
-    });
+    const connection = getOdooConnection(context);
 
     const leads = await fetchLatestOdooLeadsForTriggers({
-      subdomain,
-      username,
-      password,
+      ...connection,
       type: 'updated_lead',
     });
 

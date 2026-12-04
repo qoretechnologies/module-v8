@@ -3,9 +3,7 @@ import {
   TCustomConnOptions,
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
-import { getQoreContextRequiredValues } from '../../../global/helpers';
-import { OdooError } from '../constants';
-import { fetchOdooAllowedValues } from './constants';
+import { fetchOdooAllowedValues, getOdooConnection } from './constants';
 
 const OdooSourceFields = ['id', 'name'] as const;
 type TOdooSource = { id: number } & { [K in (typeof OdooSourceFields)[number]]: string };
@@ -19,18 +17,12 @@ export const getOdooMarketingSourceAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
   number
 > = async (context) => {
-  const { subdomain, username, password } = getQoreContextRequiredValues({
-    context,
-    connectionFields: ['subdomain', 'username', 'password'],
-    ErrorClass: OdooError,
-  });
+  const connection = getOdooConnection(context);
 
   return await fetchOdooAllowedValues({
     model: 'utm.source',
     fields: [...OdooSourceFields],
     mapItemToAllowedValue: mapOdooSource,
-    subdomain,
-    username,
-    password,
+    ...connection,
   });
 };

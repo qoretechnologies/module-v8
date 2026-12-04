@@ -1,6 +1,6 @@
 import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { OdooError } from '../constants';
-import { createOdooClient } from './constants';
+import { createOdooClient, TOdooConnection } from './constants';
 
 const LeadFields = [
   'id',
@@ -44,38 +44,23 @@ const LeadFields = [
   'lang_code',
 ];
 
-export const fetchLatestOdooLeadsForTriggers = async (options: {
-  subdomain: string;
-  username: string;
-  password: string;
-  company_id?: number;
-  team_id?: number;
-  user_id?: number;
-  stage_id?: number;
-  lead_type?: string;
-  tag_ids?: number[];
-  type: 'new_lead' | 'updated_lead';
-}) => {
-  const {
-    subdomain,
-    username,
-    password,
-    company_id,
-    team_id,
-    user_id,
-    stage_id,
-    lead_type,
-    type,
-    tag_ids,
-  } = options;
+export const fetchLatestOdooLeadsForTriggers = async (
+  options: TOdooConnection & {
+    company_id?: number;
+    team_id?: number;
+    user_id?: number;
+    stage_id?: number;
+    lead_type?: string;
+    tag_ids?: number[];
+    type: 'new_lead' | 'updated_lead';
+  }
+) => {
+  const { company_id, team_id, user_id, stage_id, lead_type, type, tag_ids, ...connection } =
+    options;
   const limit = DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
 
   try {
-    const client = await createOdooClient({
-      subdomain,
-      username,
-      password,
-    });
+    const client = await createOdooClient(connection);
 
     const domain: Record<string, any> = {
       active: true,

@@ -32,27 +32,33 @@ configDotenv({ path: '.env' });
 
 describe('Tests Odoo Actions', () => {
   const base_context = {
-    conn_opts: {
-      subdomain: '',
-      username: '',
-      password: '',
-    } as any,
+    conn_opts: {} as Record<string, string>,
   };
 
   beforeAll(() => {
-    const subdomain = process.env.ODOO_SUBDOMAIN;
-    const username = process.env.ODOO_USERNAME;
-    const password = process.env.ODOO_PASSWORD;
+    // Odoo Online: ODOO_SUBDOMAIN; a self-hosted server: ODOO_BASE_URL and (usually) ODOO_DATABASE;
+    // login: ODOO_API_KEY (Odoo 19 and later), or ODOO_USERNAME and ODOO_PASSWORD
+    const variables = {
+      subdomain: 'ODOO_SUBDOMAIN',
+      base_url: 'ODOO_BASE_URL',
+      database: 'ODOO_DATABASE',
+      api_key: 'ODOO_API_KEY',
+      username: 'ODOO_USERNAME',
+      password: 'ODOO_PASSWORD',
+    };
+    for (const [option, variable] of Object.entries(variables)) {
+      if (process.env[variable]) {
+        base_context.conn_opts[option] = process.env[variable] as string;
+      }
+    }
+    const { subdomain, base_url, api_key, username, password } = base_context.conn_opts;
 
-    if (!subdomain || !username || !password) {
+    if ((!subdomain && !base_url) || (!api_key && (!username || !password))) {
       throw new Error(
-        `Please set the` + `ODOO_SUBDOMAIN, ODOO_USERNAME, and ODOO_PASSWORD environment variables.`
+        'Please set ODOO_SUBDOMAIN or ODOO_BASE_URL (with ODOO_DATABASE), and ODOO_API_KEY or ' +
+          'ODOO_USERNAME and ODOO_PASSWORD.'
       );
     }
-
-    base_context.conn_opts.subdomain = subdomain;
-    base_context.conn_opts.username = username;
-    base_context.conn_opts.password = password;
   });
 
   let lead_id: number | undefined;

@@ -58,7 +58,7 @@ function templateAst(blockParams) {
 /** Exercise security fixes through the production SDK dependency paths, offline. */
 async function verifyDependencies(root, includeBuildDependencies = false) {
   const fromRoot = createRequire(path.resolve(root, 'package.json'));
-  for (const consumer of ['@cypress/request', 'odoo-await', 'quickbooks-node-promise', 'google-ads-api']) {
+  for (const consumer of ['@cypress/request', 'quickbooks-node-promise', 'google-ads-api']) {
     const fromConsumer = createRequire(fromRoot.resolve(consumer));
     const uuid = fromConsumer('uuid');
     assert.equal(uuid.version(uuid.v4()), 4, consumer);

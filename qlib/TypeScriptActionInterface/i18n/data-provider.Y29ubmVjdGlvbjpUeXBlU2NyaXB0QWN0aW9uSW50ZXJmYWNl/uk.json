@@ -308,32 +308,68 @@
           "message": "Odoo CRM"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.message.c2V0dXA.content": {
-          "source": "To connect to Odoo, you will need your **Subdomain/URL**, **Database name**, **Username**, and either your **Password** or an **API Key**.\n\n## Finding Your Connection Details\n\n### For Odoo Online (SaaS)\n- **Subdomain**: Your company subdomain (e.g., `mycompany` from `https://mycompany.odoo.com`)\n- **Database**: Usually your subdomain name\n\n### For Self-Hosted Odoo\n- **URL**: Your Odoo instance URL (e.g., `https://odoo.yourcompany.com`)\n- **Database**: The name of your Odoo database\n\n## Getting Your API Key (Recommended)\n\n1. Log in to your Odoo instance\n2. Click on your **user avatar** in the top right corner\n3. Select **My Profile** or **Preferences**\n4. Go to the **Account Security** tab\n5. Scroll down to **API Keys** section\n6. Click **New API Key**\n7. Enter a description (e.g., \"Qore Integration\")\n8. Click **Generate Key**\n9. Copy the generated API key immediately (it won't be shown again)\n\n## Connection Details\n\n### Subdomain / URL\n- For Odoo Online: Just the subdomain (e.g., `mycompany`)\n- For Self-hosted: The full URL (e.g., `https://odoo.yourcompany.com`)\n\n### Database\nThe name of your Odoo database. For Odoo Online, this is typically the same as your subdomain.\n\n### Username\nYour Odoo login email address.\n\n### Password / API Key\nEither your Odoo password or a generated API key. API keys are recommended for better security as they can be revoked without changing your password.\n\n**Note for Odoo Online users:** If you're using Google/social login, you may need to set a local password first. Go to **Settings** → **Users & Companies** → **Users**, select your user, and set a password in the **Account Security** tab.",
-          "message": "Щоб підключитися до Odoo, вам потрібні **Піддомен/URL**, **Назва бази даних**, **Ім’я користувача** та або ваш **Пароль**, або **Ключ API**.\n\n## Пошук даних для підключення\n\n### Для Odoo Online (SaaS)\n- **Піддомен**: Ваш піддомен компанії (наприклад, `mycompany` з `https://mycompany.odoo.com`)\n- **База даних**: Зазвичай ім’я вашого піддомену\n\n### Для самостійно розгорнутої Odoo\n- **URL-адреса**: URL вашого екземпляра Odoo (наприклад, `https://odoo.yourcompany.com`)\n- **База даних**: Назва вашої бази даних Odoo\n\n## Отримання ключа API (рекомендовано)\n\n1. Увійдіть у свій екземпляр Odoo\n2. Натисніть на **аватар користувача** у верхньому правому куті\n3. Виберіть **Мій профіль** або **Налаштування**\n4. Перейдіть на вкладку **Безпека облікового запису**\n5. Прокрутіть вниз до розділу **Ключі API**\n6. Натисніть **Новий ключ API**\n7. Введіть опис (наприклад, «Інтеграція Qore»)\n8. Натисніть **Згенерувати ключ**\n9. Негайно скопіюйте згенерований ключ (він більше не буде показаний)\n\n## Дані для підключення\n\n### Піддомен / URL\n- Для Odoo Online: лише піддомен (наприклад, `mycompany`)\n- Для самостійно розгорнутої: повний URL (наприклад, `https://odoo.yourcompany.com`)\n\n### База даних\nНазва вашої бази даних Odoo. Для Odoo Online це зазвичай те саме, що й ваш піддомен.\n\n### Ім’я користувача\nВаш email для входу до Odoo.\n\n### Пароль / Ключ API\nАбо ваш пароль Odoo, або згенерований ключ API. Ключі API рекомендуються для кращої безпеки, оскільки їх можна скасувати без зміни пароля.\n\n**Примітка для користувачів Odoo Online:** Якщо ви використовуєте Google/соціальну автентифікацію, можливо, спочатку потрібно встановити локальний пароль. Перейдіть до **Налаштувань** → **Користувачі та компанії** → **Користувачі**, виберіть свого користувача та встановіть пароль у вкладці **Безпека облікового запису**."
+          "source": "To connect to Odoo, enter where your database is (**Odoo Online subdomain** or **Server URL**) and how to log in (**API key**, or **Username** and **Password**).\n\n## Where your database is\n\n### Odoo Online\n- **Odoo Online subdomain**: the first part of the address you open Odoo at; for `https://mycompany.odoo.com`, enter `mycompany` or `mycompany.odoo.com`\n- **Database**: leave it empty; Odoo Online uses the subdomain\n\n### Self-hosted Odoo or Odoo.sh\n- **Server URL**: the address you open Odoo at, with its port if it has one (for example `https://erp.example.com` or `http://192.168.1.20:8069`)\n- **Database**: the name of the database, as shown in the database selector; needed to log in with a password, and when the server hosts more than one database\n\n## How to log in\n\n### API key (Odoo 19 and later, recommended)\n1. Log in to Odoo\n2. Click your **user avatar** in the top right corner and select **My Profile**\n3. Open the **Account Security** tab\n4. Click **New API Key**, enter a description (for example \"Qore integration\") and click **Generate Key**\n5. Copy the key immediately (it is not shown again) and enter it as the **API key**\n\nWith an API key, the connection uses Odoo's JSON-2 API, and the username and password are not used. API keys can be revoked without changing your password.\n\n### Username and password (all versions)\n- **Username**: your Odoo login, usually your email address\n- **Password**: your Odoo password, or an API key in its place\n\n**Note for Odoo Online users:** if you sign in with Google, another external provider or two-factor authentication, use an API key as the password.",
+          "message": "Щоб підключитися до Odoo, вкажіть, де розташована ваша база даних (**Піддомен Odoo Online** або **URL сервера**), і як увійти (**Ключ API**, або **Ім'я користувача** і **Пароль**).\n\n## Де розташована ваша база даних\n\n### Odoo Online\n- **Піддомен Odoo Online**: перша частина адреси, за якою ви відкриваєте Odoo; для `https://mycompany.odoo.com` введіть `mycompany` або `mycompany.odoo.com`\n- **База даних**: залиште порожнім; Odoo Online використовує піддомен\n\n### Власний хостинг Odoo або Odoo.sh\n- **URL сервера**: адреса, за якою ви відкриваєте Odoo, разом із портом, якщо він є (наприклад, `https://erp.example.com` або `http://192.168.1.20:8069`)\n- **База даних**: назва бази даних, як вона відображається у засобі вибору бази даних; потрібна для входу за паролем і коли сервер містить більше однієї бази даних\n\n## Як увійти\n\n### Ключ API (Odoo 19 і новіші, рекомендовано)\n1. Увійдіть в Odoo\n2. Натисніть свій **аватар користувача** у верхньому правому куті та виберіть **My Profile**\n3. Відкрийте вкладку **Account Security**\n4. Натисніть **New API Key**, введіть опис (наприклад, \"Qore integration\") і натисніть **Generate Key**\n5. Одразу скопіюйте ключ (він більше не буде показаний) і введіть його як **Ключ API**\n\nЗ ключем API підключення використовує JSON-2 API Odoo, а ім'я користувача та пароль не використовуються. Ключі API можна відкликати без зміни пароля.\n\n### Ім'я користувача та пароль (усі версії)\n- **Ім'я користувача**: ваш логін в Odoo, зазвичай ваша адреса електронної пошти\n- **Пароль**: ваш пароль в Odoo або замість нього ключ API\n\n**Примітка для користувачів Odoo Online:** якщо ви входите через Google, іншого зовнішнього постачальника або двофакторну автентифікацію, використовуйте ключ API як пароль."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.message.c2V0dXA.title": {
           "source": "Connect to Odoo",
           "message": "Підключитися до Odoo"
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YXBpX2tleQ.desc": {
+          "source": "An API key, created in Odoo under My Profile > Account Security > New API Key. With an API key, the connection uses the [JSON-2 API](https://www.odoo.com/documentation/19.0/developer/reference/external_api.html) of Odoo 19 and later, and the user name and password are not used. For older versions, enter the user name and the API key as the password instead.",
+          "message": "Ключ API, створений в Odoo в розділі My Profile > Account Security > New API Key. З ключем API підключення використовує [JSON-2 API](https://www.odoo.com/documentation/19.0/developer/reference/external_api.html) Odoo 19 і новіших, а ім'я користувача та пароль не використовуються. Для старіших версій введіть натомість ім'я користувача, а ключ API як пароль."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YXBpX2tleQ.display_name": {
+          "source": "API key",
+          "message": "Ключ API"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YXBpX2tleQ.short_desc": {
+          "source": "An API key of an Odoo user (Odoo 19 and later).",
+          "message": "Ключ API користувача Odoo (Odoo 19 і новіші)."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YmFzZV91cmw.desc": {
+          "source": "For a self-hosted Odoo server (or Odoo.sh): the address you open Odoo at, with its port if it has one, for example 'https://erp.example.com' or 'http://192.168.1.20:8069'. When it is set, the subdomain is not used.",
+          "message": "Для сервера Odoo з власним хостингом (або Odoo.sh): адреса, за якою ви відкриваєте Odoo, разом із портом, якщо він є, наприклад 'https://erp.example.com' або 'http://192.168.1.20:8069'. Якщо її задано, піддомен не використовується."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YmFzZV91cmw.display_name": {
+          "source": "Server URL",
+          "message": "URL сервера"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YmFzZV91cmw.short_desc": {
+          "source": "For a self-hosted Odoo server: the address you open Odoo at.",
+          "message": "Для сервера Odoo з власним хостингом: адреса, за якою ви відкриваєте Odoo."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.ZGF0YWJhc2U.desc": {
+          "source": "The name of the Odoo database, as shown in the database selector. Odoo Online uses the subdomain by default. A self-hosted server needs it to log in with a user name and password, and when it hosts more than one database.",
+          "message": "Назва бази даних Odoo, як вона відображається у засобі вибору бази даних. Odoo Online за замовчуванням використовує піддомен. Сервер із власним хостингом потребує її для входу за іменем користувача та паролем і коли він містить більше однієї бази даних."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.ZGF0YWJhc2U.display_name": {
+          "source": "Database",
+          "message": "База даних"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.ZGF0YWJhc2U.short_desc": {
+          "source": "The name of the Odoo database.",
+          "message": "Назва бази даних Odoo."
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.c3ViZG9tYWlu.desc": {
-          "source": "For example, if your Odoo instance is accessible at 'https://mycompany.odoo.com', then the subdomain is 'mycompany'.",
-          "message": "Наприклад, якщо ваш екземпляр Odoo доступний за адресою 'https://mycompany.odoo.com', то піддомен — це 'mycompany'."
+          "source": "For Odoo Online: if you open Odoo at 'https://mycompany.odoo.com', enter 'mycompany' or 'mycompany.odoo.com'. Leave it empty for a self-hosted server, and enter the server URL instead.",
+          "message": "Для Odoo Online: якщо ви відкриваєте Odoo за адресою 'https://mycompany.odoo.com', введіть 'mycompany' або 'mycompany.odoo.com'. Для сервера з власним хостингом залиште порожнім і введіть натомість URL сервера."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.c3ViZG9tYWlu.display_name": {
-          "source": "Subdomain",
-          "message": "Піддомен"
+          "source": "Odoo Online subdomain",
+          "message": "Піддомен Odoo Online"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.c3ViZG9tYWlu.short_desc": {
-          "source": "The web address used to access your instance of Odoo.",
-          "message": "Веб-адреса, якою ви користуєтеся для доступу до свого екземпляра Odoo."
+          "source": "For Odoo Online: the first part of the address you open Odoo at.",
+          "message": "Для Odoo Online: перша частина адреси, за якою ви відкриваєте Odoo."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.cGFzc3dvcmQ.desc": {
-          "source": "You may need to create a local [user/password/Api](https://www.odoo.com/documentation/master/developer/reference/external_api.html) Key in your Odoo Online account. If your API key is not working, create a new API key.",
-          "message": "Вам може знадобитися створити локальний [користувач/пароль/Api](https://www.odoo.com/documentation/master/developer/reference/external_api.html) Ключ у вашому обліковому записі Odoo Online. Якщо ваш ключ API не працює, створіть новий ключ API."
+          "source": "The password of your Odoo user, or an [API key](https://www.odoo.com/documentation/master/developer/reference/external_api.html) in its place. Odoo Online needs an API key when the user signs in with two-factor authentication or an external provider.",
+          "message": "Пароль вашого користувача Odoo або замість нього [ключ API](https://www.odoo.com/documentation/master/developer/reference/external_api.html). Odoo Online потребує ключа API, коли користувач входить за допомогою двофакторної автентифікації або зовнішнього постачальника."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.dXNlcm5hbWU.desc": {
-          "source": "The username for your Odoo account. This is the email address you use to log in to your Odoo account.",
-          "message": "Ім’я користувача вашого облікового запису Odoo. Це електронна пошта, яку ви використовуєте для входу до свого облікового запису Odoo."
+          "source": "The user name (usually the email address) of your Odoo user, when logging in with a password instead of an API key.",
+          "message": "Ім'я користувача (зазвичай адреса електронної пошти) вашого користувача Odoo при вході за паролем замість ключа API."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.short_desc": {
           "source": "Connect to your Odoo CRM instance",

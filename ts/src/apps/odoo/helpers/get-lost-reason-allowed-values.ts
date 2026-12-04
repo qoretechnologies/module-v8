@@ -3,9 +3,7 @@ import {
   TCustomConnOptions,
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
-import { getQoreContextRequiredValues } from '../../../global/helpers';
-import { OdooError } from '../constants';
-import { fetchOdooAllowedValues } from './constants';
+import { fetchOdooAllowedValues, getOdooConnection } from './constants';
 
 const OdooLostReasonFields = ['id', 'display_name'] as const;
 
@@ -24,16 +22,10 @@ export const getOdooLostReasonIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
   number
 > = async (context) => {
-  const { subdomain, username, password } = getQoreContextRequiredValues({
-    context,
-    connectionFields: ['subdomain', 'username', 'password'],
-    ErrorClass: OdooError,
-  });
+  const connection = getOdooConnection(context);
 
   return await fetchOdooAllowedValues<TOdooLostReason>({
-    subdomain,
-    username,
-    password,
+    ...connection,
     model: 'crm.lost.reason',
     fields: [...OdooLostReasonFields],
     mapItemToAllowedValue: mapOdooLostReasonToAllowedValue,

@@ -5,6 +5,18 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - Odoo: a connection reaches a self-hosted Odoo server or Odoo.sh with the new \c base_url option (any host,
+      port and path; \c https:// is assumed when there is no scheme) and the new \c database option, as well as an
+      Odoo Online database by its \c subdomain, which also takes the complete host name
+      (<tt>mycompany.odoo.com</tt>).  With the new \c api_key option, the actions, triggers and lookups use the
+      JSON-2 API of Odoo 19 and later (Odoo deprecates XML-RPC and JSON-RPC in 19 and plans to remove them in
+      22); otherwise they log in with the user name and password through JSON-RPC, as before.  A connection to a self-hosted
+      server with a password needs the database name; Odoo Online uses the subdomain.  The connection test uses
+      the same API (as before, it accepts a wrong password, which Odoo refuses with a successful HTTP response;
+      the actions report it).  The actions, triggers and lookups report a missing or invalid option by name, and
+      their errors give Odoo's own message (as <tt>AccessError: ...</tt>) and the URL; each request times out
+      after 60 seconds.  The \c odoo-await
+      dependency is removed
     - a connection option that an app substitutes into a host name of its URLs, such as Shopify's \c shop in
       <tt>https://{{shop}}.myshopify.com</tt>, takes the host name part alone (\c mystore) or the complete host
       name (\c mystore.myshopify.com), with or without \c https:// and a trailing \c /; the full store domain gave

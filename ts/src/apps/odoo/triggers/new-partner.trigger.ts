@@ -1,26 +1,19 @@
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
-import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { ODOO_APP_NAME, OdooError } from '../constants';
 import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
-import { createOdooClient } from '../helpers/constants';
+import { createOdooClient, getOdooConnection, TOdooConnection } from '../helpers/constants';
 
 const OdooNewPartnerTrigger = QoreAppCreator.createLocalizedTrigger({
   app: ODOO_APP_NAME,
   action: 'new_partner',
   action_code: EQoreAppActionCode.EVENT,
   event_function: async (context, update, should_stop) => {
-    const { subdomain, username, password } = getQoreContextRequiredValues({
-      context,
-      connectionFields: ['subdomain', 'username', 'password'],
-      ErrorClass: OdooError,
-    });
+    const connection = getOdooConnection(context);
 
     const getItems = () => {
       return fetchLatestPartners({
-        subdomain,
-        username,
-        password,
+        ...connection,
       });
     };
 
@@ -33,16 +26,10 @@ const OdooNewPartnerTrigger = QoreAppCreator.createLocalizedTrigger({
     });
   },
   get_example_event_data: async (context) => {
-    const { subdomain, username, password } = getQoreContextRequiredValues({
-      context,
-      connectionFields: ['subdomain', 'username', 'password'],
-      ErrorClass: OdooError,
-    });
+    const connection = getOdooConnection(context);
 
     const partners = await fetchLatestPartners({
-      subdomain,
-      username,
-      password,
+      ...connection,
     });
 
     return partners?.length > 0 ? partners[0] : null;
@@ -131,16 +118,11 @@ const OdooNewPartnerTrigger = QoreAppCreator.createLocalizedTrigger({
 
 export default OdooNewPartnerTrigger;
 
-const fetchLatestPartners = async (options: {
-  subdomain: string;
-  username: string;
-  password: string;
-}) => {
-  const { subdomain, username, password } = options;
+const fetchLatestPartners = async (connection: TOdooConnection) => {
   const limit = DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
 
   try {
-    const client = await createOdooClient({ subdomain, username, password });
+    const client = await createOdooClient(connection);
 
     const fields = [
       'id',

@@ -43831,7 +43831,7 @@ type RootTranslation = {
 		}
 		GoogleAds: {
 			/**
-			 * G​o​o​g​l​e​ ​a​d​s
+			 * G​o​o​g​l​e​ ​A​d​s
 			 */
 			displayName: string
 			groups: {
@@ -61476,46 +61476,34 @@ type RootTranslation = {
 				 */
 				title: string
 				/**
-				 * T​o​ ​c​o​n​n​e​c​t​ ​t​o​ ​O​d​o​o​,​ ​y​o​u​ ​w​i​l​l​ ​n​e​e​d​ ​y​o​u​r​ ​*​*​S​u​b​d​o​m​a​i​n​/​U​R​L​*​*​,​ ​*​*​D​a​t​a​b​a​s​e​ ​n​a​m​e​*​*​,​ ​*​*​U​s​e​r​n​a​m​e​*​*​,​ ​a​n​d​ ​e​i​t​h​e​r​ ​y​o​u​r​ ​*​*​P​a​s​s​w​o​r​d​*​*​ ​o​r​ ​a​n​ ​*​*​A​P​I​ ​K​e​y​*​*​.​
+				 * T​o​ ​c​o​n​n​e​c​t​ ​t​o​ ​O​d​o​o​,​ ​e​n​t​e​r​ ​w​h​e​r​e​ ​y​o​u​r​ ​d​a​t​a​b​a​s​e​ ​i​s​ ​(​*​*​O​d​o​o​ ​O​n​l​i​n​e​ ​s​u​b​d​o​m​a​i​n​*​*​ ​o​r​ ​*​*​S​e​r​v​e​r​ ​U​R​L​*​*​)​ ​a​n​d​ ​h​o​w​ ​t​o​ ​l​o​g​ ​i​n​ ​(​*​*​A​P​I​ ​k​e​y​*​*​,​ ​o​r​ ​*​*​U​s​e​r​n​a​m​e​*​*​ ​a​n​d​ ​*​*​P​a​s​s​w​o​r​d​*​*​)​.​
 			​
-			​#​#​ ​F​i​n​d​i​n​g​ ​Y​o​u​r​ ​C​o​n​n​e​c​t​i​o​n​ ​D​e​t​a​i​l​s​
+			​#​#​ ​W​h​e​r​e​ ​y​o​u​r​ ​d​a​t​a​b​a​s​e​ ​i​s​
 			​
-			​#​#​#​ ​F​o​r​ ​O​d​o​o​ ​O​n​l​i​n​e​ ​(​S​a​a​S​)​
-			​-​ ​*​*​S​u​b​d​o​m​a​i​n​*​*​:​ ​Y​o​u​r​ ​c​o​m​p​a​n​y​ ​s​u​b​d​o​m​a​i​n​ ​(​e​.​g​.​,​ ​`​m​y​c​o​m​p​a​n​y​`​ ​f​r​o​m​ ​`​h​t​t​p​s​:​/​/​m​y​c​o​m​p​a​n​y​.​o​d​o​o​.​c​o​m​`​)​
-			​-​ ​*​*​D​a​t​a​b​a​s​e​*​*​:​ ​U​s​u​a​l​l​y​ ​y​o​u​r​ ​s​u​b​d​o​m​a​i​n​ ​n​a​m​e​
+			​#​#​#​ ​O​d​o​o​ ​O​n​l​i​n​e​
+			​-​ ​*​*​O​d​o​o​ ​O​n​l​i​n​e​ ​s​u​b​d​o​m​a​i​n​*​*​:​ ​t​h​e​ ​f​i​r​s​t​ ​p​a​r​t​ ​o​f​ ​t​h​e​ ​a​d​d​r​e​s​s​ ​y​o​u​ ​o​p​e​n​ ​O​d​o​o​ ​a​t​;​ ​f​o​r​ ​`​h​t​t​p​s​:​/​/​m​y​c​o​m​p​a​n​y​.​o​d​o​o​.​c​o​m​`​,​ ​e​n​t​e​r​ ​`​m​y​c​o​m​p​a​n​y​`​ ​o​r​ ​`​m​y​c​o​m​p​a​n​y​.​o​d​o​o​.​c​o​m​`​
+			​-​ ​*​*​D​a​t​a​b​a​s​e​*​*​:​ ​l​e​a​v​e​ ​i​t​ ​e​m​p​t​y​;​ ​O​d​o​o​ ​O​n​l​i​n​e​ ​u​s​e​s​ ​t​h​e​ ​s​u​b​d​o​m​a​i​n​
 			​
-			​#​#​#​ ​F​o​r​ ​S​e​l​f​-​H​o​s​t​e​d​ ​O​d​o​o​
-			​-​ ​*​*​U​R​L​*​*​:​ ​Y​o​u​r​ ​O​d​o​o​ ​i​n​s​t​a​n​c​e​ ​U​R​L​ ​(​e​.​g​.​,​ ​`​h​t​t​p​s​:​/​/​o​d​o​o​.​y​o​u​r​c​o​m​p​a​n​y​.​c​o​m​`​)​
-			​-​ ​*​*​D​a​t​a​b​a​s​e​*​*​:​ ​T​h​e​ ​n​a​m​e​ ​o​f​ ​y​o​u​r​ ​O​d​o​o​ ​d​a​t​a​b​a​s​e​
+			​#​#​#​ ​S​e​l​f​-​h​o​s​t​e​d​ ​O​d​o​o​ ​o​r​ ​O​d​o​o​.​s​h​
+			​-​ ​*​*​S​e​r​v​e​r​ ​U​R​L​*​*​:​ ​t​h​e​ ​a​d​d​r​e​s​s​ ​y​o​u​ ​o​p​e​n​ ​O​d​o​o​ ​a​t​,​ ​w​i​t​h​ ​i​t​s​ ​p​o​r​t​ ​i​f​ ​i​t​ ​h​a​s​ ​o​n​e​ ​(​f​o​r​ ​e​x​a​m​p​l​e​ ​`​h​t​t​p​s​:​/​/​e​r​p​.​e​x​a​m​p​l​e​.​c​o​m​`​ ​o​r​ ​`​h​t​t​p​:​/​/​1​9​2​.​1​6​8​.​1​.​2​0​:​8​0​6​9​`​)​
+			​-​ ​*​*​D​a​t​a​b​a​s​e​*​*​:​ ​t​h​e​ ​n​a​m​e​ ​o​f​ ​t​h​e​ ​d​a​t​a​b​a​s​e​,​ ​a​s​ ​s​h​o​w​n​ ​i​n​ ​t​h​e​ ​d​a​t​a​b​a​s​e​ ​s​e​l​e​c​t​o​r​;​ ​n​e​e​d​e​d​ ​t​o​ ​l​o​g​ ​i​n​ ​w​i​t​h​ ​a​ ​p​a​s​s​w​o​r​d​,​ ​a​n​d​ ​w​h​e​n​ ​t​h​e​ ​s​e​r​v​e​r​ ​h​o​s​t​s​ ​m​o​r​e​ ​t​h​a​n​ ​o​n​e​ ​d​a​t​a​b​a​s​e​
 			​
-			​#​#​ ​G​e​t​t​i​n​g​ ​Y​o​u​r​ ​A​P​I​ ​K​e​y​ ​(​R​e​c​o​m​m​e​n​d​e​d​)​
+			​#​#​ ​H​o​w​ ​t​o​ ​l​o​g​ ​i​n​
 			​
-			​1​.​ ​L​o​g​ ​i​n​ ​t​o​ ​y​o​u​r​ ​O​d​o​o​ ​i​n​s​t​a​n​c​e​
-			​2​.​ ​C​l​i​c​k​ ​o​n​ ​y​o​u​r​ ​*​*​u​s​e​r​ ​a​v​a​t​a​r​*​*​ ​i​n​ ​t​h​e​ ​t​o​p​ ​r​i​g​h​t​ ​c​o​r​n​e​r​
-			​3​.​ ​S​e​l​e​c​t​ ​*​*​M​y​ ​P​r​o​f​i​l​e​*​*​ ​o​r​ ​*​*​P​r​e​f​e​r​e​n​c​e​s​*​*​
-			​4​.​ ​G​o​ ​t​o​ ​t​h​e​ ​*​*​A​c​c​o​u​n​t​ ​S​e​c​u​r​i​t​y​*​*​ ​t​a​b​
-			​5​.​ ​S​c​r​o​l​l​ ​d​o​w​n​ ​t​o​ ​*​*​A​P​I​ ​K​e​y​s​*​*​ ​s​e​c​t​i​o​n​
-			​6​.​ ​C​l​i​c​k​ ​*​*​N​e​w​ ​A​P​I​ ​K​e​y​*​*​
-			​7​.​ ​E​n​t​e​r​ ​a​ ​d​e​s​c​r​i​p​t​i​o​n​ ​(​e​.​g​.​,​ ​"​Q​o​r​e​ ​I​n​t​e​g​r​a​t​i​o​n​"​)​
-			​8​.​ ​C​l​i​c​k​ ​*​*​G​e​n​e​r​a​t​e​ ​K​e​y​*​*​
-			​9​.​ ​C​o​p​y​ ​t​h​e​ ​g​e​n​e​r​a​t​e​d​ ​A​P​I​ ​k​e​y​ ​i​m​m​e​d​i​a​t​e​l​y​ ​(​i​t​ ​w​o​n​'​t​ ​b​e​ ​s​h​o​w​n​ ​a​g​a​i​n​)​
+			​#​#​#​ ​A​P​I​ ​k​e​y​ ​(​O​d​o​o​ ​1​9​ ​a​n​d​ ​l​a​t​e​r​,​ ​r​e​c​o​m​m​e​n​d​e​d​)​
+			​1​.​ ​L​o​g​ ​i​n​ ​t​o​ ​O​d​o​o​
+			​2​.​ ​C​l​i​c​k​ ​y​o​u​r​ ​*​*​u​s​e​r​ ​a​v​a​t​a​r​*​*​ ​i​n​ ​t​h​e​ ​t​o​p​ ​r​i​g​h​t​ ​c​o​r​n​e​r​ ​a​n​d​ ​s​e​l​e​c​t​ ​*​*​M​y​ ​P​r​o​f​i​l​e​*​*​
+			​3​.​ ​O​p​e​n​ ​t​h​e​ ​*​*​A​c​c​o​u​n​t​ ​S​e​c​u​r​i​t​y​*​*​ ​t​a​b​
+			​4​.​ ​C​l​i​c​k​ ​*​*​N​e​w​ ​A​P​I​ ​K​e​y​*​*​,​ ​e​n​t​e​r​ ​a​ ​d​e​s​c​r​i​p​t​i​o​n​ ​(​f​o​r​ ​e​x​a​m​p​l​e​ ​"​Q​o​r​e​ ​i​n​t​e​g​r​a​t​i​o​n​"​)​ ​a​n​d​ ​c​l​i​c​k​ ​*​*​G​e​n​e​r​a​t​e​ ​K​e​y​*​*​
+			​5​.​ ​C​o​p​y​ ​t​h​e​ ​k​e​y​ ​i​m​m​e​d​i​a​t​e​l​y​ ​(​i​t​ ​i​s​ ​n​o​t​ ​s​h​o​w​n​ ​a​g​a​i​n​)​ ​a​n​d​ ​e​n​t​e​r​ ​i​t​ ​a​s​ ​t​h​e​ ​*​*​A​P​I​ ​k​e​y​*​*​
 			​
-			​#​#​ ​C​o​n​n​e​c​t​i​o​n​ ​D​e​t​a​i​l​s​
+			​W​i​t​h​ ​a​n​ ​A​P​I​ ​k​e​y​,​ ​t​h​e​ ​c​o​n​n​e​c​t​i​o​n​ ​u​s​e​s​ ​O​d​o​o​'​s​ ​J​S​O​N​-​2​ ​A​P​I​,​ ​a​n​d​ ​t​h​e​ ​u​s​e​r​n​a​m​e​ ​a​n​d​ ​p​a​s​s​w​o​r​d​ ​a​r​e​ ​n​o​t​ ​u​s​e​d​.​ ​A​P​I​ ​k​e​y​s​ ​c​a​n​ ​b​e​ ​r​e​v​o​k​e​d​ ​w​i​t​h​o​u​t​ ​c​h​a​n​g​i​n​g​ ​y​o​u​r​ ​p​a​s​s​w​o​r​d​.​
 			​
-			​#​#​#​ ​S​u​b​d​o​m​a​i​n​ ​/​ ​U​R​L​
-			​-​ ​F​o​r​ ​O​d​o​o​ ​O​n​l​i​n​e​:​ ​J​u​s​t​ ​t​h​e​ ​s​u​b​d​o​m​a​i​n​ ​(​e​.​g​.​,​ ​`​m​y​c​o​m​p​a​n​y​`​)​
-			​-​ ​F​o​r​ ​S​e​l​f​-​h​o​s​t​e​d​:​ ​T​h​e​ ​f​u​l​l​ ​U​R​L​ ​(​e​.​g​.​,​ ​`​h​t​t​p​s​:​/​/​o​d​o​o​.​y​o​u​r​c​o​m​p​a​n​y​.​c​o​m​`​)​
+			​#​#​#​ ​U​s​e​r​n​a​m​e​ ​a​n​d​ ​p​a​s​s​w​o​r​d​ ​(​a​l​l​ ​v​e​r​s​i​o​n​s​)​
+			​-​ ​*​*​U​s​e​r​n​a​m​e​*​*​:​ ​y​o​u​r​ ​O​d​o​o​ ​l​o​g​i​n​,​ ​u​s​u​a​l​l​y​ ​y​o​u​r​ ​e​m​a​i​l​ ​a​d​d​r​e​s​s​
+			​-​ ​*​*​P​a​s​s​w​o​r​d​*​*​:​ ​y​o​u​r​ ​O​d​o​o​ ​p​a​s​s​w​o​r​d​,​ ​o​r​ ​a​n​ ​A​P​I​ ​k​e​y​ ​i​n​ ​i​t​s​ ​p​l​a​c​e​
 			​
-			​#​#​#​ ​D​a​t​a​b​a​s​e​
-			​T​h​e​ ​n​a​m​e​ ​o​f​ ​y​o​u​r​ ​O​d​o​o​ ​d​a​t​a​b​a​s​e​.​ ​F​o​r​ ​O​d​o​o​ ​O​n​l​i​n​e​,​ ​t​h​i​s​ ​i​s​ ​t​y​p​i​c​a​l​l​y​ ​t​h​e​ ​s​a​m​e​ ​a​s​ ​y​o​u​r​ ​s​u​b​d​o​m​a​i​n​.​
-			​
-			​#​#​#​ ​U​s​e​r​n​a​m​e​
-			​Y​o​u​r​ ​O​d​o​o​ ​l​o​g​i​n​ ​e​m​a​i​l​ ​a​d​d​r​e​s​s​.​
-			​
-			​#​#​#​ ​P​a​s​s​w​o​r​d​ ​/​ ​A​P​I​ ​K​e​y​
-			​E​i​t​h​e​r​ ​y​o​u​r​ ​O​d​o​o​ ​p​a​s​s​w​o​r​d​ ​o​r​ ​a​ ​g​e​n​e​r​a​t​e​d​ ​A​P​I​ ​k​e​y​.​ ​A​P​I​ ​k​e​y​s​ ​a​r​e​ ​r​e​c​o​m​m​e​n​d​e​d​ ​f​o​r​ ​b​e​t​t​e​r​ ​s​e​c​u​r​i​t​y​ ​a​s​ ​t​h​e​y​ ​c​a​n​ ​b​e​ ​r​e​v​o​k​e​d​ ​w​i​t​h​o​u​t​ ​c​h​a​n​g​i​n​g​ ​y​o​u​r​ ​p​a​s​s​w​o​r​d​.​
-			​
-			​*​*​N​o​t​e​ ​f​o​r​ ​O​d​o​o​ ​O​n​l​i​n​e​ ​u​s​e​r​s​:​*​*​ ​I​f​ ​y​o​u​'​r​e​ ​u​s​i​n​g​ ​G​o​o​g​l​e​/​s​o​c​i​a​l​ ​l​o​g​i​n​,​ ​y​o​u​ ​m​a​y​ ​n​e​e​d​ ​t​o​ ​s​e​t​ ​a​ ​l​o​c​a​l​ ​p​a​s​s​w​o​r​d​ ​f​i​r​s​t​.​ ​G​o​ ​t​o​ ​*​*​S​e​t​t​i​n​g​s​*​*​ ​→​ ​*​*​U​s​e​r​s​ ​&​ ​C​o​m​p​a​n​i​e​s​*​*​ ​→​ ​*​*​U​s​e​r​s​*​*​,​ ​s​e​l​e​c​t​ ​y​o​u​r​ ​u​s​e​r​,​ ​a​n​d​ ​s​e​t​ ​a​ ​p​a​s​s​w​o​r​d​ ​i​n​ ​t​h​e​ ​*​*​A​c​c​o​u​n​t​ ​S​e​c​u​r​i​t​y​*​*​ ​t​a​b​.
+			​*​*​N​o​t​e​ ​f​o​r​ ​O​d​o​o​ ​O​n​l​i​n​e​ ​u​s​e​r​s​:​*​*​ ​i​f​ ​y​o​u​ ​s​i​g​n​ ​i​n​ ​w​i​t​h​ ​G​o​o​g​l​e​,​ ​a​n​o​t​h​e​r​ ​e​x​t​e​r​n​a​l​ ​p​r​o​v​i​d​e​r​ ​o​r​ ​t​w​o​-​f​a​c​t​o​r​ ​a​u​t​h​e​n​t​i​c​a​t​i​o​n​,​ ​u​s​e​ ​a​n​ ​A​P​I​ ​k​e​y​ ​a​s​ ​t​h​e​ ​p​a​s​s​w​o​r​d​.
 				 */
 				content: string
 			}
@@ -178679,46 +178667,34 @@ export type TranslationFunctions = {
 				 */
 				title: () => LocalizedString
 				/**
-				 * To connect to Odoo, you will need your **Subdomain/URL**, **Database name**, **Username**, and either your **Password** or an **API Key**.
+				 * To connect to Odoo, enter where your database is (**Odoo Online subdomain** or **Server URL**) and how to log in (**API key**, or **Username** and **Password**).
 		
-			## Finding Your Connection Details
+			## Where your database is
 		
-			### For Odoo Online (SaaS)
-			- **Subdomain**: Your company subdomain (e.g., `mycompany` from `https://mycompany.odoo.com`)
-			- **Database**: Usually your subdomain name
+			### Odoo Online
+			- **Odoo Online subdomain**: the first part of the address you open Odoo at; for `https://mycompany.odoo.com`, enter `mycompany` or `mycompany.odoo.com`
+			- **Database**: leave it empty; Odoo Online uses the subdomain
 		
-			### For Self-Hosted Odoo
-			- **URL**: Your Odoo instance URL (e.g., `https://odoo.yourcompany.com`)
-			- **Database**: The name of your Odoo database
+			### Self-hosted Odoo or Odoo.sh
+			- **Server URL**: the address you open Odoo at, with its port if it has one (for example `https://erp.example.com` or `http://192.168.1.20:8069`)
+			- **Database**: the name of the database, as shown in the database selector; needed to log in with a password, and when the server hosts more than one database
 		
-			## Getting Your API Key (Recommended)
+			## How to log in
 		
-			1. Log in to your Odoo instance
-			2. Click on your **user avatar** in the top right corner
-			3. Select **My Profile** or **Preferences**
-			4. Go to the **Account Security** tab
-			5. Scroll down to **API Keys** section
-			6. Click **New API Key**
-			7. Enter a description (e.g., "Qore Integration")
-			8. Click **Generate Key**
-			9. Copy the generated API key immediately (it won't be shown again)
+			### API key (Odoo 19 and later, recommended)
+			1. Log in to Odoo
+			2. Click your **user avatar** in the top right corner and select **My Profile**
+			3. Open the **Account Security** tab
+			4. Click **New API Key**, enter a description (for example "Qore integration") and click **Generate Key**
+			5. Copy the key immediately (it is not shown again) and enter it as the **API key**
 		
-			## Connection Details
+			With an API key, the connection uses Odoo's JSON-2 API, and the username and password are not used. API keys can be revoked without changing your password.
 		
-			### Subdomain / URL
-			- For Odoo Online: Just the subdomain (e.g., `mycompany`)
-			- For Self-hosted: The full URL (e.g., `https://odoo.yourcompany.com`)
+			### Username and password (all versions)
+			- **Username**: your Odoo login, usually your email address
+			- **Password**: your Odoo password, or an API key in its place
 		
-			### Database
-			The name of your Odoo database. For Odoo Online, this is typically the same as your subdomain.
-		
-			### Username
-			Your Odoo login email address.
-		
-			### Password / API Key
-			Either your Odoo password or a generated API key. API keys are recommended for better security as they can be revoked without changing your password.
-		
-			**Note for Odoo Online users:** If you're using Google/social login, you may need to set a local password first. Go to **Settings** → **Users & Companies** → **Users**, select your user, and set a password in the **Account Security** tab.
+			**Note for Odoo Online users:** if you sign in with Google, another external provider or two-factor authentication, use an API key as the password.
 				 */
 				content: () => LocalizedString
 			}

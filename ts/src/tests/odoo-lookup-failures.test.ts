@@ -3,11 +3,12 @@
 
 const mockRead = jest.fn();
 const mockConnect = jest.fn();
-jest.mock('odoo-await', () => ({
+jest.mock('../apps/odoo/client', () => ({
   __esModule: true,
-  default: class {
-    connect = mockConnect;
-    searchRead = mockRead;
+  // the client of a password login has logged in when createOdooClient() returns it
+  createOdooClient: async () => {
+    await mockConnect();
+    return { searchRead: mockRead };
   },
 }));
 import { fetchOdooAllowedValues } from '../apps/odoo/helpers/constants';
