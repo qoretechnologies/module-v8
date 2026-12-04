@@ -6,7 +6,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ODOO_APP_NAME, OdooError } from '../constants';
-import { createOdooClient } from '../helpers/constants';
+import { createOdooClient, getOdooConnection } from '../helpers/constants';
 import { getOdooCountryIdAllowedValues } from '../helpers/get-country-allowed-values';
 import { getOdooPartnerAllowedValues } from '../helpers/get-partner-allowed-values';
 import { getOdooLangIdAllowedValues } from '../helpers/get-lang-allowed-values';
@@ -180,19 +180,15 @@ const createPartner = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { subdomain, username, password, name } = getQoreContextRequiredValues({
+    const { name } = getQoreContextRequiredValues({
       context: { ...context, opts: obj },
       optionFields: ['name'],
-      connectionFields: ['subdomain', 'username', 'password'],
       ErrorClass: OdooError,
     });
+    const connection = getOdooConnection(context);
 
     try {
-      const client = await createOdooClient({
-        subdomain,
-        username,
-        password,
-      });
+      const client = await createOdooClient(connection);
 
       const partnerData: Record<string, any> = {
         name,

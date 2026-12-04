@@ -6,7 +6,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ODOO_APP_NAME, OdooError } from '../constants';
-import { createOdooClient } from '../helpers/constants';
+import { createOdooClient, getOdooConnection } from '../helpers/constants';
 import { getOdooLeadFieldsAllowedValues } from '../helpers/get-fields-allowed-values';
 import { mapOdooFieldsToQoreType } from '../helpers/map-odoo-field-type-to-qore-type';
 import { getOdooLeadIdAllowedValues } from '../helpers/get-lead-allowed-values';
@@ -36,21 +36,17 @@ const getLead = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { subdomain, username, password, lead_id } = getQoreContextRequiredValues({
+    const { lead_id } = getQoreContextRequiredValues({
       context: { ...context, opts: obj },
       optionFields: ['lead_id'],
-      connectionFields: ['subdomain', 'username', 'password'],
       ErrorClass: OdooError,
     });
+    const connection = getOdooConnection(context);
 
     const fields = obj?.fields || defaultLeadFields;
 
     try {
-      const client = await createOdooClient({
-        subdomain,
-        username,
-        password,
-      });
+      const client = await createOdooClient(connection);
 
       const result = await client.read('crm.lead', lead_id, fields);
 
@@ -60,20 +56,14 @@ const getLead = QoreAppCreator.createLocalizedAction<typeof options>({
     }
   },
   get_dynamic_response_type: async (context) => {
-    const { subdomain, username, password } = getQoreContextRequiredValues({
-      context,
-      connectionFields: ['subdomain', 'username', 'password'],
-      ErrorClass: OdooError,
-    });
+    const connection = getOdooConnection(context);
 
     const fields = context?.opts?.fields || defaultLeadFields;
 
     const qoreType = await mapOdooFieldsToQoreType({
       model: 'crm.lead',
       fields,
-      subdomain,
-      username,
-      password,
+      ...connection,
     });
 
     return {

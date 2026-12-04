@@ -6,7 +6,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ODOO_APP_NAME, OdooError } from '../constants';
-import { createOdooClient } from '../helpers/constants';
+import { createOdooClient, getOdooConnection } from '../helpers/constants';
 import { getOdooPartnerFieldsAllowedValues } from '../helpers/get-fields-allowed-values';
 import { mapOdooFieldsToQoreType } from '../helpers/map-odoo-field-type-to-qore-type';
 import { getOdooPartnerAllowedValues } from '../helpers/get-partner-allowed-values';
@@ -36,21 +36,17 @@ const getPartner = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { subdomain, username, password, partner_id } = getQoreContextRequiredValues({
+    const { partner_id } = getQoreContextRequiredValues({
       context: { ...context, opts: obj },
       optionFields: ['partner_id'],
-      connectionFields: ['subdomain', 'username', 'password'],
       ErrorClass: OdooError,
     });
+    const connection = getOdooConnection(context);
 
     const fields = obj?.fields || defaultPartnerFields;
 
     try {
-      const client = await createOdooClient({
-        subdomain,
-        username,
-        password,
-      });
+      const client = await createOdooClient(connection);
 
       const result = await client.read('res.partner', partner_id, fields);
 
@@ -60,20 +56,14 @@ const getPartner = QoreAppCreator.createLocalizedAction<typeof options>({
     }
   },
   get_dynamic_response_type: async (context) => {
-    const { subdomain, username, password } = getQoreContextRequiredValues({
-      context,
-      connectionFields: ['subdomain', 'username', 'password'],
-      ErrorClass: OdooError,
-    });
+    const connection = getOdooConnection(context);
 
     const fields = context?.opts?.fields || defaultPartnerFields;
 
     const qoreType = await mapOdooFieldsToQoreType({
       model: 'res.partner',
       fields,
-      subdomain,
-      username,
-      password,
+      ...connection,
     });
 
     return {

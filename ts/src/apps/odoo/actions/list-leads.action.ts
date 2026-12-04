@@ -4,9 +4,8 @@ import {
   TQoreOptions,
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
-import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ODOO_APP_NAME, OdooError } from '../constants';
-import { createOdooClient } from '../helpers/constants';
+import { createOdooClient, getOdooConnection } from '../helpers/constants';
 import { getOdooLeadFieldsAllowedValues } from '../helpers/get-fields-allowed-values';
 import { mapOdooFieldsToQoreType } from '../helpers/map-odoo-field-type-to-qore-type';
 
@@ -88,11 +87,7 @@ const listLeads = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { subdomain, username, password } = getQoreContextRequiredValues({
-      context: { ...context, opts: obj },
-      connectionFields: ['subdomain', 'username', 'password'],
-      ErrorClass: OdooError,
-    });
+    const connection = getOdooConnection(context);
 
     const fields = obj?.fields || defaultLeadFields;
     const sort = obj?.sort;
@@ -101,11 +96,7 @@ const listLeads = QoreAppCreator.createLocalizedAction<typeof options>({
     const offset = obj?.offset || 0;
 
     try {
-      const client = await createOdooClient({
-        subdomain,
-        username,
-        password,
-      });
+      const client = await createOdooClient(connection);
 
       let domain: Array<string[]> = [];
       let order: string | undefined;
@@ -130,20 +121,14 @@ const listLeads = QoreAppCreator.createLocalizedAction<typeof options>({
     }
   },
   get_dynamic_response_type: async (context) => {
-    const { subdomain, username, password } = getQoreContextRequiredValues({
-      context,
-      connectionFields: ['subdomain', 'username', 'password'],
-      ErrorClass: OdooError,
-    });
+    const connection = getOdooConnection(context);
 
     const fields = context?.opts?.fields || defaultLeadFields;
 
     const qoreType = await mapOdooFieldsToQoreType({
       model: 'crm.lead',
       fields,
-      subdomain,
-      username,
-      password,
+      ...connection,
     });
 
     return {

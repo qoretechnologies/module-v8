@@ -308,32 +308,68 @@
           "message": "Odoo CRM"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.message.c2V0dXA.content": {
-          "source": "To connect to Odoo, you will need your **Subdomain/URL**, **Database name**, **Username**, and either your **Password** or an **API Key**.\n\n## Finding Your Connection Details\n\n### For Odoo Online (SaaS)\n- **Subdomain**: Your company subdomain (e.g., `mycompany` from `https://mycompany.odoo.com`)\n- **Database**: Usually your subdomain name\n\n### For Self-Hosted Odoo\n- **URL**: Your Odoo instance URL (e.g., `https://odoo.yourcompany.com`)\n- **Database**: The name of your Odoo database\n\n## Getting Your API Key (Recommended)\n\n1. Log in to your Odoo instance\n2. Click on your **user avatar** in the top right corner\n3. Select **My Profile** or **Preferences**\n4. Go to the **Account Security** tab\n5. Scroll down to **API Keys** section\n6. Click **New API Key**\n7. Enter a description (e.g., \"Qore Integration\")\n8. Click **Generate Key**\n9. Copy the generated API key immediately (it won't be shown again)\n\n## Connection Details\n\n### Subdomain / URL\n- For Odoo Online: Just the subdomain (e.g., `mycompany`)\n- For Self-hosted: The full URL (e.g., `https://odoo.yourcompany.com`)\n\n### Database\nThe name of your Odoo database. For Odoo Online, this is typically the same as your subdomain.\n\n### Username\nYour Odoo login email address.\n\n### Password / API Key\nEither your Odoo password or a generated API key. API keys are recommended for better security as they can be revoked without changing your password.\n\n**Note for Odoo Online users:** If you're using Google/social login, you may need to set a local password first. Go to **Settings** → **Users & Companies** → **Users**, select your user, and set a password in the **Account Security** tab.",
-          "message": "Odooに接続するには、**サブドメイン/URL**、**データベース名**、**ユーザー名**、および**パスワード**または**APIキー**が必要です。\n\n## 接続情報を確認する\n\n### Odoo Online（SaaS）の場合\n- **サブドメイン**：会社のサブドメイン（例：`mycompany` から `https://mycompany.odoo.com`）\n- **データベース**：通常、サブドメイン名と同じです\n\n### オンプレミス版Odooの場合\n- **URL**：OdooインスタンスのURL（例：`https://odoo.yourcompany.com`）\n- **データベース**：Odooデータベースの名前\n\n## APIキーの取得（推奨）\n\n1. Odooインスタンスにログインする\n2. 右上隅の**ユーザーアバター**をクリックする\n3. **マイプロフィール**または**設定**を選択する\n4. **アカウントセキュリティ**タブに移動する\n5. **APIキー**セクションまでスクロールする\n6. **新しいAPIキー**をクリックする\n7. 説明を入力する（例：「Qore統合」）\n8. **キーを生成**をクリックする\n9. 生成されたAPIキーをすぐにコピーする（再表示されません）\n\n## 接続情報\n\n### サブドメイン / URL\n- Odoo Online：サブドメインのみ（例：`mycompany`）\n- オンプレミス：完全なURL（例：`https://odoo.yourcompany.com`）\n\n### データベース\nOdooデータベースの名前です。Odoo Onlineでは、通常サブドメインと同じです。\n\n### ユーザー名\nOdooのログインに使用するメールアドレスです。\n\n### パスワード / APIキー\nOdooのパスワードまたは生成されたAPIキーのどちらかを使用できます。APIキーは、パスワードを変更せずに無効化できるため、よりセキュアです。\n\n**Odoo Onlineユーザー向けの注意**：Googleやソーシャルログインを使用している場合、まずローカルパスワードを設定する必要があります。**設定** → **ユーザーと会社** → **ユーザー**に移動し、自分のユーザーを選択して、**アカウントセキュリティ**タブでパスワードを設定してください。"
+          "source": "To connect to Odoo, enter where your database is (**Odoo Online subdomain** or **Server URL**) and how to log in (**API key**, or **Username** and **Password**).\n\n## Where your database is\n\n### Odoo Online\n- **Odoo Online subdomain**: the first part of the address you open Odoo at; for `https://mycompany.odoo.com`, enter `mycompany` or `mycompany.odoo.com`\n- **Database**: leave it empty; Odoo Online uses the subdomain\n\n### Self-hosted Odoo or Odoo.sh\n- **Server URL**: the address you open Odoo at, with its port if it has one (for example `https://erp.example.com` or `http://192.168.1.20:8069`)\n- **Database**: the name of the database, as shown in the database selector; needed to log in with a password, and when the server hosts more than one database\n\n## How to log in\n\n### API key (Odoo 19 and later, recommended)\n1. Log in to Odoo\n2. Click your **user avatar** in the top right corner and select **My Profile**\n3. Open the **Account Security** tab\n4. Click **New API Key**, enter a description (for example \"Qore integration\") and click **Generate Key**\n5. Copy the key immediately (it is not shown again) and enter it as the **API key**\n\nWith an API key, the connection uses Odoo's JSON-2 API, and the username and password are not used. API keys can be revoked without changing your password.\n\n### Username and password (all versions)\n- **Username**: your Odoo login, usually your email address\n- **Password**: your Odoo password, or an API key in its place\n\n**Note for Odoo Online users:** if you sign in with Google, another external provider or two-factor authentication, use an API key as the password.",
+          "message": "Odoo に接続するには、データベースの場所（**Odoo Online のサブドメイン** または **サーバー URL**）とログイン方法（**API キー**、または **ユーザー名** と **パスワード**）を入力します。\n\n## データベースの場所\n\n### Odoo Online\n- **Odoo Online のサブドメイン**: Odoo を開くアドレスの最初の部分です。`https://mycompany.odoo.com` の場合は、`mycompany` または `mycompany.odoo.com` を入力します\n- **データベース**: 空のままにします。Odoo Online ではサブドメインが使用されます\n\n### セルフホストの Odoo または Odoo.sh\n- **サーバー URL**: Odoo を開くアドレスです。ポートがある場合はポートも含めます（例: `https://erp.example.com` または `http://192.168.1.20:8069`）\n- **データベース**: データベースセレクターに表示されるデータベース名です。パスワードでログインする場合と、サーバーが複数のデータベースをホストしている場合に必要です\n\n## ログイン方法\n\n### API キー（Odoo 19 以降、推奨）\n1. Odoo にログインします\n2. 右上隅の**ユーザーアバター**をクリックし、**My Profile** を選択します\n3. **Account Security** タブを開きます\n4. **New API Key** をクリックし、説明（例: \"Qore integration\"）を入力して、**Generate Key** をクリックします\n5. キーをすぐにコピーし（再表示されません）、**API キー** として入力します\n\nAPI キーを使用すると、接続には Odoo の JSON-2 API が使用され、ユーザー名とパスワードは使用されません。API キーは、パスワードを変更せずに無効にできます。\n\n### ユーザー名とパスワード（すべてのバージョン）\n- **ユーザー名**: Odoo のログイン名です。通常はメールアドレスです\n- **パスワード**: Odoo のパスワード、またはその代わりに API キーです\n\n**Odoo Online ユーザーへの注意:** Google、その他の外部プロバイダー、または二要素認証でサインインする場合は、パスワードとして API キーを使用してください。"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.message.c2V0dXA.title": {
           "source": "Connect to Odoo",
           "message": "Odooに接続する"
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YXBpX2tleQ.desc": {
+          "source": "An API key, created in Odoo under My Profile > Account Security > New API Key. With an API key, the connection uses the [JSON-2 API](https://www.odoo.com/documentation/19.0/developer/reference/external_api.html) of Odoo 19 and later, and the user name and password are not used. For older versions, enter the user name and the API key as the password instead.",
+          "message": "Odoo の My Profile > Account Security > New API Key で作成した API キーです。API キーを使用すると、接続には Odoo 19 以降の [JSON-2 API](https://www.odoo.com/documentation/19.0/developer/reference/external_api.html) が使用され、ユーザー名とパスワードは使用されません。それ以前のバージョンでは、代わりにユーザー名を入力し、パスワードとして API キーを入力してください。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YXBpX2tleQ.display_name": {
+          "source": "API key",
+          "message": "API キー"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YXBpX2tleQ.short_desc": {
+          "source": "An API key of an Odoo user (Odoo 19 and later).",
+          "message": "Odoo ユーザーの API キーです（Odoo 19 以降）。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YmFzZV91cmw.desc": {
+          "source": "For a self-hosted Odoo server (or Odoo.sh): the address you open Odoo at, with its port if it has one, for example 'https://erp.example.com' or 'http://192.168.1.20:8069'. When it is set, the subdomain is not used.",
+          "message": "セルフホストの Odoo サーバー（または Odoo.sh）の場合: Odoo を開くアドレスです。ポートがある場合はポートも含めます。例: 'https://erp.example.com' または 'http://192.168.1.20:8069'。設定すると、サブドメインは使用されません。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YmFzZV91cmw.display_name": {
+          "source": "Server URL",
+          "message": "サーバー URL"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YmFzZV91cmw.short_desc": {
+          "source": "For a self-hosted Odoo server: the address you open Odoo at.",
+          "message": "セルフホストの Odoo サーバーの場合: Odoo を開くアドレスです。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.ZGF0YWJhc2U.desc": {
+          "source": "The name of the Odoo database, as shown in the database selector. Odoo Online uses the subdomain by default. A self-hosted server needs it to log in with a user name and password, and when it hosts more than one database.",
+          "message": "データベースセレクターに表示される Odoo データベースの名前です。Odoo Online では、デフォルトでサブドメインが使用されます。セルフホストのサーバーでは、ユーザー名とパスワードでログインする場合と、複数のデータベースをホストしている場合に必要です。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.ZGF0YWJhc2U.display_name": {
+          "source": "Database",
+          "message": "データベース"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.ZGF0YWJhc2U.short_desc": {
+          "source": "The name of the Odoo database.",
+          "message": "Odoo データベースの名前です。"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.c3ViZG9tYWlu.desc": {
-          "source": "For example, if your Odoo instance is accessible at 'https://mycompany.odoo.com', then the subdomain is 'mycompany'.",
-          "message": "たとえば、Odooインスタンスが 'https://mycompany.odoo.com' でアクセスできる場合、サブドメインは 'mycompany' です。"
+          "source": "For Odoo Online: if you open Odoo at 'https://mycompany.odoo.com', enter 'mycompany' or 'mycompany.odoo.com'. Leave it empty for a self-hosted server, and enter the server URL instead.",
+          "message": "Odoo Online の場合: 'https://mycompany.odoo.com' で Odoo を開くなら、'mycompany' または 'mycompany.odoo.com' を入力します。セルフホストのサーバーの場合は空のままにし、代わりにサーバー URL を入力します。"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.c3ViZG9tYWlu.display_name": {
-          "source": "Subdomain",
-          "message": "サブドメイン"
+          "source": "Odoo Online subdomain",
+          "message": "Odoo Online のサブドメイン"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.c3ViZG9tYWlu.short_desc": {
-          "source": "The web address used to access your instance of Odoo.",
-          "message": "Odooインスタンスにアクセスするために使用するWebアドレスです。"
+          "source": "For Odoo Online: the first part of the address you open Odoo at.",
+          "message": "Odoo Online の場合: Odoo を開くアドレスの最初の部分です。"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.cGFzc3dvcmQ.desc": {
-          "source": "You may need to create a local [user/password/Api](https://www.odoo.com/documentation/master/developer/reference/external_api.html) Key in your Odoo Online account. If your API key is not working, create a new API key.",
-          "message": "Odoo Onlineアカウントでローカルの[ユーザー/パスワード/Api](https://www.odoo.com/documentation/master/developer/reference/external_api.html)キーを作成する必要がある場合があります。APIキーが動作しない場合は、新しいAPIキーを作成してください。"
+          "source": "The password of your Odoo user, or an [API key](https://www.odoo.com/documentation/master/developer/reference/external_api.html) in its place. Odoo Online needs an API key when the user signs in with two-factor authentication or an external provider.",
+          "message": "Odoo ユーザーのパスワード、またはその代わりに [API キー](https://www.odoo.com/documentation/master/developer/reference/external_api.html)です。ユーザーが二要素認証または外部プロバイダーでサインインする場合、Odoo Online では API キーが必要です。"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.dXNlcm5hbWU.desc": {
-          "source": "The username for your Odoo account. This is the email address you use to log in to your Odoo account.",
-          "message": "Odooアカウントのユーザー名です。ログインに使用するメールアドレスです。"
+          "source": "The user name (usually the email address) of your Odoo user, when logging in with a password instead of an API key.",
+          "message": "API キーではなくパスワードでログインする場合の、Odoo ユーザーのユーザー名（通常はメールアドレス）です。"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.short_desc": {
           "source": "Connect to your Odoo CRM instance",

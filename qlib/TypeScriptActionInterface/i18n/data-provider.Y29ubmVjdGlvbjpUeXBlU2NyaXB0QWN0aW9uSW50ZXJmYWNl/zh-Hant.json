@@ -308,32 +308,68 @@
           "message": "Odoo CRM"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.message.c2V0dXA.content": {
-          "source": "To connect to Odoo, you will need your **Subdomain/URL**, **Database name**, **Username**, and either your **Password** or an **API Key**.\n\n## Finding Your Connection Details\n\n### For Odoo Online (SaaS)\n- **Subdomain**: Your company subdomain (e.g., `mycompany` from `https://mycompany.odoo.com`)\n- **Database**: Usually your subdomain name\n\n### For Self-Hosted Odoo\n- **URL**: Your Odoo instance URL (e.g., `https://odoo.yourcompany.com`)\n- **Database**: The name of your Odoo database\n\n## Getting Your API Key (Recommended)\n\n1. Log in to your Odoo instance\n2. Click on your **user avatar** in the top right corner\n3. Select **My Profile** or **Preferences**\n4. Go to the **Account Security** tab\n5. Scroll down to **API Keys** section\n6. Click **New API Key**\n7. Enter a description (e.g., \"Qore Integration\")\n8. Click **Generate Key**\n9. Copy the generated API key immediately (it won't be shown again)\n\n## Connection Details\n\n### Subdomain / URL\n- For Odoo Online: Just the subdomain (e.g., `mycompany`)\n- For Self-hosted: The full URL (e.g., `https://odoo.yourcompany.com`)\n\n### Database\nThe name of your Odoo database. For Odoo Online, this is typically the same as your subdomain.\n\n### Username\nYour Odoo login email address.\n\n### Password / API Key\nEither your Odoo password or a generated API key. API keys are recommended for better security as they can be revoked without changing your password.\n\n**Note for Odoo Online users:** If you're using Google/social login, you may need to set a local password first. Go to **Settings** → **Users & Companies** → **Users**, select your user, and set a password in the **Account Security** tab.",
-          "message": "要連接 Odoo，您需要提供 **子網域/URL**、**資料庫名稱**、**使用者名稱**，以及您的 **密碼** 或 **API 金鑰**。\n\n## 找到您的連接資訊\n\n### 對於 Odoo Online（SaaS）\n- **子網域**：您的公司子網域（例如 `mycompany` 來自 `https://mycompany.odoo.com`）\n- **資料庫**：通常為您的子網域名稱\n\n### 對於自架 Odoo\n- **URL**：您的 Odoo 實例 URL（例如 `https://odoo.yourcompany.com`）\n- **資料庫**：您的 Odoo 資料庫名稱\n\n## 取得您的 API 金鑰（建議）\n\n1. 登入您的 Odoo 實例\n2. 點擊右上角的 **使用者頭像**\n3. 選取 **我的個人檔案** 或 **偏好設定**\n4. 前往 **帳戶安全** 标籤\n5. 向下捲動至 **API 金鑰** 區段\n6. 點擊 **新增 API 金鑰**\n7. 輸入描述（例如「Qore 整合」）\n8. 點擊 **產生金鑰**\n9. 立即複製產生的 API 金鑰（將不會再次顯示）\n\n## 連接資訊\n\n### 子網域 / URL\n- 對於 Odoo Online：僅需子網域（例如 `mycompany`）\n- 對於自架：完整的 URL（例如 `https://odoo.yourcompany.com`）\n\n### 資料庫\n您的 Odoo 資料庫名稱。對於 Odoo Online，這通常與您的子網域相同。\n\n### 使用者名稱\n您的 Odoo 登入電子郵件地址。\n\n### 密碼 / API 金鑰\n您的 Odoo 密碼或產生的 API 金鑰。建議使用 API 金鑰以提升安全性，因為可隨時撤銷而不需變更密碼。\n\n**Odoo Online 使用者注意**：若您使用 Google 或社交帳號登入，可能需要先設定本地密碼。請前往 **設定** → **使用者與公司** → **使用者**，選取您的使用者，並在 **帳戶安全** 標籤中設定密碼。"
+          "source": "To connect to Odoo, enter where your database is (**Odoo Online subdomain** or **Server URL**) and how to log in (**API key**, or **Username** and **Password**).\n\n## Where your database is\n\n### Odoo Online\n- **Odoo Online subdomain**: the first part of the address you open Odoo at; for `https://mycompany.odoo.com`, enter `mycompany` or `mycompany.odoo.com`\n- **Database**: leave it empty; Odoo Online uses the subdomain\n\n### Self-hosted Odoo or Odoo.sh\n- **Server URL**: the address you open Odoo at, with its port if it has one (for example `https://erp.example.com` or `http://192.168.1.20:8069`)\n- **Database**: the name of the database, as shown in the database selector; needed to log in with a password, and when the server hosts more than one database\n\n## How to log in\n\n### API key (Odoo 19 and later, recommended)\n1. Log in to Odoo\n2. Click your **user avatar** in the top right corner and select **My Profile**\n3. Open the **Account Security** tab\n4. Click **New API Key**, enter a description (for example \"Qore integration\") and click **Generate Key**\n5. Copy the key immediately (it is not shown again) and enter it as the **API key**\n\nWith an API key, the connection uses Odoo's JSON-2 API, and the username and password are not used. API keys can be revoked without changing your password.\n\n### Username and password (all versions)\n- **Username**: your Odoo login, usually your email address\n- **Password**: your Odoo password, or an API key in its place\n\n**Note for Odoo Online users:** if you sign in with Google, another external provider or two-factor authentication, use an API key as the password.",
+          "message": "若要連線至 Odoo，請輸入資料庫的位置（**Odoo Online 子網域** 或 **伺服器 URL**）以及登入方式（**API 金鑰**，或 **使用者名稱** 與 **密碼**）。\n\n## 資料庫的位置\n\n### Odoo Online\n- **Odoo Online 子網域**：您開啟 Odoo 的網址的第一部分；若為 `https://mycompany.odoo.com`，請輸入 `mycompany` 或 `mycompany.odoo.com`\n- **資料庫**：請留空；Odoo Online 會使用子網域\n\n### 自行託管的 Odoo 或 Odoo.sh\n- **伺服器 URL**：您開啟 Odoo 的網址，若有連接埠也請一併輸入（例如 `https://erp.example.com` 或 `http://192.168.1.20:8069`）\n- **資料庫**：資料庫的名稱，如資料庫選擇器中所示；使用密碼登入時，以及伺服器代管多個資料庫時需要\n\n## 登入方式\n\n### API 金鑰（Odoo 19 及更新版本，建議使用）\n1. 登入 Odoo\n2. 按一下右上角的**使用者頭像**，然後選擇 **My Profile**\n3. 開啟 **Account Security** 分頁\n4. 按一下 **New API Key**，輸入說明（例如 \"Qore integration\"），然後按一下 **Generate Key**\n5. 請立即複製金鑰（不會再次顯示），並將其輸入為 **API 金鑰**\n\n使用 API 金鑰時，連線會使用 Odoo 的 JSON-2 API，且不會使用使用者名稱與密碼。API 金鑰可以撤銷，而無需變更您的密碼。\n\n### 使用者名稱與密碼（所有版本）\n- **使用者名稱**：您的 Odoo 登入名稱，通常是您的電子郵件地址\n- **密碼**：您的 Odoo 密碼，或改用 API 金鑰\n\n**Odoo Online 使用者注意事項：**如果您使用 Google、其他外部提供者或雙重驗證登入，請使用 API 金鑰作為密碼。"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.message.c2V0dXA.title": {
           "source": "Connect to Odoo",
           "message": "連接至 Odoo"
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YXBpX2tleQ.desc": {
+          "source": "An API key, created in Odoo under My Profile > Account Security > New API Key. With an API key, the connection uses the [JSON-2 API](https://www.odoo.com/documentation/19.0/developer/reference/external_api.html) of Odoo 19 and later, and the user name and password are not used. For older versions, enter the user name and the API key as the password instead.",
+          "message": "在 Odoo 的 My Profile > Account Security > New API Key 中建立的 API 金鑰。使用 API 金鑰時，連線會使用 Odoo 19 及更新版本的 [JSON-2 API](https://www.odoo.com/documentation/19.0/developer/reference/external_api.html)，且不會使用使用者名稱與密碼。若為較舊的版本，請改為輸入使用者名稱，並將 API 金鑰作為密碼。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YXBpX2tleQ.display_name": {
+          "source": "API key",
+          "message": "API 金鑰"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YXBpX2tleQ.short_desc": {
+          "source": "An API key of an Odoo user (Odoo 19 and later).",
+          "message": "Odoo 使用者的 API 金鑰（Odoo 19 及更新版本）。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YmFzZV91cmw.desc": {
+          "source": "For a self-hosted Odoo server (or Odoo.sh): the address you open Odoo at, with its port if it has one, for example 'https://erp.example.com' or 'http://192.168.1.20:8069'. When it is set, the subdomain is not used.",
+          "message": "適用於自行託管的 Odoo 伺服器（或 Odoo.sh）：您開啟 Odoo 的網址，若有連接埠也請一併輸入，例如 'https://erp.example.com' 或 'http://192.168.1.20:8069'。設定後，將不會使用子網域。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YmFzZV91cmw.display_name": {
+          "source": "Server URL",
+          "message": "伺服器 URL"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YmFzZV91cmw.short_desc": {
+          "source": "For a self-hosted Odoo server: the address you open Odoo at.",
+          "message": "適用於自行託管的 Odoo 伺服器：您開啟 Odoo 的網址。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.ZGF0YWJhc2U.desc": {
+          "source": "The name of the Odoo database, as shown in the database selector. Odoo Online uses the subdomain by default. A self-hosted server needs it to log in with a user name and password, and when it hosts more than one database.",
+          "message": "Odoo 資料庫的名稱，如資料庫選擇器中所示。Odoo Online 預設使用子網域。自行託管的伺服器在使用使用者名稱與密碼登入時，以及代管多個資料庫時需要此項。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.ZGF0YWJhc2U.display_name": {
+          "source": "Database",
+          "message": "資料庫"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.ZGF0YWJhc2U.short_desc": {
+          "source": "The name of the Odoo database.",
+          "message": "Odoo 資料庫的名稱。"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.c3ViZG9tYWlu.desc": {
-          "source": "For example, if your Odoo instance is accessible at 'https://mycompany.odoo.com', then the subdomain is 'mycompany'.",
-          "message": "例如，若您 Odoo 實例的存取位址為 'https://mycompany.odoo.com'，則子網域為 'mycompany'。"
+          "source": "For Odoo Online: if you open Odoo at 'https://mycompany.odoo.com', enter 'mycompany' or 'mycompany.odoo.com'. Leave it empty for a self-hosted server, and enter the server URL instead.",
+          "message": "適用於 Odoo Online：如果您在 'https://mycompany.odoo.com' 開啟 Odoo，請輸入 'mycompany' 或 'mycompany.odoo.com'。自行託管的伺服器請留空，並改為輸入伺服器 URL。"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.c3ViZG9tYWlu.display_name": {
-          "source": "Subdomain",
-          "message": "子網域"
+          "source": "Odoo Online subdomain",
+          "message": "Odoo Online 子網域"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.c3ViZG9tYWlu.short_desc": {
-          "source": "The web address used to access your instance of Odoo.",
-          "message": "用於存取您的 Odoo 實例的網址。"
+          "source": "For Odoo Online: the first part of the address you open Odoo at.",
+          "message": "適用於 Odoo Online：您開啟 Odoo 的網址的第一部分。"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.cGFzc3dvcmQ.desc": {
-          "source": "You may need to create a local [user/password/Api](https://www.odoo.com/documentation/master/developer/reference/external_api.html) Key in your Odoo Online account. If your API key is not working, create a new API key.",
-          "message": "您可能需要在您的 Odoo Online 帳戶中建立一個本地 [使用者/密碼/Api](https://www.odoo.com/documentation/master/developer/reference/external_api.html) 金鑰。若您的 API 金鑰無法使用，請建立新的 API 金鑰。"
+          "source": "The password of your Odoo user, or an [API key](https://www.odoo.com/documentation/master/developer/reference/external_api.html) in its place. Odoo Online needs an API key when the user signs in with two-factor authentication or an external provider.",
+          "message": "您的 Odoo 使用者的密碼，或改用 [API 金鑰](https://www.odoo.com/documentation/master/developer/reference/external_api.html)。當使用者使用雙重驗證或外部提供者登入時，Odoo Online 需要 API 金鑰。"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.dXNlcm5hbWU.desc": {
-          "source": "The username for your Odoo account. This is the email address you use to log in to your Odoo account.",
-          "message": "您 Odoo 帳戶的使用者名稱。這是您登入 Odoo 帳戶所使用的電子郵件地址。"
+          "source": "The user name (usually the email address) of your Odoo user, when logging in with a password instead of an API key.",
+          "message": "您的 Odoo 使用者的使用者名稱（通常是電子郵件地址），適用於使用密碼而非 API 金鑰登入時。"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.short_desc": {
           "source": "Connect to your Odoo CRM instance",
