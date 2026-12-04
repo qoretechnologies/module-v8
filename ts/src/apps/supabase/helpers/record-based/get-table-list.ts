@@ -2,6 +2,7 @@ import { QorusRequest, TQoreGetTableListFunction } from '@qoretechnologies/ts-to
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
 import { SUPABASE_APP_NAME, SupabaseError } from '../../constants';
 import { TSupabaseTablesResponse } from '../constants';
+import { getSupabaseBaseUrl } from '../../base-url';
 
 export const getSupabaseTableList: TQoreGetTableListFunction = async (context) => {
   const { token, projectId } = getQoreContextRequiredValues({
@@ -20,7 +21,7 @@ export const getSupabaseTableList: TQoreGetTableListFunction = async (context) =
         },
       },
       {
-        url: `https://${projectId}.supabase.co`,
+        url: getSupabaseBaseUrl(projectId),
         endpointId: SUPABASE_APP_NAME,
       }
     );

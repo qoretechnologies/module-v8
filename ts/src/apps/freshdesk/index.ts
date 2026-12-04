@@ -19,6 +19,7 @@ import { getFreshdeskTableList } from './helpers/record-based/get-table-list';
 import { searchFreshdeskRecords } from './helpers/record-based/search-records';
 import { updateFreshdeskRecords } from './helpers/record-based/update-records';
 import * as FRESHDESK_TRIGGERS from './triggers';
+import { getFreshdeskBaseUrl } from './base-url';
 
 export default (locale: Locales) =>
   ({
@@ -69,14 +70,17 @@ export default (locale: Locales) =>
         }
 
         // Normalize subdomain in case user inputs the full URL instead of just the subdomain
-        subdomain = subdomain.trim().replace(/\/+$/, '').replace(/^https?:\/\//, '');
+        subdomain = subdomain
+          .trim()
+          .replace(/\/+$/, '')
+          .replace(/^https?:\/\//, '');
 
         if (subdomain.endsWith('.freshdesk.com')) {
           subdomain = subdomain.replace('.freshdesk.com', '');
         }
 
         return {
-          url: `https://${subdomain}.freshdesk.com`,
+          url: getFreshdeskBaseUrl(subdomain),
           apiKey,
           subdomain,
           token: btoa(`${apiKey}:X`),

@@ -1,5 +1,6 @@
 import { IQoreAppActionWithWebhookBase, QorusRequest } from '@qoretechnologies/ts-toolkit';
 import { ZENDESK_CONN_OPTIONS } from '../conn-options';
+import { getZendeskBaseUrl } from '../base-url';
 
 export const createZendeskWebhookRegistrar = (
   webhookName: string,
@@ -30,7 +31,7 @@ export const createZendeskWebhookRegistrar = (
         },
         path: '/api/v2/webhooks',
       },
-      { url: `https://${subdomain}.zendesk.com`, endpointId: 'Zendesk' }
+      { url: getZendeskBaseUrl(subdomain), endpointId: 'Zendesk' }
     );
 
     return data;
@@ -56,7 +57,7 @@ export const createZendeskWebhookDeRegistrar = (): IQoreAppActionWithWebhookBase
         },
         path: `/api/v2/webhooks/${webhook.id}`,
       },
-      { url: `https://${subdomain}.zendesk.com`, endpointId: 'Zendesk' }
+      { url: getZendeskBaseUrl(subdomain), endpointId: 'Zendesk' }
     );
   };
 };

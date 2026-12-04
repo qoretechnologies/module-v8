@@ -11,6 +11,7 @@ import {
 import { TSupabaseTablesResponse } from './constants';
 import { SUPABASE_APP_NAME, SupabaseError } from '../constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { getSupabaseBaseUrl } from '../base-url';
 
 type TSupabaseField = {
   name: string;
@@ -51,7 +52,7 @@ export const getSupabaseTableFields = async (options: {
         },
       },
       {
-        url: `https://${projectId}.supabase.co`,
+        url: getSupabaseBaseUrl(projectId),
         endpointId: SUPABASE_APP_NAME,
       }
     );
