@@ -375,6 +375,9 @@ public class TypeScriptActionInterface {
         #! Maps from app names to URL option names
         static hash<string, string> app_url_option_map = {};
 
+        #! Maps from app names to the rules that fail a ping whose successful response reports an error
+        static hash<string, list<hash<auto>>> app_ping_response_error_map = {};
+
         #! Flag AWS apps
         static hash<string, bool> aws_app_map = {};
 
@@ -661,6 +664,7 @@ TypeScriptActionInterface::setCallTimeout(1h);
         remove TsaiProcessState::app_conn_update_map{appname};
         remove app_conn_opt_map{appname};
         remove app_url_option_map{appname};
+        remove app_ping_response_error_map{appname};
         remove aws_app_map{appname};
         remove app_include_response_headers_map{appname};
         remove app_schema_map{appname};
@@ -2500,6 +2504,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             hash<auto> conn_update;
             hash<string, string> conn_opt_map;
             string url_from_option;
+            *list<hash<auto>> ping_response_errors;
             *softlist<hash<UiMessageInfo>> messages;
             if (*hash<auto> rest_modifiers = remove app0.rest_modifiers) {
                 foreach hash<auto> i in (rest_modifiers.options.pairIterator()) {
@@ -2609,6 +2614,10 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 if (rest_modifiers.url_from_option) {
                     url_from_option = rest_modifiers.url_from_option;
                 }
+                if (exists rest_modifiers.ping_response_errors) {
+                    ping_response_errors = TypeScriptActionInterface::getPingResponseErrorRules(app.name,
+                        rest_modifiers.ping_response_errors);
+                }
             } else if (aws_service) {
                 required_options = "region,access_key_id,secret_access_key";
             }
@@ -2654,6 +2663,9 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             }
             if (url_from_option) {
                 app_url_option_map{appname} = url_from_option;
+            }
+            if (ping_response_errors) {
+                app_ping_response_error_map{appname} = ping_response_errors;
             }
             if (aws_service) {
                 aws_app_map{appname} = True;
@@ -5383,6 +5395,79 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
 
     static *string getUrlOptionForApp(string app) {
         return app_url_option_map{app.lwr()};
+    }
+
+    #! Returns the rules that fail a ping of an app's connection whose successful response reports an error
+    /** @param app the app name
+
+        @return the app's \c ping_response_errors REST modifier, as getPingResponseErrorRules() checked it, or
+        @ref nothing if the app has none
+
+        @see TypeScriptAppRestConnection::validatePingResponse()
+
+        @since %TypeScriptActionInterface 1.1
+    */
+    static *list<hash<auto>> getPingResponseErrors(string app) {
+        return app_ping_response_error_map{app.lwr()};
+    }
+
+    #! Returns the checked \c ping_response_errors REST modifier of an app
+    /** Each rule is a hash with:
+        - \c path (required string): the dot-separated path of a value in the deserialized response body; a
+          numeric part indexes a list
+        - \c value (optional string, number or boolean): the value at \c path that reports the error; without it,
+          any value at \c path other than \c null reports it
+        - \c message (required string): the error message for the user
+        - \c message_path (optional string): the path of a string in the body that is added to the message
+
+        @param app the app name, for the error message
+        @param rules the REST modifier's value
+
+        @return the rules, with only the keys above
+
+        @throw REST-MODIFIER-ERROR the value is not a list of such rules
+    */
+    private:internal static list<hash<auto>> getPingResponseErrorRules(string app, auto rules) {
+        if (rules.typeCode() != NT_LIST) {
+            throw "REST-MODIFIER-ERROR", sprintf("app %y: the 'ping_response_errors' REST modifier option must be a "
+                "list of rules; got type %y instead", app, rules.fullType());
+        }
+        list<hash<auto>> rv = ();
+        foreach auto rule in (rules) {
+            string label = sprintf("app %y: 'ping_response_errors' rule %d", app, $#);
+            if (rule.typeCode() != NT_HASH) {
+                throw "REST-MODIFIER-ERROR", sprintf("%s must be a hash; got type %y instead", label,
+                    rule.fullType());
+            }
+            if (*hash<auto> unknown = rule - ("path", "value", "message", "message_path")) {
+                throw "REST-MODIFIER-ERROR", sprintf("%s has unknown keys %y; expecting \"path\", \"value\", "
+                    "\"message\" and \"message_path\"", label, keys unknown);
+            }
+            foreach string key in ("path", "message") {
+                if (rule{key}.typeCode() != NT_STRING || !rule{key}.val()) {
+                    throw "REST-MODIFIER-ERROR", sprintf("%s needs a non-empty string %y; got %y", label, key,
+                        rule{key});
+                }
+            }
+            if (exists rule.message_path && (rule.message_path.typeCode() != NT_STRING || !rule.message_path.val())) {
+                throw "REST-MODIFIER-ERROR", sprintf("%s: \"message_path\" must be a non-empty string; got %y",
+                    label, rule.message_path);
+            }
+            if (rule.hasKey("value") && exists rule.value && !inlist(rule.value.typeCode(),
+                    (NT_STRING, NT_INT, NT_FLOAT, NT_NUMBER, NT_BOOLEAN))) {
+                throw "REST-MODIFIER-ERROR", sprintf("%s: \"value\" must be a string, number or boolean; got type "
+                    "%y", label, rule.value.fullType());
+            }
+            hash<auto> checked = rule{"path", "message"};
+            if (exists rule.value) {
+                checked.value = rule.value;
+            }
+            if (exists rule.message_path) {
+                checked.message_path = rule.message_path;
+            }
+            rv += checked;
+        }
+        return rv;
     }
 
     #! Returns the connection post-auth function of an app from the module's process-wide call map

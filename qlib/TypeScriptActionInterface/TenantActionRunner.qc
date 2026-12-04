@@ -1690,9 +1690,22 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         }
         # the message of the action only: no stack with host paths, no request data; the dispatch wraps the error of
         # the action, whose message follows the last "Error: " of the first line
-        string line = (desc =~ x/^([^\n]*)/)[0] ?? "";
-        int i = line.rfind("Error: ");
-        throw ErrorAction, (i >= 0 ? line.substr(i + 7) : line) ?: "the action failed";
+        string message;
+        if (ex.arg.typeCode() == NT_HASH && ex.arg.message.typeCode() == NT_STRING && ex.arg.message.val()) {
+            message = (ex.arg.message =~ x/^([^\n]*)/)[0] ?? "";
+        } else {
+            string line = (desc =~ x/^([^\n]*)/)[0] ?? "";
+            int i = line.rfind("Error: ");
+            message = i >= 0 ? line.substr(i + 7) : line;
+        }
+        # an option that an app's function refuses (the TypeScript ConnectionOptionError) keeps its code, which the
+        # connection raises (qoretechnologies/qore#8493)
+        if (ex.err == "CONNECTION-OPTION-ERROR"
+            || (ex.arg.typeCode() == NT_HASH && ex.arg.err === "CONNECTION-OPTION-ERROR")) {
+            throw "CONNECTION-OPTION-ERROR", message ?: "a connection option was refused",
+                ex.arg.option.typeCode() == NT_STRING ? {"option": ex.arg.option} : NOTHING;
+        }
+        throw ErrorAction, message ?: "the action failed";
     }
 
     #! Returns a copy of a value with plain data only

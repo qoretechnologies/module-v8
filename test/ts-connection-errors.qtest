@@ -1,0 +1,399 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# The errors of an app's connection reach the user with the app's own message.
+#
+# qoretechnologies/qore#8493: an app's post-auth function (set_options_post_auth, set_options_post_auth_code) derives
+# the connection's URL, headers and ping from its options; when it failed, the error was only logged, and the
+# connection went on with its URL template: an invalid option of a self-hosted Odoo server gave "could not connect to
+# .odoo.com" instead of the message that named the option.
+#
+# qoretechnologies/qore#8494: an app whose API reports a refused login in a successful response (Odoo's JSON-RPC login
+# answers a wrong password with HTTP 200 and "result": false) passed the connection test; its ping_response_errors
+# rules now fail the ping with a message, on the synchronous and on the polled ping.
+%modern
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires RestClient
+%requires Mime
+%requires json
+%requires HttpServer
+%exec-class TsConnectionErrorsTest
+
+#! The local service: a token endpoint and the answers of the pings
+class ConnectionErrorsFixtureHandler inherits AbstractHttpRequestHandler {
+    public {
+        #! the body of each ping answer, by the last part of its path
+        const PingAnswers = {
+            "ok": {"result": 7},
+            "refused": {"result": False},
+            "error": {"jsonrpc": "2.0", "error": {"code": 200, "message": "Odoo Server Error",
+                "data": {"name": "odoo.exceptions.AccessDenied", "message": "Access Denied"}}},
+            "error-same": {"error": {"data": {"message": "The fixture returned an error"}}},
+            "error-no-detail": {"error": {"code": 1}},
+            "list": {"items": ({"state": "open"}, {"state": "locked"})},
+            "list-open": {"items": ({"state": "open"}, {"state": "open"})},
+            "zero": {"code": 0},
+            "false-code": {"code": False},
+            "string-zero": {"code": "0"},
+            "null": {"result": NOTHING},
+        };
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        if (hdr.path =~ /^\/?token/) {
+            return makeResponse(200, make_json({"access_token": "access-" + get_random_string(4),
+                "token_type": "bearer", "expires_in": 3600, "refresh_token": "refresh-2"}),
+                {"Content-Type": MimeTypeJson});
+        }
+        if (hdr.path =~ /^\/?whoami/) {
+            return makeResponse(200, make_json({"authorization": hdr.authorization ?? ""}),
+                {"Content-Type": MimeTypeJson});
+        }
+        *string answer = (hdr.path =~ x/^\/?ping\/([a-z-]+)/)[0];
+        if (answer == "text") {
+            # a JSON document that the client does not deserialize
+            return makeResponse(200, "{\"result\": false}", {"Content-Type": MimeTypeText});
+        }
+        if (PingAnswers.hasKey(answer)) {
+            return makeResponse(200, make_json(PingAnswers{answer}), {"Content-Type": MimeTypeJson});
+        }
+        return makeResponse(404, make_json({"error": "no such path"}), {"Content-Type": MimeTypeJson});
+    }
+}
+
+class TsConnectionErrorsTest inherits QUnit::Test {
+    private {
+        HttpServer server;
+        #! the plain listener, of the token endpoint
+        string url;
+        #! the TLS listener, of the apps' REST server
+        string rest_url;
+        #! the program of the fixture apps' functions
+        JavaScriptProgramPool pool;
+
+        #! an app without OAuth2 whose post-auth function does what its "mode" option says
+        const HookApp = "ConnErrorsHookFixture";
+        #! an OAuth2 app whose post-auth functions do what its "mode" option says
+        const OAuthApp = "ConnErrorsOAuthFixture";
+        #! an app with ping_response_errors rules
+        const PingApp = "ConnErrorsPingFixture";
+        #! the display names of the apps, which the errors name
+        const HookDisplay = "Hook fixture";
+        const OAuthDisplay = "OAuth fixture";
+        const PingDisplay = "Ping fixture";
+    }
+
+    constructor() : Test("an app's connection reports its errors with the app's own message", "1.0") {
+        addTestCase("a refused option of a post-auth function fails the connection with its message",
+            \optionErrorTest());
+        addTestCase("another error of a post-auth function fails the connection with its message",
+            \postAuthErrorTest());
+        addTestCase("a post-auth function that succeeds sets the connection's options", \postAuthOkTest());
+        addTestCase("an error of a post-auth function after an OAuth2 authorization is raised",
+            \oauth2AuthorizationTest());
+        addTestCase("a token refresh keeps the options and the new token when the post-auth function fails",
+            \refreshTest());
+        addTestCase("a ping fails with the message of the rule that its successful answer matches", \pingRulesTest());
+        addTestCase("a polled ping applies the same rules", \polledPingTest());
+        addTestCase("an app's ping_response_errors are checked when it is registered", \ruleValidationTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        server = new HttpServer();
+        server.setDefaultHandler("fixture", new ConnectionErrorsFixtureHandler());
+        int port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+        url = sprintf("http://127.0.0.1:%d", port);
+        # an app's connection uses HTTPS; the certificate exists only in this process
+        string pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+            "-out /dev/stdout -days 1 -nodes -subj /CN=localhost 2>/dev/null");
+        SSLPrivateKey key((pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0]);
+        SSLCertificate cert((pem =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0]);
+        port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0,
+            "key": key, "cert": cert, "enable_h3": False}).port;
+        rest_url = sprintf("https://127.0.0.1:%d", port);
+        registerApps();
+    }
+
+    globalTearDown() {
+        delete server;
+    }
+
+    #! Registers the fixture apps from JavaScript, as a catalogue registers apps with post-auth functions
+    private registerApps() {
+        # the function of an app: "option" refuses an option as the TypeScript ConnectionOptionError does, "fail"
+        # throws another error, "reject" returns a rejected promise; "ok" (the default) sets the URL and ping path
+        string hook = "function(context) {\n"
+            "    var mode = context.conn_opts.mode || 'ok';\n"
+            "    if (mode === 'option') {\n"
+            "        var e = new Error('connection option \"base\" has the value \"ftp://x\", which is not a URL');\n"
+            "        e.err = 'CONNECTION-OPTION-ERROR'; e.option = 'base'; throw e;\n"
+            "    }\n"
+            "    if (mode === 'fail') { throw new TypeError('the account lookup failed: HTTP 503'); }\n"
+            "    if (mode === 'reject') { return Promise.reject(new Error('the account lookup was rejected')); }\n"
+            # the error of an HTTP client: its response, and a stack that names the bundle's files
+            "    if (mode === 'http') {\n"
+            "        var h = new Error('Request failed with status code 401');\n"
+            "        h.response = {status: 401, statusText: 'Unauthorized', headers: {}, data: {error: 'invalid key'}};\n"
+            "        h.stack = 'Error: Request failed with status code 401\\n    at lookup (/opt/bundle/index.js:1:2)';\n"
+            "        return Promise.reject(h);\n"
+            "    }\n"
+            "    return {url: " + make_json(rest_url + "/api") + ", ping_path: '/ping/ok'};\n"
+            "}";
+        # the apps declare the "url" option that their function sets, as the catalogue's apps do
+        string options = "{mode: {type: 'string', display_name: 'Mode', desc: 'What the fixture function does'}, "
+            "url: {type: 'string', display_name: 'URL', desc: 'The URL that the fixture function sets'}}";
+        string script = "var exports = {};\n"
+            "async function runWithTimeout(p, d) { return await (typeof p === 'function' ? p() : p); }\n"
+            "function app(name, display, rest, modifiers) {\n"
+            "    return {name: name, display_name: display, short_desc: display, desc: display, groups: ['Other'],\n"
+            "        logo: 'PHN2Zy8+', logo_file_name: 'fixture.svg', logo_mime_type: 'image/svg+xml',\n"
+            "        rest: rest, rest_modifiers: modifiers};\n"
+            "}\n"
+            "exports.actionsCatalogue = {registerAppActions: function(api) {\n"
+            "    api.registerApp(app(" + make_json(HookApp) + ", " + make_json(HookDisplay) + ",\n"
+            "        {url: " + make_json(rest_url) + ", data: 'json', oauth2_grant_type: 'none',\n"
+            "            ping_method: 'GET', ping_path: '/ping/ok'},\n"
+            "        {options: " + options + ", set_options_post_auth: " + hook + "}));\n"
+            "    api.registerApp(app(" + make_json(OAuthApp) + ", " + make_json(OAuthDisplay) + ",\n"
+            "        {url: " + make_json(rest_url) + ", data: 'json', oauth2_grant_type: 'authorization_code',\n"
+            "            oauth2_auth_url: " + make_json(url + "/authorize") + ",\n"
+            "            oauth2_token_url: " + make_json(url + "/token") + "},\n"
+            "        {options: " + options + ", set_options_post_auth: " + hook + ",\n"
+            "            set_options_post_auth_code: " + hook + "}));\n"
+            "    api.registerApp(app(" + make_json(PingApp) + ", " + make_json(PingDisplay) + ",\n"
+            "        {url: " + make_json(rest_url) + ", data: 'json', oauth2_grant_type: 'none',\n"
+            "            ping_method: 'GET', ping_path: '/ping/ok'},\n"
+            "        {ping_response_errors: [\n"
+            "            {path: 'error', message: 'The fixture returned an error', message_path: 'error.data.message'},\n"
+            "            {path: 'result', value: false, message: 'The fixture refused the login'},\n"
+            "            {path: 'items.1.state', value: 'locked', message: 'The second item is locked'},\n"
+            "            {path: 'code', value: 0, message: 'The fixture returned code 0'}]}));\n"
+            "}};\n";
+        pool = new JavaScriptProgramPool(script, get_script_dir() + "/../ts/connection-errors-fixture.js",
+            sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(
+                    TypeScriptActionInterface::getInterface());
+            });
+        map TypeScriptActionInterface::initApp($1, True), (HookApp, OAuthApp, PingApp);
+    }
+
+    #! Returns a connection of an app with the given options
+    private TypeScriptAppRestConnection connection(string app, *hash<auto> opts) {
+        return new TypeScriptAppRestConnection({"name": "conn-errors-" + get_random_string(6),
+            "url": "tsrest-" + app.lwr() + "://", "opts": {"ssl_verify_cert": False} + opts});
+    }
+
+    #! Returns the exception that the code raises, or fails the test if it raises none
+    private hash<ExceptionInfo> raised(code c) {
+        try {
+            c();
+        } catch (hash<ExceptionInfo> ex) {
+            return ex;
+        }
+        fail("no exception was raised");
+    }
+
+    optionErrorTest() {
+        hash<ExceptionInfo> ex = raised(sub () { connection(HookApp, {"mode": "option"}); });
+        assertEq("CONNECTION-OPTION-ERROR", ex.err);
+        # the app's display name and the function's own message, without the line of JavaScript that threw it
+        assertEq(HookDisplay + ": connection option \"base\" has the value \"ftp://x\", which is not a URL",
+            ex.desc);
+        assertEq(HookApp.lwr(), ex.arg.app.lwr());
+        assertEq("JAVASCRIPT-EXCEPTION", ex.arg.cause);
+        assertRegex("post-auth", ex.arg."function");
+        # the original exception, which can hold a request with its credentials, is not passed on
+        assertEq(("app", "function", "cause"), keys ex.arg);
+    }
+
+    postAuthErrorTest() {
+        hash<ExceptionInfo> ex = raised(sub () { connection(HookApp, {"mode": "fail"}); });
+        assertEq("TYPESCRIPT-POST-AUTH-ERROR", ex.err);
+        assertEq(HookDisplay + ": the account lookup failed: HTTP 503", ex.desc);
+
+        ex = raised(sub () { connection(HookApp, {"mode": "reject"}); });
+        assertEq("TYPESCRIPT-POST-AUTH-ERROR", ex.err);
+        assertEq(HookDisplay + ": the account lookup was rejected", ex.desc);
+
+        # the error of an HTTP client: the message and the service's answer, on one line, without the stack
+        ex = raised(sub () { connection(HookApp, {"mode": "http"}); });
+        assertEq("TYPESCRIPT-POST-AUTH-ERROR", ex.err);
+        assertRegex("^" + HookDisplay + ": .*Request failed with status code 401", ex.desc);
+        assertRegex("invalid key", ex.desc);
+        assertFalse(ex.desc =~ /\n|bundle|detail:/, ex.desc);
+    }
+
+    postAuthOkTest() {
+        TypeScriptAppRestConnection conn = connection(HookApp);
+        assertEq("tsrest-" + HookApp.lwr() + "://" + (rest_url =~ x/^https:\/\/(.*)/)[0] + "/api", conn.getUrl());
+        hash<PingInfo> ping = conn.ping(True);
+        assertTrue(ping.ok, sprintf("%y", ping.ex));
+
+        # a configuration without options is a hash<string, string>, which the connection's own options are added to
+        conn = new TypeScriptAppRestConnection({"name": "conn-errors-no-opts", "url": "tsrest-" + HookApp.lwr() + "://"});
+        assertEq(rest_url + "/api", conn.getRealOptions().url);
+    }
+
+    oauth2AuthorizationTest() {
+        # the connection is created: the function runs when a token has been authorized
+        TypeScriptAppRestConnection conn = connection(OAuthApp, {"mode": "fail", "oauth2_client_id": "client",
+            "oauth2_client_secret": "secret", "oauth2_redirect_url": "https://callback.example.test/oauth"});
+        hash<ExceptionInfo> ex = raised(sub () {
+            conn.processOAuth2TokenResponse({"access_token": "from-code", "token_type": "bearer",
+                "refresh_token": "refresh-1", "expires_in": 3600});
+        });
+        assertEq("TYPESCRIPT-POST-AUTH-ERROR", ex.err);
+        assertEq(OAuthDisplay + ": the account lookup failed: HTTP 503", ex.desc);
+
+        conn = connection(OAuthApp, {"mode": "option", "oauth2_client_id": "client",
+            "oauth2_client_secret": "secret", "oauth2_redirect_url": "https://callback.example.test/oauth"});
+        ex = raised(sub () {
+            conn.processOAuth2TokenResponse({"access_token": "from-code", "token_type": "bearer",
+                "refresh_token": "refresh-1", "expires_in": 3600});
+        });
+        assertEq("CONNECTION-OPTION-ERROR", ex.err);
+    }
+
+    refreshTest() {
+        hash<auto> expired = {
+            "oauth2_client_id": "client",
+            "oauth2_client_secret": "secret",
+            "oauth2_redirect_url": "https://callback.example.test/oauth",
+            "token": "old-token",
+            "oauth2_refresh_token": "refresh-1",
+            "oauth2_token_expiry": now_us() - 1s,
+        };
+        # a failure of the lookup when the token is refreshed: the connection keeps the options of its first login
+        # and the request goes on with the new token
+        TypeScriptAppRestConnection conn = connection(OAuthApp, expired + {"mode": "fail"});
+        # what the client reports for the connection to keep, as Qorus stores it
+        hash<auto> kept;
+        code keep = sub (hash<auto> new_opts) { kept += new_opts; };
+        TypeScriptAppRestClient client(conn, conn.getRealOptions() + {"url": rest_url, "update_options": keep},
+            True);
+        assertRegex("^Bearer access-", client.restGet("/whoami").body.authorization);
+        assertRegex("^access-", kept.token, "the new token is kept");
+        assertFalse(kept.hasKey("url"), "the function's options are not replaced");
+
+        # a refused option is not raised either: the client would drop the new token, and with it a refresh token
+        # that the provider replaced
+        kept = {};
+        conn = connection(OAuthApp, expired + {"mode": "option"});
+        client = new TypeScriptAppRestClient(conn, conn.getRealOptions() + {"url": rest_url, "update_options": keep},
+            True);
+        assertRegex("^Bearer access-", client.restGet("/whoami").body.authorization);
+        assertEq("refresh-2", kept.oauth2_refresh_token, "the replaced refresh token is kept");
+
+        # a function that succeeds adds its options to the new token's
+        kept = {};
+        conn = connection(OAuthApp, expired);
+        client = new TypeScriptAppRestClient(conn, conn.getRealOptions() + {"url": rest_url, "update_options": keep},
+            True);
+        client.restGet("/whoami");
+        assertEq(("/ping/ok", "tsrest-" + OAuthApp.lwr() + "://" + (rest_url =~ x/^https:\/\/(.*)/)[0] + "/api"),
+            (kept.ping_path, kept.url));
+    }
+
+    #! Returns the result of a synchronous ping of a PingApp connection whose ping gets the given answer
+    private hash<PingInfo> pingAnswer(string answer) {
+        return connection(PingApp, {"ping_path": "/ping/" + answer}).ping();
+    }
+
+    pingRulesTest() {
+        # answers that no rule matches
+        foreach string answer in ("ok", "null", "list-open", "false-code", "string-zero") {
+            hash<PingInfo> ping = pingAnswer(answer);
+            assertTrue(ping.ok, sprintf("%s: %y", answer, ping.ex));
+        }
+        # the first rule that matches gives the message; a rule's message_path adds the service's own description
+        hash<string, string> expected = {
+            "refused": PingDisplay + ": The fixture refused the login",
+            "error": PingDisplay + ": The fixture returned an error: Access Denied",
+            # a description that repeats the message, and none, are not added
+            "error-same": PingDisplay + ": The fixture returned an error",
+            "error-no-detail": PingDisplay + ": The fixture returned an error",
+            "list": PingDisplay + ": The second item is locked",
+            "zero": PingDisplay + ": The fixture returned code 0",
+            # a JSON document in a text answer is parsed
+            "text": PingDisplay + ": The fixture refused the login",
+        };
+        foreach hash<auto> i in (expected.pairIterator()) {
+            hash<PingInfo> ping = pingAnswer(i.key);
+            assertFalse(ping.ok, i.key);
+            assertEq("REST-PING-ERROR", ping.ex.err, i.key);
+            assertEq(i.value, ping.ex.desc, i.key);
+        }
+        # the exception is raised with the same message
+        hash<ExceptionInfo> ex = raised(sub () { connection(PingApp, {"ping_path": "/ping/refused"}).ping(True); });
+        assertEq(("REST-PING-ERROR", PingDisplay + ": The fixture refused the login"), (ex.err, ex.desc));
+    }
+
+    #! Drives the connection's ping as Qorus's connection monitor runs it (PollingConnectionMonitor)
+    private drivePing(TypeScriptAppRestConnection conn) {
+        AbstractPollOperation op = conn.startPollConnect();
+        date deadline = now_us() + 30s;
+        while (*hash<SocketPollInfo> info = op.continuePoll()) {
+            while (!Socket::poll((info,), 1s)) {
+                if (now_us() > deadline) {
+                    throw "PING-TIMEOUT", sprintf("the ping did not end; state: %s", op.getState());
+                }
+            }
+        }
+        assertTrue(op.goalReached());
+    }
+
+    polledPingTest() {
+        drivePing(connection(PingApp, {"ping_path": "/ping/ok"}));
+        hash<ExceptionInfo> ex = raised(sub () { drivePing(connection(PingApp, {"ping_path": "/ping/error"})); });
+        assertEq("REST-PING-ERROR", ex.err);
+        assertEq(PingDisplay + ": The fixture returned an error: Access Denied", ex.desc);
+    }
+
+    ruleValidationTest() {
+        list<hash<auto>> cases = (
+            {"rules": {"path": "result"}, "error": "must be a list of rules"},
+            {"rules": ("result",), "error": "rule 0 must be a hash"},
+            {"rules": ({"path": "result"},), "error": "needs a non-empty string \"message\""},
+            {"rules": ({"message": "refused"},), "error": "needs a non-empty string \"path\""},
+            {"rules": ({"path": "", "message": "refused"},), "error": "needs a non-empty string \"path\""},
+            {"rules": ({"path": "result", "message": "refused", "value": {"a": 1}},),
+                "error": "\"value\" must be a string, number or boolean"},
+            {"rules": ({"path": "result", "message": "refused", "message_path": 1},),
+                "error": "\"message_path\" must be a non-empty string"},
+            {"rules": ({"path": "result", "message": "refused", "status": 1},), "error": "unknown keys"},
+        );
+        foreach hash<auto> c in (cases) {
+            string app = "ConnErrorsRules" + $#;
+            hash<ExceptionInfo> ex = raised(sub () { registerRulesApp(app, c.rules); });
+            assertEq("REST-MODIFIER-ERROR", ex.err, c.error);
+            assertRegex(c.error, ex.desc);
+            assertRegex(app, ex.desc, "the error names the app");
+        }
+
+        # valid rules are kept with their keys only, and go with the app
+        registerRulesApp("ConnErrorsRulesValid", ({"path": "result", "value": False, "message": "refused"},
+            {"path": "error", "message": "failed", "message_path": "error.message"}));
+        assertEq(({"path": "result", "value": False, "message": "refused"},
+            {"path": "error", "message": "failed", "message_path": "error.message"}),
+            TypeScriptActionInterface::getPingResponseErrors("ConnErrorsRulesValid"));
+        TypeScriptActionInterface::deregisterDynamicApp("ConnErrorsRulesValid");
+        assertNothing(TypeScriptActionInterface::getPingResponseErrors("ConnErrorsRulesValid"));
+    }
+
+    #! Registers and initializes an app with the given ping_response_errors
+    private registerRulesApp(string app, auto rules) {
+        JavaScriptProgramPool rules_pool("var exports = {};", app + ".js", sub (JavaScriptProgram pgm) {});
+        TypeScriptActionInterface::registerApp({"name": app, "display_name": app, "short_desc": app,
+            "desc": "A local app.", "groups": ("Other",), "logo": make_base64_string(<00>),
+            "logo_file_name": "test.svg", "logo_mime_type": "image/svg+xml", "dynamic": True,
+            "rest": {"url": rest_url, "data": "json", "oauth2_grant_type": "none"},
+            "rest_modifiers": {"ping_response_errors": rules}}, rules_pool);
+        TypeScriptActionInterface::initApp(app, True);
+    }
+}

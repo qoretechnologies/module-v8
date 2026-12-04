@@ -51,9 +51,13 @@ class TenantProcessWideStateTest inherits QUnit::Test {
         const CatalogueRecordApp = "tenant-records";
 
         #! A tenant's own connection to the catalogue's app
+        /** an OAuth2 connection with a token: the app's post-auth function runs when it gets a token, not when it is
+            created; these tenants' sandboxes have no isolation domain, so the function of a connection created
+            without OAuth2 cannot run for them, and its creation fails (qoretechnologies/qore#8493)
+        */
         const TenantConn = "TypeScriptActionInterface::TypeScriptAppRestConnection c({\"name\": \"t\", "
             "\"url\": \"tsrest-" + CatalogueApp + "://conn.example.com\", \"opts\": {\"app\": \"" + CatalogueApp
-            + "\"}}); ";
+            + "\", \"oauth2_grant_type\": \"authorization_code\", \"token\": \"x\"}}); ";
 
         #! Calls the function \c f and returns \c "guarded" if the module's guard refused it
         const CallGuarded = "try { f.async_call({}, {}, {}); return \"ran\"; } catch (hash<ExceptionInfo> ex) { "
@@ -215,6 +219,10 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionInterface::appSupportsRecords": "a property of an app of the catalogue",
             "TypeScriptActionInterface::getUrlOptionForApp": "a property of an app of the catalogue",
             "TypeScriptActionInterface::getUrlTemplateOptions": "a property of an app of the catalogue",
+            "TypeScriptActionInterface::getPingResponseErrors": "a property of an app of the catalogue: the rules of "
+                "its ping (qoretechnologies/qore#8494)",
+            "TypeScriptAppRestConnection::raisePostAuthError": "raises an exception from its arguments with the "
+                "display name of an app of the catalogue (qoretechnologies/qore#8493)",
             "TypeScriptActionInterface::getRestConfig": "the REST options of an app of the catalogue; their secrets "
                 "are qoretechnologies/qore#7185 item B",
             # providers and schemas of the caller's own
@@ -367,6 +375,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptAppRestConnection::constructor": "the caller's own connection",
             "TypeScriptAppRestConnection::getConnectionOptions": "the caller's own connection",
             "TypeScriptAppRestConnection::getAppName": "the caller's own connection",
+            "TypeScriptAppRestConnection::validatePingResponse": "the ping answer of the caller's own connection, "
+                "with the rules of its app (qoretechnologies/qore#8494)",
             "TypeScriptAppRestConnection::getSetCacheValue": "the cache of the caller's own connection",
             "TypeScriptAppRestConnection::getOAuth2Options": "the caller's own connection",
             "TypeScriptAppRestConnection::getDataProvider": "a copy of the app's provider for the caller's own "

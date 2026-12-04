@@ -1,5 +1,6 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 // SPDX-License-Identifier: MIT
+import { ConnectionOptionError } from './connection-option-error';
 
 // host name labels: letters, digits and hyphens, not starting or ending with a hyphen, separated by dots
 const HOST_NAME = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/i;
@@ -17,7 +18,8 @@ const HOST_NAME = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])
  * @param suffix the text that follows the option in the host name, as ".zendesk.com"
  * @param pattern an optional stricter pattern of the part, as a Shopify store name
  *
- * @throws Error naming the option and the expected forms when the value is not a host name part
+ * @throws ConnectionOptionError naming the option and the expected forms when the value is not a host name part,
+ * which a post-auth function raises as CONNECTION-OPTION-ERROR (qore#8493)
  */
 export const getHostNamePart = (
   option: string,
@@ -31,9 +33,10 @@ export const getHostNamePart = (
     part = part.slice(0, -suffix.length);
   }
   if (!HOST_NAME.test(part) || (pattern && !pattern.test(part))) {
-    throw new Error(
+    throw new ConnectionOptionError(
       `connection option "${option}" has the value ${JSON.stringify(value)}, which is not a host name; enter ` +
-        `the name alone (for example "mystore") or the complete host name (for example "mystore${suffix}")`
+        `the name alone (for example "mystore") or the complete host name (for example "mystore${suffix}")`,
+      option
     );
   }
   return part;
