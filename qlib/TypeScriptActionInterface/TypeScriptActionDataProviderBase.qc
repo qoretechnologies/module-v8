@@ -612,6 +612,14 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             err = sprintf("No JavaScript exception information available: %y (from: %s)", err, errloc);
         }
         desc = "Error in async request";
+        # the error's own message, for callers that report it to the user (qoretechnologies/qore#8493); its other
+        # properties are not given, as they can hold a request with its credentials
+        if (message.val()) {
+            arg = {"name": name, "message": message};
+            if (err.typeCode() == NT_HASH && err.err.typeCode() == NT_STRING) {
+                arg.err = err.err;
+            }
+        }
         if (exists errloc) {
             desc += sprintf(" (promise %s)", errloc);
         }

@@ -18,6 +18,7 @@ import { FreshdeskSearchOptions } from './helpers/record-based/get-search-option
 import { getFreshdeskTableList } from './helpers/record-based/get-table-list';
 import { searchFreshdeskRecords } from './helpers/record-based/search-records';
 import { updateFreshdeskRecords } from './helpers/record-based/update-records';
+import { ConnectionOptionError } from '../../global/helpers/connection-option-error';
 import * as FRESHDESK_TRIGGERS from './triggers';
 
 export default (locale: Locales) =>
@@ -65,11 +66,17 @@ export default (locale: Locales) =>
         const apiKey = context.conn_opts?.apiKey;
 
         if (!subdomain || !apiKey) {
-          throw new Error('Subdomain and API Key are required');
+          throw new ConnectionOptionError(
+            'the "subdomain" and "apiKey" connection options are required; enter your Freshdesk subdomain ' +
+              '(as "mycompany" in "https://mycompany.freshdesk.com") and your API key'
+          );
         }
 
         // Normalize subdomain in case user inputs the full URL instead of just the subdomain
-        subdomain = subdomain.trim().replace(/\/+$/, '').replace(/^https?:\/\//, '');
+        subdomain = subdomain
+          .trim()
+          .replace(/\/+$/, '')
+          .replace(/^https?:\/\//, '');
 
         if (subdomain.endsWith('.freshdesk.com')) {
           subdomain = subdomain.replace('.freshdesk.com', '');

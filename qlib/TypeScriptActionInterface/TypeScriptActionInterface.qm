@@ -296,11 +296,75 @@ billing: { model: 'metered', unit: 'page', source: 'https://vendor.example.com/t
     (see @ref v8sandboxing): code that may create programs (functional domains \c EMBEDDED_LOGIC and
     \c UNCONTROLLED_API) can read and write files whatever its file-system restriction, so a host that restricts code
     from the file system restricts it from \c EMBEDDED_LOGIC as well (\c PO_NO_EMBEDDED_LOGIC)
+
+    @section typescriptactioninterface_connection_errors Connection Errors of Apps
+
+    An app's post-auth functions (\c set_options_post_auth and \c set_options_post_auth_code in its REST modifiers)
+    derive a connection's options, such as its URL, headers and ping, from the options the user entered.  When such a
+    function fails, the connection cannot work as configured, so its error is raised rather than logged, with the
+    app's display name and the function's own message:
+    - \c CONNECTION-OPTION-ERROR: the function refused an option; in TypeScript, it throws a
+      \c ConnectionOptionError (\c ts/src/global/helpers/connection-option-error.ts), whose \c err property is
+      \c "CONNECTION-OPTION-ERROR" and whose message names the option and says what to enter
+    - \c TYPESCRIPT-POST-AUTH-ERROR: the function failed otherwise; a function whose lookup is optional (one that
+      only chooses the ping's path, for example) handles that lookup's failure itself
+
+    The exception's \c arg holds \c app, \c function and \c cause (the error code of the function's exception); the
+    function's exception itself is not passed on, as the error of an HTTP client can hold a request with its
+    credentials.  The function runs when the connection is created (an app without OAuth2), when it gets a token
+    (\c TYPESCRIPT-POST-AUTH-ERROR is raised by
+    @ref TypeScriptActionInterface::TypeScriptAppRestConnection::processOAuth2TokenResponse() "processOAuth2TokenResponse()"
+    and by the first login of a client), and when its token is refreshed: the connection then keeps the options of its
+    first login, so only \c CONNECTION-OPTION-ERROR is raised and another failure is logged.  For a connection that
+    sandboxed code creates, the function is called in the tenant's program, with the tenant context that the host's
+    resolver gives for the connection (see @ref typescriptactioninterface_tenants); without one, the connection is not
+    created.
+
+    Some APIs report a refused login in the body of a successful (HTTP 2xx) response, as Odoo's JSON-RPC login answers
+    a wrong password with \c "result": \c false.  An app declares the rules that recognize such a response in its
+    \c ping_response_errors REST modifier; the first rule that matches fails the connection's ping (also a
+    monitored connection's polled ping) with \c REST-PING-ERROR and the rule's message, after the app's display name:
+    @code{.js}
+rest_modifiers: {
+  ping_response_errors: [
+    // "error" exists: the message, and the service's own description at "error.data.message", if any
+    { path: 'error', message: 'Odoo returned an error', message_path: 'error.data.message' },
+    // "result" is false
+    { path: 'result', value: false, message: 'Odoo refused the user name or password' },
+  ],
+},
+    @endcode
+    A rule has:
+    - \c path (required): the dot-separated path of a value in the response body; a numeric part indexes a list
+      (\c "items.0.state")
+    - \c value (optional): a string, number or boolean that the value must equal (a number equals a number of the
+      same value; other values equal only values of the same type, so \c false does not match \c 0); without it,
+      the rule matches any value at the path other than \c null
+    - \c message (required): the error message
+    - \c message_path (optional): the path of a string in the body that is added to the message, unless it repeats it
+
+    The rules are data, checked without calling the app's code: a monitored connection is pinged on an I/O thread,
+    where %JavaScript cannot be called.  A JSON document in a text body is parsed; another body is not checked.  An
+    app whose rules are invalid is not registered (\c REST-MODIFIER-ERROR); see
+    @ref TypeScriptActionInterface::TypeScriptActionInterface::getPingResponseErrors() "getPingResponseErrors()".
 */
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - the error of an app's post-auth function (\c set_options_post_auth, \c set_options_post_auth_code) is raised
+      as \c CONNECTION-OPTION-ERROR or \c TYPESCRIPT-POST-AUTH-ERROR with the app's display name and the function's
+      own message, where it was only logged and the connection went on without the function's options, so that an
+      invalid option of a self-hosted server gave an error about a URL that the user never entered; a connection that
+      sandboxed code creates calls the function in the tenant's program, where the call was refused and the
+      connection went on without its options; a connection created with a configuration without options no longer
+      fails with \c RUNTIME-TYPE-ERROR (see @ref typescriptactioninterface_connection_errors)
+      (<a href="https://github.com/qoretechnologies/qore/issues/8493">issue 8493</a>)
+    - an app's \c ping_response_errors REST modifier declares the errors that its API reports in a successful
+      response; the connection's ping, synchronous or polled, fails with the rule's message, where a connection with
+      a refused login (Odoo's JSON-RPC answers a wrong password with HTTP 200) passed its test (see
+      @ref typescriptactioninterface_connection_errors)
+      (<a href="https://github.com/qoretechnologies/qore/issues/8494">issue 8494</a>)
     - @ref TypeScriptActionInterface::TypeScriptActionInterface::registerDynamicAppsFromJavaScript()
       "registerDynamicAppsFromJavaScript()" registers and initializes its apps completely or not at all: when the
       registration fails, also after the app was registered (for example, when an action cannot be converted or the

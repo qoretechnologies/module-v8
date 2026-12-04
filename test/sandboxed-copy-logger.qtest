@@ -40,9 +40,13 @@ class SandboxedCopyLoggerTest inherits QUnit::Test {
         const TenantCode = "%new-style\n%requires Logger\n%requires TypeScriptActionInterface\n"
             "string sub name(object p) { *LoggerInterface l = p.getLogger(); "
             "return l ? ((l instanceof Logger) ? cast<Logger>(l).getName() : l.className()) : \"none\"; }\n"
+            # an OAuth2 connection with a token: the post-auth function of the catalogue's app runs when it gets a
+            # token, not when it is created; this tenant's sandbox has no isolation domain, so the function of a
+            # connection created without OAuth2 cannot run for it, and its creation fails (qoretechnologies/qore#8493)
             "TypeScriptActionInterface::TypeScriptAppRestConnection sub conn(string app, *string logger) {\n"
             "    TypeScriptActionInterface::TypeScriptAppRestConnection c({\"name\": \"t\", \"url\": \"tsrest-\" "
-            "+ app + \"://conn.example.com\", \"opts\": {\"app\": app}});\n"
+            "+ app + \"://conn.example.com\", \"opts\": {\"app\": app, \"oauth2_grant_type\": "
+            "\"authorization_code\", \"token\": \"x\"}});\n"
             "    if (logger) { c.setLogger(new Logger(logger, LoggerLevel::LevelDebug)); }\n"
             "    return c;\n"
             "}\n";

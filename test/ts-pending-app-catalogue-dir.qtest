@@ -85,9 +85,11 @@ class PendingAppCatalogueDirTest inherits QUnit::Test {
                 File::readTextFile(get_script_dir() + "/PetStore.swagger.yaml"));
         }
 
+        # the child uses no schema cache (QORE_V8_CACHE_DIR): a schema cached by file name in a developer's cache
+        # would be returned for the schema that the second case removes
         hash<auto> env = ENV - ("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT", "QORE_TYPESCRIPT_ACTION_SCRIPTS",
             "QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS", "QORE_DATA_PROVIDERS", "QORE_CONNECTION_PROVIDERS",
-            "QORE_DATASOURCE_PROVIDERS", "QORE_PROVIDER_INDEX_DIR");
+            "QORE_DATASOURCE_PROVIDERS", "QORE_PROVIDER_INDEX_DIR", "QORE_V8_CACHE_DIR");
         env.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT = cat + "/index.js";
         string module_dir = ENV.QORE_V8_TEST_QMOD_DIR ?? (get_script_dir() + "/../qlib");
         env.QORE_MODULE_DIR = module_dir + ":" + (ENV.QORE_MODULE_DIR ?? "");

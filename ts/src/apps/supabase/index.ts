@@ -22,6 +22,7 @@ import { deleteSupabaseRecords } from './helpers/record-based/delete-records';
 import { SupabaseSearchOptions } from './helpers/record-based/get-search-options';
 import { updateSupabaseRecords } from './helpers/record-based/update-records';
 import { upsertSupabaseRecord } from './helpers/record-based/upsert-records';
+import { ConnectionOptionError } from '../../global/helpers/connection-option-error';
 import * as SUPABASE_TRIGGERS from './triggers';
 
 export default (locale: Locales) =>
@@ -53,20 +54,28 @@ export default (locale: Locales) =>
         const { token, projectId } = getQoreContextRequiredValues({
           context,
           connectionFields: ['projectId', 'token'],
+          ErrorClass: ConnectionOptionError,
         });
 
-        const response = await QorusRequest.get<{ data: { paths: Record<string, any> } }>(
-          {
-            path: '/rest/v1/',
-            headers: {
-              apiKey: token,
+        // the lookup only chooses a table for the ping: without it (no network, a refused key), the ping uses the
+        // API root and reports the failure itself, so it must not keep the connection from being created
+        let response: { data: { paths: Record<string, any> } } | undefined;
+        try {
+          response = await QorusRequest.get<{ data: { paths: Record<string, any> } }>(
+            {
+              path: '/rest/v1/',
+              headers: {
+                apiKey: token,
+              },
             },
-          },
-          {
-            url: `https://${projectId}.supabase.co`,
-            endpointId: SUPABASE_APP_NAME,
-          }
-        );
+            {
+              url: `https://${projectId}.supabase.co`,
+              endpointId: SUPABASE_APP_NAME,
+            }
+          );
+        } catch {
+          return;
+        }
 
         const data = response?.data;
 
