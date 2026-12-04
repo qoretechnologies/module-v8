@@ -495,13 +495,64 @@ describe('Pipedrive API migration', () => {
     expect(get.mock.calls[0][0].path).toBe('/v1/dealFields');
   });
 
-  it('accepts every reviewed Pipedrive revision, including activity custom fields and integer deal probabilities', () => {
+  // The 2026-12-04 revision lets a person be created and updated with first_name and last_name instead of name; the
+  // API refuses a mix of name and the name parts, which the schema cannot express, so name is no longer required.
+  it('accepts optional person name parts and no longer requires name when creating a person', () => {
+    const input = bundle();
+    const people = [['/persons', 'post'], ['/persons/{id}', 'patch']];
+    for (const [route, method] of people) {
+      input.v2.paths[route][method].requestBody = { content: { 'application/json': { schema: {
+        type: 'object', properties: { name: { type: 'string' }, email: { type: 'string' } },
+        ...(method === 'post' ? { required: ['name'] } : {}),
+      } } } };
+    }
+    const previous = normalizeSchema('pipedrive', input);
+    const parts = { first_name: { type: 'string', description: 'Synthetic first name' },
+      last_name: { type: 'string', description: 'Synthetic last name' } };
+    for (const [route, method] of people) {
+      const schema = input.v2.paths[route][method].requestBody.content['application/json'].schema;
+      Object.assign(schema.properties, parts);
+      delete schema.required;
+    }
+    const original = structuredClone(input);
+    const doc = normalizeSchema('pipedrive', input);
+    expect(input).toEqual(original);
+    expect(Object.keys(doc.paths)).toEqual(Object.keys(previous.paths));
+    for (const [route, method] of people) {
+      const path = '/api/v2' + route;
+      const operation = doc.paths[path][method];
+      const prior = previous.paths[path][method];
+      const schema = operation.requestBody.content['application/json'].schema;
+      expect(schema.properties.first_name).toEqual(parts.first_name);
+      expect(schema.properties.last_name).toEqual(parts.last_name);
+      expect(schema.properties.name).toEqual({ type: 'string' });
+      expect(schema.required).toBeUndefined();
+      expect(operation.responses).toEqual(prior.responses);
+      expect(operation.security).toEqual(prior.security);
+      expect(operation.operationId).toBe(prior.operationId);
+    }
+    const reviewed = schemaCompatibilityDigest(doc);
+    expect(reviewed).not.toBe(schemaCompatibilityDigest(previous));
+    for (const change of [
+      (schema: Record<string, any>) => { schema.required = ['name']; },
+      (schema: Record<string, any>) => { schema.required = ['first_name', 'last_name']; },
+      (schema: Record<string, any>) => { schema.properties.last_name.type = 'integer'; },
+      (schema: Record<string, any>) => { delete schema.properties.first_name; },
+    ]) {
+      const changed = structuredClone(doc);
+      change(changed.paths['/api/v2/persons'].post.requestBody.content['application/json'].schema);
+      expect(schemaCompatibilityDigest(changed)).not.toBe(reviewed);
+    }
+  });
+
+  it('accepts every reviewed Pipedrive revision, including the person name parts revision', () => {
     const fingerprints: string[] = appCompatibility.apps.pipedrive;
     expect(new Set(fingerprints).size).toBe(fingerprints.length);
-    expect(fingerprints.slice(-3)).toEqual([
+    expect(fingerprints.slice(-4)).toEqual([
       'b29d71d36f0cee57536aef6a19bff1010dc790bedfbca53fdf34682857b3204a',
       '730c22b78f883201baed647ce2b79792ee9d3956956184328d06a415005b3497',
       'd87ed2fa0e195bb54bb0139c11c78c9de8c6df3e5ca5085469fcbd6c4ba788ab',
+      '8015bee003c4e155f676a374a0b9025de15cf633bb7d94bc8bc4014f80ca3c09',
     ]);
   });
 
