@@ -41,6 +41,18 @@ export default (locale: Locales) =>
     rest_modifiers: {
       options: ODOO_CONN_OPTIONS,
       url_template_options: ['subdomain'],
+      // the JSON-RPC login (the connection test without an API key) answers with HTTP 200: an error of the server,
+      // such as a database that does not exist, in "error", and a refused user name or password as "result": false;
+      // the JSON-2 test with an API key fails with its HTTP status (qore#8494)
+      ping_response_errors: [
+        { path: 'error', message: 'Odoo returned an error', message_path: 'error.data.message' },
+        {
+          path: 'result',
+          value: false,
+          message:
+            'Odoo refused the user name or password; check the "username", "password" and "database" options',
+        },
+      ],
       set_options_post_auth: (
         context: Omit<TQoreAppActionFunctionContext<typeof ODOO_CONN_OPTIONS>, 'opts'>
       ) => {

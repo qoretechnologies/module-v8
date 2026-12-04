@@ -11,6 +11,26 @@ export class OdooError extends Error {
   }
 }
 
+/**
+ * An Odoo connection option that is missing or invalid: its `err` property, which reaches Qore with the exception,
+ * makes the connection raise it as `CONNECTION-OPTION-ERROR` with its message, as a `ConnectionOptionError` (qore#8493)
+ */
+export class OdooOptionError extends OdooError {
+  readonly err = 'CONNECTION-OPTION-ERROR';
+
+  /**
+   * @param message the error, naming the option and what to enter
+   * @param option the option, if the error concerns one
+   */
+  constructor(
+    message: string,
+    readonly option?: string
+  ) {
+    super(message);
+    this.name = 'OdooOptionError';
+  }
+}
+
 export const ODOO_CONN_OPTIONS = {
   subdomain: {
     display_name: 'Odoo Online subdomain',

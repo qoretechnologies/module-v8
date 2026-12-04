@@ -10,13 +10,14 @@
       Odoo Online database by its \c subdomain, which also takes the complete host name
       (<tt>mycompany.odoo.com</tt>).  With the new \c api_key option, the actions, triggers and lookups use the
       JSON-2 API of Odoo 19 and later (Odoo deprecates XML-RPC and JSON-RPC in 19 and plans to remove them in
-      22); otherwise they log in with the user name and password through JSON-RPC, as before.  A connection to a self-hosted
-      server with a password needs the database name; Odoo Online uses the subdomain.  The connection test uses
-      the same API (as before, it accepts a wrong password, which Odoo refuses with a successful HTTP response;
-      the actions report it).  The actions, triggers and lookups report a missing or invalid option by name, and
-      their errors give Odoo's own message (as <tt>AccessError: ...</tt>) and the URL; each request times out
-      after 60 seconds.  The \c odoo-await
-      dependency is removed
+      22); otherwise they log in with the user name and password through JSON-RPC, as before.  A connection to a
+      self-hosted server with a password needs the database name; Odoo Online uses the subdomain.  The connection
+      test uses the same API, and fails for a wrong user name or password and for an error of the server, which
+      Odoo's JSON-RPC answers with a successful HTTP response, where it passed (see
+      @ref typescriptactioninterface_connection_errors).  A missing or invalid option fails the connection with
+      \c CONNECTION-OPTION-ERROR, naming the option, and the actions, triggers and lookups report it by name as
+      well; their errors give Odoo's own message (as <tt>AccessError: ...</tt>) and the URL; each request times
+      out after 60 seconds.  The \c odoo-await dependency is removed
     - the error of a TypeScript app's post-auth function is raised with the app's display name and the function's
       own message (\c CONNECTION-OPTION-ERROR for an option that the function refuses, \c TYPESCRIPT-POST-AUTH-ERROR
       otherwise), where it was only logged and the connection went on without the function's options; the Freshdesk

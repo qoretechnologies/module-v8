@@ -9,7 +9,8 @@ import {
   ODOO_REQUEST_TIMEOUT,
 } from '../apps/odoo/client';
 import { getOdooConnectionOptions } from '../apps/odoo/connection-options';
-import { OdooError } from '../apps/odoo/constants';
+import { OdooError, OdooOptionError } from '../apps/odoo/constants';
+import odoo from '../apps/odoo';
 import { getOdooConnection } from '../apps/odoo/helpers/constants';
 import { GetOdooLead, ListOdooLeads } from '../apps/odoo/actions';
 import { getOdooLeadTagAllowedValues } from '../apps/odoo/helpers/get-tag-allowed-values';
@@ -174,6 +175,62 @@ describe('getOdooEndpoint', () => {
     expect(() => getOdooEndpoint({ subdomain: 'mycompany', database, api_key: 'k' })).toThrow(
       /connection option "database" has the value .* which is not an Odoo database name/
     );
+  });
+});
+
+describe('the option errors of the connection', () => {
+  // the server raises an error with this "err" property as CONNECTION-OPTION-ERROR, with its message (qore#8493)
+  const optionError = (fn: () => unknown): OdooOptionError => {
+    try {
+      fn();
+    } catch (error) {
+      expect(error).toBeInstanceOf(OdooOptionError);
+      expect(error).toBeInstanceOf(OdooError);
+      expect((error as OdooOptionError).err).toBe('CONNECTION-OPTION-ERROR');
+      return error as OdooOptionError;
+    }
+    throw new Error('no error was thrown');
+  };
+
+  it.each([
+    ['base_url', { base_url: 'ftp://erp.example.com', api_key: 'k' }],
+    ['subdomain', { subdomain: 'not a host', api_key: 'k' }],
+    ['database', { subdomain: 'mycompany', database: 'bad name!', api_key: 'k' }],
+    ['database', { base_url: 'erp.example.com', username: 'u', password: 'p' }],
+  ])('name the option %s', (option, connection) => {
+    expect(optionError(() => getOdooEndpoint(connection)).option).toBe(option);
+  });
+
+  it.each([[{ username: 'u', password: 'p' }], [{ subdomain: 'mycompany', username: 'u' }]])(
+    'say which options are needed for %p',
+    (connection) => {
+      expect(optionError(() => getOdooEndpoint(connection)).option).toBeUndefined();
+    }
+  );
+
+  it('are thrown by the post-auth function of the app, which the connection raises', () => {
+    const app = odoo('en');
+    expect(() =>
+      app.rest_modifiers.set_options_post_auth({
+        conn_opts: { base_url: 'ftp://x', api_key: 'k' },
+      } as any)
+    ).toThrow(OdooOptionError);
+  });
+});
+
+describe('the connection test of the app', () => {
+  const rules = odoo('en').rest_modifiers.ping_response_errors;
+
+  it('recognizes an error and a refused login in a successful JSON-RPC answer (qore#8494)', () => {
+    expect(rules).toEqual([
+      { path: 'error', message: 'Odoo returned an error', message_path: 'error.data.message' },
+      {
+        path: 'result',
+        value: false,
+        message:
+          'Odoo refused the user name or password; check the "username", "password" and "database" options',
+      },
+    ]);
   });
 });
 

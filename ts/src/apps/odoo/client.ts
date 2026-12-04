@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { getHostNameUrl } from '../../global/helpers/host-name';
-import { OdooError } from './constants';
+import { OdooError, OdooOptionError } from './constants';
 
 /**
  * The connection options that name an Odoo database and the credentials for it.
@@ -72,15 +72,16 @@ const isSet = (value: unknown): value is string => typeof value === 'string' && 
  * the value has no scheme), the host, an optional port and an optional path under which the server is published;
  * no query, fragment or credentials; no trailing "/"
  *
- * @throws OdooError naming the option and the expected form when the value is not such a URL
+ * @throws OdooOptionError naming the option and the expected form when the value is not such a URL
  */
 export const getOdooServerUrl = (value: unknown): string => {
   const text = typeof value === 'string' ? value.trim() : '';
   const fail = (): never => {
-    throw new OdooError(
+    throw new OdooOptionError(
       `connection option "base_url" has the value ${JSON.stringify(value)}, which is not the URL of an Odoo ` +
         `server; enter the address you open Odoo at, for example "https://erp.example.com" or ` +
-        `"http://192.168.1.20:8069"`
+        `"http://192.168.1.20:8069"`,
+      'base_url'
     );
   };
   if (!text || /\s/.test(text)) {
@@ -112,7 +113,7 @@ export const getOdooServerUrl = (value: unknown): string => {
 /**
  * Returns the URL and database of an Odoo connection, and the API it uses
  *
- * @throws OdooError naming the missing or invalid option
+ * @throws OdooOptionError naming the missing or invalid option
  */
 export const getOdooEndpoint = (
   connection: TOdooConnection
@@ -127,12 +128,12 @@ export const getOdooEndpoint = (
     try {
       subdomainUrl = getHostNameUrl('subdomain', connection.subdomain, '.odoo.com', SUBDOMAIN);
     } catch (error) {
-      throw new OdooError((error as Error).message);
+      throw new OdooOptionError((error as Error).message, 'subdomain');
     }
     database = new URL(subdomainUrl).hostname.slice(0, -'.odoo.com'.length);
     url = `https://${database}.odoo.com`;
   } else {
-    throw new OdooError(
+    throw new OdooOptionError(
       'the Odoo connection needs the "subdomain" option (for Odoo Online, as "mycompany" in ' +
         '"https://mycompany.odoo.com") or the "base_url" option (for a self-hosted server)'
     );
@@ -141,10 +142,11 @@ export const getOdooEndpoint = (
   if (isSet(connection.database)) {
     database = connection.database.trim();
     if (!DATABASE_NAME.test(database)) {
-      throw new OdooError(
+      throw new OdooOptionError(
         `connection option "database" has the value ${JSON.stringify(connection.database)}, which is not an ` +
           `Odoo database name; enter the name shown in the database selector or in Settings, for example ` +
-          `"mycompany"`
+          `"mycompany"`,
+        'database'
       );
     }
   }
@@ -153,15 +155,16 @@ export const getOdooEndpoint = (
     return { url, database, api: 'json2' };
   }
   if (!isSet(connection.username) || !isSet(connection.password)) {
-    throw new OdooError(
+    throw new OdooOptionError(
       'the Odoo connection needs the "api_key" option (Odoo 19 and later), or the "username" and "password" ' +
         'options'
     );
   }
   if (!database) {
-    throw new OdooError(
+    throw new OdooOptionError(
       'the Odoo connection needs the "database" option to log in with a user name and password to a ' +
-        'self-hosted server'
+        'self-hosted server',
+      'database'
     );
   }
   return { url, database, api: 'jsonrpc' };

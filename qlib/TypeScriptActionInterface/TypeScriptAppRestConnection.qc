@@ -692,7 +692,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             string message = rule.message;
             if (rule.message_path) {
                 auto detail = TypeScriptAppRestConnection::getBodyValue(body, rule.message_path);
-                if (detail.typeCode() == NT_STRING && detail.val() && detail != message) {
+                # the service's text on one line: Odoo's ends with a newline
+                if (detail.typeCode() == NT_STRING && (detail = trim(regex_subst(detail, "\\s+", " ", RE_Global)))
+                    && detail != message) {
                     message += ": " + detail;
                 }
             }
