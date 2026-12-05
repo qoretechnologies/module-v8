@@ -7,8 +7,9 @@
     @section v8_2_2 v8 Module Version 2.2
     - security fix: TypeScript apps whose connection URL carries a secret in the path (declared via
       \c rest_modifiers.secret_url_path or a sensitive \c url option without a fixed base URL) now mask secret
-      path segments and query strings in connection information, \c getSafeUrl(), and ping results while still
-      connecting to the real URL (<a href="https://github.com/qoretechnologies/qore/issues/8630">issue 8630</a>)
+      path segments and query strings in connection information, \c safe_url / \c getSafeUrl(), ping results,
+      request error messages, and REST diagnostic logs (via \c RestClient / \c RestClientIo \c setUrlPathMask())
+      while still connecting to the real URL (<a href="https://github.com/qoretechnologies/qore/issues/8630">issue 8630</a>)
     - Odoo: incremental partner sync and shared list/filter improvements
       (<a href="https://github.com/qoretechnologies/qore/issues/8609">issue 8609</a>):
       - comparison and set operators (\c =, \c !=, \c <, \c <=, \c >, \c >=, \c like, \c ilike, \c in, \c not \c in)

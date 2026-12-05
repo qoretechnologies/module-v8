@@ -121,7 +121,7 @@ public class TypeScriptAppRestClient inherits RestClient {
                 no_auth_retry, max_response_bytes);
         } catch (hash<ExceptionInfo> ex) {
             if (conn && conn.hasSecretUrlPath()) {
-                throw ex.err, conn.scrubSecretUrlText(ex.desc), conn.scrubSecretUrlValue(ex.arg);
+                rethrow ex.err, conn.scrubSecretUrlText(ex.desc), conn.scrubSecretUrlValue(ex.arg);
             }
             rethrow;
         }
@@ -441,27 +441,105 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return boolean(secret_url_path);
     }
 
-    #! Scrubs the connection's raw secret URL path from a diagnostic or error string
+    #! Replaces \a target in \a text only when bounded by URL/diagnostic delimiters
+    private static string replaceAtBoundary(string text, string target, string replacement, bool require_left) {
+        if (!target.val() || !text.val()) {
+            return text;
+        }
+        int tlen = target.length();
+        int pos = text.find(target);
+        if (pos < 0) {
+            return text;
+        }
+        string out = "";
+        int cursor = 0;
+        int text_len = text.length();
+        while (pos >= 0) {
+            int end = pos + tlen;
+            bool left_ok = !require_left || pos == 0
+                || text[pos - 1] =~ /[\/\s"'=(,:]/;
+            bool right_ok = end == text_len
+                || text[end] =~ /[\/?#\s"'),;\]]/;
+            if (left_ok && right_ok) {
+                out += text.substr(cursor, pos - cursor) + replacement;
+                cursor = end;
+                pos = text.find(target, end);
+            } else {
+                pos = text.find(target, pos + 1);
+            }
+        }
+        if (cursor == 0) {
+            return text;
+        }
+        return out + text.substr(cursor);
+    }
+
+    #! Scrubs the connection's raw secret URL path segments from a diagnostic or error string (idempotent)
     string scrubSecretUrlText(string text) {
         if (!secret_url_path || !text.val()) {
             return text;
         }
         *string raw_path = urlh.path;
-        if (raw_path.val() && raw_path != "/") {
-            string masked = TypeScriptAppRestConnection::maskUrlPath(raw_path, secret_url_path);
-            text = replace(text, raw_path, masked);
-            int qpos = raw_path.find("?");
-            if (qpos > 0) {
-                string path_only = raw_path.substr(0, qpos);
-                string masked_only = TypeScriptAppRestConnection::maskUrlPath(path_only, secret_url_path);
-                text = replace(text, path_only, masked_only);
+        if (!raw_path.val() || raw_path == "/") {
+            return text;
+        }
+        int qpos = raw_path.find("?");
+        string path_only = qpos >= 0 ? raw_path.substr(0, qpos) : raw_path;
+        *string raw_query = qpos >= 0 && qpos + 1 < raw_path.length() ? raw_path.substr(qpos + 1) : NOTHING;
+
+        # Normalize trailing slash on path_only so URLs with or without a trailing slash match both forms
+        string norm_path = path_only;
+        while (norm_path.length() > 1 && norm_path[norm_path.length() - 1] == "/") {
+            norm_path = norm_path.substr(0, norm_path.length() - 1);
+        }
+
+        if (norm_path.val() && norm_path != "/") {
+            bool scrubbed_by_groups = False;
+            if (secret_url_path.typeCode() == NT_STRING && secret_url_path.val()) {
+                try {
+                    *list<*string> groups = regex_extract(norm_path, secret_url_path);
+                    if (groups) {
+                        list<string> tokens = ();
+                        foreach *string g in (groups) {
+                            if (g.val() && g != "<masked>") {
+                                push tokens, g;
+                            }
+                        }
+                        if (tokens) {
+                            # Replace longest tokens first to avoid partial overlap
+                            tokens = sort(tokens, int sub (string a, string b) {
+                                return b.length() <=> a.length();
+                            });
+                            foreach string tok in (tokens) {
+                                text = TypeScriptAppRestConnection::replaceAtBoundary(text, tok, "<masked>", True);
+                            }
+                            scrubbed_by_groups = True;
+                        }
+                    }
+                } catch () {
+                    # Fall through to whole-path masking on regex error
+                }
             }
-            # Also handle path without leading slash (e.g. relative request_path)
-            if (raw_path[0] == "/" && raw_path.length() > 1) {
-                string no_lead = raw_path.substr(1);
-                string masked_no_lead = masked[0] == "/" ? masked.substr(1) : masked;
-                text = replace(text, no_lead, masked_no_lead);
+            if (!scrubbed_by_groups) {
+                string masked_norm = TypeScriptAppRestConnection::maskUrlPath(norm_path, secret_url_path);
+                while (masked_norm.length() > 1 && masked_norm[masked_norm.length() - 1] == "/") {
+                    masked_norm = masked_norm.substr(0, masked_norm.length() - 1);
+                }
+                text = TypeScriptAppRestConnection::replaceAtBoundary(text, norm_path, masked_norm, False);
+                # Also handle a relative path starting directly with the secret path (no leading slash)
+                if (norm_path[0] == "/" && norm_path.length() > 1) {
+                    string no_lead = norm_path.substr(1);
+                    string masked_no_lead = masked_norm[0] == "/" ? masked_norm.substr(1) : masked_norm;
+                    int nlen = no_lead.length();
+                    if (text.length() >= nlen && text.substr(0, nlen) == no_lead
+                            && (text.length() == nlen || text[nlen] =~ /[\/?#]/)) {
+                        text = masked_no_lead + text.substr(nlen);
+                    }
+                }
             }
+        }
+        if (raw_query.val()) {
+            text = TypeScriptAppRestConnection::replaceAtBoundary(text, "?" + raw_query, "?<masked>", False);
         }
         return text;
     }
@@ -505,12 +583,12 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     }
 
     #! Pings the connection and scrubs secret URL path segments from failed ping diagnostics
-    hash<PingInfo> ping(bool get_info = False) {
+    hash<PingInfo> ping(bool throw_exception = False) {
         try {
-            return scrubPingInfo(RestConnection::ping(get_info));
+            return scrubPingInfo(RestConnection::ping(throw_exception));
         } catch (hash<ExceptionInfo> ex) {
             if (secret_url_path) {
-                throw ex.err, scrubSecretUrlText(ex.desc), scrubSecretUrlValue(ex.arg);
+                rethrow ex.err, scrubSecretUrlText(ex.desc), scrubSecretUrlValue(ex.arg);
             }
             rethrow;
         }
@@ -522,7 +600,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             return scrubPingInfo(RestConnection::ping(ping_flags));
         } catch (hash<ExceptionInfo> ex) {
             if (secret_url_path) {
-                throw ex.err, scrubSecretUrlText(ex.desc), scrubSecretUrlValue(ex.arg);
+                rethrow ex.err, scrubSecretUrlText(ex.desc), scrubSecretUrlValue(ex.arg);
             }
             rethrow;
         }

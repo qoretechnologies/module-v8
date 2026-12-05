@@ -946,7 +946,14 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 hash<auto> info;
                 debug("Retrieving %sreference data with REST for data provider %y type %y: %s %s", rtype, getName(),
                     type, ref_rest.method, path);
-                on_error rethrow $1.err, sprintf("%s: info: %y", $1.desc, info{"request-uri", "response-uri"});
+                on_error rethrow $1.err, sprintf("%s: info: %y", $1.desc, {
+                    "request-uri": conn instanceof TypeScriptAppRestConnection
+                        && cast<TypeScriptAppRestConnection>(conn).hasSecretUrlPath()
+                        && info."request-uri".val()
+                        ? cast<TypeScriptAppRestConnection>(conn).scrubSecretUrlText(info."request-uri")
+                        : info."request-uri",
+                    "response-uri": info."response-uri",
+                });
                 resp = rest.doRequest(ref_rest.method, path, ref_rest.body, \info, NOTHING, ref_rest.headers);
             } else {
                 string key = TypeScriptActionDataProviderBase::getKey("rest-" + type, action_opts + {
@@ -961,7 +968,14 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     hash<auto> info;
                     debug("Retrieving %sreference data with REST for data provider %y type %y: %s %s", rtype,
                         getName(), type, ref_rest.method, path);
-                    on_error rethrow $1.err, sprintf("%s: info: %y", $1.desc, info{"request-uri", "response-uri"});
+                    on_error rethrow $1.err, sprintf("%s: info: %y", $1.desc, {
+                    "request-uri": conn instanceof TypeScriptAppRestConnection
+                        && cast<TypeScriptAppRestConnection>(conn).hasSecretUrlPath()
+                        && info."request-uri".val()
+                        ? cast<TypeScriptAppRestConnection>(conn).scrubSecretUrlText(info."request-uri")
+                        : info."request-uri",
+                    "response-uri": info."response-uri",
+                });
                     entry.setValue(rest.doRequest(ref_rest.method, path, ref_rest.body, \info, NOTHING,
                         ref_rest.headers));
                 }
