@@ -5,6 +5,15 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - Magento: added support for integration access tokens (\c access_token, Bearer) and RFC 5849 OAuth 1.0a
+      request signing (\c consumer_key, \c consumer_secret, \c access_token, \c access_token_secret with
+      \c HMAC-SHA256) in both the TypeScript app helpers/triggers and
+      @ref TypeScriptActionInterface::TypeScriptAppRestClient "TypeScriptAppRestClient" /
+      @ref TypeScriptActionInterface::TypeScriptAppRestClientIo "TypeScriptAppRestClientIo", allowing connections to
+      Magento 2.4+ stores with admin two-factor authentication (2FA) enabled; retained admin \c username/\c password
+      authentication for stores with 2FA disabled, marked all credential options \c sensitive: \c true, and mapped
+      Magento's 2FA refusal to a clear message recommending an integration token or OAuth 1.0a
+      (<a href="https://github.com/qoretechnologies/qore/issues/8616">issue 8616</a>)
     - Odoo: inventory, purchase, sales and products (Odoo 17 and later, with the Inventory, Purchase and Sales
       apps), tested against Odoo 17, 19 and 20:
       - transfers (receipts, deliveries and internal transfers): \c list_transfers, \c get_transfer (with the stock

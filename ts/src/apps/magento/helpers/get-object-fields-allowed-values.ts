@@ -1,29 +1,17 @@
 import { TCustomConnOptions, TQoreGetAllowedValuesFunction } from '@qoretechnologies/ts-toolkit';
 import { fetchMagentoObjectFieldsAllowedValues } from './constants';
+import { getMagentoRequestAuth } from './auth';
 
 const createGetMagentoOrderFieldsAllowedValuesFunction = (
   path: string
 ): TQoreGetAllowedValuesFunction<TCustomConnOptions, string> => {
   return async (context) => {
-    const token = context?.conn_opts?.token;
-    const url = context?.conn_opts?.url;
-
-    const missingValues: string[] = [];
-
-    if (!url) missingValues.push('url');
-    if (!token) missingValues.push('token');
-
-    if (missingValues.length) {
-      throw new Error(
-        `All of the following values are required: ${missingValues.join(', ')}` +
-          ` to fetch order fields allowed values for Magento`
-      );
-    }
+    const { url, auth } = getMagentoRequestAuth(context?.conn_opts);
 
     return await fetchMagentoObjectFieldsAllowedValues({
       path,
-      url: url!,
-      token: token!,
+      url,
+      auth,
     });
   };
 };
