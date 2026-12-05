@@ -192,6 +192,14 @@ public class TypeScriptAppRestClient inherits RestClient {
         return out;
     }
 
+    #! Normalizes a key using PHP parse_str() top-level key rules (after NUL truncation): strips leading
+    #! ASCII spaces and translates '.', ' ', and '[' to '_'.
+    private static string normalizePhpKey(string k) {
+        k =~ s/^ +//;
+        k =~ s/[ .\[]/_/g;
+        return k;
+    }
+
     #! Builds an OAuth 1.0a Authorization header value compatible with Magento 2.4.9's verifier
     /** Implements OAuth 1.0a HMAC signing matching \c Magento\\Framework\\Oauth\\Helper\\Request::_processRequest()
         and \c Magento\\Framework\\Oauth\\Helper\\Signature\\Hmac::normalizeParameters().
@@ -213,14 +221,6 @@ public class TypeScriptAppRestClient inherits RestClient {
         @param form_body optional \c application/x-www-form-urlencoded request body string
         @return formatted \c "OAuth ..." Authorization header value
     */
-    #! Normalizes a key using PHP parse_str() top-level key rules (after NUL truncation): strips leading
-    #! ASCII spaces and translates '.', ' ', and '[' to '_'.
-    private static string normalizePhpKey(string k) {
-        k =~ s/^ +//;
-        k =~ s/[ .\[]/_/g;
-        return k;
-    }
-
     static string buildOAuth1AuthorizationHeader(string method, string base_url, *string path,
             hash<auto> oauth1_opts, *string timestamp, *string nonce, *string form_body) {
         string full_url;

@@ -572,20 +572,51 @@ describe('Magento authentication (qore#8616)', () => {
         const expected = `oauth_signature="${rfc5849PercentEncode(v.sig)}"`;
         expect(`${v.desc}: ${hdr}`).toContain(expected);
       }
+    });
 
-      // Exported queryParams record path must apply the same plain-then-bracketed rule as URL queries
-      const hQueryParamsObj = buildOAuth1AuthorizationHeader({
-        method: 'GET',
-        url: 'https://store.example.com/rest/V1/orders',
-        queryParams: { a: '1', 'a[b]': '2' },
-        credentials: vecCreds,
-        timestamp: '1700000000',
-        nonce: 'fixednonce123456',
-      });
-      expect(hQueryParamsObj).toContain(
-        `oauth_signature="${rfc5849PercentEncode('WxTPzDHzgv072s7t8x7uKJHKJHnPXWH0dufzjDHG0HU=')}"`
-      );
+    it('applies Magento query rules to exported queryParams (bracketed, dotted, and space keys)', () => {
+      // Independent Magento 2.4.9 Hmac::sign() vectors for queryParams passed as a record
+      const queryParamsVectors: Array<{
+        desc: string;
+        queryParams: Record<string, string>;
+        sig: string;
+      }> = [
+        {
+          desc: 'plain then bracketed ({ a, a[b] })',
+          queryParams: { a: '1', 'a[b]': '2' },
+          sig: 'WxTPzDHzgv072s7t8x7uKJHKJHnPXWH0dufzjDHG0HU=',
+        },
+        {
+          desc: 'dotted key ({ a.b } adds parse_str a_b)',
+          queryParams: { 'a.b': '1' },
+          sig: 'LPsZ9R31G0klg3LH1L0lZTXqo9JrQ7wd3HNBmNQedQA=',
+        },
+        {
+          desc: 'space key and + value ({ "x y", k: "v+w" })',
+          queryParams: { 'x y': '1', k: 'v+w' },
+          sig: 'lMfmVuB+8NkYu6vdFJXb9jkCKanqMv3ZaLaaKePQSmY=',
+        },
+        {
+          desc: 'dotted plain then dotted bracketed ({ a.b, a.b[c] })',
+          queryParams: { 'a.b': '1', 'a.b[c]': '2' },
+          sig: 'ExeRRw/61CgEYzr1UNHeGOAPIYPVarMy9s9ushiIwXQ=',
+        },
+      ];
+      for (const v of queryParamsVectors) {
+        const hdr = buildOAuth1AuthorizationHeader({
+          method: 'GET',
+          url: 'https://store.example.com/rest/V1/orders',
+          queryParams: v.queryParams,
+          credentials: vecCreds,
+          timestamp: '1700000000',
+          nonce: 'fixednonce123456',
+        });
+        const expected = `oauth_signature="${rfc5849PercentEncode(v.sig)}"`;
+        expect(`${v.desc}: ${hdr}`).toContain(expected);
+      }
+    });
 
+    it('matches Magento 2.4.9 NUL-byte key truncation and raw-byte sort order (qore#8677)', () => {
       // NUL-byte (%00) key & raw-vs-encoded sort-order vectors pinned against Magento 2.4.9 (qore#8677):
       // PHP parse_str() treats the decoded key as a C-string and truncates at the first NUL byte before
       // bracket/normalization checks, while Pass 1 rawurldecode() preserves NUL bytes verbatim.
