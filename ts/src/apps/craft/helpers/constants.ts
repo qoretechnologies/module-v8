@@ -111,7 +111,7 @@ export const craftApiClient = async <ResponseType = unknown>(
 
     return response.data;
   } catch (error) {
-    Debugger.log(`Error calling Craft API for ${endpointData.url}${formattedPath}`, error);
+    Debugger.log(`Error calling Craft API for ${formattedPath}`, error);
     throw error;
   }
 };
