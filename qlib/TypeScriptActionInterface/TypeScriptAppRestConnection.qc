@@ -375,7 +375,8 @@ public class TypeScriptAppRestClient inherits RestClient {
             }
         }
 
-        # Sort by raw decoded key bytes (matching PHP ksort() in Magento\Framework\Oauth\Helper\Signature\Hmac)
+        # Sort by raw decoded key bytes (byte order, as PHP ksort() for non-numeric keys; numeric-string
+        # and UTF-16 ordering are tracked separately in qore#8681)
         list<list<string>> sorted_entries = sort(params.values(), int sub (list<string> a, list<string> b) {
             return a[0] <=> b[0];
         });

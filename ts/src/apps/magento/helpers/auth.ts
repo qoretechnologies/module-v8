@@ -160,7 +160,8 @@ const safeDecodeURIComponent = (s: string): string => {
 /**
  * Applies PHP `parse_str()` + Magento 2.4.9 `Hmac::removeNestedArrays()` / `isValidValue()`
  * semantics to `target`:
- * - simple keys decode '+' as space and translate '.', ' ', '[' and NUL to '_';
+ * - decoded keys are truncated at their first NUL byte before bracket/normalization checks, as PHP `parse_str()` does (qore#8677);
+ * - simple keys decode '+' as space and translate '.', ' ', and '[' to '_';
  * - bracketed keys (containing '[' followed by ']') turn their normalized PHP base key into an
  *   array, overwriting any earlier scalar at that base key, which Magento then drops because
  *   `isValidValue()` skips non-bracketed array entries (qore#8668).
