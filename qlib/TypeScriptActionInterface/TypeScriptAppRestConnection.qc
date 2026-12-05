@@ -213,6 +213,14 @@ public class TypeScriptAppRestClient inherits RestClient {
         @param form_body optional \c application/x-www-form-urlencoded request body string
         @return formatted \c "OAuth ..." Authorization header value
     */
+    #! Normalizes a key using PHP parse_str() top-level key rules: strips leading ASCII spaces and
+    #! translates '.', ' ', '[' and NUL to '_'.
+    private static string normalizePhpKey(string k) {
+        k =~ s/^ +//;
+        k =~ s/[ .\[\x00]/_/g;
+        return k;
+    }
+
     static string buildOAuth1AuthorizationHeader(string method, string base_url, *string path,
             hash<auto> oauth1_opts, *string timestamp, *string nonce, *string form_body) {
         string full_url;
@@ -292,16 +300,13 @@ public class TypeScriptAppRestClient inherits RestClient {
                 if (lb >= 0 && index(k, "]", lb + 1) > lb) {
                     # Bracketed key turns the PHP base key into an array, overwriting any earlier
                     # scalar at that base key; Hmac::isValidValue() then drops the array entry (qore#8668).
-                    string base_key = substr(k, 0, lb);
-                    base_key =~ s/^ +//;
-                    base_key =~ s/[ .\[\x00]/_/g;
+                    string base_key = TypeScriptAppRestClient::normalizePhpKey(substr(k, 0, lb));
                     if (base_key.val() && base_key !~ /oauth_[a-z_-]+/) {
                         remove params{base_key};
                     }
                     continue;
                 }
-                k =~ s/^ +//;
-                k =~ s/[ .\[\x00]/_/g;
+                k = TypeScriptAppRestClient::normalizePhpKey(k);
                 if (k.val() && k !~ /oauth_[a-z_-]+/) {
                     params{k} = v;
                 }
@@ -342,16 +347,13 @@ public class TypeScriptAppRestClient inherits RestClient {
                     # Bracketed key turns the PHP base key into an array, overwriting any earlier
                     # scalar at that base key (from Pass 1, form body, or earlier in Pass 2);
                     # Hmac::removeNestedArrays() / isValidValue() then drops the array entry (qore#8668).
-                    string base_key = substr(k, 0, lb);
-                    base_key =~ s/^ +//;
-                    base_key =~ s/[ .\[\x00]/_/g;
+                    string base_key = TypeScriptAppRestClient::normalizePhpKey(substr(k, 0, lb));
                     if (base_key.val()) {
                         remove params{base_key};
                     }
                     continue;
                 }
-                k =~ s/^ +//;
-                k =~ s/[ .\[\x00]/_/g;
+                k = TypeScriptAppRestClient::normalizePhpKey(k);
                 if (k.val()) {
                     params{k} = v;
                 }

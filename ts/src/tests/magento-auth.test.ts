@@ -392,9 +392,12 @@ describe('Magento authentication (qore#8616)', () => {
         `oauth_signature="${rfc5849PercentEncode('7F4WacF5DKMhFtyDhPNxtdzVRCvmNTmwCPtWYUq2wPg=')}"`
       );
 
-      // Repeated plain/bracketed key vectors pinned against Magento 2.4.9 (qore#8668):
+      // Repeated plain/bracketed key vectors (qore#8668):
       // Magento's Hmac::buildRequestParams() merges parse_str($query) over Request::_processRequest(), then
       // removeNestedArrays() + isValidValue() drop any baseKey whose final parse_str() value is an array.
+      // Of the 24 vectors below, 16 fail first on base 9d2ed2dc and 8 are regression guards that already
+      // passed on 9d2ed2dc (bracketed-then-plain, plain->bracketed->plain, nested-then-plain, unclosed
+      // bracket, empty bracket base, body bracketed-then-plain, repeated plain, body oauth_foo[b]=2).
       const bracketVectors: Array<{
         desc: string;
         method: string;
@@ -508,8 +511,11 @@ describe('Magento authentication (qore#8616)', () => {
           body: 'a=1',
           sig: 'UQsLUv2MGY5Ws5RI8SbMN0F5FfWJjk9C+TWcTKY3+JY=',
         },
+        // Regression guard derived from Hmac.php only: in real Magento 2.4.9, Request::prepareRequest()
+        // throws TypeError (rawurlencode(array)) on form bodies whose final parse_str() value is an array
+        // before reaching signature verification, so Magento rejects this request regardless of signature.
         {
-          desc: 'form body plain then bracketed (body a=1&a[b]=2)',
+          desc: 'form body plain then bracketed (Hmac.php guard; Magento rejects body array)',
           method: 'POST',
           path: '/rest/V1/custom',
           body: 'a=1&a[b]=2',
@@ -563,8 +569,22 @@ describe('Magento authentication (qore#8616)', () => {
           timestamp: '1700000000',
           nonce: 'fixednonce123456',
         });
-        expect(hdr).toContain(`oauth_signature="${rfc5849PercentEncode(v.sig)}"`);
+        const expected = `oauth_signature="${rfc5849PercentEncode(v.sig)}"`;
+        expect(`${v.desc}: ${hdr}`).toContain(expected);
       }
+
+      // Exported queryParams record path must apply the same plain-then-bracketed rule as URL queries
+      const hQueryParamsObj = buildOAuth1AuthorizationHeader({
+        method: 'GET',
+        url: 'https://store.example.com/rest/V1/orders',
+        queryParams: { a: '1', 'a[b]': '2' },
+        credentials: vecCreds,
+        timestamp: '1700000000',
+        nonce: 'fixednonce123456',
+      });
+      expect(hQueryParamsObj).toContain(
+        `oauth_signature="${rfc5849PercentEncode('WxTPzDHzgv072s7t8x7uKJHKJHnPXWH0dufzjDHG0HU=')}"`
+      );
     });
   });
 

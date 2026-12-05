@@ -230,11 +230,7 @@ const parseMagentoQueryString = (rawQuery: string): [string, string][] => {
   return Array.from(params.entries());
 };
 
-/**
- * Normalizes the base URL per RFC 5849 Section 3.4.1.2 (lowercase scheme and host,
- * omits default ports 80 for http and 443 for https, strips query and fragment).
- */
-export const normalizeOAuth1BaseUrl = (rawUrl: string): { baseUrl: string; queryParams: [string, string][] } => {
+const extractBaseUrlAndQuery = (rawUrl: string): { baseUrl: string; rawQuery: string } => {
   const parsed = new URL(rawUrl);
   const scheme = parsed.protocol.slice(0, -1).toLowerCase();
   const host = parsed.hostname.toLowerCase();
@@ -245,9 +241,21 @@ export const normalizeOAuth1BaseUrl = (rawUrl: string): { baseUrl: string; query
   const authority = isDefaultPort ? host : `${host}:${parsed.port}`;
   const pathname = parsed.pathname || '/';
   const rawQuery = parsed.search.startsWith('?') ? parsed.search.slice(1) : parsed.search;
-  const queryParams = parseMagentoQueryString(rawQuery);
   return {
     baseUrl: `${scheme}://${authority}${pathname}`,
+    rawQuery,
+  };
+};
+
+/**
+ * Normalizes the base URL per RFC 5849 Section 3.4.1.2 (lowercase scheme and host,
+ * omits default ports 80 for http and 443 for https, strips query and fragment).
+ */
+export const normalizeOAuth1BaseUrl = (rawUrl: string): { baseUrl: string; queryParams: [string, string][] } => {
+  const { baseUrl, rawQuery } = extractBaseUrlAndQuery(rawUrl);
+  const queryParams = parseMagentoQueryString(rawQuery);
+  return {
+    baseUrl,
     queryParams,
   };
 };
@@ -326,9 +334,7 @@ export const buildOAuth1AuthorizationHeader = (options: TBuildOAuth1HeaderOption
   } = options;
 
   const signatureMethod: TOAuth1SignatureMethod = credentials.signatureMethod ?? 'HMAC-SHA256';
-  const parsedUrl = new URL(url);
-  const rawQuery = parsedUrl.search.startsWith('?') ? parsedUrl.search.slice(1) : parsedUrl.search;
-  const { baseUrl } = normalizeOAuth1BaseUrl(url);
+  const { baseUrl, rawQuery } = extractBaseUrlAndQuery(url);
 
   const oauthParams: [string, string][] = [
     ['oauth_consumer_key', credentials.consumerKey],
@@ -348,9 +354,10 @@ export const buildOAuth1AuthorizationHeader = (options: TBuildOAuth1HeaderOption
   }
   applyMagentoQueryString(paramsMap, rawQuery);
   if (queryParams) {
-    for (const [k, v] of Object.entries(queryParams)) {
-      paramsMap.set(k, v);
-    }
+    const extraQuery = Object.entries(queryParams)
+      .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+      .join('&');
+    applyMagentoQueryString(paramsMap, extraQuery);
   }
   const allParams: [string, string][] = Array.from(paramsMap.entries());
 
