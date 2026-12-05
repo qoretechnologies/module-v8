@@ -18,6 +18,7 @@ const CREDENTIAL_NAME_WORDS = new Set([
   'password',
   'passwd',
   'pwd',
+  'pass',
   'passphrase',
   'passcode',
   'credential',
@@ -27,6 +28,17 @@ const CREDENTIAL_NAME_WORDS = new Set([
   'session',
   'jwt',
   'bearer',
+  'auth',
+  'authorization',
+  'pat',
+  'apikey',
+  'accesstoken',
+  'authtoken',
+  'refreshtoken',
+  'clientsecret',
+  'privatekey',
+  'signingkey',
+  'secretkey',
 ]);
 
 /**
@@ -50,6 +62,13 @@ const splitOptionNameWords = (optionName: string): string[] =>
 const NON_CREDENTIAL_ALLOWLIST: Record<string, string> = {
   'NetSuite:oauth2_token_url': 'OAuth2 token endpoint URL, not a credential',
 };
+
+/**
+ * Unregistered directories under `ts/src/apps/*` that are helper-only (no app `index.ts`
+ * and no connection options). Any other unregistered directory without discovered options
+ * fails the test loudly so new option files/exports are never silently skipped.
+ */
+const UNREGISTERED_NO_OPTIONS_DIRS = new Set(['google-drive']);
 
 const looksLikeCredentialOption = (optionName: string): string | null => {
   const words = splitOptionNameWords(optionName);
@@ -99,15 +118,21 @@ const findUnmarkedSensitiveOptions = (
 /**
  * Generically discovers connection options declared in any app directory under `ts/src/apps/*`
  * that is not registered in ActionsCatalogue (for example, Claude or future work-in-progress apps).
+ * Also reports any unregistered app directory that yielded no discovered options so new conventions
+ * are not silently skipped.
  */
 const discoverUnregisteredAppOptions = (
   registeredNames: Set<string>
-): Array<{ name: string; options: Record<string, IConnOptionMeta> }> => {
+): {
+  discovered: Array<{ name: string; options: Record<string, IConnOptionMeta> }>;
+  undiscoveredDirs: string[];
+} => {
   const appsDir = path.join(__dirname, '../apps');
   const registeredNormalized = new Set(
     Array.from(registeredNames).map((n) => n.toLowerCase().replace(/[^a-z0-9]/g, ''))
   );
   const discovered: Array<{ name: string; options: Record<string, IConnOptionMeta> }> = [];
+  const undiscoveredDirs: string[] = [];
 
   for (const entry of fs.readdirSync(appsDir, { withFileTypes: true })) {
     if (!entry.isDirectory()) {
@@ -118,7 +143,7 @@ const discoverUnregisteredAppOptions = (
       continue;
     }
 
-    const candidateFiles = ['conn-options.ts', 'constants.ts'];
+    const candidateFiles = ['conn-options.ts', 'connection-options.ts', 'constants.ts'];
     let appName: string | undefined;
     let connOptions: Record<string, IConnOptionMeta> | undefined;
 
@@ -147,15 +172,19 @@ const discoverUnregisteredAppOptions = (
       }
     }
 
+    if (appName && registeredNames.has(appName)) {
+      continue;
+    }
+
     if (connOptions && Object.keys(connOptions).length > 0) {
       const resolvedName = appName ?? entry.name;
-      if (!registeredNames.has(resolvedName)) {
-        discovered.push({ name: resolvedName, options: connOptions });
-      }
+      discovered.push({ name: resolvedName, options: connOptions });
+    } else if (!UNREGISTERED_NO_OPTIONS_DIRS.has(entry.name)) {
+      undiscoveredDirs.push(entry.name);
     }
   }
 
-  return discovered;
+  return { discovered, undiscoveredDirs };
 };
 
 describe('Connection option sensitive flags', () => {
@@ -176,15 +205,19 @@ describe('Connection option sensitive flags', () => {
   }
 
   // Generically scan unregistered apps under ts/src/apps/* so future unregistered apps are covered too
-  for (const unregistered of discoverUnregisteredAppOptions(new Set(optionsByApp.keys()))) {
+  const { discovered: unregisteredApps, undiscoveredDirs } = discoverUnregisteredAppOptions(
+    new Set(optionsByApp.keys())
+  );
+  for (const unregistered of unregisteredApps) {
     allAppsWithOptions.push(unregistered);
     optionsByApp.set(unregistered.name, unregistered.options);
   }
 
   it('marks every credential connection option across all apps as sensitive: true', () => {
     expect(allAppsWithOptions.length).toBeGreaterThan(50);
-    // Sanity check: generic unregistered scan must discover Claude
+    // Sanity check: generic unregistered scan must discover Claude and must not silently skip any app dir
     expect(optionsByApp.has('Claude')).toBe(true);
+    expect(undiscoveredDirs).toEqual([]);
 
     const { violations, staleAllowlistEntries } = findUnmarkedSensitiveOptions(allAppsWithOptions);
 
@@ -193,6 +226,9 @@ describe('Connection option sensitive flags', () => {
   });
 
   it('explicitly marks known credential connection options as sensitive: true', () => {
+    // Note: because the generic heuristic inspects option names only (not prose descriptions),
+    // 4 of these 32 options with non-credential names (Craft:url, Odoo:ping_body, Pushover:user,
+    // Slack:authed_user) are enforced exclusively by this fixed list.
     const expectedSensitive: Array<[string, string]> = [
       ['ActiveCampaign', 'token'],
       ['Baserow', 'token'],
@@ -248,6 +284,14 @@ describe('Connection option sensitive flags', () => {
           passcode: { display_name: 'Passcode' },
           cookie: { display_name: 'Cookie' },
           session: { display_name: 'Session' },
+          apikey: { display_name: 'API Key' },
+          accesstoken: { display_name: 'Access Token' },
+          clientsecret: { display_name: 'Client Secret' },
+          privatekey: { display_name: 'Private Key' },
+          auth: { display_name: 'Auth' },
+          authorization: { display_name: 'Authorization' },
+          pass: { display_name: 'Pass' },
+          pat: { display_name: 'Personal Access Token' },
           jwt: { display_name: 'JWT' },
           bearer: { display_name: 'Bearer' },
           oauth2_client_secret: { display_name: 'Client secret' },
@@ -273,6 +317,14 @@ describe('Connection option sensitive flags', () => {
       'SyntheticApp:passcode',
       'SyntheticApp:cookie',
       'SyntheticApp:session',
+      'SyntheticApp:apikey',
+      'SyntheticApp:accesstoken',
+      'SyntheticApp:clientsecret',
+      'SyntheticApp:privatekey',
+      'SyntheticApp:auth',
+      'SyntheticApp:authorization',
+      'SyntheticApp:pass',
+      'SyntheticApp:pat',
       'SyntheticApp:jwt',
       'SyntheticApp:bearer',
       'SyntheticApp:oauth2_client_secret',
