@@ -7,6 +7,7 @@ import { OdooError } from '../constants';
 import {
   getOdooDateTime,
   getOdooRecord,
+  getOdooReferenceId,
   readOdooRecords,
   searchOdooRecords,
   TOdooFieldDefinitions,
@@ -146,6 +147,7 @@ export const ODOO_PURCHASE_ORDER_FIELDS = [
   'invoice_status',
   'user_id',
   'company_id',
+  'picking_type_id',
   'notes',
   'picking_ids',
   'create_date',
@@ -420,6 +422,7 @@ const ODOO_PURCHASE_ORDER_TYPE_FIELDS = {
   invoice_status: { type: 'string' },
   user_id: reference,
   company_id: reference,
+  picking_type_id: reference,
   notes: { type: 'string' },
   create_date: { type: 'string' },
   write_date: { type: 'string' },
@@ -619,4 +622,290 @@ export const getOdooQuantity = (value: unknown, option: string, allowZero = fals
     );
   }
   return value;
+};
+
+/** Resolved warehouse metadata used by sales and purchase order creation */
+export type TResolvedOdooWarehouse = {
+  id: number;
+  name: string;
+  code: string | null;
+  company_id: number | undefined;
+  company_name: string | undefined;
+  in_type_id: number | undefined;
+};
+
+/**
+ * Validates that an optional `company_id` refers to an existing company accessible to the connection user.
+ *
+ * @throws OdooError naming `option` when invalid or inaccessible
+ */
+export const resolveOdooCompanyId = async (
+  client: IOdooClient,
+  value: unknown,
+  option = 'company_id'
+): Promise<number> => {
+  const id = getOdooId(value, option);
+  const [company] = await searchOdooRecords(client, 'res.company', [['id', '=', id]], ['id', 'name'], {
+    limit: 1,
+  });
+  if (!company) {
+    throw new OdooError(
+      `the "${option}" option refers to company ID ${id}, which does not exist in Odoo or is not accessible to this user`
+    );
+  }
+  return id;
+};
+
+const toResolvedWarehouse = (record: TOdooRecord): TResolvedOdooWarehouse => ({
+  id: record.id,
+  name: typeof record.name === 'string' ? record.name : String(record.id),
+  code: typeof record.code === 'string' ? record.code : null,
+  company_id: getOdooReferenceId(record.company_id),
+  company_name:
+    record.company_id && typeof record.company_id === 'object' ? record.company_id.name : undefined,
+  in_type_id: getOdooReferenceId(record.in_type_id),
+});
+
+const ODOO_WAREHOUSE_FIELDS = ['id', 'name', 'code', 'company_id', 'in_type_id'] as const;
+
+/**
+ * Resolves a warehouse selection by positive integer ID, numeric string ID, short code, or name
+ * against `stock.warehouse`, validating accessibility and optional company membership.
+ *
+ * @throws OdooError naming `option` when the value is invalid, not found, ambiguous, or belongs to another company
+ */
+export const resolveOdooWarehouse = async (
+  client: IOdooClient,
+  value: unknown,
+  companyId?: number,
+  option = 'warehouse_id'
+): Promise<TResolvedOdooWarehouse> => {
+  let numericId: number | undefined;
+  if (typeof value === 'number') {
+    if (!Number.isInteger(value) || value <= 0) {
+      throw new OdooError(
+        `the "${option}" option must be a warehouse ID (positive integer), code, or name; got ${JSON.stringify(value)}`
+      );
+    }
+    numericId = value;
+  } else if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      throw new OdooError(
+        `the "${option}" option must be a warehouse ID (positive integer), code, or name; got ${JSON.stringify(value)}`
+      );
+    }
+    if (/^\d+$/.test(trimmed)) {
+      const parsed = Number(trimmed);
+      if (Number.isSafeInteger(parsed) && parsed > 0) {
+        numericId = parsed;
+      } else {
+        throw new OdooError(
+          `the "${option}" option must be a warehouse ID (positive integer), code, or name; got ${JSON.stringify(value)}`
+        );
+      }
+    } else {
+      const lower = trimmed.toLowerCase();
+      const baseDomain: unknown[] = ['|', ['code', '=ilike', trimmed], ['name', '=ilike', trimmed]];
+      const scopedDomain =
+        companyId !== undefined ? [['company_id', '=', companyId], ...baseDomain] : baseDomain;
+      const rawMatches = await searchOdooRecords(
+        client,
+        'stock.warehouse',
+        scopedDomain,
+        ODOO_WAREHOUSE_FIELDS,
+        { limit: 20 }
+      );
+      // Enforce exact case-insensitive equality in JS so SQL wildcards (% or _) cannot match other warehouses
+      const exactMatches = rawMatches
+        .map(toResolvedWarehouse)
+        .filter((wh) => wh.code?.toLowerCase() === lower || wh.name.toLowerCase() === lower);
+
+      if (exactMatches.length === 0) {
+        if (companyId !== undefined) {
+          const otherMatches = (
+            await searchOdooRecords(client, 'stock.warehouse', baseDomain, ODOO_WAREHOUSE_FIELDS, {
+              limit: 5,
+            })
+          )
+            .map(toResolvedWarehouse)
+            .filter((wh) => wh.code?.toLowerCase() === lower || wh.name.toLowerCase() === lower);
+          if (otherMatches.length > 0) {
+            const wh = otherMatches[0];
+            throw new OdooError(
+              `the "${option}" option (${JSON.stringify(value)}) refers to warehouse "${wh.name}" (ID ${wh.id}), ` +
+                `which belongs to company "${wh.company_name ?? wh.company_id}" (ID ${wh.company_id}) ` +
+                `rather than the selected company (ID ${companyId})`
+            );
+          }
+        }
+        throw new OdooError(
+          `the "${option}" option did not match any accessible Odoo warehouse by code or name: ${JSON.stringify(value)}`
+        );
+      }
+
+      if (exactMatches.length > 1) {
+        const byCode = exactMatches.filter((wh) => wh.code?.toLowerCase() === lower);
+        if (byCode.length === 1) {
+          return byCode[0];
+        }
+        const summary = exactMatches
+          .map(
+            (wh) =>
+              `"${wh.name}"${wh.code ? ` (${wh.code})` : ''} [ID ${wh.id}${wh.company_name ? `, ${wh.company_name}` : ''}]`
+          )
+          .join(', ');
+        throw new OdooError(
+          `the "${option}" option (${JSON.stringify(value)}) matched multiple Odoo warehouses: ${summary}; ` +
+            'specify the warehouse ID or "company_id"'
+        );
+      }
+
+      return exactMatches[0];
+    }
+  } else {
+    throw new OdooError(
+      `the "${option}" option must be a warehouse ID (positive integer), code, or name; got ${JSON.stringify(value)}`
+    );
+  }
+
+  const [record] = await searchOdooRecords(
+    client,
+    'stock.warehouse',
+    [['id', '=', numericId]],
+    ODOO_WAREHOUSE_FIELDS,
+    { limit: 1 }
+  );
+  if (!record) {
+    throw new OdooError(
+      `the "${option}" option refers to warehouse ID ${numericId}, which does not exist in Odoo or is not accessible to this user`
+    );
+  }
+  const warehouse = toResolvedWarehouse(record);
+  if (
+    companyId !== undefined &&
+    warehouse.company_id !== undefined &&
+    warehouse.company_id !== companyId
+  ) {
+    throw new OdooError(
+      `the "${option}" option refers to warehouse "${warehouse.name}" (ID ${warehouse.id}), ` +
+        `which belongs to company "${warehouse.company_name ?? warehouse.company_id}" (ID ${warehouse.company_id}) ` +
+        `rather than the selected company (ID ${companyId})`
+    );
+  }
+  return warehouse;
+};
+
+/**
+ * Resolves the incoming receipt `picking_type_id` for `create_purchase_order` from optional
+ * `picking_type_id` and/or `warehouse_id` options, validating accessibility, incoming type,
+ * company membership, and agreement when both are provided.
+ */
+export const resolveOdooReceiptPickingTypeId = async (
+  client: IOdooClient,
+  pickingTypeValue: unknown,
+  warehouseValue: unknown,
+  companyId?: number
+): Promise<number | undefined> => {
+  const hasPickingType = pickingTypeValue !== undefined && pickingTypeValue !== null;
+  const hasWarehouse = warehouseValue !== undefined && warehouseValue !== null;
+  if (!hasPickingType && !hasWarehouse) {
+    return undefined;
+  }
+
+  let resolvedWarehouse: TResolvedOdooWarehouse | undefined;
+  if (hasWarehouse) {
+    resolvedWarehouse = await resolveOdooWarehouse(client, warehouseValue, companyId, 'warehouse_id');
+    if (resolvedWarehouse.in_type_id === undefined) {
+      throw new OdooError(
+        `the "warehouse_id" option refers to warehouse "${resolvedWarehouse.name}" (ID ${resolvedWarehouse.id}), ` +
+          'which has no incoming receipt operation type (in_type_id) configured in Odoo'
+      );
+    }
+  }
+
+  if (hasPickingType) {
+    const ptId = getOdooId(pickingTypeValue, 'picking_type_id');
+    const [pt] = await searchOdooRecords(
+      client,
+      'stock.picking.type',
+      [['id', '=', ptId]],
+      ['id', 'name', 'code', 'warehouse_id', 'company_id'],
+      { limit: 1 }
+    );
+    if (!pt) {
+      throw new OdooError(
+        `the "picking_type_id" option refers to operation type ID ${ptId}, which does not exist in Odoo or is not accessible to this user`
+      );
+    }
+    if (pt.code !== 'incoming') {
+      throw new OdooError(
+        `the "picking_type_id" option refers to operation type "${pt.name}" (ID ${ptId}) of type "${pt.code}"; ` +
+          'purchase orders require an incoming receipt operation type'
+      );
+    }
+    const ptCompanyId = getOdooReferenceId(pt.company_id);
+    const ptCompanyName =
+      pt.company_id && typeof pt.company_id === 'object' ? pt.company_id.name : undefined;
+    if (companyId !== undefined && ptCompanyId !== undefined && ptCompanyId !== companyId) {
+      throw new OdooError(
+        `the "picking_type_id" option refers to operation type "${pt.name}" (ID ${ptId}), ` +
+          `which belongs to company "${ptCompanyName ?? ptCompanyId}" (ID ${ptCompanyId}) ` +
+          `rather than the selected company (ID ${companyId})`
+      );
+    }
+    const ptWarehouseId = getOdooReferenceId(pt.warehouse_id);
+    if (resolvedWarehouse && ptWarehouseId !== resolvedWarehouse.id) {
+      throw new OdooError(
+        ptWarehouseId === undefined
+          ? `the "picking_type_id" option (ID ${ptId}) is not bound to any warehouse and conflicts with "warehouse_id" ` +
+              `("${resolvedWarehouse.name}", ID ${resolvedWarehouse.id}); specify only one`
+          : `the "picking_type_id" option (ID ${ptId}) belongs to a different warehouse than "warehouse_id" ` +
+              `("${resolvedWarehouse.name}", ID ${resolvedWarehouse.id}); specify only one or matching values`
+      );
+    }
+    return ptId;
+  }
+
+  return resolvedWarehouse!.in_type_id;
+};
+
+/**
+ * Maps Odoo server-side validation/access errors during order creation to name the relevant
+ * routing option (`warehouse_id`, `picking_type_id`, or `company_id`) while preserving Odoo's message.
+ */
+export const mapOdooOrderCreateError = (
+  error: unknown,
+  opts: { hasWarehouse?: boolean; hasPickingType?: boolean; hasCompany?: boolean }
+): unknown => {
+  const message = error instanceof Error ? error.message : String(error);
+  const lower = message.toLowerCase();
+  // Check explicit field mentions first so partner/product company mismatches aren't misattributed
+  if (opts.hasWarehouse && lower.includes('warehouse')) {
+    return new OdooError(`invalid "warehouse_id" option: ${message}`);
+  }
+  if (lower.includes('picking_type') || lower.includes('operation type')) {
+    if (opts.hasPickingType) {
+      return new OdooError(`invalid "picking_type_id" option: ${message}`);
+    }
+    if (opts.hasWarehouse) {
+      return new OdooError(`invalid "warehouse_id" option: ${message}`);
+    }
+  }
+  if (
+    lower.includes('incompatible companies') ||
+    lower.includes('company') ||
+    lower.includes('companies')
+  ) {
+    if (opts.hasCompany) {
+      return new OdooError(`invalid "company_id" option: ${message}`);
+    }
+    if (opts.hasWarehouse) {
+      return new OdooError(`invalid "warehouse_id" option: ${message}`);
+    }
+    if (opts.hasPickingType) {
+      return new OdooError(`invalid "picking_type_id" option: ${message}`);
+    }
+  }
+  return error;
 };

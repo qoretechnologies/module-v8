@@ -1533,6 +1533,24 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
             },
           },
         },
+        company_id: {
+          displayName: 'Company',
+          shortDesc: 'The company for the purchase order',
+          longDesc:
+            "The company that the purchase order belongs to. Leave it empty to use the connection user's default company in Odoo.",
+        },
+        warehouse_id: {
+          displayName: 'Warehouse',
+          shortDesc: 'The warehouse to receive the order into',
+          longDesc:
+            "The warehouse (ID, short code, or name) whose incoming receipt operation type is used to receive the order. Leave it empty (along with receipt operation type) to use Odoo's default receiving warehouse.",
+        },
+        picking_type_id: {
+          displayName: 'Receipt operation type',
+          shortDesc: 'The incoming operation type for receiving the order',
+          longDesc:
+            "The incoming operation type (stock.picking.type) used to receive the purchase order. Leave it empty (along with warehouse) to use Odoo's default receipt operation type.",
+        },
         partner_ref: {
           displayName: 'Vendor reference',
           shortDesc: "The vendor's reference of the order",
@@ -1692,6 +1710,18 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
               },
             },
           },
+        },
+        company_id: {
+          displayName: 'Company',
+          shortDesc: 'The company for the sales order',
+          longDesc:
+            "The company that the sales order belongs to. Leave it empty to use the connection user's default company in Odoo.",
+        },
+        warehouse_id: {
+          displayName: 'Warehouse',
+          shortDesc: 'The warehouse to fulfill the order from',
+          longDesc:
+            "The fulfillment warehouse (ID, short code, or name) for the sales order. Leave it empty to use Odoo's default warehouse for the user and company.",
         },
         client_order_ref: {
           displayName: 'Customer reference',

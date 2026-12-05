@@ -142,3 +142,83 @@ export const getOdooSaleOrderAllowedValues: TQoreGetAllowedValuesFunction<
     order: 'id desc',
     mapItemToAllowedValue: mapOrder,
   });
+
+type TOdooWarehouse = {
+  id: number;
+  name: string;
+  code: string | false;
+  company_id: unknown;
+};
+
+/**
+ * The warehouses accessible to the configured connection's companies, shown by name and short code
+ * (filtered to `company_id` when that option is selected)
+ */
+export const getOdooWarehouseAllowedValues: TQoreGetAllowedValuesFunction<
+  TCustomConnOptions,
+  number
+> = async (context) => {
+  const companyId = context?.opts?.company_id;
+  const filter: unknown[] =
+    typeof companyId === 'number' && Number.isInteger(companyId) && companyId > 0
+      ? [['company_id', '=', companyId]]
+      : [];
+
+  return fetchOdooAllowedValues<TOdooWarehouse>({
+    ...getOdooConnection(context),
+    model: 'stock.warehouse',
+    ...(filter.length ? { filter } : {}),
+    fields: ['id', 'name', 'code', 'company_id'],
+    order: 'code, name, id',
+    mapItemToAllowedValue: (warehouse): IQoreAllowedValue<number> => ({
+      value: warehouse.id,
+      display_name: warehouse.code ? `${warehouse.name} (${warehouse.code})` : warehouse.name,
+      desc: describe(['Code', warehouse.code], ['Company', referenceName(warehouse.company_id)]),
+    }),
+  });
+};
+
+type TOdooPickingType = {
+  id: number;
+  name: string;
+  sequence_code: string | false;
+  warehouse_id: unknown;
+  company_id: unknown;
+};
+
+/**
+ * Incoming receipt operation types (`stock.picking.type` with `code = 'incoming'`) accessible to the
+ * configured connection's companies (filtered to `company_id` when that option is selected)
+ */
+export const getOdooReceiptPickingTypeAllowedValues: TQoreGetAllowedValuesFunction<
+  TCustomConnOptions,
+  number
+> = async (context) => {
+  const companyId = context?.opts?.company_id;
+  const filter: unknown[] = [
+    ['code', '=', 'incoming'],
+    ...(typeof companyId === 'number' && Number.isInteger(companyId) && companyId > 0
+      ? [['company_id', '=', companyId]]
+      : []),
+  ];
+
+  return fetchOdooAllowedValues<TOdooPickingType>({
+    ...getOdooConnection(context),
+    model: 'stock.picking.type',
+    filter,
+    fields: ['id', 'name', 'sequence_code', 'warehouse_id', 'company_id'],
+    order: 'warehouse_id, name, id',
+    mapItemToAllowedValue: (pickingType): IQoreAllowedValue<number> => {
+      const warehouseName = referenceName(pickingType.warehouse_id);
+      return {
+        value: pickingType.id,
+        display_name: warehouseName ? `${warehouseName}: ${pickingType.name}` : pickingType.name,
+        desc: describe(
+          ['Code', pickingType.sequence_code],
+          ['Warehouse', warehouseName],
+          ['Company', referenceName(pickingType.company_id)]
+        ),
+      };
+    },
+  });
+};

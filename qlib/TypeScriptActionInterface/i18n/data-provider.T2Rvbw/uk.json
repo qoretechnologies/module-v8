@@ -3555,6 +3555,30 @@
           "source": "The quantity to sell, in the product's unit of measure; more than zero.",
           "message": "Кількість для продажу в одиниці виміру продукту; більше нуля."
         },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y29tcGFueV9pZA.display_name": {
+          "source": "Company",
+          "message": "Компанія"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y29tcGFueV9pZA.short_desc": {
+          "source": "The company for the sales order",
+          "message": "Компанія для замовлення на продаж"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y29tcGFueV9pZA.desc": {
+          "source": "The company that the sales order belongs to. Leave it empty to use the connection user's default company in Odoo.",
+          "message": "Компанія, до якої належить замовлення на продаж. Залиште порожнім, щоб використати компанію за замовчуванням користувача підключення в Odoo."
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.d2FyZWhvdXNlX2lk.display_name": {
+          "source": "Warehouse",
+          "message": "Склад"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.d2FyZWhvdXNlX2lk.short_desc": {
+          "source": "The warehouse to fulfill the order from",
+          "message": "Склад для виконання замовлення"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.d2FyZWhvdXNlX2lk.desc": {
+          "source": "The fulfillment warehouse (ID, short code, or name) for the sales order. Leave it empty to use Odoo's default warehouse for the user and company.",
+          "message": "Склад відвантаження (ID, короткий код або назва) для замовлення на продаж. Залиште порожнім, щоб використати склад за замовчуванням в Odoo для користувача та компанії."
+        },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y2xpZW50X29yZGVyX3JlZg.display_name": {
           "source": "Customer reference",
           "message": "Посилання клієнта"
@@ -3710,6 +3734,42 @@
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.bGluZXM.field.cXVhbnRpdHk.desc": {
           "source": "The quantity to buy, in the product's purchase unit of measure; more than zero.",
           "message": "Кількість для купівлі в одиниці виміру закупівлі продукту; більше нуля."
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.Y29tcGFueV9pZA.display_name": {
+          "source": "Company",
+          "message": "Компанія"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.Y29tcGFueV9pZA.short_desc": {
+          "source": "The company for the purchase order",
+          "message": "Компанія для замовлення на закупівлю"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.Y29tcGFueV9pZA.desc": {
+          "source": "The company that the purchase order belongs to. Leave it empty to use the connection user's default company in Odoo.",
+          "message": "Компанія, до якої належить замовлення на закупівлю. Залиште порожнім, щоб використати компанію за замовчуванням користувача підключення в Odoo."
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.d2FyZWhvdXNlX2lk.display_name": {
+          "source": "Warehouse",
+          "message": "Склад"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.d2FyZWhvdXNlX2lk.short_desc": {
+          "source": "The warehouse to receive the order into",
+          "message": "Склад для отримання замовлення"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.d2FyZWhvdXNlX2lk.desc": {
+          "source": "The warehouse (ID, short code, or name) whose incoming receipt operation type is used to receive the order. Leave it empty (along with receipt operation type) to use Odoo's default receiving warehouse.",
+          "message": "Склад (ID, короткий код або назва), тип вхідної операції якого використовується для отримання замовлення. Залиште порожнім (разом із типом операції отримання), щоб використати склад отримання за замовчуванням в Odoo."
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGlja2luZ190eXBlX2lk.display_name": {
+          "source": "Receipt operation type",
+          "message": "Тип операції отримання"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGlja2luZ190eXBlX2lk.short_desc": {
+          "source": "The incoming operation type for receiving the order",
+          "message": "Тип вхідної операції для отримання замовлення"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGlja2luZ190eXBlX2lk.desc": {
+          "source": "The incoming operation type (stock.picking.type) used to receive the purchase order. Leave it empty (along with warehouse) to use Odoo's default receipt operation type.",
+          "message": "Тип вхідної операції (stock.picking.type), що використовується для отримання замовлення на закупівлю. Залиште порожнім (разом зі складом), щоб використати тип операції отримання за замовчуванням в Odoo."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGFydG5lcl9yZWY.display_name": {
           "source": "Vendor reference",
