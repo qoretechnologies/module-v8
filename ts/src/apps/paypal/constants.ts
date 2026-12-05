@@ -23,6 +23,7 @@ export const PAYPAL_CONN_OPTIONS = {
     short_desc: 'Your PayPal client secret',
     desc: 'You can see how to get your PayPal client ID and secret in the [docs](https://developer.paypal.com/api/rest/#link-getclientidandclientsecret).',
     type: 'string',
+    sensitive: true,
   },
   environment: {
     display_name: 'Environment',

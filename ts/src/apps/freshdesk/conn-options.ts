@@ -21,11 +21,13 @@ export const FRESHDESK_CONN_OPTIONS = {
       `- Press View Api Key\n\n` +
       `- Copy your API key`,
     type: 'string',
+    sensitive: true,
   },
   url: {
     type: 'string',
   },
   token: {
     type: 'string',
+    sensitive: true,
   },
 } satisfies TCustomConnOptions;

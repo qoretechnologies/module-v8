@@ -26,5 +26,6 @@ export const CRAFT_CONN_OPTIONS = {
     short_desc: 'Craft API key for API Key access mode',
     type: 'string',
     preselected: true,
+    sensitive: true,
   },
 } satisfies TCustomConnOptions;

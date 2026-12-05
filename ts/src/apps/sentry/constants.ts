@@ -18,6 +18,7 @@ export const SENTRY_CONN_OPTIONS = {
     short_desc: 'Your Sentry authentication token',
     desc: 'Create a token in [Sentry settings](https://sentry.io/settings/account/api/auth-tokens/). '
       + 'Grant the scopes required by the actions and triggers you use.',
+    sensitive: true,
   },
   organization: {
     type: 'string',
