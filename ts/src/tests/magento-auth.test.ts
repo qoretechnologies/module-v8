@@ -391,6 +391,180 @@ describe('Magento authentication (qore#8616)', () => {
       expect(hDotOauth).toContain(
         `oauth_signature="${rfc5849PercentEncode('7F4WacF5DKMhFtyDhPNxtdzVRCvmNTmwCPtWYUq2wPg=')}"`
       );
+
+      // Repeated plain/bracketed key vectors pinned against Magento 2.4.9 (qore#8668):
+      // Magento's Hmac::buildRequestParams() merges parse_str($query) over Request::_processRequest(), then
+      // removeNestedArrays() + isValidValue() drop any baseKey whose final parse_str() value is an array.
+      const bracketVectors: Array<{
+        desc: string;
+        method: string;
+        path: string;
+        body?: string;
+        sig: string;
+      }> = [
+        {
+          desc: 'plain then bracketed (?a=1&a[b]=2)',
+          method: 'GET',
+          path: '/rest/V1/orders?a=1&a[b]=2',
+          sig: 'WxTPzDHzgv072s7t8x7uKJHKJHnPXWH0dufzjDHG0HU=',
+        },
+        {
+          desc: 'plain then empty bracket (?a=1&a[]=2)',
+          method: 'GET',
+          path: '/rest/V1/orders?a=1&a[]=2',
+          sig: 'tFzi8GovfXyu6oRoX4VvtUSfd6ekm65zrHRAZjr0mbo=',
+        },
+        {
+          desc: 'plain then multiple bracketed (?a=1&a[b]=2&a[c]=3)',
+          method: 'GET',
+          path: '/rest/V1/orders?a=1&a[b]=2&a[c]=3',
+          sig: 'nbwXOdJfbKeR2jYbQjEUkVfoKGd7v1ofBmDKbH+xG78=',
+        },
+        {
+          desc: 'plain then searchCriteria bracketed',
+          method: 'GET',
+          path: '/rest/V1/orders?searchCriteria=1&searchCriteria[pageSize]=10',
+          sig: 'g8nql0NzWKMW7SDjuJYhcH2EgbajYjvRvtVaLUhYIWs=',
+        },
+        {
+          desc: 'bracketed then plain (?a[b]=2&a=1)',
+          method: 'GET',
+          path: '/rest/V1/orders?a[b]=2&a=1',
+          sig: 'wf0sbRvKlEOvnbBpKY/GA6hsShashFoXgGokc8Rd+Ko=',
+        },
+        {
+          desc: 'plain -> bracketed -> plain (?a=1&a[b]=2&a=3)',
+          method: 'GET',
+          path: '/rest/V1/orders?a=1&a[b]=2&a=3',
+          sig: 'aUpe8jfPr0/TP/KAfDmBd3MnKYKZNF6k7Ul8Nsp2ME8=',
+        },
+        {
+          desc: 'bracketed -> plain -> bracketed (?a[b]=2&a=1&a[c]=3)',
+          method: 'GET',
+          path: '/rest/V1/orders?a[b]=2&a=1&a[c]=3',
+          sig: 'nbwXOdJfbKeR2jYbQjEUkVfoKGd7v1ofBmDKbH+xG78=',
+        },
+        {
+          desc: 'plain then nested brackets (?a=1&a[b][c]=2)',
+          method: 'GET',
+          path: '/rest/V1/orders?a=1&a[b][c]=2',
+          sig: '1OQhO1ztwusvM/rAPu9a/Gs/UjLWtlB2gZF7DJkAUV8=',
+        },
+        {
+          desc: 'nested brackets then plain (?a[b][c]=2&a=1)',
+          method: 'GET',
+          path: '/rest/V1/orders?a[b][c]=2&a=1',
+          sig: 'ZT3wl9Ba2362yXMoEewOlGXsIEmhGWsn9nQx+4aiV6s=',
+        },
+        {
+          desc: 'plain then empty-value bracketed (?a=1&a[b]=)',
+          method: 'GET',
+          path: '/rest/V1/orders?a=1&a[b]=',
+          sig: 'ZX8XUkvy0bo/Ay+U9qtLe8bL8o5/1vmoUQXcjgvpiuY=',
+        },
+        // Unclosed bracket (?a=1&a[b=2): Pass 1 rawurldecode keeps the raw "a[b" key; Pass 2 parse_str
+        // treats an unclosed '[' as a literal character translated to '_', adding "a_b=2" without making
+        // "a" an array (so "a=1", "a[b=2", and "a_b=2" are all signed).
+        {
+          desc: 'plain then unclosed bracket (?a=1&a[b=2)',
+          method: 'GET',
+          path: '/rest/V1/orders?a=1&a[b=2',
+          sig: 'XAO9A0kf1CzB7GrbfDUU0y0bmbfg/rTozQmAIZEcrJQ=',
+        },
+        {
+          desc: 'plain then bracketed with two "=" (?a=1&a[b]=2=3)',
+          method: 'GET',
+          path: '/rest/V1/orders?a=1&a[b]=2=3',
+          sig: 'BRO3EfrrvHq2F/py0jqyitM7keN82TWQRzo0PmyOZgM=',
+        },
+        {
+          desc: 'dotted plain then dotted bracketed (?a.b=1&a.b[c]=2)',
+          method: 'GET',
+          path: '/rest/V1/orders?a.b=1&a.b[c]=2',
+          sig: 'ExeRRw/61CgEYzr1UNHeGOAPIYPVarMy9s9ushiIwXQ=',
+        },
+        {
+          desc: 'underscore plain then dotted bracketed (?a_b=1&a.b[c]=2)',
+          method: 'GET',
+          path: '/rest/V1/orders?a_b=1&a.b[c]=2',
+          sig: 'FacQwQJLUcQkwilLpA9doj1IsWu/7bHCL/8FPy2adTw=',
+        },
+        {
+          desc: 'leading space before bracketed base (?a=1&%20a[b]=2)',
+          method: 'GET',
+          path: '/rest/V1/orders?a=1&%20a[b]=2',
+          sig: 'e4TS66LBFzuKs2jHXQJrhy2XzmBWXm+UMmoW3XhH+E0=',
+        },
+        {
+          desc: 'empty bracket base (?a=1&[b]=2)',
+          method: 'GET',
+          path: '/rest/V1/orders?a=1&[b]=2',
+          sig: 'qSBp0B918OGEBKyCPPtvQymStIxUaOZ34bXXRUDJpeA=',
+        },
+        {
+          desc: 'form body plain overwritten by query bracket (?a[b]=2, body a=1)',
+          method: 'POST',
+          path: '/rest/V1/custom?a[b]=2',
+          body: 'a=1',
+          sig: 'UQsLUv2MGY5Ws5RI8SbMN0F5FfWJjk9C+TWcTKY3+JY=',
+        },
+        {
+          desc: 'form body plain then bracketed (body a=1&a[b]=2)',
+          method: 'POST',
+          path: '/rest/V1/custom',
+          body: 'a=1&a[b]=2',
+          sig: 'zNvVJCk47ysy0w54cTi62YqNLz3+kID92PwEhrSWe64=',
+        },
+        {
+          desc: 'form body bracketed then plain (body a[b]=2&a=1)',
+          method: 'POST',
+          path: '/rest/V1/custom',
+          body: 'a[b]=2&a=1',
+          sig: 'epWxV2DUmZsitteC9aWYA5jB6NPP/JPbBn3T394dJsQ=',
+        },
+        {
+          desc: 'repeated plain keys (?a=1&a=2)',
+          method: 'GET',
+          path: '/rest/V1/orders?a=1&a=2',
+          sig: '2jalS6ea9ans4pn6GpLBNM53vfv26Fqb4WRa3j3rQu8=',
+        },
+        {
+          desc: 'oauth_ protocol base plain then bracketed (?oauth_foo=1&oauth_foo[b]=2)',
+          method: 'GET',
+          path: '/rest/V1/orders?oauth_foo=1&oauth_foo[b]=2',
+          sig: 'BRO3EfrrvHq2F/py0jqyitM7keN82TWQRzo0PmyOZgM=',
+        },
+        {
+          desc: 'form body oauth_ protocol bracketed (body oauth_foo[b]=2)',
+          method: 'POST',
+          path: '/rest/V1/custom',
+          body: 'oauth_foo[b]=2',
+          sig: 'zNvVJCk47ysy0w54cTi62YqNLz3+kID92PwEhrSWe64=',
+        },
+        {
+          desc: 'percent-encoded bracket (?a=1&a%5Bb%5D=2)',
+          method: 'GET',
+          path: '/rest/V1/orders?a=1&a%5Bb%5D=2',
+          sig: 'WxTPzDHzgv072s7t8x7uKJHKJHnPXWH0dufzjDHG0HU=',
+        },
+        {
+          desc: 'empty bracket base mixed with real bracketed key (?a=1&[b]=2&a[c]=3)',
+          method: 'GET',
+          path: '/rest/V1/orders?a=1&[b]=2&a[c]=3',
+          sig: '1YAS0J9Iec9N8OgExL81Rmj9hLQj7Z8exW2Pad+TjOk=',
+        },
+      ];
+      for (const v of bracketVectors) {
+        const hdr = buildOAuth1AuthorizationHeader({
+          method: v.method,
+          url: `https://store.example.com${v.path}`,
+          formBody: v.body,
+          credentials: vecCreds,
+          timestamp: '1700000000',
+          nonce: 'fixednonce123456',
+        });
+        expect(hdr).toContain(`oauth_signature="${rfc5849PercentEncode(v.sig)}"`);
+      }
     });
   });
 

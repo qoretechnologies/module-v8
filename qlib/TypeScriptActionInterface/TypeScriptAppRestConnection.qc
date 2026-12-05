@@ -290,6 +290,14 @@ public class TypeScriptAppRestClient inherits RestClient {
                 string v = decode_url(raw_v);
                 int lb = index(k, "[");
                 if (lb >= 0 && index(k, "]", lb + 1) > lb) {
+                    # Bracketed key turns the PHP base key into an array, overwriting any earlier
+                    # scalar at that base key; Hmac::isValidValue() then drops the array entry (qore#8668).
+                    string base_key = substr(k, 0, lb);
+                    base_key =~ s/^ +//;
+                    base_key =~ s/[ .\[\x00]/_/g;
+                    if (base_key.val() && base_key !~ /oauth_[a-z_-]+/) {
+                        remove params{base_key};
+                    }
                     continue;
                 }
                 k =~ s/^ +//;
@@ -331,6 +339,15 @@ public class TypeScriptAppRestClient inherits RestClient {
                 string v = decode_url(raw_v);
                 int lb = index(k, "[");
                 if (lb >= 0 && index(k, "]", lb + 1) > lb) {
+                    # Bracketed key turns the PHP base key into an array, overwriting any earlier
+                    # scalar at that base key (from Pass 1, form body, or earlier in Pass 2);
+                    # Hmac::removeNestedArrays() / isValidValue() then drops the array entry (qore#8668).
+                    string base_key = substr(k, 0, lb);
+                    base_key =~ s/^ +//;
+                    base_key =~ s/[ .\[\x00]/_/g;
+                    if (base_key.val()) {
+                        remove params{base_key};
+                    }
                     continue;
                 }
                 k =~ s/^ +//;
