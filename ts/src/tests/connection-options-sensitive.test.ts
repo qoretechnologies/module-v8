@@ -1,7 +1,8 @@
 /* Copyright (C) 2026 Qore Technologies, s.r.o. */
 
+import fs from 'fs';
+import path from 'path';
 import { ActionsCatalogue } from '../ActionsCatalogue';
-import { CLAUDE_APP_NAME, CLAUDE_CONN_OPTIONS } from '../apps/claude/constants';
 
 interface IConnOptionMeta {
   display_name?: string;
@@ -10,39 +11,62 @@ interface IConnOptionMeta {
   sensitive?: boolean;
 }
 
-const CREDENTIAL_NAME_PATTERN =
-  /api_?key|token|secret|password|passwd|private_?key|access_?key|auth_?key|credential|dsn|connection_?string|^key$/i;
-
-const CREDENTIAL_TEXT_PATTERN =
-  /\b(api\s*key|access\s*token|auth(?:entication)?\s*token|bot\s*token|user\s*token|bearer\s*token|client\s*secret|secret\s*key|private\s*key|password|passphrase)\b/i;
+const CREDENTIAL_NAME_WORDS = new Set([
+  'key',
+  'token',
+  'secret',
+  'password',
+  'passwd',
+  'pwd',
+  'passphrase',
+  'passcode',
+  'credential',
+  'credentials',
+  'dsn',
+  'cookie',
+  'session',
+  'jwt',
+  'bearer',
+]);
 
 /**
- * Connection options whose name or description matches the credential heuristic
- * even though the value itself is not a secret. Every entry is verified to exist
- * and still match the heuristic so stale entries are caught.
+ * Splits an option name into lowercase word tokens on `_`, `-`, and camelCase boundaries.
+ * Examples: `apiKey` -> `['api', 'key']`, `consumer_key` -> `['consumer', 'key']`,
+ * `oauth2_client_secret` -> `['oauth2', 'client', 'secret']`.
+ */
+const splitOptionNameWords = (optionName: string): string[] =>
+  optionName
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1_$2')
+    .split(/[_\-\s]+/)
+    .map((w) => w.toLowerCase())
+    .filter(Boolean);
+
+/**
+ * Connection options whose name matches the credential heuristic even though the
+ * value itself is not a secret. Every entry is verified to exist and still match
+ * the heuristic so stale entries are caught.
  */
 const NON_CREDENTIAL_ALLOWLIST: Record<string, string> = {
   'NetSuite:oauth2_token_url': 'OAuth2 token endpoint URL, not a credential',
-  'Odoo:database': 'Odoo database name; description mentions password login',
-  'Odoo:username': 'Odoo username or email; description mentions password login',
 };
 
-export const looksLikeCredentialOption = (
-  optionName: string,
-  opt: IConnOptionMeta
-): string | null => {
-  if (CREDENTIAL_NAME_PATTERN.test(optionName)) {
-    return `option name "${optionName}" matches credential pattern`;
+const looksLikeCredentialOption = (optionName: string): string | null => {
+  const words = splitOptionNameWords(optionName);
+  for (const word of words) {
+    if (CREDENTIAL_NAME_WORDS.has(word)) {
+      return `option name "${optionName}" contains credential word "${word}"`;
+    }
   }
-  const text = [opt.display_name, opt.short_desc, opt.desc].filter(Boolean).join(' ');
-  const textMatch = text.match(CREDENTIAL_TEXT_PATTERN);
-  if (textMatch) {
-    return `option description mentions "${textMatch[0]}"`;
+  for (let i = 0; i + 1 < words.length; ++i) {
+    if (words[i] === 'connection' && words[i + 1] === 'string') {
+      return `option name "${optionName}" matches "connection_string"`;
+    }
   }
   return null;
 };
 
-export const findUnmarkedSensitiveOptions = (
+const findUnmarkedSensitiveOptions = (
   apps: Array<{ name: string; options: Record<string, IConnOptionMeta> }>,
   allowlist: Record<string, string> = NON_CREDENTIAL_ALLOWLIST
 ): { violations: string[]; staleAllowlistEntries: string[] } => {
@@ -52,7 +76,7 @@ export const findUnmarkedSensitiveOptions = (
   for (const app of apps) {
     for (const [optionName, opt] of Object.entries(app.options)) {
       const key = `${app.name}:${optionName}`;
-      const reason = looksLikeCredentialOption(optionName, opt);
+      const reason = looksLikeCredentialOption(optionName);
       if (!reason) {
         continue;
       }
@@ -72,6 +96,68 @@ export const findUnmarkedSensitiveOptions = (
   return { violations, staleAllowlistEntries };
 };
 
+/**
+ * Generically discovers connection options declared in any app directory under `ts/src/apps/*`
+ * that is not registered in ActionsCatalogue (for example, Claude or future work-in-progress apps).
+ */
+const discoverUnregisteredAppOptions = (
+  registeredNames: Set<string>
+): Array<{ name: string; options: Record<string, IConnOptionMeta> }> => {
+  const appsDir = path.join(__dirname, '../apps');
+  const registeredNormalized = new Set(
+    Array.from(registeredNames).map((n) => n.toLowerCase().replace(/[^a-z0-9]/g, ''))
+  );
+  const discovered: Array<{ name: string; options: Record<string, IConnOptionMeta> }> = [];
+
+  for (const entry of fs.readdirSync(appsDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) {
+      continue;
+    }
+    const dirNorm = entry.name.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (registeredNormalized.has(dirNorm)) {
+      continue;
+    }
+
+    const candidateFiles = ['conn-options.ts', 'constants.ts'];
+    let appName: string | undefined;
+    let connOptions: Record<string, IConnOptionMeta> | undefined;
+
+    for (const fname of candidateFiles) {
+      const fullPath = path.join(appsDir, entry.name, fname);
+      if (!fs.existsSync(fullPath)) {
+        continue;
+      }
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const mod = require(fullPath) as Record<string, unknown>;
+      for (const [exportName, exportVal] of Object.entries(mod)) {
+        if (!appName && /_APP_NAME$/.test(exportName) && typeof exportVal === 'string') {
+          appName = exportVal;
+        }
+        if (
+          /_CONN_OPTIONS$/.test(exportName) &&
+          exportVal &&
+          typeof exportVal === 'object' &&
+          !Array.isArray(exportVal)
+        ) {
+          connOptions = {
+            ...(connOptions ?? {}),
+            ...(exportVal as Record<string, IConnOptionMeta>),
+          };
+        }
+      }
+    }
+
+    if (connOptions && Object.keys(connOptions).length > 0) {
+      const resolvedName = appName ?? entry.name;
+      if (!registeredNames.has(resolvedName)) {
+        discovered.push({ name: resolvedName, options: connOptions });
+      }
+    }
+  }
+
+  return discovered;
+};
+
 describe('Connection option sensitive flags', () => {
   const catalogue = new ActionsCatalogue();
   catalogue.initializeCatalogue();
@@ -89,15 +175,16 @@ describe('Connection option sensitive flags', () => {
     optionsByApp.set(app.name, options);
   }
 
-  // Also include unregistered app constants so they stay covered if/when registered
-  if (!optionsByApp.has(CLAUDE_APP_NAME)) {
-    const claudeOpts = CLAUDE_CONN_OPTIONS as Record<string, IConnOptionMeta>;
-    allAppsWithOptions.push({ name: CLAUDE_APP_NAME, options: claudeOpts });
-    optionsByApp.set(CLAUDE_APP_NAME, claudeOpts);
+  // Generically scan unregistered apps under ts/src/apps/* so future unregistered apps are covered too
+  for (const unregistered of discoverUnregisteredAppOptions(new Set(optionsByApp.keys()))) {
+    allAppsWithOptions.push(unregistered);
+    optionsByApp.set(unregistered.name, unregistered.options);
   }
 
   it('marks every credential connection option across all apps as sensitive: true', () => {
     expect(allAppsWithOptions.length).toBeGreaterThan(50);
+    // Sanity check: generic unregistered scan must discover Claude
+    expect(optionsByApp.has('Claude')).toBe(true);
 
     const { violations, staleAllowlistEntries } = findUnmarkedSensitiveOptions(allAppsWithOptions);
 
@@ -115,6 +202,7 @@ describe('Connection option sensitive flags', () => {
       ['Claude', 'token'],
       ['Contentful', 'token'],
       ['Craft', 'token'],
+      ['Craft', 'url'],
       ['Freshdesk', 'apiKey'],
       ['Freshdesk', 'token'],
       ['GoogleAds', 'developer_token'],
@@ -148,17 +236,25 @@ describe('Connection option sensitive flags', () => {
     }
   });
 
-  it('detects unmarked credential options and respects allowlists', () => {
+  it('detects unmarked credential options by name, ignores non-secret descriptions, and validates allowlists', () => {
     const sample = [
       {
         name: 'SyntheticApp',
         options: {
-          apiKey: { display_name: 'API Key', short_desc: 'Account key' },
-          token: { display_name: 'Token', sensitive: true },
+          apiKey: { display_name: 'API Key' },
+          consumer_key: { display_name: 'Consumer key' },
+          signing_key: { display_name: 'Signing key' },
+          pwd: { display_name: 'Password' },
+          passcode: { display_name: 'Passcode' },
+          cookie: { display_name: 'Cookie' },
+          session: { display_name: 'Session' },
+          jwt: { display_name: 'JWT' },
+          bearer: { display_name: 'Bearer' },
           oauth2_client_secret: { display_name: 'Client secret' },
-          user_session: { short_desc: 'Contains the user token from OAuth' },
+          token: { display_name: 'Token', sensitive: true },
+          username: { desc: 'Admin username used with password when 2FA is off' },
           oauth2_token_url: { display_name: 'Token URL' },
-          region: { display_name: 'Region', short_desc: 'Deployment region' },
+          region: { display_name: 'Region' },
         },
       },
     ];
@@ -168,10 +264,19 @@ describe('Connection option sensitive flags', () => {
       'SyntheticApp:nonexistent_option': 'Stale entry',
     });
 
-    expect(result.violations).toHaveLength(3);
-    expect(result.violations[0]).toContain('SyntheticApp:apiKey');
-    expect(result.violations[1]).toContain('SyntheticApp:oauth2_client_secret');
-    expect(result.violations[2]).toContain('SyntheticApp:user_session');
+    const flagged = result.violations.map((v) => v.split(' ')[0]);
+    expect(flagged).toEqual([
+      'SyntheticApp:apiKey',
+      'SyntheticApp:consumer_key',
+      'SyntheticApp:signing_key',
+      'SyntheticApp:pwd',
+      'SyntheticApp:passcode',
+      'SyntheticApp:cookie',
+      'SyntheticApp:session',
+      'SyntheticApp:jwt',
+      'SyntheticApp:bearer',
+      'SyntheticApp:oauth2_client_secret',
+    ]);
     expect(result.staleAllowlistEntries).toEqual(['SyntheticApp:nonexistent_option']);
   });
 });
