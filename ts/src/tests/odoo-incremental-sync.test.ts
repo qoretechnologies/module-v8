@@ -719,12 +719,15 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
         await jest.advanceTimersByTimeAsync(60 * 60 * 1000);
       }
     } finally {
-      stop = true;
-      if (done) {
-        await jest.advanceTimersByTimeAsync(60 * 60 * 1000);
-        await done;
+      try {
+        stop = true;
+        if (done) {
+          await jest.advanceTimersByTimeAsync(60 * 60 * 1000);
+          await done;
+        }
+      } finally {
+        jest.useRealTimers();
       }
-      jest.useRealTimers();
     }
 
     expect(events).toEqual([
@@ -866,12 +869,15 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
       await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
       expect(delivered).toHaveLength(pollCount);
     } finally {
-      stop = true;
-      if (done) {
-        await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
-        await done;
+      try {
+        stop = true;
+        if (done) {
+          await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+          await done;
+        }
+      } finally {
+        jest.useRealTimers();
       }
-      jest.useRealTimers();
     }
   });
 
@@ -1052,12 +1058,15 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
       expect(delivered).toHaveLength(1300);
       expect(new Set(delivered).size).toBe(1300);
     } finally {
-      stop = true;
-      if (done) {
-        await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
-        await done;
+      try {
+        stop = true;
+        if (done) {
+          await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+          await done;
+        }
+      } finally {
+        jest.useRealTimers();
       }
-      jest.useRealTimers();
     }
   });
 
@@ -1168,12 +1177,15 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
       await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
       expect(delivered).toHaveLength(2);
     } finally {
-      stop = true;
-      if (done) {
-        await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
-        await done;
+      try {
+        stop = true;
+        if (done) {
+          await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+          await done;
+        }
+      } finally {
+        jest.useRealTimers();
       }
-      jest.useRealTimers();
     }
   });
 
@@ -1346,12 +1358,15 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
       expect(searchReadCount - beforeQuiet2).toBe(2);
       expect(delivered).toHaveLength(20_000);
     } finally {
-      stop = true;
-      if (done) {
-        await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
-        await done;
+      try {
+        stop = true;
+        if (done) {
+          await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+          await done;
+        }
+      } finally {
+        jest.useRealTimers();
       }
-      jest.useRealTimers();
     }
   });
 
@@ -1417,12 +1432,15 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
       await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
       expect(delivered).toEqual([1]);
     } finally {
-      stop = true;
-      if (done) {
-        await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
-        await done;
+      try {
+        stop = true;
+        if (done) {
+          await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+          await done;
+        }
+      } finally {
+        jest.useRealTimers();
       }
-      jest.useRealTimers();
     }
   });
 
@@ -1513,12 +1531,15 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
         { id: 5, write_date: '2026-12-05T10:00:10Z' },
       ]);
     } finally {
-      stop = true;
-      if (done) {
-        await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
-        await done;
+      try {
+        stop = true;
+        if (done) {
+          await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+          await done;
+        }
+      } finally {
+        jest.useRealTimers();
       }
-      jest.useRealTimers();
     }
   });
 
@@ -1614,12 +1635,15 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
         await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
         expect(delivered).toEqual([1]);
       } finally {
-        stop = true;
-        if (done) {
-          await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
-          await done;
+        try {
+          stop = true;
+          if (done) {
+            await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+            await done;
+          }
+        } finally {
+          jest.useRealTimers();
         }
-        jest.useRealTimers();
       }
     }
   );

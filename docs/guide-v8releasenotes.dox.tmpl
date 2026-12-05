@@ -5,12 +5,18 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - credential connection options across TypeScript apps (API keys, auth/bot/user tokens, client secrets, passwords,
+      and post-auth credential hashes) are now marked \c sensitive: \c true so their option values are omitted from
+      connection information and masked in the UI
+      (<a href="https://github.com/qoretechnologies/qore/issues/8614">issue 8614</a>)
     - TypeScript polling triggers: durable delivery checkpoints and per-poll checkpointing:
       - \c TypeScriptActionEventDataProvider now inherits \c AbstractWatchDataProviderBase and provides a durable,
         sequence-guarded checkpoint contract across both in-process and external-process workers (via
         \c SETUP-EVENT and \c EVENT-CHECKPOINT), published to TypeScript triggers through \c AsyncLocalStorage so
         restarted polling triggers resume from their last persisted cursor instead of establishing a fresh baseline
-        and skipping events that arrived while stopped
+        and skipping events that arrived while stopped (durability requires the host to configure
+        \c setCheckpointPersistence()); one failing poll cycle no longer kills the trigger, and \c update() is now
+        awaited
       - checkpoints in \c pollUpdatedItemsForTrigger are persisted once per poll cycle (preserving partial progress
         on error or stop via \c finally), so a hard process crash mid-poll can redeliver up to one poll's batch
         (50 items for non-Odoo triggers; up to 500 items plus overlap-sweep rows for Odoo; delivery remains

@@ -23,6 +23,7 @@ export const OPEN_WEATHER_MAP_CONN_OPTIONS = {
       `2. Navigate to "API keys" in your account settings\n` +
       `3. Copy your default API key or generate a new one`,
     type: 'string',
+    sensitive: true,
   },
 } satisfies TCustomConnOptions;
 

@@ -20,6 +20,7 @@ export const BIG_ML_CONN_OPTIONS = {
       `- Go to https://bigml.com/account/apikey\n` +
       `- Copy your API key\n`,
     type: 'string',
+    sensitive: true,
   },
   username: {
     display_name: 'Username',

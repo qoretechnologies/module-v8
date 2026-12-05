@@ -17,5 +17,6 @@ export const MESSENGER360_CONN_OPTIONS = {
     short_desc: 'API Key for 360 Messenger Whatsapp',
     desc: `API key you can get from this page. 'https://360messenger.com'`,
     type: 'string',
+    sensitive: true,
   },
 } satisfies TCustomConnOptions;
