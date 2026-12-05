@@ -11,6 +11,8 @@ import { ODOO_APP_NAME } from '../constants';
 import { createOdooClient, getOdooConnection } from '../helpers/constants';
 import {
   buildOdooFilterDomain,
+  buildOdooOrder,
+  getOdooListPaging,
   getOdooPartnerRoleDomain,
   ODOO_FETCH_ALL_OPTION,
   ODOO_FILTER_OPERATOR_ALLOWED_VALUES,
@@ -23,7 +25,7 @@ import {
   getOdooFieldDefinitions,
   searchOdooRawPaged,
 } from '../helpers/records';
-import { getOdooPaging, ODOO_PAGING_OPTIONS } from '../helpers/supply-chain';
+import { ODOO_PAGING_OPTIONS } from '../helpers/supply-chain';
 
 const defaultPartnerFields = ['id', 'display_name', 'email'];
 
@@ -103,7 +105,7 @@ const listPartners = QoreAppCreator.createLocalizedAction<typeof options>({
   api_function: async (obj, _opts, context) => {
     try {
       const connection = getOdooConnection(context);
-      const { limit, offset } = getOdooPaging(obj);
+      const { limit, offset } = getOdooListPaging(obj);
       const fetchAll = Boolean(obj?.fetch_all);
       const includeArchived = Boolean(obj?.include_archived);
       const baseFields = obj?.fields || defaultPartnerFields;
@@ -122,12 +124,12 @@ const listPartners = QoreAppCreator.createLocalizedAction<typeof options>({
       let requestedFields = [...baseFields];
       if (includeArchived && !requestedFields.includes('active')) {
         const definitions = await getOdooFieldDefinitions(client, 'res.partner');
-        if ('active' in definitions) {
+        if (Object.hasOwn(definitions, 'active')) {
           requestedFields = [...requestedFields, 'active'];
         }
       }
 
-      const order = sort?.field ? `${sort.field} ${sort.direction || 'asc'}` : undefined;
+      const order = await buildOdooOrder(client, 'res.partner', sort);
 
       return await searchOdooRawPaged(client, 'res.partner', domain, requestedFields, {
         limit,

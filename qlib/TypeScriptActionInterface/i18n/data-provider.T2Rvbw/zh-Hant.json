@@ -535,6 +535,50 @@
           "source": "Reports only the records of this vendor. Leave it empty for all of them.",
           "message": "僅回報此供應商的記錄。留空則回報全部。"
         },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.display_name": {
+          "source": "Updated partner",
+          "message": "已更新的合作夥伴"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.short_desc": {
+          "source": "Triggers when a partner is changed in Odoo",
+          "message": "當 Odoo 中的合作夥伴變更時觸發"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.desc": {
+          "source": "Polls Odoo for changed partner records in res.partner by write_date, including archived partners by default so partner deactivations fire an event. A new partner is reported as its first change; several changes between two polls are reported once.",
+          "message": "依 write_date 輪詢 Odoo 中 res.partner 的變更記錄，預設包含已封存的合作夥伴，使停用合作夥伴也會觸發事件。新合作夥伴會作為首次變更回報；兩次輪詢間的多次變更只回報一次。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.aW5jbHVkZV9hcmNoaXZlZA.display_name": {
+          "source": "Include archived",
+          "message": "包含已封存"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.aW5jbHVkZV9hcmNoaXZlZA.short_desc": {
+          "source": "Include archived partners",
+          "message": "包含已封存的合作夥伴"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.aW5jbHVkZV9hcmNoaXZlZA.desc": {
+          "source": "When true, includes archived partners (passes active_test: false) so archiving a partner triggers an update event with active set to false. Default is true.",
+          "message": "若為 true，包含已封存的合作夥伴（傳入 active_test: false），使封存合作夥伴時觸發 active 為 false 的更新事件。預設為 true。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.cm9sZQ.display_name": {
+          "source": "Role",
+          "message": "角色"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.cm9sZQ.short_desc": {
+          "source": "Only customers or only vendors",
+          "message": "僅限客戶或僅限供應商"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.cm9sZQ.desc": {
+          "source": "Reports only customers (customer_rank > 0 or sale_order_ids != false) or only vendors (supplier_rank > 0 or purchase_line_ids != false). Leave empty for all partners.",
+          "message": "僅回報客戶（customer_rank > 0 或 sale_order_ids != false）或僅回報供應商（supplier_rank > 0 或 purchase_line_ids != false）。留空則包含所有合作夥伴。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.cm9sZQ.allowed-value.c3RyaW5nOmN1c3RvbWVy.display_name": {
+          "source": "Customers",
+          "message": "客戶"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.cm9sZQ.allowed-value.c3RyaW5nOnN1cHBsaWVy.display_name": {
+          "source": "Vendors",
+          "message": "供應商"
+        },
         "app.T2Rvbw.action.dXBkYXRlZF9sZWFk.display_name": {
           "source": "Updated lead",
           "message": "已更新的潛在客戶"
@@ -914,6 +958,430 @@
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.YmFja29yZGVy.allowed-value.c3RyaW5nOm5vbmU.display_name": {
           "source": "No backorder",
           "message": "無延期交貨"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.display_name": {
+          "source": "Update partner",
+          "message": "更新合作夥伴"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.short_desc": {
+          "source": "Update an existing partner (contact or company) in Odoo",
+          "message": "更新 Odoo 中現有的合作夥伴（聯絡人或公司）"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.desc": {
+          "source": "Updates an existing partner record in Odoo. Only fields that are provided are modified; set active to false to archive a partner or true to unarchive it.",
+          "message": "更新 Odoo 中現有的合作夥伴記錄。僅修改提供的欄位；將 active 設為 false 可封存合作夥伴，設為 true 可取消封存。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cGFydG5lcl9pZA.display_name": {
+          "source": "Partner ID",
+          "message": "合作夥伴 ID"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cGFydG5lcl9pZA.short_desc": {
+          "source": "ID of the partner to update",
+          "message": "要更新的合作夥伴 ID"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cGFydG5lcl9pZA.desc": {
+          "source": "The unique identifier of the partner record to update in Odoo.",
+          "message": "要在 Odoo 中更新的合作夥伴記錄的唯一識別碼。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bmFtZQ.display_name": {
+          "source": "Name",
+          "message": "名稱"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bmFtZQ.short_desc": {
+          "source": "Partner name",
+          "message": "合作夥伴名稱"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bmFtZQ.desc": {
+          "source": "The name of the partner (individual or company name).",
+          "message": "合作夥伴名稱（個人或公司名稱）。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.aXNfY29tcGFueQ.display_name": {
+          "source": "Is company",
+          "message": "是公司"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.aXNfY29tcGFueQ.short_desc": {
+          "source": "Whether this partner is a company",
+          "message": "此合作夥伴是否為公司"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.aXNfY29tcGFueQ.desc": {
+          "source": "Set to true if this partner represents a company or organization, false for individual contacts.",
+          "message": "若此合作夥伴代表公司或組織請設為 true，個人聯絡人請設為 false。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.display_name": {
+          "source": "Contact information",
+          "message": "聯絡資訊"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.short_desc": {
+          "source": "Contact details for the partner",
+          "message": "合作夥伴的聯絡詳細資料"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.desc": {
+          "source": "Contact information including email, phone, website, job function, and title.",
+          "message": "聯絡資訊，包含電子郵件、電話、網站、職稱和頭銜。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.ZW1haWw.display_name": {
+          "source": "Email",
+          "message": "電子郵件"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.ZW1haWw.short_desc": {
+          "source": "Email address",
+          "message": "電子郵件地址"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.ZW1haWw.desc": {
+          "source": "Primary email address for the partner.",
+          "message": "合作夥伴的主要電子郵件地址。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.ZnVuY3Rpb24.display_name": {
+          "source": "Job function",
+          "message": "工作職能"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.ZnVuY3Rpb24.short_desc": {
+          "source": "Job title or function",
+          "message": "職稱或職能"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.ZnVuY3Rpb24.desc": {
+          "source": "Job title or function of the contact person.",
+          "message": "聯絡人之職稱或職能"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.cGhvbmU.display_name": {
+          "source": "Phone",
+          "message": "電話"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.cGhvbmU.short_desc": {
+          "source": "Phone number",
+          "message": "電話號碼"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.cGhvbmU.desc": {
+          "source": "Primary phone number for the partner.",
+          "message": "合作夥伴的主要電話號碼。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.display_name": {
+          "source": "Title",
+          "message": "標題"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.short_desc": {
+          "source": "Title (Mr., Mrs., etc.)",
+          "message": "稱謂（先生、夫人等）"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.desc": {
+          "source": "Personal title such as Mr., Mrs., Ms., Dr., Prof.",
+          "message": "個人頭銜，例如先生、夫人、小姐、博士、教授"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.allowed-value.c3RyaW5nOm1y.display_name": {
+          "source": "Mr.",
+          "message": "先生"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.allowed-value.c3RyaW5nOm1ycw.display_name": {
+          "source": "Mrs.",
+          "message": "夫人"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.allowed-value.c3RyaW5nOm1z.display_name": {
+          "source": "Ms.",
+          "message": "女士"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.allowed-value.c3RyaW5nOmRy.display_name": {
+          "source": "Dr.",
+          "message": "博士"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.allowed-value.c3RyaW5nOnByb2Y.display_name": {
+          "source": "Prof.",
+          "message": "教授"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.d2Vic2l0ZQ.display_name": {
+          "source": "Website",
+          "message": "網站"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.d2Vic2l0ZQ.short_desc": {
+          "source": "Website URL",
+          "message": "網站 URL"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.d2Vic2l0ZQ.desc": {
+          "source": "Website URL for the partner or company.",
+          "message": "合作夥伴或公司的網站網址"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.display_name": {
+          "source": "Address information",
+          "message": "地址資訊"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.short_desc": {
+          "source": "Address details for the partner",
+          "message": "合作夥伴的地址詳細資料"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.desc": {
+          "source": "Complete address information including street, city, state, country, and postal code.",
+          "message": "完整地址資訊，包含街道、城市、州/省、國家/地區及郵遞區號。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.Y2l0eQ.display_name": {
+          "source": "City",
+          "message": "城市"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.Y2l0eQ.short_desc": {
+          "source": "City name",
+          "message": "城市名稱"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.Y2l0eQ.desc": {
+          "source": "City or locality name.",
+          "message": "城市或地區名稱。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.Y291bnRyeV9pZA.display_name": {
+          "source": "Country",
+          "message": "國家"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.Y291bnRyeV9pZA.short_desc": {
+          "source": "Country",
+          "message": "國家"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.Y291bnRyeV9pZA.desc": {
+          "source": "Country where the partner is located.",
+          "message": "合作夥伴所在國家。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.display_name": {
+          "source": "State",
+          "message": "州/省"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.short_desc": {
+          "source": "State or province",
+          "message": "州或省"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
+          "source": "State, province, or region within the country.",
+          "message": "國家內的州、省或地區"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
+          "source": "Street",
+          "message": "街道"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.short_desc": {
+          "source": "Street address",
+          "message": "街道地址"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.desc": {
+          "source": "Primary street address line.",
+          "message": "主要街道地址第一行。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0Mg.display_name": {
+          "source": "Street 2",
+          "message": "街道 2"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0Mg.short_desc": {
+          "source": "Additional street address",
+          "message": "額外的街道地址"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0Mg.desc": {
+          "source": "Additional street address line (apartment, suite, etc.).",
+          "message": "額外的街道地址行（公寓、套房等）。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.emlw.display_name": {
+          "source": "ZIP code",
+          "message": "郵遞區號"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.emlw.short_desc": {
+          "source": "Postal code",
+          "message": "郵遞區號"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.emlw.desc": {
+          "source": "ZIP or postal code.",
+          "message": "郵遞區號或郵政編碼。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.display_name": {
+          "source": "Business information",
+          "message": "商業資訊"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.short_desc": {
+          "source": "Business-related details",
+          "message": "商業相關詳細資料"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.desc": {
+          "source": "Business information including VAT number, reference code, and industry classification.",
+          "message": "商業資訊，包含增值稅號 (VAT)、參考代碼及產業分類。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.aW5kdXN0cnlfaWQ.display_name": {
+          "source": "Industry",
+          "message": "行業"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.aW5kdXN0cnlfaWQ.short_desc": {
+          "source": "Industry classification",
+          "message": "產業分類"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.aW5kdXN0cnlfaWQ.desc": {
+          "source": "Industry or business sector classification.",
+          "message": "產業或商業部門分類。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.cmVm.display_name": {
+          "source": "Reference",
+          "message": "參考"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.cmVm.short_desc": {
+          "source": "Internal reference code",
+          "message": "內部參考代碼"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.cmVm.desc": {
+          "source": "Internal reference code or identifier for the partner.",
+          "message": "合作夥伴的內部參考代碼或識別碼。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.dmF0.display_name": {
+          "source": "VAT number",
+          "message": "VAT 證書號碼"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.dmF0.short_desc": {
+          "source": "Tax identification number",
+          "message": "稅務識別號碼"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.dmF0.desc": {
+          "source": "VAT or tax identification number for the partner.",
+          "message": "合作夥伴的 VAT 或稅務識別號碼"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.display_name": {
+          "source": "Relationship information",
+          "message": "關聯資訊"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.short_desc": {
+          "source": "Relationship and assignment details",
+          "message": "關聯與指派詳細資訊"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.desc": {
+          "source": "Information about relationships to other partners and user assignments.",
+          "message": "與其他合作夥伴之關聯及使用者指派的相關資訊。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.cGFyZW50X2lk.display_name": {
+          "source": "Parent company",
+          "message": "母公司"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.cGFyZW50X2lk.short_desc": {
+          "source": "Parent company or organization",
+          "message": "母公司或組織"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.cGFyZW50X2lk.desc": {
+          "source": "Parent company or organization this partner belongs to.",
+          "message": "此合作夥伴所屬的母公司或組織。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.dXNlcl9pZA.display_name": {
+          "source": "Assigned user",
+          "message": "指派使用者"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.dXNlcl9pZA.short_desc": {
+          "source": "User responsible for this partner",
+          "message": "負責此合作夥伴的使用者"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.dXNlcl9pZA.desc": {
+          "source": "Odoo user responsible for managing this partner.",
+          "message": "負責管理此合作夥伴的 Odoo 使用者。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.display_name": {
+          "source": "Categories",
+          "message": "類別"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.short_desc": {
+          "source": "Partner categories or tags",
+          "message": "合作夥伴類別或標籤"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.desc": {
+          "source": "Categories or tags to classify and organize partners.",
+          "message": "用於分類和組織合作夥伴的類別或標籤。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWN0aXZl.display_name": {
+          "source": "Active",
+          "message": "作用中"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWN0aXZl.short_desc": {
+          "source": "Whether the partner is active",
+          "message": "合作夥伴是否處於活動狀態"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWN0aXZl.desc": {
+          "source": "Set to false to archive the partner without deleting it, or true to unarchive it.",
+          "message": "設為 false 可在不刪除的情況下封存合作夥伴，或設為 true 以取消封存。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29tbWVudA.display_name": {
+          "source": "Internal notes",
+          "message": "內部備註"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29tbWVudA.short_desc": {
+          "source": "Internal notes about the partner",
+          "message": "關於合作夥伴的內部備註"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29tbWVudA.desc": {
+          "source": "Internal notes or comments about the partner.",
+          "message": "關於合作夥伴的內部備註或評論。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bGFuZw.display_name": {
+          "source": "Language",
+          "message": "語言"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bGFuZw.short_desc": {
+          "source": "Preferred language",
+          "message": "首選語言"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bGFuZw.desc": {
+          "source": "Preferred language for communication with this partner.",
+          "message": "與此合作夥伴溝通的首選語言。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.display_name": {
+          "source": "Timezone",
+          "message": "時區"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.short_desc": {
+          "source": "Partner timezone",
+          "message": "合作夥伴時區"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.desc": {
+          "source": "Timezone where the partner is located.",
+          "message": "合作夥伴所在的時區。"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOlVUQw.display_name": {
+          "source": "UTC",
+          "message": "UTC"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOlVTL0Vhc3Rlcm4.display_name": {
+          "source": "US/Eastern",
+          "message": "US/Eastern"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOlVTL0NlbnRyYWw.display_name": {
+          "source": "US/Central",
+          "message": "US/Central"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOlVTL01vdW50YWlu.display_name": {
+          "source": "US/Mountain",
+          "message": "US/Mountain"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOlVTL1BhY2lmaWM.display_name": {
+          "source": "US/Pacific",
+          "message": "US/Pacific"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOkV1cm9wZS9Mb25kb24.display_name": {
+          "source": "Europe/London",
+          "message": "歐洲/倫敦"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOkV1cm9wZS9QYXJpcw.display_name": {
+          "source": "Europe/Paris",
+          "message": "歐洲/巴黎"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOkV1cm9wZS9CZXJsaW4.display_name": {
+          "source": "Europe/Berlin",
+          "message": "歐洲/柏林"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOkFzaWEvVG9reW8.display_name": {
+          "source": "Asia/Tokyo",
+          "message": "亞洲/東京"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOkFzaWEvU2hhbmdoYWk.display_name": {
+          "source": "Asia/Shanghai",
+          "message": "亞洲/上海"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOkF1c3RyYWxpYS9TeWRuZXk.display_name": {
+          "source": "Australia/Sydney",
+          "message": "澳洲/雪梨"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.aW1hZ2VfMTkyMA.display_name": {
+          "source": "Profile image",
+          "message": "個人檔案圖片"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.aW1hZ2VfMTkyMA.short_desc": {
+          "source": "Partner profile image",
+          "message": "合作夥伴個人檔案圖片"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.aW1hZ2VfMTkyMA.desc": {
+          "source": "Profile image for the partner (base64 encoded).",
+          "message": "合作夥伴的個人資料圖片（base64 編碼）。"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.display_name": {
           "source": "Update lead",
@@ -1963,6 +2431,18 @@
           "source": "The number of products to skip before the first one returned, for paging. The default is 0.",
           "message": "傳回第一筆之前要略過的產品數量，用於分頁。預設值為 0。"
         },
+        "app.T2Rvbw.action.bGlzdF9wcm9kdWN0cw.option.ZmV0Y2hfYWxs.display_name": {
+          "source": "Fetch all",
+          "message": "全部擷取"
+        },
+        "app.T2Rvbw.action.bGlzdF9wcm9kdWN0cw.option.ZmV0Y2hfYWxs.short_desc": {
+          "source": "Automatically fetch all matching products",
+          "message": "自動擷取所有符合的產品"
+        },
+        "app.T2Rvbw.action.bGlzdF9wcm9kdWN0cw.option.ZmV0Y2hfYWxs.desc": {
+          "source": "When true, automatically pages through matching product records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. The default is false.",
+          "message": "若為 true，使用 limit 作為每頁筆數自動分頁擷取符合的產品記錄（最多 10,000 筆）。偏移分頁期間的並行編輯可能會移動分頁邊界。預設為 false。"
+        },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.display_name": {
           "source": "List partners",
           "message": "列出合作夥伴"
@@ -1972,20 +2452,20 @@
           "message": "列出合作夥伴，並提供篩選、排序與分頁選項。"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.desc": {
-          "source": "Retrieves a list of partners from Odoo with support for filtering by field values, sorting by specific fields, and pagination. Returns partner information including ID, display name, and email.",
-          "message": "從 Odoo 擷取合作夥伴清單，支援依欄位值篩選、依特定欄位排序以及分頁。傳回包含 ID、顯示名稱和電子郵件的合作夥伴資訊。"
+          "source": "Retrieves a list of partners from Odoo with support for comparison and set filters, archived records, role filtering, sorting, and pagination. Returns partner information including ID, display name, and email.",
+          "message": "從 Odoo 擷取合作夥伴清單，支援比較與集合篩選器、已封存記錄、角色篩選、排序與分頁。回傳包含 ID、顯示名稱與電子郵件的合作夥伴資訊。"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.bGltaXQ.display_name": {
           "source": "Limit",
           "message": "限制數量"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.bGltaXQ.short_desc": {
-          "source": "Maximum number of partners to return",
-          "message": "要傳回的最大合作夥伴數量"
+          "source": "Maximum number of partners to return per page",
+          "message": "每頁回傳的最大合作夥伴數"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.bGltaXQ.desc": {
-          "source": "The maximum number of partner records to return. Default is 10.",
-          "message": "要傳回的合作夥伴記錄最大數量。預設為 10。"
+          "source": "The maximum number of partner records to return per page, from 1 to 10000 (or 0 for default 50). Use offset to page through additional results, or enable Fetch all.",
+          "message": "每頁回傳的最大合作夥伴記錄數，範圍 1 至 10000（0 表示預設值 50）。使用 offset 進行分頁或啟用全部擷取。"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.b2Zmc2V0.display_name": {
           "source": "Offset",
@@ -1998,6 +2478,30 @@
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.b2Zmc2V0.desc": {
           "source": "The number of partner records to skip before starting to return results. Used for pagination. Default is 0.",
           "message": "開始傳回結果前要略過的合作夥伴記錄數量。用於分頁。預設值為 0。"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmV0Y2hfYWxs.display_name": {
+          "source": "Fetch all",
+          "message": "全部擷取"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmV0Y2hfYWxs.short_desc": {
+          "source": "Automatically fetch all matching partners",
+          "message": "自動擷取所有符合的合作夥伴"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmV0Y2hfYWxs.desc": {
+          "source": "When true, automatically pages through matching partner records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.",
+          "message": "若為 true，使用 limit 作為每頁筆數自動分頁擷取符合的合作夥伴記錄（最多 10,000 筆）。偏移分頁期間的並行編輯可能會移動分頁邊界。預設為 false。"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.aW5jbHVkZV9hcmNoaXZlZA.display_name": {
+          "source": "Include archived",
+          "message": "包含已封存"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.aW5jbHVkZV9hcmNoaXZlZA.short_desc": {
+          "source": "Include archived partners",
+          "message": "包含已封存的合作夥伴"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.aW5jbHVkZV9hcmNoaXZlZA.desc": {
+          "source": "When true, includes archived partners (passes active_test: false) and includes the active field in returned records so callers can detect deactivated partners. Default is false.",
+          "message": "若為 true，包含已封存的合作夥伴（傳入 active_test: false）並在回傳記錄中包含 active 欄位，以便偵測已停用的合作夥伴。預設為 false。"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -2020,8 +2524,8 @@
           "message": "僅限客戶或僅限供應商"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.cm9sZQ.desc": {
-          "source": "Lists only customers (partners with sales orders or invoices) or only vendors (partners with purchase orders or bills). Needs the Invoicing, Sales or Purchase app in Odoo.",
-          "message": "僅列出客戶（有銷售訂單或發票的合作夥伴）或僅列出供應商（有採購訂單或供應商帳單的合作夥伴）。需要 Odoo 中的發票、銷售或採購應用程式。"
+          "source": "Lists only customers (matches customer_rank > 0 or sale_order_ids != false) or only vendors (matches supplier_rank > 0 or purchase_line_ids != false). Because Odoo raises supplier_rank and customer_rank only when a bill, invoice, or order exists, newly created partners without any bill, invoice, or order yet are not matched. Needs the Invoicing, Sales or Purchase app in Odoo.",
+          "message": "僅列出客戶（符合 customer_rank > 0 或 sale_order_ids != false）或僅列出供應商（符合 supplier_rank > 0 或 purchase_line_ids != false）。由於 Odoo 僅在存在帳單、發票或訂單時才提高 supplier_rank 與 customer_rank，尚未有任何帳單、發票或訂單的新建合作夥伴不會被納入。需要 Odoo 的發票、銷售或採購應用程式。"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.cm9sZQ.allowed-value.c3RyaW5nOmN1c3RvbWVy.display_name": {
           "source": "Customers",
@@ -2104,20 +2608,52 @@
           "message": "搜尋類型"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.short_desc": {
-          "source": "Type of search operation",
-          "message": "搜尋操作類型"
+          "source": "Comparison or set operator",
+          "message": "比較或集合運算子"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.desc": {
-          "source": "The type of comparison to perform - equals or contains.",
-          "message": "要執行的比較類型 - 相等或包含"
+          "source": "The operator to apply: =, !=, <, <=, >, >=, like, ilike, in, or not in.",
+          "message": "要套用的運算子：=, !=, <, <=, >, >=, like, ilike, in 或 not in。"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj0.display_name": {
           "source": "Equals",
           "message": "等於"
         },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOiE9.display_name": {
+          "source": "Not equals",
+          "message": "不等於"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOjw.display_name": {
+          "source": "Less than",
+          "message": "小於"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOjw9.display_name": {
+          "source": "Less than or equal",
+          "message": "小於或等於"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj4.display_name": {
+          "source": "Greater than",
+          "message": "大於"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj49.display_name": {
+          "source": "Greater than or equal",
+          "message": "大於或等於"
+        },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmxpa2U.display_name": {
           "source": "Contains",
           "message": "包含"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmlsaWtl.display_name": {
+          "source": "Contains (case-insensitive)",
+          "message": "包含（不分大小寫）"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmlu.display_name": {
+          "source": "In list",
+          "message": "在清單中"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOm5vdCBpbg.display_name": {
+          "source": "Not in list",
+          "message": "不在清單中"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.dmFsdWU.display_name": {
           "source": "Value",
@@ -2128,8 +2664,92 @@
           "message": "過濾值"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.dmFsdWU.desc": {
-          "source": "The value to compare against the field.",
-          "message": "要與欄位比較的值"
+          "source": "The value to compare against the field (pass a list of values for in and not in).",
+          "message": "要與欄位比較的值（in 與 not in 請傳入值的清單）。"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.display_name": {
+          "source": "List partner bank accounts",
+          "message": "列出合作夥伴銀行帳戶"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.short_desc": {
+          "source": "List bank accounts of Odoo partners",
+          "message": "列出 Odoo 合作夥伴的銀行帳戶"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.desc": {
+          "source": "Retrieves bank account records (res.partner.bank) from Odoo, including account number / IBAN, bank BIC, and bank country (resolved from res.bank).",
+          "message": "從 Odoo 擷取銀行帳戶記錄（res.partner.bank），包含帳號 / IBAN、銀行 BIC 及銀行國家（從 res.bank 解析）。"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.cGFydG5lcl9pZA.display_name": {
+          "source": "Partner",
+          "message": "合作夥伴"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.cGFydG5lcl9pZA.short_desc": {
+          "source": "Filter by a single partner ID",
+          "message": "依單一合作夥伴 ID 篩選"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.cGFydG5lcl9pZA.desc": {
+          "source": "Returns only bank accounts belonging to the specified partner.",
+          "message": "僅回傳屬於指定合作夥伴的銀行帳戶。"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.cGFydG5lcl9pZHM.display_name": {
+          "source": "Partners",
+          "message": "合作夥伴"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.cGFydG5lcl9pZHM.short_desc": {
+          "source": "Filter by multiple partner IDs",
+          "message": "依多個合作夥伴 ID 篩選"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.cGFydG5lcl9pZHM.desc": {
+          "source": "Returns bank accounts belonging to any of the specified partner IDs.",
+          "message": "回傳屬於任一指定合作夥伴 ID 的銀行帳戶。"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.aW5jbHVkZV9hcmNoaXZlZA.display_name": {
+          "source": "Include archived",
+          "message": "包含已封存"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.aW5jbHVkZV9hcmNoaXZlZA.short_desc": {
+          "source": "Include archived bank accounts",
+          "message": "包含已封存的銀行帳戶"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.aW5jbHVkZV9hcmNoaXZlZA.desc": {
+          "source": "When true, includes archived bank accounts (passes active_test: false). Default is false.",
+          "message": "若為 true，包含已封存的銀行帳戶（傳入 active_test: false）。預設為 false。"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.bGltaXQ.display_name": {
+          "source": "Limit",
+          "message": "限制數量"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.bGltaXQ.short_desc": {
+          "source": "Maximum number of bank accounts to return per page",
+          "message": "每頁回傳的最大銀行帳戶數"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.bGltaXQ.desc": {
+          "source": "The maximum number of bank account records to return per page, from 1 to 1000. Default is 50.",
+          "message": "每頁回傳的最大銀行帳戶記錄數，範圍 1 至 1000。預設為 50。"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.b2Zmc2V0.display_name": {
+          "source": "Offset",
+          "message": "偏移量"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.b2Zmc2V0.short_desc": {
+          "source": "Number of bank accounts to skip",
+          "message": "要略過的銀行帳戶數"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.b2Zmc2V0.desc": {
+          "source": "The number of bank account records to skip before returning results, for pagination. Default is 0.",
+          "message": "在回傳結果前要略過的銀行帳戶記錄數，用於分頁。預設為 0。"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.ZmV0Y2hfYWxs.display_name": {
+          "source": "Fetch all",
+          "message": "全部擷取"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.ZmV0Y2hfYWxs.short_desc": {
+          "source": "Automatically fetch all matching bank accounts",
+          "message": "自動擷取所有符合的銀行帳戶"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.ZmV0Y2hfYWxs.desc": {
+          "source": "When true, automatically pages through matching bank accounts (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.",
+          "message": "若為 true，使用 limit 作為每頁筆數自動分頁擷取符合的銀行帳戶（最多 10,000 筆）。偏移分頁期間的並行編輯可能會移動分頁邊界。預設為 false。"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.display_name": {
           "source": "List leads",
@@ -2140,20 +2760,20 @@
           "message": "列出潛在客戶，並提供篩選、排序和分頁選項。"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.desc": {
-          "source": "Retrieves a list of leads from Odoo CRM with support for filtering by field values, sorting by specific fields, and pagination. Returns lead information including ID, name, email, contact name, and partner name.",
-          "message": "從 Odoo CRM 擷取潛在客戶清單，支援依欄位值篩選、依特定欄位排序以及分頁。傳回包含 ID、名稱、電子郵件、聯絡人姓名及合作夥伴名稱的潛在客戶資訊。"
+          "source": "Retrieves a list of leads from Odoo CRM with support for comparison and set filters, archived records, sorting, and pagination. Returns lead information including ID, name, email, contact name, and partner name.",
+          "message": "從 Odoo CRM 擷取潛在客戶清單，支援比較與集合篩選器、已封存記錄、排序與分頁。回傳包含 ID、名稱、電子郵件、聯絡人名稱與合作夥伴名稱的資訊。"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.bGltaXQ.display_name": {
           "source": "Limit",
           "message": "限制數量"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.bGltaXQ.short_desc": {
-          "source": "Maximum number of leads to return",
-          "message": "要傳回的最大潛在客戶數量"
+          "source": "Maximum number of leads to return per page",
+          "message": "每頁回傳的最大潛在客戶數"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.bGltaXQ.desc": {
-          "source": "The maximum number of lead records to return. Default is 10.",
-          "message": "要傳回的潛在客戶記錄最大數量。預設值為 10。"
+          "source": "The maximum number of lead records to return per page, from 1 to 10000 (or 0 for default 50). Use offset to page through additional results, or enable Fetch all.",
+          "message": "每頁回傳的最大潛在客戶記錄數，範圍 1 至 10000（0 表示預設值 50）。使用 offset 進行分頁或啟用全部擷取。"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.b2Zmc2V0.display_name": {
           "source": "Offset",
@@ -2166,6 +2786,30 @@
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.b2Zmc2V0.desc": {
           "source": "The number of lead records to skip before starting to return results. Used for pagination. Default is 0.",
           "message": "開始傳回結果前要略過的潛在客戶記錄數量。用於分頁。預設值為 0。"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmV0Y2hfYWxs.display_name": {
+          "source": "Fetch all",
+          "message": "全部擷取"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmV0Y2hfYWxs.short_desc": {
+          "source": "Automatically fetch all matching leads",
+          "message": "自動擷取所有符合的潛在客戶"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmV0Y2hfYWxs.desc": {
+          "source": "When true, automatically pages through matching lead records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.",
+          "message": "若為 true，使用 limit 作為每頁筆數自動分頁擷取符合的潛在客戶記錄（最多 10,000 筆）。偏移分頁期間的並行編輯可能會移動分頁邊界。預設為 false。"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.aW5jbHVkZV9hcmNoaXZlZA.display_name": {
+          "source": "Include archived",
+          "message": "包含已封存"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.aW5jbHVkZV9hcmNoaXZlZA.short_desc": {
+          "source": "Include archived leads",
+          "message": "包含已封存的潛在客戶"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.aW5jbHVkZV9hcmNoaXZlZA.desc": {
+          "source": "When true, includes archived leads (passes active_test: false) and includes the active field in returned records so callers can detect deactivated leads. Default is false.",
+          "message": "若為 true，包含已封存的潛在客戶（傳入 active_test: false）並在回傳記錄中包含 active 欄位，以便偵測已停用的潛在客戶。預設為 false。"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -2252,20 +2896,52 @@
           "message": "搜尋類型"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.short_desc": {
-          "source": "Type of search operation",
-          "message": "搜尋操作類型"
+          "source": "Comparison or set operator",
+          "message": "比較或集合運算子"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.desc": {
-          "source": "The type of comparison to perform - equals or contains.",
-          "message": "要執行的比較類型 - 相等或包含"
+          "source": "The operator to apply: =, !=, <, <=, >, >=, like, ilike, in, or not in.",
+          "message": "要套用的運算子：=, !=, <, <=, >, >=, like, ilike, in 或 not in。"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj0.display_name": {
           "source": "Equals",
           "message": "等於"
         },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOiE9.display_name": {
+          "source": "Not equals",
+          "message": "不等於"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOjw.display_name": {
+          "source": "Less than",
+          "message": "小於"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOjw9.display_name": {
+          "source": "Less than or equal",
+          "message": "小於或等於"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj4.display_name": {
+          "source": "Greater than",
+          "message": "大於"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj49.display_name": {
+          "source": "Greater than or equal",
+          "message": "大於或等於"
+        },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmxpa2U.display_name": {
           "source": "Contains",
           "message": "包含"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmlsaWtl.display_name": {
+          "source": "Contains (case-insensitive)",
+          "message": "包含（不分大小寫）"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmlu.display_name": {
+          "source": "In list",
+          "message": "在清單中"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOm5vdCBpbg.display_name": {
+          "source": "Not in list",
+          "message": "不在清單中"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.dmFsdWU.display_name": {
           "source": "Value",
@@ -2276,8 +2952,8 @@
           "message": "過濾值"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.dmFsdWU.desc": {
-          "source": "The value to compare against the field.",
-          "message": "要與欄位比較的值"
+          "source": "The value to compare against the field (pass a list of values for in and not in).",
+          "message": "要與欄位比較的值（in 與 not in 請傳入值的清單）。"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.display_name": {
           "source": "List companies",
@@ -2288,20 +2964,20 @@
           "message": "列出公司，並提供篩選、排序和分頁選項。"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.desc": {
-          "source": "Retrieves a list of companies from Odoo with support for filtering by field values, sorting by specific fields, and pagination. Returns company information including display name, email, phone, and website.",
-          "message": "從 Odoo 擷取公司清單，支援依欄位值篩選、依特定欄位排序以及分頁。傳回包含顯示名稱、電子郵件、電話和網站的公司資訊。"
+          "source": "Retrieves a list of companies from Odoo with support for comparison and set filters, archived records, sorting, and pagination. Returns company information including display name, email, phone, and website.",
+          "message": "從 Odoo 擷取公司清單，支援比較與集合篩選器、已封存記錄、排序與分頁。回傳包含顯示名稱、電子郵件、電話與網站的資訊。"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.bGltaXQ.display_name": {
           "source": "Limit",
           "message": "限制數量"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.bGltaXQ.short_desc": {
-          "source": "Maximum number of companies to return",
-          "message": "要傳回的最大公司數量"
+          "source": "Maximum number of companies to return per page",
+          "message": "每頁回傳的最大公司數"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.bGltaXQ.desc": {
-          "source": "The maximum number of company records to return. Default is 10.",
-          "message": "要傳回的公司記錄最大數量。預設值為 10。"
+          "source": "The maximum number of company records to return per page, from 1 to 10000 (or 0 for default 50). Use offset to page through additional results, or enable Fetch all.",
+          "message": "每頁回傳的最大公司記錄數，範圍 1 至 10000（0 表示預設值 50）。使用 offset 進行分頁或啟用全部擷取。"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.b2Zmc2V0.display_name": {
           "source": "Offset",
@@ -2314,6 +2990,30 @@
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.b2Zmc2V0.desc": {
           "source": "The number of company records to skip before starting to return results. Used for pagination. Default is 0.",
           "message": "開始傳回結果前要略過的公司記錄數量。用於分頁。預設值為 0。"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmV0Y2hfYWxs.display_name": {
+          "source": "Fetch all",
+          "message": "全部擷取"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmV0Y2hfYWxs.short_desc": {
+          "source": "Automatically fetch all matching companies",
+          "message": "自動擷取所有符合的公司"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmV0Y2hfYWxs.desc": {
+          "source": "When true, automatically pages through matching company records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.",
+          "message": "若為 true，使用 limit 作為每頁筆數自動分頁擷取符合的公司記錄（最多 10,000 筆）。偏移分頁期間的並行編輯可能會移動分頁邊界。預設為 false。"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.aW5jbHVkZV9hcmNoaXZlZA.display_name": {
+          "source": "Include archived",
+          "message": "包含已封存"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.aW5jbHVkZV9hcmNoaXZlZA.short_desc": {
+          "source": "Include archived companies",
+          "message": "包含已封存的公司"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.aW5jbHVkZV9hcmNoaXZlZA.desc": {
+          "source": "When true, includes archived companies (passes active_test: false) and includes the active field in returned records so callers can detect deactivated companies. Default is false.",
+          "message": "若為 true，包含已封存的公司（傳入 active_test: false）並在回傳記錄中包含 active 欄位，以便偵測已停用的公司。預設為 false。"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -2400,20 +3100,52 @@
           "message": "搜尋類型"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.short_desc": {
-          "source": "Type of search operation",
-          "message": "搜尋操作類型"
+          "source": "Comparison or set operator",
+          "message": "比較或集合運算子"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.desc": {
-          "source": "The type of comparison to perform - equals or contains.",
-          "message": "要執行的比較類型 - 相等或包含"
+          "source": "The operator to apply: =, !=, <, <=, >, >=, like, ilike, in, or not in.",
+          "message": "要套用的運算子：=, !=, <, <=, >, >=, like, ilike, in 或 not in。"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj0.display_name": {
           "source": "Equals",
           "message": "等於"
         },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOiE9.display_name": {
+          "source": "Not equals",
+          "message": "不等於"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOjw.display_name": {
+          "source": "Less than",
+          "message": "小於"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOjw9.display_name": {
+          "source": "Less than or equal",
+          "message": "小於或等於"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj4.display_name": {
+          "source": "Greater than",
+          "message": "大於"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj49.display_name": {
+          "source": "Greater than or equal",
+          "message": "大於或等於"
+        },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmxpa2U.display_name": {
           "source": "Contains",
           "message": "包含"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmlsaWtl.display_name": {
+          "source": "Contains (case-insensitive)",
+          "message": "包含（不分大小寫）"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmlu.display_name": {
+          "source": "In list",
+          "message": "在清單中"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOm5vdCBpbg.display_name": {
+          "source": "Not in list",
+          "message": "不在清單中"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.dmFsdWU.display_name": {
           "source": "Value",
@@ -2424,8 +3156,8 @@
           "message": "過濾值"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.dmFsdWU.desc": {
-          "source": "The value to compare against the field.",
-          "message": "要與欄位比較的值"
+          "source": "The value to compare against the field (pass a list of values for in and not in).",
+          "message": "要與欄位比較的值（in 與 not in 請傳入值的清單）。"
         },
         "app.T2Rvbw.action.Z2V0X3RyYW5zZmVy.display_name": {
           "source": "Get transfer",
@@ -2630,6 +3362,18 @@
         "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.option.ZmllbGRz.desc": {
           "source": "List of specific partner fields to retrieve. If not specified, returns basic partner information including ID, name, email, phone, and company status.",
           "message": "要擷取的特定合作夥伴欄位清單。若未指定，將傳回包含 ID、名稱、電子郵件、電話和公司狀態在內的基本合作夥伴資訊。"
+        },
+        "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.option.aW5jbHVkZV9iYW5rX2FjY291bnRz.display_name": {
+          "source": "Include bank accounts",
+          "message": "包含銀行帳戶"
+        },
+        "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.option.aW5jbHVkZV9iYW5rX2FjY291bnRz.short_desc": {
+          "source": "Include the bank accounts of the partner",
+          "message": "包含合作夥伴的銀行帳戶"
+        },
+        "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.option.aW5jbHVkZV9iYW5rX2FjY291bnRz.desc": {
+          "source": "When true, fetches the bank accounts (res.partner.bank) of the partner, including IBAN, bank BIC, and bank country, and returns them in bank_accounts. Default is false.",
+          "message": "若為 true，擷取合作夥伴的銀行帳戶（res.partner.bank），包含 IBAN、銀行 BIC 及銀行國家，並以 bank_accounts 回傳。預設為 false。"
         },
         "app.T2Rvbw.action.Z2V0X2xlYWQ.display_name": {
           "source": "Get lead",

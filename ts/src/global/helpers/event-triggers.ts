@@ -248,11 +248,25 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
  *
  * @returns A promise that resolves when the polling stops.
  */
+/** Produces a deterministic JSON fingerprint of an item to detect same-second updates */
+const getItemDigest = (value: unknown): string => {
+  if (value === null || typeof value !== 'object') {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map(getItemDigest).join(',')}]`;
+  }
+  const entries = Object.entries(value as Record<string, unknown>)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([k, v]) => `${JSON.stringify(k)}:${getItemDigest(v)}`);
+  return `{${entries.join(',')}}`;
+};
+
 export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string, any>>(opts: {
   trigger_name: string;
   uniqueField: keyof ItemType;
   updatedDateField: keyof ItemType;
-  getItems: () => Promise<ItemType[]>;
+  getItems: (cursor?: { sinceMs?: number }) => Promise<ItemType[]>;
   keyVersion?: number;
   update: (data: ItemType) => void | Promise<void>;
   should_stop: () => boolean;
@@ -261,8 +275,19 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
     opts;
 
   let lastSeenEdits = new Map<string | number, number>();
+  const lastSeenDigests = new Map<string | number, string>();
 
   const getEditTime = (item: ItemType): number => new Date(get(item, updatedDateField)).getTime();
+
+  const getWatermarkMs = (): number | undefined => {
+    let maxTime: number | undefined;
+    for (const time of lastSeenEdits.values()) {
+      if (Number.isFinite(time) && (maxTime === undefined || time > maxTime)) {
+        maxTime = time;
+      }
+    }
+    return maxTime;
+  };
 
   const pruneEdits = (edits: Map<string | number, number>): Map<string | number, number> => {
     if (edits.size <= DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX) {
@@ -270,8 +295,13 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
     }
 
     const sortedEntries = Array.from(edits.entries()).sort((a, b) => a[1] - b[1]);
-
-    return new Map(sortedEntries.slice(-DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX));
+    const kept = new Map(sortedEntries.slice(-DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX));
+    for (const key of lastSeenDigests.keys()) {
+      if (!kept.has(key)) {
+        lastSeenDigests.delete(key);
+      }
+    }
+    return kept;
   };
 
   const checkpointOf = (): IUpdatedItemsCheckpoint => ({
@@ -294,7 +324,9 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
       const initialItems = await getItems();
 
       for (const item of initialItems) {
-        lastSeenEdits.set(item[uniqueField], getEditTime(item));
+        const id = item[uniqueField];
+        lastSeenEdits.set(id, getEditTime(item));
+        lastSeenDigests.set(id, getItemDigest(item));
       }
 
       await saveTriggerCheckpoint(trigger_name, checkpointOf());
@@ -305,7 +337,8 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
 
   while (!should_stop()) {
     try {
-      const latestItems = await getItems();
+      const sinceMs = getWatermarkMs();
+      const latestItems = await getItems(sinceMs !== undefined ? { sinceMs } : undefined);
 
       // oldest edit first, so a failure part-way through leaves only newer edits undelivered
       const ordered = [...latestItems].sort(
@@ -317,15 +350,27 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
           break;
         }
 
-        const previousEditTime = lastSeenEdits.get(item[uniqueField]);
+        const id = item[uniqueField];
+        const previousEditTime = lastSeenEdits.get(id);
         const newEditTime = getEditTime(item);
+        const digest = getItemDigest(item);
 
-        if (previousEditTime && newEditTime <= previousEditTime) {
-          continue;
+        if (previousEditTime !== undefined) {
+          if (newEditTime < previousEditTime) {
+            continue;
+          }
+          if (newEditTime === previousEditTime) {
+            // Same-second write detection: deliver if payload changed since last seen at this timestamp
+            const previousDigest = lastSeenDigests.get(id);
+            if (previousDigest === undefined || previousDigest === digest) {
+              continue;
+            }
+          }
         }
 
         await update(item);
-        lastSeenEdits.set(item[uniqueField], newEditTime);
+        lastSeenEdits.set(id, newEditTime);
+        lastSeenDigests.set(id, digest);
         await saveTriggerCheckpoint(trigger_name, checkpointOf());
       }
 

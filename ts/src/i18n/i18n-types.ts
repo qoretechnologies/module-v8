@@ -62550,7 +62550,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * W​h​e​n​ ​t​r​u​e​,​ ​a​u​t​o​m​a​t​i​c​a​l​l​y​ ​p​a​g​e​s​ ​t​h​r​o​u​g​h​ ​a​l​l​ ​m​a​t​c​h​i​n​g​ ​b​a​n​k​ ​a​c​c​o​u​n​t​s​ ​u​s​i​n​g​ ​l​i​m​i​t​ ​a​s​ ​t​h​e​ ​p​a​g​e​ ​s​i​z​e​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
+							 * W​h​e​n​ ​t​r​u​e​,​ ​a​u​t​o​m​a​t​i​c​a​l​l​y​ ​p​a​g​e​s​ ​t​h​r​o​u​g​h​ ​m​a​t​c​h​i​n​g​ ​b​a​n​k​ ​a​c​c​o​u​n​t​s​ ​(​u​p​ ​t​o​ ​1​0​,​0​0​0​ ​r​e​c​o​r​d​s​)​ ​u​s​i​n​g​ ​l​i​m​i​t​ ​a​s​ ​t​h​e​ ​p​a​g​e​ ​s​i​z​e​.​ ​C​o​n​c​u​r​r​e​n​t​ ​e​d​i​t​s​ ​d​u​r​i​n​g​ ​o​f​f​s​e​t​-​b​a​s​e​d​ ​p​a​g​i​n​g​ ​c​a​n​ ​s​h​i​f​t​ ​p​a​g​e​ ​b​o​u​n​d​a​r​i​e​s​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
 							 */
 							longDesc: string
 						}
@@ -63358,7 +63358,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​m​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​c​o​m​p​a​n​y​ ​r​e​c​o​r​d​s​ ​t​o​ ​r​e​t​u​r​n​ ​p​e​r​ ​p​a​g​e​,​ ​f​r​o​m​ ​1​ ​t​o​ ​1​0​0​0​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​5​0​.​ ​U​s​e​ ​o​f​f​s​e​t​ ​t​o​ ​p​a​g​e​ ​t​h​r​o​u​g​h​ ​a​d​d​i​t​i​o​n​a​l​ ​r​e​s​u​l​t​s​,​ ​o​r​ ​e​n​a​b​l​e​ ​F​e​t​c​h​ ​a​l​l​.
+							 * T​h​e​ ​m​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​c​o​m​p​a​n​y​ ​r​e​c​o​r​d​s​ ​t​o​ ​r​e​t​u​r​n​ ​p​e​r​ ​p​a​g​e​,​ ​f​r​o​m​ ​1​ ​t​o​ ​1​0​0​0​0​ ​(​o​r​ ​0​ ​f​o​r​ ​d​e​f​a​u​l​t​ ​5​0​)​.​ ​U​s​e​ ​o​f​f​s​e​t​ ​t​o​ ​p​a​g​e​ ​t​h​r​o​u​g​h​ ​a​d​d​i​t​i​o​n​a​l​ ​r​e​s​u​l​t​s​,​ ​o​r​ ​e​n​a​b​l​e​ ​F​e​t​c​h​ ​a​l​l​.
 							 */
 							longDesc: string
 						}
@@ -63386,7 +63386,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * W​h​e​n​ ​t​r​u​e​,​ ​a​u​t​o​m​a​t​i​c​a​l​l​y​ ​p​a​g​e​s​ ​t​h​r​o​u​g​h​ ​a​l​l​ ​m​a​t​c​h​i​n​g​ ​c​o​m​p​a​n​y​ ​r​e​c​o​r​d​s​ ​u​s​i​n​g​ ​l​i​m​i​t​ ​a​s​ ​t​h​e​ ​p​a​g​e​ ​s​i​z​e​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
+							 * W​h​e​n​ ​t​r​u​e​,​ ​a​u​t​o​m​a​t​i​c​a​l​l​y​ ​p​a​g​e​s​ ​t​h​r​o​u​g​h​ ​m​a​t​c​h​i​n​g​ ​c​o​m​p​a​n​y​ ​r​e​c​o​r​d​s​ ​(​u​p​ ​t​o​ ​1​0​,​0​0​0​ ​r​e​c​o​r​d​s​)​ ​u​s​i​n​g​ ​l​i​m​i​t​ ​a​s​ ​t​h​e​ ​p​a​g​e​ ​s​i​z​e​.​ ​C​o​n​c​u​r​r​e​n​t​ ​e​d​i​t​s​ ​d​u​r​i​n​g​ ​o​f​f​s​e​t​-​b​a​s​e​d​ ​p​a​g​i​n​g​ ​c​a​n​ ​s​h​i​f​t​ ​p​a​g​e​ ​b​o​u​n​d​a​r​i​e​s​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
 							 */
 							longDesc: string
 						}
@@ -63558,7 +63558,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​m​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​l​e​a​d​ ​r​e​c​o​r​d​s​ ​t​o​ ​r​e​t​u​r​n​ ​p​e​r​ ​p​a​g​e​,​ ​f​r​o​m​ ​1​ ​t​o​ ​1​0​0​0​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​5​0​.​ ​U​s​e​ ​o​f​f​s​e​t​ ​t​o​ ​p​a​g​e​ ​t​h​r​o​u​g​h​ ​a​d​d​i​t​i​o​n​a​l​ ​r​e​s​u​l​t​s​,​ ​o​r​ ​e​n​a​b​l​e​ ​F​e​t​c​h​ ​a​l​l​.
+							 * T​h​e​ ​m​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​l​e​a​d​ ​r​e​c​o​r​d​s​ ​t​o​ ​r​e​t​u​r​n​ ​p​e​r​ ​p​a​g​e​,​ ​f​r​o​m​ ​1​ ​t​o​ ​1​0​0​0​0​ ​(​o​r​ ​0​ ​f​o​r​ ​d​e​f​a​u​l​t​ ​5​0​)​.​ ​U​s​e​ ​o​f​f​s​e​t​ ​t​o​ ​p​a​g​e​ ​t​h​r​o​u​g​h​ ​a​d​d​i​t​i​o​n​a​l​ ​r​e​s​u​l​t​s​,​ ​o​r​ ​e​n​a​b​l​e​ ​F​e​t​c​h​ ​a​l​l​.
 							 */
 							longDesc: string
 						}
@@ -63586,7 +63586,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * W​h​e​n​ ​t​r​u​e​,​ ​a​u​t​o​m​a​t​i​c​a​l​l​y​ ​p​a​g​e​s​ ​t​h​r​o​u​g​h​ ​a​l​l​ ​m​a​t​c​h​i​n​g​ ​l​e​a​d​ ​r​e​c​o​r​d​s​ ​u​s​i​n​g​ ​l​i​m​i​t​ ​a​s​ ​t​h​e​ ​p​a​g​e​ ​s​i​z​e​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
+							 * W​h​e​n​ ​t​r​u​e​,​ ​a​u​t​o​m​a​t​i​c​a​l​l​y​ ​p​a​g​e​s​ ​t​h​r​o​u​g​h​ ​m​a​t​c​h​i​n​g​ ​l​e​a​d​ ​r​e​c​o​r​d​s​ ​(​u​p​ ​t​o​ ​1​0​,​0​0​0​ ​r​e​c​o​r​d​s​)​ ​u​s​i​n​g​ ​l​i​m​i​t​ ​a​s​ ​t​h​e​ ​p​a​g​e​ ​s​i​z​e​.​ ​C​o​n​c​u​r​r​e​n​t​ ​e​d​i​t​s​ ​d​u​r​i​n​g​ ​o​f​f​s​e​t​-​b​a​s​e​d​ ​p​a​g​i​n​g​ ​c​a​n​ ​s​h​i​f​t​ ​p​a​g​e​ ​b​o​u​n​d​a​r​i​e​s​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
 							 */
 							longDesc: string
 						}
@@ -63758,7 +63758,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​m​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​p​a​r​t​n​e​r​ ​r​e​c​o​r​d​s​ ​t​o​ ​r​e​t​u​r​n​ ​p​e​r​ ​p​a​g​e​,​ ​f​r​o​m​ ​1​ ​t​o​ ​1​0​0​0​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​5​0​.​ ​U​s​e​ ​o​f​f​s​e​t​ ​t​o​ ​p​a​g​e​ ​t​h​r​o​u​g​h​ ​a​d​d​i​t​i​o​n​a​l​ ​r​e​s​u​l​t​s​,​ ​o​r​ ​e​n​a​b​l​e​ ​F​e​t​c​h​ ​a​l​l​.
+							 * T​h​e​ ​m​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​p​a​r​t​n​e​r​ ​r​e​c​o​r​d​s​ ​t​o​ ​r​e​t​u​r​n​ ​p​e​r​ ​p​a​g​e​,​ ​f​r​o​m​ ​1​ ​t​o​ ​1​0​0​0​0​ ​(​o​r​ ​0​ ​f​o​r​ ​d​e​f​a​u​l​t​ ​5​0​)​.​ ​U​s​e​ ​o​f​f​s​e​t​ ​t​o​ ​p​a​g​e​ ​t​h​r​o​u​g​h​ ​a​d​d​i​t​i​o​n​a​l​ ​r​e​s​u​l​t​s​,​ ​o​r​ ​e​n​a​b​l​e​ ​F​e​t​c​h​ ​a​l​l​.
 							 */
 							longDesc: string
 						}
@@ -63786,7 +63786,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * W​h​e​n​ ​t​r​u​e​,​ ​a​u​t​o​m​a​t​i​c​a​l​l​y​ ​p​a​g​e​s​ ​t​h​r​o​u​g​h​ ​a​l​l​ ​m​a​t​c​h​i​n​g​ ​p​a​r​t​n​e​r​ ​r​e​c​o​r​d​s​ ​u​s​i​n​g​ ​l​i​m​i​t​ ​a​s​ ​t​h​e​ ​p​a​g​e​ ​s​i​z​e​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
+							 * W​h​e​n​ ​t​r​u​e​,​ ​a​u​t​o​m​a​t​i​c​a​l​l​y​ ​p​a​g​e​s​ ​t​h​r​o​u​g​h​ ​m​a​t​c​h​i​n​g​ ​p​a​r​t​n​e​r​ ​r​e​c​o​r​d​s​ ​(​u​p​ ​t​o​ ​1​0​,​0​0​0​ ​r​e​c​o​r​d​s​)​ ​u​s​i​n​g​ ​l​i​m​i​t​ ​a​s​ ​t​h​e​ ​p​a​g​e​ ​s​i​z​e​.​ ​C​o​n​c​u​r​r​e​n​t​ ​e​d​i​t​s​ ​d​u​r​i​n​g​ ​o​f​f​s​e​t​-​b​a​s​e​d​ ​p​a​g​i​n​g​ ​c​a​n​ ​s​h​i​f​t​ ​p​a​g​e​ ​b​o​u​n​d​a​r​i​e​s​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
 							 */
 							longDesc: string
 						}
@@ -65858,7 +65858,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * W​h​e​n​ ​t​r​u​e​,​ ​a​u​t​o​m​a​t​i​c​a​l​l​y​ ​p​a​g​e​s​ ​t​h​r​o​u​g​h​ ​a​l​l​ ​m​a​t​c​h​i​n​g​ ​p​r​o​d​u​c​t​ ​r​e​c​o​r​d​s​ ​u​s​i​n​g​ ​l​i​m​i​t​ ​a​s​ ​t​h​e​ ​p​a​g​e​ ​s​i​z​e​.​ ​T​h​e​ ​d​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
+							 * W​h​e​n​ ​t​r​u​e​,​ ​a​u​t​o​m​a​t​i​c​a​l​l​y​ ​p​a​g​e​s​ ​t​h​r​o​u​g​h​ ​m​a​t​c​h​i​n​g​ ​p​r​o​d​u​c​t​ ​r​e​c​o​r​d​s​ ​(​u​p​ ​t​o​ ​1​0​,​0​0​0​ ​r​e​c​o​r​d​s​)​ ​u​s​i​n​g​ ​l​i​m​i​t​ ​a​s​ ​t​h​e​ ​p​a​g​e​ ​s​i​z​e​.​ ​C​o​n​c​u​r​r​e​n​t​ ​e​d​i​t​s​ ​d​u​r​i​n​g​ ​o​f​f​s​e​t​-​b​a​s​e​d​ ​p​a​g​i​n​g​ ​c​a​n​ ​s​h​i​f​t​ ​p​a​g​e​ ​b​o​u​n​d​a​r​i​e​s​.​ ​T​h​e​ ​d​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
 							 */
 							longDesc: string
 						}
@@ -182267,7 +182267,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * When true, automatically pages through all matching bank accounts using limit as the page size. Default is false.
+							 * When true, automatically pages through matching bank accounts (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -183075,7 +183075,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The maximum number of company records to return per page, from 1 to 1000. Default is 50. Use offset to page through additional results, or enable Fetch all.
+							 * The maximum number of company records to return per page, from 1 to 10000 (or 0 for default 50). Use offset to page through additional results, or enable Fetch all.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -183103,7 +183103,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * When true, automatically pages through all matching company records using limit as the page size. Default is false.
+							 * When true, automatically pages through matching company records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -183275,7 +183275,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The maximum number of lead records to return per page, from 1 to 1000. Default is 50. Use offset to page through additional results, or enable Fetch all.
+							 * The maximum number of lead records to return per page, from 1 to 10000 (or 0 for default 50). Use offset to page through additional results, or enable Fetch all.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -183303,7 +183303,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * When true, automatically pages through all matching lead records using limit as the page size. Default is false.
+							 * When true, automatically pages through matching lead records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -183475,7 +183475,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The maximum number of partner records to return per page, from 1 to 1000. Default is 50. Use offset to page through additional results, or enable Fetch all.
+							 * The maximum number of partner records to return per page, from 1 to 10000 (or 0 for default 50). Use offset to page through additional results, or enable Fetch all.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -183503,7 +183503,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * When true, automatically pages through all matching partner records using limit as the page size. Default is false.
+							 * When true, automatically pages through matching partner records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -185575,7 +185575,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * When true, automatically pages through all matching product records using limit as the page size. The default is false.
+							 * When true, automatically pages through matching product records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. The default is false.
 							 */
 							longDesc: () => LocalizedString
 						}

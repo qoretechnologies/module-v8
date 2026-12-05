@@ -86,8 +86,14 @@ export const listOdooPartnerBankAccounts = async (
     fetchAll?: boolean;
   } = {}
 ): Promise<TOdooPartnerBankAccount[]> => {
-  const { partnerId, partnerIds, includeArchived = false, limit = 50, offset = 0, fetchAll = false } =
-    options;
+  const {
+    partnerId,
+    partnerIds,
+    includeArchived = false,
+    limit = 50,
+    offset = 0,
+    fetchAll = false,
+  } = options;
 
   const domain: unknown[] = [];
   if (partnerId !== undefined && partnerId !== null) {

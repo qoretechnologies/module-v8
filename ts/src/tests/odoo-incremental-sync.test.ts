@@ -12,6 +12,7 @@
  */
 
 import {
+  CreateOdooPartner,
   GetOdooPartner,
   ListOdooCompanies,
   ListOdooLeads,
@@ -20,9 +21,12 @@ import {
   ListOdooProducts,
   UpdateOdooPartner,
 } from '../apps/odoo/actions';
+import { createOdooClient } from '../apps/odoo/client';
 import { ODOO_PARTNER_BANK_ACCOUNT_TYPE } from '../apps/odoo/helpers/partner-banks';
+import { getOdooDateTime, searchOdooRawPaged } from '../apps/odoo/helpers/records';
 import { UpdatedOdooPartner } from '../apps/odoo/triggers';
 import { fetchLatestUpdatedPartners } from '../apps/odoo/triggers/updated-partner.trigger';
+import { pollUpdatedItemsForTrigger } from '../global/helpers/event-triggers';
 import OdooAppEn from '../i18n/en/apps/Odoo';
 
 type TRequest = { model: string; method: string; body: any };
@@ -92,6 +96,11 @@ const PARTNER_FIELDS = {
   supplier_rank: 'integer',
   customer_rank: 'integer',
   credit_limit: 'float',
+  title: 'many2one',
+  parent_id: 'many2one',
+  user_id: 'many2one',
+  industry_id: 'many2one',
+  state_id: 'many2one',
   country_id: 'many2one',
   category_id: 'many2many',
   purchase_line_ids: 'one2many',
@@ -168,6 +177,13 @@ describe('Odoo comparison and set filter operators', () => {
         { field: 'date', searchType: '>=', value: '2026-01-15' },
         { field: 'country_id', searchType: '=', value: '233' },
         { field: 'email', searchType: '!=', value: null },
+        { field: 'email', searchType: 'in', value: ['a@b.com', null] },
+        { field: 'id', searchType: 'in', value: [] },
+        { field: 'id', searchType: 'not in', value: [] },
+        { field: 'country_id.code', searchType: '=', value: 'DE' },
+        { field: 'category_id', searchType: '=', value: 'Vendor' },
+        { field: 'category_id', searchType: 'in', value: ['Vendor', 'VIP'] },
+        { field: 'category_id', searchType: 'like', value: 'Vend' },
       ],
     });
 
@@ -185,7 +201,30 @@ describe('Odoo comparison and set filter operators', () => {
       ['date', '>=', '2026-01-15'],
       ['country_id', '=', 233],
       ['email', '!=', false],
+      ['email', 'in', ['a@b.com', false]],
+      ['id', 'in', []],
+      ['id', 'not in', []],
+      ['country_id.code', '=', 'DE'],
+      ['category_id', '=', 'Vendor'],
+      ['category_id', 'in', ['Vendor', 'VIP']],
+      ['category_id', 'like', 'Vend'],
     ]);
+  });
+
+  it('parses zoneless space and T datetimes as UTC even under a non-UTC host TZ', () => {
+    const previousTz = process.env.TZ;
+    process.env.TZ = 'Asia/Tokyo';
+    try {
+      expect(getOdooDateTime('2026-12-05 09:00:00', 'test')).toBe('2026-12-05 09:00:00');
+      expect(getOdooDateTime('2026-12-05T09:00:00', 'test')).toBe('2026-12-05 09:00:00');
+      expect(getOdooDateTime('2026-12-05T18:00:00+09:00', 'test')).toBe('2026-12-05 09:00:00');
+    } finally {
+      if (previousTz === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = previousTz;
+      }
+    }
   });
 
   it('supports comparison and set operators on list_leads and list_companies', async () => {
@@ -224,6 +263,16 @@ describe('Odoo comparison and set filter operators', () => {
       'unknown field',
       [{ field: 'does_not_exist', searchType: '=', value: 'x' }],
       /field "does_not_exist" does not exist on Odoo model "res\.partner"/,
+    ],
+    [
+      'Object prototype field name constructor',
+      [{ field: 'constructor', searchType: '=', value: 'x' }],
+      /field "constructor" does not exist on Odoo model "res\.partner"/,
+    ],
+    [
+      'dotted path with unknown root field',
+      [{ field: 'nope.code', searchType: '=', value: 'DE' }],
+      /field "nope\.code" does not exist on Odoo model "res\.partner"/,
     ],
     [
       'invalid operator',
@@ -355,16 +404,62 @@ describe('Odoo include_archived option on archivable list actions', () => {
 });
 
 describe('Odoo pagination defaults and fetch_all', () => {
-  it('defaults limit to 50 instead of 10 and validates paging bounds', async () => {
+  it('defaults limit to 50, treats limit 0 as default 50, accepts up to 10000, and validates sort/paging', async () => {
     fields('res.partner', PARTNER_FIELDS);
     on('res.partner', 'search_read', () => []);
 
     await run(ListOdooPartners, {});
     expect(calls('res.partner', 'search_read')[0].body.limit).toBe(50);
 
-    await expect(run(ListOdooPartners, { limit: 0 })).rejects.toThrow(/limit.*1 to 1000/);
-    await expect(run(ListOdooPartners, { limit: 1001 })).rejects.toThrow(/limit.*1 to 1000/);
+    await run(ListOdooPartners, { limit: 0 });
+    expect(calls('res.partner', 'search_read')[1].body.limit).toBe(50);
+
+    await run(ListOdooPartners, { limit: 2000 });
+    expect(calls('res.partner', 'search_read')[2].body.limit).toBe(2000);
+
+    await expect(run(ListOdooPartners, { limit: -1 })).rejects.toThrow(/limit.*1 to 10000/);
+    await expect(run(ListOdooPartners, { limit: 10001 })).rejects.toThrow(/limit.*1 to 10000/);
     await expect(run(ListOdooPartners, { offset: -1 })).rejects.toThrow(/offset.*negative/);
+
+    await expect(
+      run(ListOdooPartners, { sort: { field: 'constructor', direction: 'asc' } })
+    ).rejects.toThrow(/sort field "constructor" does not exist/);
+    await expect(
+      run(ListOdooPartners, { sort: { field: 'name', direction: 'sideways' } })
+    ).rejects.toThrow(/sort\.direction.*asc.*desc/);
+
+    const client = await createOdooClient(context.conn_opts);
+    await expect(
+      searchOdooRawPaged(client, 'res.partner', [], ['id'], { limit: 0, fetchAll: true })
+    ).rejects.toThrow(/limit.*positive integer/);
+  });
+
+  it('handles exact-multiple-of-limit boundary and enforces maxRecords cap on fetch_all', async () => {
+    fields('res.partner', PARTNER_FIELDS);
+    const fourPartners = [
+      { id: 1, display_name: 'P1', email: '1@example.com' },
+      { id: 2, display_name: 'P2', email: '2@example.com' },
+      { id: 3, display_name: 'P3', email: '3@example.com' },
+      { id: 4, display_name: 'P4', email: '4@example.com' },
+    ];
+    on('res.partner', 'search_read', (body) => {
+      const start = body.offset ?? 0;
+      const count = body.limit ?? 50;
+      return fourPartners.slice(start, start + count);
+    });
+
+    const exact = await run(ListOdooPartners, { limit: 2, fetch_all: true });
+    expect(exact).toEqual(fourPartners);
+    expect(calls('res.partner', 'search_read').map((c) => c.body.offset ?? 0)).toEqual([0, 2, 4]);
+
+    const client = await createOdooClient(context.conn_opts);
+    await expect(
+      searchOdooRawPaged(client, 'res.partner', [], ['id'], {
+        limit: 2,
+        fetchAll: true,
+        maxRecords: 3,
+      })
+    ).rejects.toThrow(/fetch_all exceeded the maximum of 3 records/);
   });
 
   it('pages through all matching records when fetch_all is true', async () => {
@@ -436,11 +531,46 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
     await expect(run(UpdateOdooPartner, { partner_id: 0, name: 'X' })).rejects.toThrow(
       /positive integer/
     );
-    // title is not in PARTNER_FIELDS (removed in Odoo 19/20)
+    // title is not in PARTNER_FIELDS when Odoo 19/20 omits it
+    const fieldsWithoutTitle: Record<string, string> = { ...PARTNER_FIELDS };
+    delete fieldsWithoutTitle.title;
+    fields('res.partner', fieldsWithoutTitle);
     await expect(
       run(UpdateOdooPartner, { partner_id: 42, contact_info: { title: 'dr' } })
     ).rejects.toThrow(/contact_info\.title/);
     expect(calls('res.partner', 'write')).toHaveLength(0);
+  });
+
+  it('resolves contact_info.title to res.partner.title ID in update_partner and create_partner, and clears relational fields', async () => {
+    fields('res.partner', PARTNER_FIELDS);
+    on('res.partner.title', 'search_read', () => [{ id: 3 }]);
+    on('res.partner', 'write', () => true);
+    on('res.partner', 'create', () => [99]);
+    on('res.partner', 'read', () => [{ id: 99, name: 'Dr. Alice' }]);
+
+    await run(UpdateOdooPartner, {
+      partner_id: 42,
+      contact_info: { title: 'mr' },
+      address_info: { country_id: null, state_id: false },
+      relationship_info: { parent_id: null },
+      category_ids: [],
+    });
+    expect(calls('res.partner', 'write')[0].body.vals).toEqual({
+      title: 3,
+      country_id: false,
+      state_id: false,
+      parent_id: false,
+      category_id: [[6, 0, []]],
+    });
+
+    await run(CreateOdooPartner, {
+      name: 'Dr. Alice',
+      contact_info: { title: 'mr' },
+    });
+    expect(calls('res.partner', 'create')[0].body.vals_list[0]).toMatchObject({
+      name: 'Dr. Alice',
+      title: 3,
+    });
   });
 
   it('polls updated partners by write_date with archived records included by default', async () => {
@@ -560,6 +690,74 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
         write_date: '2026-12-05T09:30:00Z',
       }),
     ]);
+  });
+
+  it('pages through bursts larger than pageSize and delivers same-second updates', async () => {
+    fields('res.partner', PARTNER_FIELDS);
+    const burst = Array.from({ length: 120 }, (_, i) => ({
+      id: i + 1,
+      name: `Partner ${i + 1}`,
+      display_name: `Partner ${i + 1}`,
+      active: true,
+      write_date: '2026-12-05 10:00:00',
+    }));
+    on('res.partner', 'search_read', (body) => {
+      const start = body.offset ?? 0;
+      const count = body.limit ?? 50;
+      return burst.slice(start, start + count);
+    });
+
+    const fetched = await fetchLatestUpdatedPartners(context.conn_opts, {
+      sinceMs: Date.parse('2026-12-05T10:00:00Z'),
+      pageSize: 50,
+      maxPerPoll: 500,
+    });
+    expect(fetched).toHaveLength(120);
+    expect(calls('res.partner', 'search_read')).toHaveLength(3);
+    expect(calls('res.partner', 'search_read')[0].body.domain).toContainEqual([
+      'write_date',
+      '>=',
+      '2026-12-05 10:00:00',
+    ]);
+
+    // Same-second update detection via pollUpdatedItemsForTrigger
+    const delivered: Array<{ id: number; name: string }> = [];
+    let poll = 0;
+    jest.useFakeTimers();
+    try {
+      const done = pollUpdatedItemsForTrigger({
+        trigger_name: 'odoo_updated_partner_same_second',
+        uniqueField: 'id',
+        updatedDateField: 'write_date',
+        getItems: async () => {
+          poll += 1;
+          if (poll === 1) {
+            return [{ id: 10, name: 'Initial', write_date: '2026-12-05T10:00:00Z' }];
+          }
+          if (poll === 2) {
+            // Same second, different payload -> MUST be delivered
+            return [
+              { id: 10, name: 'Second Edit Same Second', write_date: '2026-12-05T10:00:00Z' },
+            ];
+          }
+          // Same second, identical payload -> MUST NOT be re-delivered
+          return [{ id: 10, name: 'Second Edit Same Second', write_date: '2026-12-05T10:00:00Z' }];
+        },
+        update: (item) => {
+          delivered.push({ id: item.id, name: item.name });
+        },
+        should_stop: () => poll >= 3,
+      });
+      await jest.advanceTimersByTimeAsync(0);
+      for (let i = 0; i < 4; ++i) {
+        await jest.advanceTimersByTimeAsync(60 * 60 * 1000);
+      }
+      await done;
+    } finally {
+      jest.useRealTimers();
+    }
+
+    expect(delivered).toEqual([{ id: 10, name: 'Second Edit Same Second' }]);
   });
 });
 
@@ -695,7 +893,13 @@ describe('Odoo role option documentation', () => {
   });
 
   it('wraps reference fields in ODOO_PARTNER_BANK_ACCOUNT_TYPE as valid TQoreAppActionOption hashes', () => {
-    for (const field of ['partner_id', 'bank_id', 'bank_country_id', 'currency_id', 'company_id'] as const) {
+    for (const field of [
+      'partner_id',
+      'bank_id',
+      'bank_country_id',
+      'currency_id',
+      'company_id',
+    ] as const) {
       expect(ODOO_PARTNER_BANK_ACCOUNT_TYPE.fields[field]).toEqual({
         type: {
           type: 'hash',

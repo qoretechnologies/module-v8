@@ -335,6 +335,9 @@ describe('Odoo inventory, purchase and sales (live)', () => {
     });
     const watermark = before.write_date;
 
+    // Wait >1s so Odoo's 1-second write_date strictly advances past watermark (avoid same-second flake)
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+
     await run(UpdateOdooPartner, {
       partner_id: vendorId,
       business_info: { ref: `SYNC-${suffix}` },
@@ -347,7 +350,9 @@ describe('Odoo inventory, purchase and sales (live)', () => {
       ],
       fields: ['id', 'ref', 'write_date'],
     });
-    expect(changed.map((p: any) => p.id)).toContain(vendorId);
+    const changedIds = changed.map((p: any) => p.id);
+    expect(changedIds).toContain(vendorId);
+    expect(changedIds).not.toContain(customerId);
 
     // Archive vendor and verify include_archived controls visibility
     await run(UpdateOdooPartner, { partner_id: vendorId, active: false });
@@ -367,6 +372,27 @@ describe('Odoo inventory, purchase and sales (live)', () => {
       await run(UpdateOdooPartner, { partner_id: vendorId, active: true });
     }
 
+    // Exercise UpdatedOdooPartner.event_function live on a real update
+    const triggerEvents: any[] = [];
+    let stopTrigger = false;
+    const triggerRun = (UpdatedOdooPartner as any).event_function(
+      { ...context, opts: { include_archived: true } },
+      (event: any) => {
+        if (event.id === vendorId) {
+          triggerEvents.push(event);
+          stopTrigger = true;
+        }
+      },
+      () => stopTrigger
+    );
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    await run(UpdateOdooPartner, {
+      partner_id: vendorId,
+      business_info: { ref: `TRIGGER-${suffix}` },
+    });
+    stopTrigger = true;
+    await triggerRun;
+
     const examplePartner = await UpdatedOdooPartner.get_example_event_data!({
       ...context,
       opts: { include_archived: true },
@@ -375,6 +401,15 @@ describe('Odoo inventory, purchase and sales (live)', () => {
 
     const banks = await run(ListOdooPartnerBankAccounts, { partner_id: vendorId });
     expect(Array.isArray(banks)).toBe(true);
+    for (const account of banks) {
+      expect(account).toMatchObject({
+        id: expect.any(Number),
+        acc_number: expect.any(String),
+        partner_id: { id: vendorId, name: expect.any(String) },
+      });
+      expect(account).toHaveProperty('bank_country_id');
+      expect(account).toHaveProperty('bank_bic');
+    }
     const partnerWithBanks = await run(GetOdooPartner, {
       partner_id: vendorId,
       include_bank_accounts: true,

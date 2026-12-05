@@ -52,6 +52,32 @@ export const ODOO_FETCH_ALL_OPTION = {
   default_value: false,
 } as const satisfies TQoreAppActionOption;
 
+/** Maximum per-page limit accepted by list_partners, list_leads, and list_companies */
+export const ODOO_LIST_MAX_LIMIT = 10_000;
+
+/**
+ * Returns validated paging for list_partners, list_leads, and list_companies:
+ * treats 0 (or omitted) as the default (50) for backward compatibility with older flows,
+ * and allows up to ODOO_LIST_MAX_LIMIT (10,000) records per page.
+ *
+ * @throws OdooError when limit or offset is negative, non-integer, or exceeds the maximum
+ */
+export const getOdooListPaging = (opts: { limit?: number; offset?: number } | undefined) => {
+  const rawLimit = opts?.limit;
+  const limit = rawLimit === undefined || rawLimit === null || rawLimit === 0 ? 50 : rawLimit;
+  const offset = opts?.offset ?? 0;
+
+  if (!Number.isInteger(limit) || limit < 1 || limit > ODOO_LIST_MAX_LIMIT) {
+    throw new OdooError(
+      `the "limit" option must be from 1 to ${ODOO_LIST_MAX_LIMIT} (or 0 for default 50); got ${limit}`
+    );
+  }
+  if (!Number.isInteger(offset) || offset < 0) {
+    throw new OdooError(`the "offset" option cannot be negative; got ${offset}`);
+  }
+  return { limit, offset };
+};
+
 const ORDERING_OPERATORS = new Set<string>(['<', '<=', '>', '>=']);
 const PATTERN_OPERATORS = new Set<string>(['like', 'ilike']);
 const SET_OPERATORS = new Set<string>(['in', 'not in']);
@@ -76,6 +102,9 @@ const PATTERN_FIELD_TYPES = new Set<string>([
   'selection',
   'reference',
   'many2one',
+  'many2one_reference',
+  'one2many',
+  'many2many',
 ]);
 
 const UNSUPPORTED_SET_FIELD_TYPES = new Set<string>(['binary', 'image', 'json', 'properties']);
@@ -90,9 +119,7 @@ const isCalendarDate = (text: string): boolean => {
   const day = Number(match[3]);
   const date = new Date(Date.UTC(year, month - 1, day));
   return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
   );
 };
 
@@ -170,13 +197,49 @@ const coerceOdooBoolean = (value: unknown, field: string): boolean => {
   );
 };
 
+const coerceOdooRelationalScalar = (
+  value: unknown,
+  field: string,
+  operator: TOdooFilterOperator
+): number | string => {
+  if (PATTERN_OPERATORS.has(operator)) {
+    if (typeof value === 'string') {
+      return value;
+    }
+    throw new OdooError(
+      `filter value for "${operator}" on field "${field}" must be a string; got ${JSON.stringify(value)}`
+    );
+  }
+  if (typeof value === 'number' && Number.isInteger(value) && value > 0) {
+    return value;
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (/^\d+$/.test(trimmed)) {
+      const parsed = Number(trimmed);
+      if (Number.isSafeInteger(parsed) && parsed > 0) {
+        return parsed;
+      }
+    }
+    if (trimmed.length > 0) {
+      return value;
+    }
+  }
+  throw new OdooError(
+    `filter value for relational field "${field}" must be a positive integer ID or name; got ${JSON.stringify(value)}`
+  );
+};
+
 const coerceOdooFilterScalar = (
   value: unknown,
   field: string,
   fieldType: string,
   operator: TOdooFilterOperator
 ): unknown => {
-  if ((operator === '=' || operator === '!=') && (value === null || value === false)) {
+  if (
+    (operator === '=' || operator === '!=' || operator === 'in' || operator === 'not in') &&
+    (value === null || value === false)
+  ) {
     if (fieldType !== 'boolean') {
       return false;
     }
@@ -212,38 +275,13 @@ const coerceOdooFilterScalar = (
       );
     case 'many2one':
     case 'many2one_reference':
-      if (PATTERN_OPERATORS.has(operator)) {
-        if (typeof value === 'string') {
-          return value;
-        }
-        throw new OdooError(
-          `filter value for "${operator}" on field "${field}" must be a string; got ${JSON.stringify(value)}`
-        );
-      }
-      if (typeof value === 'number' && Number.isInteger(value) && value > 0) {
-        return value;
-      }
-      if (typeof value === 'string') {
-        const trimmed = value.trim();
-        if (/^\d+$/.test(trimmed)) {
-          const parsed = Number(trimmed);
-          if (Number.isSafeInteger(parsed) && parsed > 0) {
-            return parsed;
-          }
-        }
-        if (trimmed.length > 0) {
-          return value;
-        }
-      }
-      throw new OdooError(
-        `filter value for relational field "${field}" must be a positive integer ID or name; got ${JSON.stringify(value)}`
-      );
+      return coerceOdooRelationalScalar(value, field, operator);
     case 'one2many':
     case 'many2many':
       if (Array.isArray(value) && (operator === '=' || operator === '!=')) {
-        return value.map((item) => coerceOdooInteger(item, field));
+        return value.map((item) => coerceOdooRelationalScalar(item, field, operator));
       }
-      return coerceOdooInteger(value, field);
+      return coerceOdooRelationalScalar(value, field, operator);
     default:
       return value;
   }
@@ -252,6 +290,9 @@ const coerceOdooFilterScalar = (
 /**
  * Validates and converts user filter conditions into an Odoo search domain, checking each operator and value
  * against the model's field definitions from `fields_get()`.
+ *
+ * Dotted paths (such as `country_id.code`) validate that the root segment exists on the model and that the
+ * operator is valid, passing the value through to Odoo for the related field.
  *
  * @throws OdooError when a field does not exist on the model, an operator is invalid or incompatible with the
  * field's type, or a value cannot be coerced to the field's type
@@ -273,8 +314,13 @@ export const buildOdooFilterDomain = async (
     if (!field) {
       throw new OdooError('each filter condition must specify a non-empty "field"');
     }
-    const definition = definitions[field];
-    if (!definition) {
+
+    const segments = field.split('.');
+    if (segments.some((segment) => segment.length === 0)) {
+      throw new OdooError(`invalid filter field path ${JSON.stringify(field)}`);
+    }
+    const rootField = segments[0];
+    if (!Object.hasOwn(definitions, rootField)) {
       throw new OdooError(`field "${field}" does not exist on Odoo model "${model}"`);
     }
 
@@ -285,7 +331,24 @@ export const buildOdooFilterDomain = async (
       );
     }
 
-    const fieldType = definition.type;
+    const typedOp = operator as TOdooFilterOperator;
+
+    // Dotted paths target a field on a related model; validate root segment & operator and pass value through
+    if (segments.length > 1) {
+      if (SET_OPERATORS.has(operator) && !Array.isArray(condition.value)) {
+        throw new OdooError(
+          `filter operator "${operator}" for field "${field}" requires a list of values; got ${JSON.stringify(condition.value)}`
+        );
+      }
+      const value =
+        condition.value === null && (operator === '=' || operator === '!=')
+          ? false
+          : condition.value;
+      domain.push([field, typedOp, value]);
+      continue;
+    }
+
+    const fieldType = definitions[rootField].type;
     if (ORDERING_OPERATORS.has(operator) && !ORDERABLE_FIELD_TYPES.has(fieldType)) {
       throw new OdooError(
         `filter operator "${operator}" is not supported for field "${field}" of type "${fieldType}"`
@@ -302,7 +365,6 @@ export const buildOdooFilterDomain = async (
       );
     }
 
-    const typedOp = operator as TOdooFilterOperator;
     if (SET_OPERATORS.has(operator)) {
       if (!Array.isArray(condition.value)) {
         throw new OdooError(
@@ -323,6 +385,37 @@ export const buildOdooFilterDomain = async (
 };
 
 /**
+ * Validates and builds an Odoo `order` string from a `{ field, direction }` sort option.
+ *
+ * @throws OdooError when `field` does not exist on the model or `direction` is not "asc" or "desc"
+ */
+export const buildOdooOrder = async (
+  client: IOdooClient,
+  model: string,
+  sort?: { field?: string; direction?: string }
+): Promise<string | undefined> => {
+  if (!sort?.field) {
+    return undefined;
+  }
+  const field = sort.field.trim();
+  const segments = field.split('.');
+  if (!field || segments.some((segment) => segment.length === 0)) {
+    throw new OdooError(`invalid sort field ${JSON.stringify(sort.field)}`);
+  }
+  const definitions = await getOdooFieldDefinitions(client, model);
+  if (!Object.hasOwn(definitions, segments[0])) {
+    throw new OdooError(`sort field "${field}" does not exist on Odoo model "${model}"`);
+  }
+  const direction = (sort.direction ?? 'asc').toLowerCase();
+  if (direction !== 'asc' && direction !== 'desc') {
+    throw new OdooError(
+      `the "sort.direction" option must be "asc" or "desc"; got ${JSON.stringify(sort.direction)}`
+    );
+  }
+  return `${field} ${direction}`;
+};
+
+/**
  * The conditions that make a partner a customer or a vendor: the rank that Odoo raises with each invoice or bill,
  * or an order (Odoo does not raise the rank for an order that is not invoiced)
  */
@@ -340,16 +433,16 @@ export const getOdooPartnerRoleDomain = async (
   client: IOdooClient,
   role: string
 ): Promise<unknown[]> => {
-  const fields = PARTNER_ROLES[role];
-  if (!fields) {
+  if (!Object.hasOwn(PARTNER_ROLES, role)) {
     throw new OdooError(
       `the "role" option must be "customer" or "supplier"; got ${JSON.stringify(role)}`
     );
   }
+  const fields = PARTNER_ROLES[role];
   const definitions = await getOdooFieldDefinitions(client, 'res.partner');
   const conditions = [
-    ...(fields.rank in definitions ? [[fields.rank, '>', 0]] : []),
-    ...(fields.orders in definitions ? [[fields.orders, '!=', false]] : []),
+    ...(Object.hasOwn(definitions, fields.rank) ? [[fields.rank, '>', 0]] : []),
+    ...(Object.hasOwn(definitions, fields.orders) ? [[fields.orders, '!=', false]] : []),
   ];
   if (!conditions.length) {
     throw new OdooError(

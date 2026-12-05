@@ -16,8 +16,10 @@ import {
 import { ODOO_APP_NAME, OdooError, OdooOptionError } from '../constants';
 import { createOdooClient, getOdooConnection, TOdooConnection } from './constants';
 import { getOdooPartnerAllowedValues } from './get-partner-allowed-values';
-import { searchOdooRecords } from './records';
+import { getOdooDateTime, searchOdooRecords, searchOdooRecordsPaged } from './records';
 import { getOdooId } from './supply-chain';
+
+const ODOO_TRIGGER_MAX_ITEMS_PER_POLL = 500;
 
 /** Whether a trigger reports records as they are created, or every change of a record */
 export type TOdooTriggerKind = 'new' | 'updated';
@@ -34,15 +36,31 @@ export const fetchLatestOdooRecords = async (options: {
   domain: unknown[];
   kind: TOdooTriggerKind;
   omit?: readonly string[];
+  sinceMs?: number;
 }): Promise<Record<string, any>[]> => {
-  const { connection, model, fields, domain, kind, omit = [] } = options;
+  const { connection, model, fields, domain, kind, omit = [], sinceMs } = options;
   try {
     const client = await createOdooClient(connection);
-    const records = await searchOdooRecords(client, model, domain, fields, {
-      limit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
-      // a new record has a higher ID; a change sets the record's write_date
-      order: kind === 'new' ? 'id desc' : 'write_date desc, id desc',
-    });
+    const records =
+      kind === 'updated' && sinceMs !== undefined
+        ? await searchOdooRecordsPaged(
+            client,
+            model,
+            [...domain, ['write_date', '>=', getOdooDateTime(new Date(sinceMs), 'since')]],
+            fields,
+            {
+              limit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+              fetchAll: true,
+              maxRecords: ODOO_TRIGGER_MAX_ITEMS_PER_POLL,
+              stopAtMax: true,
+              order: 'write_date asc, id asc',
+            }
+          )
+        : await searchOdooRecords(client, model, domain, fields, {
+            limit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+            // a new record has a higher ID; a change sets the record's write_date
+            order: kind === 'new' ? 'id desc' : 'write_date desc, id desc',
+          });
     return records.map((record) => {
       const result = { ...record };
       for (const field of omit) {
@@ -89,7 +107,10 @@ export const createOdooRecordTrigger = <TOptions extends TQoreOptions>(definitio
   const { action, kind, model, fields, omit, options, getDomain, eventType } = definition;
   const trigger_name = `odoo_${action}`;
 
-  const getItems = (context: { conn_opts?: Record<string, any>; opts?: Record<string, any> }) =>
+  const getItems = (
+    context: { conn_opts?: Record<string, any>; opts?: Record<string, any> },
+    cursor?: { sinceMs?: number }
+  ) =>
     fetchLatestOdooRecords({
       connection: getOdooConnection(context),
       model,
@@ -97,6 +118,7 @@ export const createOdooRecordTrigger = <TOptions extends TQoreOptions>(definitio
       domain: getDomain(context.opts ?? {}),
       kind,
       omit,
+      sinceMs: cursor?.sinceMs,
     });
 
   return QoreAppCreator.createLocalizedTrigger<TOptions>({
@@ -119,7 +141,7 @@ export const createOdooRecordTrigger = <TOptions extends TQoreOptions>(definitio
           trigger_name,
           uniqueField: 'id',
           updatedDateField: 'write_date',
-          getItems: () => getItems(context),
+          getItems: (cursor) => getItems(context, cursor),
           update,
           should_stop,
         });

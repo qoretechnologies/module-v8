@@ -400,6 +400,37 @@ describe('pollUpdatedItemsForTrigger', () => {
     expect(failed).toBe(true);
     expect(delivered).toEqual(['a']);
   });
+
+  it('delivers same-second updates when payload changes and passes sinceMs watermark to getItems', async () => {
+    const delivered: Array<{ id: string; tag: string }> = [];
+    const seenCursors: Array<number | undefined> = [];
+    let polls = 0;
+
+    await pollUpdatedItemsForTrigger<ITestItem & { tag: string }>({
+      trigger_name: 'test-same-second',
+      uniqueField: 'id',
+      updatedDateField: 'updated',
+      getItems: async (cursor) => {
+        seenCursors.push(cursor?.sinceMs);
+        polls++;
+        if (polls === 1) {
+          return [{ id: 'a', created: 0, updated: new Date(5000).toISOString(), tag: 'v1' }];
+        }
+        if (polls === 2) {
+          return [{ id: 'a', created: 0, updated: new Date(5000).toISOString(), tag: 'v2' }];
+        }
+        return [{ id: 'a', created: 0, updated: new Date(5000).toISOString(), tag: 'v2' }];
+      },
+      update: (item) => {
+        delivered.push({ id: item.id, tag: item.tag });
+      },
+      should_stop: () => polls > 3,
+    });
+
+    expect(seenCursors[0]).toBeUndefined();
+    expect(seenCursors[1]).toBe(5000);
+    expect(delivered).toEqual([{ id: 'a', tag: 'v2' }]);
+  });
 });
 
 describe('withCheckpointSupport', () => {

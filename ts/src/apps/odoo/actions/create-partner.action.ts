@@ -1,3 +1,6 @@
+// Copyright 2026 Qore Technologies, s.r.o.
+// SPDX-License-Identifier: MIT
+
 import {
   EQoreAppActionCode,
   QoreAppCreator,
@@ -7,6 +10,11 @@ import {
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ODOO_APP_NAME, OdooError } from '../constants';
 import { createOdooClient, getOdooConnection } from '../helpers/constants';
+import {
+  checkOdooWritableFields,
+  getOdooActionError,
+  resolveOdooPartnerTitleId,
+} from '../helpers/records';
 import { getOdooCountryIdAllowedValues } from '../helpers/get-country-allowed-values';
 import { getOdooPartnerAllowedValues } from '../helpers/get-partner-allowed-values';
 import { getOdooLangIdAllowedValues } from '../helpers/get-lang-allowed-values';
@@ -234,6 +242,18 @@ const createPartner = QoreAppCreator.createLocalizedAction<typeof options>({
         if (user_id) partnerData.user_id = user_id;
       }
 
+      if (partnerData.title !== undefined) {
+        await checkOdooWritableFields(
+          client,
+          'res.partner',
+          { title: partnerData.title },
+          {
+            title: 'contact_info.title',
+          }
+        );
+        partnerData.title = await resolveOdooPartnerTitleId(client, partnerData.title);
+      }
+
       const partnerId = await client.create('res.partner', partnerData);
 
       const createdPartner = await client.read('res.partner', partnerId, [
@@ -254,7 +274,7 @@ const createPartner = QoreAppCreator.createLocalizedAction<typeof options>({
         partner_data: createdPartner[0],
       };
     } catch (error) {
-      throw new OdooError(`Failed to create partner: ${error.message || error}`);
+      throw getOdooActionError('create partner', error);
     }
   },
   response_type: {

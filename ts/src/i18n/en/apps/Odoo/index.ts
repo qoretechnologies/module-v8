@@ -383,7 +383,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         active: {
           displayName: 'Active',
           shortDesc: 'Whether the partner is active',
-          longDesc: 'Set to false to archive the partner without deleting it, or true to unarchive it.',
+          longDesc:
+            'Set to false to archive the partner without deleting it, or true to unarchive it.',
         },
         comment: {
           displayName: 'Internal notes',
@@ -447,7 +448,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           displayName: 'Fetch all',
           shortDesc: 'Automatically fetch all matching bank accounts',
           longDesc:
-            'When true, automatically pages through all matching bank accounts using limit as the page size. Default is false.',
+            'When true, automatically pages through matching bank accounts (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.',
         },
       },
     },
@@ -782,7 +783,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           displayName: 'Limit',
           shortDesc: 'Maximum number of companies to return per page',
           longDesc:
-            'The maximum number of company records to return per page, from 1 to 1000. Default is 50. Use offset to page through additional results, or enable Fetch all.',
+            'The maximum number of company records to return per page, from 1 to 10000 (or 0 for default 50). Use offset to page through additional results, or enable Fetch all.',
         },
         offset: {
           displayName: 'Offset',
@@ -794,7 +795,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           displayName: 'Fetch all',
           shortDesc: 'Automatically fetch all matching companies',
           longDesc:
-            'When true, automatically pages through all matching company records using limit as the page size. Default is false.',
+            'When true, automatically pages through matching company records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.',
         },
         include_archived: {
           displayName: 'Include archived',
@@ -869,7 +870,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           displayName: 'Limit',
           shortDesc: 'Maximum number of leads to return per page',
           longDesc:
-            'The maximum number of lead records to return per page, from 1 to 1000. Default is 50. Use offset to page through additional results, or enable Fetch all.',
+            'The maximum number of lead records to return per page, from 1 to 10000 (or 0 for default 50). Use offset to page through additional results, or enable Fetch all.',
         },
         offset: {
           displayName: 'Offset',
@@ -881,7 +882,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           displayName: 'Fetch all',
           shortDesc: 'Automatically fetch all matching leads',
           longDesc:
-            'When true, automatically pages through all matching lead records using limit as the page size. Default is false.',
+            'When true, automatically pages through matching lead records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.',
         },
         include_archived: {
           displayName: 'Include archived',
@@ -956,7 +957,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           displayName: 'Limit',
           shortDesc: 'Maximum number of partners to return per page',
           longDesc:
-            'The maximum number of partner records to return per page, from 1 to 1000. Default is 50. Use offset to page through additional results, or enable Fetch all.',
+            'The maximum number of partner records to return per page, from 1 to 10000 (or 0 for default 50). Use offset to page through additional results, or enable Fetch all.',
         },
         offset: {
           displayName: 'Offset',
@@ -968,7 +969,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           displayName: 'Fetch all',
           shortDesc: 'Automatically fetch all matching partners',
           longDesc:
-            'When true, automatically pages through all matching partner records using limit as the page size. Default is false.',
+            'When true, automatically pages through matching partner records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.',
         },
         include_archived: {
           displayName: 'Include archived',
@@ -1814,7 +1815,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           displayName: 'Fetch all',
           shortDesc: 'Automatically fetch all matching products',
           longDesc:
-            'When true, automatically pages through all matching product records using limit as the page size. The default is false.',
+            'When true, automatically pages through matching product records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. The default is false.',
         },
       },
     },

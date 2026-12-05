@@ -17,7 +17,11 @@ import { getOdooPartnerAllowedValues } from '../helpers/get-partner-allowed-valu
 import { getOdooPartnerCategoryAllowedValues } from '../helpers/get-partner-category-allowed-values';
 import { getOdooStateIdAllowedValues } from '../helpers/get-state-id-allowed-values';
 import { getOdooUserIdAllowedValues } from '../helpers/get-user-allowed-values';
-import { checkOdooWritableFields, getOdooActionError } from '../helpers/records';
+import {
+  checkOdooWritableFields,
+  getOdooActionError,
+  resolveOdooPartnerTitleId,
+} from '../helpers/records';
 import { getOdooId } from '../helpers/supply-chain';
 
 const options = {
@@ -188,46 +192,56 @@ const updatePartner = QoreAppCreator.createLocalizedAction<typeof options>({
       const connection = getOdooConnection(context);
 
       const partnerData: Record<string, unknown> = {};
+      const normalizeRelational = (value: unknown): unknown =>
+        value === null || value === false ? false : value;
 
       if (obj?.name !== undefined) partnerData.name = obj.name;
       if (obj?.is_company !== undefined) partnerData.is_company = obj.is_company;
       if (obj?.active !== undefined) partnerData.active = obj.active;
-      if (obj?.comment !== undefined) partnerData.comment = obj.comment;
-      if (obj?.lang !== undefined) partnerData.lang = obj.lang;
-      if (obj?.tz !== undefined) partnerData.tz = obj.tz;
-      if (obj?.image_1920 !== undefined) partnerData.image_1920 = obj.image_1920;
-      if (obj?.category_ids !== undefined) partnerData.category_id = [[6, 0, obj.category_ids]];
+      if (obj?.comment !== undefined)
+        partnerData.comment = obj.comment === null ? false : obj.comment;
+      if (obj?.lang !== undefined) partnerData.lang = obj.lang === null ? false : obj.lang;
+      if (obj?.tz !== undefined) partnerData.tz = obj.tz === null ? false : obj.tz;
+      if (obj?.image_1920 !== undefined) {
+        partnerData.image_1920 = obj.image_1920 === null ? false : obj.image_1920;
+      }
+      if (obj?.category_ids !== undefined) {
+        partnerData.category_id = [[6, 0, obj.category_ids ?? []]];
+      }
 
+      const rawTitle = obj?.contact_info?.title;
       if (obj?.contact_info) {
-        const { email, phone, website, function: jobFunction, title } = obj.contact_info;
-        if (email !== undefined) partnerData.email = email;
-        if (phone !== undefined) partnerData.phone = phone;
-        if (website !== undefined) partnerData.website = website;
-        if (jobFunction !== undefined) partnerData.function = jobFunction;
-        if (title !== undefined) partnerData.title = title;
+        const { email, phone, website, function: jobFunction } = obj.contact_info;
+        if (email !== undefined) partnerData.email = email === null ? false : email;
+        if (phone !== undefined) partnerData.phone = phone === null ? false : phone;
+        if (website !== undefined) partnerData.website = website === null ? false : website;
+        if (jobFunction !== undefined) {
+          partnerData.function = jobFunction === null ? false : jobFunction;
+        }
+        if (rawTitle !== undefined) partnerData.title = rawTitle;
       }
 
       if (obj?.address_info) {
         const { street, street2, city, zip, country_id, state_id } = obj.address_info;
-        if (street !== undefined) partnerData.street = street;
-        if (street2 !== undefined) partnerData.street2 = street2;
-        if (city !== undefined) partnerData.city = city;
-        if (zip !== undefined) partnerData.zip = zip;
-        if (country_id !== undefined) partnerData.country_id = country_id;
-        if (state_id !== undefined) partnerData.state_id = state_id;
+        if (street !== undefined) partnerData.street = street === null ? false : street;
+        if (street2 !== undefined) partnerData.street2 = street2 === null ? false : street2;
+        if (city !== undefined) partnerData.city = city === null ? false : city;
+        if (zip !== undefined) partnerData.zip = zip === null ? false : zip;
+        if (country_id !== undefined) partnerData.country_id = normalizeRelational(country_id);
+        if (state_id !== undefined) partnerData.state_id = normalizeRelational(state_id);
       }
 
       if (obj?.business_info) {
         const { vat, ref, industry_id } = obj.business_info;
-        if (vat !== undefined) partnerData.vat = vat;
-        if (ref !== undefined) partnerData.ref = ref;
-        if (industry_id !== undefined) partnerData.industry_id = industry_id;
+        if (vat !== undefined) partnerData.vat = vat === null ? false : vat;
+        if (ref !== undefined) partnerData.ref = ref === null ? false : ref;
+        if (industry_id !== undefined) partnerData.industry_id = normalizeRelational(industry_id);
       }
 
       if (obj?.relationship_info) {
         const { parent_id, user_id } = obj.relationship_info;
-        if (parent_id !== undefined) partnerData.parent_id = parent_id;
-        if (user_id !== undefined) partnerData.user_id = user_id;
+        if (parent_id !== undefined) partnerData.parent_id = normalizeRelational(parent_id);
+        if (user_id !== undefined) partnerData.user_id = normalizeRelational(user_id);
       }
 
       if (Object.keys(partnerData).length === 0) {
@@ -254,6 +268,10 @@ const updatePartner = QoreAppCreator.createLocalizedAction<typeof options>({
         user_id: 'relationship_info.user_id',
         category_id: 'category_ids',
       });
+
+      if (rawTitle !== undefined) {
+        partnerData.title = await resolveOdooPartnerTitleId(client, rawTitle);
+      }
 
       const success = await client.update('res.partner', partnerId, partnerData);
 
