@@ -1,7 +1,7 @@
 {
   "copyright": "Copyright 2026 Qore Technologies, s.r.o.",
   "license": "MIT",
-  "reviewed": "2026-12-04",
+  "reviewed": "2026-12-05",
   "apps": {
     "pipedrive": {
       "sha256": "bc41da1031bc36902aab2275b27434c45acbcc4ec4adfd2be93566a5e8a2be61",
@@ -30,19 +30,19 @@
     "sources": {
       "companies": {
         "url": "https://api.hubspot.com/public/api/spec/v2/specs/release/22149/version/3",
-        "sha256": "a2b903d06057e94ba711cd25d77bd4013b250facb5dcb47e88c85b545362d98d"
+        "sha256": "936f99a1f43b5bcbfcc20532743bda7332834e401e6c3c8291286430efeb0bd8"
       },
       "contacts": {
         "url": "https://api.hubspot.com/public/api/spec/v2/specs/release/22150/version/3",
-        "sha256": "2ae0382de0dcec8a3eab5f84385d0ce18a168d961fcdb9eefcc978f76772e2f5"
+        "sha256": "d82941cd918c1e86afe2d90482b46cb3a2442f46cdc96010ae8fa4e2aafaff38"
       },
       "custom-objects": {
         "url": "https://api.hubspot.com/public/api/spec/v2/specs/release/22154/version/3",
-        "sha256": "587d0433ca8767aa63509dd502ae921424adc80d93dfb6a8bd38969dd5a73a29"
+        "sha256": "044b7c240b69eedfdf9cfd105924dc9bc952826f81d8b01a544091377a4fa820"
       },
       "deals": {
         "url": "https://api.hubspot.com/public/api/spec/v2/specs/release/25196/version/3",
-        "sha256": "0cae7f68eff0f965a69288d17b35088f67dad723be12526c525393e9eee84be3"
+        "sha256": "6b760cea0b3739a7b85f5abed9770795bb436cc74920688f5f733a283aeaebc0"
       },
       "forms": {
         "url": "https://api.hubspot.com/public/api/spec/v2/specs/release/22204/version/3",
@@ -50,7 +50,7 @@
       },
       "leads": {
         "url": "https://api.hubspot.com/public/api/spec/v2/specs/release/22165/version/3",
-        "sha256": "b7f36a73e410e351d9916d65951b15b5491369cf0738767a2abc3069da570a5d"
+        "sha256": "7ca33a751cc2e77cfcb44d2d27b3b33a6a105c9178e63da13d323c3cb2777614"
       },
       "lists": {
         "url": "https://api.hubspot.com/public/api/spec/v2/specs/release/26235/version/3",
@@ -58,15 +58,15 @@
       },
       "products": {
         "url": "https://api.hubspot.com/public/api/spec/v2/specs/release/22179/version/3",
-        "sha256": "c0d2de2829ed6314604e546567ad80d88ddf4f83daafe2f94123abfc1079658a"
+        "sha256": "1de1ba117e0ae0000aac9dbfc763b6e06694f9eb452d716150320ff4c3d96b60"
       },
       "tickets": {
         "url": "https://api.hubspot.com/public/api/spec/v2/specs/release/22189/version/3",
-        "sha256": "140afc0e6ed5c6976d103a024c577cf02743a169a2d87a02d870b9e05a670d0a"
+        "sha256": "1f27de66b7c46b6157f654d8653952451077dae3cfd0ae0d087316e2eb3b4949"
       },
       "users": {
         "url": "https://api.hubspot.com/public/api/spec/v2/specs/release/22192/version/3",
-        "sha256": "282a13983fde288c9835c2b90df92457823dedb9930ced680de37c150c19be97"
+        "sha256": "9bd4619153059ff1672074fb0c793c9dfc46b86d4f9a8bcc2be7dc8030047d41"
       }
     }
   }
