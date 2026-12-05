@@ -459,7 +459,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             bool left_ok = !require_left || pos == 0
                 || text[pos - 1] =~ /[\/\s"'=(,:]/;
             bool right_ok = end == text_len
-                || text[end] =~ /[\/?#\s"'),;\]]/;
+                || text[end] =~ /[\/?#\s"'),;\]\.:>&]/;
             if (left_ok && right_ok) {
                 out += text.substr(cursor, pos - cursor) + replacement;
                 cursor = end;
@@ -536,12 +536,37 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                         text = masked_no_lead + text.substr(nlen);
                     }
                 }
+                # Also scrub individual non-trivial path segments (length >= 3) so sibling paths under the
+                # secret (e.g. redirects to /links/<SEC>/other) are masked for True and no-group regex apps
+                list<string> segs = ();
+                foreach string seg in (norm_path.split("/")) {
+                    if (seg.length() >= 3 && seg != "<masked>") {
+                        push segs, seg;
+                    }
+                }
+                if (segs) {
+                    segs = sort(segs, int sub (string a, string b) {
+                        return b.length() <=> a.length();
+                    });
+                    foreach string seg in (segs) {
+                        text = TypeScriptAppRestConnection::replaceAtBoundary(text, seg, "<masked>", True);
+                    }
+                }
             }
         }
         if (raw_query.val()) {
             text = TypeScriptAppRestConnection::replaceAtBoundary(text, "?" + raw_query, "?<masked>", False);
         }
         return text;
+    }
+
+    #! Scrubs a request-URI string when \a conn is a TypeScriptAppRestConnection with secret URL path masking
+    static *string scrubRequestUri(auto conn, *string uri) {
+        if (uri.val() && conn instanceof TypeScriptAppRestConnection
+                && cast<TypeScriptAppRestConnection>(conn).hasSecretUrlPath()) {
+            return cast<TypeScriptAppRestConnection>(conn).scrubSecretUrlText(uri);
+        }
+        return uri;
     }
 
     #! Recursively scrubs the connection's raw secret URL path from strings in a diagnostic value
@@ -664,6 +689,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                     } else {
                         # Fail closed when a declared secret path regex does not match the path shape
                         masked_path = "/<masked>";
+                    }
+                    if (path_only[0] == "/" && (!masked_path.val() || masked_path[0] != "/")) {
+                        masked_path = "/" + masked_path;
                     }
                 } catch () {
                     # Fail closed on any regex compilation or PCRE execution error

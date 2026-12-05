@@ -2629,7 +2629,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                     if (sup.typeCode() == NT_STRING) {
                         # Compile the regex at registration so invalid patterns fail immediately
                         try {
-                            if (regex("", sup)) {}
+                            bool _ok = regex("", sup);
+                            delete _ok;
                         } catch (hash<ExceptionInfo> ex) {
                             throw "TYPESCRIPT-CATALOGUE-PROTOCOL-ERROR", sprintf("app %y: invalid "
                                 "rest_modifiers.secret_url_path regex %y: %s: %s", app.name, sup, ex.err, ex.desc);
