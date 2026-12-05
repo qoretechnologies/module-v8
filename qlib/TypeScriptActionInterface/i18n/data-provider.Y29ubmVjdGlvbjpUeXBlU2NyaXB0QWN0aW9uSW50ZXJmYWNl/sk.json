@@ -992,8 +992,80 @@
           "message": "Pripojiť sa k Magento"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.message.c2V0dXA.content": {
-          "source": "To connect to Magento, you will need your **Store URL** and an **Integration Access Token**.\n\n## Creating an Integration Token\n\n1. Log in to your Magento Admin Panel\n2. Navigate to **System** → **Integrations**\n3. Click **Add New Integration**\n4. Fill in the integration details:\n   - **Name**: Give it a descriptive name (e.g., \"Qore Integration\")\n   - **Email**: Your admin email\n   - **Callback URL** and **Identity Link URL**: Can be left empty for token-based access\n5. Go to the **API** tab\n6. Select the **Resource Access** level:\n   - Choose **All** for full access, or\n   - Choose **Custom** and select specific resources needed\n7. Click **Save**\n8. Click **Activate** on the integration\n9. Click **Allow** in the confirmation popup\n10. Copy the **Access Token** from the displayed credentials\n\n## Connection Details\n\n### Store URL\nYour Magento store's base URL (e.g., `https://your-store.com`). Include the protocol (https://) but do not include trailing slashes.\n\n### Access Token\nThe integration access token generated when you activated the integration. This token authenticates all API requests.\n\n## For Magento 2.4.4 and Later\n\nIf you're using Magento 2.4.4+, you may need to enable bearer token authentication:\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n**Note:** Integration tokens do not expire unless manually revoked. Store your access token securely and limit the integration's API access to only the resources needed for your use case.",
-          "message": "Na pripojenie k Magento budete potrebovať svoju **adresu úložiska** a **prístupový token integrácie**.\n\n## Vytváranie prístupového tokenu\n\n1. Prihláste sa do administrátorského panelu Magento\n2. Prejdite na **Systém** → **Integrácie**\n3. Kliknite na **Pridať novú integráciu**\n4. Vyplňte údaje o integrácii:\n   - **Názov**: Zadajte popisné meno (napr. \"Integrácia Qore\")\n   - **E-mail**: Váš e-mail správcu\n   - **Adresa URL pre zpätné volanie** a **Adresa URL pre identitu**: Môžu byť ponechané prázdne pre prístup na základe tokenu\n5. Prejdite na kartu **API**\n6. Vyberte úroveň prístupu k zdrojom:\n   - Vyberte **Všetky** pre plný prístup, alebo\n   - Vyberte **Vlastný** a vyberte konkrétne potrebné zdroje\n7. Kliknite na **Uložiť**\n8. Kliknite na **Aktivovať** integráciu\n9. Kliknite na **Povoliť** v potvrzovacom okne\n10. Skopírujte **prístupový token** z zobrazených údajov\n\n## Podrobnosti o pripojení\n\n### Adresa úložiska\nZákladná adresa vášho Magento obchodu (napr. `https://your-store.com`). Zahrňte protokol (https://) ale nezahŕňajte koncové lomky.\n\n### Prístupový token\nPrístupový token generovaný po aktivácii integrácie. Tento token overuje všetky požiadavky na API.\n\n## Pre Magento 2.4.4 a novšie\n\nAk používate Magento 2.4.4+, môže byť potrebné zapnúť overovanie pomocou nosiča tokenu:\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n**Poznámka:** Prístupové tokeny nevyprší, kým ich neodvoláte ručne. Uchovávajte váš prístupový token bezpečne a obmedzte prístup k API iba na tie zdroje, ktoré sú potrebné pre váš prípad použitia."
+          "source": "To connect to Magento, you need your **Store URL** and one of the following authentication methods.\n\n## Which Authentication Method to Use\n\n- **Integration Access Token (Recommended)**: Works with Magento 2.4's default admin Two-Factor Authentication (2FA) enabled. On Magento 2.4.4+, requires enabling standalone bearer tokens.\n- **OAuth 1.0a (Recommended if standalone bearer tokens are disabled)**: Uses the integration's Consumer Key, Consumer Secret, Access Token, and Access Token Secret (signed with HMAC-SHA256). Works with admin 2FA enabled and does **not** require enabling standalone bearer tokens.\n- **Admin Username & Password (Legacy)**: Only works on stores where admin 2FA is disabled. Standard Magento 2.4 stores with 2FA enabled refuse `POST /rest/V1/integration/admin/token`.\n\n## Creating a Least-Privilege Integration\n\n1. Log in to your Magento Admin Panel\n2. Navigate to **System** → **Integrations**\n3. Click **Add New Integration**\n4. Fill in the integration details:\n   - **Name**: Give it a descriptive name (e.g., \"Qore Integration\")\n   - **Email**: Your admin email\n   - **Callback URL** and **Identity Link URL**: Leave empty\n5. Open the **API** tab and set **Resource Access** to **Custom**, selecting only the resources your workflows need (for example, **Sales** for orders/invoices/shipments, **Catalog** for products, **Customers** for customer records, and **Stores** for store configuration)\n6. Click **Save**, then click **Activate** → **Allow**\n7. Copy the generated **Access Token** (and, for OAuth 1.0a, the **Consumer Key**, **Consumer Secret**, and **Access Token Secret**)\n\n## Connection Details\n\n### Store URL\nYour Magento store's base URL (e.g., `https://your-store.com`). Include the protocol (`https://`) without trailing slashes.\n\n### Option 1: Integration Access Token\nEnter your integration's **Access Token** (`access_token`). On Magento 2.4.4+, enable standalone bearer tokens:\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n### Option 2: OAuth 1.0a\nEnter all four integration credentials: **Consumer Key** (`consumer_key`), **Consumer Secret** (`consumer_secret`), **Access Token** (`access_token`), and **Access Token Secret** (`access_token_secret`). Requests are signed per RFC 5849 using HMAC-SHA256.\n\n### Option 3: Admin Username & Password (2FA Off Only)\nEnter **Admin Username** (`username`) and **Admin Password** (`password`).\n\n**Note:** Integration tokens do not expire unless manually revoked. Store all credentials securely and grant only the minimum API resources required.",
+          "message": "Na pripojenie k Magentu potrebujete svoju **URL obchodu** a jednu z nasledujúcich metód overenia.\n\n## Ktorú metódu overenia použiť\n\n- **Integračný prístupový token (odporúčané)**: Funguje so zapnutým predvoleným dvojfaktorovým overovaním správcu (2FA) v Magentu 2.4. V Magentu 2.4.4+ vyžaduje povolenie samostatných bearer tokenov.\n- **OAuth 1.0a (odporúčané, ak sú samostatné bearer tokeny zakázané)**: Používa Consumer Key, Consumer Secret, Access Token a Access Token Secret integrácie (podpísané pomocou HMAC-SHA256). Funguje so zapnutým 2FA správcu a **nevyžaduje** povolenie samostatných bearer tokenov.\n- **Používateľské meno a heslo správcu (staršie)**: Funguje iba v obchodoch s vypnutým 2FA správcu. Štandardné obchody Magento 2.4 so zapnutým 2FA odmietajú `POST /rest/V1/integration/admin/token`.\n\n## Vytvorenie integrácie s minimálnymi oprávneniami\n\n1. Prihláste sa do administrácie Magento\n2. Prejdite do **System** → **Integrations**\n3. Kliknite na **Add New Integration**\n4. Vyplňte údaje integrácie:\n   - **Name**: Zadajte popisný názov (napr. „Qore Integration“)\n   - **Email**: Váš e-mail správcu\n   - **Callback URL** a **Identity Link URL**: Ponechajte prázdne\n5. Otvorte kartu **API**, nastavte **Resource Access** na **Custom** a vyberte iba prostriedky potrebné pre vaše workflow (napr. **Sales** pre objednávky/faktúry/zásielky, **Catalog** pre produkty, **Customers** pre zákazníkov a **Stores** pre konfiguráciu obchodu)\n6. Kliknite na **Save** a potom na **Activate** → **Allow**\n7. Skopírujte vygenerovaný **Access Token** (a pre OAuth 1.0a aj **Consumer Key**, **Consumer Secret** a **Access Token Secret**)\n\n## Podrobnosti pripojenia\n\n### URL obchodu\nZákladná URL vášho obchodu Magento (napr. `https://your-store.com`). Uveďte protokol (`https://`) bez koncových lomiek.\n\n### Možnosť 1: Integračný prístupový token\nZadajte **Access Token** integrácie (`access_token`). V Magentu 2.4.4+ povoľte samostatné bearer tokeny:\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n### Možnosť 2: OAuth 1.0a\nZadajte všetky štyri údaje integrácie: **Consumer Key** (`consumer_key`), **Consumer Secret** (`consumer_secret`), **Access Token** (`access_token`) a **Access Token Secret** (`access_token_secret`). Požiadavky sú podpisované podľa RFC 5849 pomocou HMAC-SHA256.\n\n### Možnosť 3: Používateľské meno a heslo správcu (iba bez 2FA)\nZadajte **Používateľské meno správcu** (`username`) a **Heslo správcu** (`password`).\n\n**Poznámka:** Integračné tokeny nevypršia, kým nie sú ručne odvolané. Všetky prihlasovacie údaje bezpečne uchovávajte a udeľte iba minimálne potrebné oprávnenia API."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2Vu.display_name": {
+          "source": "Integration access token",
+          "message": "Integračný prístupový token"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2Vu.short_desc": {
+          "source": "Magento integration access token (recommended)",
+          "message": "Integračný prístupový token Magento (odporúčané)"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2Vu.desc": {
+          "source": "An integration access token created in Magento under Admin > System > Integrations. Works with admin two-factor authentication (2FA) enabled. On Magento 2.4.4+, standalone bearer tokens require \"Allow OAuth Access Tokens to be used as standalone Bearer tokens\" (oauth/consumer/enable_integration_as_bearer = 1); alternatively, also provide the OAuth 1.0a consumer key, consumer secret, and access token secret.",
+          "message": "Integračný prístupový token vytvorený v Magentu v Admin > System > Integrations. Funguje so zapnutým dvojfaktorovým overovaním správcu (2FA). V Magentu 2.4.4+ vyžadujú samostatné bearer tokeny nastavenie \"Allow OAuth Access Tokens to be used as standalone Bearer tokens\" (oauth/consumer/enable_integration_as_bearer = 1); prípadne zadajte aj consumer_key, consumer_secret a access_token_secret pre OAuth 1.0a."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2VuX3NlY3JldA.display_name": {
+          "source": "OAuth 1.0a access token secret",
+          "message": "Tajný kľúč prístupového tokenu OAuth 1.0a"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2VuX3NlY3JldA.short_desc": {
+          "source": "OAuth 1.0a access token secret from the Magento integration",
+          "message": "Tajný kľúč prístupového tokenu OAuth 1.0a z integrácie Magento"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2VuX3NlY3JldA.desc": {
+          "source": "The Access Token Secret from Admin > System > Integrations. Used with consumer_key, consumer_secret, and access_token for OAuth 1.0a request signing.",
+          "message": "Access Token Secret z Admin > System > Integrations. Používa sa spolu s consumer_key, consumer_secret a access_token na podpisovanie požiadaviek OAuth 1.0a."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfa2V5.display_name": {
+          "source": "OAuth 1.0a consumer key",
+          "message": "Kľúč spotrebiteľa OAuth 1.0a"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfa2V5.short_desc": {
+          "source": "OAuth 1.0a consumer key from the Magento integration",
+          "message": "Kľúč spotrebiteľa OAuth 1.0a z integrácie Magento"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfa2V5.desc": {
+          "source": "The Consumer Key from Admin > System > Integrations. Provide together with consumer_secret, access_token, and access_token_secret to authenticate with OAuth 1.0a (HMAC-SHA256), which works with admin 2FA enabled and without enabling standalone bearer tokens.",
+          "message": "Consumer Key z Admin > System > Integrations. Zadajte spolu s consumer_secret, access_token a access_token_secret na overenie pomocou OAuth 1.0a (HMAC-SHA256), ktoré funguje so zapnutým 2FA správcu a bez povolenia samostatných bearer tokenov."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfc2VjcmV0.display_name": {
+          "source": "OAuth 1.0a consumer secret",
+          "message": "Tajný kľúč spotrebiteľa OAuth 1.0a"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfc2VjcmV0.short_desc": {
+          "source": "OAuth 1.0a consumer secret from the Magento integration",
+          "message": "Tajný kľúč spotrebiteľa OAuth 1.0a z integrácie Magento"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfc2VjcmV0.desc": {
+          "source": "The Consumer Secret from Admin > System > Integrations. Used with consumer_key, access_token, and access_token_secret for OAuth 1.0a request signing.",
+          "message": "Consumer Secret z Admin > System > Integrations. Používa sa spolu s consumer_key, access_token a access_token_secret na podpisovanie požiadaviek OAuth 1.0a."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.cGFzc3dvcmQ.display_name": {
+          "source": "Admin password",
+          "message": "Heslo správcu"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.cGFzc3dvcmQ.short_desc": {
+          "source": "Magento admin password (only for stores with admin 2FA disabled)",
+          "message": "Heslo správcu Magento (iba pre obchody s vypnutým 2FA správcu)"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.cGFzc3dvcmQ.desc": {
+          "source": "The Magento admin password, used with username when admin two-factor authentication (2FA) is disabled on the store.",
+          "message": "Heslo správcu Magento používané s username, keď je v obchode vypnuté dvojfaktorové overovanie správcu (2FA)."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.dXNlcm5hbWU.display_name": {
+          "source": "Admin username",
+          "message": "Používateľské meno správcu"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.dXNlcm5hbWU.short_desc": {
+          "source": "Magento admin username (only for stores with admin 2FA disabled)",
+          "message": "Používateľské meno správcu Magento (iba pre obchody s vypnutým 2FA správcu)"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.dXNlcm5hbWU.desc": {
+          "source": "The Magento admin username, used with password to request a short-lived admin token via POST /rest/V1/integration/admin/token. Magento 2.4 enables admin 2FA by default, which refuses this endpoint; use an integration access token or OAuth 1.0a instead when 2FA is enabled.",
+          "message": "Používateľské meno správcu Magento používané s password na získanie krátkodobého tokenu správcu cez POST /rest/V1/integration/admin/token. Magento 2.4 predvolene zapína 2FA správcu, ktoré tento koncový bod odmieta; pri zapnutom 2FA použite integračný prístupový token alebo OAuth 1.0a."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1haWxjaGltcA.display_name": {
           "source": "Mailchimp",

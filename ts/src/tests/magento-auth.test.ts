@@ -272,6 +272,55 @@ describe('Magento authentication (qore#8616)', () => {
       expect(header).toContain(
         `oauth_signature="${rfc5849PercentEncode('R6hQeY1+GvYB2hR9MWxiCX6im0IF0PduG9ZRPa+chMw=')}"`
       );
+
+      // Unanchored oauth_* body key (e.g. x_oauth_y) is excluded like Magento _isProtocolParameter
+      const headerWithProto = buildOAuth1AuthorizationHeader({
+        method: 'POST',
+        url: 'https://store.example.com/rest/V1/custom',
+        formBody: 'a=hello%20world&b=1&x_oauth_y=ignored',
+        credentials: vecCreds,
+        timestamp: '1700000000',
+        nonce: 'fixednonce123456',
+      });
+      expect(headerWithProto).toBe(header);
+    });
+
+    it('matches Magento 2.4.9 query signing for raw + in simple/bracketed keys and dots in keys', () => {
+      // Simple key with raw '+': parse_str decodes '+' to space
+      const hSimplePlus = buildOAuth1AuthorizationHeader({
+        method: 'GET',
+        url: 'https://store.example.com/rest/V1/orders?b=x+y',
+        credentials: vecCreds,
+        timestamp: '1700000000',
+        nonce: 'fixednonce123456',
+      });
+      expect(hSimplePlus).toContain(
+        `oauth_signature="${rfc5849PercentEncode('lDEv/LX4v8O2iN9LQCxHEKwhWPf25wHkzJJRSgtlPdk=')}"`
+      );
+
+      // Bracketed key with raw '+': removeNestedArrays drops parse_str array, preserving literal '+'
+      const hBracketPlus = buildOAuth1AuthorizationHeader({
+        method: 'GET',
+        url: 'https://store.example.com/rest/V1/orders?a[0]=x+y',
+        credentials: vecCreds,
+        timestamp: '1700000000',
+        nonce: 'fixednonce123456',
+      });
+      expect(hBracketPlus).toContain(
+        `oauth_signature="${rfc5849PercentEncode('+2z8NyESI8PCIoBRB48epELwHACZ8IFLQt0CVrUCjhU=')}"`
+      );
+
+      // Key containing '.': parse_str adds q_x alongside q.x
+      const hDot = buildOAuth1AuthorizationHeader({
+        method: 'GET',
+        url: 'https://store.example.com/rest/V1/orders?q.x=1',
+        credentials: vecCreds,
+        timestamp: '1700000000',
+        nonce: 'fixednonce123456',
+      });
+      expect(hDot).toContain(
+        `oauth_signature="${rfc5849PercentEncode('vvU5y+ckTLPpM/pMYLPrLcUCmXnAa/io4Oo9clO84KY=')}"`
+      );
     });
   });
 

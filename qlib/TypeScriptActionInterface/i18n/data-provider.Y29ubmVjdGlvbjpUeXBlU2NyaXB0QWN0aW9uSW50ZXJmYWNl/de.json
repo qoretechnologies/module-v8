@@ -992,8 +992,80 @@
           "message": "Verbinden mit Magento"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.message.c2V0dXA.content": {
-          "source": "To connect to Magento, you will need your **Store URL** and an **Integration Access Token**.\n\n## Creating an Integration Token\n\n1. Log in to your Magento Admin Panel\n2. Navigate to **System** → **Integrations**\n3. Click **Add New Integration**\n4. Fill in the integration details:\n   - **Name**: Give it a descriptive name (e.g., \"Qore Integration\")\n   - **Email**: Your admin email\n   - **Callback URL** and **Identity Link URL**: Can be left empty for token-based access\n5. Go to the **API** tab\n6. Select the **Resource Access** level:\n   - Choose **All** for full access, or\n   - Choose **Custom** and select specific resources needed\n7. Click **Save**\n8. Click **Activate** on the integration\n9. Click **Allow** in the confirmation popup\n10. Copy the **Access Token** from the displayed credentials\n\n## Connection Details\n\n### Store URL\nYour Magento store's base URL (e.g., `https://your-store.com`). Include the protocol (https://) but do not include trailing slashes.\n\n### Access Token\nThe integration access token generated when you activated the integration. This token authenticates all API requests.\n\n## For Magento 2.4.4 and Later\n\nIf you're using Magento 2.4.4+, you may need to enable bearer token authentication:\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n**Note:** Integration tokens do not expire unless manually revoked. Store your access token securely and limit the integration's API access to only the resources needed for your use case.",
-          "message": "Um eine Verbindung zu Magento herzustellen, benötigen Sie Ihre **Store-URL** und ein **Integrations-Zugriffstoken**.\n\n## Erstellen eines Integrations-Tokens\n\n1. Melden Sie sich im Magento-Admin-Panel an\n2. Navigieren Sie zu **System** → **Integrations**\n3. Klicken Sie auf **Neue Integration hinzufügen**\n4. Füllen Sie die Integrationsdetails aus:\n   - **Name**: Geben Sie einen beschreibenden Namen ein (z. B. \"Qore-Integration\")\n   - **E-Mail**: Ihre Admin-E-Mail\n   - **Callback-URL** und **Identitäts-Link-URL**: Können für tokenbasierten Zugriff leer bleiben\n5. Gehen Sie zur Registerkarte **API**\n6. Wählen Sie die **Ressourcen-Zugriffsebene**:\n   - Wählen Sie **Alle** für vollen Zugriff, oder\n   - Wählen Sie **Benutzerdefiniert** und wählen Sie spezifische Ressourcen aus\n7. Klicken Sie auf **Speichern**\n8. Klicken Sie auf die Integration auf **Aktivieren**\n9. Klicken Sie im Bestätigungs-Popup auf **Erlauben**\n10. Kopieren Sie das **Zugriffstoken** aus den angezeigten Zugangsdaten\n\n## Verbindungsdetails\n\n### Store-URL\nDie Basis-URL Ihres Magento-Shops (z. B. `https://your-store.com`). Geben Sie das Protokoll (https://) an, aber keine abschließenden Schrägstriche.\n\n### Zugriffstoken\nDas Zugriffstoken, das erstellt wurde, als Sie die Integration aktivierten. Dieses Token authentifiziert alle API-Anfragen.\n\n## Für Magento 2.4.4 und höher\n\nWenn Sie Magento 2.4.4+ verwenden, müssen Sie möglicherweise die Bearer-Token-Authentifizierung aktivieren:\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n**Hinweis:** Integrations-Tokens laufen nicht ab, es sei denn, sie werden manuell widerrufen. Speichern Sie Ihr Zugriffstoken sicher und beschränken Sie den API-Zugriff der Integration auf nur die Ressourcen, die für Ihren Anwendungsfall erforderlich sind."
+          "source": "To connect to Magento, you need your **Store URL** and one of the following authentication methods.\n\n## Which Authentication Method to Use\n\n- **Integration Access Token (Recommended)**: Works with Magento 2.4's default admin Two-Factor Authentication (2FA) enabled. On Magento 2.4.4+, requires enabling standalone bearer tokens.\n- **OAuth 1.0a (Recommended if standalone bearer tokens are disabled)**: Uses the integration's Consumer Key, Consumer Secret, Access Token, and Access Token Secret (signed with HMAC-SHA256). Works with admin 2FA enabled and does **not** require enabling standalone bearer tokens.\n- **Admin Username & Password (Legacy)**: Only works on stores where admin 2FA is disabled. Standard Magento 2.4 stores with 2FA enabled refuse `POST /rest/V1/integration/admin/token`.\n\n## Creating a Least-Privilege Integration\n\n1. Log in to your Magento Admin Panel\n2. Navigate to **System** → **Integrations**\n3. Click **Add New Integration**\n4. Fill in the integration details:\n   - **Name**: Give it a descriptive name (e.g., \"Qore Integration\")\n   - **Email**: Your admin email\n   - **Callback URL** and **Identity Link URL**: Leave empty\n5. Open the **API** tab and set **Resource Access** to **Custom**, selecting only the resources your workflows need (for example, **Sales** for orders/invoices/shipments, **Catalog** for products, **Customers** for customer records, and **Stores** for store configuration)\n6. Click **Save**, then click **Activate** → **Allow**\n7. Copy the generated **Access Token** (and, for OAuth 1.0a, the **Consumer Key**, **Consumer Secret**, and **Access Token Secret**)\n\n## Connection Details\n\n### Store URL\nYour Magento store's base URL (e.g., `https://your-store.com`). Include the protocol (`https://`) without trailing slashes.\n\n### Option 1: Integration Access Token\nEnter your integration's **Access Token** (`access_token`). On Magento 2.4.4+, enable standalone bearer tokens:\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n### Option 2: OAuth 1.0a\nEnter all four integration credentials: **Consumer Key** (`consumer_key`), **Consumer Secret** (`consumer_secret`), **Access Token** (`access_token`), and **Access Token Secret** (`access_token_secret`). Requests are signed per RFC 5849 using HMAC-SHA256.\n\n### Option 3: Admin Username & Password (2FA Off Only)\nEnter **Admin Username** (`username`) and **Admin Password** (`password`).\n\n**Note:** Integration tokens do not expire unless manually revoked. Store all credentials securely and grant only the minimum API resources required.",
+          "message": "Um eine Verbindung zu Magento herzustellen, benötigen Sie Ihre **Store-URL** und eine der folgenden Authentifizierungsmethoden.\n\n## Welche Authentifizierungsmethode verwendet werden soll\n\n- **Integrations-Zugriffstoken (empfohlen)**: Funktioniert mit der standardmäßig aktivierten Admin-Zwei-Faktor-Authentifizierung (2FA) in Magento 2.4. Ab Magento 2.4.4+ müssen eigenständige Bearer-Token aktiviert werden.\n- **OAuth 1.0a (empfohlen, wenn eigenständige Bearer-Token deaktiviert sind)**: Verwendet Consumer Key, Consumer Secret, Access Token und Access Token Secret der Integration (signiert mit HMAC-SHA256). Funktioniert mit aktivierter Admin-2FA und erfordert **nicht** die Aktivierung eigenständiger Bearer-Token.\n- **Admin-Benutzername und -Passwort (Legacy)**: Funktioniert nur in Shops mit deaktivierter Admin-2FA. Standard-Magento-2.4-Shops mit aktivierter 2FA lehnen `POST /rest/V1/integration/admin/token` ab.\n\n## Integration mit minimalen Rechten erstellen\n\n1. Melden Sie sich im Magento-Admin-Panel an\n2. Navigieren Sie zu **System** → **Integrations**\n3. Klicken Sie auf **Add New Integration**\n4. Füllen Sie die Integrationsdetails aus:\n   - **Name**: Vergeben Sie einen beschreibenden Namen (z. B. „Qore Integration“)\n   - **Email**: Ihre Admin-E-Mail-Adresse\n   - **Callback URL** und **Identity Link URL**: Leer lassen\n5. Öffnen Sie den Tab **API**, stellen Sie **Resource Access** auf **Custom** und wählen Sie nur die Ressourcen aus, die Ihre Workflows benötigen (z. B. **Sales** für Bestellungen/Rechnungen/Lieferungen, **Catalog** für Produkte, **Customers** für Kunden und **Stores** für Store-Konfiguration)\n6. Klicken Sie auf **Save** und anschließend auf **Activate** → **Allow**\n7. Kopieren Sie das generierte **Access Token** (und für OAuth 1.0a zusätzlich **Consumer Key**, **Consumer Secret** und **Access Token Secret**)\n\n## Verbindungsdetails\n\n### Store-URL\nDie Basis-URL Ihres Magento-Shops (z. B. `https://your-store.com`). Geben Sie das Protokoll (`https://`) ohne abschließende Schrägstriche an.\n\n### Option 1: Integrations-Zugriffstoken\nGeben Sie das **Access Token** Ihrer Integration (`access_token`) ein. Aktivieren Sie ab Magento 2.4.4+ eigenständige Bearer-Token:\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n### Option 2: OAuth 1.0a\nGeben Sie alle vier Integrationsdaten ein: **Consumer Key** (`consumer_key`), **Consumer Secret** (`consumer_secret`), **Access Token** (`access_token`) und **Access Token Secret** (`access_token_secret`). Anfragen werden gemäß RFC 5849 mit HMAC-SHA256 signiert.\n\n### Option 3: Admin-Benutzername und -Passwort (nur ohne 2FA)\nGeben Sie **Admin-Benutzername** (`username`) und **Admin-Passwort** (`password`) ein.\n\n**Hinweis:** Integrations-Token laufen nicht ab, sofern sie nicht manuell widerrufen werden. Bewahren Sie alle Zugangsdaten sicher auf und vergeben Sie nur die minimal erforderlichen API-Ressourcen."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2Vu.display_name": {
+          "source": "Integration access token",
+          "message": "Integrations-Zugriffstoken"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2Vu.short_desc": {
+          "source": "Magento integration access token (recommended)",
+          "message": "Magento-Integrations-Zugriffstoken (empfohlen)"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2Vu.desc": {
+          "source": "An integration access token created in Magento under Admin > System > Integrations. Works with admin two-factor authentication (2FA) enabled. On Magento 2.4.4+, standalone bearer tokens require \"Allow OAuth Access Tokens to be used as standalone Bearer tokens\" (oauth/consumer/enable_integration_as_bearer = 1); alternatively, also provide the OAuth 1.0a consumer key, consumer secret, and access token secret.",
+          "message": "Ein in Magento unter Admin > System > Integrations erstelltes Integrations-Zugriffstoken. Funktioniert mit aktivierter Admin-Zwei-Faktor-Authentifizierung (2FA). Ab Magento 2.4.4+ erfordern eigenständige Bearer-Token \"Allow OAuth Access Tokens to be used as standalone Bearer tokens\" (oauth/consumer/enable_integration_as_bearer = 1); alternativ geben Sie zusätzlich Consumer Key, Consumer Secret und Access Token Secret für OAuth 1.0a an."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2VuX3NlY3JldA.display_name": {
+          "source": "OAuth 1.0a access token secret",
+          "message": "OAuth 1.0a Access Token Secret"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2VuX3NlY3JldA.short_desc": {
+          "source": "OAuth 1.0a access token secret from the Magento integration",
+          "message": "OAuth 1.0a Access Token Secret aus der Magento-Integration"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2VuX3NlY3JldA.desc": {
+          "source": "The Access Token Secret from Admin > System > Integrations. Used with consumer_key, consumer_secret, and access_token for OAuth 1.0a request signing.",
+          "message": "Das Access Token Secret aus Admin > System > Integrations. Wird zusammen mit consumer_key, consumer_secret und access_token für die OAuth-1.0a-Anfragesignierung verwendet."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfa2V5.display_name": {
+          "source": "OAuth 1.0a consumer key",
+          "message": "OAuth 1.0a Consumer Key"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfa2V5.short_desc": {
+          "source": "OAuth 1.0a consumer key from the Magento integration",
+          "message": "OAuth 1.0a Consumer Key aus der Magento-Integration"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfa2V5.desc": {
+          "source": "The Consumer Key from Admin > System > Integrations. Provide together with consumer_secret, access_token, and access_token_secret to authenticate with OAuth 1.0a (HMAC-SHA256), which works with admin 2FA enabled and without enabling standalone bearer tokens.",
+          "message": "Der Consumer Key aus Admin > System > Integrations. Zusammen mit consumer_secret, access_token und access_token_secret für die Authentifizierung über OAuth 1.0a (HMAC-SHA256) angeben, was mit aktivierter Admin-2FA und ohne eigenständige Bearer-Token funktioniert."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfc2VjcmV0.display_name": {
+          "source": "OAuth 1.0a consumer secret",
+          "message": "OAuth 1.0a Consumer Secret"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfc2VjcmV0.short_desc": {
+          "source": "OAuth 1.0a consumer secret from the Magento integration",
+          "message": "OAuth 1.0a Consumer Secret aus der Magento-Integration"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfc2VjcmV0.desc": {
+          "source": "The Consumer Secret from Admin > System > Integrations. Used with consumer_key, access_token, and access_token_secret for OAuth 1.0a request signing.",
+          "message": "Das Consumer Secret aus Admin > System > Integrations. Wird zusammen mit consumer_key, access_token und access_token_secret für die OAuth-1.0a-Anfragesignierung verwendet."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.cGFzc3dvcmQ.display_name": {
+          "source": "Admin password",
+          "message": "Admin-Passwort"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.cGFzc3dvcmQ.short_desc": {
+          "source": "Magento admin password (only for stores with admin 2FA disabled)",
+          "message": "Magento-Admin-Passwort (nur für Shops mit deaktivierter Admin-2FA)"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.cGFzc3dvcmQ.desc": {
+          "source": "The Magento admin password, used with username when admin two-factor authentication (2FA) is disabled on the store.",
+          "message": "Das Magento-Admin-Passwort, verwendet zusammen mit username, wenn die Admin-Zwei-Faktor-Authentifizierung (2FA) im Shop deaktiviert ist."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.dXNlcm5hbWU.display_name": {
+          "source": "Admin username",
+          "message": "Admin-Benutzername"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.dXNlcm5hbWU.short_desc": {
+          "source": "Magento admin username (only for stores with admin 2FA disabled)",
+          "message": "Magento-Admin-Benutzername (nur für Shops mit deaktivierter Admin-2FA)"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.dXNlcm5hbWU.desc": {
+          "source": "The Magento admin username, used with password to request a short-lived admin token via POST /rest/V1/integration/admin/token. Magento 2.4 enables admin 2FA by default, which refuses this endpoint; use an integration access token or OAuth 1.0a instead when 2FA is enabled.",
+          "message": "Der Magento-Admin-Benutzername, verwendet mit password zum Anfordern eines kurzlebigen Admin-Tokens über POST /rest/V1/integration/admin/token. Magento 2.4 aktiviert standardmäßig Admin-2FA, wodurch dieser Endpunkt abgelehnt wird; verwenden Sie bei aktivierter 2FA stattdessen ein Integrations-Zugriffstoken oder OAuth 1.0a."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1haWxjaGltcA.display_name": {
           "source": "Mailchimp",

@@ -992,8 +992,80 @@
           "message": "Magentoに接続する"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.message.c2V0dXA.content": {
-          "source": "To connect to Magento, you will need your **Store URL** and an **Integration Access Token**.\n\n## Creating an Integration Token\n\n1. Log in to your Magento Admin Panel\n2. Navigate to **System** → **Integrations**\n3. Click **Add New Integration**\n4. Fill in the integration details:\n   - **Name**: Give it a descriptive name (e.g., \"Qore Integration\")\n   - **Email**: Your admin email\n   - **Callback URL** and **Identity Link URL**: Can be left empty for token-based access\n5. Go to the **API** tab\n6. Select the **Resource Access** level:\n   - Choose **All** for full access, or\n   - Choose **Custom** and select specific resources needed\n7. Click **Save**\n8. Click **Activate** on the integration\n9. Click **Allow** in the confirmation popup\n10. Copy the **Access Token** from the displayed credentials\n\n## Connection Details\n\n### Store URL\nYour Magento store's base URL (e.g., `https://your-store.com`). Include the protocol (https://) but do not include trailing slashes.\n\n### Access Token\nThe integration access token generated when you activated the integration. This token authenticates all API requests.\n\n## For Magento 2.4.4 and Later\n\nIf you're using Magento 2.4.4+, you may need to enable bearer token authentication:\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n**Note:** Integration tokens do not expire unless manually revoked. Store your access token securely and limit the integration's API access to only the resources needed for your use case.",
-          "message": "Magento に接続するには、**ストア URL** と **連携用アクセストークン** が必要です。\n\n## 連携トークンの作成\n\n1. Magento の管理画面にログインします\n2. **System** → **Integrations** に移動します\n3. **Add New Integration** をクリックします\n4. 連携の詳細を入力します:\n   - **Name**: 用途が分かる名前を付けます（例: \"Qore Integration\"）\n   - **Email**: 管理者のメールアドレス\n   - **Callback URL** と **Identity Link URL**: トークンによるアクセスでは空欄にできます\n5. **API** タブを開きます\n6. **Resource Access** の権限を選択します:\n   - すべてのリソースにアクセスする場合は **All**、または\n   - 必要なリソースのみを指定する場合は **Custom** を選択します\n7. **Save** をクリックします\n8. 作成した連携の **Activate** をクリックします\n9. 確認画面で **Allow** をクリックします\n10. 表示された認証情報から **Access Token** をコピーします\n\n## 接続の詳細\n\n### ストア URL\nMagento ストアのベース URL（例: `https://your-store.com`）です。プロトコル(https://)を含め、末尾のスラッシュは付けないでください。\n\n### アクセストークン\n連携を有効化したときに生成されたアクセストークンです。すべての API リクエストの認証に使用します。\n\n## Magento 2.4.4 以降の場合\n\nMagento 2.4.4 以降では、Bearer トークン認証を有効にする必要がある場合があります:\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n**注意:** 連携トークンは手動で失効させない限り期限切れになりません。アクセストークンを安全に保管し、連携の API アクセス権限を用途に必要なリソースのみに制限してください。"
+          "source": "To connect to Magento, you need your **Store URL** and one of the following authentication methods.\n\n## Which Authentication Method to Use\n\n- **Integration Access Token (Recommended)**: Works with Magento 2.4's default admin Two-Factor Authentication (2FA) enabled. On Magento 2.4.4+, requires enabling standalone bearer tokens.\n- **OAuth 1.0a (Recommended if standalone bearer tokens are disabled)**: Uses the integration's Consumer Key, Consumer Secret, Access Token, and Access Token Secret (signed with HMAC-SHA256). Works with admin 2FA enabled and does **not** require enabling standalone bearer tokens.\n- **Admin Username & Password (Legacy)**: Only works on stores where admin 2FA is disabled. Standard Magento 2.4 stores with 2FA enabled refuse `POST /rest/V1/integration/admin/token`.\n\n## Creating a Least-Privilege Integration\n\n1. Log in to your Magento Admin Panel\n2. Navigate to **System** → **Integrations**\n3. Click **Add New Integration**\n4. Fill in the integration details:\n   - **Name**: Give it a descriptive name (e.g., \"Qore Integration\")\n   - **Email**: Your admin email\n   - **Callback URL** and **Identity Link URL**: Leave empty\n5. Open the **API** tab and set **Resource Access** to **Custom**, selecting only the resources your workflows need (for example, **Sales** for orders/invoices/shipments, **Catalog** for products, **Customers** for customer records, and **Stores** for store configuration)\n6. Click **Save**, then click **Activate** → **Allow**\n7. Copy the generated **Access Token** (and, for OAuth 1.0a, the **Consumer Key**, **Consumer Secret**, and **Access Token Secret**)\n\n## Connection Details\n\n### Store URL\nYour Magento store's base URL (e.g., `https://your-store.com`). Include the protocol (`https://`) without trailing slashes.\n\n### Option 1: Integration Access Token\nEnter your integration's **Access Token** (`access_token`). On Magento 2.4.4+, enable standalone bearer tokens:\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n### Option 2: OAuth 1.0a\nEnter all four integration credentials: **Consumer Key** (`consumer_key`), **Consumer Secret** (`consumer_secret`), **Access Token** (`access_token`), and **Access Token Secret** (`access_token_secret`). Requests are signed per RFC 5849 using HMAC-SHA256.\n\n### Option 3: Admin Username & Password (2FA Off Only)\nEnter **Admin Username** (`username`) and **Admin Password** (`password`).\n\n**Note:** Integration tokens do not expire unless manually revoked. Store all credentials securely and grant only the minimum API resources required.",
+          "message": "Magento に接続するには、**ストア URL** と以下のいずれかの認証方法が必要です。\n\n## 使用する認証方法\n\n- **統合アクセストークン（推奨）**: Magento 2.4 のデフォルトの管理者二要素認証（2FA）が有効な状態で動作します。Magento 2.4.4 以降では、スタンドアロン Bearer トークンの有効化が必要です。\n- **OAuth 1.0a（スタンドアロン Bearer トークンが無効な場合に推奨）**: 統合の Consumer Key、Consumer Secret、Access Token、Access Token Secret を使用します（HMAC-SHA256 署名）。管理者 2FA が有効でも動作し、スタンドアロン Bearer トークンの有効化は**不要**です。\n- **管理者ユーザー名とパスワード（レガシー）**: 管理者 2FA が無効なストアでのみ動作します。2FA が有効な標準の Magento 2.4 ストアでは `POST /rest/V1/integration/admin/token` が拒否されます。\n\n## 最小権限の統合を作成\n\n1. Magento 管理パネルにログインします\n2. **System** → **Integrations** に移動します\n3. **Add New Integration** をクリックします\n4. 統合の詳細を入力します：\n   - **Name**: 分かりやすい名前（例: \"Qore Integration\"）\n   - **Email**: 管理者のメールアドレス\n   - **Callback URL** と **Identity Link URL**: 空のままにします\n5. **API** タブを開き、**Resource Access** を **Custom** に設定してワークフローに必要なリソースのみを選択します（例：注文/請求書/出荷用の **Sales**、商品用の **Catalog**、顧客用の **Customers**、ストア設定用の **Stores**）\n6. **Save** をクリックし、**Activate** → **Allow** をクリックします\n7. 生成された **Access Token**（OAuth 1.0a の場合は **Consumer Key**、**Consumer Secret**、**Access Token Secret** も）をコピーします\n\n## 接続の詳細\n\n### ストア URL\nMagento ストアのベース URL（例: `https://your-store.com`）。末尾のスラッシュなしでプロトコル（`https://`）を含めてください。\n\n### オプション 1: 統合アクセストークン\n統合の **Access Token**（`access_token`）を入力します。Magento 2.4.4 以降ではスタンドアロン Bearer トークンを有効にしてください：\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n### オプション 2: OAuth 1.0a\n4 つの統合資格情報をすべて入力します：**Consumer Key**（`consumer_key`）、**Consumer Secret**（`consumer_secret`）、**Access Token**（`access_token`）、**Access Token Secret**（`access_token_secret`）。リクエストは RFC 5849 に従い HMAC-SHA256 で署名されます。\n\n### オプション 3: 管理者ユーザー名とパスワード（2FA 無効時のみ）\n**管理者ユーザー名**（`username`）と **管理者パスワード**（`password`）を入力します。\n\n**注意:** 統合トークンは手動で失効させない限り期限切れになりません。すべての資格情報を安全に保管し、必要最小限の API リソースのみを付与してください。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2Vu.display_name": {
+          "source": "Integration access token",
+          "message": "統合アクセストークン"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2Vu.short_desc": {
+          "source": "Magento integration access token (recommended)",
+          "message": "Magento 統合アクセストークン（推奨）"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2Vu.desc": {
+          "source": "An integration access token created in Magento under Admin > System > Integrations. Works with admin two-factor authentication (2FA) enabled. On Magento 2.4.4+, standalone bearer tokens require \"Allow OAuth Access Tokens to be used as standalone Bearer tokens\" (oauth/consumer/enable_integration_as_bearer = 1); alternatively, also provide the OAuth 1.0a consumer key, consumer secret, and access token secret.",
+          "message": "Magento の Admin > System > Integrations で作成した統合アクセストークン。管理者二要素認証（2FA）が有効でも動作します。Magento 2.4.4 以降でスタンドアロン Bearer トークンを使用するには \"Allow OAuth Access Tokens to be used as standalone Bearer tokens\"（oauth/consumer/enable_integration_as_bearer = 1）が必要です。代わりに OAuth 1.0a の consumer_key、consumer_secret、access_token_secret を併せて指定することもできます。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2VuX3NlY3JldA.display_name": {
+          "source": "OAuth 1.0a access token secret",
+          "message": "OAuth 1.0a アクセストークンシークレット"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2VuX3NlY3JldA.short_desc": {
+          "source": "OAuth 1.0a access token secret from the Magento integration",
+          "message": "Magento 統合の OAuth 1.0a アクセストークンシークレット"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2VuX3NlY3JldA.desc": {
+          "source": "The Access Token Secret from Admin > System > Integrations. Used with consumer_key, consumer_secret, and access_token for OAuth 1.0a request signing.",
+          "message": "Admin > System > Integrations の Access Token Secret。OAuth 1.0a リクエスト署名のために consumer_key、consumer_secret、access_token と共に使用します。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfa2V5.display_name": {
+          "source": "OAuth 1.0a consumer key",
+          "message": "OAuth 1.0a コンシューマーキー"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfa2V5.short_desc": {
+          "source": "OAuth 1.0a consumer key from the Magento integration",
+          "message": "Magento 統合の OAuth 1.0a コンシューマーキー"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfa2V5.desc": {
+          "source": "The Consumer Key from Admin > System > Integrations. Provide together with consumer_secret, access_token, and access_token_secret to authenticate with OAuth 1.0a (HMAC-SHA256), which works with admin 2FA enabled and without enabling standalone bearer tokens.",
+          "message": "Admin > System > Integrations の Consumer Key。consumer_secret、access_token、access_token_secret と共に指定して OAuth 1.0a（HMAC-SHA256）で認証します。管理者 2FA が有効な環境でスタンドアロン Bearer トークンを有効にせずに使用できます。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfc2VjcmV0.display_name": {
+          "source": "OAuth 1.0a consumer secret",
+          "message": "OAuth 1.0a コンシューマーシークレット"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfc2VjcmV0.short_desc": {
+          "source": "OAuth 1.0a consumer secret from the Magento integration",
+          "message": "Magento 統合の OAuth 1.0a コンシューマーシークレット"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfc2VjcmV0.desc": {
+          "source": "The Consumer Secret from Admin > System > Integrations. Used with consumer_key, access_token, and access_token_secret for OAuth 1.0a request signing.",
+          "message": "Admin > System > Integrations の Consumer Secret。OAuth 1.0a リクエスト署名のために consumer_key、access_token、access_token_secret と共に使用します。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.cGFzc3dvcmQ.display_name": {
+          "source": "Admin password",
+          "message": "管理者パスワード"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.cGFzc3dvcmQ.short_desc": {
+          "source": "Magento admin password (only for stores with admin 2FA disabled)",
+          "message": "Magento 管理者パスワード（管理者 2FA 無効ストア専用）"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.cGFzc3dvcmQ.desc": {
+          "source": "The Magento admin password, used with username when admin two-factor authentication (2FA) is disabled on the store.",
+          "message": "ストアで管理者二要素認証（2FA）が無効になっている場合に username と共に使用する Magento 管理者パスワード。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.dXNlcm5hbWU.display_name": {
+          "source": "Admin username",
+          "message": "管理者ユーザー名"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.dXNlcm5hbWU.short_desc": {
+          "source": "Magento admin username (only for stores with admin 2FA disabled)",
+          "message": "Magento 管理者ユーザー名（管理者 2FA 無効ストア専用）"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.dXNlcm5hbWU.desc": {
+          "source": "The Magento admin username, used with password to request a short-lived admin token via POST /rest/V1/integration/admin/token. Magento 2.4 enables admin 2FA by default, which refuses this endpoint; use an integration access token or OAuth 1.0a instead when 2FA is enabled.",
+          "message": "POST /rest/V1/integration/admin/token 経由で短命な管理者トークンを取得するために password と共に使用する Magento 管理者ユーザー名。Magento 2.4 ではデフォルトで管理者 2FA が有効になっておりこのエンドポイントは拒否されます。2FA 有効時は統合アクセストークンまたは OAuth 1.0a を使用してください。"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1haWxjaGltcA.display_name": {
           "source": "Mailchimp",

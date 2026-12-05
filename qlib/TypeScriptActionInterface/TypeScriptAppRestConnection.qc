@@ -27,18 +27,28 @@ public namespace TypeScriptActionInterface {
 #! Generic REST client class for apps provided by the TypeScript API
 public class TypeScriptAppRestClient inherits RestClient {
     public {
-        #! Option names used for OAuth 1.0a request signing and stripped before constructing RestClient/RestClientIo
-        const OAuth1OptionKeys = (
+        #! Explicit oauth1_* option names always stripped before constructing RestClient/RestClientIo
+        const ExplicitOAuth1OptionKeys = (
             "oauth1_consumer_key",
             "oauth1_consumer_secret",
             "oauth1_access_token",
             "oauth1_access_token_secret",
             "oauth1_signature_method",
+            "oauth1_signing",
+        );
+
+        #! App-declared OAuth 1.0a option names stripped only for apps that opt into OAuth 1.0a signing
+        const OAuth1OptionKeys = ExplicitOAuth1OptionKeys + (
             "consumer_key",
             "consumer_secret",
             "access_token",
             "access_token_secret",
         );
+
+        #! Apps that opt into Magento-compatible OAuth 1.0a signing from app-declared credential options
+        const OAuth1Apps = {
+            "magento": True,
+        };
     }
 
     private {
@@ -56,17 +66,15 @@ public class TypeScriptAppRestClient inherits RestClient {
         *hash<auto> oauth1_opts;
         #! Custom token path (saved for auth error mapping)
         *string custom_token_path_saved;
-        #! Re-entrancy guard: prevents RestClient's 401 retry from recursing infinitely on a 401 from custom_token_path
-        bool in_custom_token_fetch = False;
     }
 
     #! calls the base class HTTPClient constructor and optionally connects to the REST server
     constructor(TypeScriptAppRestConnection conn, hash<auto> opts, *softbool do_not_connect)
-            : RestClient(TypeScriptAppRestClient::getRestClientOptions(opts), True) {
+            : RestClient(TypeScriptAppRestClient::getRestClientOptions(opts, conn.getAppName()), True) {
         self.conn := conn;
         post_auth = TsaiProcessState::getPostAuthCall(conn.getAppName());
         post_auth_code = TsaiProcessState::getPostAuthCodeCall(conn.getAppName());
-        oauth1_opts = TypeScriptAppRestClient::extractOAuth1Options(opts);
+        oauth1_opts = TypeScriptAppRestClient::extractOAuth1Options(opts, conn.getAppName());
         custom_token_path_saved = opts.custom_token_path;
         if (TypeScriptAppRestClient::hasOAuth2TokenHeader(opts)) {
             token_header = opts.token_api_key_header;
@@ -101,12 +109,6 @@ public class TypeScriptAppRestClient inherits RestClient {
 
     #! Maps Magento admin 2FA refusal on custom token acquisition to an actionable error message
     private hash<auto> customGetTokenIntern(*reference<hash<auto>> info, *bool refresh) {
-        if (in_custom_token_fetch) {
-            throw "REST-TOKEN-ERROR", sprintf("HTTP 401 returned from custom token refresh POST %s",
-                custom_token_path_saved ?? "");
-        }
-        in_custom_token_fetch = True;
-        on_exit in_custom_token_fetch = False;
         try {
             return RestClient::customGetTokenIntern(\info, refresh);
         } catch (hash<ExceptionInfo> ex) {
@@ -133,11 +135,20 @@ public class TypeScriptAppRestClient inherits RestClient {
         return NOTHING;
     }
 
-    #! Returns OAuth 1.0a options when all four required credentials are present
-    /** Reads either explicit \c oauth1_* keys or app-declared \c consumer_key / \c consumer_secret /
-        \c access_token / \c access_token_secret options.
-    */
-    static *hash<auto> extractOAuth1Options(hash<auto> opts) {
+    #! Returns @ref True when OAuth 1.0a signing is explicitly enabled for this app or option set
+    static bool isOAuth1Enabled(hash<auto> opts, *string app) {
+        if (opts.oauth1_signing || opts.oauth1_consumer_key.val()) {
+            return True;
+        }
+        *string app_name = app ?? (opts.app.typeCode() == NT_STRING ? opts.app : NOTHING);
+        return app_name.val() && OAuth1Apps{app_name.lwr()} ? True : False;
+    }
+
+    #! Returns OAuth 1.0a options when OAuth 1.0a signing is enabled for the app and all four credentials are present
+    static *hash<auto> extractOAuth1Options(hash<auto> opts, *string app) {
+        if (!TypeScriptAppRestClient::isOAuth1Enabled(opts, app)) {
+            return NOTHING;
+        }
         *string ck = opts.oauth1_consumer_key.val() ? string(opts.oauth1_consumer_key)
             : (opts.consumer_key.val() ? string(opts.consumer_key) : NOTHING);
         *string cs = opts.oauth1_consumer_secret.val() ? string(opts.oauth1_consumer_secret)
@@ -277,12 +288,14 @@ public class TypeScriptAppRestClient inherits RestClient {
                 raw_v =~ s/\+/ /g;
                 string k = decode_url(raw_k);
                 string v = decode_url(raw_v);
-                if (k !~ /^oauth_[a-z_-]+$/) {
+                if (k !~ /oauth_[a-z_-]+/) {
                     params{k} = v;
                 }
             }
         }
         if (query_str.val()) {
+            # Pass 1: Magento\Framework\Oauth\Helper\Request::_processRequest() uses explode('&') + rawurldecode()
+            # (preserving literal '+' characters and '.' in keys).
             foreach string part in (query_str.split("&")) {
                 if (!part.val()) {
                     continue;
@@ -294,6 +307,30 @@ public class TypeScriptAppRestClient inherits RestClient {
                     params{k} = v;
                 } else {
                     params{decode_url(part)} = "";
+                }
+            }
+            # Pass 2: Magento\Framework\Oauth\Helper\Signature\Hmac::sign() merges removeNestedArrays(parse_str($query)):
+            # - bracketed keys (e.g. a[0]=x+y) become nested arrays and are dropped, leaving Pass 1's literal '+'
+            # - simple keys decode '+' as space and translate '.', ' ', '[' to '_' (adding e.g. q_x beside q.x)
+            foreach string part in (query_str.split("&")) {
+                if (!part.val()) {
+                    continue;
+                }
+                int eq = index(part, "=");
+                string raw_k = eq >= 0 ? substr(part, 0, eq) : part;
+                string raw_v = eq >= 0 ? substr(part, eq + 1) : "";
+                raw_k =~ s/\+/ /g;
+                raw_v =~ s/\+/ /g;
+                string k = decode_url(raw_k);
+                string v = decode_url(raw_v);
+                int lb = index(k, "[");
+                if (lb >= 0 && index(k, "]", lb + 1) > lb) {
+                    continue;
+                }
+                k =~ s/^ +//;
+                k =~ s/[ .\[\x00]/_/g;
+                if (k.val()) {
+                    params{k} = v;
                 }
             }
         }
@@ -325,7 +362,7 @@ public class TypeScriptAppRestClient inherits RestClient {
         ));
     }
 
-    #! Rethrows a clearer error when Magento's admin token endpoint refuses login due to 2FA
+    #! Rethrows a clearer error when Magento's admin token endpoint refuses login, preserving Magento's message
     static rethrowMappedCustomTokenError(hash<ExceptionInfo> ex, *string token_path) {
         string desc = ex.desc ?? "";
         bool is_magento_admin_token = (token_path.val() && token_path =~ /\/integration\/admin\/token$/i)
@@ -333,31 +370,49 @@ public class TypeScriptAppRestClient inherits RestClient {
         if (!is_magento_admin_token) {
             return;
         }
-        string detail = desc;
+        *string server_msg;
         *int status_code;
         if (ex.arg.typeCode() == NT_HASH) {
             if (ex.arg.status_code.typeCode() == NT_INT) {
                 status_code = ex.arg.status_code;
             }
-            if (ex.arg.body.typeCode() == NT_HASH && ex.arg.body.message.typeCode() == NT_STRING) {
-                detail = ex.arg.body.message;
+            if (ex.arg.deserialized_body.typeCode() == NT_HASH
+                    && ex.arg.deserialized_body.message.typeCode() == NT_STRING
+                    && ex.arg.deserialized_body.message.val()) {
+                server_msg = ex.arg.deserialized_body.message;
+            } else if (ex.arg.body.typeCode() == NT_HASH
+                    && ex.arg.body.message.typeCode() == NT_STRING
+                    && ex.arg.body.message.val()) {
+                server_msg = ex.arg.body.message;
             } else if (ex.arg.body.typeCode() == NT_STRING && ex.arg.body.val()) {
-                detail = ex.arg.body;
+                string raw_body = trim(ex.arg.body);
+                if (raw_body =~ /^\{/) {
+                    try {
+                        auto parsed = parse_json(raw_body);
+                        if (parsed.typeCode() == NT_HASH && parsed.message.typeCode() == NT_STRING
+                                && parsed.message.val()) {
+                            server_msg = parsed.message;
+                        }
+                    } catch () {
+                        # keep raw body below
+                    }
+                }
+                if (!server_msg.val()) {
+                    server_msg = raw_body;
+                }
             }
         }
+        string detail = server_msg ?? desc;
         if (detail =~ /two[- ]factor|2fa|\btfa\b|\/V1\/tfa\//i) {
             throw ex.err, sprintf("Magento refused admin username/password login because Two-Factor "
                 "Authentication (2FA) is enabled on this store (%s). Configure an integration access token "
                 "(access_token) or OAuth 1.0a credentials (consumer_key, consumer_secret, access_token, "
                 "access_token_secret) from Magento Admin > System > Integrations instead.", detail), ex.arg;
         }
-        if ((ex.err == "REST-TOKEN-ERROR" && desc =~ /HTTP (400|401|403) returned from custom token refresh/i)
-                || (exists status_code && (status_code == 400 || status_code == 401 || status_code == 403))) {
-            throw ex.err, sprintf("Magento refused admin username/password login (%s). Magento 2.4 enables "
-                "admin Two-Factor Authentication (2FA) by default, which refuses /rest/V1/integration/admin/token; "
-                "configure an integration access token (access_token) or OAuth 1.0a credentials (consumer_key, "
-                "consumer_secret, access_token, access_token_secret) from Magento Admin > System > Integrations "
-                "instead.", detail), ex.arg;
+        if (server_msg.val() && exists status_code
+                && (status_code == 400 || status_code == 401 || status_code == 403)) {
+            throw ex.err, sprintf("Magento refused admin username/password login (HTTP %d: %s)",
+                status_code, server_msg), ex.arg;
         }
     }
 
@@ -373,8 +428,10 @@ public class TypeScriptAppRestClient inherits RestClient {
         and signRequest() sends it in the header as well.  \c RestClientIo, the client of the connection's ping,
         does both by itself.
     */
-    private static hash<auto> getRestClientOptions(hash<auto> opts) {
-        hash<auto> rv = opts - OAuth1OptionKeys;
+    private static hash<auto> getRestClientOptions(hash<auto> opts, *string app) {
+        hash<auto> rv = TypeScriptAppRestClient::isOAuth1Enabled(opts, app)
+            ? opts - OAuth1OptionKeys
+            : opts - ExplicitOAuth1OptionKeys;
         return TypeScriptAppRestClient::hasOAuth2TokenHeader(rv) ? rv - "token_api_key_header" : rv;
     }
 
@@ -581,19 +638,20 @@ public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
         *hash<auto> oauth1_opts;
         #! Custom token path (saved for auth error mapping)
         *string custom_token_path_saved;
-        #! Re-entrancy guard: prevents RestClient's 401 retry from recursing infinitely on a 401 from custom_token_path
-        bool in_custom_token_fetch = False;
     }
 
     #! Creates the client
     /** @param opts the client's options, as @ref TypeScriptAppRestConnection::getConnectionOptions() returns them
         @param shared_mgr an optional connection manager to share, as for \c RestClientIo
+        @param app_name an optional app name used to check OAuth 1.0a opt-in
 
         @throw RESTCLIENTIO-ERROR if the \c url option is missing or invalid
     */
-    constructor(hash<auto> opts, *HttpClientIo::HttpClientConnectionManager shared_mgr)
-            : RestClientIo(opts - TypeScriptAppRestClient::OAuth1OptionKeys, shared_mgr) {
-        oauth1_opts = TypeScriptAppRestClient::extractOAuth1Options(opts);
+    constructor(hash<auto> opts, *HttpClientIo::HttpClientConnectionManager shared_mgr, *string app_name)
+            : RestClientIo(TypeScriptAppRestClient::isOAuth1Enabled(opts, app_name)
+                ? opts - TypeScriptAppRestClient::OAuth1OptionKeys
+                : opts - TypeScriptAppRestClient::ExplicitOAuth1OptionKeys, shared_mgr) {
+        oauth1_opts = TypeScriptAppRestClient::extractOAuth1Options(opts, app_name);
         custom_token_path_saved = opts.custom_token_path;
     }
 
@@ -893,7 +951,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         @since TypeScriptActionInterface 1.1
     */
     private object getAsyncImpl(bool connect = True, *hash<auto> rtopts) {
-        return new TypeScriptAppRestClientIo(getConnectionOptions(rtopts));
+        return new TypeScriptAppRestClientIo(getConnectionOptions(rtopts), NOTHING, app);
     }
 
     #! Returns the ConnectionSchemeInfo hash for this object

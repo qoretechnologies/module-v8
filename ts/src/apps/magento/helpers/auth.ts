@@ -150,6 +150,60 @@ export const rfc5849PercentEncode = (value: string): string =>
   );
 
 /**
+ * Parses a raw query string using Magento 2.4.9's exact two-pass semantics:
+ * 1. `Request::_processRequest()` splits on '&' and calls `rawurldecode()` (preserving literal '+').
+ * 2. `Hmac::sign()` merges `removeNestedArrays(parse_str($query))`:
+ *    - bracketed keys (e.g. `a[0]=x+y`) become nested arrays and are dropped, leaving Pass 1's literal '+';
+ *    - simple keys decode '+' as space and translate '.', ' ', '[' to '_' (adding e.g. `q_x` beside `q.x`).
+ */
+const parseMagentoQueryString = (rawQuery: string): [string, string][] => {
+  const pairs: [string, string][] = [];
+  if (!rawQuery) {
+    return pairs;
+  }
+  const safeDecode = (s: string): string => {
+    try {
+      return decodeURIComponent(s);
+    } catch {
+      return s;
+    }
+  };
+  const parts = rawQuery.split('&');
+  // Pass 1: explode('&') + rawurldecode
+  for (const part of parts) {
+    if (!part) {
+      continue;
+    }
+    const eq = part.indexOf('=');
+    if (eq >= 0) {
+      pairs.push([safeDecode(part.slice(0, eq)), safeDecode(part.slice(eq + 1))]);
+    } else {
+      pairs.push([safeDecode(part), '']);
+    }
+  }
+  // Pass 2: removeNestedArrays(parse_str($query))
+  for (const part of parts) {
+    if (!part) {
+      continue;
+    }
+    const eq = part.indexOf('=');
+    const rawK = (eq >= 0 ? part.slice(0, eq) : part).replace(/\+/g, ' ');
+    const rawV = (eq >= 0 ? part.slice(eq + 1) : '').replace(/\+/g, ' ');
+    const k = safeDecode(rawK);
+    const v = safeDecode(rawV);
+    const lb = k.indexOf('[');
+    if (lb >= 0 && k.indexOf(']', lb + 1) > lb) {
+      continue;
+    }
+    const phpKey = k.replace(/^ +/, '').replace(/[ .[\x00]/g, '_');
+    if (phpKey) {
+      pairs.push([phpKey, v]);
+    }
+  }
+  return pairs;
+};
+
+/**
  * Normalizes the base URL per RFC 5849 Section 3.4.1.2 (lowercase scheme and host,
  * omits default ports 80 for http and 443 for https, strips query and fragment).
  */
@@ -163,10 +217,8 @@ export const normalizeOAuth1BaseUrl = (rawUrl: string): { baseUrl: string; query
     (scheme === 'https' && parsed.port === '443');
   const authority = isDefaultPort ? host : `${host}:${parsed.port}`;
   const pathname = parsed.pathname || '/';
-  const queryParams: [string, string][] = [];
-  parsed.searchParams.forEach((value, key) => {
-    queryParams.push([key, value]);
-  });
+  const rawQuery = parsed.search.startsWith('?') ? parsed.search.slice(1) : parsed.search;
+  const queryParams = parseMagentoQueryString(rawQuery);
   return {
     baseUrl: `${scheme}://${authority}${pathname}`,
     queryParams,
@@ -274,9 +326,9 @@ export const buildOAuth1AuthorizationHeader = (options: TBuildOAuth1HeaderOption
   ];
 
   // Match Magento\Framework\Oauth\Helper\Request::_processRequest() merge order:
-  // OAuth header params -> form-encoded body params (non-oauth_*) -> query string params.
+  // OAuth header params -> form-encoded body params (non-oauth_*, unanchored as in _isProtocolParameter) -> query string params.
   const bodyParams = formBody
-    ? parseFormUrlEncoded(formBody).filter(([k]) => !/^oauth_[a-z_-]+$/.test(k))
+    ? parseFormUrlEncoded(formBody).filter(([k]) => !/oauth_[a-z_-]+/.test(k))
     : [];
   const allParams: [string, string][] = [...oauthParams, ...bodyParams, ...urlQueryParams];
   if (queryParams) {

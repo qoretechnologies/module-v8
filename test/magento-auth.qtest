@@ -21,7 +21,8 @@
 class MockMagentoHandler inherits AbstractHttpRequestHandler {
     public {
         hash<string, string> oauth_creds;
-        static bool tfa_enabled = False;
+        #! "ok" | "2fa" | "wrong_password"
+        static string token_mode = "ok";
         static list<hash<auto>> seen_requests = ();
         static Mutex m();
     }
@@ -30,9 +31,9 @@ class MockMagentoHandler inherits AbstractHttpRequestHandler {
         oauth_creds = creds;
     }
 
-    static reset(bool enable_tfa = False) {
+    static reset(string mode = "ok") {
         AutoLock al(m);
-        tfa_enabled = enable_tfa;
+        token_mode = mode;
         seen_requests = ();
     }
 
@@ -53,14 +54,19 @@ class MockMagentoHandler inherits AbstractHttpRequestHandler {
         }
 
         if (path == "/rest/V1/integration/admin/token") {
-            bool is_tfa;
+            string mode;
             {
                 AutoLock al(m);
-                is_tfa = tfa_enabled;
+                mode = token_mode;
             }
-            if (is_tfa) {
+            if (mode == "2fa") {
                 return makeResponse(401, make_json({
                     "message": "You need to configure Two-Factor Authorization in order to perform this action.",
+                }), {"Content-Type": MimeTypeJson});
+            }
+            if (mode == "wrong_password") {
+                return makeResponse(401, make_json({
+                    "message": "The account sign-in was incorrect or your account is disabled temporarily. Please wait and try again later.",
                 }), {"Content-Type": MimeTypeJson});
             }
             return makeResponse(200, make_json("admin-session-token-123"), {"Content-Type": MimeTypeJson});
@@ -120,7 +126,6 @@ class MagentoAuthTest inherits QUnit::Test {
         HttpServer server;
         int port;
         int tls_port;
-        JavaScriptProgramPool pool;
         hash<string, string> oauth_creds = {
             "consumer_key": "qore_ck_001",
             "consumer_secret": "qore_cs_secret_001",
@@ -131,21 +136,23 @@ class MagentoAuthTest inherits QUnit::Test {
     }
 
     constructor() : QUnit::Test("MagentoAuthTest", "1.0", \ARGV) {
-        addTestCase("Independent Magento 2.4.9 Hmac::sign() SHA-256 test vectors", \magento249VectorsTest());
-        if (hstat(get_script_dir() + "/../ts/dist/apps/magento/helpers/auth.js")) {
+        addTestCase("Independent Magento 2.4.9 Hmac::sign() SHA-256 test vectors and opt-in guard",
+            \magento249VectorsTest());
+        if (DataProviderActionCatalog::getApp("Magento")) {
             addTestCase("Connection-level: integration access token (sync + async + masking)", \connBearerTest());
             addTestCase("Connection-level: OAuth 1.0a HMAC-SHA256 (sync + async + raw + masking)", \connOAuth1Test());
-            addTestCase("Connection-level: legacy username/password (2FA off + 2FA refusal + masking)", \connPasswordTest());
+            addTestCase("Connection-level: legacy username/password (2FA off + 2FA refusal + wrong password + masking)",
+                \connPasswordTest());
         } else {
-            addTestCase("Magento connection-level fixture", sub () {
-                testSkip("build the matching TypeScript catalog (ts/dist) to run the connection-level fixture");
+            addTestCase("Magento connection-level catalogue test", sub () {
+                testSkip("set QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT=ts/dist/index.js to run connection-level tests");
             });
         }
         set_return_value(main());
     }
 
     globalSetUp() {
-        if (!hstat(get_script_dir() + "/../ts/dist/apps/magento/helpers/auth.js")) {
+        if (!DataProviderActionCatalog::getApp("Magento")) {
             return;
         }
         MockMagentoHandler handler(oauth_creds);
@@ -162,41 +169,6 @@ class MagentoAuthTest inherits QUnit::Test {
             "node": "127.0.0.1", "service": 0, "key": key, "cert": cert, "enable_h3": False,
         }).port;
 
-        # Register Magento app in TypeScriptActionInterface using the compiled auth.js
-        string auth_js = realpath(get_script_dir() + "/../ts/dist/apps/magento/helpers/auth.js");
-        string script = "var exports = {};\n"
-            "async function runWithTimeout(p, d) { return await (typeof p === 'function' ? p() : p); }\n"
-            "const authMod = require(" + make_json(auth_js) + ");\n"
-            "exports.actionsCatalogue = {registerAppActions: function(api) {\n"
-            "    api.registerApp({\n"
-            "        name: 'Magento',\n"
-            "        display_name: 'Magento',\n"
-            "        short_desc: 'Magento fixture',\n"
-            "        desc: 'Local Magento fixture',\n"
-            "        groups: ['E-commerce Platforms'],\n"
-            "        logo: 'PHN2Zy8+',\n"
-            "        logo_file_name: 'magento-logo.svg',\n"
-            "        logo_mime_type: 'image/svg+xml',\n"
-            "        rest: {\n"
-            "            data: 'json',\n"
-            "            oauth2_grant_type: 'none',\n"
-            "            ping_method: 'GET',\n"
-            "            ping_path: '/rest/V1/store/storeConfigs',\n"
-            "            oauth2_token_expiry_hint: 60,\n"
-            "        },\n"
-            "        rest_modifiers: {\n"
-            "            options: authMod.MAGENTO_CONN_OPTIONS,\n"
-            "            set_options_post_auth: function(ctx) {\n"
-            "                return authMod.getMagentoConnectionOptions(ctx && ctx.conn_opts);\n"
-            "            },\n"
-            "        },\n"
-            "    });\n"
-            "}};\n";
-        pool = new JavaScriptProgramPool(script, get_script_dir() + "/../ts/magento-auth-fixture.js",
-            sub (JavaScriptProgram pgm) {
-                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(
-                    TypeScriptActionInterface::getInterface());
-            });
         TypeScriptActionInterface::initApp("Magento", True);
     }
 
@@ -257,7 +229,7 @@ class MagentoAuthTest inherits QUnit::Test {
         assertRegex('oauth_signature="'
             + TypeScriptAppRestClient::rfc5849PercentEncode("6lHFBe6i6z0jWZ5BxdEiSyEgsmX7hu0xjAkrjsfpxLY=") + '"', h3);
 
-        # Vector 4: application/x-www-form-urlencoded POST body
+        # Vector 4: application/x-www-form-urlencoded POST body (with unanchored x_oauth_y excluded)
         string h4 = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
             "POST", "https://store.example.com",
             "/rest/V1/custom",
@@ -265,10 +237,47 @@ class MagentoAuthTest inherits QUnit::Test {
             "a=hello%20world&b=1");
         assertRegex('oauth_signature="'
             + TypeScriptAppRestClient::rfc5849PercentEncode("R6hQeY1+GvYB2hR9MWxiCX6im0IF0PduG9ZRPa+chMw=") + '"', h4);
+
+        string h4_proto = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "POST", "https://store.example.com",
+            "/rest/V1/custom",
+            vec_creds, "1700000000", "fixednonce123456",
+            "a=hello%20world&b=1&x_oauth_y=ignored");
+        assertEq(h4, h4_proto, "unanchored oauth_* body parameter is excluded like Magento _isProtocolParameter");
+
+        # Vector 5: raw '+' in simple query key -> decoded to space by parse_str
+        string h5 = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?b=x+y",
+            vec_creds, "1700000000", "fixednonce123456");
+        assertRegex('oauth_signature="'
+            + TypeScriptAppRestClient::rfc5849PercentEncode("lDEv/LX4v8O2iN9LQCxHEKwhWPf25wHkzJJRSgtlPdk=") + '"', h5);
+
+        # Vector 6: raw '+' in bracketed query key -> preserved as literal '+' (removeNestedArrays drops parse_str array)
+        string h6 = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?a[0]=x+y",
+            vec_creds, "1700000000", "fixednonce123456");
+        assertRegex('oauth_signature="'
+            + TypeScriptAppRestClient::rfc5849PercentEncode("+2z8NyESI8PCIoBRB48epELwHACZ8IFLQt0CVrUCjhU=") + '"', h6);
+
+        # Vector 7: query key containing '.' -> parse_str adds q_x alongside q.x
+        string h7 = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?q.x=1",
+            vec_creds, "1700000000", "fixednonce123456");
+        assertRegex('oauth_signature="'
+            + TypeScriptAppRestClient::rfc5849PercentEncode("vvU5y+ckTLPpM/pMYLPrLcUCmXnAa/io4Oo9clO84KY=") + '"', h7);
+
+        # Opt-in guard: non-OAuth1 apps with consumer_key/etc. must NOT get OAuth 1.0a signing
+        assertNothing(TypeScriptAppRestClient::extractOAuth1Options(vec_creds, "OtherApp"),
+            "non-opt-in app does not enable OAuth 1.0a signing by option names alone");
+        assertTrue(exists TypeScriptAppRestClient::extractOAuth1Options(vec_creds, "Magento"),
+            "Magento opts into OAuth 1.0a signing");
     }
 
     connBearerTest() {
-        MockMagentoHandler::reset(False);
+        MockMagentoHandler::reset("ok");
         TypeScriptAppRestConnection conn = makeConn("magento-bearer", {
             "access_token": "valid-integration-token",
         });
@@ -291,7 +300,7 @@ class MagentoAuthTest inherits QUnit::Test {
     }
 
     connOAuth1Test() {
-        MockMagentoHandler::reset(False);
+        MockMagentoHandler::reset("ok");
         TypeScriptAppRestConnection conn = makeConn("magento-oauth1", {
             "consumer_key": oauth_creds.consumer_key,
             "consumer_secret": oauth_creds.consumer_secret,
@@ -328,7 +337,7 @@ class MagentoAuthTest inherits QUnit::Test {
 
     connPasswordTest() {
         # 1. 2FA off: legacy password login succeeds via both sync and async clients
-        MockMagentoHandler::reset(False);
+        MockMagentoHandler::reset("ok");
         TypeScriptAppRestConnection conn = makeConn("magento-password-ok", {
             "username": "admin",
             "password": "admin-secret-password",
@@ -346,8 +355,8 @@ class MagentoAuthTest inherits QUnit::Test {
         assertEq(200, r_async.status_code);
         assertEq("password", r_async.body[0].auth);
 
-        # 2. 2FA on: both sync and async clients fail with clear 2FA guidance
-        MockMagentoHandler::reset(True);
+        # 2. 2FA on: both sync and async clients fail with clear 2FA guidance AND preserve Magento's own text
+        MockMagentoHandler::reset("2fa");
         TypeScriptAppRestConnection conn2 = makeConn("magento-password-2fa", {
             "username": "admin",
             "password": "admin-secret-password",
@@ -358,7 +367,9 @@ class MagentoAuthTest inherits QUnit::Test {
             conn2.get();
         } catch (hash<ExceptionInfo> ex) {
             sync_threw = True;
+            assertNeq("STACK-LIMIT-EXCEEDED", ex.err);
             assertRegex("Two-Factor Authentication \\(2FA\\)", ex.desc);
+            assertRegex("You need to configure Two-Factor Authorization", ex.desc);
             assertRegex("access_token", ex.desc);
             assertRegex("OAuth 1\\.0a", ex.desc);
         }
@@ -370,9 +381,38 @@ class MagentoAuthTest inherits QUnit::Test {
         } catch (hash<ExceptionInfo> ex) {
             async_threw = True;
             assertRegex("Two-Factor Authentication \\(2FA\\)", ex.desc);
+            assertRegex("You need to configure Two-Factor Authorization", ex.desc);
             assertRegex("access_token", ex.desc);
             assertRegex("OAuth 1\\.0a", ex.desc);
         }
         assertTrue(async_threw, "Expected async client 2FA refusal exception");
+
+        # 3. Wrong password (non-2FA 401): both sync and async preserve Magento's own message and do NOT blame 2FA
+        MockMagentoHandler::reset("wrong_password");
+        TypeScriptAppRestConnection conn3 = makeConn("magento-password-bad", {
+            "username": "admin",
+            "password": "wrong-password",
+        });
+
+        bool sync_bad_threw = False;
+        try {
+            conn3.get();
+        } catch (hash<ExceptionInfo> ex) {
+            sync_bad_threw = True;
+            assertNeq("STACK-LIMIT-EXCEEDED", ex.err);
+            assertRegex("The account sign-in was incorrect", ex.desc);
+            assertFalse(ex.desc =~ /Two-Factor|2FA/i, "wrong password must not be reported as 2FA (sync)");
+        }
+        assertTrue(sync_bad_threw, "Expected sync client wrong-password exception");
+
+        bool async_bad_threw = False;
+        try {
+            conn3.getAsync();
+        } catch (hash<ExceptionInfo> ex) {
+            async_bad_threw = True;
+            assertRegex("The account sign-in was incorrect", ex.desc);
+            assertFalse(ex.desc =~ /Two-Factor|2FA/i, "wrong password must not be reported as 2FA (async)");
+        }
+        assertTrue(async_bad_threw, "Expected async client wrong-password exception");
     }
 }
