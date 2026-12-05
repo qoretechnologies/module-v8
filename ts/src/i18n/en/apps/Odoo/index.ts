@@ -225,6 +225,231 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           longDesc:
             'List of specific partner fields to retrieve. If not specified, returns basic partner information including ID, name, email, phone, and company status.',
         },
+        include_bank_accounts: {
+          displayName: 'Include bank accounts',
+          shortDesc: 'Include the bank accounts of the partner',
+          longDesc:
+            'When true, fetches the bank accounts (res.partner.bank) of the partner, including IBAN, bank BIC, and bank country, and returns them in bank_accounts. Default is false.',
+        },
+      },
+    },
+
+    update_partner: {
+      groups: ['Partners'],
+      displayName: 'Update partner',
+      shortDesc: 'Update an existing partner (contact or company) in Odoo',
+      longDesc:
+        'Updates an existing partner record in Odoo. Only fields that are provided are modified; set active to false to archive a partner or true to unarchive it.',
+      options: {
+        partner_id: {
+          displayName: 'Partner ID',
+          shortDesc: 'ID of the partner to update',
+          longDesc: 'The unique identifier of the partner record to update in Odoo.',
+        },
+        name: {
+          displayName: 'Name',
+          shortDesc: 'Partner name',
+          longDesc: 'The name of the partner (individual or company name).',
+        },
+        is_company: {
+          displayName: 'Is company',
+          shortDesc: 'Whether this partner is a company',
+          longDesc:
+            'Set to true if this partner represents a company or organization, false for individual contacts.',
+        },
+        contact_info: {
+          displayName: 'Contact information',
+          shortDesc: 'Contact details for the partner',
+          longDesc: 'Contact information including email, phone, website, job function, and title.',
+          type: {
+            fields: {
+              email: {
+                displayName: 'Email',
+                shortDesc: 'Email address',
+                longDesc: 'Primary email address for the partner.',
+              },
+              phone: {
+                displayName: 'Phone',
+                shortDesc: 'Phone number',
+                longDesc: 'Primary phone number for the partner.',
+              },
+              website: {
+                displayName: 'Website',
+                shortDesc: 'Website URL',
+                longDesc: 'Website URL for the partner or company.',
+              },
+              function: {
+                displayName: 'Job function',
+                shortDesc: 'Job title or function',
+                longDesc: 'Job title or function of the contact person.',
+              },
+              title: {
+                displayName: 'Title',
+                shortDesc: 'Title (Mr., Mrs., etc.)',
+                longDesc: 'Personal title such as Mr., Mrs., Ms., Dr., Prof.',
+              },
+            },
+          },
+        },
+        address_info: {
+          displayName: 'Address information',
+          shortDesc: 'Address details for the partner',
+          longDesc:
+            'Complete address information including street, city, state, country, and postal code.',
+          type: {
+            fields: {
+              street: {
+                displayName: 'Street',
+                shortDesc: 'Street address',
+                longDesc: 'Primary street address line.',
+              },
+              street2: {
+                displayName: 'Street 2',
+                shortDesc: 'Additional street address',
+                longDesc: 'Additional street address line (apartment, suite, etc.).',
+              },
+              city: {
+                displayName: 'City',
+                shortDesc: 'City name',
+                longDesc: 'City or locality name.',
+              },
+              zip: {
+                displayName: 'ZIP code',
+                shortDesc: 'Postal code',
+                longDesc: 'ZIP or postal code.',
+              },
+              country_id: {
+                displayName: 'Country',
+                shortDesc: 'Country',
+                longDesc: 'Country where the partner is located.',
+              },
+              state_id: {
+                displayName: 'State',
+                shortDesc: 'State or province',
+                longDesc: 'State, province, or region within the country.',
+              },
+            },
+          },
+        },
+        business_info: {
+          displayName: 'Business information',
+          shortDesc: 'Business-related details',
+          longDesc:
+            'Business information including VAT number, reference code, and industry classification.',
+          type: {
+            fields: {
+              vat: {
+                displayName: 'VAT number',
+                shortDesc: 'Tax identification number',
+                longDesc: 'VAT or tax identification number for the partner.',
+              },
+              ref: {
+                displayName: 'Reference',
+                shortDesc: 'Internal reference code',
+                longDesc: 'Internal reference code or identifier for the partner.',
+              },
+              industry_id: {
+                displayName: 'Industry',
+                shortDesc: 'Industry classification',
+                longDesc: 'Industry or business sector classification.',
+              },
+            },
+          },
+        },
+        relationship_info: {
+          displayName: 'Relationship information',
+          shortDesc: 'Relationship and assignment details',
+          longDesc: 'Information about relationships to other partners and user assignments.',
+          type: {
+            fields: {
+              parent_id: {
+                displayName: 'Parent company',
+                shortDesc: 'Parent company or organization',
+                longDesc: 'Parent company or organization this partner belongs to.',
+              },
+              user_id: {
+                displayName: 'Assigned user',
+                shortDesc: 'User responsible for this partner',
+                longDesc: 'Odoo user responsible for managing this partner.',
+              },
+            },
+          },
+        },
+        category_ids: {
+          displayName: 'Categories',
+          shortDesc: 'Partner categories or tags',
+          longDesc: 'Categories or tags to classify and organize partners.',
+        },
+        active: {
+          displayName: 'Active',
+          shortDesc: 'Whether the partner is active',
+          longDesc:
+            'Set to false to archive the partner without deleting it, or true to unarchive it.',
+        },
+        comment: {
+          displayName: 'Internal notes',
+          shortDesc: 'Internal notes about the partner',
+          longDesc: 'Internal notes or comments about the partner.',
+        },
+        lang: {
+          displayName: 'Language',
+          shortDesc: 'Preferred language',
+          longDesc: 'Preferred language for communication with this partner.',
+        },
+        tz: {
+          displayName: 'Timezone',
+          shortDesc: 'Partner timezone',
+          longDesc: 'Timezone where the partner is located.',
+        },
+        image_1920: {
+          displayName: 'Profile image',
+          shortDesc: 'Partner profile image',
+          longDesc: 'Profile image for the partner (base64 encoded).',
+        },
+      },
+    },
+
+    list_partner_bank_accounts: {
+      groups: ['Partners'],
+      displayName: 'List partner bank accounts',
+      shortDesc: 'List bank accounts of Odoo partners',
+      longDesc:
+        'Retrieves bank account records (res.partner.bank) from Odoo, including account number / IBAN, bank BIC, and bank country (resolved from res.bank).',
+      options: {
+        partner_id: {
+          displayName: 'Partner',
+          shortDesc: 'Filter by a single partner ID',
+          longDesc: 'Returns only bank accounts belonging to the specified partner.',
+        },
+        partner_ids: {
+          displayName: 'Partners',
+          shortDesc: 'Filter by multiple partner IDs',
+          longDesc: 'Returns bank accounts belonging to any of the specified partner IDs.',
+        },
+        include_archived: {
+          displayName: 'Include archived',
+          shortDesc: 'Include archived bank accounts',
+          longDesc:
+            'When true, includes archived bank accounts (passes active_test: false). Default is false.',
+        },
+        limit: {
+          displayName: 'Limit',
+          shortDesc: 'Maximum number of bank accounts to return per page',
+          longDesc:
+            'The maximum number of bank account records to return per page, from 1 to 1000. Default is 50.',
+        },
+        offset: {
+          displayName: 'Offset',
+          shortDesc: 'Number of bank accounts to skip',
+          longDesc:
+            'The number of bank account records to skip before returning results, for pagination. Default is 0.',
+        },
+        fetch_all: {
+          displayName: 'Fetch all',
+          shortDesc: 'Automatically fetch all matching bank accounts',
+          longDesc:
+            'When true, automatically pages through matching bank accounts (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.',
+        },
       },
     },
 
@@ -552,18 +777,31 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
       displayName: 'List companies',
       shortDesc: 'List companies with filtering, sorting, and pagination options.',
       longDesc:
-        'Retrieves a list of companies from Odoo with support for filtering by field values, sorting by specific fields, and pagination. Returns company information including display name, email, phone, and website.',
+        'Retrieves a list of companies from Odoo with support for comparison and set filters, archived records, sorting, and pagination. Returns company information including display name, email, phone, and website.',
       options: {
         limit: {
           displayName: 'Limit',
-          shortDesc: 'Maximum number of companies to return',
-          longDesc: 'The maximum number of company records to return. Default is 10.',
+          shortDesc: 'Maximum number of companies to return per page',
+          longDesc:
+            'The maximum number of company records to return per page, from 1 to 10000 (or 0 for default 50). Use offset to page through additional results, or enable Fetch all.',
         },
         offset: {
           displayName: 'Offset',
           shortDesc: 'Number of companies to skip',
           longDesc:
             'The number of company records to skip before starting to return results. Used for pagination. Default is 0.',
+        },
+        fetch_all: {
+          displayName: 'Fetch all',
+          shortDesc: 'Automatically fetch all matching companies',
+          longDesc:
+            'When true, automatically pages through matching company records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.',
+        },
+        include_archived: {
+          displayName: 'Include archived',
+          shortDesc: 'Include archived companies',
+          longDesc:
+            'When true, includes archived companies (passes active_test: false) and includes the active field in returned records so callers can detect deactivated companies. Default is false.',
         },
         fields: {
           displayName: 'Fields',
@@ -604,13 +842,15 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
                 },
                 searchType: {
                   displayName: 'Search type',
-                  shortDesc: 'Type of search operation',
-                  longDesc: 'The type of comparison to perform - equals or contains.',
+                  shortDesc: 'Comparison or set operator',
+                  longDesc:
+                    'The operator to apply: =, !=, <, <=, >, >=, like, ilike, in, or not in.',
                 },
                 value: {
                   displayName: 'Value',
                   shortDesc: 'Filter value',
-                  longDesc: 'The value to compare against the field.',
+                  longDesc:
+                    'The value to compare against the field (pass a list of values for in and not in).',
                 },
               },
             },
@@ -624,18 +864,31 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
       displayName: 'List leads',
       shortDesc: 'List leads with filtering, sorting, and pagination options.',
       longDesc:
-        'Retrieves a list of leads from Odoo CRM with support for filtering by field values, sorting by specific fields, and pagination. Returns lead information including ID, name, email, contact name, and partner name.',
+        'Retrieves a list of leads from Odoo CRM with support for comparison and set filters, archived records, sorting, and pagination. Returns lead information including ID, name, email, contact name, and partner name.',
       options: {
         limit: {
           displayName: 'Limit',
-          shortDesc: 'Maximum number of leads to return',
-          longDesc: 'The maximum number of lead records to return. Default is 10.',
+          shortDesc: 'Maximum number of leads to return per page',
+          longDesc:
+            'The maximum number of lead records to return per page, from 1 to 10000 (or 0 for default 50). Use offset to page through additional results, or enable Fetch all.',
         },
         offset: {
           displayName: 'Offset',
           shortDesc: 'Number of leads to skip',
           longDesc:
             'The number of lead records to skip before starting to return results. Used for pagination. Default is 0.',
+        },
+        fetch_all: {
+          displayName: 'Fetch all',
+          shortDesc: 'Automatically fetch all matching leads',
+          longDesc:
+            'When true, automatically pages through matching lead records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.',
+        },
+        include_archived: {
+          displayName: 'Include archived',
+          shortDesc: 'Include archived leads',
+          longDesc:
+            'When true, includes archived leads (passes active_test: false) and includes the active field in returned records so callers can detect deactivated leads. Default is false.',
         },
         fields: {
           displayName: 'Fields',
@@ -676,13 +929,15 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
                 },
                 searchType: {
                   displayName: 'Search type',
-                  shortDesc: 'Type of search operation',
-                  longDesc: 'The type of comparison to perform - equals or contains.',
+                  shortDesc: 'Comparison or set operator',
+                  longDesc:
+                    'The operator to apply: =, !=, <, <=, >, >=, like, ilike, in, or not in.',
                 },
                 value: {
                   displayName: 'Value',
                   shortDesc: 'Filter value',
-                  longDesc: 'The value to compare against the field.',
+                  longDesc:
+                    'The value to compare against the field (pass a list of values for in and not in).',
                 },
               },
             },
@@ -696,18 +951,31 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
       displayName: 'List partners',
       shortDesc: 'List partners with filtering, sorting, and pagination options.',
       longDesc:
-        'Retrieves a list of partners from Odoo with support for filtering by field values, sorting by specific fields, and pagination. Returns partner information including ID, display name, and email.',
+        'Retrieves a list of partners from Odoo with support for comparison and set filters, archived records, role filtering, sorting, and pagination. Returns partner information including ID, display name, and email.',
       options: {
         limit: {
           displayName: 'Limit',
-          shortDesc: 'Maximum number of partners to return',
-          longDesc: 'The maximum number of partner records to return. Default is 10.',
+          shortDesc: 'Maximum number of partners to return per page',
+          longDesc:
+            'The maximum number of partner records to return per page, from 1 to 10000 (or 0 for default 50). Use offset to page through additional results, or enable Fetch all.',
         },
         offset: {
           displayName: 'Offset',
           shortDesc: 'Number of partners to skip',
           longDesc:
             'The number of partner records to skip before starting to return results. Used for pagination. Default is 0.',
+        },
+        fetch_all: {
+          displayName: 'Fetch all',
+          shortDesc: 'Automatically fetch all matching partners',
+          longDesc:
+            'When true, automatically pages through matching partner records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.',
+        },
+        include_archived: {
+          displayName: 'Include archived',
+          shortDesc: 'Include archived partners',
+          longDesc:
+            'When true, includes archived partners (passes active_test: false) and includes the active field in returned records so callers can detect deactivated partners. Default is false.',
         },
         fields: {
           displayName: 'Fields',
@@ -719,7 +987,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           displayName: 'Role',
           shortDesc: 'Only customers or only vendors',
           longDesc:
-            'Lists only customers (partners with sales orders or invoices) or only vendors (partners with purchase orders or bills). Needs the Invoicing, Sales or Purchase app in Odoo.',
+            'Lists only customers (matches customer_rank > 0 or sale_order_ids != false) or only vendors (matches supplier_rank > 0 or purchase_line_ids != false). Because Odoo raises supplier_rank and customer_rank only when a bill, invoice, or order exists, newly created partners without any bill, invoice, or order yet are not matched. Needs the Invoicing, Sales or Purchase app in Odoo.',
         },
         sort: {
           displayName: 'Sort',
@@ -754,13 +1022,15 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
                 },
                 searchType: {
                   displayName: 'Search type',
-                  shortDesc: 'Type of search operation',
-                  longDesc: 'The type of comparison to perform - equals or contains.',
+                  shortDesc: 'Comparison or set operator',
+                  longDesc:
+                    'The operator to apply: =, !=, <, <=, >, >=, like, ilike, in, or not in.',
                 },
                 value: {
                   displayName: 'Value',
                   shortDesc: 'Filter value',
-                  longDesc: 'The value to compare against the field.',
+                  longDesc:
+                    'The value to compare against the field (pass a list of values for in and not in).',
                 },
               },
             },
@@ -1541,6 +1811,12 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           longDesc:
             'The number of products to skip before the first one returned, for paging. The default is 0.',
         },
+        fetch_all: {
+          displayName: 'Fetch all',
+          shortDesc: 'Automatically fetch all matching products',
+          longDesc:
+            'When true, automatically pages through matching product records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. The default is false.',
+        },
       },
     },
 
@@ -1717,6 +1993,27 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
       shortDesc: 'Triggers when a new partner is created in Odoo',
       longDesc:
         'Monitors Odoo for newly created partner records in the res.partner model. This trigger fires whenever a new partner entity is added to your Odoo system, providing partner configuration details including address, contact information, and organizational information.',
+    },
+    updated_partner: {
+      groups: ['Partners'],
+      displayName: 'Updated partner',
+      shortDesc: 'Triggers when a partner is changed in Odoo',
+      longDesc:
+        'Polls Odoo for changed partner records in res.partner by write_date, including archived partners by default so partner deactivations fire an event. A new partner is reported as its first change; several changes between two polls are reported once.',
+      options: {
+        include_archived: {
+          displayName: 'Include archived',
+          shortDesc: 'Include archived partners',
+          longDesc:
+            'When true, includes archived partners (passes active_test: false) so archiving a partner triggers an update event with active set to false. Default is true.',
+        },
+        role: {
+          displayName: 'Role',
+          shortDesc: 'Only customers or only vendors',
+          longDesc:
+            'Reports only customers (customer_rank > 0 or sale_order_ids != false) or only vendors (supplier_rank > 0 or purchase_line_ids != false). Leave empty for all partners.',
+        },
+      },
     },
 
     new_purchase_order: {

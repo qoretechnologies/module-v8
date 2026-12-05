@@ -1,28 +1,38 @@
+// Copyright 2026 Qore Technologies, s.r.o.
+// SPDX-License-Identifier: MIT
+
 import {
   EQoreAppActionCode,
   QoreAppCreator,
   TQoreOptions,
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
-import { ODOO_APP_NAME, OdooError } from '../constants';
-import { createOdooClient, getOdooConnection, IOdooClient } from '../helpers/constants';
-import { getOdooActionError, getOdooFieldDefinitions } from '../helpers/records';
+import { ODOO_APP_NAME } from '../constants';
+import { createOdooClient, getOdooConnection } from '../helpers/constants';
+import {
+  buildOdooFilterDomain,
+  buildOdooOrder,
+  getOdooListPaging,
+  getOdooPartnerRoleDomain,
+  ODOO_FETCH_ALL_OPTION,
+  ODOO_FILTER_OPERATOR_ALLOWED_VALUES,
+  ODOO_INCLUDE_ARCHIVED_OPTION,
+} from '../helpers/filters';
 import { getOdooPartnerFieldsAllowedValues } from '../helpers/get-fields-allowed-values';
 import { mapOdooFieldsToQoreType } from '../helpers/map-odoo-field-type-to-qore-type';
+import {
+  getOdooActionError,
+  getOdooFieldDefinitions,
+  searchOdooRawPaged,
+} from '../helpers/records';
+import { ODOO_PAGING_OPTIONS } from '../helpers/supply-chain';
 
 const defaultPartnerFields = ['id', 'display_name', 'email'];
 
 const options = {
-  limit: {
-    type: 'integer',
-    default_value: 10,
-    required: false,
-  },
-  offset: {
-    type: 'integer',
-    default_value: 0,
-    required: false,
-  },
+  ...ODOO_PAGING_OPTIONS,
+  fetch_all: ODOO_FETCH_ALL_OPTION,
+  include_archived: ODOO_INCLUDE_ARCHIVED_OPTION,
   fields: {
     type: {
       type: 'list',
@@ -77,53 +87,15 @@ const options = {
           searchType: {
             type: 'string',
             required: true,
-            allowed_values: [
-              { value: '=', display_name: 'Equals' },
-              { value: 'like', display_name: 'Contains' },
-            ],
+            allowed_values: ODOO_FILTER_OPERATOR_ALLOWED_VALUES,
             default_value: '=',
           },
-          value: { type: 'string', required: true },
+          value: { type: 'any', required: true },
         },
       },
     },
   },
 } satisfies TQoreOptions;
-
-/**
- * The conditions that make a partner a customer or a vendor: the rank that Odoo raises with each invoice or bill,
- * or an order (Odoo does not raise the rank for an order that is not invoiced)
- */
-const PARTNER_ROLES: Record<string, { rank: string; orders: string }> = {
-  customer: { rank: 'customer_rank', orders: 'sale_order_ids' },
-  supplier: { rank: 'supplier_rank', orders: 'purchase_line_ids' },
-};
-
-/**
- * Returns the conditions of the search for the customers or the vendors, with the fields that the server has
- *
- * @throws OdooError for another role, or when the server has none of the apps that know the role
- */
-const getOdooPartnerRoleDomain = async (client: IOdooClient, role: string): Promise<unknown[]> => {
-  const fields = PARTNER_ROLES[role];
-  if (!fields) {
-    throw new OdooError(
-      `the "role" option must be "customer" or "supplier"; got ${JSON.stringify(role)}`
-    );
-  }
-  const definitions = await getOdooFieldDefinitions(client, 'res.partner');
-  const conditions = [
-    ...(fields.rank in definitions ? [[fields.rank, '>', 0]] : []),
-    ...(fields.orders in definitions ? [[fields.orders, '!=', false]] : []),
-  ];
-  if (!conditions.length) {
-    throw new OdooError(
-      `the "role" option needs the Invoicing or ${role === 'customer' ? 'Sales' : 'Purchase'} app in Odoo, which ` +
-        'knows the orders or invoices of the partners'
-    );
-  }
-  return conditions.length === 2 ? ['|', ...conditions] : conditions;
-};
 
 const listPartners = QoreAppCreator.createLocalizedAction<typeof options>({
   app: ODOO_APP_NAME,
@@ -131,40 +103,41 @@ const listPartners = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const connection = getOdooConnection(context);
-
-    const fields = obj?.fields || defaultPartnerFields;
-    const sort = obj?.sort;
-    const filter = obj?.filter || [];
-    const role = obj?.role;
-    const limit = obj?.limit || 10;
-    const offset = obj?.offset || 0;
-
     try {
+      const connection = getOdooConnection(context);
+      const { limit, offset } = getOdooListPaging(obj);
+      const fetchAll = Boolean(obj?.fetch_all);
+      const includeArchived = Boolean(obj?.include_archived);
+      const baseFields = obj?.fields || defaultPartnerFields;
+      const sort = obj?.sort;
+      const filter = obj?.filter || [];
+      const role = obj?.role;
+
       const client = await createOdooClient(connection);
 
-      let domain: unknown[] = [];
-      let order: string | undefined;
-
-      if (filter?.length > 0) {
-        domain = filter.map(({ field, value, searchType }) => [field, searchType, value]);
-      }
+      const domain: unknown[] = await buildOdooFilterDomain(client, 'res.partner', filter);
 
       if (role) {
         domain.push(...(await getOdooPartnerRoleDomain(client, role)));
       }
 
-      if (sort?.field) {
-        order = `${sort.field} ${sort.direction || 'asc'}`;
+      let requestedFields = [...baseFields];
+      if (includeArchived && !requestedFields.includes('active')) {
+        const definitions = await getOdooFieldDefinitions(client, 'res.partner');
+        if (Object.hasOwn(definitions, 'active')) {
+          requestedFields = [...requestedFields, 'active'];
+        }
       }
 
-      const result = await client.searchRead('res.partner', domain, fields, {
+      const order = await buildOdooOrder(client, 'res.partner', sort);
+
+      return await searchOdooRawPaged(client, 'res.partner', domain, requestedFields, {
         limit,
         offset,
-        ...(order && { order }),
+        fetchAll,
+        ...(order ? { order } : {}),
+        ...(includeArchived ? { context: { active_test: false } } : {}),
       });
-
-      return result;
     } catch (error) {
       throw getOdooActionError('list partners', error);
     }
@@ -172,7 +145,11 @@ const listPartners = QoreAppCreator.createLocalizedAction<typeof options>({
   get_dynamic_response_type: async (context) => {
     const connection = getOdooConnection(context);
 
-    const fields = context?.opts?.fields || defaultPartnerFields;
+    const baseFields = context?.opts?.fields || defaultPartnerFields;
+    const fields =
+      context?.opts?.include_archived && !baseFields.includes('active')
+        ? [...baseFields, 'active']
+        : baseFields;
 
     const qoreType = await mapOdooFieldsToQoreType({
       model: 'res.partner',
