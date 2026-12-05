@@ -8,6 +8,7 @@ import { getOdooLeadTagAllowedValues } from '../helpers/get-tag-allowed-values';
 import { getOdooTeamIdAllowedValues } from '../helpers/get-team-allowed-values';
 import { getOdooUserIdAllowedValues } from '../helpers/get-user-allowed-values';
 import { getOdooConnection } from '../helpers/constants';
+import { ODOO_TRIGGER_OVERLAP_MS } from '../helpers/records';
 
 const OdooUpdatedLeadTrigger = QoreAppCreator.createLocalizedTrigger({
   app: ODOO_APP_NAME,
@@ -73,11 +74,14 @@ const OdooUpdatedLeadTrigger = QoreAppCreator.createLocalizedTrigger({
       });
     };
 
-    // each change of a lead, by its write_date, rather than each lead once
+    // each change of a lead, by its write_date, rather than each lead once (accepted trade-off:
+    // because Odoo's write_date has 1-second resolution, a second edit to the same lead within
+    // the same second is not delivered as a separate event)
     await pollUpdatedItemsForTrigger({
       trigger_name: 'odoo_updated_lead',
       uniqueField: 'id',
       updatedDateField: 'write_date',
+      retainWindowMs: ODOO_TRIGGER_OVERLAP_MS,
       getItems,
       update,
       should_stop,

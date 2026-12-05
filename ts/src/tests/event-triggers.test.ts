@@ -673,4 +673,48 @@ describe('checkpoint key versions', () => {
     expect(delivered).toEqual([]);
     expect(checkpoint.saved).toEqual([{ version: 1, keyVersion: 2, edits: [['a', 2000]] }]);
   });
+
+  it('retains edits within retainWindowMs when pruning past the item count cap', async () => {
+    const delivered: number[] = [];
+    let polls = 0;
+    const baseMs = Date.parse('2026-12-05T10:00:00Z');
+    const firstBatch: ITestItem[] = Array.from({ length: 300 }, (_, i) => ({
+      id: `${i + 1}`,
+      created: 0,
+      updated: new Date(baseMs).toISOString(),
+    }));
+    const secondBatch: ITestItem[] = Array.from({ length: 1000 }, (_, i) => ({
+      id: `${1001 + i}`,
+      created: 0,
+      updated: new Date(baseMs + 10_000).toISOString(),
+    }));
+
+    await pollUpdatedItemsForTrigger<ITestItem>({
+      trigger_name: 'test_retain_window',
+      uniqueField: 'id',
+      updatedDateField: 'updated',
+      retainWindowMs: 60_000,
+      getItems: async () => {
+        polls++;
+        if (polls === 1) {
+          return [];
+        }
+        if (polls === 2) {
+          return firstBatch;
+        }
+        if (polls === 3) {
+          return secondBatch;
+        }
+        // Subsequent polls simulate an overlap sweep returning the first 300 items again
+        return firstBatch;
+      },
+      update: (item) => {
+        delivered.push(Number(item.id));
+      },
+      should_stop: () => polls >= 6,
+    });
+
+    expect(delivered).toHaveLength(1300);
+    expect(new Set(delivered).size).toBe(1300);
+  });
 });

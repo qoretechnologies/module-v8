@@ -252,6 +252,10 @@ export interface IUpdatedItemsCursor {
  * `(sinceMs, lastId)` watermark cursor on polls after the baseline so callers can page forward
  * without stalling on same-timestamp bursts.
  * @param opts.keyVersion - The version of the unique key; see {@link pollCreatedItemsForTrigger}.
+ * @param opts.retainWindowMs - Optional lookback window (ms) relative to the latest seen edit timestamp:
+ * when pruning `lastSeenEdits` past `DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX`, entries whose timestamp is
+ * within `[floor(maxTime - retainWindowMs), maxTime]` are retained so an overlap sweep over that window
+ * does not redeliver already-delivered items as duplicates.
  * @param opts.update - A function that performs an update action on an item; awaited if it returns a promise.
  * @param opts.should_stop - A function that determines whether the polling should stop.
  *
@@ -263,11 +267,20 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
   updatedDateField: keyof ItemType;
   getItems: (cursor?: IUpdatedItemsCursor) => Promise<ItemType[]>;
   keyVersion?: number;
+  retainWindowMs?: number;
   update: (data: ItemType) => void | Promise<void>;
   should_stop: () => boolean;
 }) => {
-  const { trigger_name, getItems, update, should_stop, uniqueField, updatedDateField, keyVersion } =
-    opts;
+  const {
+    trigger_name,
+    getItems,
+    update,
+    should_stop,
+    uniqueField,
+    updatedDateField,
+    keyVersion,
+    retainWindowMs,
+  } = opts;
 
   let lastSeenEdits = new Map<string | number, number>();
 
@@ -297,9 +310,38 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
       return edits;
     }
 
-    const sortedEntries = Array.from(edits.entries()).sort((a, b) =>
-      a[1] !== b[1] ? a[1] - b[1] : a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0
-    );
+    const sortedEntries = Array.from(edits.entries()).sort((a, b) => {
+      const aFin = Number.isFinite(a[1]);
+      const bFin = Number.isFinite(b[1]);
+      if (aFin !== bFin) {
+        return aFin ? 1 : -1;
+      }
+      if (aFin && a[1] !== b[1]) {
+        return a[1] - b[1];
+      }
+      return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0;
+    });
+
+    if (retainWindowMs !== undefined && retainWindowMs > 0) {
+      let maxTime = -Infinity;
+      for (const [, time] of sortedEntries) {
+        if (Number.isFinite(time) && time > maxTime) {
+          maxTime = time;
+        }
+      }
+      if (Number.isFinite(maxTime)) {
+        // Floor to whole seconds so any entry returned by a second-granularity overlap sweep
+        // [W - retainWindowMs, W] stays retained in lastSeenEdits and is not redelivered.
+        const cutoffMs = Math.floor((maxTime - retainWindowMs) / 1000) * 1000;
+        const keepFromCount = sortedEntries.length - DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX;
+        const firstWithinWindow = sortedEntries.findIndex(
+          ([, time]) => Number.isFinite(time) && time >= cutoffMs
+        );
+        const startIdx =
+          firstWithinWindow === -1 ? keepFromCount : Math.min(keepFromCount, firstWithinWindow);
+        return new Map(sortedEntries.slice(startIdx));
+      }
+    }
 
     return new Map(sortedEntries.slice(-DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX));
   };

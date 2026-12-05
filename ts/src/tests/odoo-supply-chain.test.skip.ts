@@ -15,6 +15,7 @@
  */
 
 import { configDotenv } from 'dotenv';
+import * as eventTriggers from '../global/helpers/event-triggers';
 import {
   ConfirmOdooPurchaseOrder,
   ConfirmOdooSaleOrder,
@@ -371,31 +372,93 @@ describe('Odoo inventory, purchase and sales (live)', () => {
       await run(UpdateOdooPartner, { partner_id: vendorId, active: true });
     }
 
-    // Exercise UpdatedOdooPartner.event_function live on a real update without sleeps
+    // Exercise UpdatedOdooPartner.event_function live on a real update deterministically (no sleeps):
+    // wait for the baseline poll callback, update customerId (untouched since beforeAll so its
+    // write_date is strictly newer than the baseline), then release the incremental poll and
+    // track poll count separately from should_stop (which delayOrCancel calls every 50 ms).
     const triggerEvents: any[] = [];
     let stopTrigger = false;
-    let triggerPolls = 0;
-    const origSearchRead = (UpdatedOdooPartner as any).event_function;
-    const triggerRun = origSearchRead(
-      { ...context, opts: { include_archived: true } },
-      (event: any) => {
-        if (event.id === vendorId) {
-          triggerEvents.push(event);
-          stopTrigger = true;
-        }
-      },
-      () => {
-        triggerPolls += 1;
-        return stopTrigger || triggerPolls > 5;
-      }
-    );
-    await run(UpdateOdooPartner, {
-      partner_id: vendorId,
-      business_info: { ref: `TRIGGER-${suffix}` },
+    let incrementalPolls = 0;
+    let resolveBaseline!: () => void;
+    let rejectBaseline!: (err: unknown) => void;
+    const baselineReady = new Promise<void>((resolve, reject) => {
+      resolveBaseline = resolve;
+      rejectBaseline = reject;
     });
-    await triggerRun;
-    expect(triggerEvents.length).toBeGreaterThan(0);
-    expect(triggerEvents[0]).toMatchObject({ id: vendorId, ref: `TRIGGER-${suffix}` });
+    let releaseFirstPoll!: () => void;
+    const readyToPoll = new Promise<void>((resolve) => {
+      releaseFirstPoll = resolve;
+    });
+
+    const origPollUpdated = eventTriggers.pollUpdatedItemsForTrigger;
+    const pollSpy = jest
+      .spyOn(eventTriggers, 'pollUpdatedItemsForTrigger')
+      .mockImplementation((opts) =>
+        origPollUpdated({
+          ...opts,
+          getItems: async (cursor) => {
+            if (cursor === undefined) {
+              try {
+                const items = await opts.getItems(cursor);
+                resolveBaseline();
+                return items;
+              } catch (err) {
+                rejectBaseline(err);
+                throw err;
+              }
+            }
+            if (incrementalPolls === 0) {
+              await readyToPoll;
+            }
+            incrementalPolls += 1;
+            return opts.getItems(cursor);
+          },
+        })
+      );
+
+    try {
+      const triggerRun = (UpdatedOdooPartner as any).event_function(
+        { ...context, opts: { include_archived: true } },
+        (event: any) => {
+          if (event.id === customerId) {
+            triggerEvents.push(event);
+            stopTrigger = true;
+          }
+        },
+        () => stopTrigger || incrementalPolls >= 5
+      );
+
+      let testError: unknown;
+      try {
+        await Promise.race([
+          baselineReady,
+          triggerRun.then(() => {
+            throw new Error('UpdatedOdooPartner exited before completing its baseline poll');
+          }),
+        ]);
+        const updatedCustomer = await run(UpdateOdooPartner, {
+          partner_id: customerId,
+          business_info: { ref: `TRIGGER-${suffix}` },
+        });
+        expect(updatedCustomer.write_date > customerBefore.write_date).toBe(true);
+      } catch (err) {
+        testError = err;
+        stopTrigger = true;
+      } finally {
+        releaseFirstPoll();
+      }
+
+      if (testError) {
+        await triggerRun.catch(() => {});
+        throw testError;
+      }
+      await triggerRun;
+    } finally {
+      pollSpy.mockRestore();
+    }
+
+    expect(triggerEvents).toHaveLength(1);
+    expect(triggerEvents[0]).toMatchObject({ id: customerId, ref: `TRIGGER-${suffix}` });
 
     const examplePartner = await UpdatedOdooPartner.get_example_event_data!({
       ...context,

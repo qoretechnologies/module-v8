@@ -135,10 +135,13 @@ const OdooUpdatedPartnerTrigger = QoreAppCreator.createLocalizedTrigger<typeof o
         lastId: cursor?.lastId,
       });
 
+    // Each change of a partner by write_date; because Odoo's write_date has 1-second resolution,
+    // a second edit to the same partner within the same second is not delivered as a separate event.
     await pollUpdatedItemsForTrigger({
       trigger_name: 'odoo_updated_partner',
       uniqueField: 'id',
       updatedDateField: 'write_date',
+      retainWindowMs: ODOO_TRIGGER_OVERLAP_MS,
       getItems,
       update,
       should_stop,

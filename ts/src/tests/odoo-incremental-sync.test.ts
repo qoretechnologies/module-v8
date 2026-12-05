@@ -926,6 +926,258 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
       ['id', '>', 99],
     ]);
   });
+
+  it('does not redeliver duplicates from the overlap sweep after 300 edits followed 10s later by a 1000-row transaction', async () => {
+    fields('res.partner', PARTNER_FIELDS);
+
+    type Row = {
+      id: number;
+      name: string;
+      display_name: string;
+      active: boolean;
+      write_date: string;
+    };
+    const table: Row[] = [
+      {
+        id: 1,
+        name: 'Seed',
+        display_name: 'Seed',
+        active: true,
+        write_date: '2026-12-05 09:00:00',
+      },
+    ];
+
+    const evalLeaf = (row: Row, [field, op, val]: [string, string, any]): boolean => {
+      const rv = (row as any)[field];
+      switch (op) {
+        case '=':
+          return rv === val;
+        case '>':
+          return rv > val;
+        case '>=':
+          return rv >= val;
+        case '<':
+          return rv < val;
+        case '<=':
+          return rv <= val;
+        default:
+          return true;
+      }
+    };
+
+    const evalDomain = (row: Row, domain: any[]): boolean => {
+      if (!domain.length) return true;
+      if (domain[0] === '|' && domain[2] === '&') {
+        return evalLeaf(row, domain[1]) || (evalLeaf(row, domain[3]) && evalLeaf(row, domain[4]));
+      }
+      return domain.every((cond) => (Array.isArray(cond) ? evalLeaf(row, cond as any) : true));
+    };
+
+    on('res.partner', 'search_read', (body) => {
+      const matched = table.filter((r) => evalDomain(r, body.domain ?? []));
+      const desc = String(body.order ?? '').includes('desc');
+      matched.sort((a, b) => {
+        const cmp =
+          a.write_date < b.write_date ? -1 : a.write_date > b.write_date ? 1 : a.id - b.id;
+        return desc ? -cmp : cmp;
+      });
+      const start = body.offset ?? 0;
+      const count = body.limit ?? 50;
+      return matched.slice(start, start + count);
+    });
+
+    const delivered: number[] = [];
+    let stop = false;
+
+    jest.useFakeTimers();
+    try {
+      const done = (UpdatedOdooPartner as any).event_function(
+        { ...context, opts: {} },
+        (event: any) => {
+          delivered.push(event.id);
+        },
+        () => stop
+      );
+
+      // Baseline completes on tick 0
+      await jest.advanceTimersByTimeAsync(0);
+
+      // First batch: 300 partners change at T = 10:00:00
+      for (let i = 0; i < 300; i++) {
+        table.push({
+          id: 1001 + i,
+          name: `First ${1001 + i}`,
+          display_name: `First ${1001 + i}`,
+          active: true,
+          write_date: '2026-12-05 10:00:00',
+        });
+      }
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      expect(delivered).toHaveLength(300);
+
+      // 10s later (10:00:10): a 1000-row transaction changes 1000 other partners
+      for (let i = 0; i < 1000; i++) {
+        table.push({
+          id: 2001 + i,
+          name: `Second ${2001 + i}`,
+          display_name: `Second ${2001 + i}`,
+          active: true,
+          write_date: '2026-12-05 10:00:10',
+        });
+      }
+
+      // 2 polls drain the 1000-row transaction (500 + 500), followed by 5 quiet polls
+      // where the overlap sweep [W-60s, W] runs on every poll
+      for (let p = 0; p < 7; p++) {
+        await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      }
+
+      expect(delivered).toHaveLength(1300);
+      expect(new Set(delivered).size).toBe(1300);
+
+      stop = true;
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      await done;
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('delivers a late lower-id commit at the watermark second W on the next poll on a quiet model', async () => {
+    fields('res.partner', PARTNER_FIELDS);
+
+    type Row = {
+      id: number;
+      name: string;
+      display_name: string;
+      active: boolean;
+      write_date: string;
+    };
+    const table: Row[] = [
+      {
+        id: 1,
+        name: 'Seed',
+        display_name: 'Seed',
+        active: true,
+        write_date: '2026-12-05 09:00:00',
+      },
+    ];
+
+    const evalLeaf = (row: Row, [field, op, val]: [string, string, any]): boolean => {
+      const rv = (row as any)[field];
+      switch (op) {
+        case '=':
+          return rv === val;
+        case '>':
+          return rv > val;
+        case '>=':
+          return rv >= val;
+        case '<':
+          return rv < val;
+        case '<=':
+          return rv <= val;
+        default:
+          return true;
+      }
+    };
+
+    const evalDomain = (row: Row, domain: any[]): boolean => {
+      if (!domain.length) return true;
+      if (domain[0] === '|' && domain[2] === '&') {
+        return evalLeaf(row, domain[1]) || (evalLeaf(row, domain[3]) && evalLeaf(row, domain[4]));
+      }
+      return domain.every((cond) => (Array.isArray(cond) ? evalLeaf(row, cond as any) : true));
+    };
+
+    on('res.partner', 'search_read', (body) => {
+      const matched = table.filter((r) => evalDomain(r, body.domain ?? []));
+      const desc = String(body.order ?? '').includes('desc');
+      matched.sort((a, b) => {
+        const cmp =
+          a.write_date < b.write_date ? -1 : a.write_date > b.write_date ? 1 : a.id - b.id;
+        return desc ? -cmp : cmp;
+      });
+      const start = body.offset ?? 0;
+      const count = body.limit ?? 50;
+      return matched.slice(start, start + count);
+    });
+
+    const delivered: Array<{ id: number; write_date: string }> = [];
+    let stop = false;
+
+    jest.useFakeTimers();
+    try {
+      const done = (UpdatedOdooPartner as any).event_function(
+        { ...context, opts: {} },
+        (event: any) => {
+          delivered.push({ id: event.id, write_date: event.write_date });
+        },
+        () => stop
+      );
+
+      // Baseline completes on tick 0
+      await jest.advanceTimersByTimeAsync(0);
+
+      // Higher-ID record commits at W = 10:00:05
+      table.push({
+        id: 500,
+        name: 'Higher ID',
+        display_name: 'Higher ID',
+        active: true,
+        write_date: '2026-12-05 10:00:05',
+      });
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      expect(delivered).toEqual([{ id: 500, write_date: '2026-12-05T10:00:05Z' }]);
+
+      // Late lower-ID commit arrives at the exact same watermark second W = 10:00:05; model is otherwise quiet
+      table.push({
+        id: 100,
+        name: 'Late Lower ID',
+        display_name: 'Late Lower ID',
+        active: true,
+        write_date: '2026-12-05 10:00:05',
+      });
+
+      // Next poll catches id 100 via overlap sweep (write_date <= W) without redelivering id 500
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      expect(delivered).toEqual([
+        { id: 500, write_date: '2026-12-05T10:00:05Z' },
+        { id: 100, write_date: '2026-12-05T10:00:05Z' },
+      ]);
+
+      // Subsequent quiet poll delivers nothing
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      expect(delivered).toHaveLength(2);
+
+      stop = true;
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      await done;
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('uses write_date <= watermark in the updated_lead overlap sweep', async () => {
+    fields('crm.lead', LEAD_FIELDS);
+    on('crm.lead', 'search_read', () => []);
+
+    await fetchLatestOdooLeadsForTriggers({
+      ...context.conn_opts,
+      type: 'updated_lead',
+      sinceMs: Date.parse('2026-12-05T10:00:05Z'),
+      lastId: 500,
+      pageSize: 50,
+      maxPerPoll: 500,
+    });
+
+    const leadCalls = calls('crm.lead', 'search_read');
+    expect(leadCalls).toHaveLength(2);
+    expect(leadCalls[1].body.domain).toEqual([
+      ['active', '=', true],
+      ['write_date', '>=', '2026-12-05 09:59:05'],
+      ['write_date', '<=', '2026-12-05 10:00:05'],
+    ]);
+  });
 });
 
 describe('Odoo partner bank accounts (res.partner.bank)', () => {

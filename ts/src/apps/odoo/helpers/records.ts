@@ -155,7 +155,11 @@ export const buildOdooUpdatedCursorDomain = (
 /**
  * Searches updated records of an Odoo model for polling triggers using a `(write_date, id)` keyset cursor
  * so same-second bursts larger than `maxPerPoll` never stall, plus an overlap lookback window
- * (`overlapMs`, default 60 s) when caught up to catch late-committing transactions.
+ * (`overlapMs`, default 60 s, `[W - overlapMs, W]`) when caught up to catch late-committing transactions
+ * (including lower-ID commits in the watermark second `W`).
+ *
+ * Accepted trade-off: Odoo's `write_date` has 1-second resolution, so a second edit to the same record
+ * within the same second as an already-delivered edit is not delivered as a separate event.
  */
 export const searchOdooUpdatedRecordsForTrigger = async <T = TOdooRecord>(
   client: IOdooClient,
@@ -209,12 +213,12 @@ export const searchOdooUpdatedRecordsForTrigger = async <T = TOdooRecord>(
   const overlapDomain = [
     ...baseDomain,
     ['write_date', '>=', overlapStart],
-    ['write_date', '<', watermark],
+    ['write_date', '<=', watermark],
   ];
   const overlap = await searchOdooRecordsPaged<T>(client, model, overlapDomain, fields, {
     limit: pageSize,
     fetchAll: true,
-    maxRecords: maxPerPoll,
+    maxRecords: Math.max(maxPerPoll, ODOO_FETCH_ALL_MAX_RECORDS),
     stopAtMax: true,
     order: 'write_date desc, id desc',
     ...searchContext,

@@ -21,7 +21,8 @@
         from \c res.bank); the shared \c pollUpdatedItemsForTrigger helper now passes a <tt>(sinceMs, lastId)</tt>
         cursor to \c getItems, and all Odoo \c updated_* triggers page through same-second bursts by
         <tt>(write_date, id)</tt> cursor (500 records per poll, continuing on the next poll) with a 60-second
-        overlap sweep for late-committing transactions
+        overlap sweep for late-committing transactions; because Odoo's \c write_date has 1-second resolution, a
+        second edit to the same record within the same second is not delivered as a separate event
       - raised the default page size of \c list_partners, \c list_leads and \c list_companies from 10 to 50
         (treating 0 as default; negative limits and limits over 10,000 now raise an error), added \c fetch_all
         automatic pagination on \c list_partners, \c list_leads, \c list_companies, \c list_products and

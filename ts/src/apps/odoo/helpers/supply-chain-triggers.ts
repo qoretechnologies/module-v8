@@ -16,7 +16,11 @@ import {
 import { ODOO_APP_NAME, OdooError, OdooOptionError } from '../constants';
 import { createOdooClient, getOdooConnection, TOdooConnection } from './constants';
 import { getOdooPartnerAllowedValues } from './get-partner-allowed-values';
-import { searchOdooRecords, searchOdooUpdatedRecordsForTrigger } from './records';
+import {
+  ODOO_TRIGGER_OVERLAP_MS,
+  searchOdooRecords,
+  searchOdooUpdatedRecordsForTrigger,
+} from './records';
 import { getOdooId } from './supply-chain';
 
 /** Whether a trigger reports records as they are created, or every change of a record */
@@ -99,7 +103,8 @@ export const ODOO_TRIGGER_PARTNER_OPTION = {
  *
  * A record that is created is also reported by the trigger for changed records, as its first change. The trigger
  * for changed records reports each change once (by the record's write_date); several changes between two polls are
- * reported as one.
+ * reported as one. Because Odoo's write_date has 1-second resolution, a second edit to the same record within the
+ * same second is not delivered as a separate event.
  */
 export const createOdooRecordTrigger = <TOptions extends TQoreOptions>(definition: {
   action: string;
@@ -150,6 +155,7 @@ export const createOdooRecordTrigger = <TOptions extends TQoreOptions>(definitio
           trigger_name,
           uniqueField: 'id',
           updatedDateField: 'write_date',
+          retainWindowMs: ODOO_TRIGGER_OVERLAP_MS,
           getItems: (cursor) => getItems(context, cursor),
           update,
           should_stop,

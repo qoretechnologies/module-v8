@@ -7,6 +7,7 @@ import {
   getOdooDateTime,
   getOdooFieldDefinitions,
   getOdooIsoDateTime,
+  ODOO_FETCH_ALL_MAX_RECORDS,
   ODOO_TRIGGER_MAX_ITEMS_PER_POLL,
   ODOO_TRIGGER_OVERLAP_MS,
   searchOdooRawPaged,
@@ -124,12 +125,12 @@ export const fetchLatestOdooLeadsForTriggers = async (
         const overlap = await searchOdooRawPaged(
           client,
           'crm.lead',
-          [...baseDomain, ['write_date', '>=', overlapStart], ['write_date', '<', watermark]],
+          [...baseDomain, ['write_date', '>=', overlapStart], ['write_date', '<=', watermark]],
           fields,
           {
             limit: pageSize,
             fetchAll: true,
-            maxRecords: maxPerPoll,
+            maxRecords: Math.max(maxPerPoll, ODOO_FETCH_ALL_MAX_RECORDS),
             stopAtMax: true,
             order: 'write_date desc, id desc',
           }
