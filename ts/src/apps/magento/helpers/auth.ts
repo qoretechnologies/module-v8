@@ -354,7 +354,7 @@ export const buildOAuth1AuthorizationHeader = (options: TBuildOAuth1HeaderOption
   }
   applyMagentoQueryString(paramsMap, rawQuery);
   if (queryParams) {
-    // encodeURIComponent throws URIError on lone surrogates, matching rfc5849PercentEncode() below.
+    // encodeURIComponent throws URIError on lone surrogates, matching rfc5849PercentEncode() above.
     const extraQuery = Object.entries(queryParams)
       .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
       .join('&');
