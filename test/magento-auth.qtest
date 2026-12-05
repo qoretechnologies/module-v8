@@ -284,9 +284,11 @@ class MagentoAuthTest inherits QUnit::Test {
         assertRegex('oauth_signature="'
             + TypeScriptAppRestClient::rfc5849PercentEncode("vvU5y+ckTLPpM/pMYLPrLcUCmXnAa/io4Oo9clO84KY=") + '"', h7);
 
-        # Edge cases pinned against Magento 2.4.9 Request::_extractQueryStringParams() and parse_str($body):
+        # Edge cases pinned against Magento 2.4.9 (Magento\Framework\Oauth\Helper\Request::_processRequest() +
+        # Oauth::processNonRequiredParams() + Hmac::sign() with vec_creds, ts=1700000000, nonce=fixednonce123456):
         # - empty bracketed value (?a[0]=&x=1) and searchCriteria empty value are kept in Pass 1 (exactly 1 '=')
         # - extra '=' (?a[0]=b=&x=1, ?a[0]==&x=1, ?a[0]=b=c&x=1) and missing '=' (?a[0]&x=1) are dropped
+        # - Pass 1 filters keys matching /oauth_[a-z_-]+/ (?oauth_a[0]=1&x=1 dropped; ?x.oauth_y=1&x=1 keeps only x_oauth_y)
         # - dotted form-body key (q.x=1) translates '.' to '_' (matching q_x=1)
         string h_empty_bracket = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
             "GET", "https://store.example.com",
@@ -335,6 +337,20 @@ class MagentoAuthTest inherits QUnit::Test {
         assertRegex('oauth_signature="'
             + TypeScriptAppRestClient::rfc5849PercentEncode("thtRRCK/z/OluWHkYXD0zKshqJxjgf11nM4j3ZoH7IA=") + '"',
             h_body_dot, "dotted form-body key (q.x=1) matches Magento 2.4.9 parse_str()");
+
+        # Pass 1 protocol-parameter filter (/oauth_[a-z_-]+/):
+        assertRegex(expected_x1_sig, TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?oauth_a[0]=1&x=1",
+            vec_creds, "1700000000", "fixednonce123456"),
+            "bracketed oauth_* query key (?oauth_a[0]=1&x=1) is filtered in Pass 1 like Magento 2.4.9");
+        string h_dot_oauth = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?x.oauth_y=1&x=1",
+            vec_creds, "1700000000", "fixednonce123456");
+        assertRegex('oauth_signature="'
+            + TypeScriptAppRestClient::rfc5849PercentEncode("7F4WacF5DKMhFtyDhPNxtdzVRCvmNTmwCPtWYUq2wPg=") + '"',
+            h_dot_oauth, "dotted oauth_* query key (?x.oauth_y=1&x=1) is filtered in Pass 1 like Magento 2.4.9");
 
         # Opt-in guard: non-OAuth1 apps with consumer_key/etc. must NOT get OAuth 1.0a signing
         assertNothing(TypeScriptAppRestClient::extractOAuth1Options(vec_creds, "OtherApp"),

@@ -301,8 +301,9 @@ public class TypeScriptAppRestClient inherits RestClient {
         }
         if (query_str.val()) {
             # Pass 1: Magento\Framework\Oauth\Helper\Request::_extractQueryStringParams() uses
-            # explode('&') + explode('=') keeping only parts with count == 2, then rawurldecode()
-            # (preserving literal '+' characters and '.' in keys).
+            # explode('&') + explode('=') keeping only parts with count == 2 whose raw key is not a
+            # protocol parameter (!_isProtocolParameter(), unanchored /oauth_[a-z_-]+/), then
+            # rawurldecode() (preserving literal '+' characters and '.' in keys).
             foreach string part in (query_str.split("&")) {
                 if (!part.val()) {
                     continue;
@@ -310,7 +311,7 @@ public class TypeScriptAppRestClient inherits RestClient {
                 # Use index()/rindex() rather than split("=") because Qore's split() drops a trailing empty element
                 # (PHP explode() keeps it, so "?a[0]=" has 2 elements and "?a[0]=b=" has 3).
                 int eq = index(part, "=");
-                if (eq >= 0 && eq == rindex(part, "=")) {
+                if (eq >= 0 && eq == rindex(part, "=") && substr(part, 0, eq) !~ /oauth_[a-z_-]+/) {
                     params{decode_url(substr(part, 0, eq))} = decode_url(substr(part, eq + 1));
                 }
             }

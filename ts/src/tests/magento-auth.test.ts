@@ -322,7 +322,9 @@ describe('Magento authentication (qore#8616)', () => {
         `oauth_signature="${rfc5849PercentEncode('vvU5y+ckTLPpM/pMYLPrLcUCmXnAa/io4Oo9clO84KY=')}"`
       );
 
-      // Pinned Magento 2.4.9 reference vectors for empty bracketed values, extra/missing '=', and dotted form body:
+      // Pinned Magento 2.4.9 reference vectors (Request::_processRequest() + Oauth::processNonRequiredParams() +
+      // Hmac::sign() with vecCreds, ts=1700000000, nonce=fixednonce123456) for empty bracketed values,
+      // extra/missing '=', Pass 1 /oauth_[a-z_-]+/ filter, and dotted form body:
       const hEmptyBracket = buildOAuth1AuthorizationHeader({
         method: 'GET',
         url: 'https://store.example.com/rest/V1/orders?a[0]=&x=1',
@@ -367,6 +369,27 @@ describe('Magento authentication (qore#8616)', () => {
       });
       expect(hBodyDot).toContain(
         `oauth_signature="${rfc5849PercentEncode('thtRRCK/z/OluWHkYXD0zKshqJxjgf11nM4j3ZoH7IA=')}"`
+      );
+
+      // Pass 1 protocol-parameter filter (/oauth_[a-z_-]+/):
+      const hOauthBracket = buildOAuth1AuthorizationHeader({
+        method: 'GET',
+        url: 'https://store.example.com/rest/V1/orders?oauth_a[0]=1&x=1',
+        credentials: vecCreds,
+        timestamp: '1700000000',
+        nonce: 'fixednonce123456',
+      });
+      expect(hOauthBracket).toContain(expectedX1Sig);
+
+      const hDotOauth = buildOAuth1AuthorizationHeader({
+        method: 'GET',
+        url: 'https://store.example.com/rest/V1/orders?x.oauth_y=1&x=1',
+        credentials: vecCreds,
+        timestamp: '1700000000',
+        nonce: 'fixednonce123456',
+      });
+      expect(hDotOauth).toContain(
+        `oauth_signature="${rfc5849PercentEncode('7F4WacF5DKMhFtyDhPNxtdzVRCvmNTmwCPtWYUq2wPg=')}"`
       );
     });
   });

@@ -169,13 +169,13 @@ const parseMagentoQueryString = (rawQuery: string): [string, string][] => {
     }
   };
   const parts = rawQuery.split('&');
-  // Pass 1: explode('&') + explode('=') keeping only count === 2, then rawurldecode
+  // Pass 1: explode('&') + explode('=') keeping only count === 2 and !_isProtocolParameter(rawKey), then rawurldecode
   for (const part of parts) {
     if (!part) {
       continue;
     }
     const kv = part.split('=');
-    if (kv.length === 2) {
+    if (kv.length === 2 && !/oauth_[a-z_-]+/.test(kv[0])) {
       pairs.push([safeDecode(kv[0]), safeDecode(kv[1])]);
     }
   }
