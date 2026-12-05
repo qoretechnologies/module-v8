@@ -284,39 +284,57 @@ class MagentoAuthTest inherits QUnit::Test {
         assertRegex('oauth_signature="'
             + TypeScriptAppRestClient::rfc5849PercentEncode("vvU5y+ckTLPpM/pMYLPrLcUCmXnAa/io4Oo9clO84KY=") + '"', h7);
 
-        # Edge cases matching Magento 2.4.9 Request::_extractQueryStringParams() and parse_str($body):
-        # - bracketed query key with no '=' (?a[0]&x=1) is dropped in Pass 1 (count != 2) and Pass 2 (nested array)
-        # - bracketed query key with two '=' (?a[0]=b=c&x=1) is dropped in Pass 1 (count != 2) and Pass 2 (nested array)
+        # Edge cases pinned against Magento 2.4.9 Request::_extractQueryStringParams() and parse_str($body):
+        # - empty bracketed value (?a[0]=&x=1) and searchCriteria empty value are kept in Pass 1 (exactly 1 '=')
+        # - extra '=' (?a[0]=b=&x=1, ?a[0]==&x=1, ?a[0]=b=c&x=1) and missing '=' (?a[0]&x=1) are dropped
         # - dotted form-body key (q.x=1) translates '.' to '_' (matching q_x=1)
-        string h_x1 = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+        string h_empty_bracket = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
             "GET", "https://store.example.com",
-            "/rest/V1/orders?x=1",
+            "/rest/V1/orders?a[0]=&x=1",
             vec_creds, "1700000000", "fixednonce123456");
-        string h_bracket_no_eq = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+        assertRegex('oauth_signature="'
+            + TypeScriptAppRestClient::rfc5849PercentEncode("OzL8Vb/o5KTqvpryIsv4SDd9D019IyI11/tJq7UfnKU=") + '"',
+            h_empty_bracket, "empty bracketed query value (?a[0]=&x=1) matches Magento 2.4.9");
+
+        string h_empty_sc = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?searchCriteria[filter_groups][0][filters][0][value]=&x=1",
+            vec_creds, "1700000000", "fixednonce123456");
+        assertRegex('oauth_signature="'
+            + TypeScriptAppRestClient::rfc5849PercentEncode("+AzqMFM/1zxlqm+vxXtCYgGq9v1d2ppXBT5meao7Db8=") + '"',
+            h_empty_sc, "empty searchCriteria filter value matches Magento 2.4.9");
+
+        string expected_x1_sig = 'oauth_signature="'
+            + TypeScriptAppRestClient::rfc5849PercentEncode("wtZcOYCl8EgFJEWk+lpTVabRF3ln3ZJjSpvAriu0Vfc=") + '"';
+        assertRegex(expected_x1_sig, TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?a[0]=b=&x=1",
+            vec_creds, "1700000000", "fixednonce123456"),
+            "bracketed query key with trailing '=' (?a[0]=b=&x=1) is dropped like Magento 2.4.9");
+        assertRegex(expected_x1_sig, TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?a[0]==&x=1",
+            vec_creds, "1700000000", "fixednonce123456"),
+            "bracketed query key with double '=' (?a[0]==&x=1) is dropped like Magento 2.4.9");
+        assertRegex(expected_x1_sig, TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
             "GET", "https://store.example.com",
             "/rest/V1/orders?a[0]&x=1",
-            vec_creds, "1700000000", "fixednonce123456");
-        assertEq(h_x1, h_bracket_no_eq,
-            "bracketed query key without '=' is dropped like Magento _extractQueryStringParams()");
-        string h_bracket_two_eq = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            vec_creds, "1700000000", "fixednonce123456"),
+            "bracketed query key without '=' (?a[0]&x=1) is dropped like Magento 2.4.9");
+        assertRegex(expected_x1_sig, TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
             "GET", "https://store.example.com",
             "/rest/V1/orders?a[0]=b=c&x=1",
-            vec_creds, "1700000000", "fixednonce123456");
-        assertEq(h_x1, h_bracket_two_eq,
-            "bracketed query key with two '=' is dropped like Magento _extractQueryStringParams()");
+            vec_creds, "1700000000", "fixednonce123456"),
+            "bracketed query key with two '=' (?a[0]=b=c&x=1) is dropped like Magento 2.4.9");
 
-        string h_body_underscore = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
-            "POST", "https://store.example.com",
-            "/rest/V1/custom",
-            vec_creds, "1700000000", "fixednonce123456",
-            "q_x=1");
         string h_body_dot = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
             "POST", "https://store.example.com",
             "/rest/V1/custom",
             vec_creds, "1700000000", "fixednonce123456",
             "q.x=1");
-        assertEq(h_body_underscore, h_body_dot,
-            "dotted form-body key translates '.' to '_' like Magento parse_str()");
+        assertRegex('oauth_signature="'
+            + TypeScriptAppRestClient::rfc5849PercentEncode("thtRRCK/z/OluWHkYXD0zKshqJxjgf11nM4j3ZoH7IA=") + '"',
+            h_body_dot, "dotted form-body key (q.x=1) matches Magento 2.4.9 parse_str()");
 
         # Opt-in guard: non-OAuth1 apps with consumer_key/etc. must NOT get OAuth 1.0a signing
         assertNothing(TypeScriptAppRestClient::extractOAuth1Options(vec_creds, "OtherApp"),

@@ -322,41 +322,41 @@ describe('Magento authentication (qore#8616)', () => {
         `oauth_signature="${rfc5849PercentEncode('vvU5y+ckTLPpM/pMYLPrLcUCmXnAa/io4Oo9clO84KY=')}"`
       );
 
-      // Bracketed query key with no '=' (?a[0]&x=1) or two '=' (?a[0]=b=c&x=1):
-      // Pass 1 keeps only count(explode('=')) === 2, Pass 2 drops nested arrays -> matches ?x=1
-      const hX1 = buildOAuth1AuthorizationHeader({
+      // Pinned Magento 2.4.9 reference vectors for empty bracketed values, extra/missing '=', and dotted form body:
+      const hEmptyBracket = buildOAuth1AuthorizationHeader({
         method: 'GET',
-        url: 'https://store.example.com/rest/V1/orders?x=1',
+        url: 'https://store.example.com/rest/V1/orders?a[0]=&x=1',
         credentials: vecCreds,
         timestamp: '1700000000',
         nonce: 'fixednonce123456',
       });
-      const hBracketNoEq = buildOAuth1AuthorizationHeader({
-        method: 'GET',
-        url: 'https://store.example.com/rest/V1/orders?a[0]&x=1',
-        credentials: vecCreds,
-        timestamp: '1700000000',
-        nonce: 'fixednonce123456',
-      });
-      expect(hBracketNoEq).toBe(hX1);
-      const hBracketTwoEq = buildOAuth1AuthorizationHeader({
-        method: 'GET',
-        url: 'https://store.example.com/rest/V1/orders?a[0]=b=c&x=1',
-        credentials: vecCreds,
-        timestamp: '1700000000',
-        nonce: 'fixednonce123456',
-      });
-      expect(hBracketTwoEq).toBe(hX1);
+      expect(hEmptyBracket).toContain(
+        `oauth_signature="${rfc5849PercentEncode('OzL8Vb/o5KTqvpryIsv4SDd9D019IyI11/tJq7UfnKU=')}"`
+      );
 
-      // Dotted form-body key (q.x=1): Magento parse_str translates '.' to '_' -> matches q_x=1
-      const hBodyUnderscore = buildOAuth1AuthorizationHeader({
-        method: 'POST',
-        url: 'https://store.example.com/rest/V1/custom',
-        formBody: 'q_x=1',
+      const hEmptySearchCriteria = buildOAuth1AuthorizationHeader({
+        method: 'GET',
+        url: 'https://store.example.com/rest/V1/orders?searchCriteria[filter_groups][0][filters][0][value]=&x=1',
         credentials: vecCreds,
         timestamp: '1700000000',
         nonce: 'fixednonce123456',
       });
+      expect(hEmptySearchCriteria).toContain(
+        `oauth_signature="${rfc5849PercentEncode('+AzqMFM/1zxlqm+vxXtCYgGq9v1d2ppXBT5meao7Db8=')}"`
+      );
+
+      const expectedX1Sig = `oauth_signature="${rfc5849PercentEncode('wtZcOYCl8EgFJEWk+lpTVabRF3ln3ZJjSpvAriu0Vfc=')}"`;
+      for (const q of ['a[0]=b=&x=1', 'a[0]==&x=1', 'a[0]&x=1', 'a[0]=b=c&x=1']) {
+        const h = buildOAuth1AuthorizationHeader({
+          method: 'GET',
+          url: `https://store.example.com/rest/V1/orders?${q}`,
+          credentials: vecCreds,
+          timestamp: '1700000000',
+          nonce: 'fixednonce123456',
+        });
+        expect(h).toContain(expectedX1Sig);
+      }
+
       const hBodyDot = buildOAuth1AuthorizationHeader({
         method: 'POST',
         url: 'https://store.example.com/rest/V1/custom',
@@ -365,7 +365,9 @@ describe('Magento authentication (qore#8616)', () => {
         timestamp: '1700000000',
         nonce: 'fixednonce123456',
       });
-      expect(hBodyDot).toBe(hBodyUnderscore);
+      expect(hBodyDot).toContain(
+        `oauth_signature="${rfc5849PercentEncode('thtRRCK/z/OluWHkYXD0zKshqJxjgf11nM4j3ZoH7IA=')}"`
+      );
     });
   });
 

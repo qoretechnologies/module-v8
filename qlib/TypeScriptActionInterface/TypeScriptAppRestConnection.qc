@@ -307,9 +307,11 @@ public class TypeScriptAppRestClient inherits RestClient {
                 if (!part.val()) {
                     continue;
                 }
-                list<string> kv = part.split("=");
-                if (kv.size() == 2) {
-                    params{decode_url(kv[0])} = decode_url(kv[1]);
+                # Use index()/rindex() rather than split("=") because Qore's split() drops a trailing empty element
+                # (PHP explode() keeps it, so "?a[0]=" has 2 elements and "?a[0]=b=" has 3).
+                int eq = index(part, "=");
+                if (eq >= 0 && eq == rindex(part, "=")) {
+                    params{decode_url(substr(part, 0, eq))} = decode_url(substr(part, eq + 1));
                 }
             }
             # Pass 2: Magento\Framework\Oauth\Helper\Signature\Hmac::sign() merges removeNestedArrays(parse_str($query)):
