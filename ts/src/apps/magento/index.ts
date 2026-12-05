@@ -49,6 +49,7 @@ export default (locale: Locales) =>
       oauth2_grant_type: 'none',
       ping_method: 'GET',
       ping_path: '/rest/V1/store/storeConfigs',
+      oauth2_token_expiry_hint: 60,
     },
     rest_modifiers: {
       options: MAGENTO_CONN_OPTIONS,

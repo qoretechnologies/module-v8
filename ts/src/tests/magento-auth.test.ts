@@ -50,11 +50,11 @@ describe('Magento authentication (qore#8616)', () => {
         access_token: 'tok-integration-123',
       });
       expect(restOpts).toEqual({
-        url: 'https://shop.example.com',
         token: 'tok-integration-123',
         token_type: 'Bearer',
       });
       expect(restOpts.custom_token_auth).toBeUndefined();
+      expect((restOpts as Record<string, unknown>).url).toBeUndefined();
     });
 
     it('selects oauth1 mode when all four OAuth 1.0a options are provided', () => {
@@ -65,14 +65,7 @@ describe('Magento authentication (qore#8616)', () => {
         access_token: 'at_789',
         access_token_secret: 'ats_012',
       });
-      expect(restOpts).toEqual({
-        url: 'https://shop.example.com',
-        oauth1_consumer_key: 'ck_123',
-        oauth1_consumer_secret: 'cs_456',
-        oauth1_access_token: 'at_789',
-        oauth1_access_token_secret: 'ats_012',
-        oauth1_signature_method: 'HMAC-SHA256',
-      });
+      expect(restOpts).toEqual({});
       expect(restOpts.custom_token_auth).toBeUndefined();
     });
 
@@ -83,15 +76,31 @@ describe('Magento authentication (qore#8616)', () => {
         password: 'secret-password',
       });
       expect(restOpts).toEqual({
-        url: 'https://shop.example.com',
-        username: 'admin',
-        password: 'secret-password',
         custom_token_auth: 'body-user-pass',
         custom_token_location: 'body-direct',
         custom_token_method: 'POST',
         custom_token_path: '/rest/V1/integration/admin/token',
-        oauth2_token_expiry_hint: 60,
       });
+    });
+
+    it('refuses ambiguous combinations of auth modes with ConnectionOptionError', () => {
+      expect(() =>
+        resolveMagentoAuth({
+          access_token: 'tok-123',
+          username: 'admin',
+          password: 'secret',
+        })
+      ).toThrow(ConnectionOptionError);
+
+      expect(() =>
+        resolveMagentoAuth({
+          consumer_key: 'ck',
+          consumer_secret: 'cs',
+          access_token: 'at',
+          access_token_secret: 'ats',
+          password: 'secret',
+        })
+      ).toThrow(ConnectionOptionError);
     });
 
     it('reports missing options per option for partial OAuth 1.0a credentials', () => {
@@ -120,8 +129,10 @@ describe('Magento authentication (qore#8616)', () => {
         expect((err as ConnectionOptionError).message).toMatch(/2FA/i);
       }
 
+      expect(() => resolveMagentoAuth({ password: 'secret' })).toThrow(ConnectionOptionError);
       try {
         resolveMagentoAuth({ password: 'secret' });
+        fail('Expected resolveMagentoAuth({ password }) to throw');
       } catch (err) {
         expect((err as ConnectionOptionError).option).toBe('username');
       }
@@ -174,100 +185,115 @@ describe('Magento authentication (qore#8616)', () => {
     });
   });
 
-  describe('OAuth 1.0a RFC 5849 signing test vectors', () => {
+  describe('OAuth 1.0a Magento 2.4.9 independent SHA-256 test vectors', () => {
+    const vecCreds = {
+      consumerKey: 'magento_ck_vec',
+      consumerSecret: 'magento_cs_vec',
+      accessToken: 'magento_at_vec',
+      accessTokenSecret: 'magento_ats_vec',
+      signatureMethod: 'HMAC-SHA256' as const,
+    };
+
     it('percent-encodes per RFC 5849 Section 3.6', () => {
       expect(rfc5849PercentEncode("abc-._~012 !'()*[]")).toBe(
         'abc-._~012%20%21%27%28%29%2A%5B%5D'
       );
     });
 
-    it('matches the RFC 5849 Section 3.4.1 / 3.4.2 HMAC-SHA1 test vector', () => {
-      const header = buildOAuth1AuthorizationHeader({
-        method: 'GET',
-        url: 'http://photos.example.net/photos?file=vacation.jpg&size=original',
-        credentials: {
-          consumerKey: 'dpf43f3p2l4k3l03',
-          consumerSecret: 'kd94hf93k423kf44',
-          accessToken: 'nnch734d00sl2jdk',
-          accessTokenSecret: 'pfkkdhi9sl3r4s00',
-          signatureMethod: 'HMAC-SHA1',
-        },
-        timestamp: '1191242096',
-        nonce: 'kllo9940pd9333jh',
-      });
-
-      // Official RFC 5849 / OAuth Core 1.0a test vector signature: tR3+Ty81lMeYAr/Fid0kMTYa/WM=
-      expect(header).toContain('oauth_signature="tR3%2BTy81lMeYAr%2FFid0kMTYa%2FWM%3D"');
-      expect(header).toContain('oauth_signature_method="HMAC-SHA1"');
-      expect(header).toContain('oauth_consumer_key="dpf43f3p2l4k3l03"');
-      expect(header).toContain('oauth_token="nnch734d00sl2jdk"');
-    });
-
-    it('produces deterministic HMAC-SHA256 signatures for Magento REST queries', () => {
+    it('matches Magento 2.4.9 Hmac::sign() SHA-256 vector for orders paging', () => {
       const url = 'https://store.example.com:443/rest/V1/orders';
-      const queryParams = {
-        'searchCriteria[pageSize]': '10',
-        'searchCriteria[currentPage]': '1',
-      };
       const { baseUrl } = normalizeOAuth1BaseUrl(url);
       expect(baseUrl).toBe('https://store.example.com/rest/V1/orders');
 
       const header = buildMagentoAuthHeader(
-        {
-          mode: 'oauth1',
-          oauth1: {
-            consumerKey: 'magento_ck',
-            consumerSecret: 'magento_cs',
-            accessToken: 'magento_at',
-            accessTokenSecret: 'magento_ats',
-            signatureMethod: 'HMAC-SHA256',
-          },
-        },
+        { mode: 'oauth1', oauth1: vecCreds },
         'GET',
         url,
-        queryParams,
+        { 'searchCriteria[pageSize]': '10', 'searchCriteria[currentPage]': '1' },
         { timestamp: '1700000000', nonce: 'fixednonce123456' }
       );
 
-      // Recompute expected HMAC-SHA256 independently
-      const expectedBase = buildOAuth1SignatureBaseString('GET', baseUrl, [
-        ['oauth_consumer_key', 'magento_ck'],
-        ['oauth_nonce', 'fixednonce123456'],
-        ['oauth_signature_method', 'HMAC-SHA256'],
-        ['oauth_timestamp', '1700000000'],
-        ['oauth_token', 'magento_at'],
-        ['oauth_version', '1.0'],
-        ['searchCriteria[pageSize]', '10'],
-        ['searchCriteria[currentPage]', '1'],
-      ]);
-      const expectedSig = computeOAuth1Signature(
-        expectedBase,
-        'magento_cs',
-        'magento_ats',
-        'HMAC-SHA256'
-      );
-
+      // Independent constant from Magento 2.4.9 \Magento\Framework\Oauth\Helper\Signature\Hmac::sign()
+      const expectedSig = 'uKn56LG1qOasvuYQlC6TuqQmOTT0h7xq1WzG3bd0v0Y=';
       expect(header).toBe(
-        `OAuth oauth_consumer_key="magento_ck", oauth_nonce="fixednonce123456", ` +
+        `OAuth oauth_consumer_key="magento_ck_vec", oauth_nonce="fixednonce123456", ` +
           `oauth_signature_method="HMAC-SHA256", oauth_timestamp="1700000000", ` +
-          `oauth_token="magento_at", oauth_version="1.0", ` +
+          `oauth_token="magento_at_vec", oauth_version="1.0", ` +
           `oauth_signature="${rfc5849PercentEncode(expectedSig)}"`
+      );
+    });
+
+    it('matches Magento 2.4.9 Hmac::sign() SHA-256 vector for array indexes >= 10 (raw-key ksort)', () => {
+      const header = buildOAuth1AuthorizationHeader({
+        method: 'GET',
+        url: 'https://store.example.com/rest/V1/orders',
+        queryParams: {
+          'searchCriteria[filter_groups][0][filters][0][field]': 'status',
+          'searchCriteria[filter_groups][1][filters][0][field]': 'state',
+          'searchCriteria[filter_groups][10][filters][0][field]': 'store_id',
+        },
+        credentials: vecCreds,
+        timestamp: '1700000000',
+        nonce: 'fixednonce123456',
+      });
+
+      // Independent constant from Magento 2.4.9 Hmac::sign() (ksort puts [10] before [1])
+      expect(header).toContain(
+        `oauth_signature="${rfc5849PercentEncode('/RXWYz4JrHFZihn5hOtglyOSdxMXRlue2czC95oO6kY=')}"`
+      );
+    });
+
+    it('matches Magento 2.4.9 Hmac::sign() SHA-256 vector for duplicate keys (last value wins)', () => {
+      const header = buildOAuth1AuthorizationHeader({
+        method: 'GET',
+        url: 'https://store.example.com/rest/V1/store/storeConfigs?storeCodes[]=a&storeCodes[]=b',
+        credentials: vecCreds,
+        timestamp: '1700000000',
+        nonce: 'fixednonce123456',
+      });
+
+      // Independent constant from Magento 2.4.9 Hmac::sign() (associative array keeps "b")
+      expect(header).toContain(
+        `oauth_signature="${rfc5849PercentEncode('6lHFBe6i6z0jWZ5BxdEiSyEgsmX7hu0xjAkrjsfpxLY=')}"`
+      );
+    });
+
+    it('matches Magento 2.4.9 Hmac::sign() SHA-256 vector for form-urlencoded POST body', () => {
+      const header = buildOAuth1AuthorizationHeader({
+        method: 'POST',
+        url: 'https://store.example.com/rest/V1/custom',
+        formBody: 'a=hello%20world&b=1',
+        credentials: vecCreds,
+        timestamp: '1700000000',
+        nonce: 'fixednonce123456',
+      });
+
+      // Independent constant from Magento 2.4.9 Hmac::sign()
+      expect(header).toContain(
+        `oauth_signature="${rfc5849PercentEncode('R6hQeY1+GvYB2hR9MWxiCX6im0IF0PduG9ZRPa+chMw=')}"`
       );
     });
   });
 
   describe('error mapping', () => {
-    it('maps Magento 2FA refusal to a clear message naming integration token and OAuth 1.0a', () => {
+    it('maps Magento 2FA refusal only in admin_password mode', () => {
       const msg = 'You need to configure Two-Factor Authorization in order to perform this action.';
       expect(isMagento2FAError(msg)).toBe(true);
 
-      const err = formatMagentoAuthError(
+      const errPwd = formatMagentoAuthError(
         { response: { status: 401, data: { message: msg } } },
         'admin_password'
       );
-      expect(err.message).toMatch(/Two-Factor Authentication \(2FA\)/);
-      expect(err.message).toMatch(/access_token/);
-      expect(err.message).toMatch(/OAuth 1\.0a/);
+      expect(errPwd.message).toMatch(/Two-Factor Authentication \(2FA\)/);
+      expect(errPwd.message).toMatch(/access_token/);
+      expect(errPwd.message).toMatch(/OAuth 1\.0a/);
+
+      // In integration_token mode, a data error mentioning 2FA must NOT claim password login was refused
+      const errTok = formatMagentoAuthError(
+        { response: { status: 400, data: { message: msg } } },
+        'integration_token'
+      );
+      expect(errTok.message).not.toMatch(/refused admin username\/password login/);
     });
 
     it('maps 401 integration token errors with bearer-setting guidance', () => {

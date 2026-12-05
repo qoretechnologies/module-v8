@@ -123,21 +123,12 @@ export type TMagentoConnOptsInput = {
 };
 
 export type TMagentoRestConnectionOptions = {
-  url?: string;
   token?: string;
   token_type?: string;
-  oauth1_consumer_key?: string;
-  oauth1_consumer_secret?: string;
-  oauth1_access_token?: string;
-  oauth1_access_token_secret?: string;
-  oauth1_signature_method?: TOAuth1SignatureMethod;
-  username?: string;
-  password?: string;
   custom_token_auth?: string;
   custom_token_location?: string;
   custom_token_method?: string;
   custom_token_path?: string;
-  oauth2_token_expiry_hint?: number;
 };
 
 const nonEmpty = (val?: string): string | undefined => {
@@ -183,24 +174,47 @@ export const normalizeOAuth1BaseUrl = (rawUrl: string): { baseUrl: string; query
 };
 
 /**
- * Builds the RFC 5849 Section 3.4.1 signature base string.
+ * Parses an application/x-www-form-urlencoded string into decoded key/value pairs.
+ */
+const parseFormUrlEncoded = (body: string): [string, string][] => {
+  const pairs: [string, string][] = [];
+  if (!body) {
+    return pairs;
+  }
+  const params = new URLSearchParams(body);
+  params.forEach((value, key) => {
+    pairs.push([key, value]);
+  });
+  return pairs;
+};
+
+/**
+ * Builds the OAuth 1.0a signature base string matching Magento 2.4.9's verifier
+ * (`Magento\Framework\Oauth\Helper\Request::_processRequest` and
+ * `Magento\Framework\Oauth\Helper\Signature\Hmac::normalizeParameters`).
+ *
+ * Intentional deviations from strict RFC 5849 Section 3.4.1.3.2 to match Magento 2.4.9:
+ * 1. Duplicate keys keep only the LAST value (Magento stores parameters in a PHP associative array).
+ * 2. Parameters are sorted by RAW, DECODED key using standard code-point order (PHP `ksort($params)`)
+ *    before percent-encoding, rather than sorting the percent-encoded keys. This matters for array
+ *    indexes >= 10 (e.g. `filter_groups[10]` sorts before `filter_groups[1]` in raw ASCII because
+ *    `'0'` (0x30) < `']'` (0x5D), whereas `%5B1%5D` would sort before `%5B10%5D` when encoded).
  */
 export const buildOAuth1SignatureBaseString = (
   method: string,
   baseUrl: string,
   params: [string, string][]
 ): string => {
-  const encodedPairs = params
-    .map(([k, v]): [string, string] => [rfc5849PercentEncode(k), rfc5849PercentEncode(v)])
-    .sort(([k1, v1], [k2, v2]) => {
-      if (k1 < k2) return -1;
-      if (k1 > k2) return 1;
-      if (v1 < v2) return -1;
-      if (v1 > v2) return 1;
-      return 0;
-    });
+  const deduped = new Map<string, string>();
+  for (const [k, v] of params) {
+    deduped.set(k, v);
+  }
 
-  const normalizedParams = encodedPairs.map(([k, v]) => `${k}=${v}`).join('&');
+  const sortedRawKeys = Array.from(deduped.keys()).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const normalizedParams = sortedRawKeys
+    .map((k) => `${rfc5849PercentEncode(k)}=${rfc5849PercentEncode(deduped.get(k) ?? '')}`)
+    .join('&');
+
   return [
     method.toUpperCase(),
     rfc5849PercentEncode(baseUrl),
@@ -210,7 +224,7 @@ export const buildOAuth1SignatureBaseString = (
 
 /**
  * Computes the OAuth 1.0a HMAC signature (HMAC-SHA256 by default for Magento 2.4+,
- * or HMAC-SHA1 for RFC 5849 compatibility).
+ * or HMAC-SHA1 for compatibility).
  */
 export const computeOAuth1Signature = (
   baseString: string,
@@ -227,19 +241,21 @@ export type TBuildOAuth1HeaderOptions = {
   method: string;
   url: string;
   queryParams?: Record<string, string>;
+  formBody?: string;
   credentials: TMagentoOAuth1Credentials;
   timestamp?: string;
   nonce?: string;
 };
 
 /**
- * Builds an RFC 5849 OAuth 1.0a Authorization header value.
+ * Builds an OAuth 1.0a Authorization header value compatible with Magento 2.4.9's verifier.
  */
 export const buildOAuth1AuthorizationHeader = (options: TBuildOAuth1HeaderOptions): string => {
   const {
     method,
     url,
     queryParams,
+    formBody,
     credentials,
     timestamp = Math.floor(Date.now() / 1000).toString(),
     nonce = crypto.randomBytes(16).toString('hex'),
@@ -257,7 +273,12 @@ export const buildOAuth1AuthorizationHeader = (options: TBuildOAuth1HeaderOption
     ['oauth_version', '1.0'],
   ];
 
-  const allParams: [string, string][] = [...urlQueryParams, ...oauthParams];
+  // Match Magento\Framework\Oauth\Helper\Request::_processRequest() merge order:
+  // OAuth header params -> form-encoded body params (non-oauth_*) -> query string params.
+  const bodyParams = formBody
+    ? parseFormUrlEncoded(formBody).filter(([k]) => !/^oauth_[a-z_-]+$/.test(k))
+    : [];
+  const allParams: [string, string][] = [...oauthParams, ...bodyParams, ...urlQueryParams];
   if (queryParams) {
     for (const [k, v] of Object.entries(queryParams)) {
       allParams.push([k, v]);
@@ -283,20 +304,16 @@ export const buildOAuth1AuthorizationHeader = (options: TBuildOAuth1HeaderOption
 /**
  * Resolves and validates Magento authentication options.
  *
- * Precedence:
- * 1. OAuth 1.0a if any of consumer_key, consumer_secret, or access_token_secret is set
- *    (requires all four: consumer_key, consumer_secret, access_token, access_token_secret).
- * 2. Integration access token (Bearer) if access_token (or token) is set.
- * 3. Legacy admin username/password if username or password is set (requires both).
+ * Refuses ambiguous combinations (e.g. setting both username/password and an integration token
+ * or OAuth 1.0a credentials) with ConnectionOptionError so credentials are never silently ignored.
  *
- * @throws ConnectionOptionError naming the specific missing option(s)
+ * @throws ConnectionOptionError naming the specific missing or conflicting option(s)
  */
 export const resolveMagentoAuth = (connOpts?: TMagentoConnOptsInput): TMagentoAuthConfig => {
   const consumerKey = nonEmpty(connOpts?.consumer_key ?? connOpts?.oauth1_consumer_key);
   const consumerSecret = nonEmpty(connOpts?.consumer_secret ?? connOpts?.oauth1_consumer_secret);
-  const accessToken = nonEmpty(
-    connOpts?.access_token ?? connOpts?.oauth1_access_token ?? connOpts?.token
-  );
+  const explicitAccessToken = nonEmpty(connOpts?.access_token ?? connOpts?.oauth1_access_token);
+  const accessToken = explicitAccessToken ?? nonEmpty(connOpts?.token);
   const accessTokenSecret = nonEmpty(
     connOpts?.access_token_secret ?? connOpts?.oauth1_access_token_secret
   );
@@ -304,6 +321,25 @@ export const resolveMagentoAuth = (connOpts?: TMagentoConnOptsInput): TMagentoAu
   const password = nonEmpty(connOpts?.password);
 
   const hasAnyOAuth1 = Boolean(consumerKey || consumerSecret || accessTokenSecret);
+  const hasAnyPassword = Boolean(username || password);
+
+  if (hasAnyOAuth1 && hasAnyPassword) {
+    throw new ConnectionOptionError(
+      'conflicting Magento authentication options: do not combine OAuth 1.0a credentials ' +
+        '("consumer_key", "consumer_secret", "access_token_secret") with "username"/"password"; ' +
+        'remove "username" and "password" to use OAuth 1.0a',
+      username ? 'username' : 'password'
+    );
+  }
+
+  if (explicitAccessToken && !hasAnyOAuth1 && hasAnyPassword) {
+    throw new ConnectionOptionError(
+      'conflicting Magento authentication options: do not combine "access_token" with ' +
+        '"username"/"password"; remove "username" and "password" to use the integration access token',
+      username ? 'username' : 'password'
+    );
+  }
+
   if (hasAnyOAuth1) {
     const missing: string[] = [];
     if (!consumerKey) missing.push('consumer_key');
@@ -332,14 +368,14 @@ export const resolveMagentoAuth = (connOpts?: TMagentoConnOptsInput): TMagentoAu
     };
   }
 
-  if (accessToken) {
+  if (accessToken && !hasAnyPassword) {
     return {
       mode: 'integration_token',
       accessToken,
     };
   }
 
-  if (username || password) {
+  if (hasAnyPassword) {
     if (!username) {
       throw new ConnectionOptionError(
         'connection option "username" is required when authenticating with an admin password; ' +
@@ -373,41 +409,34 @@ export const resolveMagentoAuth = (connOpts?: TMagentoConnOptsInput): TMagentoAu
 
 /**
  * Derives Qore REST connection options for set_options_post_auth from the user's Magento options.
+ *
+ * Returns only options declared in RestConnection / MAGENTO_CONN_OPTIONS (never returns `url`,
+ * undeclared `oauth1_*` keys, or non-string/mismatched types).
  */
 export const getMagentoConnectionOptions = (
   connOpts?: TMagentoConnOptsInput
 ): TMagentoRestConnectionOptions => {
   const auth = resolveMagentoAuth(connOpts);
-  const url = nonEmpty(connOpts?.url)?.replace(/\/+$/, '');
 
   if (auth.mode === 'oauth1') {
-    return {
-      ...(url ? { url } : {}),
-      oauth1_consumer_key: auth.oauth1.consumerKey,
-      oauth1_consumer_secret: auth.oauth1.consumerSecret,
-      oauth1_access_token: auth.oauth1.accessToken,
-      oauth1_access_token_secret: auth.oauth1.accessTokenSecret,
-      oauth1_signature_method: auth.oauth1.signatureMethod ?? 'HMAC-SHA256',
-    };
+    // consumer_key, consumer_secret, access_token, and access_token_secret are already declared
+    // (and marked sensitive: true) in MAGENTO_CONN_OPTIONS; TypeScriptAppRestClient and
+    // TypeScriptAppRestClientIo sign requests directly from those options.
+    return {};
   }
 
   if (auth.mode === 'integration_token') {
     return {
-      ...(url ? { url } : {}),
       token: auth.accessToken,
       token_type: 'Bearer',
     };
   }
 
   return {
-    ...(url ? { url } : {}),
-    username: auth.username,
-    password: auth.password,
     custom_token_auth: 'body-user-pass',
     custom_token_location: 'body-direct',
     custom_token_method: 'POST',
     custom_token_path: '/rest/V1/integration/admin/token',
-    oauth2_token_expiry_hint: 60,
   };
 };
 
@@ -427,14 +456,29 @@ export const getMagentoRequestAuth = (
 
   const consumerKey = nonEmpty(connOpts?.oauth1_consumer_key ?? connOpts?.consumer_key);
   const consumerSecret = nonEmpty(connOpts?.oauth1_consumer_secret ?? connOpts?.consumer_secret);
-  const accessToken = nonEmpty(
-    connOpts?.oauth1_access_token ?? connOpts?.access_token ?? connOpts?.token
-  );
+  const explicitAccessToken = nonEmpty(connOpts?.oauth1_access_token ?? connOpts?.access_token);
+  const runtimeToken = nonEmpty(connOpts?.token);
+  const accessToken = explicitAccessToken ?? runtimeToken;
   const accessTokenSecret = nonEmpty(
     connOpts?.oauth1_access_token_secret ?? connOpts?.access_token_secret
   );
+  const hasAnyPassword = Boolean(nonEmpty(connOpts?.username) || nonEmpty(connOpts?.password));
 
-  if (consumerKey || consumerSecret || accessTokenSecret) {
+  const hasAnyOAuth1 = Boolean(consumerKey || consumerSecret || accessTokenSecret);
+  if (hasAnyOAuth1 && hasAnyPassword) {
+    throw new ConnectionOptionError(
+      'conflicting Magento authentication options: do not combine OAuth 1.0a credentials with "username"/"password"',
+      nonEmpty(connOpts?.username) ? 'username' : 'password'
+    );
+  }
+  if (explicitAccessToken && !hasAnyOAuth1 && hasAnyPassword) {
+    throw new ConnectionOptionError(
+      'conflicting Magento authentication options: do not combine "access_token" with "username"/"password"',
+      nonEmpty(connOpts?.username) ? 'username' : 'password'
+    );
+  }
+
+  if (hasAnyOAuth1) {
     const missing: string[] = [];
     if (!consumerKey) missing.push('consumer_key');
     if (!consumerSecret) missing.push('consumer_secret');
@@ -463,12 +507,22 @@ export const getMagentoRequestAuth = (
     };
   }
 
-  if (accessToken) {
+  if (explicitAccessToken) {
     return {
       url,
       auth: {
-        mode: connOpts?.username ? 'admin_password' : 'integration_token',
-        token: accessToken,
+        mode: 'integration_token',
+        token: explicitAccessToken,
+      },
+    };
+  }
+
+  if (runtimeToken) {
+    return {
+      url,
+      auth: {
+        mode: hasAnyPassword ? 'admin_password' : 'integration_token',
+        token: runtimeToken,
       },
     };
   }
@@ -488,13 +542,14 @@ export const buildMagentoAuthHeader = (
   method: string,
   fullUrl: string,
   queryParams?: Record<string, string>,
-  oauth1Overrides?: { timestamp?: string; nonce?: string }
+  oauth1Overrides?: { timestamp?: string; nonce?: string; formBody?: string }
 ): string => {
   if (auth.mode === 'oauth1') {
     return buildOAuth1AuthorizationHeader({
       method,
       url: fullUrl,
       queryParams,
+      formBody: oauth1Overrides?.formBody,
       credentials: auth.oauth1,
       timestamp: oauth1Overrides?.timestamp,
       nonce: oauth1Overrides?.nonce,
@@ -607,7 +662,7 @@ export const formatMagentoAuthError = (
 ): Error => {
   const { status, message, resources } = extractErrorDetails(error);
 
-  if (isMagento2FAError(message)) {
+  if (authMode === 'admin_password' && isMagento2FAError(message)) {
     return new Error(
       `Magento refused admin username/password login because Two-Factor Authentication (2FA) is ` +
         `enabled on this store (${message}). Configure an integration access token ("access_token") ` +
