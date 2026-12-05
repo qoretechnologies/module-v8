@@ -78,8 +78,9 @@ describe('HubSpot schema snapshots', () => {
       '07d177d24f26b9dae1597bd86890ce16a0ca791206a25a568ca8ec029971449b',
       '5a9e312967141de2461dc0f6e34f5710aeba1c2b32e694104f81f34b375fa510',
     ]);
-    // the revision of 2026-12-04 replaces the legacy ticket scopes in HubSpot's shared OAuth scope catalogue; the
-    // previous fingerprint stays accepted and the reviewed one is the latest
+    // the revision of 2026-12-04 replaces the legacy ticket scopes in HubSpot's shared OAuth scope catalogue, and the
+    // revision of 2026-12-05 adds the deal plan and deal plan milestone scopes; the previous fingerprints stay accepted
+    // and the reviewed one of 2026-12-05 is the latest
     const scopeRevision: Record<string, string> = {
       companies: '85e2728036845303c944774b3dbbb70bd4e806792458c3eaa3b795ad345c5c44',
       contacts: '47055d7a22c839979304f76bf5104d27a7b32099012e475119987369346d0f57',
@@ -90,10 +91,22 @@ describe('HubSpot schema snapshots', () => {
       tickets: 'cf39d46f40cd9e3863a951cf3d6bfe1bb826119f98d7bc9e3df7a28286a90e09',
       users: 'c4ea26c5bd0503a270a45159c671ef9d1515b38dc7e672710623f1f9c11aa4a1',
     };
+    const dealPlanRevision: Record<string, string> = {
+      companies: 'ed13d05cb1509c0c45707b60a90e216c6117fe82d619cce51d940ee8cffaeb2f',
+      contacts: 'ebb1d0bdbf1ca37d2cd61a7cb2ca5e4851a03ac4d026c8335399b5ea89620a94',
+      'custom-objects': '3b2f35e77ebcb73c9102a4459b648c60bc0693f347a7aa90f7d0275f29e898da',
+      deals: 'ac6234ca0ce9424514e85eab851462b4fde06ef076ece87c92808124d540966f',
+      leads: '8e470d8edb7c220c8219b3d5a7f6debd77144d8e0f245c7de91d86d0f285dc3d',
+      products: '8baa70177b90ec45df5ac68bb93f147f431fa65e389d5c496fb03b77d47d19ae',
+      tickets: '9114fd2faac869239ce9c34da5ddc50096bac6adee27119b76c7f4c061e2fa40',
+      users: '00d140704e7cd40e9a5b72664a5e77b45dfbbec194e3e35a80248983e7843a24',
+    };
+    expect(Object.keys(dealPlanRevision).sort()).toEqual(Object.keys(scopeRevision).sort());
     for (const [name, fingerprint] of Object.entries(scopeRevision)) {
       const fingerprints: string[] = (compatibility.schemas as Record<string, string[]>)[name];
-      expect(fingerprints.length).toBeGreaterThan(1);
-      expect(fingerprints[fingerprints.length - 1]).toBe(fingerprint);
+      expect(fingerprints.length).toBeGreaterThan(2);
+      expect(fingerprints[fingerprints.length - 2]).toBe(fingerprint);
+      expect(fingerprints[fingerprints.length - 1]).toBe(dealPlanRevision[name]);
     }
   });
 
