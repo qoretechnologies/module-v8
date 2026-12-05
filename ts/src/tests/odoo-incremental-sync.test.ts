@@ -1272,8 +1272,8 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
 
     const savedCheckpoints: any[] = [];
     const checkpoint = {
-      load: () => undefined as any,
-      save: (state: any) => {
+      get: () => undefined as any,
+      set: (state: any) => {
         savedCheckpoints.push(state);
       },
     };

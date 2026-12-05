@@ -463,7 +463,7 @@ describe('Odoo inventory, purchase and sales (live)', () => {
     const examplePartner = await UpdatedOdooPartner.get_example_event_data!({
       ...context,
       opts: { include_archived: true },
-    });
+    } as any);
     expect(examplePartner?.write_date).toMatch(/Z$/);
 
     // Create a bank account on res.partner.bank so shape assertions run on real data
