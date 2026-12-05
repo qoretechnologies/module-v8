@@ -704,8 +704,9 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
     const events: any[] = [];
     let stop = false;
     jest.useFakeTimers();
+    let done: Promise<void> | undefined;
     try {
-      const done = (UpdatedOdooPartner as any).event_function(
+      done = (UpdatedOdooPartner as any).event_function(
         { ...context, opts: {} },
         (event: any) => {
           events.push(event);
@@ -717,10 +718,12 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
       for (let i = 0; i < 4 && !stop; ++i) {
         await jest.advanceTimersByTimeAsync(60 * 60 * 1000);
       }
-      stop = true;
-      await jest.advanceTimersByTimeAsync(60 * 60 * 1000);
-      await done;
     } finally {
+      stop = true;
+      if (done) {
+        await jest.advanceTimersByTimeAsync(60 * 60 * 1000);
+        await done;
+      }
       jest.useRealTimers();
     }
 
@@ -799,8 +802,9 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
     let stop = false;
 
     jest.useFakeTimers();
+    let done: Promise<void> | undefined;
     try {
-      const done = (UpdatedOdooPartner as any).event_function(
+      done = (UpdatedOdooPartner as any).event_function(
         { ...context, opts: {} },
         (event: any) => {
           delivered.push({ id: event.id, write_date: event.write_date, name: event.name });
@@ -861,10 +865,12 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
       pollCount = delivered.length;
       await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
       expect(delivered).toHaveLength(pollCount);
-      stop = true;
-      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
-      await done;
     } finally {
+      stop = true;
+      if (done) {
+        await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+        await done;
+      }
       jest.useRealTimers();
     }
   });
@@ -1000,8 +1006,9 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
     let stop = false;
 
     jest.useFakeTimers();
+    let done: Promise<void> | undefined;
     try {
-      const done = (UpdatedOdooPartner as any).event_function(
+      done = (UpdatedOdooPartner as any).event_function(
         { ...context, opts: {} },
         (event: any) => {
           delivered.push(event.id);
@@ -1044,11 +1051,12 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
 
       expect(delivered).toHaveLength(1300);
       expect(new Set(delivered).size).toBe(1300);
-
-      stop = true;
-      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
-      await done;
     } finally {
+      stop = true;
+      if (done) {
+        await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+        await done;
+      }
       jest.useRealTimers();
     }
   });
@@ -1116,8 +1124,9 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
     let stop = false;
 
     jest.useFakeTimers();
+    let done: Promise<void> | undefined;
     try {
-      const done = (UpdatedOdooPartner as any).event_function(
+      done = (UpdatedOdooPartner as any).event_function(
         { ...context, opts: {} },
         (event: any) => {
           delivered.push({ id: event.id, write_date: event.write_date });
@@ -1158,11 +1167,12 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
       // Subsequent quiet poll delivers nothing
       await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
       expect(delivered).toHaveLength(2);
-
-      stop = true;
-      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
-      await done;
     } finally {
+      stop = true;
+      if (done) {
+        await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+        await done;
+      }
       jest.useRealTimers();
     }
   });
@@ -1287,8 +1297,9 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
     const delivered: number[] = [];
 
     jest.useFakeTimers();
+    let done: Promise<void> | undefined;
     try {
-      const done = runWithTriggerCheckpoint(checkpoint, () =>
+      done = runWithTriggerCheckpoint(checkpoint, () =>
         (UpdatedOdooPartner as any).event_function(
           { ...context, opts: {} },
           (event: any) => {
@@ -1334,11 +1345,12 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
       await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
       expect(searchReadCount - beforeQuiet2).toBe(2);
       expect(delivered).toHaveLength(20_000);
-
-      stop = true;
-      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
-      await done;
     } finally {
+      stop = true;
+      if (done) {
+        await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+        await done;
+      }
       jest.useRealTimers();
     }
   });
@@ -1380,8 +1392,9 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
     let stop = false;
 
     jest.useFakeTimers();
+    let done: Promise<void> | undefined;
     try {
-      const done = (UpdatedOdooPartner as any).event_function(
+      done = (UpdatedOdooPartner as any).event_function(
         { ...context, opts: {} },
         (event: any) => {
           delivered.push(event.id);
@@ -1403,11 +1416,12 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
       table[0] = { ...table[0], name: 'Updated After Start', write_date: '2026-12-05 10:00:05' };
       await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
       expect(delivered).toEqual([1]);
-
-      stop = true;
-      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
-      await done;
     } finally {
+      stop = true;
+      if (done) {
+        await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+        await done;
+      }
       jest.useRealTimers();
     }
   });
@@ -1449,8 +1463,9 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
     let stop = false;
 
     jest.useFakeTimers();
+    let done: Promise<void> | undefined;
     try {
-      const done = (UpdatedOdooPartner as any).event_function(
+      done = (UpdatedOdooPartner as any).event_function(
         { ...context, opts: {} },
         (event: any) => {
           delivered.push({ id: event.id, write_date: event.write_date });
@@ -1497,11 +1512,12 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
         { id: 100, write_date: '2026-12-05T10:00:10Z' },
         { id: 5, write_date: '2026-12-05T10:00:10Z' },
       ]);
-
-      stop = true;
-      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
-      await done;
     } finally {
+      stop = true;
+      if (done) {
+        await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+        await done;
+      }
       jest.useRealTimers();
     }
   });
@@ -1580,8 +1596,9 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
       let stop = false;
 
       jest.useFakeTimers();
+      let done: Promise<void> | undefined;
       try {
-        const done = trigger.event_function(
+        done = trigger.event_function(
           { ...context, opts: {} },
           (event: any) => {
             delivered.push(event.id);
@@ -1596,11 +1613,12 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
         table[0] = { ...table[0], name: 'Updated', write_date: '2026-12-05 10:00:05' };
         await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
         expect(delivered).toEqual([1]);
-
-        stop = true;
-        await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
-        await done;
       } finally {
+        stop = true;
+        if (done) {
+          await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+          await done;
+        }
         jest.useRealTimers();
       }
     }
