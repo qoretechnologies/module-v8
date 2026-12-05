@@ -34,7 +34,6 @@ public class TypeScriptAppRestClient inherits RestClient {
             "oauth1_access_token",
             "oauth1_access_token_secret",
             "oauth1_signature_method",
-            "oauth1_signing",
         );
 
         #! App-declared OAuth 1.0a option names stripped only for apps that opt into OAuth 1.0a signing
@@ -137,7 +136,7 @@ public class TypeScriptAppRestClient inherits RestClient {
 
     #! Returns @ref True when OAuth 1.0a signing is explicitly enabled for this app or option set
     static bool isOAuth1Enabled(hash<auto> opts, *string app) {
-        if (opts.oauth1_signing || opts.oauth1_consumer_key.val()) {
+        if (opts.oauth1_consumer_key.val()) {
             return True;
         }
         *string app_name = app ?? (opts.app.typeCode() == NT_STRING ? opts.app : NOTHING);
@@ -276,6 +275,7 @@ public class TypeScriptAppRestClient inherits RestClient {
             params{kv[0]} = kv[1];
         }
         if (form_body.val()) {
+            # Match Magento's removeNestedArrays(parse_str($body)) + unanchored _isProtocolParameter filter
             foreach string part in (form_body.split("&")) {
                 if (!part.val()) {
                     continue;
@@ -288,25 +288,28 @@ public class TypeScriptAppRestClient inherits RestClient {
                 raw_v =~ s/\+/ /g;
                 string k = decode_url(raw_k);
                 string v = decode_url(raw_v);
-                if (k !~ /oauth_[a-z_-]+/) {
+                int lb = index(k, "[");
+                if (lb >= 0 && index(k, "]", lb + 1) > lb) {
+                    continue;
+                }
+                k =~ s/^ +//;
+                k =~ s/[ .\[\x00]/_/g;
+                if (k.val() && k !~ /oauth_[a-z_-]+/) {
                     params{k} = v;
                 }
             }
         }
         if (query_str.val()) {
-            # Pass 1: Magento\Framework\Oauth\Helper\Request::_processRequest() uses explode('&') + rawurldecode()
+            # Pass 1: Magento\Framework\Oauth\Helper\Request::_extractQueryStringParams() uses
+            # explode('&') + explode('=') keeping only parts with count == 2, then rawurldecode()
             # (preserving literal '+' characters and '.' in keys).
             foreach string part in (query_str.split("&")) {
                 if (!part.val()) {
                     continue;
                 }
-                int eq = index(part, "=");
-                if (eq >= 0) {
-                    string k = decode_url(substr(part, 0, eq));
-                    string v = decode_url(substr(part, eq + 1));
-                    params{k} = v;
-                } else {
-                    params{decode_url(part)} = "";
+                list<string> kv = part.split("=");
+                if (kv.size() == 2) {
+                    params{decode_url(kv[0])} = decode_url(kv[1]);
                 }
             }
             # Pass 2: Magento\Framework\Oauth\Helper\Signature\Hmac::sign() merges removeNestedArrays(parse_str($query)):

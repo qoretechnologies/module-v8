@@ -211163,7 +211163,7 @@ export type TranslationFunctions = {
 			```
 		
 			### Option 2: OAuth 1.0a
-			Enter all four integration credentials: **Consumer Key** (`consumer_key`), **Consumer Secret** (`consumer_secret`), **Access Token** (`access_token`), and **Access Token Secret** (`access_token_secret`). Requests are signed per RFC 5849 using HMAC-SHA256.
+			Enter all four integration credentials: **Consumer Key** (`consumer_key`), **Consumer Secret** (`consumer_secret`), **Access Token** (`access_token`), and **Access Token Secret** (`access_token_secret`). Requests are signed using HMAC-SHA256 compatible with Magento 2.4.9.
 		
 			### Option 3: Admin Username & Password (2FA Off Only)
 			Enter **Admin Username** (`username`) and **Admin Password** (`password`).

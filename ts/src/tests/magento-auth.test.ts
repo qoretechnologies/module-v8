@@ -321,6 +321,51 @@ describe('Magento authentication (qore#8616)', () => {
       expect(hDot).toContain(
         `oauth_signature="${rfc5849PercentEncode('vvU5y+ckTLPpM/pMYLPrLcUCmXnAa/io4Oo9clO84KY=')}"`
       );
+
+      // Bracketed query key with no '=' (?a[0]&x=1) or two '=' (?a[0]=b=c&x=1):
+      // Pass 1 keeps only count(explode('=')) === 2, Pass 2 drops nested arrays -> matches ?x=1
+      const hX1 = buildOAuth1AuthorizationHeader({
+        method: 'GET',
+        url: 'https://store.example.com/rest/V1/orders?x=1',
+        credentials: vecCreds,
+        timestamp: '1700000000',
+        nonce: 'fixednonce123456',
+      });
+      const hBracketNoEq = buildOAuth1AuthorizationHeader({
+        method: 'GET',
+        url: 'https://store.example.com/rest/V1/orders?a[0]&x=1',
+        credentials: vecCreds,
+        timestamp: '1700000000',
+        nonce: 'fixednonce123456',
+      });
+      expect(hBracketNoEq).toBe(hX1);
+      const hBracketTwoEq = buildOAuth1AuthorizationHeader({
+        method: 'GET',
+        url: 'https://store.example.com/rest/V1/orders?a[0]=b=c&x=1',
+        credentials: vecCreds,
+        timestamp: '1700000000',
+        nonce: 'fixednonce123456',
+      });
+      expect(hBracketTwoEq).toBe(hX1);
+
+      // Dotted form-body key (q.x=1): Magento parse_str translates '.' to '_' -> matches q_x=1
+      const hBodyUnderscore = buildOAuth1AuthorizationHeader({
+        method: 'POST',
+        url: 'https://store.example.com/rest/V1/custom',
+        formBody: 'q_x=1',
+        credentials: vecCreds,
+        timestamp: '1700000000',
+        nonce: 'fixednonce123456',
+      });
+      const hBodyDot = buildOAuth1AuthorizationHeader({
+        method: 'POST',
+        url: 'https://store.example.com/rest/V1/custom',
+        formBody: 'q.x=1',
+        credentials: vecCreds,
+        timestamp: '1700000000',
+        nonce: 'fixednonce123456',
+      });
+      expect(hBodyDot).toBe(hBodyUnderscore);
     });
   });
 

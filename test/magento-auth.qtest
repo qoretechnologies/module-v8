@@ -135,24 +135,39 @@ class MagentoAuthTest inherits QUnit::Test {
         };
     }
 
+    private static bool hasMagentoAuthCatalogue() {
+        *hash<auto> app = DataProviderActionCatalog::getApp("Magento");
+        if (!app || !app.scheme.val()) {
+            return False;
+        }
+        *hash<auto> scheme_info = ConnectionSchemeCache::getScheme(app.scheme);
+        if (!scheme_info || !scheme_info.options) {
+            return False;
+        }
+        return scheme_info.options.hasKey("access_token")
+            && scheme_info.options.hasKey("consumer_key")
+            && scheme_info.options.hasKey("consumer_secret")
+            && scheme_info.options.hasKey("access_token_secret");
+    }
+
     constructor() : QUnit::Test("MagentoAuthTest", "1.0", \ARGV) {
         addTestCase("Independent Magento 2.4.9 Hmac::sign() SHA-256 test vectors and opt-in guard",
             \magento249VectorsTest());
-        if (DataProviderActionCatalog::getApp("Magento")) {
+        if (hasMagentoAuthCatalogue()) {
             addTestCase("Connection-level: integration access token (sync + async + masking)", \connBearerTest());
             addTestCase("Connection-level: OAuth 1.0a HMAC-SHA256 (sync + async + raw + masking)", \connOAuth1Test());
             addTestCase("Connection-level: legacy username/password (2FA off + 2FA refusal + wrong password + masking)",
                 \connPasswordTest());
         } else {
             addTestCase("Magento connection-level catalogue test", sub () {
-                testSkip("set QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT=ts/dist/index.js to run connection-level tests");
+                testSkip("set QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT=ts/dist/index.js (built with Magento auth options) to run connection-level tests");
             });
         }
         set_return_value(main());
     }
 
     globalSetUp() {
-        if (!DataProviderActionCatalog::getApp("Magento")) {
+        if (!hasMagentoAuthCatalogue()) {
             return;
         }
         MockMagentoHandler handler(oauth_creds);
@@ -268,6 +283,40 @@ class MagentoAuthTest inherits QUnit::Test {
             vec_creds, "1700000000", "fixednonce123456");
         assertRegex('oauth_signature="'
             + TypeScriptAppRestClient::rfc5849PercentEncode("vvU5y+ckTLPpM/pMYLPrLcUCmXnAa/io4Oo9clO84KY=") + '"', h7);
+
+        # Edge cases matching Magento 2.4.9 Request::_extractQueryStringParams() and parse_str($body):
+        # - bracketed query key with no '=' (?a[0]&x=1) is dropped in Pass 1 (count != 2) and Pass 2 (nested array)
+        # - bracketed query key with two '=' (?a[0]=b=c&x=1) is dropped in Pass 1 (count != 2) and Pass 2 (nested array)
+        # - dotted form-body key (q.x=1) translates '.' to '_' (matching q_x=1)
+        string h_x1 = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?x=1",
+            vec_creds, "1700000000", "fixednonce123456");
+        string h_bracket_no_eq = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?a[0]&x=1",
+            vec_creds, "1700000000", "fixednonce123456");
+        assertEq(h_x1, h_bracket_no_eq,
+            "bracketed query key without '=' is dropped like Magento _extractQueryStringParams()");
+        string h_bracket_two_eq = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?a[0]=b=c&x=1",
+            vec_creds, "1700000000", "fixednonce123456");
+        assertEq(h_x1, h_bracket_two_eq,
+            "bracketed query key with two '=' is dropped like Magento _extractQueryStringParams()");
+
+        string h_body_underscore = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "POST", "https://store.example.com",
+            "/rest/V1/custom",
+            vec_creds, "1700000000", "fixednonce123456",
+            "q_x=1");
+        string h_body_dot = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "POST", "https://store.example.com",
+            "/rest/V1/custom",
+            vec_creds, "1700000000", "fixednonce123456",
+            "q.x=1");
+        assertEq(h_body_underscore, h_body_dot,
+            "dotted form-body key translates '.' to '_' like Magento parse_str()");
 
         # Opt-in guard: non-OAuth1 apps with consumer_key/etc. must NOT get OAuth 1.0a signing
         assertNothing(TypeScriptAppRestClient::extractOAuth1Options(vec_creds, "OtherApp"),
@@ -400,7 +449,8 @@ class MagentoAuthTest inherits QUnit::Test {
         } catch (hash<ExceptionInfo> ex) {
             sync_bad_threw = True;
             assertNeq("STACK-LIMIT-EXCEEDED", ex.err);
-            assertRegex("The account sign-in was incorrect", ex.desc);
+            assertRegex("Magento refused admin username/password login \\(HTTP 401:.*The account sign-in was incorrect",
+                ex.desc);
             assertFalse(ex.desc =~ /Two-Factor|2FA/i, "wrong password must not be reported as 2FA (sync)");
         }
         assertTrue(sync_bad_threw, "Expected sync client wrong-password exception");
@@ -410,7 +460,8 @@ class MagentoAuthTest inherits QUnit::Test {
             conn3.getAsync();
         } catch (hash<ExceptionInfo> ex) {
             async_bad_threw = True;
-            assertRegex("The account sign-in was incorrect", ex.desc);
+            assertRegex("Magento refused admin username/password login \\(HTTP 401:.*The account sign-in was incorrect",
+                ex.desc);
             assertFalse(ex.desc =~ /Two-Factor|2FA/i, "wrong password must not be reported as 2FA (async)");
         }
         assertTrue(async_bad_threw, "Expected async client wrong-password exception");

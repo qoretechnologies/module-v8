@@ -169,16 +169,14 @@ const parseMagentoQueryString = (rawQuery: string): [string, string][] => {
     }
   };
   const parts = rawQuery.split('&');
-  // Pass 1: explode('&') + rawurldecode
+  // Pass 1: explode('&') + explode('=') keeping only count === 2, then rawurldecode
   for (const part of parts) {
     if (!part) {
       continue;
     }
-    const eq = part.indexOf('=');
-    if (eq >= 0) {
-      pairs.push([safeDecode(part.slice(0, eq)), safeDecode(part.slice(eq + 1))]);
-    } else {
-      pairs.push([safeDecode(part), '']);
+    const kv = part.split('=');
+    if (kv.length === 2) {
+      pairs.push([safeDecode(kv[0]), safeDecode(kv[1])]);
     }
   }
   // Pass 2: removeNestedArrays(parse_str($query))
@@ -226,17 +224,39 @@ export const normalizeOAuth1BaseUrl = (rawUrl: string): { baseUrl: string; query
 };
 
 /**
- * Parses an application/x-www-form-urlencoded string into decoded key/value pairs.
+ * Parses an application/x-www-form-urlencoded string matching Magento 2.4.9's
+ * `removeNestedArrays(parse_str($body))` semantics (translating '.', ' ', '[' to '_').
  */
 const parseFormUrlEncoded = (body: string): [string, string][] => {
   const pairs: [string, string][] = [];
   if (!body) {
     return pairs;
   }
-  const params = new URLSearchParams(body);
-  params.forEach((value, key) => {
-    pairs.push([key, value]);
-  });
+  const safeDecode = (s: string): string => {
+    try {
+      return decodeURIComponent(s);
+    } catch {
+      return s;
+    }
+  };
+  for (const part of body.split('&')) {
+    if (!part) {
+      continue;
+    }
+    const eq = part.indexOf('=');
+    const rawK = (eq >= 0 ? part.slice(0, eq) : part).replace(/\+/g, ' ');
+    const rawV = (eq >= 0 ? part.slice(eq + 1) : '').replace(/\+/g, ' ');
+    const k = safeDecode(rawK);
+    const v = safeDecode(rawV);
+    const lb = k.indexOf('[');
+    if (lb >= 0 && k.indexOf(']', lb + 1) > lb) {
+      continue;
+    }
+    const phpKey = k.replace(/^ +/, '').replace(/[ .[\x00]/g, '_');
+    if (phpKey) {
+      pairs.push([phpKey, v]);
+    }
+  }
   return pairs;
 };
 
