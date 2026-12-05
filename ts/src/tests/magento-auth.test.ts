@@ -1,6 +1,7 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 // SPDX-License-Identifier: MIT
 
+import crypto from 'crypto';
 import http from 'http';
 import { AddressInfo } from 'net';
 import {
@@ -14,6 +15,8 @@ import {
   isMagento2FAError,
   MAGENTO_CONN_OPTIONS,
   normalizeOAuth1BaseUrl,
+  phpKsortKeys,
+  phpSmartStrcmp,
   resolveMagentoAuth,
   rfc5849PercentEncode,
 } from '../apps/magento/helpers/auth';
@@ -764,6 +767,241 @@ describe('Magento authentication (qore#8616)', () => {
         const expected = `oauth_signature="${rfc5849PercentEncode(v.sig)}"`;
         expect(`${v.desc}: ${hdr}`).toContain(expected);
       }
+    });
+  });
+
+  describe('PHP 8 ksort() order of the signed parameters (qore#8681)', () => {
+    // The expected results follow from the PHP 8.4 sources (is_numeric_string_ex() and zendi_smart_strcmp() in
+    // Zend/zend_operators.c, php_array_key_compare_unstable_i() in ext/standard/array.c, zend_sort() in
+    // Zend/zend_sort.c): two numeric strings compare as numbers, any other pair by bytes.
+    const cmp = (a: string, b: string): number =>
+      phpSmartStrcmp(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8'));
+
+    it('compares numeric strings as numbers', () => {
+      const cases: Array<[string, string, number]> = [
+        // [a, b, sign of the PHP comparison]
+        ['10', '9', 1],
+        ['1e1', '9', 1],
+        ['1E1', '9', 1],
+        ['1e+1', '9', 1],
+        ['1e-1', '0.2', -1],
+        ['010', '9', 1],
+        ['0010.5', '9', 1],
+        ['.5', '0.4', 1],
+        ['-1', '-0.5', -1],
+        ['+2', '10', -1],
+        [' 5', '10', -1],
+        ['\t5', '10', -1],
+        ['\n\r\v\f5', '10', -1],
+        ['5 ', '10', -1],
+        ['5\t\n', '10', -1],
+        ['9.0', '1e1', -1],
+        ['1e1', '10', 0],
+        ['10.0', '010', 0],
+        // 20 digits overflow a long: both are doubles
+        ['99999999999999999999', '1e30', -1],
+        // the largest long against a double
+        ['9223372036854775807', '9.3e18', -1],
+        // 19 digits from -LONG_MIN up are doubles that overflowed: above every long
+        ['9223372036854775808', '9223372036854775807', 1],
+        ['-9223372036854775809', '-9223372036854775808', -1],
+        ['-9223372036854775808', '-9223372036854775807', -1],
+      ];
+      for (const [a, b, expected] of cases) {
+        expect(`${JSON.stringify(a)} <=> ${JSON.stringify(b)}: ${cmp(a, b)}`).toBe(
+          `${JSON.stringify(a)} <=> ${JSON.stringify(b)}: ${expected}`
+        );
+        expect(`${JSON.stringify(b)} <=> ${JSON.stringify(a)}: ${cmp(b, a)}`).toBe(
+          `${JSON.stringify(b)} <=> ${JSON.stringify(a)}: ${-expected || 0}`
+        );
+      }
+    });
+
+    it('compares other strings by their UTF-8 bytes', () => {
+      const cases: Array<[string, string, number]> = [
+        // not numeric: compared as bytes, so not as numbers
+        ['5a', '10', 1],
+        ['1e', '9', -1],
+        ['1e+', '9', -1],
+        ['1.2.3', '9', -1],
+        ['0x1A', '9', -1],
+        ['', '0', -1],
+        ['a', '10', 1],
+        ['10', '9a', -1],
+        // a NUL byte, or whitespace inside the number, ends the number
+        ['1\u00002', '9', -1],
+        ['1 2', '9', -1],
+        // both overflow the same way and are equal as doubles: compared as strings
+        ['99999999999999999999', '099999999999999999999', 1],
+        // UTF-8 byte order, not UTF-16 code unit order: U+1F600 (F0 9F 98 80) > U+FF01 (EF BC 81)
+        ['\u{1F600}', '！', 1],
+        ['a\u{1F600}', 'a！', 1],
+        // a prefix is less
+        ['ab', 'abc', -1],
+      ];
+      for (const [a, b, expected] of cases) {
+        expect(`${JSON.stringify(a)} <=> ${JSON.stringify(b)}: ${cmp(a, b)}`).toBe(
+          `${JSON.stringify(a)} <=> ${JSON.stringify(b)}: ${expected}`
+        );
+        expect(`${JSON.stringify(b)} <=> ${JSON.stringify(a)}: ${cmp(b, a)}`).toBe(
+          `${JSON.stringify(b)} <=> ${JSON.stringify(a)}: ${-expected || 0}`
+        );
+      }
+    });
+
+    it('sorts keys as ksort() does, keeping the order of equal keys', () => {
+      expect(phpKsortKeys(['9', '1e1', 'a', '010', ' 5'])).toEqual([' 5', '9', '1e1', '010', 'a']);
+      // equal numbers keep their order (PHP 8 sorts are stable)
+      expect(phpKsortKeys(['10.0', '1e1', '010', '9'])).toEqual(['9', '10.0', '1e1', '010']);
+      expect(phpKsortKeys(['010', '10.0', '1e1', '9'])).toEqual(['9', '010', '10.0', '1e1']);
+      expect(phpKsortKeys(['\u{1F600}', '！', 'z'])).toEqual(['z', '！', '\u{1F600}']);
+      expect(phpKsortKeys([])).toEqual([]);
+      expect(phpKsortKeys(['x'])).toEqual(['x']);
+    });
+
+    it('sorts keys whose comparison is not transitive as zend_sort() does', () => {
+      // "1e1" < "5a" < "9.0" (bytes) but "9.0" < "1e1" (numbers): a cycle, and the order depends on the algorithm.
+      // zend_sort_3(): every rotation of the cycle is left as it is, and the reversed cycle is rotated
+      expect(phpKsortKeys(['5a', '9.0', '1e1'])).toEqual(['5a', '9.0', '1e1']);
+      expect(phpKsortKeys(['1e1', '5a', '9.0'])).toEqual(['1e1', '5a', '9.0']);
+      expect(phpKsortKeys(['9.0', '1e1', '5a'])).toEqual(['9.0', '1e1', '5a']);
+      expect(phpKsortKeys(['9.0', '5a', '1e1'])).toEqual(['1e1', '5a', '9.0']);
+      // zend_sort_4(): "x" sorts after all three
+      expect(phpKsortKeys(['9.0', '5a', '1e1', 'x'])).toEqual(['1e1', '5a', '9.0', 'x']);
+      // zend_sort_4(): "0" moves below "1e1" and "9.0" (numbers), then below "5a" (bytes)
+      expect(phpKsortKeys(['5a', '9.0', '1e1', '0'])).toEqual(['0', '5a', '9.0', '1e1']);
+    });
+
+    it('sorts more than 16 keys as zend_sort() does', () => {
+      // transitive keys: any correct sort gives this order
+      const keys = Array.from({ length: 40 }, (_, i) => `${(i * 7) % 40}.5`);
+      const expected = Array.from({ length: 40 }, (_, i) => `${i}.5`);
+      expect(phpKsortKeys(keys)).toEqual(expected);
+      const words = Array.from(
+        { length: 30 },
+        (_, i) => `k${String.fromCharCode(97 + ((i * 11) % 26))}${i}`
+      );
+      expect(phpKsortKeys(words)).toEqual(
+        [...words].sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)))
+      );
+    });
+
+    it('sorts generated keys in the order that the Qore signer gives (test/magento-auth.qtest)', () => {
+      // xorshift32 keys of numeric and other forms; the same generator in test/magento-auth.qtest checks that the
+      // Qore port sorts them the same way, through every path of zend_sort() (insertion sort, quick sort, and the
+      // median of 5 from 1024 keys)
+      let state = 2463534242;
+      const next = (): number => {
+        state = (state ^ (state << 13)) >>> 0;
+        state = (state ^ (state >>> 17)) >>> 0;
+        state = (state ^ (state << 5)) >>> 0;
+        return state;
+      };
+      const makeKey = (): string => {
+        const form = next() % 12;
+        const n = next() % 1000;
+        switch (form) {
+          case 0:
+            return `${n}`;
+          case 1:
+            return `0${n}`;
+          case 2:
+            return `${n}.${next() % 10}`;
+          case 3:
+            return `${n % 10}e${next() % 3}`;
+          case 4:
+            return ` ${n}`;
+          case 5:
+            return `${n} `;
+          case 6:
+            return `-${n}`;
+          case 7:
+            return `${n}a`;
+          case 8:
+            return `k${n}`;
+          case 9:
+            return `\u{1F600}${n}`;
+          case 10:
+            return `\uFF01${n}`;
+          default:
+            return `${n}e`;
+        }
+      };
+      let out = '';
+      for (const size of [3, 4, 5, 6, 10, 16, 17, 40, 200, 1100]) {
+        const keys = new Set<string>();
+        while (keys.size < size) {
+          keys.add(makeKey());
+        }
+        out += `${phpKsortKeys(Array.from(keys)).join('\n')}\n\n`;
+      }
+      expect(crypto.createHash('sha256').update(out, 'utf8').digest('hex')).toBe(
+        '8b12f265ef4b5a606b329e1779a602829b52eff8705b8c73dc183d00a72bcd2e'
+      );
+    });
+
+    it('signs numeric-string keys in ksort() order', () => {
+      // "9.5" < "1e1" < "10.5" as numbers, but "10.5" < "1e1" < "9.5" as bytes
+      const base = buildOAuth1SignatureBaseString(
+        'GET',
+        'https://store.example.com/rest/V1/orders',
+        [
+          ['oauth_consumer_key', 'ck'],
+          ['1e1', 'b'],
+          ['10.5', 'c'],
+          ['9.5', 'a'],
+        ]
+      );
+      expect(base).toBe(
+        'GET&https%3A%2F%2Fstore.example.com%2Frest%2FV1%2Forders&' +
+          '9.5%3Da%261e1%3Db%2610.5%3Dc%26oauth_consumer_key%3Dck'
+      );
+    });
+
+    it('sorts with oauth_signature in place and signs without it', () => {
+      // with the cycle "9.0" < "1e1" < "5a" < "9.0", the comparisons that zend_sort_4() makes with oauth_signature
+      // change the order: without it, zend_sort_3() of "9.0", "5a", "1e1" gives "1e1", "5a", "9.0"
+      const base = buildOAuth1SignatureBaseString('GET', 'https://h/p', [
+        ['9.0', '1'],
+        ['5a', '2'],
+        ['oauth_signature', 'ignored'],
+        ['1e1', '3'],
+      ]);
+      expect(base).toBe('GET&https%3A%2F%2Fh%2Fp&5a%3D2%269.0%3D1%261e1%3D3');
+      expect(
+        buildOAuth1SignatureBaseString('GET', 'https://h/p', [
+          ['9.0', '1'],
+          ['5a', '2'],
+          ['1e1', '3'],
+        ])
+      ).toBe('GET&https%3A%2F%2Fh%2Fp&1e1%3D3%265a%3D2%269.0%3D1');
+    });
+
+    it('signs a request with the header oauth_signature taking part in the sort', () => {
+      // Magento's array: the header's OAuth parameters with oauth_signature last, then the query (no "." in the keys:
+      // parse_str() would add a "9_0"); "9e0" < "1e1" < "5a" < "9e0" is a cycle, and zend_insert_sort() of these 10
+      // keys gives "1e1", "5a", "9e0" (without oauth_signature it would give "5a", "9e0", "1e1")
+      const creds = {
+        consumerKey: 'ck',
+        consumerSecret: 'cs',
+        accessToken: 'at',
+        accessTokenSecret: 'ats',
+      };
+      const hdr = buildOAuth1AuthorizationHeader({
+        method: 'GET',
+        url: 'https://h/p?9e0=1&5a=2&1e1=3',
+        credentials: creds,
+        timestamp: '1700000000',
+        nonce: 'n',
+      });
+      const base =
+        'GET&https%3A%2F%2Fh%2Fp&' +
+        rfc5849PercentEncode(
+          '1e1=3&5a=2&9e0=1&oauth_consumer_key=ck&oauth_nonce=n&oauth_signature_method=HMAC-SHA256&' +
+            'oauth_timestamp=1700000000&oauth_token=at&oauth_version=1.0'
+        );
+      const sig = computeOAuth1Signature(base, 'cs', 'ats');
+      expect(hdr).toContain(`oauth_signature="${rfc5849PercentEncode(sig)}"`);
     });
   });
 

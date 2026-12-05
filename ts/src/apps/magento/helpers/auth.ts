@@ -160,7 +160,8 @@ const safeDecodeURIComponent = (s: string): string => {
 /**
  * Applies PHP `parse_str()` + Magento 2.4.9 `Hmac::removeNestedArrays()` / `isValidValue()`
  * semantics to `target`:
- * - decoded keys are truncated at their first NUL byte before bracket/normalization checks, as PHP `parse_str()` does (qore#8677);
+ * - decoded keys are truncated at their first NUL byte before bracket/normalization checks, as PHP
+ *   `parse_str()` does (qore#8677);
  * - simple keys decode '+' as space and translate '.', ' ', and '[' to '_';
  * - bracketed keys (containing '[' followed by ']') turn their normalized PHP base key into an
  *   array, overwriting any earlier scalar at that base key, which Magento then drops because
@@ -267,6 +268,398 @@ export const normalizeOAuth1BaseUrl = (rawUrl: string): { baseUrl: string; query
   };
 };
 
+// PHP 8 ksort() (SORT_REGULAR) of the string keys of Magento's parameter array (qore#8681): a port of
+// is_numeric_string_ex(), zendi_smart_strcmp(), the stable fallback of php_array_key_compare_i() and zend_sort()
+// (Zend/zend_operators.c, ext/standard/array.c, Zend/zend_sort.c of PHP 8.4).  Two numeric strings compare as
+// numbers, any other pair by its UTF-8 bytes; keys that compare equal keep their order in the array.  The comparison
+// is not transitive for mixed keys (ex: "9.0" < "1e1" numerically, "1e1" < "5a" < "9.0" by bytes), so the order then
+// depends on the sort algorithm, which is why zend_sort() itself is ported.
+
+/** PHP's whitespace for numeric strings: ' ', '\t', '\n', '\r', '\v', '\f' */
+const isPhpNumericWhitespace = (c: number | undefined): boolean =>
+  c === 0x20 || c === 0x09 || c === 0x0a || c === 0x0d || c === 0x0b || c === 0x0c;
+
+const isAsciiDigit = (c: number | undefined): boolean => c !== undefined && c >= 0x30 && c <= 0x39;
+
+/** The decimal digits of -LONG_MIN (64-bit zend_long), as in _is_numeric_string_ex() */
+const PHP_LONG_MIN_DIGITS = Buffer.from('9223372036854775808', 'latin1');
+/** MAX_LENGTH_OF_LONG for a 64-bit zend_long */
+const PHP_MAX_LENGTH_OF_LONG = 20;
+
+type TPhpNumeric =
+  | { type: 'long'; lval: bigint; oflow: 0 }
+  | { type: 'double'; dval: number; oflow: -1 | 0 | 1 };
+
+/**
+ * zend_strtod() from position `start`: the longest prefix of the form [+-]digits[.digits][e[+-]digits] or
+ * [+-].digits[e[+-]digits]; returns the value and the index after it (`start` if there is no number)
+ */
+const phpStrtod = (b: Buffer, start: number): { value: number; end: number } => {
+  let p = start;
+  if (b[p] === 0x2d || b[p] === 0x2b) {
+    p++;
+  }
+  let mantissaDigits = 0;
+  while (isAsciiDigit(b[p])) {
+    p++;
+    mantissaDigits++;
+  }
+  if (b[p] === 0x2e) {
+    p++;
+    while (isAsciiDigit(b[p])) {
+      p++;
+      mantissaDigits++;
+    }
+  }
+  if (!mantissaDigits) {
+    return { value: 0, end: start };
+  }
+  if (b[p] === 0x65 || b[p] === 0x45) {
+    let e = p + 1;
+    if (b[e] === 0x2d || b[e] === 0x2b) {
+      e++;
+    }
+    if (isAsciiDigit(b[e])) {
+      while (isAsciiDigit(b[e])) {
+        e++;
+      }
+      p = e;
+    }
+  }
+  // the text is ASCII digits, signs, '.' and 'e' only: Number() rounds it correctly, as zend_strtod() does
+  return { value: Number(b.toString('latin1', start, p)), end: p };
+};
+
+/** _is_numeric_string_ex() with a dval and allow_errors = false; undefined for a string that is not numeric */
+const phpNumericString = (b: Buffer): TPhpNumeric | undefined => {
+  const length = b.length;
+  // is_numeric_string_ex(): a first char above '9' (a signed char: ASCII only) is not numeric
+  if (!length || (b[0] > 0x39 && b[0] < 0x80)) {
+    return undefined;
+  }
+  let str = 0;
+  while (isPhpNumericWhitespace(b[str])) {
+    str++;
+  }
+  let ptr = str;
+  let neg = false;
+  if (b[ptr] === 0x2d) {
+    neg = true;
+    ptr++;
+  } else if (b[ptr] === 0x2b) {
+    ptr++;
+  }
+  let isDouble = false;
+  let oflow: -1 | 0 | 1 = 0;
+  let digits = 0;
+  if (isAsciiDigit(b[ptr])) {
+    while (b[ptr] === 0x30) {
+      ptr++;
+    }
+    for (; digits < PHP_MAX_LENGTH_OF_LONG; digits++, ptr++) {
+      if (isAsciiDigit(b[ptr])) {
+        continue;
+      }
+      if (b[ptr] === 0x2e) {
+        isDouble = true;
+      } else if (b[ptr] === 0x65 || b[ptr] === 0x45) {
+        let e = ptr + 1;
+        if (b[e] === 0x2d || b[e] === 0x2b) {
+          ptr = e++;
+        }
+        if (isAsciiDigit(b[e])) {
+          isDouble = true;
+        }
+      }
+      break;
+    }
+    if (!isDouble && digits >= PHP_MAX_LENGTH_OF_LONG) {
+      oflow = b[str] === 0x2d ? -1 : 1;
+      isDouble = true;
+    }
+  } else if (b[ptr] === 0x2e && isAsciiDigit(b[ptr + 1])) {
+    isDouble = true;
+  } else {
+    return undefined;
+  }
+  let dval = 0;
+  if (isDouble) {
+    const { value, end } = phpStrtod(b, str);
+    dval = value;
+    ptr = end;
+  }
+  if (ptr !== length) {
+    let endptr = ptr;
+    while (isPhpNumericWhitespace(b[endptr])) {
+      endptr++;
+    }
+    if (endptr !== length) {
+      return undefined;
+    }
+  }
+  if (!isDouble) {
+    if (digits === PHP_MAX_LENGTH_OF_LONG - 1) {
+      // strcmp(&ptr[-digits], long_min_digits): the digits and any trailing whitespace after them
+      const cmp = Buffer.compare(b.subarray(ptr - digits), PHP_LONG_MIN_DIGITS);
+      if (!(cmp < 0 || (cmp === 0 && b[str] === 0x2d))) {
+        return { type: 'double', dval: phpStrtod(b, str).value, oflow: b[str] === 0x2d ? -1 : 1 };
+      }
+    }
+    const magnitude = digits ? BigInt(b.toString('latin1', ptr - digits, ptr)) : 0n;
+    return { type: 'long', lval: neg ? -magnitude : magnitude, oflow: 0 };
+  }
+  return { type: 'double', dval, oflow };
+};
+
+const normalizeCompare = (n: number): number => (n > 0 ? 1 : n < 0 ? -1 : 0);
+
+/** zendi_smart_strcmp(): two numeric strings compare as numbers, other pairs by bytes (zend_binary_strcmp()) */
+export const phpSmartStrcmp = (s1: Buffer, s2: Buffer): number => {
+  const n1 = phpNumericString(s1);
+  const n2 = n1 ? phpNumericString(s2) : undefined;
+  if (n1 && n2) {
+    const d1 = n1.type === 'double' ? n1.dval : 0;
+    const d2 = n2.type === 'double' ? n2.dval : 0;
+    if (!(n1.oflow !== 0 && n1.oflow === n2.oflow && d1 - d2 === 0)) {
+      if (n1.type === 'double' || n2.type === 'double') {
+        if (n1.type === 'long') {
+          if (n2.oflow) {
+            return -1 * n2.oflow;
+          }
+          return normalizeCompare(Number(n1.lval) - d2);
+        }
+        if (n2.type === 'long') {
+          if (n1.oflow) {
+            return n1.oflow;
+          }
+          return normalizeCompare(d1 - Number(n2.lval));
+        }
+        if (!(d1 === d2 && !Number.isFinite(d1))) {
+          return normalizeCompare(d1 - d2);
+        }
+      } else {
+        return n1.lval > n2.lval ? 1 : n1.lval < n2.lval ? -1 : 0;
+      }
+    }
+  }
+  return normalizeCompare(Buffer.compare(s1, s2));
+};
+
+const swapEntries = <T>(arr: T[], a: number, b: number): void => {
+  const t = arr[a];
+  arr[a] = arr[b];
+  arr[b] = t;
+};
+
+type TCompare<T> = (a: T, b: T) => number;
+
+const zendSort3 = <T>(arr: T[], a: number, b: number, c: number, cmp: TCompare<T>): void => {
+  if (!(cmp(arr[a], arr[b]) > 0)) {
+    if (!(cmp(arr[b], arr[c]) > 0)) {
+      return;
+    }
+    swapEntries(arr, b, c);
+    if (cmp(arr[a], arr[b]) > 0) {
+      swapEntries(arr, a, b);
+    }
+    return;
+  }
+  if (!(cmp(arr[c], arr[b]) > 0)) {
+    swapEntries(arr, a, c);
+    return;
+  }
+  swapEntries(arr, a, b);
+  if (cmp(arr[b], arr[c]) > 0) {
+    swapEntries(arr, b, c);
+  }
+};
+
+const zendSort4 = <T>(
+  arr: T[],
+  a: number,
+  b: number,
+  c: number,
+  d: number,
+  cmp: TCompare<T>
+): void => {
+  zendSort3(arr, a, b, c, cmp);
+  if (cmp(arr[c], arr[d]) > 0) {
+    swapEntries(arr, c, d);
+    if (cmp(arr[b], arr[c]) > 0) {
+      swapEntries(arr, b, c);
+      if (cmp(arr[a], arr[b]) > 0) {
+        swapEntries(arr, a, b);
+      }
+    }
+  }
+};
+
+const zendSort5 = <T>(
+  arr: T[],
+  a: number,
+  b: number,
+  c: number,
+  d: number,
+  e: number,
+  cmp: TCompare<T>
+): void => {
+  zendSort4(arr, a, b, c, d, cmp);
+  if (cmp(arr[d], arr[e]) > 0) {
+    swapEntries(arr, d, e);
+    if (cmp(arr[c], arr[d]) > 0) {
+      swapEntries(arr, c, d);
+      if (cmp(arr[b], arr[c]) > 0) {
+        swapEntries(arr, b, c);
+        if (cmp(arr[a], arr[b]) > 0) {
+          swapEntries(arr, a, b);
+        }
+      }
+    }
+  }
+};
+
+/** zend_insert_sort() of the `nmemb` entries from `start` */
+const zendInsertSort = <T>(arr: T[], start: number, nmemb: number, cmp: TCompare<T>): void => {
+  switch (nmemb) {
+    case 0:
+    case 1:
+      return;
+    case 2:
+      if (cmp(arr[start], arr[start + 1]) > 0) {
+        swapEntries(arr, start, start + 1);
+      }
+      return;
+    case 3:
+      zendSort3(arr, start, start + 1, start + 2, cmp);
+      return;
+    case 4:
+      zendSort4(arr, start, start + 1, start + 2, start + 3, cmp);
+      return;
+    case 5:
+      zendSort5(arr, start, start + 1, start + 2, start + 3, start + 4, cmp);
+      return;
+  }
+  const end = start + nmemb;
+  const sentry = start + 6;
+  for (let i = start + 1; i < sentry; i++) {
+    let j = i - 1;
+    if (!(cmp(arr[j], arr[i]) > 0)) {
+      continue;
+    }
+    while (j !== start) {
+      j--;
+      if (!(cmp(arr[j], arr[i]) > 0)) {
+        j++;
+        break;
+      }
+    }
+    for (let k = i; k > j; k--) {
+      swapEntries(arr, k, k - 1);
+    }
+  }
+  for (let i = sentry; i < end; i++) {
+    let j = i - 1;
+    if (!(cmp(arr[j], arr[i]) > 0)) {
+      continue;
+    }
+    for (;;) {
+      j -= 2;
+      if (!(cmp(arr[j], arr[i]) > 0)) {
+        j++;
+        if (!(cmp(arr[j], arr[i]) > 0)) {
+          j++;
+        }
+        break;
+      }
+      if (j === start) {
+        break;
+      }
+      if (j === start + 1) {
+        j--;
+        if (cmp(arr[i], arr[j]) > 0) {
+          j++;
+        }
+        break;
+      }
+    }
+    for (let k = i; k > j; k--) {
+      swapEntries(arr, k, k - 1);
+    }
+  }
+};
+
+/** zend_sort() (a hybrid insertion sort and quick sort) of the `nmemb` entries from `base` */
+const zendSort = <T>(arr: T[], base: number, nmemb: number, cmp: TCompare<T>): void => {
+  for (;;) {
+    if (nmemb <= 16) {
+      zendInsertSort(arr, base, nmemb, cmp);
+      return;
+    }
+    const start = base;
+    const end = start + nmemb;
+    const offset = nmemb >> 1;
+    let pivot = start + offset;
+    if (nmemb >> 10) {
+      const delta = offset >> 1;
+      zendSort5(arr, start, start + delta, pivot, pivot + delta, end - 1, cmp);
+    } else {
+      zendSort3(arr, start, pivot, end - 1, cmp);
+    }
+    swapEntries(arr, start + 1, pivot);
+    pivot = start + 1;
+    let i = pivot + 1;
+    let j = end - 1;
+    partition: for (;;) {
+      while (cmp(arr[pivot], arr[i]) > 0) {
+        i++;
+        if (i === j) {
+          break partition;
+        }
+      }
+      j--;
+      if (j === i) {
+        break partition;
+      }
+      while (cmp(arr[j], arr[pivot]) > 0) {
+        j--;
+        if (j === i) {
+          break partition;
+        }
+      }
+      swapEntries(arr, i, j);
+      i++;
+      if (i === j) {
+        break partition;
+      }
+    }
+    swapEntries(arr, pivot, i - 1);
+    if (i - 1 - start < end - i) {
+      zendSort(arr, start, i - start - 1, cmp);
+      base = i;
+      nmemb = end - i;
+    } else {
+      zendSort(arr, i, end - i, cmp);
+      nmemb = i - start - 1;
+    }
+  }
+};
+
+/**
+ * Returns `keys` in the order of PHP 8 ksort() (SORT_REGULAR) of an array with these string keys in this order
+ * (qore#8681); the keys are compared by their UTF-8 bytes
+ */
+export const phpKsortKeys = (keys: string[]): string[] => {
+  const entries = keys.map((key, index) => ({ key, bytes: Buffer.from(key, 'utf8'), index }));
+  // php_array_key_compare_i(): keys that compare equal keep their order (the stable sort of PHP 8)
+  zendSort(
+    entries,
+    0,
+    entries.length,
+    (a, b) => phpSmartStrcmp(a.bytes, b.bytes) || (a.index > b.index ? 1 : -1)
+  );
+  return entries.map((e) => e.key);
+};
+
 /**
  * Builds the OAuth 1.0a signature base string matching Magento 2.4.9's verifier
  * (`Magento\Framework\Oauth\Helper\Request::_processRequest` and
@@ -274,10 +667,15 @@ export const normalizeOAuth1BaseUrl = (rawUrl: string): { baseUrl: string; query
  *
  * Intentional deviations from strict RFC 5849 Section 3.4.1.3.2 to match Magento 2.4.9:
  * 1. Duplicate keys keep only the LAST value (Magento stores parameters in a PHP associative array).
- * 2. Parameters are sorted by RAW, DECODED key using standard code-point order (PHP `ksort($params)`)
- *    before percent-encoding, rather than sorting the percent-encoded keys. This matters for array
- *    indexes >= 10 (e.g. `filter_groups[10]` sorts before `filter_groups[1]` in raw ASCII because
- *    `'0'` (0x30) < `']'` (0x5D), whereas `%5B1%5D` would sort before `%5B10%5D` when encoded).
+ * 2. Parameters are sorted by RAW, DECODED key as PHP 8 `ksort($params)` sorts them (phpKsortKeys()):
+ *    two numeric strings (ex: `1e1`, `010`, `9.5`) compare as numbers, any other pair by its UTF-8
+ *    bytes, before percent-encoding, rather than sorting the percent-encoded keys (qore#8681). This
+ *    matters for array indexes >= 10 (e.g. `filter_groups[10]` sorts before `filter_groups[1]` in raw
+ *    bytes because `'0'` (0x30) < `']'` (0x5D), whereas `%5B1%5D` would sort before `%5B10%5D` when
+ *    encoded).
+ * 3. Magento sorts with `oauth_signature` in the array and skips it afterwards; a parameter list that
+ *    contains it (buildOAuth1AuthorizationHeader() adds an empty one where the header puts it) is sorted
+ *    with it, which matters only for keys whose comparison is not transitive, and it is left out.
  */
 export const buildOAuth1SignatureBaseString = (
   method: string,
@@ -289,7 +687,9 @@ export const buildOAuth1SignatureBaseString = (
     deduped.set(k, v);
   }
 
-  const sortedRawKeys = Array.from(deduped.keys()).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const sortedRawKeys = phpKsortKeys(Array.from(deduped.keys())).filter(
+    (k) => k !== 'oauth_signature'
+  );
   const normalizedParams = sortedRawKeys
     .map((k) => `${rfc5849PercentEncode(k)}=${rfc5849PercentEncode(deduped.get(k) ?? '')}`)
     .join('&');
@@ -356,6 +756,8 @@ export const buildOAuth1AuthorizationHeader = (options: TBuildOAuth1HeaderOption
   // OAuth header params -> form-encoded body params (non-oauth_*, unanchored as in _isProtocolParameter) ->
   // query string Pass 1 + Pass 2 (where a bracketed key overwrites and drops any earlier scalar at its base key).
   const paramsMap = new Map<string, string>(oauthParams);
+  // Magento's array has the header's oauth_signature after the other OAuth parameters while it is sorted (qore#8681)
+  paramsMap.set('oauth_signature', '');
   if (formBody) {
     applyPhpParseStrParams(paramsMap, formBody, true);
   }

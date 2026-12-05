@@ -200,14 +200,448 @@ public class TypeScriptAppRestClient inherits RestClient {
         return k;
     }
 
+    #! Compares two strings as PHP 8 \c ksort() compares string keys (SORT_REGULAR, \c zendi_smart_strcmp())
+    /** Two numeric strings (as PHP's \c is_numeric_string_ex() accepts them: optional leading and trailing
+        whitespace, sign, digits, decimal point and exponent, ex: \c "1e1", \c "010", \c " 9.5") compare as numbers,
+        any other pair by its bytes; ported from PHP 8.4 (Zend/zend_operators.c) for Magento's OAuth 1.0a signature
+        order (qore#8681)
+
+        @param s1 the first string
+        @param s2 the second string
+        @return -1, 0 or 1 as \a s1 is less than, equal to or greater than \a s2
+
+        @note the comparison is not transitive for a mix of numeric and other strings (ex: \c "9.0" < \c "1e1" as
+        numbers, but \c "1e1" < \c "5a" < \c "9.0" as bytes)
+    */
+    static int phpSmartStrcmp(string s1, string s2) {
+        *hash<auto> n1 = TypeScriptAppRestClient::phpNumericString(s1);
+        *hash<auto> n2 = n1 ? TypeScriptAppRestClient::phpNumericString(s2) : NOTHING;
+        if (n1 && n2) {
+            float d1 = n1.dval;
+            float d2 = n2.dval;
+            # integers that both overflowed to the same side and are equal as doubles are compared as strings
+            if (!(n1.oflow && n1.oflow == n2.oflow && d1 - d2 == 0.0)) {
+                if (n1.is_double || n2.is_double) {
+                    if (!n1.is_double) {
+                        if (n2.oflow) {
+                            return -n2.oflow;
+                        }
+                        return TypeScriptAppRestClient::phpNormalizeCompare(float(n1.lval) - d2);
+                    }
+                    if (!n2.is_double) {
+                        if (n1.oflow) {
+                            return n1.oflow;
+                        }
+                        return TypeScriptAppRestClient::phpNormalizeCompare(d1 - float(n2.lval));
+                    }
+                    if (!(d1 == d2 && d1.infp())) {
+                        return TypeScriptAppRestClient::phpNormalizeCompare(d1 - d2);
+                    }
+                } else {
+                    return n1.lval <=> n2.lval;
+                }
+            }
+        }
+        return TypeScriptAppRestClient::phpBinaryStrcmp(s1, s2);
+    }
+
+    #! Returns keys in the order of PHP 8 \c ksort() (SORT_REGULAR) of an array with these string keys in this order
+    /** Keys that compare equal (phpSmartStrcmp()) keep their order, as PHP 8 sorts are stable; the sort algorithm is
+        a port of PHP 8.4's \c zend_sort() (Zend/zend_sort.c), as the order of keys whose comparison is not transitive
+        depends on it (qore#8681)
+
+        @param key_list the keys in the order of the array
+        @return the keys in the order that \c ksort() gives them
+    */
+    static list<string> phpKsortKeys(list<string> key_list) {
+        list<int> order = range(key_list.size());
+        TypeScriptAppRestClient::zendSort(key_list, \order, 0, order.size());
+        return map key_list[$1], order;
+    }
+
+    #! ZEND_NORMALIZE_BOOL()
+    private static int phpNormalizeCompare(float n) {
+        return n > 0.0 ? 1 : (n < 0.0 ? -1 : 0);
+    }
+
+    #! zend_binary_strcmp(): byte order, then length
+    private static int phpBinaryStrcmp(string s1, string s2) {
+        binary b1 = s1.toBinary();
+        binary b2 = s2.toBinary();
+        int len = b1.size() < b2.size() ? b1.size() : b2.size();
+        for (int i = 0; i < len; ++i) {
+            if (b1[i] != b2[i]) {
+                return b1[i] < b2[i] ? -1 : 1;
+            }
+        }
+        return b1.size() <=> b2.size();
+    }
+
+    #! is \a c an ASCII digit
+    private static bool phpIsDigit(*int c) {
+        return exists c && c >= 0x30 && c <= 0x39;
+    }
+
+    #! is \a c whitespace for PHP's numeric strings: ' ', '\\t', '\\n', '\\r', '\\v', '\\f'
+    private static bool phpIsNumericSpace(*int c) {
+        return exists c && (c == 0x20 || c == 0x09 || c == 0x0a || c == 0x0d || c == 0x0b || c == 0x0c);
+    }
+
+    #! zend_strtod() of the ASCII string \a s from \a start: the longest prefix [+-]digits[.digits][e[+-]digits]
+    /** @param end set to the offset after the number (\a start if there is none)
+    */
+    private static float phpStrtod(binary b, string s, int start, reference<int> end) {
+        int p = start;
+        if (b[p] == 0x2d || b[p] == 0x2b) {
+            ++p;
+        }
+        int mantissa_digits = 0;
+        while (TypeScriptAppRestClient::phpIsDigit(b[p])) {
+            ++p;
+            ++mantissa_digits;
+        }
+        if (b[p] == 0x2e) {
+            ++p;
+            while (TypeScriptAppRestClient::phpIsDigit(b[p])) {
+                ++p;
+                ++mantissa_digits;
+            }
+        }
+        if (!mantissa_digits) {
+            end = start;
+            return 0.0;
+        }
+        if (b[p] == 0x65 || b[p] == 0x45) {
+            int e = p + 1;
+            if (b[e] == 0x2d || b[e] == 0x2b) {
+                ++e;
+            }
+            if (TypeScriptAppRestClient::phpIsDigit(b[e])) {
+                while (TypeScriptAppRestClient::phpIsDigit(b[e])) {
+                    ++e;
+                }
+                p = e;
+            }
+        }
+        end = p;
+        # the text is ASCII digits, signs, '.' and 'e' only: strtod() rounds it as zend_strtod() does
+        return float(s.substr(start, p - start));
+    }
+
+    #! _is_numeric_string_ex() with a dval and allow_errors = false
+    /** @return NOTHING if \a s is not numeric, otherwise a hash: \c is_double, \c lval (int), \c dval (float) and
+        \c oflow (-1, 0, 1: an integer that overflowed a 64-bit long)
+    */
+    private static *hash<auto> phpNumericString(string s) {
+        binary b = s.toBinary();
+        int length = b.size();
+        if (!length) {
+            return NOTHING;
+        }
+        # a numeric string has only ASCII characters other than NUL, so offsets in s and b are the same below
+        for (int i = 0; i < length; ++i) {
+            if (!b[i] || b[i] >= 0x80) {
+                return NOTHING;
+            }
+        }
+        # is_numeric_string_ex(): a first char above '9' is not numeric
+        if (b[0] > 0x39) {
+            return NOTHING;
+        }
+        int str = 0;
+        while (TypeScriptAppRestClient::phpIsNumericSpace(b[str])) {
+            ++str;
+        }
+        int ptr = str;
+        bool neg;
+        if (b[ptr] == 0x2d) {
+            neg = True;
+            ++ptr;
+        } else if (b[ptr] == 0x2b) {
+            ++ptr;
+        }
+        bool is_double;
+        int oflow = 0;
+        int digits = 0;
+        # MAX_LENGTH_OF_LONG of a 64-bit long
+        int max_length_of_long = 20;
+        if (TypeScriptAppRestClient::phpIsDigit(b[ptr])) {
+            while (b[ptr] == 0x30) {
+                ++ptr;
+            }
+            for (; digits < max_length_of_long; ++digits, ++ptr) {
+                if (TypeScriptAppRestClient::phpIsDigit(b[ptr])) {
+                    continue;
+                }
+                if (b[ptr] == 0x2e) {
+                    is_double = True;
+                } else if (b[ptr] == 0x65 || b[ptr] == 0x45) {
+                    int e = ptr + 1;
+                    if (b[e] == 0x2d || b[e] == 0x2b) {
+                        ptr = e++;
+                    }
+                    if (TypeScriptAppRestClient::phpIsDigit(b[e])) {
+                        is_double = True;
+                    }
+                }
+                break;
+            }
+            if (!is_double && digits >= max_length_of_long) {
+                oflow = b[str] == 0x2d ? -1 : 1;
+                is_double = True;
+            }
+        } else if (b[ptr] == 0x2e && TypeScriptAppRestClient::phpIsDigit(b[ptr + 1])) {
+            is_double = True;
+        } else {
+            return NOTHING;
+        }
+        float dval = 0.0;
+        if (is_double) {
+            dval = TypeScriptAppRestClient::phpStrtod(b, s, str, \ptr);
+        }
+        if (ptr != length) {
+            int endptr = ptr;
+            while (TypeScriptAppRestClient::phpIsNumericSpace(b[endptr])) {
+                ++endptr;
+            }
+            if (endptr != length) {
+                return NOTHING;
+            }
+        }
+        if (!is_double) {
+            if (digits == max_length_of_long - 1) {
+                # strcmp(&ptr[-digits], long_min_digits): the digits and any trailing whitespace after them
+                int cmp = TypeScriptAppRestClient::phpBinaryStrcmp(s.substr(ptr - digits), "9223372036854775808");
+                if (!(cmp < 0 || (cmp == 0 && b[str] == 0x2d))) {
+                    int end;
+                    return {
+                        "is_double": True,
+                        "lval": 0,
+                        "dval": TypeScriptAppRestClient::phpStrtod(b, s, str, \end),
+                        "oflow": b[str] == 0x2d ? -1 : 1,
+                    };
+                }
+            }
+            # with the sign, so that -9223372036854775808 does not overflow
+            int lval = digits ? int((neg ? "-" : "") + s.substr(ptr - digits, digits)) : 0;
+            return {"is_double": False, "lval": lval, "dval": 0.0, "oflow": 0};
+        }
+        return {"is_double": True, "lval": 0, "dval": dval, "oflow": oflow};
+    }
+
+    #! php_array_key_compare_unstable_i() and the stable fallback on the position in the array
+    private static int phpKsortCompare(list<string> key_list, int a, int b) {
+        int rv = TypeScriptAppRestClient::phpSmartStrcmp(key_list[a], key_list[b]);
+        return rv ? rv : (a > b ? 1 : -1);
+    }
+
+    #! swaps two elements of \a order
+    private static zendSwap(reference<list<int>> order, int a, int b) {
+        int t = order[a];
+        order[a] = order[b];
+        order[b] = t;
+    }
+
+    #! zend_sort_3()
+    private static zendSort3(list<string> key_list, reference<list<int>> order, int a, int b, int c) {
+        if (!(TypeScriptAppRestClient::phpKsortCompare(key_list, order[a], order[b]) > 0)) {
+            if (!(TypeScriptAppRestClient::phpKsortCompare(key_list, order[b], order[c]) > 0)) {
+                return;
+            }
+            TypeScriptAppRestClient::zendSwap(\order, b, c);
+            if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[a], order[b]) > 0) {
+                TypeScriptAppRestClient::zendSwap(\order, a, b);
+            }
+            return;
+        }
+        if (!(TypeScriptAppRestClient::phpKsortCompare(key_list, order[c], order[b]) > 0)) {
+            TypeScriptAppRestClient::zendSwap(\order, a, c);
+            return;
+        }
+        TypeScriptAppRestClient::zendSwap(\order, a, b);
+        if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[b], order[c]) > 0) {
+            TypeScriptAppRestClient::zendSwap(\order, b, c);
+        }
+    }
+
+    #! zend_sort_4()
+    private static zendSort4(list<string> key_list, reference<list<int>> order, int a, int b, int c, int d) {
+        TypeScriptAppRestClient::zendSort3(key_list, \order, a, b, c);
+        if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[c], order[d]) > 0) {
+            TypeScriptAppRestClient::zendSwap(\order, c, d);
+            if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[b], order[c]) > 0) {
+                TypeScriptAppRestClient::zendSwap(\order, b, c);
+                if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[a], order[b]) > 0) {
+                    TypeScriptAppRestClient::zendSwap(\order, a, b);
+                }
+            }
+        }
+    }
+
+    #! zend_sort_5()
+    private static zendSort5(list<string> key_list, reference<list<int>> order, int a, int b, int c, int d, int e) {
+        TypeScriptAppRestClient::zendSort4(key_list, \order, a, b, c, d);
+        if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[d], order[e]) > 0) {
+            TypeScriptAppRestClient::zendSwap(\order, d, e);
+            if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[c], order[d]) > 0) {
+                TypeScriptAppRestClient::zendSwap(\order, c, d);
+                if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[b], order[c]) > 0) {
+                    TypeScriptAppRestClient::zendSwap(\order, b, c);
+                    if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[a], order[b]) > 0) {
+                        TypeScriptAppRestClient::zendSwap(\order, a, b);
+                    }
+                }
+            }
+        }
+    }
+
+    #! zend_insert_sort() of the \a nmemb elements of \a order from \a start
+    private static zendInsertSort(list<string> key_list, reference<list<int>> order, int start, int nmemb) {
+        switch (nmemb) {
+            case 0:
+            case 1:
+                return;
+            case 2:
+                if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[start], order[start + 1]) > 0) {
+                    TypeScriptAppRestClient::zendSwap(\order, start, start + 1);
+                }
+                return;
+            case 3:
+                TypeScriptAppRestClient::zendSort3(key_list, \order, start, start + 1, start + 2);
+                return;
+            case 4:
+                TypeScriptAppRestClient::zendSort4(key_list, \order, start, start + 1, start + 2, start + 3);
+                return;
+            case 5:
+                TypeScriptAppRestClient::zendSort5(key_list, \order, start, start + 1, start + 2, start + 3, start + 4);
+                return;
+        }
+        int end = start + nmemb;
+        int sentry = start + 6;
+        for (int i = start + 1; i < sentry; ++i) {
+            int j = i - 1;
+            if (!(TypeScriptAppRestClient::phpKsortCompare(key_list, order[j], order[i]) > 0)) {
+                continue;
+            }
+            while (j != start) {
+                --j;
+                if (!(TypeScriptAppRestClient::phpKsortCompare(key_list, order[j], order[i]) > 0)) {
+                    ++j;
+                    break;
+                }
+            }
+            for (int k = i; k > j; --k) {
+                TypeScriptAppRestClient::zendSwap(\order, k, k - 1);
+            }
+        }
+        for (int i = sentry; i < end; ++i) {
+            int j = i - 1;
+            if (!(TypeScriptAppRestClient::phpKsortCompare(key_list, order[j], order[i]) > 0)) {
+                continue;
+            }
+            while (True) {
+                j -= 2;
+                if (!(TypeScriptAppRestClient::phpKsortCompare(key_list, order[j], order[i]) > 0)) {
+                    ++j;
+                    if (!(TypeScriptAppRestClient::phpKsortCompare(key_list, order[j], order[i]) > 0)) {
+                        ++j;
+                    }
+                    break;
+                }
+                if (j == start) {
+                    break;
+                }
+                if (j == start + 1) {
+                    --j;
+                    if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[i], order[j]) > 0) {
+                        ++j;
+                    }
+                    break;
+                }
+            }
+            for (int k = i; k > j; --k) {
+                TypeScriptAppRestClient::zendSwap(\order, k, k - 1);
+            }
+        }
+    }
+
+    #! zend_sort() (a hybrid insertion sort and quick sort) of the \a nmemb elements of \a order from \a base
+    private static zendSort(list<string> key_list, reference<list<int>> order, int base, int nmemb) {
+        while (True) {
+            if (nmemb <= 16) {
+                TypeScriptAppRestClient::zendInsertSort(key_list, \order, base, nmemb);
+                return;
+            }
+            int start = base;
+            int end = start + nmemb;
+            int offset = nmemb >> 1;
+            int pivot = start + offset;
+            if (nmemb >> 10) {
+                int delta = offset >> 1;
+                TypeScriptAppRestClient::zendSort5(key_list, \order, start, start + delta, pivot, pivot + delta, end - 1);
+            } else {
+                TypeScriptAppRestClient::zendSort3(key_list, \order, start, pivot, end - 1);
+            }
+            TypeScriptAppRestClient::zendSwap(\order, start + 1, pivot);
+            pivot = start + 1;
+            int i = pivot + 1;
+            int j = end - 1;
+            # the partition loop of zend_sort(); "break" is its "goto done"
+            while (True) {
+                bool done;
+                while (TypeScriptAppRestClient::phpKsortCompare(key_list, order[pivot], order[i]) > 0) {
+                    ++i;
+                    if (i == j) {
+                        done = True;
+                        break;
+                    }
+                }
+                if (done) {
+                    break;
+                }
+                --j;
+                if (j == i) {
+                    break;
+                }
+                while (TypeScriptAppRestClient::phpKsortCompare(key_list, order[j], order[pivot]) > 0) {
+                    --j;
+                    if (j == i) {
+                        done = True;
+                        break;
+                    }
+                }
+                if (done) {
+                    break;
+                }
+                TypeScriptAppRestClient::zendSwap(\order, i, j);
+                ++i;
+                if (i == j) {
+                    break;
+                }
+            }
+            TypeScriptAppRestClient::zendSwap(\order, pivot, i - 1);
+            if (i - 1 - start < end - i) {
+                TypeScriptAppRestClient::zendSort(key_list, \order, start, i - start - 1);
+                base = i;
+                nmemb = end - i;
+            } else {
+                TypeScriptAppRestClient::zendSort(key_list, \order, i, end - i);
+                nmemb = i - start - 1;
+            }
+        }
+    }
+
     #! Builds an OAuth 1.0a Authorization header value compatible with Magento 2.4.9's verifier
     /** Implements OAuth 1.0a HMAC signing matching \c Magento\\Framework\\Oauth\\Helper\\Request::_processRequest()
         and \c Magento\\Framework\\Oauth\\Helper\\Signature\\Hmac::normalizeParameters().
 
         Intentional deviations from strict RFC 5849 Section 3.4.1.3.2 to match Magento 2.4.9:
         - Duplicate parameter keys keep only the last value (Magento merges into a PHP associative array).
-        - Parameters are sorted by raw, decoded key (PHP \c ksort()) before percent-encoding, so array indexes >= 10
-          (e.g. \c filter_groups[10] vs \c filter_groups[1]) match Magento's verifier.
+        - Parameters are sorted by raw, decoded key as PHP 8 \c ksort() sorts them (phpKsortKeys(): two numeric
+          strings, ex: \c 1e1, \c 010, \c 9.5, compare as numbers, any other pair by bytes) before percent-encoding,
+          so array indexes >= 10 (e.g. \c filter_groups[10] vs \c filter_groups[1]) and numeric-string keys match
+          Magento's verifier; Magento sorts with the header's \c oauth_signature in the array, which this does too,
+          and leaves it out of the signature base string (qore#8681).
         - \c application/x-www-form-urlencoded request bodies (when \a form_body is given) are merged before query
           string parameters, ignoring any \c oauth_* body keys.
 
@@ -284,6 +718,9 @@ public class TypeScriptAppRestClient inherits RestClient {
         foreach list<string> kv in (oauth_params) {
             params{TypeScriptAppRestClient::rfc5849PercentEncode(kv[0])} = kv;
         }
+        # Magento's array has the header's oauth_signature after the other OAuth parameters while it is sorted; it
+        # takes part in the sort, which matters for keys whose comparison is not transitive (qore#8681)
+        params.oauth_signature = ("oauth_signature", "");
         if (form_body.val()) {
             # Match Magento's removeNestedArrays(parse_str($body)) + unanchored _isProtocolParameter filter
             foreach string part in (form_body.split("&")) {
@@ -375,11 +812,11 @@ public class TypeScriptAppRestClient inherits RestClient {
             }
         }
 
-        # Sort by raw decoded key bytes (byte order, as PHP ksort() for non-numeric keys; numeric-string
-        # and UTF-16 ordering are tracked separately in qore#8681)
-        list<list<string>> sorted_entries = sort(params.values(), int sub (list<string> a, list<string> b) {
-            return a[0] <=> b[0];
-        });
+        # Sort by raw decoded key as PHP 8 ksort() sorts the keys (qore#8681), then leave out oauth_signature as
+        # Hmac::normalizeParameters() does
+        list<string> sorted_keys = TypeScriptAppRestClient::phpKsortKeys(map $1[0], params.values());
+        list<list<string>> sorted_entries = map params{TypeScriptAppRestClient::rfc5849PercentEncode($1)},
+            sorted_keys, $1 != "oauth_signature";
         string param_str = join("&", (
             map TypeScriptAppRestClient::rfc5849PercentEncode($1[0]) + "="
                 + TypeScriptAppRestClient::rfc5849PercentEncode($1[1]),
