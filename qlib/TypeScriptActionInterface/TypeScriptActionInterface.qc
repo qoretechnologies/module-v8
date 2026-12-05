@@ -2626,6 +2626,17 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                         throw "TYPESCRIPT-CATALOGUE-PROTOCOL-ERROR", sprintf("app %y: rest_modifiers.secret_url_path "
                             "must be a boolean or non-empty regex string; got %y", app.name, sup.fullType());
                     }
+                    if (sup.typeCode() == NT_STRING) {
+                        # Compile the regex at registration so invalid patterns fail immediately
+                        try {
+                            bool matched = regex("", sup);
+                            # keep unused variable suppressed cleanly
+                            delete matched;
+                        } catch (hash<ExceptionInfo> ex) {
+                            throw "TYPESCRIPT-CATALOGUE-PROTOCOL-ERROR", sprintf("app %y: invalid "
+                                "rest_modifiers.secret_url_path regex %y: %s: %s", app.name, sup, ex.err, ex.desc);
+                        }
+                    }
                     if (sup) {
                         secret_url_path = sup;
                     }
@@ -5420,7 +5431,18 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         return app_url_option_map{app.lwr()};
     }
 
-    #! Returns the secret URL path masking configuration for an app (True or a regex string), or NOTHING
+    #! Returns the secret URL path masking configuration for an app, or @ref nothing
+    /** Controls how @ref TypeScriptAppRestConnection masks secret segments in the connection URL path in
+        connection info, \c safe_url, \c getSafeUrl(), ping results, and error texts:
+        - @ref True (or automatically when an app has no fixed \c rest.url and its \c url option is marked
+          \c sensitive: \c True): the entire non-root path is replaced with \c "/<masked>" (and any query with
+          \c "?<masked>")
+        - a non-empty regex string: if the regex has capture group(s), each non-empty captured group is replaced
+          with \c "<masked>"; if the regex has no capture group, everything from the start of the match to the
+          end of the path is replaced with \c "<masked>"; if the regex does not match or raises a regex error,
+          masking fails closed to \c "/<masked>"
+        - @ref False: explicitly disables automatic masking
+    */
     static auto getSecretUrlPathForApp(string app) {
         return app_secret_url_path_map{app.lwr()};
     }

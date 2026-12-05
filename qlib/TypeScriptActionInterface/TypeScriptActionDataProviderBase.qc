@@ -261,8 +261,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             *softlist<auto> args, *hash<auto> cache_opts, *bool use_cache) {
         on_error rethrow $1.err, sprintf("%s (context: %s)", $1.desc, api.label);
 
-        TSAI::debug("TypeScriptActionDataProviderBase::getAsyncValueArgs(): api: %y args: %y cache_opts: %y "
-            "use_cache: %y _ts_no_io: %y", api.label, LoggerUtil::getArgSummary(args), LoggerUtil::getArgSummary(cache_opts),
+        TSAI::debug("TypeScriptActionDataProviderBase::getAsyncValueArgs(): api: %y args: %y cache_opts keys: %y "
+            "use_cache: %y _ts_no_io: %y", api.label, LoggerUtil::getArgSummary(args), keys cache_opts,
             use_cache, _ts_no_io);
         # a tenant's call never uses the cache: its entries are shared by all callers
         if (_ts_no_io || _ts_tenant_calls || SandboxManager::isSandboxed() || (!cache_opts && !use_cache)) {
