@@ -21,16 +21,19 @@ import {
   CreateOdooProduct,
   CreateOdooPurchaseOrder,
   CreateOdooSaleOrder,
+  GetOdooPartner,
   GetOdooProduct,
   GetOdooPurchaseOrder,
   GetOdooSaleOrder,
   GetOdooStockOnHand,
   GetOdooTransfer,
+  ListOdooPartnerBankAccounts,
   ListOdooPartners,
   ListOdooProducts,
   ListOdooPurchaseOrders,
   ListOdooSaleOrders,
   ListOdooTransfers,
+  UpdateOdooPartner,
   ValidateOdooTransfer,
 } from '../apps/odoo/actions';
 import { createOdooClient } from '../apps/odoo/client';
@@ -43,7 +46,12 @@ import {
 } from '../apps/odoo/helpers/get-supply-chain-allowed-values';
 import { getOdooPartnerAllowedValues } from '../apps/odoo/helpers/get-partner-allowed-values';
 import { getOdooConnection } from '../apps/odoo/helpers/constants';
-import { NewOdooPurchaseOrder, NewOdooTransfer, UpdatedOdooSaleOrder } from '../apps/odoo/triggers';
+import {
+  NewOdooPurchaseOrder,
+  NewOdooTransfer,
+  UpdatedOdooPartner,
+  UpdatedOdooSaleOrder,
+} from '../apps/odoo/triggers';
 
 configDotenv({ path: '.env' });
 
@@ -318,5 +326,59 @@ describe('Odoo inventory, purchase and sales (live)', () => {
     const changed = await example(UpdatedOdooSaleOrder, { partner_id: customerId });
     expect(changed.write_date).toMatch(/Z$/);
     expect(changed).not.toHaveProperty('picking_ids');
+  });
+
+  it('supports incremental partner sync: watermark filter, update_partner, include_archived, bank accounts, and updated_partner trigger', async () => {
+    const [before] = await run(ListOdooPartners, {
+      filter: [{ field: 'id', searchType: '=', value: vendorId }],
+      fields: ['id', 'write_date'],
+    });
+    const watermark = before.write_date;
+
+    await run(UpdateOdooPartner, {
+      partner_id: vendorId,
+      business_info: { ref: `SYNC-${suffix}` },
+    });
+
+    const changed = await run(ListOdooPartners, {
+      filter: [
+        { field: 'id', searchType: 'in', value: [vendorId, customerId] },
+        { field: 'write_date', searchType: '>', value: watermark },
+      ],
+      fields: ['id', 'ref', 'write_date'],
+    });
+    expect(changed.map((p: any) => p.id)).toContain(vendorId);
+
+    // Archive vendor and verify include_archived controls visibility
+    await run(UpdateOdooPartner, { partner_id: vendorId, active: false });
+    try {
+      const hidden = await run(ListOdooPartners, {
+        filter: [{ field: 'id', searchType: '=', value: vendorId }],
+      });
+      expect(hidden).toEqual([]);
+
+      const revealed = await run(ListOdooPartners, {
+        filter: [{ field: 'id', searchType: '=', value: vendorId }],
+        include_archived: true,
+      });
+      expect(revealed).toHaveLength(1);
+      expect(revealed[0].active).toBe(false);
+    } finally {
+      await run(UpdateOdooPartner, { partner_id: vendorId, active: true });
+    }
+
+    const examplePartner = await UpdatedOdooPartner.get_example_event_data!({
+      ...context,
+      opts: { include_archived: true },
+    });
+    expect(examplePartner?.write_date).toMatch(/Z$/);
+
+    const banks = await run(ListOdooPartnerBankAccounts, { partner_id: vendorId });
+    expect(Array.isArray(banks)).toBe(true);
+    const partnerWithBanks = await run(GetOdooPartner, {
+      partner_id: vendorId,
+      include_bank_accounts: true,
+    });
+    expect(Array.isArray(partnerWithBanks.bank_accounts)).toBe(true);
   });
 });

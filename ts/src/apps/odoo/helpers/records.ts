@@ -68,7 +68,8 @@ export const getOdooIsoDateTime = (value: string): string =>
  * @throws OdooError when the value is not a date and time
  */
 export const getOdooDateTime = (value: string | Date, option: string): string => {
-  const date = value instanceof Date ? value : new Date(value);
+  const normalized = typeof value === 'string' ? getOdooIsoDateTime(value.trim()) : value;
+  const date = normalized instanceof Date ? normalized : new Date(normalized);
   if (Number.isNaN(date.getTime())) {
     throw new OdooError(`the "${option}" option is not a date and time: ${JSON.stringify(value)}`);
   }
@@ -113,6 +114,78 @@ export const readOdooRecords = async <T = TOdooRecord>(
   }
   const definitions = await getOdooFieldDefinitions(client, model);
   const records = await client.read(model, ids, getOdooAvailableFields(definitions, fields));
+  return records.map((record) => normalizeOdooRecord<T>(record, definitions));
+};
+
+/** Ensures a deterministic tie-breaker on `id` when paging across multiple requests */
+const withDeterministicOrder = (order?: string): string => {
+  if (!order || !order.trim()) {
+    return 'id asc';
+  }
+  const hasId = order
+    .split(',')
+    .some((part) => part.trim().split(/\s+/)[0] === 'id');
+  return hasId ? order : `${order}, id asc`;
+};
+
+export type TOdooPagedSearchOptions = TOdooSearchReadOptions & {
+  fetchAll?: boolean;
+};
+
+/**
+ * Searches raw records of a model, optionally paging through all matching records when `fetchAll` is true
+ */
+export const searchOdooRawPaged = async <T = any>(
+  client: IOdooClient,
+  model: string,
+  domain: TOdooDomain,
+  fields: readonly string[],
+  options: TOdooPagedSearchOptions = {}
+): Promise<T[]> => {
+  const { fetchAll = false, limit = 50, offset = 0, order, context } = options;
+  const fieldList = [...fields];
+  if (!fetchAll) {
+    return client.searchRead<T>(model, domain, fieldList, {
+      limit,
+      offset,
+      ...(order ? { order } : {}),
+      ...(context ? { context } : {}),
+    });
+  }
+
+  const pagedOrder = withDeterministicOrder(order);
+  const results: T[] = [];
+  let currentOffset = offset;
+  while (true) {
+    const batch = await client.searchRead<T>(model, domain, fieldList, {
+      limit,
+      offset: currentOffset,
+      order: pagedOrder,
+      ...(context ? { context } : {}),
+    });
+    results.push(...batch);
+    if (batch.length < limit) {
+      break;
+    }
+    currentOffset += batch.length;
+  }
+  return results;
+};
+
+/**
+ * Searches records with the fields of a list that the model has, normalized, optionally paging through all matching
+ * records when `fetchAll` is true
+ */
+export const searchOdooRecordsPaged = async <T = TOdooRecord>(
+  client: IOdooClient,
+  model: string,
+  domain: TOdooDomain,
+  fields: readonly string[],
+  options: TOdooPagedSearchOptions = {}
+): Promise<T[]> => {
+  const definitions = await getOdooFieldDefinitions(client, model);
+  const availableFields = getOdooAvailableFields(definitions, fields);
+  const records = await searchOdooRawPaged(client, model, domain, availableFields, options);
   return records.map((record) => normalizeOdooRecord<T>(record, definitions));
 };
 

@@ -5,6 +5,17 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - Odoo: incremental partner sync and shared list/filter improvements
+      (<a href="https://github.com/qoretechnologies/qore/issues/8609">issue 8609</a>):
+      - comparison and set operators (\c =, \c !=, \c <, \c <=, \c >, \c >=, \c like, \c ilike, \c in, \c not \c in)
+        with field-type validation and value coercion on \c list_partners, \c list_leads and \c list_companies
+      - \c include_archived option (passing <tt>active_test: false</tt> and returning \c active) on \c list_partners,
+        \c list_leads and \c list_companies
+      - \c update_partner action, \c updated_partner trigger (polling by \c write_date with archived partners
+        included by default), \c list_partner_bank_accounts action and \c include_bank_accounts on \c get_partner
+        (reading \c res.partner.bank with \c bank_country_id resolved from \c res.bank)
+      - raised the default page size of \c list_partners, \c list_leads and \c list_companies from 10 to 50 with
+        \c fetch_all automatic pagination, and documented the \c role filter rule on \c list_partners
     - Odoo: inventory, purchase, sales and products (Odoo 17 and later, with the Inventory, Purchase and Sales
       apps), tested against Odoo 17, 19 and 20:
       - transfers (receipts, deliveries and internal transfers): \c list_transfers, \c get_transfer (with the stock
