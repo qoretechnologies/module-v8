@@ -3,11 +3,15 @@
 
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
-import { pollUpdatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import {
+  IUpdatedItemsCursor,
+  pollUpdatedItemsForTrigger,
+} from '../../../global/helpers/event-triggers';
 import { ODOO_APP_NAME, OdooError, OdooOptionError } from '../constants';
 import { createOdooClient, getOdooConnection, TOdooConnection } from '../helpers/constants';
 import { getOdooPartnerRoleDomain } from '../helpers/filters';
 import {
+  ODOO_FETCH_ALL_MAX_RECORDS,
   ODOO_TRIGGER_MAX_ITEMS_PER_POLL,
   ODOO_TRIGGER_OVERLAP_MS,
   searchOdooUpdatedRecordsForTrigger,
@@ -78,6 +82,9 @@ export const fetchLatestUpdatedPartners = async (
     role?: string;
     sinceMs?: number;
     lastId?: string | number;
+    seenEditsInWindow?: [string | number, number][];
+    evictedCursor?: { sinceMs: number; lastId?: string | number };
+    seedOverlap?: boolean;
     pageSize?: number;
     maxPerPoll?: number;
     overlapMs?: number;
@@ -102,6 +109,9 @@ export const fetchLatestUpdatedPartners = async (
       {
         sinceMs: opts.sinceMs,
         lastId: opts.lastId,
+        seenEditsInWindow: opts.seenEditsInWindow,
+        evictedCursor: opts.evictedCursor,
+        seedOverlap: opts.seedOverlap,
         pageSize,
         maxPerPoll: opts.maxPerPoll,
         overlapMs: opts.overlapMs,
@@ -127,12 +137,15 @@ const OdooUpdatedPartnerTrigger = QoreAppCreator.createLocalizedTrigger<typeof o
     const connection = getOdooConnection(context);
     const { include_archived, role } = context?.opts || {};
 
-    const getItems = (cursor?: { sinceMs?: number; lastId?: string | number }) =>
+    const getItems = (cursor?: IUpdatedItemsCursor) =>
       fetchLatestUpdatedPartners(connection, {
         include_archived,
         role,
         sinceMs: cursor?.sinceMs,
         lastId: cursor?.lastId,
+        seenEditsInWindow: cursor?.seenEditsInWindow,
+        evictedCursor: cursor?.evictedCursor,
+        seedOverlap: cursor === undefined,
       });
 
     // Each change of a partner by write_date; because Odoo's write_date has 1-second resolution,
@@ -142,6 +155,7 @@ const OdooUpdatedPartnerTrigger = QoreAppCreator.createLocalizedTrigger<typeof o
       uniqueField: 'id',
       updatedDateField: 'write_date',
       retainWindowMs: ODOO_TRIGGER_OVERLAP_MS,
+      maxRetainedItems: ODOO_FETCH_ALL_MAX_RECORDS,
       getItems,
       update,
       should_stop,

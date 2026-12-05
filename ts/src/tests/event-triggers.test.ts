@@ -717,4 +717,46 @@ describe('checkpoint key versions', () => {
     expect(delivered).toHaveLength(1300);
     expect(new Set(delivered).size).toBe(1300);
   });
+
+  it('caps retained entries at maxRetainedItems and saves once per poll on a 20,000-item burst', async () => {
+    const delivered: number[] = [];
+    const checkpoint = makeCheckpoint();
+    let polls = 0;
+    const baseMs = Date.parse('2026-12-05T10:00:00Z');
+    const allItems: ITestItem[] = Array.from({ length: 20_000 }, (_, i) => ({
+      id: `${i + 1}`,
+      created: 0,
+      updated: new Date(baseMs).toISOString(),
+    }));
+
+    await runWithTriggerCheckpoint(checkpoint, () =>
+      pollUpdatedItemsForTrigger<ITestItem>({
+        trigger_name: 'test_capped_burst',
+        uniqueField: 'id',
+        updatedDateField: 'updated',
+        retainWindowMs: 60_000,
+        maxRetainedItems: 10_000,
+        getItems: async () => {
+          polls++;
+          if (polls === 1) {
+            return [];
+          }
+          const start = (polls - 2) * 500;
+          return allItems.slice(start, start + 500);
+        },
+        update: (item) => {
+          delivered.push(Number(item.id));
+        },
+        should_stop: () => polls >= 42,
+      })
+    );
+
+    expect(delivered).toHaveLength(20_000);
+    expect(new Set(delivered).size).toBe(20_000);
+    // 1 baseline save + 40 burst poll saves (not 20,001 per-item saves)
+    expect(checkpoint.saved.length).toBeLessThanOrEqual(42);
+    for (const saved of checkpoint.saved as Array<{ edits: unknown[] }>) {
+      expect(saved.edits.length).toBeLessThanOrEqual(10_000);
+    }
+  });
 });

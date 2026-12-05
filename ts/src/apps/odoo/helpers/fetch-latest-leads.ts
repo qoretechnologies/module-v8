@@ -2,9 +2,9 @@ import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { OdooError } from '../constants';
 import { createOdooClient, TOdooConnection } from './constants';
 import {
+  buildOdooOverlapSweepDomain,
   buildOdooUpdatedCursorDomain,
   getOdooAvailableFields,
-  getOdooDateTime,
   getOdooFieldDefinitions,
   getOdooIsoDateTime,
   ODOO_FETCH_ALL_MAX_RECORDS,
@@ -66,6 +66,9 @@ export const fetchLatestOdooLeadsForTriggers = async (
     type: 'new_lead' | 'updated_lead';
     sinceMs?: number;
     lastId?: string | number;
+    seenEditsInWindow?: [string | number, number][];
+    evictedCursor?: { sinceMs: number; lastId?: string | number };
+    seedOverlap?: boolean;
     pageSize?: number;
     maxPerPoll?: number;
     overlapMs?: number;
@@ -81,6 +84,9 @@ export const fetchLatestOdooLeadsForTriggers = async (
     tag_ids,
     sinceMs,
     lastId,
+    seenEditsInWindow,
+    evictedCursor,
+    seedOverlap = false,
     pageSize = DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
     maxPerPoll = ODOO_TRIGGER_MAX_ITEMS_PER_POLL,
     overlapMs = ODOO_TRIGGER_OVERLAP_MS,
@@ -117,24 +123,20 @@ export const fetchLatestOdooLeadsForTriggers = async (
         order: 'write_date asc, id asc',
       });
       if (overlapMs > 0 && forward.length < maxPerPoll) {
-        const overlapStart = getOdooDateTime(
-          new Date(Math.max(0, sinceMs - overlapMs)),
-          'overlapStart'
+        const overlapDomain = buildOdooOverlapSweepDomain(
+          baseDomain,
+          sinceMs,
+          overlapMs,
+          seenEditsInWindow,
+          evictedCursor
         );
-        const watermark = getOdooDateTime(new Date(sinceMs), 'since');
-        const overlap = await searchOdooRawPaged(
-          client,
-          'crm.lead',
-          [...baseDomain, ['write_date', '>=', overlapStart], ['write_date', '<=', watermark]],
-          fields,
-          {
-            limit: pageSize,
-            fetchAll: true,
-            maxRecords: Math.max(maxPerPoll, ODOO_FETCH_ALL_MAX_RECORDS),
-            stopAtMax: true,
-            order: 'write_date desc, id desc',
-          }
-        );
+        const overlap = await searchOdooRawPaged(client, 'crm.lead', overlapDomain, fields, {
+          limit: Math.max(pageSize, maxPerPoll),
+          fetchAll: true,
+          maxRecords: Math.max(maxPerPoll, ODOO_FETCH_ALL_MAX_RECORDS),
+          stopAtMax: true,
+          order: 'write_date desc, id desc',
+        });
         const seenIds = new Set(forward.map((lead: any) => lead.id));
         leads = [...forward, ...overlap.filter((lead: any) => !seenIds.has(lead.id))];
       } else {
@@ -145,6 +147,33 @@ export const fetchLatestOdooLeadsForTriggers = async (
         limit: pageSize,
         order: type === 'new_lead' ? 'create_date desc, id desc' : 'write_date desc, id desc',
       });
+      if (type === 'updated_lead' && seedOverlap && overlapMs > 0 && leads.length >= pageSize) {
+        const latestDate = leads[0]?.write_date;
+        const baselineMs =
+          typeof latestDate === 'string' ? Date.parse(getOdooIsoDateTime(latestDate)) : NaN;
+        if (Number.isFinite(baselineMs)) {
+          const baselineOverlapDomain = buildOdooOverlapSweepDomain(
+            baseDomain,
+            baselineMs,
+            overlapMs
+          );
+          const seeded = await searchOdooRawPaged(
+            client,
+            'crm.lead',
+            baselineOverlapDomain,
+            fields,
+            {
+              limit: Math.max(pageSize, maxPerPoll),
+              fetchAll: true,
+              maxRecords: Math.max(maxPerPoll, ODOO_FETCH_ALL_MAX_RECORDS) + 1,
+              stopAtMax: true,
+              order: 'write_date desc, id desc',
+            }
+          );
+          const seenIds = new Set(leads.map((lead: any) => lead.id));
+          leads = [...leads, ...seeded.filter((lead: any) => !seenIds.has(lead.id))];
+        }
+      }
     }
 
     if (leads.length === 0) {

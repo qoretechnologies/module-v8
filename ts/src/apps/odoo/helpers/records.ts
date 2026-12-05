@@ -153,6 +153,61 @@ export const buildOdooUpdatedCursorDomain = (
 };
 
 /**
+ * Builds the Odoo overlap sweep domain `[W - overlapMs, W]`, excluding already-confirmed IDs in
+ * `seenIdsInWindow` (so quiet polls return `[]` in 1 RPC) and excluding entries at or below
+ * `evictedCursor` (so bursts larger than `maxRetainedItems` never redeliver evicted rows).
+ */
+export const buildOdooOverlapSweepDomain = (
+  baseDomain: unknown[],
+  sinceMs: number,
+  overlapMs: number,
+  seenEditsInWindow?: [string | number, number][],
+  evictedCursor?: { sinceMs: number; lastId?: string | number }
+): unknown[] => {
+  const overlapStart = getOdooDateTime(new Date(Math.max(0, sinceMs - overlapMs)), 'overlapStart');
+  const watermark = getOdooDateTime(new Date(sinceMs), 'since');
+  const evictedDomain =
+    evictedCursor !== undefined
+      ? buildOdooUpdatedCursorDomain(evictedCursor.sinceMs, evictedCursor.lastId)
+      : [];
+
+  // Group seen numeric IDs by their formatted Odoo second (at most ~61 buckets for a 60s window):
+  // - at `watermark`: `id not in ids` (since `write_date <= watermark` is already enforced)
+  // - before `watermark`: `write_date > tStr OR id not in ids` so a re-edit at `t1 < t2 <= watermark`
+  //   is still caught while unchanged rows return [] in 1 RPC on quiet polls.
+  const idsBySecond = new Map<string, number[]>();
+  for (const [id, timeMs] of seenEditsInWindow ?? []) {
+    if (typeof id !== 'number' || !Number.isInteger(id) || !Number.isFinite(timeMs)) {
+      continue;
+    }
+    const tStr = getOdooDateTime(new Date(timeMs), 'seenEdit');
+    let bucket = idsBySecond.get(tStr);
+    if (!bucket) {
+      bucket = [];
+      idsBySecond.set(tStr, bucket);
+    }
+    bucket.push(id);
+  }
+
+  const exclusionClauses: unknown[] = [];
+  for (const [tStr, ids] of idsBySecond.entries()) {
+    if (tStr >= watermark) {
+      exclusionClauses.push(['id', 'not in', ids]);
+    } else {
+      exclusionClauses.push('|', ['write_date', '>', tStr], ['id', 'not in', ids]);
+    }
+  }
+
+  return [
+    ...baseDomain,
+    ['write_date', '>=', overlapStart],
+    ['write_date', '<=', watermark],
+    ...evictedDomain,
+    ...exclusionClauses,
+  ];
+};
+
+/**
  * Searches updated records of an Odoo model for polling triggers using a `(write_date, id)` keyset cursor
  * so same-second bursts larger than `maxPerPoll` never stall, plus an overlap lookback window
  * (`overlapMs`, default 60 s, `[W - overlapMs, W]`) when caught up to catch late-committing transactions
@@ -169,6 +224,9 @@ export const searchOdooUpdatedRecordsForTrigger = async <T = TOdooRecord>(
   options: {
     sinceMs?: number;
     lastId?: string | number;
+    seenEditsInWindow?: [string | number, number][];
+    evictedCursor?: { sinceMs: number; lastId?: string | number };
+    seedOverlap?: boolean;
     pageSize: number;
     maxPerPoll?: number;
     overlapMs?: number;
@@ -178,6 +236,9 @@ export const searchOdooUpdatedRecordsForTrigger = async <T = TOdooRecord>(
   const {
     sinceMs,
     lastId,
+    seenEditsInWindow,
+    evictedCursor,
+    seedOverlap = false,
     pageSize,
     maxPerPoll = ODOO_TRIGGER_MAX_ITEMS_PER_POLL,
     overlapMs = ODOO_TRIGGER_OVERLAP_MS,
@@ -186,11 +247,39 @@ export const searchOdooUpdatedRecordsForTrigger = async <T = TOdooRecord>(
   const searchContext = context ? { context } : {};
 
   if (sinceMs === undefined) {
-    return searchOdooRecords<T>(client, model, baseDomain, fields, {
+    const latest = await searchOdooRecords<T>(client, model, baseDomain, fields, {
       limit: pageSize,
       order: 'write_date desc, id desc',
       ...searchContext,
     });
+    if (!seedOverlap || overlapMs <= 0 || latest.length < pageSize) {
+      return latest;
+    }
+    const latestDate = (latest[0] as any)?.write_date;
+    const baselineMs = typeof latestDate === 'string' ? Date.parse(latestDate) : NaN;
+    if (!Number.isFinite(baselineMs)) {
+      return latest;
+    }
+    // Seed the full overlap window [W - overlapMs, W] into the baseline (+1 beyond maxCap so
+    // pruneEdits records lastEvicted when >10,000 pre-existing rows fall in the window).
+    const baselineOverlapDomain = buildOdooOverlapSweepDomain(baseDomain, baselineMs, overlapMs);
+    const seeded = await searchOdooRecordsPaged<T>(client, model, baselineOverlapDomain, fields, {
+      limit: Math.max(pageSize, maxPerPoll),
+      fetchAll: true,
+      maxRecords: Math.max(maxPerPoll, ODOO_FETCH_ALL_MAX_RECORDS) + 1,
+      stopAtMax: true,
+      order: 'write_date desc, id desc',
+      ...searchContext,
+    });
+    const seenIds = new Set<unknown>(latest.map((item: any) => item.id));
+    const combined = [...latest];
+    for (const item of seeded) {
+      if (!seenIds.has((item as any).id)) {
+        seenIds.add((item as any).id);
+        combined.push(item);
+      }
+    }
+    return combined;
   }
 
   const cursorDomain = [...baseDomain, ...buildOdooUpdatedCursorDomain(sinceMs, lastId)];
@@ -208,15 +297,15 @@ export const searchOdooUpdatedRecordsForTrigger = async <T = TOdooRecord>(
     return forward;
   }
 
-  const overlapStart = getOdooDateTime(new Date(Math.max(0, sinceMs - overlapMs)), 'overlapStart');
-  const watermark = getOdooDateTime(new Date(sinceMs), 'since');
-  const overlapDomain = [
-    ...baseDomain,
-    ['write_date', '>=', overlapStart],
-    ['write_date', '<=', watermark],
-  ];
+  const overlapDomain = buildOdooOverlapSweepDomain(
+    baseDomain,
+    sinceMs,
+    overlapMs,
+    seenEditsInWindow,
+    evictedCursor
+  );
   const overlap = await searchOdooRecordsPaged<T>(client, model, overlapDomain, fields, {
-    limit: pageSize,
+    limit: Math.max(pageSize, maxPerPoll),
     fetchAll: true,
     maxRecords: Math.max(maxPerPoll, ODOO_FETCH_ALL_MAX_RECORDS),
     stopAtMax: true,

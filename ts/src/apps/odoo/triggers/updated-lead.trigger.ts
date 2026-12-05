@@ -1,5 +1,8 @@
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
-import { pollUpdatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import {
+  IUpdatedItemsCursor,
+  pollUpdatedItemsForTrigger,
+} from '../../../global/helpers/event-triggers';
 import { ODOO_APP_NAME } from '../constants';
 import { fetchLatestOdooLeadsForTriggers } from '../helpers/fetch-latest-leads';
 import { getOdooCompanyAllowedValues } from '../helpers/get-company-allowed-values';
@@ -8,7 +11,7 @@ import { getOdooLeadTagAllowedValues } from '../helpers/get-tag-allowed-values';
 import { getOdooTeamIdAllowedValues } from '../helpers/get-team-allowed-values';
 import { getOdooUserIdAllowedValues } from '../helpers/get-user-allowed-values';
 import { getOdooConnection } from '../helpers/constants';
-import { ODOO_TRIGGER_OVERLAP_MS } from '../helpers/records';
+import { ODOO_FETCH_ALL_MAX_RECORDS, ODOO_TRIGGER_OVERLAP_MS } from '../helpers/records';
 
 const OdooUpdatedLeadTrigger = QoreAppCreator.createLocalizedTrigger({
   app: ODOO_APP_NAME,
@@ -59,7 +62,7 @@ const OdooUpdatedLeadTrigger = QoreAppCreator.createLocalizedTrigger({
 
     const { company_id, team_id, user_id, stage_id, lead_type, tag_ids } = context?.opts || {};
 
-    const getItems = (cursor?: { sinceMs?: number; lastId?: string | number }) => {
+    const getItems = (cursor?: IUpdatedItemsCursor) => {
       return fetchLatestOdooLeadsForTriggers({
         ...connection,
         company_id,
@@ -71,6 +74,9 @@ const OdooUpdatedLeadTrigger = QoreAppCreator.createLocalizedTrigger({
         type: 'updated_lead',
         sinceMs: cursor?.sinceMs,
         lastId: cursor?.lastId,
+        seenEditsInWindow: cursor?.seenEditsInWindow,
+        evictedCursor: cursor?.evictedCursor,
+        seedOverlap: cursor === undefined,
       });
     };
 
@@ -82,6 +88,7 @@ const OdooUpdatedLeadTrigger = QoreAppCreator.createLocalizedTrigger({
       uniqueField: 'id',
       updatedDateField: 'write_date',
       retainWindowMs: ODOO_TRIGGER_OVERLAP_MS,
+      maxRetainedItems: ODOO_FETCH_ALL_MAX_RECORDS,
       getItems,
       update,
       should_stop,

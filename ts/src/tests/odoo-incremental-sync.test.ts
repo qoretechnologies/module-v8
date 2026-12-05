@@ -28,11 +28,21 @@ import { ODOO_PARTNER_BANK_ACCOUNT_TYPE } from '../apps/odoo/helpers/partner-ban
 import {
   getOdooDateTime,
   getOdooIsoDateTime,
+  ODOO_FETCH_ALL_MAX_RECORDS,
+  ODOO_TRIGGER_OVERLAP_MS,
   searchOdooRawPaged,
 } from '../apps/odoo/helpers/records';
 import { fetchLatestOdooRecords } from '../apps/odoo/helpers/supply-chain-triggers';
-import { UpdatedOdooPartner } from '../apps/odoo/triggers';
+import {
+  UpdatedOdooLead,
+  UpdatedOdooPartner,
+  UpdatedOdooPurchaseOrder,
+  UpdatedOdooSaleOrder,
+  UpdatedOdooTransfer,
+} from '../apps/odoo/triggers';
 import { fetchLatestUpdatedPartners } from '../apps/odoo/triggers/updated-partner.trigger';
+import * as eventTriggers from '../global/helpers/event-triggers';
+import { runWithTriggerCheckpoint } from '../global/helpers/trigger-checkpoint';
 import OdooAppEn from '../i18n/en/apps/Odoo';
 
 type TRequest = { model: string; method: string; body: any };
@@ -1178,6 +1188,349 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
       ['write_date', '<=', '2026-12-05 10:00:05'],
     ]);
   });
+
+  // Proper Polish-notation Odoo domain evaluator supporting &, |, =, >, >=, <, <=, in, not in
+  const evalOdooDomain = (row: Record<string, any>, domain: any[]): boolean => {
+    const evalLeaf = ([field, op, val]: [string, string, any]): boolean => {
+      const rv = row[field];
+      switch (op) {
+        case '=':
+          return rv === val;
+        case '>':
+          return rv > val;
+        case '>=':
+          return rv >= val;
+        case '<':
+          return rv < val;
+        case '<=':
+          return rv <= val;
+        case 'in':
+          return Array.isArray(val) && val.includes(rv);
+        case 'not in':
+          return Array.isArray(val) && !val.includes(rv);
+        default:
+          return true;
+      }
+    };
+    const parseAt = (idx: number): [boolean, number] => {
+      const token = domain[idx];
+      if (token === '|') {
+        const [left, next] = parseAt(idx + 1);
+        const [right, end] = parseAt(next);
+        return [left || right, end];
+      }
+      if (token === '&') {
+        const [left, next] = parseAt(idx + 1);
+        const [right, end] = parseAt(next);
+        return [left && right, end];
+      }
+      return [evalLeaf(token), idx + 1];
+    };
+    let i = 0;
+    while (i < domain.length) {
+      const [ok, next] = parseAt(i);
+      if (!ok) return false;
+      i = next;
+    }
+    return true;
+  };
+
+  it('caps retained state at 10,000, saves once per poll, and delivers 20,000 same-second edits once with 2 quiet-poll RPCs', async () => {
+    fields('res.partner', PARTNER_FIELDS);
+
+    type Row = {
+      id: number;
+      name: string;
+      display_name: string;
+      active: boolean;
+      write_date: string;
+    };
+    const table: Row[] = [
+      {
+        id: 1,
+        name: 'Seed',
+        display_name: 'Seed',
+        active: true,
+        write_date: '2026-12-05 09:00:00',
+      },
+    ];
+
+    let searchReadCount = 0;
+    on('res.partner', 'search_read', (body) => {
+      searchReadCount += 1;
+      const matched = table.filter((r) => evalOdooDomain(r, body.domain ?? []));
+      const desc = String(body.order ?? '').includes('desc');
+      matched.sort((a, b) => {
+        const cmp =
+          a.write_date < b.write_date ? -1 : a.write_date > b.write_date ? 1 : a.id - b.id;
+        return desc ? -cmp : cmp;
+      });
+      const start = body.offset ?? 0;
+      const count = body.limit ?? 50;
+      return matched.slice(start, start + count);
+    });
+
+    const savedCheckpoints: any[] = [];
+    const checkpoint = {
+      load: () => undefined as any,
+      save: (state: any) => {
+        savedCheckpoints.push(state);
+      },
+    };
+
+    const delivered: number[] = [];
+    let stop = false;
+
+    jest.useFakeTimers();
+    try {
+      const done = runWithTriggerCheckpoint(checkpoint, () =>
+        (UpdatedOdooPartner as any).event_function(
+          { ...context, opts: {} },
+          (event: any) => {
+            delivered.push(event.id);
+          },
+          () => stop
+        )
+      );
+
+      // Baseline completes on tick 0
+      await jest.advanceTimersByTimeAsync(0);
+
+      // 20,000-row single-transaction write at 10:00:00
+      for (let i = 0; i < 20_000; i++) {
+        table.push({
+          id: 100 + i,
+          name: `Bulk ${100 + i}`,
+          display_name: `Bulk ${100 + i}`,
+          active: true,
+          write_date: '2026-12-05 10:00:00',
+        });
+      }
+
+      // 40 polls drain 20,000 rows (500 per poll)
+      for (let p = 0; p < 40; p++) {
+        await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      }
+      expect(delivered).toHaveLength(20_000);
+      expect(new Set(delivered).size).toBe(20_000);
+
+      // Checkpoint size is capped at <= 10,000 and saved once per poll (41 total: 1 baseline + 40 burst polls), not 20,001
+      expect(savedCheckpoints.length).toBeLessThanOrEqual(42);
+      for (const cp of savedCheckpoints) {
+        expect(cp.edits.length).toBeLessThanOrEqual(ODOO_FETCH_ALL_MAX_RECORDS);
+      }
+
+      // Quiet poll after the 20,000-row write: 0 duplicates and exactly 2 search_read requests (forward + overlap)
+      const beforeQuiet = searchReadCount;
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      expect(searchReadCount - beforeQuiet).toBe(2);
+      expect(delivered).toHaveLength(20_000);
+
+      // Another quiet poll: still 2 requests and 0 duplicates
+      const beforeQuiet2 = searchReadCount;
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      expect(searchReadCount - beforeQuiet2).toBe(2);
+      expect(delivered).toHaveLength(20_000);
+
+      stop = true;
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      await done;
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('emits 0 false events on a fresh start with 1,000 recent changes before start, then 1 event for a subsequent edit', async () => {
+    fields('res.partner', PARTNER_FIELDS);
+
+    type Row = {
+      id: number;
+      name: string;
+      display_name: string;
+      active: boolean;
+      write_date: string;
+    };
+    const table: Row[] = Array.from({ length: 1000 }, (_, i) => ({
+      id: i + 1,
+      name: `Existing ${i + 1}`,
+      display_name: `Existing ${i + 1}`,
+      active: true,
+      write_date: '2026-12-05 10:00:00',
+    }));
+
+    let searchReadCount = 0;
+    on('res.partner', 'search_read', (body) => {
+      searchReadCount += 1;
+      const matched = table.filter((r) => evalOdooDomain(r, body.domain ?? []));
+      const desc = String(body.order ?? '').includes('desc');
+      matched.sort((a, b) => {
+        const cmp =
+          a.write_date < b.write_date ? -1 : a.write_date > b.write_date ? 1 : a.id - b.id;
+        return desc ? -cmp : cmp;
+      });
+      const start = body.offset ?? 0;
+      const count = body.limit ?? 50;
+      return matched.slice(start, start + count);
+    });
+
+    const delivered: number[] = [];
+    let stop = false;
+
+    jest.useFakeTimers();
+    try {
+      const done = (UpdatedOdooPartner as any).event_function(
+        { ...context, opts: {} },
+        (event: any) => {
+          delivered.push(event.id);
+        },
+        () => stop
+      );
+
+      // Fresh baseline (no checkpoint) seeds all 1,000 recent rows without emitting
+      await jest.advanceTimersByTimeAsync(0);
+      expect(delivered).toEqual([]);
+
+      // Quiet poll on fresh start: 0 false events, and only 2 search_read requests
+      const beforeQuiet = searchReadCount;
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      expect(delivered).toEqual([]);
+      expect(searchReadCount - beforeQuiet).toBe(2);
+
+      // One real edit after start -> exactly 1 event
+      table[0] = { ...table[0], name: 'Updated After Start', write_date: '2026-12-05 10:00:05' };
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      expect(delivered).toEqual([1]);
+
+      stop = true;
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      await done;
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('catches a re-edit of a previously-seen record at t1 < t2 <= W without dropping it via seenEditsInWindow', async () => {
+    fields('res.partner', PARTNER_FIELDS);
+
+    type Row = {
+      id: number;
+      name: string;
+      display_name: string;
+      active: boolean;
+      write_date: string;
+    };
+    const table: Row[] = [
+      {
+        id: 1,
+        name: 'Seed',
+        display_name: 'Seed',
+        active: true,
+        write_date: '2026-12-05 09:00:00',
+      },
+    ];
+
+    on('res.partner', 'search_read', (body) => {
+      const matched = table.filter((r) => evalOdooDomain(r, body.domain ?? []));
+      const desc = String(body.order ?? '').includes('desc');
+      matched.sort((a, b) => {
+        const cmp =
+          a.write_date < b.write_date ? -1 : a.write_date > b.write_date ? 1 : a.id - b.id;
+        return desc ? -cmp : cmp;
+      });
+      const start = body.offset ?? 0;
+      const count = body.limit ?? 50;
+      return matched.slice(start, start + count);
+    });
+
+    const delivered: Array<{ id: number; write_date: string }> = [];
+    let stop = false;
+
+    jest.useFakeTimers();
+    try {
+      const done = (UpdatedOdooPartner as any).event_function(
+        { ...context, opts: {} },
+        (event: any) => {
+          delivered.push({ id: event.id, write_date: event.write_date });
+        },
+        () => stop
+      );
+
+      await jest.advanceTimersByTimeAsync(0);
+
+      // Record 5 edited at 10:00:00 and delivered
+      table.push({
+        id: 5,
+        name: 'Five v1',
+        display_name: 'Five v1',
+        active: true,
+        write_date: '2026-12-05 10:00:00',
+      });
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      expect(delivered).toEqual([{ id: 5, write_date: '2026-12-05T10:00:00Z' }]);
+
+      // Record 100 edited at 10:00:10 -> W = 10:00:10, lastId = 100
+      table.push({
+        id: 100,
+        name: 'Hundred',
+        display_name: 'Hundred',
+        active: true,
+        write_date: '2026-12-05 10:00:10',
+      });
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      expect(delivered).toEqual([
+        { id: 5, write_date: '2026-12-05T10:00:00Z' },
+        { id: 100, write_date: '2026-12-05T10:00:10Z' },
+      ]);
+
+      // Record 5 re-edited at 10:00:10 (t1 < t2 <= W, lower ID than lastId = 100)
+      table[1] = {
+        ...table[1],
+        name: 'Five v2',
+        write_date: '2026-12-05 10:00:10',
+      };
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      expect(delivered).toEqual([
+        { id: 5, write_date: '2026-12-05T10:00:00Z' },
+        { id: 100, write_date: '2026-12-05T10:00:10Z' },
+        { id: 5, write_date: '2026-12-05T10:00:10Z' },
+      ]);
+
+      stop = true;
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      await done;
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it.each([
+    ['updated_partner', UpdatedOdooPartner],
+    ['updated_lead', UpdatedOdooLead],
+    ['updated_purchase_order', UpdatedOdooPurchaseOrder],
+    ['updated_sale_order', UpdatedOdooSaleOrder],
+    ['updated_transfer', UpdatedOdooTransfer],
+  ])(
+    'wires retainWindowMs and maxRetainedItems on %s trigger',
+    async (_name, trigger: any) => {
+      const spy = jest
+        .spyOn(eventTriggers, 'pollUpdatedItemsForTrigger')
+        .mockResolvedValue(undefined);
+      try {
+        await trigger.event_function(
+          { ...context, opts: {} },
+          () => {},
+          () => true
+        );
+        expect(spy).toHaveBeenCalledTimes(1);
+        expect(spy.mock.calls[0][0]).toMatchObject({
+          retainWindowMs: ODOO_TRIGGER_OVERLAP_MS,
+          maxRetainedItems: ODOO_FETCH_ALL_MAX_RECORDS,
+        });
+      } finally {
+        spy.mockRestore();
+      }
+    }
+  );
 });
 
 describe('Odoo partner bank accounts (res.partner.bank)', () => {
