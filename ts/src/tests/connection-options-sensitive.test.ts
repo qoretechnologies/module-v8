@@ -46,7 +46,6 @@ const CREDENTIAL_SUBSTRING_STEMS = [
   'accesskey',
   'privatekey',
   'signingkey',
-  'secretkey',
   'hmackey',
 ];
 
@@ -69,9 +68,10 @@ const splitOptionNameWords = (optionName: string): string[] =>
  * the heuristic so stale entries are caught.
  *
  * Note: short words like `auth`, `authorization`, `pass`, and `pat` in
- * `CREDENTIAL_NAME_WORDS` can match non-secret metadata options if added later
- * (such as `auth_url`, `auth_type`, `basic_auth`, or `pass_through`); any such
- * non-secret option should be added here with a justification.
+ * `CREDENTIAL_NAME_WORDS` (e.g. `auth_url`, `auth_type`, `basic_auth`, `pass_through`)
+ * and substring stems in `CREDENTIAL_SUBSTRING_STEMS` (e.g. `max_tokens`, `tokenizer`,
+ * `token_type`, `oauth2_token_url`) can match non-secret metadata options if added later;
+ * any such non-secret option should be added here with a justification.
  */
 const NON_CREDENTIAL_ALLOWLIST: Record<string, string> = {
   'NetSuite:oauth2_token_url': 'OAuth2 token endpoint URL, not a credential',
@@ -198,12 +198,23 @@ const discoverUnregisteredAppOptions = (
       continue;
     }
 
-    // Check index.ts for inline/local *_CONN_OPTIONS or rest_modifiers.options definitions so
-    // options split between constants.ts and index.ts are never silently missed
+    // Check index.ts for inline/local *_CONN_OPTIONS, inline rest_modifiers.options objects,
+    // or local option constants referenced by rest_modifiers.options so options defined in
+    // index.ts are never silently missed
     const indexPath = path.join(appsDir, entry.name, 'index.ts');
     if (fs.existsSync(indexPath)) {
       const indexSrc = fs.readFileSync(indexPath, 'utf8');
-      if (/\b(?:const|let|var)\s+[A-Z0-9_]+_CONN_OPTIONS\b/.test(indexSrc)) {
+      const hasLocalConnOptions = /\b(?:const|let|var)\s+[A-Z0-9_]+_CONN_OPTIONS\b/.test(indexSrc);
+      const hasInlineRestModOptions = /\brest_modifiers\s*:\s*\{[\s\S]*?\boptions\s*:\s*\{/.test(
+        indexSrc
+      );
+      const restModOptsRef = indexSrc.match(
+        /\brest_modifiers\s*:\s*\{[\s\S]*?\boptions\s*:\s*([A-Za-z_$][A-Za-z0-9_$]*)/
+      );
+      const hasLocalRestModConst =
+        Boolean(restModOptsRef) &&
+        new RegExp(`\\b(?:const|let|var)\\s+${restModOptsRef![1]}\\b`).test(indexSrc);
+      if (hasLocalConnOptions || hasInlineRestModOptions || hasLocalRestModConst) {
         partialDiscoveryDirs.push(entry.name);
       }
     }
@@ -421,7 +432,7 @@ describe('Connection option sensitive flags', () => {
         'export const CONN_OPTS_APP_NAME = "ConnOptsApp";\nexport const CONN_OPTS_CONN_OPTIONS = { token: { sensitive: true } };\n'
       );
 
-      // 3. Partial discovery: options split between constants.ts and index.ts
+      // 3. Partial discovery: local *_CONN_OPTIONS in index.ts
       fs.mkdirSync(path.join(tmpAppsDir, 'split-app'));
       fs.writeFileSync(
         path.join(tmpAppsDir, 'split-app', 'constants.ts'),
@@ -432,10 +443,53 @@ describe('Connection option sensitive flags', () => {
         'const EXTRA_CONN_OPTIONS = { secret: {} };\nexport default EXTRA_CONN_OPTIONS;\n'
       );
 
+      // 4. Partial discovery: inline rest_modifiers.options object in index.ts
+      fs.mkdirSync(path.join(tmpAppsDir, 'inline-opts-app'));
+      fs.writeFileSync(
+        path.join(tmpAppsDir, 'inline-opts-app', 'constants.ts'),
+        'export const INLINE_APP_NAME = "InlineApp";\nexport const INLINE_CONN_OPTIONS = { region: {} };\n'
+      );
+      fs.writeFileSync(
+        path.join(tmpAppsDir, 'inline-opts-app', 'index.ts'),
+        'export default { rest_modifiers: { options: { api_token: {} } } };\n'
+      );
+
+      // 5. Partial discovery: arbitrary local const referenced by rest_modifiers.options in index.ts
+      fs.mkdirSync(path.join(tmpAppsDir, 'local-const-app'));
+      fs.writeFileSync(
+        path.join(tmpAppsDir, 'local-const-app', 'constants.ts'),
+        'export const LOCAL_APP_NAME = "LocalApp";\nexport const LOCAL_CONN_OPTIONS = { region: {} };\n'
+      );
+      fs.writeFileSync(
+        path.join(tmpAppsDir, 'local-const-app', 'index.ts'),
+        'const OPTIONS = { api_token: {} };\nexport default { rest_modifiers: { options: OPTIONS } };\n'
+      );
+
+      // 6. Clean unregistered app importing *_CONN_OPTIONS from constants.ts (must NOT be flagged)
+      fs.mkdirSync(path.join(tmpAppsDir, 'clean-imported-app'));
+      fs.writeFileSync(
+        path.join(tmpAppsDir, 'clean-imported-app', 'constants.ts'),
+        'export const CLEAN_APP_NAME = "CleanApp";\nexport const CLEAN_CONN_OPTIONS = { token: { sensitive: true } };\n'
+      );
+      fs.writeFileSync(
+        path.join(tmpAppsDir, 'clean-imported-app', 'index.ts'),
+        'import { CLEAN_CONN_OPTIONS } from "./constants";\nexport default { rest_modifiers: { options: CLEAN_CONN_OPTIONS } };\n'
+      );
+
       const res = discoverUnregisteredAppOptions(new Set(), tmpAppsDir);
       expect(res.undiscoveredDirs).toEqual(['mystery-app']);
-      expect(res.discovered.map((d) => d.name).sort()).toEqual(['ConnOptsApp', 'SplitApp']);
-      expect(res.partialDiscoveryDirs).toEqual(['split-app']);
+      expect(res.discovered.map((d) => d.name).sort()).toEqual([
+        'CleanApp',
+        'ConnOptsApp',
+        'InlineApp',
+        'LocalApp',
+        'SplitApp',
+      ]);
+      expect(res.partialDiscoveryDirs.sort()).toEqual([
+        'inline-opts-app',
+        'local-const-app',
+        'split-app',
+      ]);
     } finally {
       fs.rmSync(tmpAppsDir, { recursive: true, force: true });
     }
