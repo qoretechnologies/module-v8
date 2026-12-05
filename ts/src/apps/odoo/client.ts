@@ -48,7 +48,11 @@ export interface IOdooClient {
   /** Returns records by ID, with the given fields (all fields when there are none) */
   read<T = any>(model: string, ids: number | number[], fields?: string[]): Promise<T[]>;
   /** Creates a record and returns its ID */
-  create(model: string, values: Record<string, unknown>): Promise<number>;
+  create(
+    model: string,
+    values: Record<string, unknown>,
+    context?: Record<string, unknown>
+  ): Promise<number>;
   /** Writes the same values to the given records */
   update(model: string, ids: number | number[], values: Record<string, unknown>): Promise<boolean>;
   /** Deletes the given records */
@@ -318,8 +322,15 @@ class OdooJson2Client implements IOdooClient {
     return this.call(model, 'read', { ids: getIds(ids), ...(fields.length ? { fields } : {}) });
   }
 
-  async create(model: string, values: Record<string, unknown>): Promise<number> {
-    const ids = await this.call(model, 'create', { vals_list: [values] });
+  async create(
+    model: string,
+    values: Record<string, unknown>,
+    context?: Record<string, unknown>
+  ): Promise<number> {
+    const ids = await this.call(model, 'create', {
+      vals_list: [values],
+      ...(context ? { context } : {}),
+    });
     const id = Array.isArray(ids) ? ids[0] : ids;
     if (typeof id !== 'number') {
       throw new OdooError(
@@ -433,8 +444,12 @@ class OdooJsonRpcClient implements IOdooClient {
     return this.execute(model, 'read', [getIds(ids)], fields.length ? { fields } : {});
   }
 
-  async create(model: string, values: Record<string, unknown>): Promise<number> {
-    const id = await this.execute(model, 'create', [values]);
+  async create(
+    model: string,
+    values: Record<string, unknown>,
+    context?: Record<string, unknown>
+  ): Promise<number> {
+    const id = await this.execute(model, 'create', [values], context ? { context } : {});
     const recordId = Array.isArray(id) ? id[0] : id;
     if (typeof recordId !== 'number') {
       throw new OdooError(

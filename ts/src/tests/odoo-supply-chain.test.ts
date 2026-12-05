@@ -35,7 +35,9 @@ import {
   getOdooLocationAllowedValues,
   getOdooProductAllowedValues,
   getOdooPurchaseOrderAllowedValues,
+  getOdooReceiptPickingTypeAllowedValues,
   getOdooTransferAllowedValues,
+  getOdooWarehouseAllowedValues,
 } from '../apps/odoo/helpers/get-supply-chain-allowed-values';
 import {
   getOdooActionError,
@@ -1109,6 +1111,519 @@ describe('the sales order actions', () => {
       ['client_order_ref', 'ilike', 'CPO'],
       ['origin', 'ilike', 'CPO'],
     ]);
+  });
+});
+
+// --- warehouse, picking type, and company routing on order creation (qore#8617) ---
+
+describe('warehouse and company routing on sales and purchase orders', () => {
+  const WAREHOUSE_FIELDS = {
+    id: 'integer',
+    name: 'char',
+    code: 'char',
+    company_id: 'many2one',
+    in_type_id: 'many2one',
+  };
+  const PICKING_TYPE_FIELDS = {
+    id: 'integer',
+    name: 'char',
+    code: 'selection',
+    sequence_code: 'char',
+    warehouse_id: 'many2one',
+    company_id: 'many2one',
+  };
+  const COMPANY_FIELDS = {
+    id: 'integer',
+    name: 'char',
+  };
+
+  const setupRoutingWorld = () => {
+    const warehouses = [
+      {
+        id: 11,
+        name: 'Chicago DC',
+        code: 'CHI',
+        company_id: [3, 'Qorus E2E - Order Routing'],
+        in_type_id: [101, 'Chicago DC: Receipts'],
+      },
+      {
+        id: 12,
+        name: 'Reno DC',
+        code: 'RNO',
+        company_id: [3, 'Qorus E2E - Order Routing'],
+        in_type_id: [102, 'Reno DC: Receipts'],
+      },
+      {
+        id: 21,
+        name: 'Other Co Warehouse',
+        code: 'OTH',
+        company_id: [1, 'Other Company'],
+        in_type_id: [201, 'Other Co: Receipts'],
+      },
+    ];
+    const pickingTypes = [
+      {
+        id: 101,
+        name: 'Receipts',
+        code: 'incoming',
+        sequence_code: 'IN',
+        warehouse_id: [11, 'Chicago DC'],
+        company_id: [3, 'Qorus E2E - Order Routing'],
+      },
+      {
+        id: 102,
+        name: 'Receipts',
+        code: 'incoming',
+        sequence_code: 'IN',
+        warehouse_id: [12, 'Reno DC'],
+        company_id: [3, 'Qorus E2E - Order Routing'],
+      },
+      {
+        id: 103,
+        name: 'Delivery Orders',
+        code: 'outgoing',
+        sequence_code: 'OUT',
+        warehouse_id: [11, 'Chicago DC'],
+        company_id: [3, 'Qorus E2E - Order Routing'],
+      },
+      {
+        id: 201,
+        name: 'Receipts',
+        code: 'incoming',
+        sequence_code: 'IN',
+        warehouse_id: [21, 'Other Co Warehouse'],
+        company_id: [1, 'Other Company'],
+      },
+    ];
+    const companies = [
+      { id: 1, name: 'Other Company' },
+      { id: 3, name: 'Qorus E2E - Order Routing' },
+    ];
+
+    fields('stock.warehouse', WAREHOUSE_FIELDS);
+    fields('stock.picking.type', PICKING_TYPE_FIELDS);
+    fields('res.company', COMPANY_FIELDS);
+    fields('sale.order', { ...ORDER_FIELDS, warehouse_id: 'many2one', company_id: 'many2one' });
+    fields('sale.order.line', ORDER_LINE_FIELDS);
+    fields('purchase.order', {
+      ...ORDER_FIELDS,
+      picking_type_id: 'many2one',
+      company_id: 'many2one',
+    });
+    fields('purchase.order.line', ORDER_LINE_FIELDS);
+    fields('stock.picking', TRANSFER_FIELDS);
+
+    const matchSimpleDomain = (rows: any[], domain: any[]): any[] =>
+      rows.filter((row) => {
+        for (let i = 0; i < domain.length; i++) {
+          const item = domain[i];
+          if (item === '|') {
+            const left = domain[i + 1];
+            const right = domain[i + 2];
+            i += 2;
+            const check = ([f, op, v]: [string, string, any]) => {
+              const rv = Array.isArray(row[f]) ? row[f][0] : row[f];
+              if (op === '=') return rv === v;
+              if (op === '=ilike') return typeof rv === 'string' && rv.toLowerCase() === String(v).toLowerCase();
+              return true;
+            };
+            if (!check(left) && !check(right)) return false;
+          } else if (Array.isArray(item)) {
+            const [f, op, v] = item;
+            const rv = Array.isArray(row[f]) ? row[f][0] : row[f];
+            if (op === '=' && rv !== v) return false;
+            if (op === '=ilike' && (typeof rv !== 'string' || rv.toLowerCase() !== String(v).toLowerCase())) {
+              return false;
+            }
+          }
+        }
+        return true;
+      });
+
+    on('stock.warehouse', 'search_read', (body) => matchSimpleDomain(warehouses, body.domain ?? []));
+    on('stock.picking.type', 'search_read', (body) =>
+      matchSimpleDomain(pickingTypes, body.domain ?? [])
+    );
+    on('res.company', 'search_read', (body) => matchSimpleDomain(companies, body.domain ?? []));
+
+    let createdSaleValues: any;
+    on('sale.order', 'create', (body) => {
+      createdSaleValues = body.vals_list[0];
+      return [50];
+    });
+    on('sale.order', 'search_read', () => {
+      const wh = warehouses.find((w) => w.id === (createdSaleValues?.warehouse_id ?? 11))!;
+      const co = companies.find((c) => c.id === (createdSaleValues?.company_id ?? 3))!;
+      return [
+        {
+          id: 50,
+          name: 'S00050',
+          state: 'draft',
+          partner_id: [9, 'Buyer'],
+          warehouse_id: [wh.id, wh.name],
+          company_id: [co.id, co.name],
+          picking_ids: [],
+        },
+      ];
+    });
+    on('sale.order.line', 'search_read', () => []);
+
+    let createdPurchaseValues: any;
+    on('purchase.order', 'create', (body) => {
+      createdPurchaseValues = body.vals_list[0];
+      return [60];
+    });
+    on('purchase.order', 'search_read', () => {
+      const pt = pickingTypes.find((p) => p.id === (createdPurchaseValues?.picking_type_id ?? 101))!;
+      const co = companies.find((c) => c.id === (createdPurchaseValues?.company_id ?? 3))!;
+      return [
+        {
+          id: 60,
+          name: 'P00060',
+          state: 'draft',
+          partner_id: [8, 'Acme'],
+          picking_type_id: [pt.id, `${pt.warehouse_id[1]}: ${pt.name}`],
+          company_id: [co.id, co.name],
+          picking_ids: [],
+        },
+      ];
+    });
+    on('purchase.order.line', 'search_read', () => []);
+
+    return { warehouses, pickingTypes, companies };
+  };
+
+  it('discovers accessible warehouses and receipt picking types, filtered by company_id when selected', async () => {
+    setupRoutingWorld();
+
+    const allWh = await getOdooWarehouseAllowedValues(context);
+    expect(allWh).toEqual([
+      { value: 11, display_name: 'Chicago DC (CHI)', desc: 'Code: CHI\nCompany: Qorus E2E - Order Routing' },
+      { value: 12, display_name: 'Reno DC (RNO)', desc: 'Code: RNO\nCompany: Qorus E2E - Order Routing' },
+      { value: 21, display_name: 'Other Co Warehouse (OTH)', desc: 'Code: OTH\nCompany: Other Company' },
+    ]);
+
+    const co3Wh = await getOdooWarehouseAllowedValues({ ...context, opts: { company_id: 3 } });
+    expect(co3Wh.map((w) => w.value)).toEqual([11, 12]);
+
+    const co3Receipts = await getOdooReceiptPickingTypeAllowedValues({
+      ...context,
+      opts: { company_id: 3 },
+    });
+    expect(co3Receipts).toEqual([
+      {
+        value: 101,
+        display_name: 'Chicago DC: Receipts',
+        desc: 'Code: IN\nWarehouse: Chicago DC\nCompany: Qorus E2E - Order Routing',
+      },
+      {
+        value: 102,
+        display_name: 'Reno DC: Receipts',
+        desc: 'Code: IN\nWarehouse: Reno DC\nCompany: Qorus E2E - Order Routing',
+      },
+    ]);
+  });
+
+  it('selects either warehouse by ID, code, or name and optional company_id on create_sale_order', async () => {
+    setupRoutingWorld();
+
+    const byId = await run(CreateOdooSaleOrder, {
+      partner_id: 9,
+      lines: [{ product_id: 1, quantity: 2 }],
+      warehouse_id: 11,
+      company_id: 3,
+    });
+    expect(calls('sale.order', 'create')[0].body.vals_list[0]).toMatchObject({
+      warehouse_id: 11,
+      company_id: 3,
+    });
+    expect(byId.warehouse_id).toEqual({ id: 11, name: 'Chicago DC' });
+    expect(byId.company_id).toEqual({ id: 3, name: 'Qorus E2E - Order Routing' });
+
+    const byCode = await run(CreateOdooSaleOrder, {
+      partner_id: 9,
+      lines: [{ product_id: 1, quantity: 2 }],
+      warehouse_id: 'rno',
+    });
+    expect(calls('sale.order', 'create')[1].body.vals_list[0]).toMatchObject({
+      warehouse_id: 12,
+    });
+    expect(calls('sale.order', 'create')[1].body.vals_list[0]).not.toHaveProperty('company_id');
+    expect(byCode.warehouse_id).toEqual({ id: 12, name: 'Reno DC' });
+
+    const byName = await run(CreateOdooSaleOrder, {
+      partner_id: 9,
+      lines: [{ product_id: 1, quantity: 2 }],
+      warehouse_id: 'Reno DC',
+    });
+    expect(byName.warehouse_id).toEqual({ id: 12, name: 'Reno DC' });
+  });
+
+  it('rejects invalid, missing, ambiguous, or cross-company warehouse_id and company_id on create_sale_order', async () => {
+    const { warehouses } = setupRoutingWorld();
+
+    await expect(
+      run(CreateOdooSaleOrder, {
+        partner_id: 9,
+        lines: [{ product_id: 1, quantity: 1 }],
+        warehouse_id: 999,
+      })
+    ).rejects.toThrow(/the "warehouse_id" option refers to warehouse ID 999.*does not exist/);
+
+    await expect(
+      run(CreateOdooSaleOrder, {
+        partner_id: 9,
+        lines: [{ product_id: 1, quantity: 1 }],
+        warehouse_id: 'NOPE',
+      })
+    ).rejects.toThrow(/the "warehouse_id" option did not match any accessible Odoo warehouse/);
+
+    await expect(
+      run(CreateOdooSaleOrder, {
+        partner_id: 9,
+        lines: [{ product_id: 1, quantity: 1 }],
+        company_id: 3,
+        warehouse_id: 21,
+      })
+    ).rejects.toThrow(/the "warehouse_id" option refers to warehouse "Other Co Warehouse".*Other Company/);
+
+    await expect(
+      run(CreateOdooSaleOrder, {
+        partner_id: 9,
+        lines: [{ product_id: 1, quantity: 1 }],
+        company_id: 999,
+      })
+    ).rejects.toThrow(/the "company_id" option refers to company ID 999.*does not exist/);
+
+    // Ambiguous name across two companies
+    warehouses.push({
+      id: 22,
+      name: 'Reno DC',
+      code: 'RNO2',
+      company_id: [1, 'Other Company'],
+      in_type_id: [202, 'Reno DC: Receipts'],
+    });
+    await expect(
+      run(CreateOdooSaleOrder, {
+        partner_id: 9,
+        lines: [{ product_id: 1, quantity: 1 }],
+        warehouse_id: 'Reno DC',
+      })
+    ).rejects.toThrow(/the "warehouse_id" option \("Reno DC"\) matched multiple Odoo warehouses/);
+
+    // Disambiguated when company_id is provided
+    const disambiguated = await run(CreateOdooSaleOrder, {
+      partner_id: 9,
+      lines: [{ product_id: 1, quantity: 1 }],
+      company_id: 3,
+      warehouse_id: 'Reno DC',
+    });
+    expect(disambiguated.warehouse_id).toEqual({ id: 12, name: 'Reno DC' });
+
+    // Server-side Odoo incompatible-companies error mapped to warehouse_id
+    on('sale.order', 'create', () => {
+      throw new FakeOdooError(
+        422,
+        'Incompatible companies on records: sale.order belongs to company 3 and warehouse_id belongs to company 1.',
+        'odoo.exceptions.ValidationError'
+      );
+    });
+    await expect(
+      run(CreateOdooSaleOrder, {
+        partner_id: 9,
+        lines: [{ product_id: 1, quantity: 1 }],
+        warehouse_id: 21,
+      })
+    ).rejects.toThrow(/invalid "warehouse_id" option:.*Incompatible companies on records/);
+  });
+
+  it('selects receiving warehouse or picking_type_id and company_id on create_purchase_order and rejects mismatches', async () => {
+    setupRoutingWorld();
+
+    // By warehouse code -> maps to in_type_id 102
+    const poByWh = await run(CreateOdooPurchaseOrder, {
+      partner_id: 8,
+      lines: [{ product_id: 1, quantity: 5 }],
+      warehouse_id: 'RNO',
+      company_id: 3,
+    });
+    expect(calls('purchase.order', 'create')[0].body.vals_list[0]).toMatchObject({
+      picking_type_id: 102,
+      company_id: 3,
+    });
+    expect(poByWh.picking_type_id).toEqual({ id: 102, name: 'Reno DC: Receipts' });
+    expect(poByWh.company_id).toEqual({ id: 3, name: 'Qorus E2E - Order Routing' });
+
+    // By explicit picking_type_id
+    const poByPt = await run(CreateOdooPurchaseOrder, {
+      partner_id: 8,
+      lines: [{ product_id: 1, quantity: 5 }],
+      picking_type_id: 101,
+    });
+    expect(calls('purchase.order', 'create')[1].body.vals_list[0]).toMatchObject({
+      picking_type_id: 101,
+    });
+    expect(poByPt.picking_type_id).toEqual({ id: 101, name: 'Chicago DC: Receipts' });
+
+    // Non-incoming picking_type_id rejected
+    await expect(
+      run(CreateOdooPurchaseOrder, {
+        partner_id: 8,
+        lines: [{ product_id: 1, quantity: 5 }],
+        picking_type_id: 103,
+      })
+    ).rejects.toThrow(/the "picking_type_id" option.*of type "outgoing"; purchase orders require an incoming/);
+
+    // Conflicting warehouse_id + picking_type_id rejected
+    await expect(
+      run(CreateOdooPurchaseOrder, {
+        partner_id: 8,
+        lines: [{ product_id: 1, quantity: 5 }],
+        warehouse_id: 11,
+        picking_type_id: 102,
+      })
+    ).rejects.toThrow(/the "picking_type_id" option \(ID 102\) belongs to a different warehouse than "warehouse_id"/);
+
+    // Cross-company picking_type_id rejected
+    await expect(
+      run(CreateOdooPurchaseOrder, {
+        partner_id: 8,
+        lines: [{ product_id: 1, quantity: 5 }],
+        company_id: 3,
+        picking_type_id: 201,
+      })
+    ).rejects.toThrow(/the "picking_type_id" option.*Other Company.*selected company \(ID 3\)/);
+
+    // Matching warehouse_id + picking_type_id succeeds and passes context: { company_id: 3 }
+    const poMatched = await run(CreateOdooPurchaseOrder, {
+      partner_id: 8,
+      lines: [{ product_id: 1, quantity: 5 }],
+      company_id: 3,
+      warehouse_id: 11,
+      picking_type_id: 101,
+    });
+    expect(poMatched.picking_type_id).toEqual({ id: 101, name: 'Chicago DC: Receipts' });
+    expect(calls('purchase.order', 'create').at(-1)?.body.context).toEqual({ company_id: 3 });
+
+    // company_id alone passes context: { company_id: 3 } so Odoo _default_picking_type uses that company
+    await run(CreateOdooPurchaseOrder, {
+      partner_id: 8,
+      lines: [{ product_id: 1, quantity: 5 }],
+      company_id: 3,
+    });
+    expect(calls('purchase.order', 'create').at(-1)?.body).toMatchObject({
+      vals_list: [expect.objectContaining({ company_id: 3 })],
+      context: { company_id: 3 },
+    });
+  });
+
+  it('handles edge cases: numeric string IDs, invalid values, SQL wildcards, unbound picking_type_id, missing in_type_id, and error mapping', async () => {
+    const { warehouses, pickingTypes } = setupRoutingWorld();
+
+    // Numeric string warehouse_id
+    const byNumStr = await run(CreateOdooSaleOrder, {
+      partner_id: 9,
+      lines: [{ product_id: 1, quantity: 1 }],
+      warehouse_id: '12',
+    });
+    expect(byNumStr.warehouse_id).toEqual({ id: 12, name: 'Reno DC' });
+
+    // Invalid types/values rejected without calling sale.order create
+    for (const bad of [0, -1, '', '   ', true]) {
+      await expect(
+        run(CreateOdooSaleOrder, {
+          partner_id: 9,
+          lines: [{ product_id: 1, quantity: 1 }],
+          warehouse_id: bad,
+        })
+      ).rejects.toThrow(/the "warehouse_id" option must be a warehouse ID/);
+    }
+
+    // SQL wildcard characters (% or _) do not match arbitrary warehouses
+    await expect(
+      run(CreateOdooSaleOrder, {
+        partner_id: 9,
+        lines: [{ product_id: 1, quantity: 1 }],
+        warehouse_id: '%',
+      })
+    ).rejects.toThrow(/the "warehouse_id" option did not match any accessible Odoo warehouse/);
+
+    // Cross-company warehouse by code
+    await expect(
+      run(CreateOdooSaleOrder, {
+        partner_id: 9,
+        lines: [{ product_id: 1, quantity: 1 }],
+        company_id: 3,
+        warehouse_id: 'OTH',
+      })
+    ).rejects.toThrow(/the "warehouse_id" option \("OTH"\).*Other Company.*selected company \(ID 3\)/);
+
+    // Unbound picking_type_id (warehouse_id: false) conflicts with warehouse_id
+    pickingTypes.push({
+      id: 109,
+      name: 'Dropship',
+      code: 'incoming',
+      sequence_code: 'DS',
+      warehouse_id: false as any,
+      company_id: [3, 'Qorus E2E - Order Routing'],
+    });
+    await expect(
+      run(CreateOdooPurchaseOrder, {
+        partner_id: 8,
+        lines: [{ product_id: 1, quantity: 1 }],
+        warehouse_id: 11,
+        picking_type_id: 109,
+      })
+    ).rejects.toThrow(/the "picking_type_id" option \(ID 109\) is not bound to any warehouse and conflicts with "warehouse_id"/);
+
+    // Warehouse missing in_type_id rejected on purchase order
+    warehouses.push({
+      id: 15,
+      name: 'No Receipt WH',
+      code: 'NRW',
+      company_id: [3, 'Qorus E2E - Order Routing'],
+      in_type_id: false as any,
+    });
+    await expect(
+      run(CreateOdooPurchaseOrder, {
+        partner_id: 8,
+        lines: [{ product_id: 1, quantity: 1 }],
+        warehouse_id: 'NRW',
+      })
+    ).rejects.toThrow(/the "warehouse_id" option.*no incoming receipt operation type \(in_type_id\)/);
+
+    // Error mapping: hasCompany + hasWarehouse with generic "Incompatible companies" (e.g. partner mismatch) maps to company_id
+    on('sale.order', 'create', () => {
+      throw new FakeOdooError(
+        422,
+        'Incompatible companies on records: partner belongs to company 1.',
+        'odoo.exceptions.ValidationError'
+      );
+    });
+    await expect(
+      run(CreateOdooSaleOrder, {
+        partner_id: 9,
+        lines: [{ product_id: 1, quantity: 1 }],
+        company_id: 3,
+        warehouse_id: 11,
+      })
+    ).rejects.toThrow(/invalid "company_id" option:.*Incompatible companies on records/);
+
+    // Error mapping: picking_type_id server error
+    on('purchase.order', 'create', () => {
+      throw new FakeOdooError(
+        422,
+        'Operation type does not match.',
+        'odoo.exceptions.ValidationError'
+      );
+    });
+    await expect(
+      run(CreateOdooPurchaseOrder, {
+        partner_id: 8,
+        lines: [{ product_id: 1, quantity: 1 }],
+        picking_type_id: 101,
+      })
+    ).rejects.toThrow(/invalid "picking_type_id" option:.*Operation type does not match/);
   });
 });
 

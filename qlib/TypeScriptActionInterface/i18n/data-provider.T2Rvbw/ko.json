@@ -3555,6 +3555,30 @@
           "source": "The quantity to sell, in the product's unit of measure; more than zero.",
           "message": "판매할 수량(제품의 측정 단위 기준). 0보다 커야 합니다."
         },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y29tcGFueV9pZA.display_name": {
+          "source": "Company",
+          "message": "회사"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y29tcGFueV9pZA.short_desc": {
+          "source": "The company for the sales order",
+          "message": "판매 주문의 회사"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y29tcGFueV9pZA.desc": {
+          "source": "The company that the sales order belongs to. Leave it empty to use the connection user's default company in Odoo.",
+          "message": "판매 주문이 속한 회사입니다. 비워 두면 Odoo 연결 사용자의 기본 회사가 사용됩니다."
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.d2FyZWhvdXNlX2lk.display_name": {
+          "source": "Warehouse",
+          "message": "창고"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.d2FyZWhvdXNlX2lk.short_desc": {
+          "source": "The warehouse to fulfill the order from",
+          "message": "주문을 출고할 창고"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.d2FyZWhvdXNlX2lk.desc": {
+          "source": "The fulfillment warehouse (ID, short code, or name) for the sales order. Leave it empty to use Odoo's default warehouse for the user and company.",
+          "message": "판매 주문의 출고 창고(ID, 짧은 코드 또는 이름)입니다. 비워 두면 사용자 및 회사의 Odoo 기본 창고가 사용됩니다."
+        },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y2xpZW50X29yZGVyX3JlZg.display_name": {
           "source": "Customer reference",
           "message": "고객 참조"
@@ -3710,6 +3734,42 @@
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.bGluZXM.field.cXVhbnRpdHk.desc": {
           "source": "The quantity to buy, in the product's purchase unit of measure; more than zero.",
           "message": "구매할 수량(제품의 구매 측정 단위 기준). 0보다 커야 합니다."
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.Y29tcGFueV9pZA.display_name": {
+          "source": "Company",
+          "message": "회사"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.Y29tcGFueV9pZA.short_desc": {
+          "source": "The company for the purchase order",
+          "message": "구매 주문의 회사"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.Y29tcGFueV9pZA.desc": {
+          "source": "The company that the purchase order belongs to. Leave it empty to use the connection user's default company in Odoo.",
+          "message": "구매 주문이 속한 회사입니다. 비워 두면 Odoo 연결 사용자의 기본 회사가 사용됩니다."
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.d2FyZWhvdXNlX2lk.display_name": {
+          "source": "Warehouse",
+          "message": "창고"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.d2FyZWhvdXNlX2lk.short_desc": {
+          "source": "The warehouse to receive the order into",
+          "message": "주문을 입고할 창고"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.d2FyZWhvdXNlX2lk.desc": {
+          "source": "The warehouse (ID, short code, or name) whose incoming receipt operation type is used to receive the order. Leave it empty (along with receipt operation type) to use Odoo's default receiving warehouse.",
+          "message": "주문을 입고하는 데 사용할 입고 작업 유형이 속한 창고(ID, 짧은 코드 또는 이름)입니다. 입고 작업 유형과 함께 비워 두면 Odoo의 기본 입고 창고가 사용됩니다."
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGlja2luZ190eXBlX2lk.display_name": {
+          "source": "Receipt operation type",
+          "message": "입고 작업 유형"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGlja2luZ190eXBlX2lk.short_desc": {
+          "source": "The incoming operation type for receiving the order",
+          "message": "주문을 입고하기 위한 입고 작업 유형"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGlja2luZ190eXBlX2lk.desc": {
+          "source": "The incoming operation type (stock.picking.type) used to receive the purchase order. Leave it empty (along with warehouse) to use Odoo's default receipt operation type.",
+          "message": "구매 주문을 입고하는 데 사용되는 입고 작업 유형(stock.picking.type)입니다. 창고와 함께 비워 두면 Odoo의 기본 입고 작업 유형이 사용됩니다."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGFydG5lcl9yZWY.display_name": {
           "source": "Vendor reference",
