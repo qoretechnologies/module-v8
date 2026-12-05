@@ -327,6 +327,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         string appname;
         hash<ConnectionSchemeInfo> info;
         *hash<string, bool> url_template_options;
+        auto secret_url_path;
 
         transient Mutex m();
         transient hash<string, Condition> cmap;
@@ -418,6 +419,86 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     #! returns the type
     string getType() {
         return scheme;
+    }
+
+    #! Returns connection info with secret URL path segments masked unless \c with_passwords is @ref True
+    hash<ConnectionInfo> getInfo(*hash<auto> opts) {
+        hash<ConnectionInfo> h = RestConnection::getInfo(opts);
+        if (!opts.with_passwords && secret_url_path && h.url_hash && h.url_hash.path.val()) {
+            h.url_hash.path = TypeScriptAppRestConnection::maskUrlPath(h.url_hash.path, secret_url_path);
+        }
+        return h;
+    }
+
+    #! Returns the safe URL for display, connection info, and ping results
+    private string getShownUrl() {
+        string shown = RestConnection::getShownUrl();
+        return secret_url_path ? TypeScriptAppRestConnection::maskSafeUrl(shown, secret_url_path) : shown;
+    }
+
+    #! Masks secret segments in a URL path (and any query string) according to \a secret_url_path
+    static string maskUrlPath(string path, auto secret_url_path) {
+        if (!secret_url_path || !path.val() || path == "/") {
+            return path;
+        }
+        int qpos = path.find("?");
+        int fpos = path.find("#");
+        int split_pos = qpos >= 0 && fpos >= 0 ? min(qpos, fpos) : (qpos >= 0 ? qpos : fpos);
+        string path_only = split_pos >= 0 ? path.substr(0, split_pos) : path;
+        bool has_query = qpos >= 0;
+
+        string masked_path;
+        if (path_only.val() && path_only != "/") {
+            if (secret_url_path.typeCode() == NT_STRING && secret_url_path.val()) {
+                *list<*string> groups = regex_extract(path_only, secret_url_path);
+                if (groups) {
+                    masked_path = path_only;
+                    bool replaced = False;
+                    foreach *string g in (groups) {
+                        if (g.val()) {
+                            masked_path = replace(masked_path, g, "<masked>");
+                            replaced = True;
+                        }
+                    }
+                    if (!replaced) {
+                        masked_path = regex_subst(path_only, secret_url_path, "<masked>", RE_Global);
+                    }
+                } else if (regex(path_only, secret_url_path)) {
+                    masked_path = regex_subst(path_only, secret_url_path, "<masked>", RE_Global);
+                } else {
+                    # Fail closed when a declared secret path regex does not match the path shape
+                    masked_path = "/<masked>";
+                }
+            } else {
+                masked_path = "/<masked>";
+            }
+        } else {
+            masked_path = path_only;
+        }
+        return masked_path + (has_query ? "?<masked>" : "");
+    }
+
+    #! Masks secret path segments (and any query string) in a URL string while preserving scheme and authority
+    static string maskSafeUrl(string url_str, auto secret_url_path) {
+        if (!secret_url_path || !url_str.val()) {
+            return url_str;
+        }
+        int scheme_end = url_str.find("://");
+        int auth_start = scheme_end >= 0 ? scheme_end + 3 : 0;
+        int slash_pos = url_str.find("/", auth_start);
+        int q_pos = url_str.find("?", auth_start);
+        int h_pos = url_str.find("#", auth_start);
+        int path_start = -1;
+        foreach int p in ((slash_pos, q_pos, h_pos)) {
+            if (p >= 0 && (path_start < 0 || p < path_start)) {
+                path_start = p;
+            }
+        }
+        if (path_start < 0) {
+            return url_str;
+        }
+        return url_str.substr(0, path_start)
+            + TypeScriptAppRestConnection::maskUrlPath(url_str.substr(path_start), secret_url_path);
     }
 
     #! returns a data provider object for this connection
@@ -532,6 +613,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         self.app = app;
         appname = TypeScriptActionInterface::getCamelCaseAppName(app);
         url_template_options = TypeScriptActionInterface::getUrlTemplateOptions(app);
+        secret_url_path = TypeScriptActionInterface::getSecretUrlPathForApp(app);
         info = ConnectionSchemeCache::getSchemeEx(scheme);
     }
 
