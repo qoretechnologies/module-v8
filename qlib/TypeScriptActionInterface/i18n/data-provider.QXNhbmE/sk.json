@@ -460,7 +460,7 @@
           "message": "Názov tabuľky"
         },
         "app.QXNhbmE.action.Z2V0RXZlbnRz.display_name": {
-          "source": "Get Events on a Resource",
+          "source": "Get events on a resource",
           "message": "Získať udalosti k zdroju"
         },
         "app.QXNhbmE.action.Z2V0RXZlbnRz.short_desc": {
@@ -472,7 +472,7 @@
           "message": "Vráti úplný záznam pre všetky udalosti, ku ktorým došlo od vytvorenia\nsynchronizačného tokenu.\n\nPožiadavku `GET` na koncový bod `-[path_to_resource]-events` je možné vykonať\nnamiesto zahrnutia ID zdroja do údajov požiadavky.\n\nAsana obmedzuje jeden synchronizačný token na 100 udalostí. Ak pre daný zdroj existuje viac ako 100 udalostí,\nv odpovedi sa vráti `has_more: true`, čo znamená,\nže je k dispozícii viac udalostí na načítanie.\n\n*Poznámka: Vrátený zdroj bude zdroj, ktorý spustil\nudalosť. Môže sa líšiť od zdroja, pre ktorý boli udalosti vyžiadané.\nNapríklad odber projektu bude obsahovať udalosti pre\núlohy obsiahnuté v tomto projekte.*"
         },
         "app.QXNhbmE.action.Z2V0R29hbHM.display_name": {
-          "source": "Get Goals",
+          "source": "Get goals",
           "message": "Získať ciele"
         },
         "app.QXNhbmE.action.Z2V0R29hbHM.short_desc": {
@@ -484,7 +484,7 @@
           "message": "Vráti kompaktné záznamy cieľov."
         },
         "app.QXNhbmE.action.Y3JlYXRlR29hbA.display_name": {
-          "source": "Create a Goal",
+          "source": "Create a goal",
           "message": "Vytvoriť cieľ"
         },
         "app.QXNhbmE.action.Y3JlYXRlR29hbA.short_desc": {
@@ -496,7 +496,7 @@
           "message": "Vytvorí nový cieľ v pracovnom priestore alebo tíme.\n\nVráti úplný záznam novovytvoreného cieľa."
         },
         "app.QXNhbmE.action.ZGVsZXRlR29hbA.display_name": {
-          "source": "Delete a Goal",
+          "source": "Delete a goal",
           "message": "Odstrániť cieľ"
         },
         "app.QXNhbmE.action.ZGVsZXRlR29hbA.short_desc": {
@@ -532,7 +532,7 @@
           "message": "Poskytuje prehľadný výstup („pretty“).\nPoskytuje odpoveď v prehľadnom formáte („pretty“). V prípade JSON to znamená správne zalomenie riadkov a odsadenie, aby bol text čitateľný. Vyžaduje to dodatočný čas a zvyšuje veľkosť odpovede, preto sa odporúča používať to len počas ladenia."
         },
         "app.QXNhbmE.action.Z2V0R29hbA.display_name": {
-          "source": "Get a Goal",
+          "source": "Get a goal",
           "message": "Získať cieľ"
         },
         "app.QXNhbmE.action.Z2V0R29hbA.short_desc": {
@@ -580,7 +580,7 @@
           "message": "Tento koncový bod vracia kompaktný zdroj, ktorý v predvolenom nastavení vynecháva niektoré vlastnosti. Ak chcete zahrnúť tieto voliteľné vlastnosti, nastavte tento parameter požiadavky na čiarkou oddelený zoznam vlastností, ktoré chcete zahrnúť."
         },
         "app.QXNhbmE.action.dXBkYXRlR29hbA.display_name": {
-          "source": "Update a Goal",
+          "source": "Update a goal",
           "message": "Aktualizovať cieľ"
         },
         "app.QXNhbmE.action.dXBkYXRlR29hbA.short_desc": {
@@ -592,7 +592,7 @@
           "message": "Existujúci cieľ je možné aktualizovať odoslaním požiadavky PUT na URL daného\ncieľa. Aktualizované budú iba polia uvedené v bloku `data`;\nvšetky neuvedené polia zostanú nezmenené.\n\nVráti úplný aktualizovaný záznam cieľa."
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHM.display_name": {
-          "source": "Get Multiple Projects",
+          "source": "Get multiple projects",
           "message": "Získať viaceré projekty"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHM.short_desc": {
@@ -604,7 +604,7 @@
           "message": "Vráti kompaktné záznamy projektov pre filtrovaný súbor projektov. Na filtrovanie vrátených projektov použite jeden alebo viacero poskytnutých parametrov.\n*Poznámka: Tento koncový bod môže pri veľkých doménach vypršať. Skúste filtrovať podľa tímu!*"
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdA.display_name": {
-          "source": "Create a Project",
+          "source": "Create a project",
           "message": "Vytvoriť projekt"
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdA.short_desc": {
@@ -616,7 +616,7 @@
           "message": "Vytvorí nový projekt v pracovnom priestore alebo tíme.\n\nKaždý projekt musí byť vytvorený v konkrétnom pracovnom priestore alebo\norganizácii, pričom to po nastavení nie je možné zmeniť. Upozorňujeme, že parameter\n`workspace` môžete použiť bez ohľadu na to, či ide o\norganizáciu.\n\nAk je pracovný priestor vášho projektu organizácia, musíte zadať aj\n`team`, s ktorým sa má projekt zdieľať.\n\nVráti úplný záznam novovytvoreného projektu."
         },
         "app.QXNhbmE.action.ZGVsZXRlUHJvamVjdA.display_name": {
-          "source": "Delete a Project",
+          "source": "Delete a project",
           "message": "Odstrániť projekt"
         },
         "app.QXNhbmE.action.ZGVsZXRlUHJvamVjdA.short_desc": {
@@ -628,7 +628,7 @@
           "message": "Špecifický, existujúci projekt je možné odstrániť odoslaním požiadavky DELETE na\nURL daného projektu.\n\nVráti prázdny dátový záznam."
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdA.display_name": {
-          "source": "Get a Project",
+          "source": "Get a project",
           "message": "Získať projekt"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdA.short_desc": {
@@ -640,7 +640,7 @@
           "message": "Vráti úplný záznam projektu pre jeden projekt."
         },
         "app.QXNhbmE.action.dXBkYXRlUHJvamVjdA.display_name": {
-          "source": "Update a Project",
+          "source": "Update a project",
           "message": "Aktualizovať projekt"
         },
         "app.QXNhbmE.action.dXBkYXRlUHJvamVjdA.short_desc": {
@@ -652,7 +652,7 @@
           "message": "Konkrétny existujúci projekt je možné aktualizovať odoslaním požiadavky PUT na\nURL daného projektu. Aktualizované budú iba polia uvedené v bloku `data`;\nvšetky neuvedené polia zostanú nezmenené.\n\nPri použití tejto metódy je najlepšie uviesť iba tie polia, ktoré chcete\nzmeniť, inak môžete prepísať zmeny vykonané iným používateľom od\nposledného načítania úlohy.\n\nVráti úplný aktualizovaný záznam projektu."
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbnNGb3JQcm9qZWN0.display_name": {
-          "source": "Get Sections in a Project",
+          "source": "Get sections in a project",
           "message": "Získať sekcie v projekte"
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbnNGb3JQcm9qZWN0.short_desc": {
@@ -664,7 +664,7 @@
           "message": "Vráti kompaktné záznamy pre všetky sekcie v špecifikovanom projekte."
         },
         "app.QXNhbmE.action.Y3JlYXRlU2VjdGlvbkZvclByb2plY3Q.display_name": {
-          "source": "Create a Section in a Project",
+          "source": "Create a section in a project",
           "message": "Vytvoriť sekciu v projekte"
         },
         "app.QXNhbmE.action.Y3JlYXRlU2VjdGlvbkZvclByb2plY3Q.short_desc": {
@@ -676,7 +676,7 @@
           "message": "Vytvorí novú sekciu v projekte.\nVráti úplný záznam novovytvorenej sekcie."
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JQcm9qZWN0.display_name": {
-          "source": "Get Tasks from a Project",
+          "source": "Get tasks from a project",
           "message": "Získať úlohy z projektu"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JQcm9qZWN0.short_desc": {
@@ -688,7 +688,7 @@
           "message": "Vráti kompaktné záznamy úloh pre všetky úlohy v danom projekte zoradené podľa ich priority v projekte. Úlohy môžu existovať vo viacerých projektoch súčasne."
         },
         "app.QXNhbmE.action.ZGVsZXRlU2VjdGlvbg.display_name": {
-          "source": "Delete a Section",
+          "source": "Delete a section",
           "message": "Odstrániť sekciu"
         },
         "app.QXNhbmE.action.ZGVsZXRlU2VjdGlvbg.short_desc": {
@@ -724,7 +724,7 @@
           "message": "Poskytuje prehľadný výstup („pretty“).\nPoskytuje odpoveď v prehľadnom formáte („pretty“). V prípade JSON to znamená správne zalomenie riadkov a odsadenie, aby bol text čitateľný. Vyžaduje to dodatočný čas a zvyšuje veľkosť odpovede, preto sa odporúča používať to len počas ladenia."
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbg.display_name": {
-          "source": "Get a Section",
+          "source": "Get a section",
           "message": "Získať sekciu"
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbg.short_desc": {
@@ -772,7 +772,7 @@
           "message": "Tento koncový bod vracia kompaktný zdroj, ktorý v predvolenom nastavení vynecháva niektoré vlastnosti. Ak chcete zahrnúť tieto voliteľné vlastnosti, nastavte tento parameter požiadavky na čiarkou oddelený zoznam vlastností, ktoré chcete zahrnúť."
         },
         "app.QXNhbmE.action.dXBkYXRlU2VjdGlvbg.display_name": {
-          "source": "Update a Section",
+          "source": "Update a section",
           "message": "Aktualizovať sekciu"
         },
         "app.QXNhbmE.action.dXBkYXRlU2VjdGlvbg.short_desc": {
@@ -784,7 +784,7 @@
           "message": "Konkrétnu existujúcu sekciu je možné aktualizovať odoslaním požiadavky PUT na\nURL daného projektu. Aktualizované budú iba polia uvedené v bloku `data`;\nvšetky neuvedené polia zostanú nezmenené. (upozorňujeme, že\nv súčasnosti je jediným poľom, ktoré je možné aktualizovať, pole `name`.)\n\nPri použití tejto metódy je najlepšie uviesť iba tie polia, ktoré chcete\nzmeniť, inak môžete prepísať zmeny vykonané iným používateľom od\nposledného načítania úlohy.\n\nVráti úplný aktualizovaný záznam sekcie."
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JTZWN0aW9u.display_name": {
-          "source": "Get Tasks from a Section",
+          "source": "Get tasks from a section",
           "message": "Získať úlohy zo sekcie"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JTZWN0aW9u.short_desc": {
@@ -868,7 +868,7 @@
           "message": "Tento koncový bod vracia kompaktný zdroj, ktorý v predvolenom nastavení vynecháva niektoré vlastnosti. Ak chcete zahrnúť tieto voliteľné vlastnosti, nastavte tento parameter požiadavky na čiarkou oddelený zoznam vlastností, ktoré chcete zahrnúť."
         },
         "app.QXNhbmE.action.Z2V0VGFncw.display_name": {
-          "source": "Get Multiple Tags",
+          "source": "Get multiple tags",
           "message": "Získať viaceré značky"
         },
         "app.QXNhbmE.action.Z2V0VGFncw.short_desc": {
@@ -940,7 +940,7 @@
           "message": "Tento koncový bod vracia kompaktný zdroj, ktorý v predvolenom nastavení vynecháva niektoré vlastnosti. Ak chcete zahrnúť tieto voliteľné vlastnosti, nastavte tento parameter požiadavky na čiarkou oddelený zoznam vlastností, ktoré chcete zahrnúť."
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFn.display_name": {
-          "source": "Create a Tag",
+          "source": "Create a tag",
           "message": "Vytvoriť značku"
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFn.short_desc": {
@@ -952,7 +952,7 @@
           "message": "Vytvorí novú značku v pracovnom priestore alebo organizácii.\n\nKaždá značka musí byť vytvorená v konkrétnom pracovnom priestore alebo\norganizácii, pričom to po nastavení nie je možné zmeniť. Upozorňujeme, že parameter\nworkspace môžete použiť bez ohľadu na to, či ide o\norganizáciu.\n\nVráti úplný záznam novovytvorenej značky."
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFn.display_name": {
-          "source": "Delete a Tag",
+          "source": "Delete a tag",
           "message": "Odstrániť značku"
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFn.short_desc": {
@@ -964,7 +964,7 @@
           "message": "Špecifickú, existujúcu značku je možné odstrániť odoslaním požiadavky DELETE na\nURL danej značky.\n\nVráti prázdny dátový záznam."
         },
         "app.QXNhbmE.action.Z2V0VGFn.display_name": {
-          "source": "Get a Tag",
+          "source": "Get a tag",
           "message": "Získať značku"
         },
         "app.QXNhbmE.action.Z2V0VGFn.short_desc": {
@@ -976,7 +976,7 @@
           "message": "Vráti úplný záznam značky pre jednu značku."
         },
         "app.QXNhbmE.action.dXBkYXRlVGFn.display_name": {
-          "source": "Update a Tag",
+          "source": "Update a tag",
           "message": "Aktualizovať značku"
         },
         "app.QXNhbmE.action.dXBkYXRlVGFn.short_desc": {
@@ -988,7 +988,7 @@
           "message": "Aktualizuje vlastnosti značky. Aktualizované budú iba polia uvedené v bloku `data`;\nvšetky neuvedené polia zostanú nezmenené.\n\nPri použití tejto metódy je najlepšie uviesť iba tie polia, ktoré chcete\nzmeniť, inak môžete prepísať zmeny vykonané iným používateľom od\nposledného načítania značky.\n\nVráti úplný aktualizovaný záznam značky."
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JUYWc.display_name": {
-          "source": "Get Tasks from a Tag",
+          "source": "Get tasks from a tag",
           "message": "Získať úlohy zo značky"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JUYWc.short_desc": {
@@ -1000,7 +1000,7 @@
           "message": "Vráti kompaktné záznamy úloh pre všetky úlohy s danou značkou. Úlohy môžu mať viacero značiek súčasne."
         },
         "app.QXNhbmE.action.Z2V0VGFza3M.display_name": {
-          "source": "Get Multiple Tasks",
+          "source": "Get multiple tasks",
           "message": "Získať viaceré úlohy"
         },
         "app.QXNhbmE.action.Z2V0VGFza3M.short_desc": {
@@ -1012,7 +1012,7 @@
           "message": "Vráti kompaktné záznamy úloh pre filtrovaný súbor úloh. Na filtrovanie vrátených úloh použite jeden alebo viacero poskytnutých parametrov. Ak nešpecifikujete `assignee` a `workspace`, musíte špecifikovať `project` alebo `tag`.\n\nPre zložitejšie získavanie úloh použite [workspaces-workspace_gid-tasks-search](-reference-searchtasksforworkspace)."
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFzaw.display_name": {
-          "source": "Create a Task",
+          "source": "Create a task",
           "message": "Vytvoriť úlohu"
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFzaw.short_desc": {
@@ -1024,7 +1024,7 @@
           "message": "Vytvorenie novej úlohy je rovnako jednoduché ako odoslanie požiadavky POST na koncový bod `-tasks` s\ndátovým blokom obsahujúcim polia, ktoré chcete pre úlohu nastaviť. Všetky\nnenastavené polia nadobudnú predvolené hodnoty.\n\nKaždá úloha musí byť vytvorená v konkrétnom pracovnom priestore a tento\npracovný priestor po nastavení nie je možné zmeniť. Pracovný priestor nie je potrebné nastaviť\nexplicitne, ak namiesto toho určíte `projects` alebo úlohu `parent`."
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFzaw.display_name": {
-          "source": "Delete a Task",
+          "source": "Delete a task",
           "message": "Odstrániť úlohu"
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFzaw.short_desc": {
@@ -1060,7 +1060,7 @@
           "message": "Poskytuje prehľadný výstup („pretty“).\nPoskytuje odpoveď v prehľadnom formáte („pretty“). V prípade JSON to znamená správne zalomenie riadkov a odsadenie, aby bol text čitateľný. Vyžaduje to dodatočný čas a zvyšuje veľkosť odpovede, preto sa odporúča používať to len počas ladenia."
         },
         "app.QXNhbmE.action.Z2V0VGFzaw.display_name": {
-          "source": "Get a Task",
+          "source": "Get a task",
           "message": "Získať úlohu"
         },
         "app.QXNhbmE.action.Z2V0VGFzaw.short_desc": {
@@ -1108,7 +1108,7 @@
           "message": "Tento koncový bod vracia kompaktný zdroj, ktorý v predvolenom nastavení vynecháva niektoré vlastnosti. Ak chcete zahrnúť tieto voliteľné vlastnosti, nastavte tento parameter požiadavky na čiarkou oddelený zoznam vlastností, ktoré chcete zahrnúť."
         },
         "app.QXNhbmE.action.dXBkYXRlVGFzaw.display_name": {
-          "source": "Update a Task",
+          "source": "Update a task",
           "message": "Aktualizovať úlohu"
         },
         "app.QXNhbmE.action.dXBkYXRlVGFzaw.short_desc": {
@@ -1120,7 +1120,7 @@
           "message": "Konkrétnu existujúcu úlohu je možné aktualizovať odoslaním požiadavky PUT na\nURL danej úlohy. Aktualizované budú iba polia uvedené v bloku `data`;\nvšetky neuvedené polia zostanú nezmenené.\n\nPri použití tejto metódy je najlepšie uviesť iba tie polia, ktoré chcete\nzmeniť, inak môžete prepísať zmeny vykonané iným používateľom od\nposledného načítania úlohy.\n\nVráti úplný aktualizovaný záznam úlohy."
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW5jaWVzRm9yVGFzaw.display_name": {
-          "source": "Get Dependencies from a Task",
+          "source": "Get dependencies from a task",
           "message": "Získať závislosti z úlohy"
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW5jaWVzRm9yVGFzaw.short_desc": {
@@ -1192,7 +1192,7 @@
           "message": "Tento koncový bod vracia kompaktný zdroj, ktorý v predvolenom nastavení vynecháva niektoré vlastnosti. Ak chcete zahrnúť tieto voliteľné vlastnosti, nastavte tento parameter požiadavky na čiarkou oddelený zoznam vlastností, ktoré chcete zahrnúť."
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW50c0ZvclRhc2s.display_name": {
-          "source": "Get Dependents from a Task",
+          "source": "Get dependents from a task",
           "message": "Získať závislé položky z úlohy"
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW50c0ZvclRhc2s.short_desc": {
@@ -1264,7 +1264,7 @@
           "message": "Tento koncový bod vracia kompaktný zdroj, ktorý v predvolenom nastavení vynecháva niektoré vlastnosti. Ak chcete zahrnúť tieto voliteľné vlastnosti, nastavte tento parameter požiadavky na čiarkou oddelený zoznam vlastností, ktoré chcete zahrnúť."
         },
         "app.QXNhbmE.action.Z2V0U3Rvcmllc0ZvclRhc2s.display_name": {
-          "source": "Get Stories from a Task",
+          "source": "Get stories from a task",
           "message": "Získať príbehy z úlohy"
         },
         "app.QXNhbmE.action.Z2V0U3Rvcmllc0ZvclRhc2s.short_desc": {
@@ -1336,7 +1336,7 @@
           "message": "Tento koncový bod vracia kompaktný zdroj, ktorý v predvolenom nastavení vynecháva niektoré vlastnosti. Ak chcete zahrnúť tieto voliteľné vlastnosti, nastavte tento parameter požiadavky na čiarkou oddelený zoznam vlastností, ktoré chcete zahrnúť."
         },
         "app.QXNhbmE.action.Y3JlYXRlU3RvcnlGb3JUYXNr.display_name": {
-          "source": "Create a Story on a Task",
+          "source": "Create a story on a task",
           "message": "Vytvoriť príbeh k úlohe"
         },
         "app.QXNhbmE.action.Y3JlYXRlU3RvcnlGb3JUYXNr.short_desc": {
@@ -1348,7 +1348,7 @@
           "message": "Pridá príbeh k úlohe. Tento koncový bod momentálne umožňuje vytvárať iba komentárové\npríbehy. Autorom komentára bude aktuálne\noverený používateľ a časová pečiatka bude pridaná po prijatí požiadavky serverom.\n\nVráti úplný záznam pre nový príbeh pridaný k úlohe."
         },
         "app.QXNhbmE.action.Z2V0U3VidGFza3NGb3JUYXNr.display_name": {
-          "source": "Get Subtasks from a Task",
+          "source": "Get subtasks from a task",
           "message": "Získať podúlohy z úlohy"
         },
         "app.QXNhbmE.action.Z2V0U3VidGFza3NGb3JUYXNr.short_desc": {
@@ -1420,7 +1420,7 @@
           "message": "Tento koncový bod vracia kompaktný zdroj, ktorý v predvolenom nastavení vynecháva niektoré vlastnosti. Ak chcete zahrnúť tieto voliteľné vlastnosti, nastavte tento parameter požiadavky na čiarkou oddelený zoznam vlastností, ktoré chcete zahrnúť."
         },
         "app.QXNhbmE.action.Y3JlYXRlU3VidGFza0ZvclRhc2s.display_name": {
-          "source": "Create a Subtask",
+          "source": "Create a subtask",
           "message": "Vytvoriť podúlohu"
         },
         "app.QXNhbmE.action.Y3JlYXRlU3VidGFza0ZvclRhc2s.short_desc": {
@@ -1432,7 +1432,7 @@
           "message": "Vytvorí novú podúlohu a pridá ju k nadradenej úlohe. Vráti úplný záznam pre novovytvorenú podúlohu."
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHNGb3JUZWFt.display_name": {
-          "source": "Get a Team's Projects",
+          "source": "Get a team's projects",
           "message": "Získať projekty tímu"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHNGb3JUZWFt.short_desc": {
@@ -1516,7 +1516,7 @@
           "message": "Tento koncový bod vracia kompaktný zdroj, ktorý v predvolenom nastavení vynecháva niektoré vlastnosti. Ak chcete zahrnúť tieto voliteľné vlastnosti, nastavte tento parameter požiadavky na čiarkou oddelený zoznam vlastností, ktoré chcete zahrnúť."
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdEZvclRlYW0.display_name": {
-          "source": "Create a Project in a Team",
+          "source": "Create a project in a team",
           "message": "Vytvoriť projekt v tíme"
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdEZvclRlYW0.short_desc": {
@@ -1528,7 +1528,7 @@
           "message": "Vytvorí projekt zdieľaný s daným tímom.\n\nVráti úplný záznam novovytvoreného projektu."
         },
         "app.QXNhbmE.action.Z2V0VGltZVBlcmlvZHM.display_name": {
-          "source": "Get Time Periods",
+          "source": "Get time periods",
           "message": "Získať časové obdobia"
         },
         "app.QXNhbmE.action.Z2V0VGltZVBlcmlvZHM.short_desc": {
@@ -1540,7 +1540,7 @@
           "message": "Vráti kompaktné záznamy časových období."
         },
         "app.QXNhbmE.action.Z2V0VXNlcnM.display_name": {
-          "source": "Get Multiple Users",
+          "source": "Get multiple users",
           "message": "Získať viacerých používateľov"
         },
         "app.QXNhbmE.action.Z2V0VXNlcnM.short_desc": {
@@ -1624,7 +1624,7 @@
           "message": "Tento koncový bod vracia kompaktný zdroj, ktorý v predvolenom nastavení vynecháva niektoré vlastnosti. Ak chcete zahrnúť tieto voliteľné vlastnosti, nastavte tento parameter požiadavky na čiarkou oddelený zoznam vlastností, ktoré chcete zahrnúť."
         },
         "app.QXNhbmE.action.Z2V0VXNlcg.display_name": {
-          "source": "Get a User",
+          "source": "Get a user",
           "message": "Získať používateľa"
         },
         "app.QXNhbmE.action.Z2V0VXNlcg.short_desc": {
@@ -1636,7 +1636,7 @@
           "message": "Vráti úplný záznam používateľa pre jediného používateľa s poskytnutým ID."
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNlcw.display_name": {
-          "source": "Get Multiple Workspaces",
+          "source": "Get multiple workspaces",
           "message": "Získať viaceré pracovné priestory"
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNlcw.short_desc": {
@@ -1696,7 +1696,7 @@
           "message": "Tento koncový bod vracia kompaktný zdroj, ktorý v predvolenom nastavení vynecháva niektoré vlastnosti. Ak chcete zahrnúť tieto voliteľné vlastnosti, nastavte tento parameter požiadavky na čiarkou oddelený zoznam vlastností, ktoré chcete zahrnúť."
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNl.display_name": {
-          "source": "Get a Workspace",
+          "source": "Get a workspace",
           "message": "Získať pracovný priestor"
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNl.short_desc": {
@@ -1708,7 +1708,7 @@
           "message": "Vráti úplný záznam pracovného priestoru pre jeden pracovný priestor."
         },
         "app.QXNhbmE.action.dXBkYXRlV29ya3NwYWNl.display_name": {
-          "source": "Update a Workspace",
+          "source": "Update a workspace",
           "message": "Aktualizovať pracovný priestor"
         },
         "app.QXNhbmE.action.dXBkYXRlV29ya3NwYWNl.short_desc": {

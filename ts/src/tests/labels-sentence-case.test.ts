@@ -1,4 +1,8 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import en from '../i18n/en';
+import appContracts from '../schema-cache/app-contracts.json';
+import hubspotContract from '../schema-cache/hubspot-contract.json';
 
 /**
  * Every label an app shows a person (the name of an action, a trigger, an option or a field) is written in sentence
@@ -58,9 +62,11 @@ const collectLabels = (app: string, node: unknown, labels: ILabel[], top = true)
 
 /** The words of a label after its first that start with a capital and are neither acronyms nor names */
 export const titleCaseWords = (label: string, ownName: string): string[] => {
-  const ownWords = new Set(ownName.split(' '));
+  // the app's own name is kept as it is written when it is used whole: a word of a longer name is a word like any
+  // other ("Search contacts" in Google Contacts)
+  const ownWords = new Set(ownName.includes(' ') ? [] : [ownName]);
   let text = label;
-  for (const phrase of [...appNames, ...PRODUCT_PHRASES]) {
+  for (const phrase of [ownName, ...appNames, ...PRODUCT_PHRASES]) {
     if (phrase.includes(' ')) {
       text = text.split(phrase).join(phrase.replace(/ /g, '\u0001'));
     }
@@ -123,5 +129,85 @@ describe('app labels', () => {
     expect(titleCaseWords('Create contact list', 'Mautic')).toEqual([]);
     expect(titleCaseWords('Add a Google Analytics ID', 'Typeform')).toEqual([]);
     expect(titleCaseWords('Create Attio record', 'Attio')).toEqual([]);
+  });
+});
+
+/**
+ * The captions of the actions generated from the schemas of the schema cache are owned by its contracts
+ * (app-contracts.json and hubspot-contract.json), not by the English translations above, and follow the same rule
+ * (qore#8531)
+ */
+describe('schema-cache action captions', () => {
+  interface IPresentation {
+    display_name: string;
+    short_desc: string;
+  }
+
+  const captions: ILabel[] = [];
+  for (const contract of Object.values(appContracts.apps)) {
+    for (const presentation of Object.values(contract.presentation as Record<string, IPresentation>)) {
+      captions.push({ app: contract.app, label: presentation.display_name });
+      captions.push({ app: contract.app, label: presentation.short_desc });
+    }
+  }
+  for (const schema of Object.values(hubspotContract.schemas)) {
+    for (const operation of schema.operations) {
+      captions.push({ app: 'HubSpot', label: operation.presentation.display_name });
+      captions.push({ app: 'HubSpot', label: operation.presentation.short_desc });
+    }
+  }
+
+  it('finds the captions of every contract', () => {
+    // 230 actions of eight apps and 66 HubSpot operations, a name and a short description each
+    expect(captions.length).toBeGreaterThanOrEqual(2 * (230 + 66));
+  });
+
+  it('writes every action name and its short description in sentence case', () => {
+    const offenders = captions
+      .map(({ app, label }) => ({ app, label, words: titleCaseWords(label, app) }))
+      .filter(({ words }) => words.length)
+      .map(({ app, label, words }) => `${app}: "${label}" (${words.join(', ')})`);
+    expect(offenders).toEqual([]);
+  });
+
+  it('reads a title-case contract caption as one', () => {
+    expect(titleCaseWords('List All Tickets', 'Freshdesk')).toEqual(['All', 'Tickets']);
+    expect(titleCaseWords('Retrieve Companies', 'HubSpot')).toEqual(['Companies']);
+    expect(titleCaseWords('Get customer by ID', 'Magento')).toEqual([]);
+    expect(titleCaseWords('Update a checkitem on a card', 'Trello')).toEqual([]);
+    expect(titleCaseWords('Search Contacts', 'Google Contacts')).toEqual(['Contacts']);
+    expect(titleCaseWords('Search Google Contacts', 'Google Contacts')).toEqual([]);
+    expect(titleCaseWords('Delete Zoom meeting recordings', 'Zoom')).toEqual([]);
+  });
+});
+
+/**
+ * What a person sees: the name of every action of every app as the app gives it in English, whether it comes from the
+ * translations, from a contract or from the action itself, or is made from the action's ID (qore#8531)
+ */
+describe('action names shown by the apps', () => {
+  const appsDir = path.join(__dirname, '../apps');
+  const names: ILabel[] = [];
+  for (const id of fs.readdirSync(appsDir).sort()) {
+    // a directory without an app module holds helpers shared by other apps
+    if (!fs.existsSync(path.join(appsDir, id, 'index.ts'))) {
+      continue;
+    }
+    const app = require(`../apps/${id}`).default('en');
+    for (const action of app.actions ?? []) {
+      names.push({ app: String(app.display_name ?? id), label: String(action.display_name) });
+    }
+  }
+
+  it('finds the actions of every app', () => {
+    expect(names.length).toBeGreaterThan(1400);
+  });
+
+  it('shows every action name in sentence case', () => {
+    const offenders = names
+      .map(({ app, label }) => ({ app, label, words: titleCaseWords(label, app) }))
+      .filter(({ words }) => words.length)
+      .map(({ app, label, words }) => `${app}: "${label}" (${words.join(', ')})`);
+    expect(offenders).toEqual([]);
   });
 });

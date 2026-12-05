@@ -78,6 +78,10 @@
       \c billing.effective_date is a \c Date or an ISO-8601 string (see @ref typescriptactioninterface_data_terms)
       (<a href="https://github.com/qoretechnologies/qore/issues/8376">issue 8376</a>)
     - Connection option labels for TypeScript REST apps and AWS connections now use sentence case (qore#8120).
+    - action names now use sentence case: the names of the actions of the schema-cache apps (Freshdesk, HubSpot,
+      Magento, Mailchimp, NetSuite, Pipedrive, Trello, Zendesk and Zoom) and the names given with an action or made
+      from its ID are no longer shown in title case
+      (<a href="https://github.com/qoretechnologies/qore/issues/8531">issue 8531</a>)
     - the release of the last observer of a \c ts-proxy event source no longer changes the event source without the
       lock of the proxies, so a setup of the same event during the release no longer joins the event source being
       released, and the observers of an event source are no longer changed by two threads at once

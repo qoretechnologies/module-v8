@@ -460,7 +460,7 @@
           "message": "Der Tabellenname"
         },
         "app.QXNhbmE.action.Z2V0RXZlbnRz.display_name": {
-          "source": "Get Events on a Resource",
+          "source": "Get events on a resource",
           "message": "Ereignisse für eine Ressource abrufen"
         },
         "app.QXNhbmE.action.Z2V0RXZlbnRz.short_desc": {
@@ -472,7 +472,7 @@
           "message": "Gibt den vollständigen Datensatz für alle Ereignisse zurück, die seit der Erstellung des Sync-Tokens aufgetreten sind.\n\nEine `GET`-Anfrage an den Endpunkt `-[path_to_resource]-events` kann anstelle der Einbindung der Ressourcen-ID in die Anfragedaten gestellt werden.\n\nAsana beschränkt ein einzelnes Sync-Token auf 100 Ereignisse. Wenn mehr als 100 Ereignisse für eine bestimmte Ressource existieren, wird `has_more: true` in der Antwort zurückgegeben, was darauf hinweist, dass weitere Ereignisse abgerufen werden können.\n\n*Hinweis: Die zurückgegebene Ressource ist die Ressource, die das Ereignis ausgelöst hat. Diese kann sich von derjenigen unterscheiden, für die die Ereignisse angefordert wurden. Ein Abonnement für ein Projekt enthält beispielsweise Ereignisse für Aufgaben innerhalb des Projekts.*"
         },
         "app.QXNhbmE.action.Z2V0R29hbHM.display_name": {
-          "source": "Get Goals",
+          "source": "Get goals",
           "message": "Ziele abrufen"
         },
         "app.QXNhbmE.action.Z2V0R29hbHM.short_desc": {
@@ -484,7 +484,7 @@
           "message": "Gibt kompakte Zieldatensätze zurück."
         },
         "app.QXNhbmE.action.Y3JlYXRlR29hbA.display_name": {
-          "source": "Create a Goal",
+          "source": "Create a goal",
           "message": "Ein Ziel erstellen"
         },
         "app.QXNhbmE.action.Y3JlYXRlR29hbA.short_desc": {
@@ -496,7 +496,7 @@
           "message": "Erstellt ein neues Ziel in einem Arbeitsbereich oder Team.\n\nGibt den vollständigen Datensatz des neu erstellten Ziels zurück."
         },
         "app.QXNhbmE.action.ZGVsZXRlR29hbA.display_name": {
-          "source": "Delete a Goal",
+          "source": "Delete a goal",
           "message": "Ein Ziel löschen"
         },
         "app.QXNhbmE.action.ZGVsZXRlR29hbA.short_desc": {
@@ -532,7 +532,7 @@
           "message": "Bietet „Pretty“-Ausgabe.\nLiefert die Antwort in einem „Pretty“-Format. Im Fall von JSON bedeutet dies eine ordnungsgemäße Zeilenumbruch- und Einrückungsformatierung, um die Lesbarkeit zu verbessern. Dies nimmt zusätzliche Zeit in Anspruch und vergrößert die Antwortgröße, weshalb es ratsam ist, dies nur während des Debuggens zu verwenden."
         },
         "app.QXNhbmE.action.Z2V0R29hbA.display_name": {
-          "source": "Get a Goal",
+          "source": "Get a goal",
           "message": "Ziel abrufen"
         },
         "app.QXNhbmE.action.Z2V0R29hbA.short_desc": {
@@ -580,7 +580,7 @@
           "message": "Dieser Endpunkt gibt eine kompakte Ressource zurück, die standardmäßig einige Eigenschaften ausschließt. Um diese optionalen Eigenschaften einzuschließen, legen Sie diesen Abfrageparameter auf eine durch Kommas getrennte Liste der Eigenschaften fest, die Sie einschließen möchten."
         },
         "app.QXNhbmE.action.dXBkYXRlR29hbA.display_name": {
-          "source": "Update a Goal",
+          "source": "Update a goal",
           "message": "Ziel aktualisieren"
         },
         "app.QXNhbmE.action.dXBkYXRlR29hbA.short_desc": {
@@ -592,7 +592,7 @@
           "message": "Ein bestehendes Ziel kann aktualisiert werden, indem eine PUT-Anforderung an die URL für\ndieses Ziel gesendet wird. Nur die im Block `data` angegebenen Felder werden aktualisiert;\nalle nicht angegebenen Felder bleiben unverändert.\n\nGibt den vollständigen aktualisierten Zieldatensatz zurück."
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHM.display_name": {
-          "source": "Get Multiple Projects",
+          "source": "Get multiple projects",
           "message": "Mehrere Projekte abrufen"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHM.short_desc": {
@@ -604,7 +604,7 @@
           "message": "Gibt die kompakten Projektdatensätze für eine gefilterte Menge von Projekten zurück. Verwenden Sie einen oder mehrere der angegebenen Parameter, um die zurückgegebenen Projekte zu filtern.\n*Hinweis: Bei großen Domänen kann für diesen Endpunkt eine Zeitüberschreitung auftreten. Versuchen Sie, nach Team zu filtern!*"
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdA.display_name": {
-          "source": "Create a Project",
+          "source": "Create a project",
           "message": "Projekt erstellen"
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdA.short_desc": {
@@ -616,7 +616,7 @@
           "message": "Erstellt ein neues Projekt in einem Arbeitsbereich oder Team.\n\nJedes Projekt muss in einem bestimmten Arbeitsbereich oder einer bestimmten Organisation erstellt werden; dies kann nach dem Festlegen nicht mehr geändert werden. Beachten Sie, dass Sie den Parameter `workspace` unabhängig davon verwenden können, ob es sich um eine Organisation handelt oder nicht.\n\nWenn der Arbeitsbereich für Ihr Projekt eine Organisation ist, müssen Sie außerdem ein `team` angeben, mit dem das Projekt geteilt werden soll.\n\nGibt den vollständigen Datensatz des neu erstellten Projekts zurück."
         },
         "app.QXNhbmE.action.ZGVsZXRlUHJvamVjdA.display_name": {
-          "source": "Delete a Project",
+          "source": "Delete a project",
           "message": "Ein Projekt löschen"
         },
         "app.QXNhbmE.action.ZGVsZXRlUHJvamVjdA.short_desc": {
@@ -628,7 +628,7 @@
           "message": "Ein bestimmtes, vorhandenes Projekt kann gelöscht werden, indem eine DELETE-Anforderung an\ndie URL für dieses Projekt gesendet wird.\n\nGibt einen leeren Datensatz zurück."
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdA.display_name": {
-          "source": "Get a Project",
+          "source": "Get a project",
           "message": "Projekt abrufen"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdA.short_desc": {
@@ -640,7 +640,7 @@
           "message": "Gibt den vollständigen Projektdatensatz für ein einzelnes Projekt zurück."
         },
         "app.QXNhbmE.action.dXBkYXRlUHJvamVjdA.display_name": {
-          "source": "Update a Project",
+          "source": "Update a project",
           "message": "Projekt aktualisieren"
         },
         "app.QXNhbmE.action.dXBkYXRlUHJvamVjdA.short_desc": {
@@ -652,7 +652,7 @@
           "message": "Ein bestimmtes, bestehendes Projekt kann aktualisiert werden, indem eine PUT-Anforderung an\ndie URL für dieses Projekt gesendet wird. Nur die im Block `data` angegebenen Felder\nwerden aktualisiert; alle nicht angegebenen Felder bleiben unverändert.\n\nBei Verwendung dieser Methode wird empfohlen, nur die Felder anzugeben, die Sie ändern\nmöchten, da Sie sonst möglicherweise Änderungen überschreiben, die von einem anderen Benutzer seit\nIhrem letzten Abrufen der Aufgabe vorgenommen wurden.\n\nGibt den vollständigen aktualisierten Projektdatensatz zurück."
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbnNGb3JQcm9qZWN0.display_name": {
-          "source": "Get Sections in a Project",
+          "source": "Get sections in a project",
           "message": "Abschnitte in einem Projekt abrufen"
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbnNGb3JQcm9qZWN0.short_desc": {
@@ -664,7 +664,7 @@
           "message": "Gibt die kompakten Datensätze für alle Abschnitte im angegebenen Projekt zurück."
         },
         "app.QXNhbmE.action.Y3JlYXRlU2VjdGlvbkZvclByb2plY3Q.display_name": {
-          "source": "Create a Section in a Project",
+          "source": "Create a section in a project",
           "message": "Abschnitt in einem Projekt erstellen"
         },
         "app.QXNhbmE.action.Y3JlYXRlU2VjdGlvbkZvclByb2plY3Q.short_desc": {
@@ -676,7 +676,7 @@
           "message": "Erstellt einen neuen Abschnitt in einem Projekt.\nGibt den vollständigen Datensatz des neu erstellten Abschnitts zurück."
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JQcm9qZWN0.display_name": {
-          "source": "Get Tasks from a Project",
+          "source": "Get tasks from a project",
           "message": "Aufgaben aus einem Projekt abrufen"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JQcm9qZWN0.short_desc": {
@@ -688,7 +688,7 @@
           "message": "Gibt die kompakten Aufgabendatensätze für alle Aufgaben im angegebenen Projekt zurück, sortiert nach ihrer Priorität innerhalb des Projekts. Aufgaben können in mehr als einem Projekt gleichzeitig vorhanden sein."
         },
         "app.QXNhbmE.action.ZGVsZXRlU2VjdGlvbg.display_name": {
-          "source": "Delete a Section",
+          "source": "Delete a section",
           "message": "Einen Abschnitt löschen"
         },
         "app.QXNhbmE.action.ZGVsZXRlU2VjdGlvbg.short_desc": {
@@ -724,7 +724,7 @@
           "message": "Bietet „Pretty“-Ausgabe.\nLiefert die Antwort in einem „Pretty“-Format. Im Fall von JSON bedeutet dies eine ordnungsgemäße Zeilenumbruch- und Einrückungsformatierung, um die Lesbarkeit zu verbessern. Dies nimmt zusätzliche Zeit in Anspruch und vergrößert die Antwortgröße, weshalb es ratsam ist, dies nur während des Debuggens zu verwenden."
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbg.display_name": {
-          "source": "Get a Section",
+          "source": "Get a section",
           "message": "Abschnitt abrufen"
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbg.short_desc": {
@@ -772,7 +772,7 @@
           "message": "Dieser Endpunkt gibt eine kompakte Ressource zurück, die standardmäßig einige Eigenschaften ausschließt. Um diese optionalen Eigenschaften einzuschließen, legen Sie diesen Abfrageparameter auf eine durch Kommas getrennte Liste der Eigenschaften fest, die Sie einschließen möchten."
         },
         "app.QXNhbmE.action.dXBkYXRlU2VjdGlvbg.display_name": {
-          "source": "Update a Section",
+          "source": "Update a section",
           "message": "Abschnitt aktualisieren"
         },
         "app.QXNhbmE.action.dXBkYXRlU2VjdGlvbg.short_desc": {
@@ -784,7 +784,7 @@
           "message": "Ein bestimmter, bestehender Abschnitt kann aktualisiert werden, indem eine PUT-Anforderung an\ndie URL für dieses Projekt gesendet wird. Nur die im Block `data` angegebenen Felder\nwerden aktualisiert; alle nicht angegebenen Felder bleiben unverändert. (Beachten Sie,\ndass derzeit das einzige Feld, das aktualisiert werden kann, das Feld `name` ist.)\n\nBei Verwendung dieser Methode wird empfohlen, nur die Felder anzugeben, die Sie ändern\nmöchten, da Sie sonst möglicherweise Änderungen überschreiben, die von einem anderen Benutzer seit\nIhrem letzten Abrufen der Aufgabe vorgenommen wurden.\n\nGibt den vollständigen aktualisierten Abschnittsdatensatz zurück."
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JTZWN0aW9u.display_name": {
-          "source": "Get Tasks from a Section",
+          "source": "Get tasks from a section",
           "message": "Aufgaben aus einem Abschnitt abrufen"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JTZWN0aW9u.short_desc": {
@@ -868,7 +868,7 @@
           "message": "Dieser Endpunkt gibt eine kompakte Ressource zurück, die standardmäßig einige Eigenschaften ausschließt. Um diese optionalen Eigenschaften einzuschließen, legen Sie diesen Abfrageparameter auf eine durch Kommas getrennte Liste der Eigenschaften fest, die Sie einschließen möchten."
         },
         "app.QXNhbmE.action.Z2V0VGFncw.display_name": {
-          "source": "Get Multiple Tags",
+          "source": "Get multiple tags",
           "message": "Mehrere Tags abrufen"
         },
         "app.QXNhbmE.action.Z2V0VGFncw.short_desc": {
@@ -940,7 +940,7 @@
           "message": "Dieser Endpunkt gibt eine kompakte Ressource zurück, die standardmäßig einige Eigenschaften ausschließt. Um diese optionalen Eigenschaften einzuschließen, legen Sie diesen Abfrageparameter auf eine durch Kommas getrennte Liste der Eigenschaften fest, die Sie einschließen möchten."
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFn.display_name": {
-          "source": "Create a Tag",
+          "source": "Create a tag",
           "message": "Tag erstellen"
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFn.short_desc": {
@@ -952,7 +952,7 @@
           "message": "Erstellt einen neuen Tag in einem Arbeitsbereich oder einer Organisation.\n\nJeder Tag muss in einem bestimmten Arbeitsbereich oder einer bestimmten Organisation erstellt werden; dies kann nach dem Festlegen nicht mehr geändert werden. Beachten Sie, dass Sie den Parameter workspace unabhängig davon verwenden können, ob es sich um eine Organisation handelt oder nicht.\n\nGibt den vollständigen Datensatz des neu erstellten Tags zurück."
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFn.display_name": {
-          "source": "Delete a Tag",
+          "source": "Delete a tag",
           "message": "Ein Tag löschen"
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFn.short_desc": {
@@ -964,7 +964,7 @@
           "message": "Ein bestimmtes, vorhandenes Tag kann gelöscht werden, indem eine DELETE-Anforderung an\ndie URL für dieses Tag gesendet wird.\n\nGibt einen leeren Datensatz zurück."
         },
         "app.QXNhbmE.action.Z2V0VGFn.display_name": {
-          "source": "Get a Tag",
+          "source": "Get a tag",
           "message": "Tag abrufen"
         },
         "app.QXNhbmE.action.Z2V0VGFn.short_desc": {
@@ -976,7 +976,7 @@
           "message": "Gibt den vollständigen Tag-Datensatz für ein einzelnes Tag zurück."
         },
         "app.QXNhbmE.action.dXBkYXRlVGFn.display_name": {
-          "source": "Update a Tag",
+          "source": "Update a tag",
           "message": "Tag aktualisieren"
         },
         "app.QXNhbmE.action.dXBkYXRlVGFn.short_desc": {
@@ -988,7 +988,7 @@
           "message": "Aktualisiert die Eigenschaften eines Tags. Nur die im Block `data`\nangegebenen Felder werden aktualisiert; alle nicht angegebenen Felder bleiben unverändert.\n\nBei Verwendung dieser Methode wird empfohlen, nur die Felder anzugeben, die Sie ändern\nmöchten, da Sie sonst möglicherweise Änderungen überschreiben, die von einem anderen Benutzer seit\nIhrem letzten Abrufen des Tags vorgenommen wurden.\n\nGibt den vollständigen aktualisierten Tag-Datensatz zurück."
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JUYWc.display_name": {
-          "source": "Get Tasks from a Tag",
+          "source": "Get tasks from a tag",
           "message": "Aufgaben mit einem Tag abrufen"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JUYWc.short_desc": {
@@ -1000,7 +1000,7 @@
           "message": "Gibt die kompakten Aufgabendatensätze für alle Aufgaben mit dem angegebenen Tag zurück. Aufgaben können mehr als ein Tag gleichzeitig haben."
         },
         "app.QXNhbmE.action.Z2V0VGFza3M.display_name": {
-          "source": "Get Multiple Tasks",
+          "source": "Get multiple tasks",
           "message": "Mehrere Aufgaben abrufen"
         },
         "app.QXNhbmE.action.Z2V0VGFza3M.short_desc": {
@@ -1012,7 +1012,7 @@
           "message": "Gibt die kompakten Aufgabendatensätze für eine gefilterte Menge von Aufgaben zurück. Verwenden Sie einen oder mehrere der angegebenen Parameter, um die zurückgegebenen Aufgaben zu filtern. Sie müssen `project` oder `tag` angeben, wenn Sie nicht `assignee` und `workspace` angeben.\n\nFür komplexeren Aufgabenabruf verwenden Sie [workspaces-workspace_gid-tasks-search](-reference-searchtasksforworkspace)."
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFzaw.display_name": {
-          "source": "Create a Task",
+          "source": "Create a task",
           "message": "Aufgabe erstellen"
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFzaw.short_desc": {
@@ -1024,7 +1024,7 @@
           "message": "Das Erstellen einer neuen Aufgabe ist so einfach wie ein POST auf den Endpunkt `-tasks` mit einem Datenblock, der die Felder enthält, die Sie für die Aufgabe festlegen möchten. Nicht angegebene Felder nehmen Standardwerte an.\n\nJede Aufgabe muss in einem bestimmten Arbeitsbereich erstellt werden; dieser Arbeitsbereich kann nach dem Festlegen nicht mehr geändert werden. Der Arbeitsbereich muss nicht explizit festgelegt werden, wenn Sie stattdessen `projects` oder eine `parent`-Aufgabe angeben."
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFzaw.display_name": {
-          "source": "Delete a Task",
+          "source": "Delete a task",
           "message": "Eine Aufgabe löschen"
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFzaw.short_desc": {
@@ -1060,7 +1060,7 @@
           "message": "Bietet „Pretty“-Ausgabe.\nLiefert die Antwort in einem „Pretty“-Format. Im Fall von JSON bedeutet dies eine ordnungsgemäße Zeilenumbruch- und Einrückungsformatierung, um die Lesbarkeit zu verbessern. Dies nimmt zusätzliche Zeit in Anspruch und vergrößert die Antwortgröße, weshalb es ratsam ist, dies nur während des Debuggens zu verwenden."
         },
         "app.QXNhbmE.action.Z2V0VGFzaw.display_name": {
-          "source": "Get a Task",
+          "source": "Get a task",
           "message": "Aufgabe abrufen"
         },
         "app.QXNhbmE.action.Z2V0VGFzaw.short_desc": {
@@ -1108,7 +1108,7 @@
           "message": "Dieser Endpunkt gibt eine kompakte Ressource zurück, die standardmäßig einige Eigenschaften ausschließt. Um diese optionalen Eigenschaften einzuschließen, legen Sie diesen Abfrageparameter auf eine durch Kommas getrennte Liste der Eigenschaften fest, die Sie einschließen möchten."
         },
         "app.QXNhbmE.action.dXBkYXRlVGFzaw.display_name": {
-          "source": "Update a Task",
+          "source": "Update a task",
           "message": "Aufgabe aktualisieren"
         },
         "app.QXNhbmE.action.dXBkYXRlVGFzaw.short_desc": {
@@ -1120,7 +1120,7 @@
           "message": "Eine bestimmte, bestehende Aufgabe kann aktualisiert werden, indem eine PUT-Anforderung an die\nURL für diese Aufgabe gesendet wird. Nur die im Block `data` angegebenen Felder werden\naktualisiert; alle nicht angegebenen Felder bleiben unverändert.\n\nBei Verwendung dieser Methode wird empfohlen, nur die Felder anzugeben, die Sie ändern\nmöchten, da Sie sonst möglicherweise Änderungen überschreiben, die von einem anderen Benutzer seit\nIhrem letzten Abrufen der Aufgabe vorgenommen wurden.\n\nGibt den vollständigen aktualisierten Aufgabendatensatz zurück."
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW5jaWVzRm9yVGFzaw.display_name": {
-          "source": "Get Dependencies from a Task",
+          "source": "Get dependencies from a task",
           "message": "Abhängigkeiten einer Aufgabe abrufen"
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW5jaWVzRm9yVGFzaw.short_desc": {
@@ -1192,7 +1192,7 @@
           "message": "Dieser Endpunkt gibt eine kompakte Ressource zurück, die standardmäßig einige Eigenschaften ausschließt. Um diese optionalen Eigenschaften einzuschließen, legen Sie diesen Abfrageparameter auf eine durch Kommas getrennte Liste der Eigenschaften fest, die Sie einschließen möchten."
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW50c0ZvclRhc2s.display_name": {
-          "source": "Get Dependents from a Task",
+          "source": "Get dependents from a task",
           "message": "Abhängige Aufgaben einer Aufgabe abrufen"
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW50c0ZvclRhc2s.short_desc": {
@@ -1264,7 +1264,7 @@
           "message": "Dieser Endpunkt gibt eine kompakte Ressource zurück, die standardmäßig einige Eigenschaften ausschließt. Um diese optionalen Eigenschaften einzuschließen, legen Sie diesen Abfrageparameter auf eine durch Kommas getrennte Liste der Eigenschaften fest, die Sie einschließen möchten."
         },
         "app.QXNhbmE.action.Z2V0U3Rvcmllc0ZvclRhc2s.display_name": {
-          "source": "Get Stories from a Task",
+          "source": "Get stories from a task",
           "message": "Stories einer Aufgabe abrufen"
         },
         "app.QXNhbmE.action.Z2V0U3Rvcmllc0ZvclRhc2s.short_desc": {
@@ -1336,7 +1336,7 @@
           "message": "Dieser Endpunkt gibt eine kompakte Ressource zurück, die standardmäßig einige Eigenschaften ausschließt. Um diese optionalen Eigenschaften einzuschließen, legen Sie diesen Abfrageparameter auf eine durch Kommas getrennte Liste der Eigenschaften fest, die Sie einschließen möchten."
         },
         "app.QXNhbmE.action.Y3JlYXRlU3RvcnlGb3JUYXNr.display_name": {
-          "source": "Create a Story on a Task",
+          "source": "Create a story on a task",
           "message": "Story für eine Aufgabe erstellen"
         },
         "app.QXNhbmE.action.Y3JlYXRlU3RvcnlGb3JUYXNr.short_desc": {
@@ -1348,7 +1348,7 @@
           "message": "Fügt einer Aufgabe eine Story hinzu. Dieser Endpunkt erlaubt derzeit nur die Erstellung von Kommentar-Stories. Der Kommentar wird von dem aktuell authentifizierten Benutzer verfasst und mit einem Zeitstempel versehen, wenn der Server die Anfrage erhält.\n\nGibt den vollständigen Datensatz für die neue, zur Aufgabe hinzugefügte Story zurück."
         },
         "app.QXNhbmE.action.Z2V0U3VidGFza3NGb3JUYXNr.display_name": {
-          "source": "Get Subtasks from a Task",
+          "source": "Get subtasks from a task",
           "message": "Teilaufgaben einer Aufgabe abrufen"
         },
         "app.QXNhbmE.action.Z2V0U3VidGFza3NGb3JUYXNr.short_desc": {
@@ -1420,7 +1420,7 @@
           "message": "Dieser Endpunkt gibt eine kompakte Ressource zurück, die standardmäßig einige Eigenschaften ausschließt. Um diese optionalen Eigenschaften einzuschließen, legen Sie diesen Abfrageparameter auf eine durch Kommas getrennte Liste der Eigenschaften fest, die Sie einschließen möchten."
         },
         "app.QXNhbmE.action.Y3JlYXRlU3VidGFza0ZvclRhc2s.display_name": {
-          "source": "Create a Subtask",
+          "source": "Create a subtask",
           "message": "Teilaufgabe erstellen"
         },
         "app.QXNhbmE.action.Y3JlYXRlU3VidGFza0ZvclRhc2s.short_desc": {
@@ -1432,7 +1432,7 @@
           "message": "Erstellt eine neue Teilaufgabe und fügt sie der übergeordneten Aufgabe hinzu. Gibt den vollständigen Datensatz für die neu erstellte Teilaufgabe zurück."
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHNGb3JUZWFt.display_name": {
-          "source": "Get a Team's Projects",
+          "source": "Get a team's projects",
           "message": "Projekte eines Teams abrufen"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHNGb3JUZWFt.short_desc": {
@@ -1516,7 +1516,7 @@
           "message": "Dieser Endpunkt gibt eine kompakte Ressource zurück, die standardmäßig einige Eigenschaften ausschließt. Um diese optionalen Eigenschaften einzuschließen, legen Sie diesen Abfrageparameter auf eine durch Kommas getrennte Liste der Eigenschaften fest, die Sie einschließen möchten."
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdEZvclRlYW0.display_name": {
-          "source": "Create a Project in a Team",
+          "source": "Create a project in a team",
           "message": "Projekt in einem Team erstellen"
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdEZvclRlYW0.short_desc": {
@@ -1528,7 +1528,7 @@
           "message": "Erstellt ein Projekt, das mit dem angegebenen Team geteilt wird.\n\nGibt den vollständigen Datensatz des neu erstellten Projekts zurück."
         },
         "app.QXNhbmE.action.Z2V0VGltZVBlcmlvZHM.display_name": {
-          "source": "Get Time Periods",
+          "source": "Get time periods",
           "message": "Zeiträume abrufen"
         },
         "app.QXNhbmE.action.Z2V0VGltZVBlcmlvZHM.short_desc": {
@@ -1540,7 +1540,7 @@
           "message": "Gibt kompakte Zeitraumatensätze zurück."
         },
         "app.QXNhbmE.action.Z2V0VXNlcnM.display_name": {
-          "source": "Get Multiple Users",
+          "source": "Get multiple users",
           "message": "Mehrere Benutzer abrufen"
         },
         "app.QXNhbmE.action.Z2V0VXNlcnM.short_desc": {
@@ -1624,7 +1624,7 @@
           "message": "Dieser Endpunkt gibt eine kompakte Ressource zurück, die standardmäßig einige Eigenschaften ausschließt. Um diese optionalen Eigenschaften einzuschließen, legen Sie diesen Abfrageparameter auf eine durch Kommas getrennte Liste der Eigenschaften fest, die Sie einschließen möchten."
         },
         "app.QXNhbmE.action.Z2V0VXNlcg.display_name": {
-          "source": "Get a User",
+          "source": "Get a user",
           "message": "Benutzer abrufen"
         },
         "app.QXNhbmE.action.Z2V0VXNlcg.short_desc": {
@@ -1636,7 +1636,7 @@
           "message": "Gibt den vollständigen Benutzerdatensatz für den einzelnen Benutzer mit der angegebenen ID zurück."
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNlcw.display_name": {
-          "source": "Get Multiple Workspaces",
+          "source": "Get multiple workspaces",
           "message": "Mehrere Arbeitsbereiche abrufen"
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNlcw.short_desc": {
@@ -1696,7 +1696,7 @@
           "message": "Dieser Endpunkt gibt eine kompakte Ressource zurück, die standardmäßig einige Eigenschaften ausschließt. Um diese optionalen Eigenschaften einzuschließen, legen Sie diesen Abfrageparameter auf eine durch Kommas getrennte Liste der Eigenschaften fest, die Sie einschließen möchten."
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNl.display_name": {
-          "source": "Get a Workspace",
+          "source": "Get a workspace",
           "message": "Arbeitsbereich abrufen"
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNl.short_desc": {
@@ -1708,7 +1708,7 @@
           "message": "Gibt den vollständigen Arbeitsbereich-Datensatz für einen einzelnen Arbeitsbereich zurück."
         },
         "app.QXNhbmE.action.dXBkYXRlV29ya3NwYWNl.display_name": {
-          "source": "Update a Workspace",
+          "source": "Update a workspace",
           "message": "Workspace aktualisieren"
         },
         "app.QXNhbmE.action.dXBkYXRlV29ya3NwYWNl.short_desc": {

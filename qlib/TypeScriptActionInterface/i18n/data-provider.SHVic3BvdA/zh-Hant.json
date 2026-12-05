@@ -484,7 +484,7 @@
           "message": "表格名稱"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbXBhbmllc19nZXRQYWdl.display_name": {
-          "source": "Retrieve Companies",
+          "source": "Retrieve companies",
           "message": "擷取公司"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbXBhbmllc19nZXRQYWdl.short_desc": {
@@ -496,7 +496,7 @@
           "message": "擷取所有公司，使用查詢參數來控制傳回的資訊。"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXNfY3JlYXRl.display_name": {
-          "source": "Create a Company",
+          "source": "Create a company",
           "message": "建立公司"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXNfY3JlYXRl.short_desc": {
@@ -508,7 +508,7 @@
           "message": "建立單一公司。包含 `properties` 物件以定義公司的[屬性值](https:-developers.hubspot.com-docs-guides-api-crm-properties)，以及 `associations` 陣列以定義與其他 CRM 記錄的[關聯](https:-developers.hubspot.com-docs-guides-api-crm-associations-associations-v4)。"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXMtYmF0Y2gtdXBzZXJ0X3Vwc2VydA.display_name": {
-          "source": "Create or Update Companies",
+          "source": "Create or update companies",
           "message": "建立或更新公司"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXMtYmF0Y2gtdXBzZXJ0X3Vwc2VydA.short_desc": {
@@ -520,7 +520,7 @@
           "message": "建立或更新由 `idProperty` 查詢參數所指定之唯一屬性值識別的公司。`idProperty` 查詢參數是指該物件中值唯一的屬性。"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXMtc2VhcmNoX2RvU2VhcmNo.display_name": {
-          "source": "Search for Companies",
+          "source": "Search for companies",
           "message": "搜尋公司"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXMtc2VhcmNoX2RvU2VhcmNo.short_desc": {
@@ -532,7 +532,7 @@
           "message": "透過篩選屬性、搜尋關聯以及排序結果來搜尋公司。深入瞭解 [CRM search](https:-developers.hubspot.com-docs-guides-api-crm-search#make-a-search-request)。"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWNvbXBhbmllcy1jb21wYW55SWRfYXJjaGl2ZQ.display_name": {
-          "source": "Archive a Company",
+          "source": "Archive a company",
           "message": "封存公司"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWNvbXBhbmllcy1jb21wYW55SWRfYXJjaGl2ZQ.short_desc": {
@@ -544,7 +544,7 @@
           "message": "依 ID 刪除公司。已刪除的公司可在刪除後 90 天內還原。深入了解[還原記錄](https:-knowledge.hubspot.com-records-restore-deleted-records)。"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbXBhbmllcy1jb21wYW55SWRfZ2V0QnlJZA.display_name": {
-          "source": "Retrieve a Company",
+          "source": "Retrieve a company",
           "message": "擷取公司"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbXBhbmllcy1jb21wYW55SWRfZ2V0QnlJZA.short_desc": {
@@ -556,7 +556,7 @@
           "message": "依據公司 ID (`companyId`) 或唯一屬性 (`idProperty`) 擷取公司。您可以使用 `properties` 查詢參數指定傳回的內容。"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtY29tcGFuaWVzLWNvbXBhbnlJZF91cGRhdGU.display_name": {
-          "source": "Update a Company",
+          "source": "Update a company",
           "message": "更新公司"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtY29tcGFuaWVzLWNvbXBhbnlJZF91cGRhdGU.short_desc": {
@@ -568,7 +568,7 @@
           "message": "依 ID (`companyId`) 或唯一屬性值 (`idProperty`) 更新公司。提供的屬性值將會被覆寫。唯讀和不存在的屬性將會導致錯誤。傳入空字串可清除屬性值。"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbnRhY3Rz.display_name": {
-          "source": "List Contacts",
+          "source": "List contacts",
           "message": "列出聯絡人"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbnRhY3Rz.short_desc": {
@@ -580,7 +580,7 @@
           "message": "讀取一頁聯絡人。透過 `properties` 查詢參數控制傳回的內容。"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb250YWN0cw.display_name": {
-          "source": "Create Contact",
+          "source": "Create contact",
           "message": "建立聯絡人"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb250YWN0cw.short_desc": {
@@ -592,7 +592,7 @@
           "message": "使用指定的屬性建立聯絡人並傳回該物件的複本（包含 ID）。提供建立標準聯絡人的文件與範例。"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb250YWN0cy1zZWFyY2g.display_name": {
-          "source": "Search Contacts",
+          "source": "Search contacts",
           "message": "搜尋聯絡人"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb250YWN0cy1zZWFyY2g.short_desc": {
@@ -604,7 +604,7 @@
           "message": "根據特定條件搜尋聯絡人"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWNvbnRhY3RzLWNvbnRhY3RJZA.display_name": {
-          "source": "Delete Contact",
+          "source": "Delete contact",
           "message": "刪除聯絡人"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWNvbnRhY3RzLWNvbnRhY3RJZA.short_desc": {
@@ -616,7 +616,7 @@
           "message": "將由 `contactId` 識別的物件移至資源回收筒。"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbnRhY3RzLWNvbnRhY3RJZA.display_name": {
-          "source": "Retrieve Contact",
+          "source": "Retrieve contact",
           "message": "擷取聯絡人"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbnRhY3RzLWNvbnRhY3RJZA.short_desc": {
@@ -628,7 +628,7 @@
           "message": "讀取由 `contactId` 識別的物件。`contactId` 預設是指內部物件 ID，或者也可以是 `idProperty` 查詢參數所指定的任何唯一屬性值。透過 `properties` 查詢參數控制傳回的內容。"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtY29udGFjdHMtY29udGFjdElk.display_name": {
-          "source": "Update Contact",
+          "source": "Update contact",
           "message": "更新聯絡人"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtY29udGFjdHMtY29udGFjdElk.short_desc": {
@@ -640,7 +640,7 @@
           "message": "對由 `contactId` 識別的物件執行部分更新。`contactId` 預設是指內部物件 ID，或者也可以是由 `idProperty` 查詢參數所指定的任何唯一屬性值。提供的屬性值將會被覆寫。唯讀和不存在的屬性將會被忽略。傳入空字串可清除屬性值。"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLW9iamVjdFR5cGVfZ2V0UGFnZQ.display_name": {
-          "source": "List Custom Objects",
+          "source": "List custom objects",
           "message": "列出自訂物件"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLW9iamVjdFR5cGVfZ2V0UGFnZQ.short_desc": {
@@ -652,7 +652,7 @@
           "message": "讀取一頁物件。透過 `properties` 查詢參數控制傳回的內容。"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlX2NyZWF0ZQ.display_name": {
-          "source": "Create Custom Object",
+          "source": "Create custom object",
           "message": "建立自訂物件"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlX2NyZWF0ZQ.short_desc": {
@@ -664,7 +664,7 @@
           "message": "使用指定的屬性建立 CRM 物件並傳回該物件的複本（包含 ID）。提供建立標準物件的文件與範例。"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlLWJhdGNoLXVwc2VydA.display_name": {
-          "source": "Create or Update Custom Objects",
+          "source": "Create or update custom objects",
           "message": "建立或更新自訂物件"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlLWJhdGNoLXVwc2VydA.short_desc": {
@@ -676,7 +676,7 @@
           "message": "Post-crm-v3-objects-object type-batch-upsert"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlLXNlYXJjaF9kb1NlYXJjaA.display_name": {
-          "source": "Search Custom Objects",
+          "source": "Search custom objects",
           "message": "搜尋自訂物件"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlLXNlYXJjaF9kb1NlYXJjaA.short_desc": {
@@ -688,7 +688,7 @@
           "message": "根據特定條件搜尋自訂物件"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLW9iamVjdFR5cGUtb2JqZWN0SWRfYXJjaGl2ZQ.display_name": {
-          "source": "Delete Custom Object",
+          "source": "Delete custom object",
           "message": "刪除自訂物件"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLW9iamVjdFR5cGUtb2JqZWN0SWRfYXJjaGl2ZQ.short_desc": {
@@ -700,7 +700,7 @@
           "message": "將由 `objectId` 識別的物件移至資源回收筒。"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLW9iamVjdFR5cGUtb2JqZWN0SWRfZ2V0QnlJZA.display_name": {
-          "source": "Retrieve Custom Object",
+          "source": "Retrieve custom object",
           "message": "擷取自訂物件"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLW9iamVjdFR5cGUtb2JqZWN0SWRfZ2V0QnlJZA.short_desc": {
@@ -712,7 +712,7 @@
           "message": "讀取由 `objectId` 識別的物件。`objectId` 預設是指內部物件 ID，或者也可以是 `idProperty` 查詢參數所指定的任何唯一屬性值。透過 `properties` 查詢參數控制傳回的內容。"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtb2JqZWN0VHlwZS1vYmplY3RJZF91cGRhdGU.display_name": {
-          "source": "Update Custom Object",
+          "source": "Update custom object",
           "message": "更新自訂物件"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtb2JqZWN0VHlwZS1vYmplY3RJZF91cGRhdGU.short_desc": {
@@ -724,7 +724,7 @@
           "message": "對由 `objectId` 識別的物件執行部分更新。`objectId` 預設是指內部物件 ID，或是可選由 `idProperty` 查詢參數指定的任何唯一屬性值。提供的屬性值將會被覆寫。唯讀和不存在的屬性將會被忽略。可以透過傳遞空字串來清除屬性值。"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWRlYWxzX2dldFBhZ2U.display_name": {
-          "source": "List Deals",
+          "source": "List deals",
           "message": "列出交易"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWRlYWxzX2dldFBhZ2U.short_desc": {
@@ -736,7 +736,7 @@
           "message": "讀取一頁交易。透過 `properties` 查詢參數控制傳回的內容。"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFsc19jcmVhdGU.display_name": {
-          "source": "Create Deal",
+          "source": "Create deal",
           "message": "建立交易"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFsc19jcmVhdGU.short_desc": {
@@ -748,7 +748,7 @@
           "message": "使用指定的屬性建立交易並傳回該物件的複本（包含 ID）。提供建立標準交易的文件與範例。"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFscy1iYXRjaC11cHNlcnRfdXBzZXJ0.display_name": {
-          "source": "Create or Update Deals",
+          "source": "Create or update deals",
           "message": "建立或更新交易"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFscy1iYXRjaC11cHNlcnRfdXBzZXJ0.short_desc": {
@@ -760,7 +760,7 @@
           "message": "Post-crm-v3-objects-deals-batch-upsert upsert"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFscy1zZWFyY2hfZG9TZWFyY2g.display_name": {
-          "source": "Search Deals",
+          "source": "Search deals",
           "message": "搜尋交易"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFscy1zZWFyY2hfZG9TZWFyY2g.short_desc": {
@@ -772,7 +772,7 @@
           "message": "根據特定條件搜尋交易"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWRlYWxzLWRlYWxJZF9hcmNoaXZl.display_name": {
-          "source": "Delete a Deal",
+          "source": "Delete a deal",
           "message": "刪除交易"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWRlYWxzLWRlYWxJZF9hcmNoaXZl.short_desc": {
@@ -784,7 +784,7 @@
           "message": "將由 `dealId` 識別的物件移至資源回收筒。"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWRlYWxzLWRlYWxJZF9nZXRCeUlk.display_name": {
-          "source": "Retrieve Deal",
+          "source": "Retrieve deal",
           "message": "擷取交易"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWRlYWxzLWRlYWxJZF9nZXRCeUlk.short_desc": {
@@ -796,7 +796,7 @@
           "message": "讀取由 `dealId` 識別的物件。`dealId` 預設是指內部物件 ID，或者也可以是 `idProperty` 查詢參數所指定的任何唯一屬性值。透過 `properties` 查詢參數控制傳回的內容。"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtZGVhbHMtZGVhbElkX3VwZGF0ZQ.display_name": {
-          "source": "Update Deal",
+          "source": "Update deal",
           "message": "更新交易"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtZGVhbHMtZGVhbElkX3VwZGF0ZQ.short_desc": {
@@ -808,7 +808,7 @@
           "message": "對由 `dealId` 識別的物件執行部分更新。`dealId` 預設是指內部物件 ID，或是可選由 `idProperty` 查詢參數指定的任何唯一屬性值。提供的屬性值將會被覆寫。唯讀和不存在的屬性將會被忽略。可以透過傳遞空字串來清除屬性值。"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWxlYWRzX2dldFBhZ2U.display_name": {
-          "source": "List Leads",
+          "source": "List leads",
           "message": "列出潛在客戶"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWxlYWRzX2dldFBhZ2U.short_desc": {
@@ -820,7 +820,7 @@
           "message": "讀取一頁潛在客戶。透過 `properties` 查詢參數控制傳回的內容。"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkc19jcmVhdGU.display_name": {
-          "source": "Create Lead",
+          "source": "Create lead",
           "message": "建立潛在客戶"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkc19jcmVhdGU.short_desc": {
@@ -832,7 +832,7 @@
           "message": "使用指定的屬性建立潛在客戶並傳回該物件的複本（包含 ID）。提供建立標準潛在客戶的文件與範例。"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkcy1iYXRjaC11cHNlcnRfdXBzZXJ0.display_name": {
-          "source": "Create or Update Leads",
+          "source": "Create or update leads",
           "message": "建立或更新潛在客戶"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkcy1iYXRjaC11cHNlcnRfdXBzZXJ0.short_desc": {
@@ -844,7 +844,7 @@
           "message": "建立或更新由 `leadsId` 或依選填 `idProperty` 查詢參數所指定之唯一屬性值識別的記錄。`leadsId` 預設是指內部物件 ID，而 `idProperty` 查詢參數是指該物件中值唯一的屬性。"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkcy1zZWFyY2hfZG9TZWFyY2g.display_name": {
-          "source": "Search Leads",
+          "source": "Search leads",
           "message": "搜尋潛在客戶"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkcy1zZWFyY2hfZG9TZWFyY2g.short_desc": {
@@ -856,7 +856,7 @@
           "message": "根據特定條件搜尋潛在客戶"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWxlYWRzLWxlYWRzSWRfYXJjaGl2ZQ.display_name": {
-          "source": "Delete Lead",
+          "source": "Delete lead",
           "message": "刪除潛在客戶"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWxlYWRzLWxlYWRzSWRfYXJjaGl2ZQ.short_desc": {
@@ -868,7 +868,7 @@
           "message": "將由 `leadsId` 識別的物件移至資源回收筒。"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWxlYWRzLWxlYWRzSWRfZ2V0QnlJZA.display_name": {
-          "source": "Retrieve Lead",
+          "source": "Retrieve lead",
           "message": "擷取潛在客戶"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWxlYWRzLWxlYWRzSWRfZ2V0QnlJZA.short_desc": {
@@ -880,7 +880,7 @@
           "message": "讀取由 `leadsId` 識別的物件。`leadsId` 預設是指內部物件 ID，或者也可以是 `idProperty` 查詢參數所指定的任何唯一屬性值。透過 `properties` 查詢參數控制傳回的內容。"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtbGVhZHMtbGVhZHNJZF91cGRhdGU.display_name": {
-          "source": "Update Lead",
+          "source": "Update lead",
           "message": "更新潛在客戶"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtbGVhZHMtbGVhZHNJZF91cGRhdGU.short_desc": {
@@ -892,7 +892,7 @@
           "message": "對由 `leadsId` 識別的物件（或可選由 `idProperty` 查詢參數指定的唯一屬性值）執行部分更新。`leadsId` 預設是指內部物件 ID，而 `idProperty` 查詢參數則是指該物件值為唯一的屬性。提供的屬性值將會被覆寫。唯讀和不存在的屬性將會導致錯誤。可以透過傳遞空字串來清除屬性值。"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXByb2R1Y3RzX2dldFBhZ2U.display_name": {
-          "source": "List Products",
+          "source": "List products",
           "message": "列出產品"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXByb2R1Y3RzX2dldFBhZ2U.short_desc": {
@@ -904,7 +904,7 @@
           "message": "讀取一頁產品。透過 `properties` 查詢參數控制傳回的內容。"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0c19jcmVhdGU.display_name": {
-          "source": "Create Product",
+          "source": "Create product",
           "message": "建立產品"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0c19jcmVhdGU.short_desc": {
@@ -916,7 +916,7 @@
           "message": "使用指定的屬性建立產品並傳回該物件的複本（包含 ID）。提供建立標準產品的文件與範例。"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0cy1iYXRjaC11cHNlcnRfdXBzZXJ0.display_name": {
-          "source": "Create or Update Products",
+          "source": "Create or update products",
           "message": "建立或更新產品"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0cy1iYXRjaC11cHNlcnRfdXBzZXJ0.short_desc": {
@@ -928,7 +928,7 @@
           "message": "建立或更新由 `idProperty` 查詢參數所指定之唯一屬性值識別的記錄。`idProperty` 查詢參數是指該物件中值唯一的屬性。"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0cy1zZWFyY2hfZG9TZWFyY2g.display_name": {
-          "source": "Search Products",
+          "source": "Search products",
           "message": "搜尋產品"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0cy1zZWFyY2hfZG9TZWFyY2g.short_desc": {
@@ -940,7 +940,7 @@
           "message": "根據特定條件搜尋產品"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLXByb2R1Y3RzLXByb2R1Y3RJZF9hcmNoaXZl.display_name": {
-          "source": "Delete Product",
+          "source": "Delete product",
           "message": "刪除產品"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLXByb2R1Y3RzLXByb2R1Y3RJZF9hcmNoaXZl.short_desc": {
@@ -952,7 +952,7 @@
           "message": "將由 `productId` 識別的物件移至資源回收筒。"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXByb2R1Y3RzLXByb2R1Y3RJZF9nZXRCeUlk.display_name": {
-          "source": "Retrieve Product",
+          "source": "Retrieve product",
           "message": "擷取產品"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXByb2R1Y3RzLXByb2R1Y3RJZF9nZXRCeUlk.short_desc": {
@@ -964,7 +964,7 @@
           "message": "讀取由 `productId` 識別的物件。`productId` 預設是指內部物件 ID，或者也可以是 `idProperty` 查詢參數所指定的任何唯一屬性值。透過 `properties` 查詢參數控制傳回的內容。"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtcHJvZHVjdHMtcHJvZHVjdElkX3VwZGF0ZQ.display_name": {
-          "source": "Update Product",
+          "source": "Update product",
           "message": "更新產品"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtcHJvZHVjdHMtcHJvZHVjdElkX3VwZGF0ZQ.short_desc": {
@@ -976,7 +976,7 @@
           "message": "對由 `productId` 識別的物件執行部分更新。`productId` 預設是指內部物件 ID，或是可選由 `idProperty` 查詢參數指定的任何唯一屬性值。提供的屬性值將會被覆寫。唯讀和不存在的屬性將會導致錯誤。可以透過傳遞空字串來清除屬性值。"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXRpY2tldHNfZ2V0UGFnZQ.display_name": {
-          "source": "List Tickets",
+          "source": "List tickets",
           "message": "列出工單"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXRpY2tldHNfZ2V0UGFnZQ.short_desc": {
@@ -988,7 +988,7 @@
           "message": "讀取一頁工單。透過 `properties` 查詢參數控制傳回的內容。"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzX2NyZWF0ZQ.display_name": {
-          "source": "Create Ticket",
+          "source": "Create ticket",
           "message": "建立工單"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzX2NyZWF0ZQ.short_desc": {
@@ -1000,7 +1000,7 @@
           "message": "使用指定的屬性建立工單並傳回該物件的複本（包含 ID）。提供建立標準工單的文件與範例。"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzLWJhdGNoLXVwc2VydF91cHNlcnQ.display_name": {
-          "source": "Create or Update Tickets",
+          "source": "Create or update tickets",
           "message": "建立或更新工單"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzLWJhdGNoLXVwc2VydF91cHNlcnQ.short_desc": {
@@ -1012,7 +1012,7 @@
           "message": "Post-crm-v3-objects-tickets-batch-upsert upsert"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzLXNlYXJjaF9kb1NlYXJjaA.display_name": {
-          "source": "Search Tickets",
+          "source": "Search tickets",
           "message": "搜尋工單"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzLXNlYXJjaF9kb1NlYXJjaA.short_desc": {
@@ -1024,7 +1024,7 @@
           "message": "根據特定條件搜尋工單"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLXRpY2tldHMtdGlja2V0SWRfYXJjaGl2ZQ.display_name": {
-          "source": "Delete Ticket",
+          "source": "Delete ticket",
           "message": "刪除工單"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLXRpY2tldHMtdGlja2V0SWRfYXJjaGl2ZQ.short_desc": {
@@ -1036,7 +1036,7 @@
           "message": "將由 `ticketId` 識別的物件移至回收筒。"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXRpY2tldHMtdGlja2V0SWRfZ2V0QnlJZA.display_name": {
-          "source": "Retrieve Ticket",
+          "source": "Retrieve ticket",
           "message": "擷取工單"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXRpY2tldHMtdGlja2V0SWRfZ2V0QnlJZA.short_desc": {
@@ -1048,7 +1048,7 @@
           "message": "讀取由 `ticketId` 識別的物件。`ticketId` 預設參照內部物件 ID，或選擇性依 `idProperty` 查詢參數指定之任何唯一屬性值。透過 `properties` 查詢參數控制傳回的內容。"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtdGlja2V0cy10aWNrZXRJZF91cGRhdGU.display_name": {
-          "source": "Update Ticket",
+          "source": "Update ticket",
           "message": "更新工單"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtdGlja2V0cy10aWNrZXRJZF91cGRhdGU.short_desc": {
@@ -1060,7 +1060,7 @@
           "message": "對由 `ticketId` 識別的物件執行部分更新。`ticketId` 預設是指內部物件 ID，或是可選由 `idProperty` 查詢參數指定的任何唯一屬性值。提供的屬性值將會被覆寫。唯讀和不存在的屬性將會被忽略。可以透過傳遞空字串來清除屬性值。"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXVzZXJz.display_name": {
-          "source": "List Users",
+          "source": "List users",
           "message": "列出使用者"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXVzZXJz.short_desc": {
@@ -1072,7 +1072,7 @@
           "message": "讀取一頁使用者。透過 `properties` 查詢參數控制傳回的內容。"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy11c2Vycy1iYXRjaC11cHNlcnQ.display_name": {
-          "source": "Create or Update Users",
+          "source": "Create or update users",
           "message": "建立或更新使用者"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy11c2Vycy1iYXRjaC11cHNlcnQ.short_desc": {
@@ -1084,7 +1084,7 @@
           "message": "Post-crm-v3-objects-users-batch-upsert"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy11c2Vycy1zZWFyY2g.display_name": {
-          "source": "Search Users",
+          "source": "Search users",
           "message": "搜尋使用者"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy11c2Vycy1zZWFyY2g.short_desc": {
@@ -1096,7 +1096,7 @@
           "message": "根據特定條件搜尋使用者"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXVzZXJzLXVzZXJJZA.display_name": {
-          "source": "Retrieve User",
+          "source": "Retrieve user",
           "message": "擷取使用者"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXVzZXJzLXVzZXJJZA.short_desc": {
@@ -1108,7 +1108,7 @@
           "message": "讀取由 `userId` 識別的物件。`userId` 預設參照內部物件 ID，或選擇性依 `idProperty` 查詢參數指定之任何唯一屬性值。透過 `properties` 查詢參數控制傳回的內容。"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtdXNlcnMtdXNlcklk.display_name": {
-          "source": "Update User",
+          "source": "Update user",
           "message": "更新使用者"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtdXNlcnMtdXNlcklk.short_desc": {
@@ -1120,7 +1120,7 @@
           "message": "對由 `userId` 識別的物件執行部分更新。`userId` 預設是指內部物件 ID，或是可選由 `idProperty` 查詢參數指定的任何唯一屬性值。提供的屬性值將會被覆寫。唯讀和不存在的屬性將會被忽略。可以透過傳遞空字串來清除屬性值。"
         },
         "app.SHVic3BvdA.action.Y3JlYXRlX2xpc3Q.display_name": {
-          "source": "Create List",
+          "source": "Create list",
           "message": "建立清單"
         },
         "app.SHVic3BvdA.action.Y3JlYXRlX2xpc3Q.short_desc": {
@@ -1132,7 +1132,7 @@
           "message": "使用指定的設定和屬性在 HubSpot CRM 中建立新清單。"
         },
         "app.SHVic3BvdA.action.c2VhcmNoX2xpc3Rz.display_name": {
-          "source": "Search Lists",
+          "source": "Search lists",
           "message": "搜尋清單"
         },
         "app.SHVic3BvdA.action.c2VhcmNoX2xpc3Rz.short_desc": {
@@ -1144,7 +1144,7 @@
           "message": "根據指定的條件和篩選器搜尋並擷取 HubSpot 清單。"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlX2xpc3Q.display_name": {
-          "source": "Delete List",
+          "source": "Delete list",
           "message": "刪除清單"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlX2xpc3Q.short_desc": {
@@ -1156,7 +1156,7 @@
           "message": "依據 ID 從 HubSpot CRM 中永久移除指定的清單。"
         },
         "app.SHVic3BvdA.action.Z2V0X2xpc3Q.display_name": {
-          "source": "Get List",
+          "source": "Get list",
           "message": "取得清單"
         },
         "app.SHVic3BvdA.action.Z2V0X2xpc3Q.short_desc": {
@@ -1168,7 +1168,7 @@
           "message": "使用特定 HubSpot 名單的唯一識別碼擷取其詳細資訊。"
         },
         "app.SHVic3BvdA.action.YWRkX21lbWJlcnNoaXBz.display_name": {
-          "source": "Add List Records",
+          "source": "Add list records",
           "message": "新增清單記錄"
         },
         "app.SHVic3BvdA.action.YWRkX21lbWJlcnNoaXBz.short_desc": {
@@ -1180,7 +1180,7 @@
           "message": "將指定的記錄作為成員新增至現有的 HubSpot 清單。"
         },
         "app.SHVic3BvdA.action.YWRkX21lbWJlcnNfZnJvbV9zb3VyY2VfbGlzdA.display_name": {
-          "source": "Add Records from Another List",
+          "source": "Add records from another list",
           "message": "從另一個清單新增記錄"
         },
         "app.SHVic3BvdA.action.YWRkX21lbWJlcnNfZnJvbV9zb3VyY2VfbGlzdA.short_desc": {
@@ -1192,7 +1192,7 @@
           "message": "將來源 HubSpot 清單中的所有成員新增至目標清單，實質上複製成員資格。"
         },
         "app.SHVic3BvdA.action.cmVtb3ZlX21lbWJlcnNfZnJvbV9saXN0.display_name": {
-          "source": "Remove List Records",
+          "source": "Remove list records",
           "message": "移除清單記錄"
         },
         "app.SHVic3BvdA.action.cmVtb3ZlX21lbWJlcnNfZnJvbV9saXN0.short_desc": {
@@ -1204,7 +1204,7 @@
           "message": "從現有的 HubSpot 清單成員資格中移除指定的記錄。"
         },
         "app.SHVic3BvdA.action.Z2V0X2Zvcm1z.display_name": {
-          "source": "List Forms",
+          "source": "List forms",
           "message": "列出表單"
         },
         "app.SHVic3BvdA.action.Z2V0X2Zvcm1z.short_desc": {
@@ -1216,7 +1216,7 @@
           "message": "傳回 HubSpot 帳戶中的行銷表單定義清單，可選擇依表單類型（原生 HubSpot、已擷取、彈出視窗流程或部落格留言）與封存狀態進行篩選。"
         },
         "app.SHVic3BvdA.action.Y3JlYXRlX2Zvcm0.display_name": {
-          "source": "Create Form",
+          "source": "Create form",
           "message": "建立表單"
         },
         "app.SHVic3BvdA.action.Y3JlYXRlX2Zvcm0.short_desc": {
@@ -4096,7 +4096,7 @@
           "message": "更新時間"
         },
         "app.SHVic3BvdA.action.YXJjaGl2ZV9mb3Jt.display_name": {
-          "source": "Archive Form",
+          "source": "Archive form",
           "message": "封存表單"
         },
         "app.SHVic3BvdA.action.YXJjaGl2ZV9mb3Jt.short_desc": {
@@ -4108,7 +4108,7 @@
           "message": "封存 HubSpot 表單定義。封存後將不再接受新的提交；該定義將在封存三個月後被永久刪除。"
         },
         "app.SHVic3BvdA.action.Z2V0X2Zvcm0.display_name": {
-          "source": "Get Form",
+          "source": "Get form",
           "message": "取得表單"
         },
         "app.SHVic3BvdA.action.Z2V0X2Zvcm0.short_desc": {
@@ -4120,7 +4120,7 @@
           "message": "傳回所提供表單 ID 的完整表單定義，包括所有欄位群組、設定、顯示選項以及法律同意設定。"
         },
         "app.SHVic3BvdA.action.dXBkYXRlX2Zvcm0.display_name": {
-          "source": "Update Form",
+          "source": "Update form",
           "message": "更新表單"
         },
         "app.SHVic3BvdA.action.dXBkYXRlX2Zvcm0.short_desc": {
@@ -4132,7 +4132,7 @@
           "message": "更新 HubSpot 表單定義的一或多個元件，而不影響其餘設定。"
         },
         "app.SHVic3BvdA.action.cmVwbGFjZV9mb3Jt.display_name": {
-          "source": "Replace Form",
+          "source": "Replace form",
           "message": "取代表單"
         },
         "app.SHVic3BvdA.action.cmVwbGFjZV9mb3Jt.short_desc": {

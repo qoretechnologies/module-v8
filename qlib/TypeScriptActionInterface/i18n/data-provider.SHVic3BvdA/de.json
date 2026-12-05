@@ -484,7 +484,7 @@
           "message": "Der Tabellenname"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbXBhbmllc19nZXRQYWdl.display_name": {
-          "source": "Retrieve Companies",
+          "source": "Retrieve companies",
           "message": "Unternehmen abrufen"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbXBhbmllc19nZXRQYWdl.short_desc": {
@@ -496,7 +496,7 @@
           "message": "Alle Unternehmen abrufen und Abfrageparameter verwenden, um die zurückgegebenen Informationen zu steuern."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXNfY3JlYXRl.display_name": {
-          "source": "Create a Company",
+          "source": "Create a company",
           "message": "Ein Unternehmen erstellen"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXNfY3JlYXRl.short_desc": {
@@ -508,7 +508,7 @@
           "message": "Ein einzelnes Unternehmen erstellen. Fügen Sie ein `properties`-Objekt ein, um [Eigenschaftswerte](https:-developers.hubspot.com-docs-guides-api-crm-properties) für das Unternehmen zu definieren, zusammen mit einem `associations`-Array, um [Assoziationen](https:-developers.hubspot.com-docs-guides-api-crm-associations-associations-v4) mit anderen CRM-Datensätzen zu definieren."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXMtYmF0Y2gtdXBzZXJ0X3Vwc2VydA.display_name": {
-          "source": "Create or Update Companies",
+          "source": "Create or update companies",
           "message": "Unternehmen erstellen oder aktualisieren"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXMtYmF0Y2gtdXBzZXJ0X3Vwc2VydA.short_desc": {
@@ -520,7 +520,7 @@
           "message": "Unternehmen erstellen oder aktualisieren, die durch einen eindeutigen Eigenschaftswert identifiziert werden, wie im Abfrageparameter `idProperty` angegeben. Der Abfrageparameter `idProperty` bezieht sich auf eine Eigenschaft, deren Werte für das Objekt eindeutig sind."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXMtc2VhcmNoX2RvU2VhcmNo.display_name": {
-          "source": "Search for Companies",
+          "source": "Search for companies",
           "message": "Nach Unternehmen suchen"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXMtc2VhcmNoX2RvU2VhcmNo.short_desc": {
@@ -532,7 +532,7 @@
           "message": "Nach Unternehmen suchen, indem nach Eigenschaften gefiltert, Assoziationen durchsucht und Ergebnisse sortiert werden. Erfahren Sie mehr über die [CRM-Suche](https:-developers.hubspot.com-docs-guides-api-crm-search#make-a-search-request)."
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWNvbXBhbmllcy1jb21wYW55SWRfYXJjaGl2ZQ.display_name": {
-          "source": "Archive a Company",
+          "source": "Archive a company",
           "message": "Ein Unternehmen archivieren"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWNvbXBhbmllcy1jb21wYW55SWRfYXJjaGl2ZQ.short_desc": {
@@ -544,7 +544,7 @@
           "message": "Ein Unternehmen anhand der ID löschen. Gelöschte Unternehmen können innerhalb von 90 Tagen nach der Löschung wiederhergestellt werden. Erfahren Sie mehr über das [Wiederherstellen von Datensätzen](https:-knowledge.hubspot.com-records-restore-deleted-records)."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbXBhbmllcy1jb21wYW55SWRfZ2V0QnlJZA.display_name": {
-          "source": "Retrieve a Company",
+          "source": "Retrieve a company",
           "message": "Ein Unternehmen abrufen"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbXBhbmllcy1jb21wYW55SWRfZ2V0QnlJZA.short_desc": {
@@ -556,7 +556,7 @@
           "message": "Ein Unternehmen anhand seiner ID (`companyId`) oder einer eindeutigen Eigenschaft (`idProperty`) abrufen. Sie können über den Abfrageparameter `properties` angeben, was zurückgegeben wird."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtY29tcGFuaWVzLWNvbXBhbnlJZF91cGRhdGU.display_name": {
-          "source": "Update a Company",
+          "source": "Update a company",
           "message": "Ein Unternehmen aktualisieren"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtY29tcGFuaWVzLWNvbXBhbnlJZF91cGRhdGU.short_desc": {
@@ -568,7 +568,7 @@
           "message": "Aktualisieren Sie ein Unternehmen anhand der ID (`companyId`) oder eines eindeutigen Eigenschaftswerts (`idProperty`). Bereitgestellte Eigenschaftswerte werden überschrieben. Schreibgeschützte und nicht vorhandene Eigenschaften führen zu einem Fehler. Eigenschaftswerte können durch Übergabe einer leeren Zeichenfolge gelöscht werden."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbnRhY3Rz.display_name": {
-          "source": "List Contacts",
+          "source": "List contacts",
           "message": "Kontakte auflisten"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbnRhY3Rz.short_desc": {
@@ -580,7 +580,7 @@
           "message": "Eine Seite mit Kontakten lesen. Steuern Sie die Rückgabe über den Abfrageparameter `properties`."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb250YWN0cw.display_name": {
-          "source": "Create Contact",
+          "source": "Create contact",
           "message": "Kontakt erstellen"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb250YWN0cw.short_desc": {
@@ -592,7 +592,7 @@
           "message": "Erstellen Sie einen Kontakt mit den angegebenen Eigenschaften und geben Sie eine Kopie des Objekts einschließlich der ID zurück. Dokumentation und Beispiele zum Erstellen von Standard-Kontakten werden bereitgestellt."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb250YWN0cy1zZWFyY2g.display_name": {
-          "source": "Search Contacts",
+          "source": "Search contacts",
           "message": "Kontakte suchen"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb250YWN0cy1zZWFyY2g.short_desc": {
@@ -604,7 +604,7 @@
           "message": "Nach Kontakten basierend auf bestimmten Kriterien suchen"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWNvbnRhY3RzLWNvbnRhY3RJZA.display_name": {
-          "source": "Delete Contact",
+          "source": "Delete contact",
           "message": "Kontakt löschen"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWNvbnRhY3RzLWNvbnRhY3RJZA.short_desc": {
@@ -616,7 +616,7 @@
           "message": "Ein durch `contactId` identifiziertes Objekt in den Papierkorb verschieben."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbnRhY3RzLWNvbnRhY3RJZA.display_name": {
-          "source": "Retrieve Contact",
+          "source": "Retrieve contact",
           "message": "Kontakt abrufen"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbnRhY3RzLWNvbnRhY3RJZA.short_desc": {
@@ -628,7 +628,7 @@
           "message": "Ein durch `contactId` identifiziertes Objekt lesen. `contactId` bezieht sich standardmäßig auf die interne Objekt-ID oder optional auf einen beliebigen eindeutigen Eigenschaftswert, wie durch den Abfrageparameter `idProperty` angegeben. Steuern Sie die Rückgabe über den Abfrageparameter `properties`."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtY29udGFjdHMtY29udGFjdElk.display_name": {
-          "source": "Update Contact",
+          "source": "Update contact",
           "message": "Kontakt aktualisieren"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtY29udGFjdHMtY29udGFjdElk.short_desc": {
@@ -640,7 +640,7 @@
           "message": "Führen Sie eine partielle Aktualisierung eines durch `contactId` identifizierten Objekts durch. `contactId` bezieht sich standardmäßig auf die interne Objekt-ID oder optional auf einen beliebigen eindeutigen Eigenschaftswert, wie durch den Abfrageparameter `idProperty` angegeben. Bereitgestellte Eigenschaftswerte werden überschrieben. Schreibgeschützte und nicht vorhandene Eigenschaften werden ignoriert. Eigenschaftswerte können durch Übergabe einer leeren Zeichenfolge gelöscht werden."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLW9iamVjdFR5cGVfZ2V0UGFnZQ.display_name": {
-          "source": "List Custom Objects",
+          "source": "List custom objects",
           "message": "Benutzerdefinierte Objekte auflisten"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLW9iamVjdFR5cGVfZ2V0UGFnZQ.short_desc": {
@@ -652,7 +652,7 @@
           "message": "Eine Seite mit Objekten lesen. Steuern Sie die Rückgabe über den Abfrageparameter `properties`."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlX2NyZWF0ZQ.display_name": {
-          "source": "Create Custom Object",
+          "source": "Create custom object",
           "message": "Benutzerdefiniertes Objekt erstellen"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlX2NyZWF0ZQ.short_desc": {
@@ -664,7 +664,7 @@
           "message": "Erstellen Sie ein CRM-Objekt mit den angegebenen Eigenschaften und geben Sie eine Kopie des Objekts einschließlich der ID zurück. Dokumentation und Beispiele zum Erstellen von Standard-Objekten werden bereitgestellt."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlLWJhdGNoLXVwc2VydA.display_name": {
-          "source": "Create or Update Custom Objects",
+          "source": "Create or update custom objects",
           "message": "Benutzerdefinierte Objekte erstellen oder aktualisieren"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlLWJhdGNoLXVwc2VydA.short_desc": {
@@ -676,7 +676,7 @@
           "message": "Post-crm-v3-objects-object type-batch-upsert"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlLXNlYXJjaF9kb1NlYXJjaA.display_name": {
-          "source": "Search Custom Objects",
+          "source": "Search custom objects",
           "message": "Benutzerdefinierte Objekte suchen"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlLXNlYXJjaF9kb1NlYXJjaA.short_desc": {
@@ -688,7 +688,7 @@
           "message": "Nach benutzerdefinierten Objekten basierend auf bestimmten Kriterien suchen"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLW9iamVjdFR5cGUtb2JqZWN0SWRfYXJjaGl2ZQ.display_name": {
-          "source": "Delete Custom Object",
+          "source": "Delete custom object",
           "message": "Benutzerdefiniertes Objekt löschen"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLW9iamVjdFR5cGUtb2JqZWN0SWRfYXJjaGl2ZQ.short_desc": {
@@ -700,7 +700,7 @@
           "message": "Ein durch `objectId` identifiziertes Objekt in den Papierkorb verschieben."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLW9iamVjdFR5cGUtb2JqZWN0SWRfZ2V0QnlJZA.display_name": {
-          "source": "Retrieve Custom Object",
+          "source": "Retrieve custom object",
           "message": "Benutzerdefiniertes Objekt abrufen"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLW9iamVjdFR5cGUtb2JqZWN0SWRfZ2V0QnlJZA.short_desc": {
@@ -712,7 +712,7 @@
           "message": "Ein durch `objectId` identifiziertes Objekt lesen. `objectId` bezieht sich standardmäßig auf die interne Objekt-ID oder optional auf einen beliebigen eindeutigen Eigenschaftswert, wie durch den Abfrageparameter `idProperty` angegeben. Steuern Sie die Rückgabe über den Abfrageparameter `properties`."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtb2JqZWN0VHlwZS1vYmplY3RJZF91cGRhdGU.display_name": {
-          "source": "Update Custom Object",
+          "source": "Update custom object",
           "message": "Benutzerdefiniertes Objekt aktualisieren"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtb2JqZWN0VHlwZS1vYmplY3RJZF91cGRhdGU.short_desc": {
@@ -724,7 +724,7 @@
           "message": "Führen Sie eine partielle Aktualisierung eines durch `objectId` identifizierten Objekts durch. `objectId` bezieht sich standardmäßig auf die interne Objekt-ID oder optional auf einen beliebigen eindeutigen Eigenschaftswert, wie durch den Abfrageparameter `idProperty` angegeben. Bereitgestellte Eigenschaftswerte werden überschrieben. Schreibgeschützte und nicht vorhandene Eigenschaften werden ignoriert. Eigenschaftswerte können durch Übergabe einer leeren Zeichenfolge gelöscht werden."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWRlYWxzX2dldFBhZ2U.display_name": {
-          "source": "List Deals",
+          "source": "List deals",
           "message": "Deals auflisten"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWRlYWxzX2dldFBhZ2U.short_desc": {
@@ -736,7 +736,7 @@
           "message": "Eine Seite mit Deals lesen. Steuern Sie die Rückgabe über den Abfrageparameter `properties`."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFsc19jcmVhdGU.display_name": {
-          "source": "Create Deal",
+          "source": "Create deal",
           "message": "Deal erstellen"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFsc19jcmVhdGU.short_desc": {
@@ -748,7 +748,7 @@
           "message": "Erstellen Sie einen Deal mit den angegebenen Eigenschaften und geben Sie eine Kopie des Objekts einschließlich der ID zurück. Dokumentation und Beispiele zum Erstellen von Standard-Deals werden bereitgestellt."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFscy1iYXRjaC11cHNlcnRfdXBzZXJ0.display_name": {
-          "source": "Create or Update Deals",
+          "source": "Create or update deals",
           "message": "Deals erstellen oder aktualisieren"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFscy1iYXRjaC11cHNlcnRfdXBzZXJ0.short_desc": {
@@ -760,7 +760,7 @@
           "message": "Post-crm-v3-objects-deals-batch-upsert Upsert"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFscy1zZWFyY2hfZG9TZWFyY2g.display_name": {
-          "source": "Search Deals",
+          "source": "Search deals",
           "message": "Deals suchen"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFscy1zZWFyY2hfZG9TZWFyY2g.short_desc": {
@@ -772,7 +772,7 @@
           "message": "Nach Deals basierend auf bestimmten Kriterien suchen"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWRlYWxzLWRlYWxJZF9hcmNoaXZl.display_name": {
-          "source": "Delete a Deal",
+          "source": "Delete a deal",
           "message": "Einen Deal löschen"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWRlYWxzLWRlYWxJZF9hcmNoaXZl.short_desc": {
@@ -784,7 +784,7 @@
           "message": "Ein durch `dealId` identifiziertes Objekt in den Papierkorb verschieben."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWRlYWxzLWRlYWxJZF9nZXRCeUlk.display_name": {
-          "source": "Retrieve Deal",
+          "source": "Retrieve deal",
           "message": "Deal abrufen"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWRlYWxzLWRlYWxJZF9nZXRCeUlk.short_desc": {
@@ -796,7 +796,7 @@
           "message": "Ein durch `dealId` identifiziertes Objekt lesen. `dealId` bezieht sich standardmäßig auf die interne Objekt-ID oder optional auf einen beliebigen eindeutigen Eigenschaftswert, wie durch den Abfrageparameter `idProperty` angegeben. Steuern Sie die Rückgabe über den Abfrageparameter `properties`."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtZGVhbHMtZGVhbElkX3VwZGF0ZQ.display_name": {
-          "source": "Update Deal",
+          "source": "Update deal",
           "message": "Deal aktualisieren"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtZGVhbHMtZGVhbElkX3VwZGF0ZQ.short_desc": {
@@ -808,7 +808,7 @@
           "message": "Führen Sie eine partielle Aktualisierung eines durch `dealId` identifizierten Objekts durch. `dealId` bezieht sich standardmäßig auf die interne Objekt-ID oder optional auf einen beliebigen eindeutigen Eigenschaftswert, wie durch den Abfrageparameter `idProperty` angegeben. Bereitgestellte Eigenschaftswerte werden überschrieben. Schreibgeschützte und nicht vorhandene Eigenschaften werden ignoriert. Eigenschaftswerte können durch Übergabe einer leeren Zeichenfolge gelöscht werden."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWxlYWRzX2dldFBhZ2U.display_name": {
-          "source": "List Leads",
+          "source": "List leads",
           "message": "Leads auflisten"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWxlYWRzX2dldFBhZ2U.short_desc": {
@@ -820,7 +820,7 @@
           "message": "Eine Seite mit Leads lesen. Steuern Sie die Rückgabe über den Abfrageparameter `properties`."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkc19jcmVhdGU.display_name": {
-          "source": "Create Lead",
+          "source": "Create lead",
           "message": "Lead erstellen"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkc19jcmVhdGU.short_desc": {
@@ -832,7 +832,7 @@
           "message": "Erstellen Sie einen Lead mit den angegebenen Eigenschaften und geben Sie eine Kopie des Objekts einschließlich der ID zurück. Dokumentation und Beispiele zum Erstellen von Standard-Leads werden bereitgestellt."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkcy1iYXRjaC11cHNlcnRfdXBzZXJ0.display_name": {
-          "source": "Create or Update Leads",
+          "source": "Create or update leads",
           "message": "Leads erstellen oder aktualisieren"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkcy1iYXRjaC11cHNlcnRfdXBzZXJ0.short_desc": {
@@ -844,7 +844,7 @@
           "message": "Datensätze erstellen oder aktualisieren, die durch `leadsId` oder optional durch einen eindeutigen Eigenschaftswert identifiziert werden, wie im Abfrageparameter `idProperty` angegeben. `leadsId` bezieht sich standardmäßig auf die interne Objekt-ID, und der Abfrageparameter `idProperty` bezieht sich auf eine Eigenschaft, deren Werte für das Objekt eindeutig sind."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkcy1zZWFyY2hfZG9TZWFyY2g.display_name": {
-          "source": "Search Leads",
+          "source": "Search leads",
           "message": "Leads suchen"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkcy1zZWFyY2hfZG9TZWFyY2g.short_desc": {
@@ -856,7 +856,7 @@
           "message": "Nach Leads basierend auf bestimmten Kriterien suchen"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWxlYWRzLWxlYWRzSWRfYXJjaGl2ZQ.display_name": {
-          "source": "Delete Lead",
+          "source": "Delete lead",
           "message": "Lead löschen"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWxlYWRzLWxlYWRzSWRfYXJjaGl2ZQ.short_desc": {
@@ -868,7 +868,7 @@
           "message": "Ein durch `leadsId` identifiziertes Objekt in den Papierkorb verschieben."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWxlYWRzLWxlYWRzSWRfZ2V0QnlJZA.display_name": {
-          "source": "Retrieve Lead",
+          "source": "Retrieve lead",
           "message": "Lead abrufen"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWxlYWRzLWxlYWRzSWRfZ2V0QnlJZA.short_desc": {
@@ -880,7 +880,7 @@
           "message": "Ein durch `leadsId` identifiziertes Objekt lesen. `leadsId` bezieht sich standardmäßig auf die interne Objekt-ID oder optional auf einen beliebigen eindeutigen Eigenschaftswert, wie durch den Abfrageparameter `idProperty` angegeben. Steuern Sie die Rückgabe über den Abfrageparameter `properties`."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtbGVhZHMtbGVhZHNJZF91cGRhdGU.display_name": {
-          "source": "Update Lead",
+          "source": "Update lead",
           "message": "Lead aktualisieren"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtbGVhZHMtbGVhZHNJZF91cGRhdGU.short_desc": {
@@ -892,7 +892,7 @@
           "message": "Führen Sie eine partielle Aktualisierung eines durch `leadsId`oder optional eines eindeutigen Eigenschaftswerts wie durch den Abfrageparameter `idProperty` angegeben durch. `leadsId` bezieht sich standardmäßig auf die interne Objekt-ID, und der Abfrageparameter `idProperty` bezieht sich auf eine Eigenschaft, deren Werte für das Objekt eindeutig sind. Bereitgestellte Eigenschaftswerte werden überschrieben. Schreibgeschützte und nicht vorhandene Eigenschaften führen zu einem Fehler. Eigenschaftswerte können durch Übergabe einer leeren Zeichenfolge gelöscht werden."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXByb2R1Y3RzX2dldFBhZ2U.display_name": {
-          "source": "List Products",
+          "source": "List products",
           "message": "Produkte auflisten"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXByb2R1Y3RzX2dldFBhZ2U.short_desc": {
@@ -904,7 +904,7 @@
           "message": "Eine Seite von Produkten lesen. Steuern Sie die Rückgabe über den Abfrageparameter `properties`."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0c19jcmVhdGU.display_name": {
-          "source": "Create Product",
+          "source": "Create product",
           "message": "Produkt erstellen"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0c19jcmVhdGU.short_desc": {
@@ -916,7 +916,7 @@
           "message": "Erstellen Sie ein Produkt mit den angegebenen Eigenschaften und geben Sie eine Kopie des Objekts einschließlich der ID zurück. Dokumentation und Beispiele zum Erstellen von Standard-Produkten werden bereitgestellt."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0cy1iYXRjaC11cHNlcnRfdXBzZXJ0.display_name": {
-          "source": "Create or Update Products",
+          "source": "Create or update products",
           "message": "Produkte erstellen oder aktualisieren"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0cy1iYXRjaC11cHNlcnRfdXBzZXJ0.short_desc": {
@@ -928,7 +928,7 @@
           "message": "Datensätze erstellen oder aktualisieren, die durch einen eindeutigen Eigenschaftswert identifiziert werden, wie im Abfrageparameter `idProperty` angegeben. Der Abfrageparameter `idProperty` bezieht sich auf eine Eigenschaft, deren Werte für das Objekt eindeutig sind."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0cy1zZWFyY2hfZG9TZWFyY2g.display_name": {
-          "source": "Search Products",
+          "source": "Search products",
           "message": "Produkte suchen"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0cy1zZWFyY2hfZG9TZWFyY2g.short_desc": {
@@ -940,7 +940,7 @@
           "message": "Nach Produkten basierend auf bestimmten Kriterien suchen"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLXByb2R1Y3RzLXByb2R1Y3RJZF9hcmNoaXZl.display_name": {
-          "source": "Delete Product",
+          "source": "Delete product",
           "message": "Produkt löschen"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLXByb2R1Y3RzLXByb2R1Y3RJZF9hcmNoaXZl.short_desc": {
@@ -952,7 +952,7 @@
           "message": "Ein durch `productId` identifiziertes Objekt in den Papierkorb verschieben."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXByb2R1Y3RzLXByb2R1Y3RJZF9nZXRCeUlk.display_name": {
-          "source": "Retrieve Product",
+          "source": "Retrieve product",
           "message": "Produkt abrufen"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXByb2R1Y3RzLXByb2R1Y3RJZF9nZXRCeUlk.short_desc": {
@@ -964,7 +964,7 @@
           "message": "Ein durch `productId` identifiziertes Objekt lesen. `productId` bezieht sich standardmäßig auf die interne Objekt-ID oder optional auf einen eindeutigen Eigenschaftswert gemäß Angabe durch den Abfrageparameter `idProperty`. Steuern Sie die Rückgabe über den Abfrageparameter `properties`."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtcHJvZHVjdHMtcHJvZHVjdElkX3VwZGF0ZQ.display_name": {
-          "source": "Update Product",
+          "source": "Update product",
           "message": "Produkt aktualisieren"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtcHJvZHVjdHMtcHJvZHVjdElkX3VwZGF0ZQ.short_desc": {
@@ -976,7 +976,7 @@
           "message": "Führen Sie eine partielle Aktualisierung eines durch `productId` identifizierten Objekts durch. `productId` bezieht sich standardmäßig auf die interne Objekt-ID oder optional auf einen beliebigen eindeutigen Eigenschaftswert, wie durch den Abfrageparameter `idProperty` angegeben. Bereitgestellte Eigenschaftswerte werden überschrieben. Schreibgeschützte und nicht vorhandene Eigenschaften führen zu einem Fehler. Eigenschaftswerte können durch Übergabe einer leeren Zeichenfolge gelöscht werden."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXRpY2tldHNfZ2V0UGFnZQ.display_name": {
-          "source": "List Tickets",
+          "source": "List tickets",
           "message": "Tickets auflisten"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXRpY2tldHNfZ2V0UGFnZQ.short_desc": {
@@ -988,7 +988,7 @@
           "message": "Eine Seite von Tickets lesen. Steuern Sie die Rückgabe über den Abfrageparameter `properties`."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzX2NyZWF0ZQ.display_name": {
-          "source": "Create Ticket",
+          "source": "Create ticket",
           "message": "Ticket erstellen"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzX2NyZWF0ZQ.short_desc": {
@@ -1000,7 +1000,7 @@
           "message": "Erstellen Sie ein Ticket mit den angegebenen Eigenschaften und geben Sie eine Kopie des Objekts einschließlich der ID zurück. Dokumentation und Beispiele zum Erstellen von Standard-Tickets werden bereitgestellt."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzLWJhdGNoLXVwc2VydF91cHNlcnQ.display_name": {
-          "source": "Create or Update Tickets",
+          "source": "Create or update tickets",
           "message": "Tickets erstellen oder aktualisieren"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzLWJhdGNoLXVwc2VydF91cHNlcnQ.short_desc": {
@@ -1012,7 +1012,7 @@
           "message": "Post-crm-v3-objects-tickets-batch-upsert Upsert"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzLXNlYXJjaF9kb1NlYXJjaA.display_name": {
-          "source": "Search Tickets",
+          "source": "Search tickets",
           "message": "Tickets suchen"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzLXNlYXJjaF9kb1NlYXJjaA.short_desc": {
@@ -1024,7 +1024,7 @@
           "message": "Nach Tickets basierend auf bestimmten Kriterien suchen"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLXRpY2tldHMtdGlja2V0SWRfYXJjaGl2ZQ.display_name": {
-          "source": "Delete Ticket",
+          "source": "Delete ticket",
           "message": "Ticket löschen"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLXRpY2tldHMtdGlja2V0SWRfYXJjaGl2ZQ.short_desc": {
@@ -1036,7 +1036,7 @@
           "message": "Ein durch `ticketId` identifiziertes Objekt in den Papierkorb verschieben."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXRpY2tldHMtdGlja2V0SWRfZ2V0QnlJZA.display_name": {
-          "source": "Retrieve Ticket",
+          "source": "Retrieve ticket",
           "message": "Ticket abrufen"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXRpY2tldHMtdGlja2V0SWRfZ2V0QnlJZA.short_desc": {
@@ -1048,7 +1048,7 @@
           "message": "Ein durch `ticketId` identifiziertes Objekt lesen. `ticketId` bezieht sich standardmäßig auf die interne Objekt-ID oder optional auf einen eindeutigen Eigenschaftswert gemäß Angabe durch den Abfrageparameter `idProperty`. Steuern Sie die Rückgabe über den Abfrageparameter `properties`."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtdGlja2V0cy10aWNrZXRJZF91cGRhdGU.display_name": {
-          "source": "Update Ticket",
+          "source": "Update ticket",
           "message": "Ticket aktualisieren"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtdGlja2V0cy10aWNrZXRJZF91cGRhdGU.short_desc": {
@@ -1060,7 +1060,7 @@
           "message": "Führen Sie eine partielle Aktualisierung eines durch `ticketId` identifizierten Objekts durch. `ticketId` bezieht sich standardmäßig auf die interne Objekt-ID oder optional auf einen beliebigen eindeutigen Eigenschaftswert, wie durch den Abfrageparameter `idProperty` angegeben. Bereitgestellte Eigenschaftswerte werden überschrieben. Schreibgeschützte und nicht vorhandene Eigenschaften werden ignoriert. Eigenschaftswerte können durch Übergabe einer leeren Zeichenfolge gelöscht werden."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXVzZXJz.display_name": {
-          "source": "List Users",
+          "source": "List users",
           "message": "Benutzer auflisten"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXVzZXJz.short_desc": {
@@ -1072,7 +1072,7 @@
           "message": "Eine Seite von Benutzern lesen. Steuern Sie die Rückgabe über den Abfrageparameter `properties`."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy11c2Vycy1iYXRjaC11cHNlcnQ.display_name": {
-          "source": "Create or Update Users",
+          "source": "Create or update users",
           "message": "Benutzer erstellen oder aktualisieren"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy11c2Vycy1iYXRjaC11cHNlcnQ.short_desc": {
@@ -1084,7 +1084,7 @@
           "message": "Post-crm-v3-objects-users-batch-upsert"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy11c2Vycy1zZWFyY2g.display_name": {
-          "source": "Search Users",
+          "source": "Search users",
           "message": "Benutzer suchen"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy11c2Vycy1zZWFyY2g.short_desc": {
@@ -1096,7 +1096,7 @@
           "message": "Nach Benutzern basierend auf bestimmten Kriterien suchen"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXVzZXJzLXVzZXJJZA.display_name": {
-          "source": "Retrieve User",
+          "source": "Retrieve user",
           "message": "Benutzer abrufen"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXVzZXJzLXVzZXJJZA.short_desc": {
@@ -1108,7 +1108,7 @@
           "message": "Ein durch `userId` identifiziertes Objekt lesen. `userId` bezieht sich standardmäßig auf die interne Objekt-ID oder optional auf einen eindeutigen Eigenschaftswert gemäß Angabe durch den Abfrageparameter `idProperty`. Steuern Sie die Rückgabe über den Abfrageparameter `properties`."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtdXNlcnMtdXNlcklk.display_name": {
-          "source": "Update User",
+          "source": "Update user",
           "message": "Benutzer aktualisieren"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtdXNlcnMtdXNlcklk.short_desc": {
@@ -1120,7 +1120,7 @@
           "message": "Führen Sie eine partielle Aktualisierung eines durch `userId` identifizierten Objekts durch. `userId` bezieht sich standardmäßig auf die interne Objekt-ID oder optional auf einen beliebigen eindeutigen Eigenschaftswert, wie durch den Abfrageparameter `idProperty` angegeben. Bereitgestellte Eigenschaftswerte werden überschrieben. Schreibgeschützte und nicht vorhandene Eigenschaften werden ignoriert. Eigenschaftswerte können durch Übergabe einer leeren Zeichenfolge gelöscht werden."
         },
         "app.SHVic3BvdA.action.Y3JlYXRlX2xpc3Q.display_name": {
-          "source": "Create List",
+          "source": "Create list",
           "message": "Liste erstellen"
         },
         "app.SHVic3BvdA.action.Y3JlYXRlX2xpc3Q.short_desc": {
@@ -1132,7 +1132,7 @@
           "message": "Erstellt eine neue Liste in HubSpot CRM mit der angegebenen Konfiguration und den Eigenschaften."
         },
         "app.SHVic3BvdA.action.c2VhcmNoX2xpc3Rz.display_name": {
-          "source": "Search Lists",
+          "source": "Search lists",
           "message": "Listen suchen"
         },
         "app.SHVic3BvdA.action.c2VhcmNoX2xpc3Rz.short_desc": {
@@ -1144,7 +1144,7 @@
           "message": "HubSpot-Listen basierend auf angegebenen Kriterien und Filtern suchen und abrufen."
         },
         "app.SHVic3BvdA.action.ZGVsZXRlX2xpc3Q.display_name": {
-          "source": "Delete List",
+          "source": "Delete list",
           "message": "Liste löschen"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlX2xpc3Q.short_desc": {
@@ -1156,7 +1156,7 @@
           "message": "Entfernt eine angegebene Liste anhand ihrer ID dauerhaft aus HubSpot CRM."
         },
         "app.SHVic3BvdA.action.Z2V0X2xpc3Q.display_name": {
-          "source": "Get List",
+          "source": "Get list",
           "message": "Liste abrufen"
         },
         "app.SHVic3BvdA.action.Z2V0X2xpc3Q.short_desc": {
@@ -1168,7 +1168,7 @@
           "message": "Ruft detaillierte Informationen zu einer bestimmten HubSpot-Liste anhand ihrer eindeutigen Kennung ab."
         },
         "app.SHVic3BvdA.action.YWRkX21lbWJlcnNoaXBz.display_name": {
-          "source": "Add List Records",
+          "source": "Add list records",
           "message": "Listendatensätze hinzufügen"
         },
         "app.SHVic3BvdA.action.YWRkX21lbWJlcnNoaXBz.short_desc": {
@@ -1180,7 +1180,7 @@
           "message": "Fügt bestimmte Datensätze als Mitglieder zu einer vorhandenen HubSpot-Liste hinzu."
         },
         "app.SHVic3BvdA.action.YWRkX21lbWJlcnNfZnJvbV9zb3VyY2VfbGlzdA.display_name": {
-          "source": "Add Records from Another List",
+          "source": "Add records from another list",
           "message": "Datensätze aus einer anderen Liste hinzufügen"
         },
         "app.SHVic3BvdA.action.YWRkX21lbWJlcnNfZnJvbV9zb3VyY2VfbGlzdA.short_desc": {
@@ -1192,7 +1192,7 @@
           "message": "Fügt alle Mitglieder aus einer HubSpot-Quellliste zu einer Zielliste hinzu und kopiert so effektiv die Mitgliedschaft."
         },
         "app.SHVic3BvdA.action.cmVtb3ZlX21lbWJlcnNfZnJvbV9saXN0.display_name": {
-          "source": "Remove List Records",
+          "source": "Remove list records",
           "message": "Listendatensätze entfernen"
         },
         "app.SHVic3BvdA.action.cmVtb3ZlX21lbWJlcnNfZnJvbV9saXN0.short_desc": {
@@ -1204,7 +1204,7 @@
           "message": "Entfernt angegebene Datensätze aus einer bestehenden HubSpot-Listenmitgliedschaft."
         },
         "app.SHVic3BvdA.action.Z2V0X2Zvcm1z.display_name": {
-          "source": "List Forms",
+          "source": "List forms",
           "message": "Formulare auflisten"
         },
         "app.SHVic3BvdA.action.Z2V0X2Zvcm1z.short_desc": {
@@ -1216,7 +1216,7 @@
           "message": "Gibt eine Liste von Marketing-Formulardefinitionen in Ihrem HubSpot-Konto zurück, optional gefiltert nach Formulartyp (natives HubSpot, erfasst, Pop-up-Flow oder Blog-Kommentar) und Archivierungsstatus."
         },
         "app.SHVic3BvdA.action.Y3JlYXRlX2Zvcm0.display_name": {
-          "source": "Create Form",
+          "source": "Create form",
           "message": "Formular erstellen"
         },
         "app.SHVic3BvdA.action.Y3JlYXRlX2Zvcm0.short_desc": {
@@ -4096,7 +4096,7 @@
           "message": "Aktualisiert am"
         },
         "app.SHVic3BvdA.action.YXJjaGl2ZV9mb3Jt.display_name": {
-          "source": "Archive Form",
+          "source": "Archive form",
           "message": "Formular archivieren"
         },
         "app.SHVic3BvdA.action.YXJjaGl2ZV9mb3Jt.short_desc": {
@@ -4108,7 +4108,7 @@
           "message": "Archiviert eine HubSpot-Formulardefinition. Neue Einsendungen werden nicht mehr akzeptiert; die Definition wird drei Monate nach der Archivierung dauerhaft gelöscht."
         },
         "app.SHVic3BvdA.action.Z2V0X2Zvcm0.display_name": {
-          "source": "Get Form",
+          "source": "Get form",
           "message": "Formular abrufen"
         },
         "app.SHVic3BvdA.action.Z2V0X2Zvcm0.short_desc": {
@@ -4120,7 +4120,7 @@
           "message": "Gibt die vollständige Formulardefinition für die angegebene Formular-ID zurück, einschließlich aller Feldgruppen, Konfigurationen, Anzeigeoptionen und Einstellungen zur rechtlichen Einwilligung."
         },
         "app.SHVic3BvdA.action.dXBkYXRlX2Zvcm0.display_name": {
-          "source": "Update Form",
+          "source": "Update form",
           "message": "Formular aktualisieren"
         },
         "app.SHVic3BvdA.action.dXBkYXRlX2Zvcm0.short_desc": {
@@ -4132,7 +4132,7 @@
           "message": "Aktualisiert eine oder mehrere Komponenten einer HubSpot-Formulardefinition, ohne den Rest der Konfiguration zu beeinflussen."
         },
         "app.SHVic3BvdA.action.cmVwbGFjZV9mb3Jt.display_name": {
-          "source": "Replace Form",
+          "source": "Replace form",
           "message": "Formular ersetzen"
         },
         "app.SHVic3BvdA.action.cmVwbGFjZV9mb3Jt.short_desc": {

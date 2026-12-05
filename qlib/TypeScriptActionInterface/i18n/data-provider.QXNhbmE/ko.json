@@ -460,7 +460,7 @@
           "message": "테이블 이름"
         },
         "app.QXNhbmE.action.Z2V0RXZlbnRz.display_name": {
-          "source": "Get Events on a Resource",
+          "source": "Get events on a resource",
           "message": "리소스의 이벤트 가져오기"
         },
         "app.QXNhbmE.action.Z2V0RXZlbnRz.short_desc": {
@@ -472,7 +472,7 @@
           "message": "동기화 토큰이 생성된 이후 발생한 모든 이벤트의 전체 레코드를 반환합니다.\n\n요청 데이터에 리소스 ID를 포함하는 대신 `-[path_to_resource]-events` 엔드포인트로 `GET` 요청을 보낼 수 있습니다.\n\nAsana는 단일 동기화 토큰을 100개 이벤트로 제한합니다. 지정된 리소스에 대해 100개 이상의 이벤트가 있는 경우 응답에 `has_more: true`가 반환되어 가져올 이벤트가 더 있음을 나타냅니다.\n\n*참고: 반환되는 리소스는 이벤트를 트리거한 리소스입니다. 이는 이벤트를 요청한 리소스와 다를 수 있습니다. 예를 들어 프로젝트에 대한 구독에는 프로젝트 내에 포함된 작업에 대한 이벤트가 포함됩니다.*"
         },
         "app.QXNhbmE.action.Z2V0R29hbHM.display_name": {
-          "source": "Get Goals",
+          "source": "Get goals",
           "message": "목표 목록 가져오기"
         },
         "app.QXNhbmE.action.Z2V0R29hbHM.short_desc": {
@@ -484,7 +484,7 @@
           "message": "축약된 목표 레코드를 반환합니다."
         },
         "app.QXNhbmE.action.Y3JlYXRlR29hbA.display_name": {
-          "source": "Create a Goal",
+          "source": "Create a goal",
           "message": "목표 생성"
         },
         "app.QXNhbmE.action.Y3JlYXRlR29hbA.short_desc": {
@@ -496,7 +496,7 @@
           "message": "워크스페이스 또는 팀에 새 목표를 생성합니다.\n\n새로 생성된 목표의 전체 레코드를 반환합니다."
         },
         "app.QXNhbmE.action.ZGVsZXRlR29hbA.display_name": {
-          "source": "Delete a Goal",
+          "source": "Delete a goal",
           "message": "목표 삭제"
         },
         "app.QXNhbmE.action.ZGVsZXRlR29hbA.short_desc": {
@@ -532,7 +532,7 @@
           "message": "“pretty” 출력을 제공합니다.\n응답을 “pretty” 형식으로 제공합니다. JSON의 경우 가독성을 높이기 위해 적절한 줄 바꿈과 들여쓰기를 적용하는 것을 의미합니다. 이 작업에는 추가 시간이 소요되고 응답 크기가 늘어나므로 디버깅 중에만 사용하는 것이 좋습니다."
         },
         "app.QXNhbmE.action.Z2V0R29hbA.display_name": {
-          "source": "Get a Goal",
+          "source": "Get a goal",
           "message": "목표 가져오기"
         },
         "app.QXNhbmE.action.Z2V0R29hbA.short_desc": {
@@ -580,7 +580,7 @@
           "message": "이 엔드포인트는 축약된 리소스를 반환하며, 기본적으로 일부 속성이 제외됩니다. 해당 옵션 속성을 포함하려면 이 쿼리 매개변수를 포함하려는 속성의 쉼표로 구분된 목록으로 설정하십시오."
         },
         "app.QXNhbmE.action.dXBkYXRlR29hbA.display_name": {
-          "source": "Update a Goal",
+          "source": "Update a goal",
           "message": "목표 업데이트"
         },
         "app.QXNhbmE.action.dXBkYXRlR29hbA.short_desc": {
@@ -592,7 +592,7 @@
           "message": "해당 목표의 URL로 PUT 요청을 보내 기존 목표를\n업데이트할 수 있습니다. `data` 블록에 제공된 필드만 업데이트되며\n지정되지 않은 필드는 변경되지 않은 상태로 유지됩니다.\n\n업데이트된 전체 목표 레코드를 반환합니다."
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHM.display_name": {
-          "source": "Get Multiple Projects",
+          "source": "Get multiple projects",
           "message": "여러 프로젝트 가져오기"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHM.short_desc": {
@@ -604,7 +604,7 @@
           "message": "필터링된 프로젝트 집합에 대한 축약된 프로젝트 레코드를 반환합니다. 제공된 매개변수 중 하나 이상을 사용하여 반환되는 프로젝트를 필터링하세요.\n*참고: 이 엔드포인트는 규모가 큰 도메인의 경우 타임아웃이 발생할 수 있습니다. 팀별로 필터링해 보세요!*"
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdA.display_name": {
-          "source": "Create a Project",
+          "source": "Create a project",
           "message": "프로젝트 만들기"
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdA.short_desc": {
@@ -616,7 +616,7 @@
           "message": "워크스페이스 또는 팀에 새 프로젝트를 만듭니다.\n\n모든 프로젝트는 특정 워크스페이스 또는 조직에 생성되어야 하며, 설정 후에는 변경할 수 없습니다. 조직인지 여부에 관계없이 `workspace` 매개변수를 사용할 수 있습니다.\n\n프로젝트의 워크스페이스가 조직인 경우 프로젝트를 공유할 `team`도 함께 제공해야 합니다.\n\n새로 생성된 프로젝트의 전체 레코드를 반환합니다."
         },
         "app.QXNhbmE.action.ZGVsZXRlUHJvamVjdA.display_name": {
-          "source": "Delete a Project",
+          "source": "Delete a project",
           "message": "프로젝트 삭제"
         },
         "app.QXNhbmE.action.ZGVsZXRlUHJvamVjdA.short_desc": {
@@ -628,7 +628,7 @@
           "message": "해당 프로젝트의 URL에 DELETE 요청을 전송하여\n존재하는 특정 프로젝트를 삭제할 수 있습니다.\n\n빈 데이터 레코드를 반환합니다."
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdA.display_name": {
-          "source": "Get a Project",
+          "source": "Get a project",
           "message": "프로젝트 가져오기"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdA.short_desc": {
@@ -640,7 +640,7 @@
           "message": "단일 프로젝트에 대한 전체 프로젝트 레코드를 반환합니다."
         },
         "app.QXNhbmE.action.dXBkYXRlUHJvamVjdA.display_name": {
-          "source": "Update a Project",
+          "source": "Update a project",
           "message": "프로젝트 업데이트"
         },
         "app.QXNhbmE.action.dXBkYXRlUHJvamVjdA.short_desc": {
@@ -652,7 +652,7 @@
           "message": "해당 프로젝트의 URL로 PUT 요청을 보내 특정 기존 프로젝트를\n업데이트할 수 있습니다. `data` 블록에 제공된 필드만\n업데이트되며 지정되지 않은 필드는 변경되지 않은 상태로 유지됩니다.\n\n이 방법을 사용할 때는 변경하려는 필드만 지정하는 것이 좋으며,\n그렇지 않으면 마지막으로 작업을 조회한 이후 다른 사용자가 변경한\n내용을 덮어쓸 수 있습니다.\n\n업데이트된 전체 프로젝트 레코드를 반환합니다."
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbnNGb3JQcm9qZWN0.display_name": {
-          "source": "Get Sections in a Project",
+          "source": "Get sections in a project",
           "message": "프로젝트의 섹션 가져오기"
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbnNGb3JQcm9qZWN0.short_desc": {
@@ -664,7 +664,7 @@
           "message": "지정된 프로젝트의 모든 섹션에 대한 축약된 레코드를 반환합니다."
         },
         "app.QXNhbmE.action.Y3JlYXRlU2VjdGlvbkZvclByb2plY3Q.display_name": {
-          "source": "Create a Section in a Project",
+          "source": "Create a section in a project",
           "message": "프로젝트에 섹션 만들기"
         },
         "app.QXNhbmE.action.Y3JlYXRlU2VjdGlvbkZvclByb2plY3Q.short_desc": {
@@ -676,7 +676,7 @@
           "message": "프로젝트에 새 섹션을 생성합니다.\n새로 생성된 섹션의 전체 레코드를 반환합니다."
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JQcm9qZWN0.display_name": {
-          "source": "Get Tasks from a Project",
+          "source": "Get tasks from a project",
           "message": "프로젝트에서 작업 가져오기"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JQcm9qZWN0.short_desc": {
@@ -688,7 +688,7 @@
           "message": "지정된 프로젝트 내의 모든 작업에 대한 축약된 작업 레코드를 프로젝트 내 우선순위에 따라 정렬하여 반환합니다. 작업은 동시에 여러 프로젝트에 존재할 수 있습니다."
         },
         "app.QXNhbmE.action.ZGVsZXRlU2VjdGlvbg.display_name": {
-          "source": "Delete a Section",
+          "source": "Delete a section",
           "message": "섹션 삭제"
         },
         "app.QXNhbmE.action.ZGVsZXRlU2VjdGlvbg.short_desc": {
@@ -724,7 +724,7 @@
           "message": "“pretty” 출력을 제공합니다.\n응답을 “pretty” 형식으로 제공합니다. JSON의 경우 가독성을 높이기 위해 적절한 줄 바꿈과 들여쓰기를 적용하는 것을 의미합니다. 이 작업에는 추가 시간이 소요되고 응답 크기가 늘어나므로 디버깅 중에만 사용하는 것이 좋습니다."
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbg.display_name": {
-          "source": "Get a Section",
+          "source": "Get a section",
           "message": "섹션 가져오기"
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbg.short_desc": {
@@ -772,7 +772,7 @@
           "message": "이 엔드포인트는 축약된 리소스를 반환하며, 기본적으로 일부 속성이 제외됩니다. 해당 옵션 속성을 포함하려면 이 쿼리 매개변수를 포함하려는 속성의 쉼표로 구분된 목록으로 설정하십시오."
         },
         "app.QXNhbmE.action.dXBkYXRlU2VjdGlvbg.display_name": {
-          "source": "Update a Section",
+          "source": "Update a section",
           "message": "섹션 업데이트"
         },
         "app.QXNhbmE.action.dXBkYXRlU2VjdGlvbg.short_desc": {
@@ -784,7 +784,7 @@
           "message": "해당 프로젝트의 URL로 PUT 요청을 보내 특정 기존 섹션을\n업데이트할 수 있습니다. `data` 블록에 제공된 필드만\n업데이트되며 지정되지 않은 필드는 변경되지 않은 상태로 유지됩니다. (현재\n업데이트할 수 있는 필드는 `name` 필드뿐입니다.)\n\n이 방법을 사용할 때는 변경하려는 필드만 지정하는 것이 좋으며,\n그렇지 않으면 마지막으로 작업을 조회한 이후 다른 사용자가 변경한\n내용을 덮어쓸 수 있습니다.\n\n업데이트된 전체 섹션 레코드를 반환합니다."
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JTZWN0aW9u.display_name": {
-          "source": "Get Tasks from a Section",
+          "source": "Get tasks from a section",
           "message": "섹션에서 작업 가져오기"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JTZWN0aW9u.short_desc": {
@@ -868,7 +868,7 @@
           "message": "이 엔드포인트는 축약된 리소스를 반환하며, 기본적으로 일부 속성이 제외됩니다. 해당 옵션 속성을 포함하려면 이 쿼리 매개변수를 포함하려는 속성의 쉼표로 구분된 목록으로 설정하십시오."
         },
         "app.QXNhbmE.action.Z2V0VGFncw.display_name": {
-          "source": "Get Multiple Tags",
+          "source": "Get multiple tags",
           "message": "여러 태그 가져오기"
         },
         "app.QXNhbmE.action.Z2V0VGFncw.short_desc": {
@@ -940,7 +940,7 @@
           "message": "이 엔드포인트는 축약된 리소스를 반환하며, 기본적으로 일부 속성이 제외됩니다. 해당 옵션 속성을 포함하려면 이 쿼리 매개변수를 포함하려는 속성의 쉼표로 구분된 목록으로 설정하십시오."
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFn.display_name": {
-          "source": "Create a Tag",
+          "source": "Create a tag",
           "message": "태그 만들기"
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFn.short_desc": {
@@ -952,7 +952,7 @@
           "message": "워크스페이스 또는 조직에 새 태그를 만듭니다.\n\n모든 태그는 특정 워크스페이스 또는 조직에 생성되어야 하며, 설정 후에는 변경할 수 없습니다. 조직인지 여부에 관계없이 workspace 매개변수를 사용할 수 있습니다.\n\n새로 생성된 태그의 전체 레코드를 반환합니다."
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFn.display_name": {
-          "source": "Delete a Tag",
+          "source": "Delete a tag",
           "message": "태그 삭제"
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFn.short_desc": {
@@ -964,7 +964,7 @@
           "message": "해당 태그의 URL에 DELETE 요청을 전송하여\n존재하는 특정 태그를 삭제할 수 있습니다.\n\n빈 데이터 레코드를 반환합니다."
         },
         "app.QXNhbmE.action.Z2V0VGFn.display_name": {
-          "source": "Get a Tag",
+          "source": "Get a tag",
           "message": "태그 가져오기"
         },
         "app.QXNhbmE.action.Z2V0VGFn.short_desc": {
@@ -976,7 +976,7 @@
           "message": "단일 태그에 대한 전체 태그 레코드를 반환합니다."
         },
         "app.QXNhbmE.action.dXBkYXRlVGFn.display_name": {
-          "source": "Update a Tag",
+          "source": "Update a tag",
           "message": "태그 업데이트"
         },
         "app.QXNhbmE.action.dXBkYXRlVGFn.short_desc": {
@@ -988,7 +988,7 @@
           "message": "태그의 속성을 업데이트합니다. `data` 블록에 제공된 필드만\n업데이트되며 지정되지 않은 필드는 변경되지 않은 상태로 유지됩니다.\n\n이 방법을 사용할 때는 변경하려는 필드만 지정하는 것이 좋으며,\n그렇지 않으면 마지막으로 태그를 조회한 이후 다른 사용자가 변경한\n내용을 덮어쓸 수 있습니다.\n\n업데이트된 전체 태그 레코드를 반환합니다."
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JUYWc.display_name": {
-          "source": "Get Tasks from a Tag",
+          "source": "Get tasks from a tag",
           "message": "태그에서 작업 가져오기"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JUYWc.short_desc": {
@@ -1000,7 +1000,7 @@
           "message": "지정된 태그가 있는 모든 작업에 대한 축약된 작업 레코드를 반환합니다. 작업은 동시에 여러 태그를 가질 수 있습니다."
         },
         "app.QXNhbmE.action.Z2V0VGFza3M.display_name": {
-          "source": "Get Multiple Tasks",
+          "source": "Get multiple tasks",
           "message": "여러 작업 가져오기"
         },
         "app.QXNhbmE.action.Z2V0VGFza3M.short_desc": {
@@ -1012,7 +1012,7 @@
           "message": "필터링된 작업 집합에 대한 축약된 작업 레코드를 반환합니다. 제공된 매개변수 중 하나 이상을 사용하여 반환되는 작업을 필터링하세요. `assignee` 및 `workspace`을 지정하지 않는 경우 `project` 또는 `tag`을 지정해야 합니다.\n\n더 복잡한 작업 조회의 경우 [workspaces-workspace_gid-tasks-search](-reference-searchtasksforworkspace)를 사용하세요."
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFzaw.display_name": {
-          "source": "Create a Task",
+          "source": "Create a task",
           "message": "작업 만들기"
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFzaw.short_desc": {
@@ -1024,7 +1024,7 @@
           "message": "새 작업을 생성하는 것은 작업에 설정하려는 필드가 포함된 데이터 블록과 함께 `-tasks` 엔드포인트에 POST 요청을 보내는 것만큼 간단합니다. 지정되지 않은 필드는 기본값을 갖습니다.\n\n모든 작업은 특정 워크스페이스에 생성되어야 하며, 설정 후에는 이 워크스페이스를 변경할 수 없습니다. 대신 `projects` 또는 `parent` 작업을 지정하는 경우 워크스페이스를 명시적으로 설정할 필요가 없습니다."
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFzaw.display_name": {
-          "source": "Delete a Task",
+          "source": "Delete a task",
           "message": "작업 삭제"
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFzaw.short_desc": {
@@ -1060,7 +1060,7 @@
           "message": "“pretty” 출력을 제공합니다.\n응답을 “pretty” 형식으로 제공합니다. JSON의 경우 가독성을 높이기 위해 적절한 줄 바꿈과 들여쓰기를 적용하는 것을 의미합니다. 이 작업에는 추가 시간이 소요되고 응답 크기가 늘어나므로 디버깅 중에만 사용하는 것이 좋습니다."
         },
         "app.QXNhbmE.action.Z2V0VGFzaw.display_name": {
-          "source": "Get a Task",
+          "source": "Get a task",
           "message": "작업 가져오기"
         },
         "app.QXNhbmE.action.Z2V0VGFzaw.short_desc": {
@@ -1108,7 +1108,7 @@
           "message": "이 엔드포인트는 축약된 리소스를 반환하며, 기본적으로 일부 속성이 제외됩니다. 해당 옵션 속성을 포함하려면 이 쿼리 매개변수를 포함하려는 속성의 쉼표로 구분된 목록으로 설정하십시오."
         },
         "app.QXNhbmE.action.dXBkYXRlVGFzaw.display_name": {
-          "source": "Update a Task",
+          "source": "Update a task",
           "message": "작업 업데이트"
         },
         "app.QXNhbmE.action.dXBkYXRlVGFzaw.short_desc": {
@@ -1120,7 +1120,7 @@
           "message": "해당 작업의 URL로 PUT 요청을 보내 특정 기존 작업을\n업데이트할 수 있습니다. `data` 블록에 제공된 필드만\n업데이트되며 지정되지 않은 필드는 변경되지 않은 상태로 유지됩니다.\n\n이 방법을 사용할 때는 변경하려는 필드만 지정하는 것이 좋으며,\n그렇지 않으면 마지막으로 작업을 조회한 이후 다른 사용자가 변경한\n내용을 덮어쓸 수 있습니다.\n\n업데이트된 전체 작업 레코드를 반환합니다."
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW5jaWVzRm9yVGFzaw.display_name": {
-          "source": "Get Dependencies from a Task",
+          "source": "Get dependencies from a task",
           "message": "작업에서 선행 작업 목록 가져오기"
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW5jaWVzRm9yVGFzaw.short_desc": {
@@ -1192,7 +1192,7 @@
           "message": "이 엔드포인트는 축약된 리소스를 반환하며, 기본적으로 일부 속성이 제외됩니다. 해당 옵션 속성을 포함하려면 이 쿼리 매개변수를 포함하려는 속성의 쉼표로 구분된 목록으로 설정하십시오."
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW50c0ZvclRhc2s.display_name": {
-          "source": "Get Dependents from a Task",
+          "source": "Get dependents from a task",
           "message": "작업에서 종속 작업 목록 가져오기"
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW50c0ZvclRhc2s.short_desc": {
@@ -1264,7 +1264,7 @@
           "message": "이 엔드포인트는 축약된 리소스를 반환하며, 기본적으로 일부 속성이 제외됩니다. 해당 옵션 속성을 포함하려면 이 쿼리 매개변수를 포함하려는 속성의 쉼표로 구분된 목록으로 설정하십시오."
         },
         "app.QXNhbmE.action.Z2V0U3Rvcmllc0ZvclRhc2s.display_name": {
-          "source": "Get Stories from a Task",
+          "source": "Get stories from a task",
           "message": "작업에서 스토리 가져오기"
         },
         "app.QXNhbmE.action.Z2V0U3Rvcmllc0ZvclRhc2s.short_desc": {
@@ -1336,7 +1336,7 @@
           "message": "이 엔드포인트는 축약된 리소스를 반환하며, 기본적으로 일부 속성이 제외됩니다. 해당 옵션 속성을 포함하려면 이 쿼리 매개변수를 포함하려는 속성의 쉼표로 구분된 목록으로 설정하십시오."
         },
         "app.QXNhbmE.action.Y3JlYXRlU3RvcnlGb3JUYXNr.display_name": {
-          "source": "Create a Story on a Task",
+          "source": "Create a story on a task",
           "message": "작업에 스토리 만들기"
         },
         "app.QXNhbmE.action.Y3JlYXRlU3RvcnlGb3JUYXNr.short_desc": {
@@ -1348,7 +1348,7 @@
           "message": "작업에 스토리를 추가합니다. 현재 이 엔드포인트는 댓글 스토리 생성만 허용합니다. 댓글은 현재 인증된 사용자가 작성한 것으로 처리되며, 서버가 요청을 수신할 때 타임스탬프가 지정됩니다.\n\n작업에 추가된 새 스토리의 전체 레코드를 반환합니다."
         },
         "app.QXNhbmE.action.Z2V0U3VidGFza3NGb3JUYXNr.display_name": {
-          "source": "Get Subtasks from a Task",
+          "source": "Get subtasks from a task",
           "message": "작업에서 하위 작업 가져오기"
         },
         "app.QXNhbmE.action.Z2V0U3VidGFza3NGb3JUYXNr.short_desc": {
@@ -1420,7 +1420,7 @@
           "message": "이 엔드포인트는 축약된 리소스를 반환하며, 기본적으로 일부 속성이 제외됩니다. 해당 옵션 속성을 포함하려면 이 쿼리 매개변수를 포함하려는 속성의 쉼표로 구분된 목록으로 설정하십시오."
         },
         "app.QXNhbmE.action.Y3JlYXRlU3VidGFza0ZvclRhc2s.display_name": {
-          "source": "Create a Subtask",
+          "source": "Create a subtask",
           "message": "하위 작업 만들기"
         },
         "app.QXNhbmE.action.Y3JlYXRlU3VidGFza0ZvclRhc2s.short_desc": {
@@ -1432,7 +1432,7 @@
           "message": "새 하위 작업을 생성하고 상위 작업에 추가합니다. 새로 생성된 하위 작업의 전체 레코드를 반환합니다."
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHNGb3JUZWFt.display_name": {
-          "source": "Get a Team's Projects",
+          "source": "Get a team's projects",
           "message": "팀의 프로젝트 가져오기"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHNGb3JUZWFt.short_desc": {
@@ -1516,7 +1516,7 @@
           "message": "이 엔드포인트는 축약된 리소스를 반환하며, 기본적으로 일부 속성이 제외됩니다. 해당 옵션 속성을 포함하려면 이 쿼리 매개변수를 포함하려는 속성의 쉼표로 구분된 목록으로 설정하십시오."
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdEZvclRlYW0.display_name": {
-          "source": "Create a Project in a Team",
+          "source": "Create a project in a team",
           "message": "팀에 프로젝트 만들기"
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdEZvclRlYW0.short_desc": {
@@ -1528,7 +1528,7 @@
           "message": "지정된 팀과 공유되는 프로젝트를 만듭니다.\n\n새로 생성된 프로젝트의 전체 레코드를 반환합니다."
         },
         "app.QXNhbmE.action.Z2V0VGltZVBlcmlvZHM.display_name": {
-          "source": "Get Time Periods",
+          "source": "Get time periods",
           "message": "기간 가져오기"
         },
         "app.QXNhbmE.action.Z2V0VGltZVBlcmlvZHM.short_desc": {
@@ -1540,7 +1540,7 @@
           "message": "축약된 기간 레코드를 반환합니다."
         },
         "app.QXNhbmE.action.Z2V0VXNlcnM.display_name": {
-          "source": "Get Multiple Users",
+          "source": "Get multiple users",
           "message": "여러 사용자 가져오기"
         },
         "app.QXNhbmE.action.Z2V0VXNlcnM.short_desc": {
@@ -1624,7 +1624,7 @@
           "message": "이 엔드포인트는 축약된 리소스를 반환하며, 기본적으로 일부 속성이 제외됩니다. 해당 옵션 속성을 포함하려면 이 쿼리 매개변수를 포함하려는 속성의 쉼표로 구분된 목록으로 설정하십시오."
         },
         "app.QXNhbmE.action.Z2V0VXNlcg.display_name": {
-          "source": "Get a User",
+          "source": "Get a user",
           "message": "사용자 가져오기"
         },
         "app.QXNhbmE.action.Z2V0VXNlcg.short_desc": {
@@ -1636,7 +1636,7 @@
           "message": "제공된 ID를 가진 단일 사용자에 대한 전체 사용자 레코드를 반환합니다."
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNlcw.display_name": {
-          "source": "Get Multiple Workspaces",
+          "source": "Get multiple workspaces",
           "message": "여러 워크스페이스 가져오기"
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNlcw.short_desc": {
@@ -1696,7 +1696,7 @@
           "message": "이 엔드포인트는 축약된 리소스를 반환하며, 기본적으로 일부 속성이 제외됩니다. 해당 옵션 속성을 포함하려면 이 쿼리 매개변수를 포함하려는 속성의 쉼표로 구분된 목록으로 설정하십시오."
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNl.display_name": {
-          "source": "Get a Workspace",
+          "source": "Get a workspace",
           "message": "워크스페이스 가져오기"
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNl.short_desc": {
@@ -1708,7 +1708,7 @@
           "message": "단일 워크스페이스에 대한 전체 워크스페이스 레코드를 반환합니다."
         },
         "app.QXNhbmE.action.dXBkYXRlV29ya3NwYWNl.display_name": {
-          "source": "Update a Workspace",
+          "source": "Update a workspace",
           "message": "워크스페이스 업데이트"
         },
         "app.QXNhbmE.action.dXBkYXRlV29ya3NwYWNl.short_desc": {

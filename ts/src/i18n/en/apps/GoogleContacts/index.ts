@@ -49,7 +49,7 @@ const GoogleContactsAppEn = {
     },
 
     search_contacts: {
-      displayName: 'Search Contacts',
+      displayName: 'Search contacts',
       shortDesc: 'Search for contacts in Google Contacts by various criteria.',
       longDesc:
         'Search through Google Contacts using email addresses, full names, or phone numbers. Supports both exact matching and partial matching (contains) search types. Returns basic contact information for matching contacts.',

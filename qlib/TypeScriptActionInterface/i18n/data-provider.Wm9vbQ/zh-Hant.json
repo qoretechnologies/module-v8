@@ -340,7 +340,7 @@
           "message": "若為 `True`，回應雜湊包含 `debug` 子雜湊，其中含有請求方法/URL/標頭（敏感值已被隱藏）、請求與回應大小以及來回時間。在調查過慢或失敗的呼叫時很有用。預設為關閉以保持回應精簡。"
         },
         "app.Wm9vbQ.action.bWVldGluZ0RlbGV0ZQ.display_name": {
-          "source": "Delete a Meeting",
+          "source": "Delete a meeting",
           "message": "刪除會議"
         },
         "app.Wm9vbQ.action.bWVldGluZ0RlbGV0ZQ.short_desc": {
@@ -352,7 +352,7 @@
           "message": "刪除會議。\n\n**先決條件**：\n* 對於週期性會議，需要 `occurrence_id` 才能刪除特定週期。若未提供，將會刪除整個週期性系列會議。\n\n**[範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:admin`,`meeting:write`\n\n**[精細範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:delete:meeting`,`meeting:delete:meeting:admin`\n\n**[速率限制標籤](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.bWVldGluZw.display_name": {
-          "source": "Get a Meeting",
+          "source": "Get a meeting",
           "message": "取得會議"
         },
         "app.Wm9vbQ.action.bWVldGluZw.short_desc": {
@@ -364,7 +364,7 @@
           "message": "擷取指定會議的詳細資料。\n\n**先決條件**：\n* 主持人使用者必須擁有 Zoom Meetings Basic 授權或更高階授權。\n\n**[範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read`,`meeting:read:admin`\n\n**[精細範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:meeting`,`meeting:read:meeting:admin`\n\n**[速率限制標籤](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.bWVldGluZ1VwZGF0ZQ.display_name": {
-          "source": "Update a Meeting",
+          "source": "Update a meeting",
           "message": "更新會議"
         },
         "app.Wm9vbQ.action.bWVldGluZ1VwZGF0ZQ.short_desc": {
@@ -376,7 +376,7 @@
           "message": "更新會議詳細資料。\n\n**先決條件**\n* `start_time` 值必須是未來的日期。若省略該值或日期為過去的日期，API 將忽略此值且不會更新任何週期性會議。\n* 僅在更新包含 `type=8` 的整個週期性會議系列時，才需要 `recurrence` 物件。\n* 此 API 的速率限制為**每天 100 次請求**。您在 24 小時內最多可更新一場會議 100 次。\n\n**[範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write`,`meeting:write:admin`\n\n**[精細範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:update:meeting:admin`,`meeting:update:meeting`\n\n**[速率限制標籤](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.R2V0YW1lZXRpbmdzdW1tYXJ5.display_name": {
-          "source": "Get a Meeting Summary",
+          "source": "Get a meeting summary",
           "message": "取得會議摘要"
         },
         "app.Wm9vbQ.action.R2V0YW1lZXRpbmdzdW1tYXJ5.short_desc": {
@@ -388,7 +388,7 @@
           "message": "顯示會議摘要的資訊。\n\n**先決條件**\n* 主持人使用者類型必須擁有 Pro 或更高階方案。\n* 在主持人的帳戶中啟用 **Meeting Summary with AI Companion** 功能。\n* E2ee 會議未啟用摘要功能。\n\n**[範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting_summary:read`,`meeting_summary:read:admin`\n\n**[精細範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:summary`,`meeting:read:summary:admin`\n\n**[速率限制標籤](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nRGVsZXRl.display_name": {
-          "source": "Delete Meeting or Webinar Recordings",
+          "source": "Delete meeting or webinar recordings",
           "message": "刪除會議或網路研討會錄製檔案"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nRGVsZXRl.short_desc": {
@@ -400,7 +400,7 @@
           "message": "刪除會議或網路研討會的所有錄製檔案。  \n\n**先決條件**：\n* 使用者的帳戶應已啟用雲端錄製功能。  \n \n\n\n**[範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `recording:write:admin`,`recording:write`\n\n**[細化範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `cloud_recording:delete:meeting_recording`,`cloud_recording:delete:meeting_recording:admin`,`cloud_recording:delete:meeting_recording:master`\n\n**[速率限制標籤](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nR2V0.display_name": {
-          "source": "Get Meeting Recordings",
+          "source": "Get meeting recordings",
           "message": "取得會議錄製檔案"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nR2V0.short_desc": {
@@ -412,7 +412,7 @@
           "message": "傳回會議的所有[錄製檔案](https:-support.zoom.com-hc-en-article?id=zm_kb&sysparm_article=KB0062627#h_7420acb5-1897-4061-87b4-5b76e99c03b4)。使用回應中列出的 `download_url` 屬性來下載錄製檔案。若要存取受密碼保護的雲端錄製檔案，請在 Authorization 標頭中以 Bearer 權杖形式發送 `download_access_token` 或使用者的 [OAuth 存取權杖](-docs-integrations-oauth-)。例如：\n\n `curl -H 'Authorization: Bearer <ACCESS_TOKEN>' https:-base-domain-rec-archive-download-xyz` \n\n**[範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `recording:read`,`phone_recording:read:admin`\n\n**[細化範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `cloud_recording:read:list_recording_files:admin`,`cloud_recording:read:list_recording_files`,`cloud_recording:read:list_recording_files:master`\n\n**[速率限制標籤](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.bWVldGluZ1JlZ2lzdHJhbnRz.display_name": {
-          "source": "List Meeting Registrants",
+          "source": "List meeting registrants",
           "message": "列出會議註冊者"
         },
         "app.Wm9vbQ.action.bWVldGluZ1JlZ2lzdHJhbnRz.short_desc": {
@@ -424,7 +424,7 @@
           "message": "列出已註冊會議的使用者。主持人或具有管理員權限的使用者可以要求[註冊 Zoom 會議](https:-support.zoom.us-hc-en-us-articles-211579443-Registration-for-Meetings)。\n\n**先決條件**：\n* 主持人使用者類型必須為 **Pro** 或更高階方案。\n* 會議必須啟用註冊功能。\n\n**[範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:admin`,`meeting:read`\n\n**[精細範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:list_registrants`,`meeting:read:list_registrants:admin`\n\n**[速率限制標籤](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.bWVldGluZ1JlZ2lzdHJhbnRDcmVhdGU.display_name": {
-          "source": "Add a Meeting Registrant",
+          "source": "Add a meeting registrant",
           "message": "新增會議註冊者"
         },
         "app.Wm9vbQ.action.bWVldGluZ1JlZ2lzdHJhbnRDcmVhdGU.short_desc": {
@@ -436,7 +436,7 @@
           "message": "建立並提交使用者對會議的註冊。有關如何設定這些欄位要求的詳細資訊，請參閱[自訂網路研討會註冊](https:-support.zoom.us-hc-en-us-articles-202835649-Customizing-webinar-registration)。請注意，每場會議最多可有 4,999 位註冊者，若達到會議容量上限，使用者將會看到錯誤訊息。\n\n **先決條件：**\n* 主持人必須是 **Licensed** 使用者類型。\n\n**[範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:admin`,`meeting:write`\n\n**[精細範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:registrant`,`meeting:write:registrant:admin`\n\n**[速率限制標籤](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.cGFzdE1lZXRpbmdQYXJ0aWNpcGFudHM.display_name": {
-          "source": "Get Past Meeting Participants",
+          "source": "Get past meeting participants",
           "message": "取得過去會議參與者"
         },
         "app.Wm9vbQ.action.cGFzdE1lZXRpbmdQYXJ0aWNpcGFudHM.short_desc": {
@@ -448,7 +448,7 @@
           "message": "檢索過去會議的參與者資訊。請注意，如果會議中只有一位參與者，此 API 不會傳回結果。  \n   \n \n**先決條件：**  \n \n* Pro 或更高方案的付費帳戶。\n\n  \n    \n   **注意**：若 UUID 開頭為 '-' 或包含 '-'，使用此 API 時請對 UUID 進行二次編碼。\n\n\n**[範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:admin`,`meeting:read`\n\n**[細化範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:list_past_participants`,`meeting:read:list_past_participants:admin`\n\n**[速率限制標籤](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.bGlzdFdlYmluYXJQYXJ0aWNpcGFudHM.display_name": {
-          "source": "List Webinar Participants",
+          "source": "List webinar participants",
           "message": "列出網路研討會出席者"
         },
         "app.Wm9vbQ.action.bGlzdFdlYmluYXJQYXJ0aWNpcGFudHM.short_desc": {
@@ -460,7 +460,7 @@
           "message": "擷取過去舉辦之網路研討會的所有出席者清單。\n\n**先決條件：**\n* 擁有 Pro 或更高階方案並具備網路研討會外掛程式。\n\n**[範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:admin`,`webinar:read`\n\n**[精細範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:list_past_participants:admin`,`webinar:read:list_past_participants`\n\n**[速率限制標籤](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.bWVldGluZ3M.display_name": {
-          "source": "List Meetings",
+          "source": "List meetings",
           "message": "列出會議"
         },
         "app.Wm9vbQ.action.bWVldGluZ3M.short_desc": {
@@ -472,7 +472,7 @@
           "message": "列出會議主持人使用者的已排程會議。對於使用者層級應用程式，請傳遞 [`me` 值](-docs-api-rest-using-zoom-apis-#the-me-keyword) 而非 `userId` 參數。\n\n**先決條件：**\n* 此 API **僅**支援已排程的會議。此 API 不會傳回即時會議的資訊。\n* 此 API 僅傳回使用者[未過期的會議](https:-support.zoom.us-hc-en-us-articles-201362373-Meeting-ID#h_c73f9b08-c1c0-4a1a-b538-e01ebb98e844)。\n* 當 `type` 設定為 `upcoming`、`upcoming_meetings` 或 `previous_meetings` 時，最多僅會傳回 6 個月的會議資料。\n\n**[範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:admin`,`meeting:read`\n\n**[精細範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:list_meetings`,`meeting:read:list_meetings:admin`\n\n**[速率限制標籤](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.bWVldGluZ0NyZWF0ZQ.display_name": {
-          "source": "Create a Meeting",
+          "source": "Create a meeting",
           "message": "建立會議"
         },
         "app.Wm9vbQ.action.bWVldGluZ0NyZWF0ZQ.short_desc": {
@@ -484,7 +484,7 @@
           "message": "為使用者[建立會議](https:-support.zoom.us-hc-en-us-articles-201362413-Scheduling-meetings)。對於使用者層級應用程式，請傳遞 [`me` 值](-docs-api-rest-using-zoom-apis-#the-me-keyword) 而非 `userId` 參數。\n\n**先決條件：**\n* 會議的 `start_url` 值是主持人或候補主持人可用來召開會議的 URL。對於所有一般使用者，`start_url` 值的有效時間為 **2 小時**。\n* 對於 `custCreate` 會議主持人（透過 [**Create users**](-docs-api-users-#tag-users-POST-users) API 使用 `custCreate` 參數建立的使用者），`start_url` 參數的有效時間為產生 `start_url` 起 **90 天**。\n* 基於安全考量，建議在過期後以程式設計方式取得更新的 `start_url` 值的方法是呼叫 [**Get a meeting**](-docs-api-meetings-#tag-meetings-GET-meetings-meetingId) API。請參閱回應中的 `start_url` 值。\n* **每天 100 次請求**。速率限制會套用至用於發出請求的**會議主持人**之 `userId`。\n\n**[範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:admin`,`meeting:write`\n\n**[精細範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:meeting`,`meeting:write:meeting:admin`\n\n**[速率限制標籤](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nc0xpc3Q.display_name": {
-          "source": "List All Recordings",
+          "source": "List all recordings",
           "message": "列出所有錄製檔案"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nc0xpc3Q.short_desc": {
@@ -496,7 +496,7 @@
           "message": "列出使用者的所有[雲端錄製檔案](https:-support.zoom.us-hc-en-us-articles-203741855-Cloud-Recording)。  \n\n對於使用者層級的應用程式，傳入 [`me` 值](https:-developers.zoom.us-docs-api-rest-using-zoom-apis-#the-me-keyword) 而非 `userId` 參數。若要存取使用者受密碼保護的雲端錄製檔案，請在授權標頭中將使用者的 [OAuth 存取權杖](https:-developers.zoom.us-docs-integrations-oauth-) 作為 bearer 權杖發送。  \n\n範例：  `curl -H \"Authorization: Bearer <ACCESS_TOKEN>\" https:-base-domain-rec-archive-download-xyz`  \n\n**先決條件：**  \n* 必須擁有 Pro 或更高方案。  \n* 必須在使用者的帳戶上啟用雲端錄製功能。\n\n**[範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `recording:read:admin`,`recording:read`\n\n**[細化範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `cloud_recording:read:list_user_recordings`,`cloud_recording:read:list_user_recordings:master`,`cloud_recording:read:list_user_recordings:admin`\n\n**[速率限制標籤](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.d2ViaW5hcnM.display_name": {
-          "source": "List Webinars",
+          "source": "List webinars",
           "message": "列出網路研討會"
         },
         "app.Wm9vbQ.action.d2ViaW5hcnM.short_desc": {
@@ -508,7 +508,7 @@
           "message": "列出由網路研討會主持人或代表主持人排程的所有網路研討會。對於使用者層級的應用程式，傳入 [`me` 值](https:-developers.zoom.us-docs-api-rest-using-zoom-apis-#the-me-keyword) 而非 `userId` 參數。\n\n擁有 [Webinar 方案](https:-zoom.us-webinar) 的 Zoom 使用者有權限建立和管理網路研討會。網路研討會讓主持人能夠向最多 10,000 名出席者廣播 Zoom 會議。\n\n**注意** 此 API 僅傳回使用者的[未過期網路研討會](https:-support.zoom.us-hc-en-us-articles-201362373-Meeting-ID#h_c73f9b08-c1c0-4a1a-b538-e01ebb98e844)。\n\n**先決條件**\n* 具有網路研討會附加元件的 Pro 或更高方案。\n\n**[範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:admin`,`webinar:read`\n\n**[細化範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:list_webinars`,`webinar:read:list_webinars:admin`\n\n**[速率限制標籤](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.d2ViaW5hckNyZWF0ZQ.display_name": {
-          "source": "Create a Webinar",
+          "source": "Create a webinar",
           "message": "建立網路研討會"
         },
         "app.Wm9vbQ.action.d2ViaW5hckNyZWF0ZQ.short_desc": {
@@ -520,7 +520,7 @@
           "message": "為身為網路研討會主持人的使用者排程網路研討會。對於使用者層級的應用程式，傳入 [`me` 值](https:-developers.zoom.us-docs-api-rest-using-zoom-apis-#the-me-keyword) 而非 `userId` 參數。\n\n網路研討會允許主持人向最多 10,000 名出席者廣播 Zoom 會議。\n\n**速率限制：**\n每天最多 **100 次請求**。速率限制適用於用來發出請求的**網路研討會主持人**的 `userId`。\n\n**先決條件：**\n* 具有 [Webinar 方案](https:-zoom.us-webinar) 附加元件的 Pro 或更高方案。\n\n**[範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write`,`webinar:write:admin`\n\n**[細化範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write:webinar`,`webinar:write:webinar:admin`\n\n**[速率限制標籤](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.d2ViaW5hckRlbGV0ZQ.display_name": {
-          "source": "Delete a Webinar",
+          "source": "Delete a webinar",
           "message": "刪除網路研討會"
         },
         "app.Wm9vbQ.action.d2ViaW5hckRlbGV0ZQ.short_desc": {
@@ -532,7 +532,7 @@
           "message": "刪除網路研討會。\n\n\n**先決條件：**  \n \n* 具有網路研討會附加元件的 Pro 或更高方案。\n\n**[範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write:admin`,`webinar:write`\n\n**[細化範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:delete:webinar`,`webinar:delete:webinar:admin`\n\n**[速率限制標籤](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.d2ViaW5hcg.display_name": {
-          "source": "Get a Webinar",
+          "source": "Get a webinar",
           "message": "取得網路研討會"
         },
         "app.Wm9vbQ.action.d2ViaW5hcg.short_desc": {
@@ -544,7 +544,7 @@
           "message": "取得已排程 Zoom 網路研討會的詳細資訊。\n  \n   \n \n**先決條件：**\n* 具有網路研討會附加元件的 Pro 或更高方案。\n\n**[範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:admin`,`webinar:read`\n\n**[細化範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:webinar`,`webinar:read:webinar:admin`\n\n**[速率限制標籤](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.d2ViaW5hclVwZGF0ZQ.display_name": {
-          "source": "Update a Webinar",
+          "source": "Update a webinar",
           "message": "更新網路研討會"
         },
         "app.Wm9vbQ.action.d2ViaW5hclVwZGF0ZQ.short_desc": {
@@ -556,7 +556,7 @@
           "message": "更新已排程的網路研討會。\n\n**每天 100 次請求**。速率限制適用於用來發出請求的**網路研討會主持人**的 `userId`。\n\n**先決條件**\n* 具有網路研討會附加元件的 Pro 或更高方案。\n\n**[範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write`,`webinar:write:admin`\n\n**[細化範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:update:webinar`,`webinar:update:webinar:admin`\n\n**[速率限制標籤](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.d2ViaW5hclJlZ2lzdHJhbnRz.display_name": {
-          "source": "List Webinar Registrants",
+          "source": "List webinar registrants",
           "message": "列出網路研討會註冊者"
         },
         "app.Wm9vbQ.action.d2ViaW5hclJlZ2lzdHJhbnRz.short_desc": {
@@ -568,7 +568,7 @@
           "message": "列出已註冊特定網路研討會的所有使用者。擁有 [Webinar 方案](https:-zoom.us-webinar) 的 Zoom 使用者有權限建立和管理網路研討會。網路研討會功能允許主持人向最多 10,000 名出席者廣播 Zoom 會議。排程[需要註冊的網路研討會](https:-support.zoom.us-hc-en-us-articles-204619915-Scheduling-a-Webinar-with-Registration)需要您的註冊者在收到加入網路研討會的連結前填寫一份簡短表單。  \n\n\n**先決條件**\n* 具有網路研討會附加元件的 Pro 或更高方案。  \n \n\n\n**[範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:admin`,`webinar:read`\n\n**[細化範圍](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:list_registrants`,`webinar:read:list_registrants:admin`\n\n**[速率限制標籤](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.d2ViaW5hclJlZ2lzdHJhbnRDcmVhdGU.display_name": {
-          "source": "Add a Webinar Registrant",
+          "source": "Add a webinar registrant",
           "message": "新增網路研討會註冊者"
         },
         "app.Wm9vbQ.action.d2ViaW5hclJlZ2lzdHJhbnRDcmVhdGU.short_desc": {

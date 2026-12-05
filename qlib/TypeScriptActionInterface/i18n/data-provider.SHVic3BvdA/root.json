@@ -484,8 +484,8 @@
           "message": "The table name"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbXBhbmllc19nZXRQYWdl.display_name": {
-          "source": "Retrieve Companies",
-          "message": "Retrieve Companies"
+          "source": "Retrieve companies",
+          "message": "Retrieve companies"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbXBhbmllc19nZXRQYWdl.short_desc": {
           "source": "Retrieve companies",
@@ -496,8 +496,8 @@
           "message": "Retrieve all companies, using query parameters to control the information that gets returned."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXNfY3JlYXRl.display_name": {
-          "source": "Create a Company",
-          "message": "Create a Company"
+          "source": "Create a company",
+          "message": "Create a company"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXNfY3JlYXRl.short_desc": {
           "source": "Create a company",
@@ -508,8 +508,8 @@
           "message": "Create a single company. Include a `properties` object to define [property values](https:-developers.hubspot.com-docs-guides-api-crm-properties) for the company, along with an `associations` array to define [associations](https:-developers.hubspot.com-docs-guides-api-crm-associations-associations-v4) with other CRM records."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXMtYmF0Y2gtdXBzZXJ0X3Vwc2VydA.display_name": {
-          "source": "Create or Update Companies",
-          "message": "Create or Update Companies"
+          "source": "Create or update companies",
+          "message": "Create or update companies"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXMtYmF0Y2gtdXBzZXJ0X3Vwc2VydA.short_desc": {
           "source": "Create or update multiple companies",
@@ -520,8 +520,8 @@
           "message": "Create or update companies identified by a unique property value as specified by the `idProperty` query parameter. `idProperty` query param refers to a property whose values are unique for the object."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXMtc2VhcmNoX2RvU2VhcmNo.display_name": {
-          "source": "Search for Companies",
-          "message": "Search for Companies"
+          "source": "Search for companies",
+          "message": "Search for companies"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXMtc2VhcmNoX2RvU2VhcmNo.short_desc": {
           "source": "Search for companies",
@@ -532,8 +532,8 @@
           "message": "Search for companies by filtering on properties, searching through associations, and sorting results. Learn more about [CRM search](https:-developers.hubspot.com-docs-guides-api-crm-search#make-a-search-request)."
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWNvbXBhbmllcy1jb21wYW55SWRfYXJjaGl2ZQ.display_name": {
-          "source": "Archive a Company",
-          "message": "Archive a Company"
+          "source": "Archive a company",
+          "message": "Archive a company"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWNvbXBhbmllcy1jb21wYW55SWRfYXJjaGl2ZQ.short_desc": {
           "source": "Archive a company",
@@ -544,8 +544,8 @@
           "message": "Delete a company by ID. Deleted companies can be restored within 90 days of deletion. Learn more about [restoring records](https:-knowledge.hubspot.com-records-restore-deleted-records)."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbXBhbmllcy1jb21wYW55SWRfZ2V0QnlJZA.display_name": {
-          "source": "Retrieve a Company",
-          "message": "Retrieve a Company"
+          "source": "Retrieve a company",
+          "message": "Retrieve a company"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbXBhbmllcy1jb21wYW55SWRfZ2V0QnlJZA.short_desc": {
           "source": "Retrieve a company",
@@ -556,8 +556,8 @@
           "message": "Retrieve a company by its ID (`companyId`) or by a unique property (`idProperty`). You can specify what is returned using the `properties` query parameter."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtY29tcGFuaWVzLWNvbXBhbnlJZF91cGRhdGU.display_name": {
-          "source": "Update a Company",
-          "message": "Update a Company"
+          "source": "Update a company",
+          "message": "Update a company"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtY29tcGFuaWVzLWNvbXBhbnlJZF91cGRhdGU.short_desc": {
           "source": "Update a company",
@@ -568,8 +568,8 @@
           "message": "Update a company by ID (`companyId`) or unique property value (`idProperty`). Provided property values will be overwritten. Read-only and non-existent properties will result in an error. Properties values can be cleared by passing an empty string."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbnRhY3Rz.display_name": {
-          "source": "List Contacts",
-          "message": "List Contacts"
+          "source": "List contacts",
+          "message": "List contacts"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbnRhY3Rz.short_desc": {
           "source": "Retrieve a list of contacts",
@@ -580,8 +580,8 @@
           "message": "Read a page of contacts. Control what is returned via the `properties` query param."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb250YWN0cw.display_name": {
-          "source": "Create Contact",
-          "message": "Create Contact"
+          "source": "Create contact",
+          "message": "Create contact"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb250YWN0cw.short_desc": {
           "source": "Create a new contact",
@@ -592,8 +592,8 @@
           "message": "Create a contact with the given properties and return a copy of the object, including the ID. Documentation and examples for creating standard contacts is provided."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb250YWN0cy1zZWFyY2g.display_name": {
-          "source": "Search Contacts",
-          "message": "Search Contacts"
+          "source": "Search contacts",
+          "message": "Search contacts"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb250YWN0cy1zZWFyY2g.short_desc": {
           "source": "Search for contacts based on specific criteria",
@@ -604,8 +604,8 @@
           "message": "Search for contacts based on specific criteria"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWNvbnRhY3RzLWNvbnRhY3RJZA.display_name": {
-          "source": "Delete Contact",
-          "message": "Delete Contact"
+          "source": "Delete contact",
+          "message": "Delete contact"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWNvbnRhY3RzLWNvbnRhY3RJZA.short_desc": {
           "source": "Soft delete a selected contact",
@@ -616,8 +616,8 @@
           "message": "Move an Object identified by `contactId` to the recycling bin."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbnRhY3RzLWNvbnRhY3RJZA.display_name": {
-          "source": "Retrieve Contact",
-          "message": "Retrieve Contact"
+          "source": "Retrieve contact",
+          "message": "Retrieve contact"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbnRhY3RzLWNvbnRhY3RJZA.short_desc": {
           "source": "Retrieve a specific contact",
@@ -628,8 +628,8 @@
           "message": "Read an Object identified by `contactId`. `contactId` refers to the internal object ID by default, or optionally any unique property value as specified by the `idProperty` query param.  Control what is returned via the `properties` query param."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtY29udGFjdHMtY29udGFjdElk.display_name": {
-          "source": "Update Contact",
-          "message": "Update Contact"
+          "source": "Update contact",
+          "message": "Update contact"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtY29udGFjdHMtY29udGFjdElk.short_desc": {
           "source": "Update an existing contact",
@@ -640,8 +640,8 @@
           "message": "Perform a partial update of an Object identified by `contactId`. `contactId` refers to the internal object ID by default, or optionally any unique property value as specified by the `idProperty` query param. Provided property values will be overwritten. Read-only and non-existent properties will be ignored. Properties values can be cleared by passing an empty string."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLW9iamVjdFR5cGVfZ2V0UGFnZQ.display_name": {
-          "source": "List Custom Objects",
-          "message": "List Custom Objects"
+          "source": "List custom objects",
+          "message": "List custom objects"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLW9iamVjdFR5cGVfZ2V0UGFnZQ.short_desc": {
           "source": "Retrieve a list of selected custom objects",
@@ -652,8 +652,8 @@
           "message": "Read a page of objects. Control what is returned via the `properties` query param."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlX2NyZWF0ZQ.display_name": {
-          "source": "Create Custom Object",
-          "message": "Create Custom Object"
+          "source": "Create custom object",
+          "message": "Create custom object"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlX2NyZWF0ZQ.short_desc": {
           "source": "Create a new custom object of a selected type",
@@ -664,8 +664,8 @@
           "message": "Create a CRM object with the given properties and return a copy of the object, including the ID. Documentation and examples for creating standard objects is provided."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlLWJhdGNoLXVwc2VydA.display_name": {
-          "source": "Create or Update Custom Objects",
-          "message": "Create or Update Custom Objects"
+          "source": "Create or update custom objects",
+          "message": "Create or update custom objects"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlLWJhdGNoLXVwc2VydA.short_desc": {
           "source": "Create or update a batch of objects by unique property values",
@@ -676,8 +676,8 @@
           "message": "Post-crm-v3-objects-object type-batch-upsert"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlLXNlYXJjaF9kb1NlYXJjaA.display_name": {
-          "source": "Search Custom Objects",
-          "message": "Search Custom Objects"
+          "source": "Search custom objects",
+          "message": "Search custom objects"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlLXNlYXJjaF9kb1NlYXJjaA.short_desc": {
           "source": "Search for custom objects based on specific criteria",
@@ -688,8 +688,8 @@
           "message": "Search for custom objects based on specific criteria"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLW9iamVjdFR5cGUtb2JqZWN0SWRfYXJjaGl2ZQ.display_name": {
-          "source": "Delete Custom Object",
-          "message": "Delete Custom Object"
+          "source": "Delete custom object",
+          "message": "Delete custom object"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLW9iamVjdFR5cGUtb2JqZWN0SWRfYXJjaGl2ZQ.short_desc": {
           "source": "Soft delete a selected custom object",
@@ -700,8 +700,8 @@
           "message": "Move an Object identified by `objectId` to the recycling bin."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLW9iamVjdFR5cGUtb2JqZWN0SWRfZ2V0QnlJZA.display_name": {
-          "source": "Retrieve Custom Object",
-          "message": "Retrieve Custom Object"
+          "source": "Retrieve custom object",
+          "message": "Retrieve custom object"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLW9iamVjdFR5cGUtb2JqZWN0SWRfZ2V0QnlJZA.short_desc": {
           "source": "Retrieve a specific custom object",
@@ -712,8 +712,8 @@
           "message": "Read an Object identified by `objectId`. `objectId` refers to the internal object ID by default, or optionally any unique property value as specified by the `idProperty` query param.  Control what is returned via the `properties` query param."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtb2JqZWN0VHlwZS1vYmplY3RJZF91cGRhdGU.display_name": {
-          "source": "Update Custom Object",
-          "message": "Update Custom Object"
+          "source": "Update custom object",
+          "message": "Update custom object"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtb2JqZWN0VHlwZS1vYmplY3RJZF91cGRhdGU.short_desc": {
           "source": "Update an existing custom object",
@@ -724,8 +724,8 @@
           "message": "Perform a partial update of an Object identified by `objectId`. `objectId` refers to the internal object ID by default, or optionally any unique property value as specified by the `idProperty` query param. Provided property values will be overwritten. Read-only and non-existent properties will be ignored. Properties values can be cleared by passing an empty string."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWRlYWxzX2dldFBhZ2U.display_name": {
-          "source": "List Deals",
-          "message": "List Deals"
+          "source": "List deals",
+          "message": "List deals"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWRlYWxzX2dldFBhZ2U.short_desc": {
           "source": "Retrieve a list of deals",
@@ -736,8 +736,8 @@
           "message": "Read a page of deals. Control what is returned via the `properties` query param."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFsc19jcmVhdGU.display_name": {
-          "source": "Create Deal",
-          "message": "Create Deal"
+          "source": "Create deal",
+          "message": "Create deal"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFsc19jcmVhdGU.short_desc": {
           "source": "Create a new deal",
@@ -748,8 +748,8 @@
           "message": "Create a deal with the given properties and return a copy of the object, including the ID. Documentation and examples for creating standard deals is provided."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFscy1iYXRjaC11cHNlcnRfdXBzZXJ0.display_name": {
-          "source": "Create or Update Deals",
-          "message": "Create or Update Deals"
+          "source": "Create or update deals",
+          "message": "Create or update deals"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFscy1iYXRjaC11cHNlcnRfdXBzZXJ0.short_desc": {
           "source": "Create or update a batch of deals by unique property values",
@@ -760,8 +760,8 @@
           "message": "Post-crm-v3-objects-deals-batch-upsert upsert"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFscy1zZWFyY2hfZG9TZWFyY2g.display_name": {
-          "source": "Search Deals",
-          "message": "Search Deals"
+          "source": "Search deals",
+          "message": "Search deals"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFscy1zZWFyY2hfZG9TZWFyY2g.short_desc": {
           "source": "Search for deals based on specific criteria",
@@ -772,8 +772,8 @@
           "message": "Search for deals based on specific criteria"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWRlYWxzLWRlYWxJZF9hcmNoaXZl.display_name": {
-          "source": "Delete a Deal",
-          "message": "Delete a Deal"
+          "source": "Delete a deal",
+          "message": "Delete a deal"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWRlYWxzLWRlYWxJZF9hcmNoaXZl.short_desc": {
           "source": "Soft delete a selected deal",
@@ -784,8 +784,8 @@
           "message": "Move an Object identified by `dealId` to the recycling bin."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWRlYWxzLWRlYWxJZF9nZXRCeUlk.display_name": {
-          "source": "Retrieve Deal",
-          "message": "Retrieve Deal"
+          "source": "Retrieve deal",
+          "message": "Retrieve deal"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWRlYWxzLWRlYWxJZF9nZXRCeUlk.short_desc": {
           "source": "Retrieve a specific deal",
@@ -796,8 +796,8 @@
           "message": "Read an Object identified by `dealId`. `dealId` refers to the internal object ID by default, or optionally any unique property value as specified by the `idProperty` query param.  Control what is returned via the `properties` query param."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtZGVhbHMtZGVhbElkX3VwZGF0ZQ.display_name": {
-          "source": "Update Deal",
-          "message": "Update Deal"
+          "source": "Update deal",
+          "message": "Update deal"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtZGVhbHMtZGVhbElkX3VwZGF0ZQ.short_desc": {
           "source": "Update an existing deal",
@@ -808,8 +808,8 @@
           "message": "Perform a partial update of an Object identified by `dealId`. `dealId` refers to the internal object ID by default, or optionally any unique property value as specified by the `idProperty` query param. Provided property values will be overwritten. Read-only and non-existent properties will be ignored. Properties values can be cleared by passing an empty string."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWxlYWRzX2dldFBhZ2U.display_name": {
-          "source": "List Leads",
-          "message": "List Leads"
+          "source": "List leads",
+          "message": "List leads"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWxlYWRzX2dldFBhZ2U.short_desc": {
           "source": "Retrieve a list of leads",
@@ -820,8 +820,8 @@
           "message": "Read a page of leads. Control what is returned via the `properties` query param."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkc19jcmVhdGU.display_name": {
-          "source": "Create Lead",
-          "message": "Create Lead"
+          "source": "Create lead",
+          "message": "Create lead"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkc19jcmVhdGU.short_desc": {
           "source": "Create a new lead",
@@ -832,8 +832,8 @@
           "message": "Create a lead with the given properties and return a copy of the object, including the ID. Documentation and examples for creating standard leads is provided."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkcy1iYXRjaC11cHNlcnRfdXBzZXJ0.display_name": {
-          "source": "Create or Update Leads",
-          "message": "Create or Update Leads"
+          "source": "Create or update leads",
+          "message": "Create or update leads"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkcy1iYXRjaC11cHNlcnRfdXBzZXJ0.short_desc": {
           "source": "Create or update a batch of leads by unique property values",
@@ -844,8 +844,8 @@
           "message": "Create or update records identified by `leadsId` or optionally a unique property value as specified by the `idProperty` query param. `leadsId` refers to the internal object ID by default, and the `idProperty` query param refers to a property whose values are unique for the object."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkcy1zZWFyY2hfZG9TZWFyY2g.display_name": {
-          "source": "Search Leads",
-          "message": "Search Leads"
+          "source": "Search leads",
+          "message": "Search leads"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkcy1zZWFyY2hfZG9TZWFyY2g.short_desc": {
           "source": "Search for leads based on specific criteria",
@@ -856,8 +856,8 @@
           "message": "Search for leads based on specific criteria"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWxlYWRzLWxlYWRzSWRfYXJjaGl2ZQ.display_name": {
-          "source": "Delete Lead",
-          "message": "Delete Lead"
+          "source": "Delete lead",
+          "message": "Delete lead"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWxlYWRzLWxlYWRzSWRfYXJjaGl2ZQ.short_desc": {
           "source": "Soft delete a selected lead",
@@ -868,8 +868,8 @@
           "message": "Move an Object identified by `leadsId` to the recycling bin."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWxlYWRzLWxlYWRzSWRfZ2V0QnlJZA.display_name": {
-          "source": "Retrieve Lead",
-          "message": "Retrieve Lead"
+          "source": "Retrieve lead",
+          "message": "Retrieve lead"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWxlYWRzLWxlYWRzSWRfZ2V0QnlJZA.short_desc": {
           "source": "Retrieve a specific lead",
@@ -880,8 +880,8 @@
           "message": "Read an Object identified by `leadsId`. `leadsId` refers to the internal object ID by default, or optionally any unique property value as specified by the `idProperty` query param.  Control what is returned via the `properties` query param."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtbGVhZHMtbGVhZHNJZF91cGRhdGU.display_name": {
-          "source": "Update Lead",
-          "message": "Update Lead"
+          "source": "Update lead",
+          "message": "Update lead"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtbGVhZHMtbGVhZHNJZF91cGRhdGU.short_desc": {
           "source": "Update an existing lead",
@@ -892,8 +892,8 @@
           "message": "Perform a partial update of an Object identified by `leadsId`or optionally a unique property value as specified by the `idProperty` query param. `leadsId` refers to the internal object ID by default, and the `idProperty` query param refers to a property whose values are unique for the object. Provided property values will be overwritten. Read-only and non-existent properties will result in an error. Properties values can be cleared by passing an empty string."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXByb2R1Y3RzX2dldFBhZ2U.display_name": {
-          "source": "List Products",
-          "message": "List Products"
+          "source": "List products",
+          "message": "List products"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXByb2R1Y3RzX2dldFBhZ2U.short_desc": {
           "source": "Retrieve a list of products",
@@ -904,8 +904,8 @@
           "message": "Read a page of products. Control what is returned via the `properties` query param."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0c19jcmVhdGU.display_name": {
-          "source": "Create Product",
-          "message": "Create Product"
+          "source": "Create product",
+          "message": "Create product"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0c19jcmVhdGU.short_desc": {
           "source": "Create a new product",
@@ -916,8 +916,8 @@
           "message": "Create a product with the given properties and return a copy of the object, including the ID. Documentation and examples for creating standard products is provided."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0cy1iYXRjaC11cHNlcnRfdXBzZXJ0.display_name": {
-          "source": "Create or Update Products",
-          "message": "Create or Update Products"
+          "source": "Create or update products",
+          "message": "Create or update products"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0cy1iYXRjaC11cHNlcnRfdXBzZXJ0.short_desc": {
           "source": "Create or update a batch of products by unique property values",
@@ -928,8 +928,8 @@
           "message": "Create or update records identified by a unique property value as specified by the `idProperty` query param. `idProperty` query param refers to a property whose values are unique for the object."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0cy1zZWFyY2hfZG9TZWFyY2g.display_name": {
-          "source": "Search Products",
-          "message": "Search Products"
+          "source": "Search products",
+          "message": "Search products"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0cy1zZWFyY2hfZG9TZWFyY2g.short_desc": {
           "source": "Search for products based on specific criteria",
@@ -940,8 +940,8 @@
           "message": "Search for products based on specific criteria"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLXByb2R1Y3RzLXByb2R1Y3RJZF9hcmNoaXZl.display_name": {
-          "source": "Delete Product",
-          "message": "Delete Product"
+          "source": "Delete product",
+          "message": "Delete product"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLXByb2R1Y3RzLXByb2R1Y3RJZF9hcmNoaXZl.short_desc": {
           "source": "Soft delete a selected product",
@@ -952,8 +952,8 @@
           "message": "Move an Object identified by `productId` to the recycling bin."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXByb2R1Y3RzLXByb2R1Y3RJZF9nZXRCeUlk.display_name": {
-          "source": "Retrieve Product",
-          "message": "Retrieve Product"
+          "source": "Retrieve product",
+          "message": "Retrieve product"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXByb2R1Y3RzLXByb2R1Y3RJZF9nZXRCeUlk.short_desc": {
           "source": "Retrieve a specific product",
@@ -964,8 +964,8 @@
           "message": "Read an Object identified by `productId`. `productId` refers to the internal object ID by default, or optionally any unique property value as specified by the `idProperty` query param.  Control what is returned via the `properties` query param."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtcHJvZHVjdHMtcHJvZHVjdElkX3VwZGF0ZQ.display_name": {
-          "source": "Update Product",
-          "message": "Update Product"
+          "source": "Update product",
+          "message": "Update product"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtcHJvZHVjdHMtcHJvZHVjdElkX3VwZGF0ZQ.short_desc": {
           "source": "Update an existing product",
@@ -976,8 +976,8 @@
           "message": "Perform a partial update of an Object identified by `productId`. `productId` refers to the internal object ID by default, or optionally any unique property value as specified by the `idProperty` query param. Provided property values will be overwritten. Read-only and non-existent properties will result in an error. Properties values can be cleared by passing an empty string."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXRpY2tldHNfZ2V0UGFnZQ.display_name": {
-          "source": "List Tickets",
-          "message": "List Tickets"
+          "source": "List tickets",
+          "message": "List tickets"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXRpY2tldHNfZ2V0UGFnZQ.short_desc": {
           "source": "Retrieve a list of tickets",
@@ -988,8 +988,8 @@
           "message": "Read a page of tickets. Control what is returned via the `properties` query param."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzX2NyZWF0ZQ.display_name": {
-          "source": "Create Ticket",
-          "message": "Create Ticket"
+          "source": "Create ticket",
+          "message": "Create ticket"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzX2NyZWF0ZQ.short_desc": {
           "source": "Create a new ticket",
@@ -1000,8 +1000,8 @@
           "message": "Create a ticket with the given properties and return a copy of the object, including the ID. Documentation and examples for creating standard tickets is provided."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzLWJhdGNoLXVwc2VydF91cHNlcnQ.display_name": {
-          "source": "Create or Update Tickets",
-          "message": "Create or Update Tickets"
+          "source": "Create or update tickets",
+          "message": "Create or update tickets"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzLWJhdGNoLXVwc2VydF91cHNlcnQ.short_desc": {
           "source": "Create or update a batch of tickets by unique property values",
@@ -1012,8 +1012,8 @@
           "message": "Post-crm-v3-objects-tickets-batch-upsert upsert"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzLXNlYXJjaF9kb1NlYXJjaA.display_name": {
-          "source": "Search Tickets",
-          "message": "Search Tickets"
+          "source": "Search tickets",
+          "message": "Search tickets"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzLXNlYXJjaF9kb1NlYXJjaA.short_desc": {
           "source": "Search for tickets based on specific criteria",
@@ -1024,8 +1024,8 @@
           "message": "Search for tickets based on specific criteria"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLXRpY2tldHMtdGlja2V0SWRfYXJjaGl2ZQ.display_name": {
-          "source": "Delete Ticket",
-          "message": "Delete Ticket"
+          "source": "Delete ticket",
+          "message": "Delete ticket"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLXRpY2tldHMtdGlja2V0SWRfYXJjaGl2ZQ.short_desc": {
           "source": "Soft delete a selected ticket",
@@ -1036,8 +1036,8 @@
           "message": "Move an Object identified by `ticketId` to the recycling bin."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXRpY2tldHMtdGlja2V0SWRfZ2V0QnlJZA.display_name": {
-          "source": "Retrieve Ticket",
-          "message": "Retrieve Ticket"
+          "source": "Retrieve ticket",
+          "message": "Retrieve ticket"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXRpY2tldHMtdGlja2V0SWRfZ2V0QnlJZA.short_desc": {
           "source": "Retrieve a specific ticket",
@@ -1048,8 +1048,8 @@
           "message": "Read an Object identified by `ticketId`. `ticketId` refers to the internal object ID by default, or optionally any unique property value as specified by the `idProperty` query param.  Control what is returned via the `properties` query param."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtdGlja2V0cy10aWNrZXRJZF91cGRhdGU.display_name": {
-          "source": "Update Ticket",
-          "message": "Update Ticket"
+          "source": "Update ticket",
+          "message": "Update ticket"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtdGlja2V0cy10aWNrZXRJZF91cGRhdGU.short_desc": {
           "source": "Update an existing ticket",
@@ -1060,8 +1060,8 @@
           "message": "Perform a partial update of an Object identified by `ticketId`. `ticketId` refers to the internal object ID by default, or optionally any unique property value as specified by the `idProperty` query param. Provided property values will be overwritten. Read-only and non-existent properties will be ignored. Properties values can be cleared by passing an empty string."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXVzZXJz.display_name": {
-          "source": "List Users",
-          "message": "List Users"
+          "source": "List users",
+          "message": "List users"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXVzZXJz.short_desc": {
           "source": "Retrieve a list of users",
@@ -1072,8 +1072,8 @@
           "message": "Read a page of users. Control what is returned via the `properties` query param."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy11c2Vycy1iYXRjaC11cHNlcnQ.display_name": {
-          "source": "Create or Update Users",
-          "message": "Create or Update Users"
+          "source": "Create or update users",
+          "message": "Create or update users"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy11c2Vycy1iYXRjaC11cHNlcnQ.short_desc": {
           "source": "Create or update a batch of users by unique property values",
@@ -1084,8 +1084,8 @@
           "message": "Post-crm-v3-objects-users-batch-upsert"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy11c2Vycy1zZWFyY2g.display_name": {
-          "source": "Search Users",
-          "message": "Search Users"
+          "source": "Search users",
+          "message": "Search users"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy11c2Vycy1zZWFyY2g.short_desc": {
           "source": "Search for users based on specific criteria",
@@ -1096,8 +1096,8 @@
           "message": "Search for users based on specific criteria"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXVzZXJzLXVzZXJJZA.display_name": {
-          "source": "Retrieve User",
-          "message": "Retrieve User"
+          "source": "Retrieve user",
+          "message": "Retrieve user"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXVzZXJzLXVzZXJJZA.short_desc": {
           "source": "Retrieve a specific user",
@@ -1108,8 +1108,8 @@
           "message": "Read an Object identified by `userId`. `userId` refers to the internal object ID by default, or optionally any unique property value as specified by the `idProperty` query param.  Control what is returned via the `properties` query param."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtdXNlcnMtdXNlcklk.display_name": {
-          "source": "Update User",
-          "message": "Update User"
+          "source": "Update user",
+          "message": "Update user"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtdXNlcnMtdXNlcklk.short_desc": {
           "source": "Update an existing user",
@@ -1120,8 +1120,8 @@
           "message": "Perform a partial update of an Object identified by `userId`. `userId` refers to the internal object ID by default, or optionally any unique property value as specified by the `idProperty` query param. Provided property values will be overwritten. Read-only and non-existent properties will be ignored. Properties values can be cleared by passing an empty string."
         },
         "app.SHVic3BvdA.action.Y3JlYXRlX2xpc3Q.display_name": {
-          "source": "Create List",
-          "message": "Create List"
+          "source": "Create list",
+          "message": "Create list"
         },
         "app.SHVic3BvdA.action.Y3JlYXRlX2xpc3Q.short_desc": {
           "source": "Create a new HubSpot list",
@@ -1132,8 +1132,8 @@
           "message": "Creates a new list in HubSpot CRM with the specified configuration and properties."
         },
         "app.SHVic3BvdA.action.c2VhcmNoX2xpc3Rz.display_name": {
-          "source": "Search Lists",
-          "message": "Search Lists"
+          "source": "Search lists",
+          "message": "Search lists"
         },
         "app.SHVic3BvdA.action.c2VhcmNoX2xpc3Rz.short_desc": {
           "source": "Search for HubSpot lists",
@@ -1144,8 +1144,8 @@
           "message": "Search and retrieve HubSpot lists based on specified criteria and filters."
         },
         "app.SHVic3BvdA.action.ZGVsZXRlX2xpc3Q.display_name": {
-          "source": "Delete List",
-          "message": "Delete List"
+          "source": "Delete list",
+          "message": "Delete list"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlX2xpc3Q.short_desc": {
           "source": "Delete a HubSpot list",
@@ -1156,8 +1156,8 @@
           "message": "Permanently removes a specified list from HubSpot CRM by its ID."
         },
         "app.SHVic3BvdA.action.Z2V0X2xpc3Q.display_name": {
-          "source": "Get List",
-          "message": "Get List"
+          "source": "Get list",
+          "message": "Get list"
         },
         "app.SHVic3BvdA.action.Z2V0X2xpc3Q.short_desc": {
           "source": "Retrieve a HubSpot list by ID",
@@ -1168,8 +1168,8 @@
           "message": "Fetches detailed information about a specific HubSpot list using its unique identifier."
         },
         "app.SHVic3BvdA.action.YWRkX21lbWJlcnNoaXBz.display_name": {
-          "source": "Add List Records",
-          "message": "Add List Records"
+          "source": "Add list records",
+          "message": "Add list records"
         },
         "app.SHVic3BvdA.action.YWRkX21lbWJlcnNoaXBz.short_desc": {
           "source": "Add records to a HubSpot list",
@@ -1180,8 +1180,8 @@
           "message": "Adds specified records as members to an existing HubSpot list."
         },
         "app.SHVic3BvdA.action.YWRkX21lbWJlcnNfZnJvbV9zb3VyY2VfbGlzdA.display_name": {
-          "source": "Add Records from Another List",
-          "message": "Add Records from Another List"
+          "source": "Add records from another list",
+          "message": "Add records from another list"
         },
         "app.SHVic3BvdA.action.YWRkX21lbWJlcnNfZnJvbV9zb3VyY2VfbGlzdA.short_desc": {
           "source": "Copy all members from one list to another",
@@ -1192,8 +1192,8 @@
           "message": "Adds all members from a source HubSpot list to a target list, effectively copying the membership."
         },
         "app.SHVic3BvdA.action.cmVtb3ZlX21lbWJlcnNfZnJvbV9saXN0.display_name": {
-          "source": "Remove List Records",
-          "message": "Remove List Records"
+          "source": "Remove list records",
+          "message": "Remove list records"
         },
         "app.SHVic3BvdA.action.cmVtb3ZlX21lbWJlcnNfZnJvbV9saXN0.short_desc": {
           "source": "Remove records from a HubSpot list",
@@ -1204,8 +1204,8 @@
           "message": "Removes specified records from an existing HubSpot list membership."
         },
         "app.SHVic3BvdA.action.Z2V0X2Zvcm1z.display_name": {
-          "source": "List Forms",
-          "message": "List Forms"
+          "source": "List forms",
+          "message": "List forms"
         },
         "app.SHVic3BvdA.action.Z2V0X2Zvcm1z.short_desc": {
           "source": "Retrieve a paginated list of HubSpot marketing forms.",
@@ -1216,8 +1216,8 @@
           "message": "Returns a list of marketing form definitions in your HubSpot account, optionally filtered by form type (native HubSpot, captured, pop-up flow, or blog comment) and archive status."
         },
         "app.SHVic3BvdA.action.Y3JlYXRlX2Zvcm0.display_name": {
-          "source": "Create Form",
-          "message": "Create Form"
+          "source": "Create form",
+          "message": "Create form"
         },
         "app.SHVic3BvdA.action.Y3JlYXRlX2Zvcm0.short_desc": {
           "source": "Create a new HubSpot marketing form definition.",
@@ -4096,8 +4096,8 @@
           "message": "Updated at"
         },
         "app.SHVic3BvdA.action.YXJjaGl2ZV9mb3Jt.display_name": {
-          "source": "Archive Form",
-          "message": "Archive Form"
+          "source": "Archive form",
+          "message": "Archive form"
         },
         "app.SHVic3BvdA.action.YXJjaGl2ZV9mb3Jt.short_desc": {
           "source": "Archive a HubSpot form definition.",
@@ -4108,8 +4108,8 @@
           "message": "Archives a HubSpot form definition. New submissions will no longer be accepted; the definition is permanently deleted three months after archival."
         },
         "app.SHVic3BvdA.action.Z2V0X2Zvcm0.display_name": {
-          "source": "Get Form",
-          "message": "Get Form"
+          "source": "Get form",
+          "message": "Get form"
         },
         "app.SHVic3BvdA.action.Z2V0X2Zvcm0.short_desc": {
           "source": "Retrieve a single HubSpot form definition by ID.",
@@ -4120,8 +4120,8 @@
           "message": "Returns the complete form definition for the supplied form ID, including all field groups, configuration, display options, and legal consent settings."
         },
         "app.SHVic3BvdA.action.dXBkYXRlX2Zvcm0.display_name": {
-          "source": "Update Form",
-          "message": "Update Form"
+          "source": "Update form",
+          "message": "Update form"
         },
         "app.SHVic3BvdA.action.dXBkYXRlX2Zvcm0.short_desc": {
           "source": "Partially update a HubSpot form definition.",
@@ -4132,8 +4132,8 @@
           "message": "Updates one or more components of a HubSpot form definition without affecting the rest of the configuration."
         },
         "app.SHVic3BvdA.action.cmVwbGFjZV9mb3Jt.display_name": {
-          "source": "Replace Form",
-          "message": "Replace Form"
+          "source": "Replace form",
+          "message": "Replace form"
         },
         "app.SHVic3BvdA.action.cmVwbGFjZV9mb3Jt.short_desc": {
           "source": "Replace the full form definition.",

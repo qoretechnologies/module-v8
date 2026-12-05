@@ -460,11 +460,11 @@
           "message": "テーブル名"
         },
         "app.WmVuZGVzaw.action.U2hvd0FjY291bnRTZXR0aW5ncw.display_name": {
-          "source": "Show Settings",
+          "source": "Show settings",
           "message": "設定の表示"
         },
         "app.WmVuZGVzaw.action.U2hvd0FjY291bnRTZXR0aW5ncw.short_desc": {
-          "source": "Show Settings",
+          "source": "Show settings",
           "message": "設定の表示"
         },
         "app.WmVuZGVzaw.action.U2hvd0FjY291bnRTZXR0aW5ncw.desc": {
@@ -472,11 +472,11 @@
           "message": "アカウントで利用可能な設定を表示します。\n\n#### 許可対象\n\n* エージェント\n"
         },
         "app.WmVuZGVzaw.action.U2hvd0F0dGFjaG1lbnQ.display_name": {
-          "source": "Show Attachment",
+          "source": "Show attachment",
           "message": "添付ファイルの表示"
         },
         "app.WmVuZGVzaw.action.U2hvd0F0dGFjaG1lbnQ.short_desc": {
-          "source": "Show Attachment",
+          "source": "Show attachment",
           "message": "添付ファイルの表示"
         },
         "app.WmVuZGVzaw.action.U2hvd0F0dGFjaG1lbnQ.desc": {
@@ -496,11 +496,11 @@
           "message": "URIパス変数「attachment_id」"
         },
         "app.WmVuZGVzaw.action.TGlzdEdyb3Vwcw.display_name": {
-          "source": "List Groups",
+          "source": "List groups",
           "message": "グループを一覧表示"
         },
         "app.WmVuZGVzaw.action.TGlzdEdyb3Vwcw.short_desc": {
-          "source": "List Groups",
+          "source": "List groups",
           "message": "グループを一覧表示"
         },
         "app.WmVuZGVzaw.action.TGlzdEdyb3Vwcw.desc": {
@@ -520,11 +520,11 @@
           "message": "削除されたエンティティを除外するかどうか"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlR3JvdXA.display_name": {
-          "source": "Create Group",
+          "source": "Create group",
           "message": "グループを作成"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlR3JvdXA.short_desc": {
-          "source": "Create Group",
+          "source": "Create group",
           "message": "グループを作成"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlR3JvdXA.desc": {
@@ -532,11 +532,11 @@
           "message": "#### 許可対象\n\n* 管理者\n* グループ管理権限を持つカスタムロールに割り当てられたエージェント（Enterpriseのみ）\n"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlR3JvdXA.display_name": {
-          "source": "Delete Group",
+          "source": "Delete group",
           "message": "グループを削除"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlR3JvdXA.short_desc": {
-          "source": "Delete Group",
+          "source": "Delete group",
           "message": "グループを削除"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlR3JvdXA.desc": {
@@ -544,11 +544,11 @@
           "message": "#### 許可対象\n\n* 管理者\n* グループ管理権限を持つカスタムロールに割り当てられたエージェント（Enterpriseのみ）\n"
         },
         "app.WmVuZGVzaw.action.U2hvd0dyb3VwQnlJZA.display_name": {
-          "source": "Show Group",
+          "source": "Show group",
           "message": "グループの表示"
         },
         "app.WmVuZGVzaw.action.U2hvd0dyb3VwQnlJZA.short_desc": {
-          "source": "Show Group",
+          "source": "Show group",
           "message": "グループの表示"
         },
         "app.WmVuZGVzaw.action.U2hvd0dyb3VwQnlJZA.desc": {
@@ -556,11 +556,11 @@
           "message": "#### 許可対象\n\n* 管理者\n* エージェント\n"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlR3JvdXA.display_name": {
-          "source": "Update Group",
+          "source": "Update group",
           "message": "グループを更新"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlR3JvdXA.short_desc": {
-          "source": "Update Group",
+          "source": "Update group",
           "message": "グループを更新"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlR3JvdXA.desc": {
@@ -568,11 +568,11 @@
           "message": "#### 許可対象\n\n* 管理者\n"
         },
         "app.WmVuZGVzaw.action.TGlzdE9yZ2FuaXphdGlvbnM.display_name": {
-          "source": "List Organizations",
+          "source": "List organizations",
           "message": "組織の一覧取得"
         },
         "app.WmVuZGVzaw.action.TGlzdE9yZ2FuaXphdGlvbnM.short_desc": {
-          "source": "List Organizations",
+          "source": "List organizations",
           "message": "組織の一覧取得"
         },
         "app.WmVuZGVzaw.action.TGlzdE9yZ2FuaXphdGlvbnM.desc": {
@@ -580,11 +580,11 @@
           "message": "#### ページネーション\n\n* カーソルページネーション（推奨）\n* オフセットページネーション\n\n[ページネーション](-api-reference-introduction-pagination-)を参照してください。\n\n1ページあたり最大100レコードを返します。\n\n#### 許可対象\n\n* エージェント（一定の制限あり）\n\nエージェントが自組織のユーザーのみにアクセスを制限するカスタムエージェントロールを持っている場合、403 Forbiddenエラーが返されます。Zendeskヘルプの[カスタムエージェントロールの作成とエージェントの割り当て](https:-support.zendesk.com-hc-en-us-articles-203662026-Creating-custom-roles-and-assigning-agents#topic_cxn_hig_bd)を参照してください。\n"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Create Organization",
+          "source": "Create organization",
           "message": "組織の作成"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlT3JnYW5pemF0aW9u.short_desc": {
-          "source": "Create Organization",
+          "source": "Create organization",
           "message": "組織の作成"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlT3JnYW5pemF0aW9u.desc": {
@@ -592,11 +592,11 @@
           "message": "各組織に対して一意の `name` を指定する必要があります。通常、システムでは同一の名前を持つレコードを作成することはできません。\nただし、ほぼ同時に同一のPOSTを2回以上実行すると競合状態が発生し、レコードに同一の組織名が設定される可能性があります。\n\n#### 許可対象\n\n* 管理者\n* 組織管理権限を持つカスタムロールに割り当てられたエージェント（Enterpriseのみ）\n"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Delete Organization",
+          "source": "Delete organization",
           "message": "組織の削除"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlT3JnYW5pemF0aW9u.short_desc": {
-          "source": "Delete Organization",
+          "source": "Delete organization",
           "message": "組織の削除"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlT3JnYW5pemF0aW9u.desc": {
@@ -604,11 +604,11 @@
           "message": "#### 許可対象\n\n* 管理者\n* 組織管理権限を持つカスタムロールに割り当てられたエージェント（Enterpriseのみ）\n"
         },
         "app.WmVuZGVzaw.action.U2hvd09yZ2FuaXphdGlvbg.display_name": {
-          "source": "Show Organization",
+          "source": "Show organization",
           "message": "組織の表示"
         },
         "app.WmVuZGVzaw.action.U2hvd09yZ2FuaXphdGlvbg.short_desc": {
-          "source": "Show Organization",
+          "source": "Show organization",
           "message": "組織の表示"
         },
         "app.WmVuZGVzaw.action.U2hvd09yZ2FuaXphdGlvbg.desc": {
@@ -616,11 +616,11 @@
           "message": "#### 許可対象\n\n* 管理者\n* エージェント\n"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Update Organization",
+          "source": "Update organization",
           "message": "組織の更新"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlT3JnYW5pemF0aW9u.short_desc": {
-          "source": "Update Organization",
+          "source": "Update organization",
           "message": "組織の更新"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlT3JnYW5pemF0aW9u.desc": {
@@ -628,11 +628,11 @@
           "message": "#### 許可対象\n\n* 管理者\n* エージェント\n\n権限制限のないエージェントは、組織の「notes」のみを更新できます。\n\n**注意:** 組織の`domain_names`プロパティを更新すると、既存のすべての`domain_names`値が上書きされます。これを防ぐには、リクエスト内で組織の完全な`domain_names`リストを送信してください。\n\n#### リクエスト例\n\n```js\n\n  \"organization\": \n    \"notes\": \"Something interesting\"\n  \n\n```\n"
         },
         "app.WmVuZGVzaw.action.TGlzdFNlYXJjaFJlc3VsdHM.display_name": {
-          "source": "List Search Results",
+          "source": "List search results",
           "message": "検索結果の一覧取得"
         },
         "app.WmVuZGVzaw.action.TGlzdFNlYXJjaFJlc3VsdHM.short_desc": {
-          "source": "List Search Results",
+          "source": "List search results",
           "message": "検索結果の一覧取得"
         },
         "app.WmVuZGVzaw.action.TGlzdFNlYXJjaFJlc3VsdHM.desc": {
@@ -640,11 +640,11 @@
           "message": "検索結果を返します。`query`パラメータの構文については[クエリの基本](#query-basics)を参照してください。\n\nURLに`sort_by`または`sort_order`パラメータを追加するには、アンパサンド文字（&）を使用します。\n\n例については、[Zendesk APIを使用した検索](-documentation-ticketing-using-the-zendesk-api-searching-with-the-zendesk-api)を参照してください。\n\n#### 許可対象\n\n* エージェント\n\n#### ページネーション\n\n* オフセットページネーションのみ\n\nオフセットページネーションでは、ページ移動時に重複した結果が返される場合があります。カーソルベースのページネーションを使用し重複結果を返さない[検索結果のエクスポート](-api-reference-ticketing-ticket-management-search-#export-search-results)エンドポイントを使用することもできます。詳細については[カーソルページネーションの使用](-api-reference-introduction-pagination-#using-cursor-pagination)を参照してください。\n\n\n#### エラーJSONフォーマット\n\nエラーは以下のキーを持つJSONオブジェクトとして表されます:\n\n| 名前 | タイプ | コメント\n| - | -| -\n| error | string | エラーのタイプ。例: \"unavailable\"、\"invalid\"\n| description | string |\n\n##### エラー例\n```js\n\n  \"error\": \"unavailable\",\n  \"description\": \"Sorry, we could not complete your search query. Please try again in a moment.\"\n\n```\n"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldE1ldHJpY3M.display_name": {
-          "source": "List Ticket Metrics",
+          "source": "List ticket metrics",
           "message": "チケットメトリクスの一覧取得"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldE1ldHJpY3M.short_desc": {
-          "source": "List Ticket Metrics",
+          "source": "List ticket metrics",
           "message": "チケットメトリクスの一覧取得"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldE1ldHJpY3M.desc": {
@@ -652,11 +652,11 @@
           "message": "チケットとメトリクスの一覧を返します。\n\nチケットは作成日の昇順（新しいものから古いものへ）で時系列に並べられます。\nチケットのアーカイブにより、一覧の最後のチケットがアカウント内で\n最も古いチケットであるとは限りません。\n\nアーカイブされたチケットはレスポンスに含まれません。Zendeskヘルプの\n[アーカイブ済みチケットについて](https:-support.zendesk.com-hc-en-us-articles-203657756)を\n参照してください。\n\n#### ページネーション\n\n- カーソルページネーション（推奨）\n- オフセットページネーション\n\n[ページネーション](-api-reference-introduction-pagination-)を参照してください。\n\n1ページあたり最大100レコードを返します。\n\n\n#### 許可対象\n\n* エージェント\n"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldE1ldHJpY3M.display_name": {
-          "source": "Show Ticket Metrics",
+          "source": "Show ticket metrics",
           "message": "チケットメトリクスの表示"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldE1ldHJpY3M.short_desc": {
-          "source": "Show Ticket Metrics",
+          "source": "Show ticket metrics",
           "message": "チケットメトリクスの表示"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldE1ldHJpY3M.desc": {
@@ -664,11 +664,11 @@
           "message": "特定のメトリクス、または特定チケットのメトリクスを返します。\n\n#### ページネーション\n\n- カーソルページネーション（推奨）\n- オフセットページネーション\n\n[ページネーション](-api-reference-introduction-pagination-)を参照してください。\n\n1ページあたり最大100レコードを返します。\n\n#### 許可対象\n\n* エージェント\n"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldHM.display_name": {
-          "source": "List Tickets",
+          "source": "List tickets",
           "message": "チケット一覧"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldHM.short_desc": {
-          "source": "List Tickets",
+          "source": "List tickets",
           "message": "チケット一覧"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldHM.desc": {
@@ -688,11 +688,11 @@
           "message": "外部IDでチケットを一覧表示します。外部IDは各チケットに対して一意である必要はありません。そのため、リクエストによって同じ外部IDを持つ複数のチケットが返される場合があります。"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVGlja2V0.display_name": {
-          "source": "Create Ticket",
+          "source": "Create ticket",
           "message": "チケットを作成"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVGlja2V0.short_desc": {
-          "source": "Create Ticket",
+          "source": "Create ticket",
           "message": "チケットを作成"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVGlja2V0.desc": {
@@ -700,11 +700,11 @@
           "message": "チケットを作成"
         },
         "app.WmVuZGVzaw.action.Q291bnRUaWNrZXRz.display_name": {
-          "source": "Count Tickets",
+          "source": "Count tickets",
           "message": "チケット数のカウント"
         },
         "app.WmVuZGVzaw.action.Q291bnRUaWNrZXRz.short_desc": {
-          "source": "Count Tickets",
+          "source": "Count tickets",
           "message": "チケット数のカウント"
         },
         "app.WmVuZGVzaw.action.Q291bnRUaWNrZXRz.desc": {
@@ -712,11 +712,11 @@
           "message": "アカウント内のチケットのおおよその件数を返します。件数が100,000件を超える場合、24時間ごとに更新されます。\n\n`ccd` は指定されたユーザーがCCに含まれているチケットを一覧表示します。\n\n`count[refreshed_at]` プロパティは、件数が最後に更新された日時を示すタイムスタンプです。\n\n**注**: 件数が100,000件を超える場合、`count[refreshed_at]` はnullになることがあります。\nこれは件数がバックグラウンドで更新中であることを示しており、更新が完了するまで `count[value]` は100,000件に制限されます。\n\n#### 許可対象\n* エージェント"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVGlja2V0.display_name": {
-          "source": "Delete Ticket",
+          "source": "Delete ticket",
           "message": "チケットを削除"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVGlja2V0.short_desc": {
-          "source": "Delete Ticket",
+          "source": "Delete ticket",
           "message": "チケットを削除"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVGlja2V0.desc": {
@@ -724,11 +724,11 @@
           "message": "#### 許可対象\n\n* 管理者\n* チケット削除権限を持つエージェント\n\nエージェントの削除権限はSupportで設定されます。詳細はSupportヘルプセンターの\n[チケットの削除](https:-support.zendesk.com-hc-en-us-articles-203690936)\nを参照してください。\n\n#### チケット削除のレート制限\n\nこのエンドポイントを使用すると、1分間に400件のチケットを削除できます。\nレート制限メカニズムは、API入門の\n[レート制限](-api-reference-introduction-rate-limits-)\nで説明されているとおりに動作します。\nZendeskでは、Retry-Afterヘッダーの値に従うことを推奨しています。\n多数のチケットを削除するには、[チケットの一括削除](-api-reference-ticketing-tickets-tickets-#bulk-delete-tickets)を使用できます。"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldA.display_name": {
-          "source": "Show Ticket",
+          "source": "Show ticket",
           "message": "チケットの表示"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldA.short_desc": {
-          "source": "Show Ticket",
+          "source": "Show ticket",
           "message": "チケットの表示"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldA.desc": {
@@ -736,11 +736,11 @@
           "message": "チケットのプロパティを返しますが、チケットのコメントは返しません。コメントを取得するには、[コメントの一覧表示](-api-reference-ticketing-tickets-ticket_comments-#list-comments)を使用してください\n\n#### 許可対象\n* エージェント"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVGlja2V0.display_name": {
-          "source": "Update Ticket",
+          "source": "Update ticket",
           "message": "チケットを更新"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVGlja2V0.short_desc": {
-          "source": "Update Ticket",
+          "source": "Update ticket",
           "message": "チケットを更新"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVGlja2V0.desc": {
@@ -748,11 +748,11 @@
           "message": "チケットの更新"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXBsb2Fk.display_name": {
-          "source": "Delete Upload",
+          "source": "Delete upload",
           "message": "アップロードの削除"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXBsb2Fk.short_desc": {
-          "source": "Delete Upload",
+          "source": "Delete upload",
           "message": "アップロードの削除"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXBsb2Fk.desc": {
@@ -772,11 +772,11 @@
           "message": "URIパス変数「token」"
         },
         "app.WmVuZGVzaw.action.TGlzdFVzZXJz.display_name": {
-          "source": "List Users",
+          "source": "List users",
           "message": "ユーザー一覧"
         },
         "app.WmVuZGVzaw.action.TGlzdFVzZXJz.short_desc": {
-          "source": "List Users",
+          "source": "List users",
           "message": "ユーザー一覧"
         },
         "app.WmVuZGVzaw.action.TGlzdFVzZXJz.desc": {
@@ -784,11 +784,11 @@
           "message": "#### ページネーション\n\n* カーソルページネーション（推奨）\n* オフセットページネーション\n\n[ページネーション](-api-reference-introduction-pagination-)を参照してください。\n\n1ページあたり最大100レコードを返します。\n\n#### 許可対象\n\n* 管理者、エージェント、およびライトエージェント\n"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVXNlcg.display_name": {
-          "source": "Create User",
+          "source": "Create user",
           "message": "ユーザーを作成"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVXNlcg.short_desc": {
-          "source": "Create User",
+          "source": "Create user",
           "message": "ユーザーを作成"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVXNlcg.desc": {
@@ -796,11 +796,11 @@
           "message": "ユーザーを作成"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXNlcg.display_name": {
-          "source": "Delete User",
+          "source": "Delete user",
           "message": "ユーザーを削除"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXNlcg.short_desc": {
-          "source": "Delete User",
+          "source": "Delete user",
           "message": "ユーザーを削除"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXNlcg.desc": {
@@ -808,11 +808,11 @@
           "message": "ユーザーおよび関連レコードをアカウントから削除します。\n\n**警告**:\n\n* 削除されたユーザーは復元できません。\n* エージェントと管理者の両方が、Zendesk Supportのエージェントインターフェースでユーザーを論理削除できます。権限を持つエージェントはエンドユーザーを削除でき、管理者はアカウントオーナーを除くすべてのユーザーを削除できます。\n\nGDPRに準拠するには、追加の手順が必要です。[ユーザーを完全に削除する](-api-reference-ticketing-users-users-#permanently-delete-user)を参照してください。\n\n#### 許可対象\n\n* 管理者、およびエンドユーザーまたはチームメンバーを管理する[権限を持つカスタムロールのエージェント](https:-support.zendesk.com-hc-en-us-articles-4408882153882#topic_cxn_hig_bd)\n"
         },
         "app.WmVuZGVzaw.action.U2hvd1VzZXI.display_name": {
-          "source": "Show User",
+          "source": "Show user",
           "message": "ユーザーの表示"
         },
         "app.WmVuZGVzaw.action.U2hvd1VzZXI.short_desc": {
-          "source": "Show User",
+          "source": "Show user",
           "message": "ユーザーの表示"
         },
         "app.WmVuZGVzaw.action.U2hvd1VzZXI.desc": {
@@ -820,11 +820,11 @@
           "message": "#### 許可対象\n\n* エージェント\n"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVXNlcg.display_name": {
-          "source": "Update User",
+          "source": "Update user",
           "message": "ユーザーを更新"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVXNlcg.short_desc": {
-          "source": "Update User",
+          "source": "Update user",
           "message": "ユーザーを更新"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVXNlcg.desc": {

@@ -460,8 +460,8 @@
           "message": "The table name"
         },
         "app.QXNhbmE.action.Z2V0RXZlbnRz.display_name": {
-          "source": "Get Events on a Resource",
-          "message": "Get Events on a Resource"
+          "source": "Get events on a resource",
+          "message": "Get events on a resource"
         },
         "app.QXNhbmE.action.Z2V0RXZlbnRz.short_desc": {
           "source": "Get events on a resource",
@@ -472,8 +472,8 @@
           "message": "Returns the full record for all events that have occurred since the sync\ntoken was created.\n\nA `GET` request to the endpoint `-[path_to_resource]-events` can be made in\nlieu of including the resource ID in the data for the request.\n\nAsana limits a single sync token to 100 events. If more than 100 events exist\nfor a given resource, `has_more: true` will be returned in the response, indicating\nthat there are more events to pull.\n\n*Note: The resource returned will be the resource that triggered the\nevent. This may be different from the one that the events were requested\nfor. For example, a subscription to a project will contain events for\ntasks contained within the project.*"
         },
         "app.QXNhbmE.action.Z2V0R29hbHM.display_name": {
-          "source": "Get Goals",
-          "message": "Get Goals"
+          "source": "Get goals",
+          "message": "Get goals"
         },
         "app.QXNhbmE.action.Z2V0R29hbHM.short_desc": {
           "source": "Get goals",
@@ -484,8 +484,8 @@
           "message": "Returns compact goal records."
         },
         "app.QXNhbmE.action.Y3JlYXRlR29hbA.display_name": {
-          "source": "Create a Goal",
-          "message": "Create a Goal"
+          "source": "Create a goal",
+          "message": "Create a goal"
         },
         "app.QXNhbmE.action.Y3JlYXRlR29hbA.short_desc": {
           "source": "Create a goal",
@@ -496,8 +496,8 @@
           "message": "Creates a new goal in a workspace or team.\n\nReturns the full record of the newly created goal."
         },
         "app.QXNhbmE.action.ZGVsZXRlR29hbA.display_name": {
-          "source": "Delete a Goal",
-          "message": "Delete a Goal"
+          "source": "Delete a goal",
+          "message": "Delete a goal"
         },
         "app.QXNhbmE.action.ZGVsZXRlR29hbA.short_desc": {
           "source": "Delete a goal",
@@ -532,8 +532,8 @@
           "message": "Provides “pretty” output.\nProvides the response in a “pretty” format. In the case of JSON this means doing proper line breaking and indentation to make it readable. This will take extra time and increase the response size so it is advisable only to use this during debugging."
         },
         "app.QXNhbmE.action.Z2V0R29hbA.display_name": {
-          "source": "Get a Goal",
-          "message": "Get a Goal"
+          "source": "Get a goal",
+          "message": "Get a goal"
         },
         "app.QXNhbmE.action.Z2V0R29hbA.short_desc": {
           "source": "Get a goal",
@@ -580,8 +580,8 @@
           "message": "This endpoint returns a compact resource, which excludes some properties by default. To include those optional properties, set this query parameter to a comma-separated list of the properties you wish to include."
         },
         "app.QXNhbmE.action.dXBkYXRlR29hbA.display_name": {
-          "source": "Update a Goal",
-          "message": "Update a Goal"
+          "source": "Update a goal",
+          "message": "Update a goal"
         },
         "app.QXNhbmE.action.dXBkYXRlR29hbA.short_desc": {
           "source": "Update a goal",
@@ -592,8 +592,8 @@
           "message": "An existing goal can be updated by making a PUT request on the URL for\nthat goal. Only the fields provided in the `data` block will be updated;\nany unspecified fields will remain unchanged.\n\nReturns the complete updated goal record."
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHM.display_name": {
-          "source": "Get Multiple Projects",
-          "message": "Get Multiple Projects"
+          "source": "Get multiple projects",
+          "message": "Get multiple projects"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHM.short_desc": {
           "source": "Get multiple projects",
@@ -604,8 +604,8 @@
           "message": "Returns the compact project records for some filtered set of projects. Use one or more of the parameters provided to filter the projects returned.\n*Note: This endpoint may timeout for large domains. Try filtering by team!*"
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdA.display_name": {
-          "source": "Create a Project",
-          "message": "Create a Project"
+          "source": "Create a project",
+          "message": "Create a project"
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdA.short_desc": {
           "source": "Create a project",
@@ -616,8 +616,8 @@
           "message": "Create a new project in a workspace or team.\n\nEvery project is required to be created in a specific workspace or\norganization, and this cannot be changed once set. Note that you can use\nthe `workspace` parameter regardless of whether or not it is an\norganization.\n\nIf the workspace for your project is an organization, you must also\nsupply a `team` to share the project with.\n\nReturns the full record of the newly created project."
         },
         "app.QXNhbmE.action.ZGVsZXRlUHJvamVjdA.display_name": {
-          "source": "Delete a Project",
-          "message": "Delete a Project"
+          "source": "Delete a project",
+          "message": "Delete a project"
         },
         "app.QXNhbmE.action.ZGVsZXRlUHJvamVjdA.short_desc": {
           "source": "Delete a project",
@@ -628,8 +628,8 @@
           "message": "A specific, existing project can be deleted by making a DELETE request on\nthe URL for that project.\n\nReturns an empty data record."
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdA.display_name": {
-          "source": "Get a Project",
-          "message": "Get a Project"
+          "source": "Get a project",
+          "message": "Get a project"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdA.short_desc": {
           "source": "Get a project",
@@ -640,8 +640,8 @@
           "message": "Returns the complete project record for a single project."
         },
         "app.QXNhbmE.action.dXBkYXRlUHJvamVjdA.display_name": {
-          "source": "Update a Project",
-          "message": "Update a Project"
+          "source": "Update a project",
+          "message": "Update a project"
         },
         "app.QXNhbmE.action.dXBkYXRlUHJvamVjdA.short_desc": {
           "source": "Update a project",
@@ -652,8 +652,8 @@
           "message": "A specific, existing project can be updated by making a PUT request on\nthe URL for that project. Only the fields provided in the `data` block\nwill be updated; any unspecified fields will remain unchanged.\n\nWhen using this method, it is best to specify only those fields you wish\nto change, or else you may overwrite changes made by another user since\nyou last retrieved the task.\n\nReturns the complete updated project record."
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbnNGb3JQcm9qZWN0.display_name": {
-          "source": "Get Sections in a Project",
-          "message": "Get Sections in a Project"
+          "source": "Get sections in a project",
+          "message": "Get sections in a project"
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbnNGb3JQcm9qZWN0.short_desc": {
           "source": "Get sections in a project",
@@ -664,8 +664,8 @@
           "message": "Returns the compact records for all sections in the specified project."
         },
         "app.QXNhbmE.action.Y3JlYXRlU2VjdGlvbkZvclByb2plY3Q.display_name": {
-          "source": "Create a Section in a Project",
-          "message": "Create a Section in a Project"
+          "source": "Create a section in a project",
+          "message": "Create a section in a project"
         },
         "app.QXNhbmE.action.Y3JlYXRlU2VjdGlvbkZvclByb2plY3Q.short_desc": {
           "source": "Create a section in a project",
@@ -676,8 +676,8 @@
           "message": "Creates a new section in a project.\nReturns the full record of the newly created section."
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JQcm9qZWN0.display_name": {
-          "source": "Get Tasks from a Project",
-          "message": "Get Tasks from a Project"
+          "source": "Get tasks from a project",
+          "message": "Get tasks from a project"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JQcm9qZWN0.short_desc": {
           "source": "Get tasks from a project",
@@ -688,8 +688,8 @@
           "message": "Returns the compact task records for all tasks within the given project, ordered by their priority within the project. Tasks can exist in more than one project at a time."
         },
         "app.QXNhbmE.action.ZGVsZXRlU2VjdGlvbg.display_name": {
-          "source": "Delete a Section",
-          "message": "Delete a Section"
+          "source": "Delete a section",
+          "message": "Delete a section"
         },
         "app.QXNhbmE.action.ZGVsZXRlU2VjdGlvbg.short_desc": {
           "source": "Delete a section",
@@ -724,8 +724,8 @@
           "message": "Provides “pretty” output.\nProvides the response in a “pretty” format. In the case of JSON this means doing proper line breaking and indentation to make it readable. This will take extra time and increase the response size so it is advisable only to use this during debugging."
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbg.display_name": {
-          "source": "Get a Section",
-          "message": "Get a Section"
+          "source": "Get a section",
+          "message": "Get a section"
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbg.short_desc": {
           "source": "Get a section",
@@ -772,8 +772,8 @@
           "message": "This endpoint returns a compact resource, which excludes some properties by default. To include those optional properties, set this query parameter to a comma-separated list of the properties you wish to include."
         },
         "app.QXNhbmE.action.dXBkYXRlU2VjdGlvbg.display_name": {
-          "source": "Update a Section",
-          "message": "Update a Section"
+          "source": "Update a section",
+          "message": "Update a section"
         },
         "app.QXNhbmE.action.dXBkYXRlU2VjdGlvbg.short_desc": {
           "source": "Update a section",
@@ -784,8 +784,8 @@
           "message": "A specific, existing section can be updated by making a PUT request on\nthe URL for that project. Only the fields provided in the `data` block\nwill be updated; any unspecified fields will remain unchanged. (note that\nat this time, the only field that can be updated is the `name` field.)\n\nWhen using this method, it is best to specify only those fields you wish\nto change, or else you may overwrite changes made by another user since\nyou last retrieved the task.\n\nReturns the complete updated section record."
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JTZWN0aW9u.display_name": {
-          "source": "Get Tasks from a Section",
-          "message": "Get Tasks from a Section"
+          "source": "Get tasks from a section",
+          "message": "Get tasks from a section"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JTZWN0aW9u.short_desc": {
           "source": "Get tasks from a section",
@@ -868,8 +868,8 @@
           "message": "This endpoint returns a compact resource, which excludes some properties by default. To include those optional properties, set this query parameter to a comma-separated list of the properties you wish to include."
         },
         "app.QXNhbmE.action.Z2V0VGFncw.display_name": {
-          "source": "Get Multiple Tags",
-          "message": "Get Multiple Tags"
+          "source": "Get multiple tags",
+          "message": "Get multiple tags"
         },
         "app.QXNhbmE.action.Z2V0VGFncw.short_desc": {
           "source": "Get multiple tags",
@@ -940,8 +940,8 @@
           "message": "This endpoint returns a compact resource, which excludes some properties by default. To include those optional properties, set this query parameter to a comma-separated list of the properties you wish to include."
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFn.display_name": {
-          "source": "Create a Tag",
-          "message": "Create a Tag"
+          "source": "Create a tag",
+          "message": "Create a tag"
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFn.short_desc": {
           "source": "Create a tag",
@@ -952,8 +952,8 @@
           "message": "Creates a new tag in a workspace or organization.\n\nEvery tag is required to be created in a specific workspace or\norganization, and this cannot be changed once set. Note that you can use\nthe workspace parameter regardless of whether or not it is an\norganization.\n\nReturns the full record of the newly created tag."
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFn.display_name": {
-          "source": "Delete a Tag",
-          "message": "Delete a Tag"
+          "source": "Delete a tag",
+          "message": "Delete a tag"
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFn.short_desc": {
           "source": "Delete a tag",
@@ -964,8 +964,8 @@
           "message": "A specific, existing tag can be deleted by making a DELETE request on\nthe URL for that tag.\n\nReturns an empty data record."
         },
         "app.QXNhbmE.action.Z2V0VGFn.display_name": {
-          "source": "Get a Tag",
-          "message": "Get a Tag"
+          "source": "Get a tag",
+          "message": "Get a tag"
         },
         "app.QXNhbmE.action.Z2V0VGFn.short_desc": {
           "source": "Get a tag",
@@ -976,8 +976,8 @@
           "message": "Returns the complete tag record for a single tag."
         },
         "app.QXNhbmE.action.dXBkYXRlVGFn.display_name": {
-          "source": "Update a Tag",
-          "message": "Update a Tag"
+          "source": "Update a tag",
+          "message": "Update a tag"
         },
         "app.QXNhbmE.action.dXBkYXRlVGFn.short_desc": {
           "source": "Update a tag",
@@ -988,8 +988,8 @@
           "message": "Updates the properties of a tag. Only the fields provided in the `data`\nblock will be updated; any unspecified fields will remain unchanged.\n\nWhen using this method, it is best to specify only those fields you wish\nto change, or else you may overwrite changes made by another user since\nyou last retrieved the tag.\n\nReturns the complete updated tag record."
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JUYWc.display_name": {
-          "source": "Get Tasks from a Tag",
-          "message": "Get Tasks from a Tag"
+          "source": "Get tasks from a tag",
+          "message": "Get tasks from a tag"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JUYWc.short_desc": {
           "source": "Get tasks from a tag",
@@ -1000,8 +1000,8 @@
           "message": "Returns the compact task records for all tasks with the given tag. Tasks can have more than one tag at a time."
         },
         "app.QXNhbmE.action.Z2V0VGFza3M.display_name": {
-          "source": "Get Multiple Tasks",
-          "message": "Get Multiple Tasks"
+          "source": "Get multiple tasks",
+          "message": "Get multiple tasks"
         },
         "app.QXNhbmE.action.Z2V0VGFza3M.short_desc": {
           "source": "Get multiple tasks",
@@ -1012,8 +1012,8 @@
           "message": "Returns the compact task records for some filtered set of tasks. Use one or more of the parameters provided to filter the tasks returned. You must specify a `project` or `tag` if you do not specify `assignee` and `workspace`.\n\nFor more complex task retrieval, use [workspaces-workspace_gid-tasks-search](-reference-searchtasksforworkspace)."
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFzaw.display_name": {
-          "source": "Create a Task",
-          "message": "Create a Task"
+          "source": "Create a task",
+          "message": "Create a task"
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFzaw.short_desc": {
           "source": "Create a task",
@@ -1024,8 +1024,8 @@
           "message": "Creating a new task is as easy as POSTing to the `-tasks` endpoint with a\ndata block containing the fields you’d like to set on the task. Any\nunspecified fields will take on default values.\n\nEvery task is required to be created in a specific workspace, and this\nworkspace cannot be changed once set. The workspace need not be set\nexplicitly if you specify `projects` or a `parent` task instead."
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFzaw.display_name": {
-          "source": "Delete a Task",
-          "message": "Delete a Task"
+          "source": "Delete a task",
+          "message": "Delete a task"
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFzaw.short_desc": {
           "source": "Delete a task",
@@ -1060,8 +1060,8 @@
           "message": "Provides “pretty” output.\nProvides the response in a “pretty” format. In the case of JSON this means doing proper line breaking and indentation to make it readable. This will take extra time and increase the response size so it is advisable only to use this during debugging."
         },
         "app.QXNhbmE.action.Z2V0VGFzaw.display_name": {
-          "source": "Get a Task",
-          "message": "Get a Task"
+          "source": "Get a task",
+          "message": "Get a task"
         },
         "app.QXNhbmE.action.Z2V0VGFzaw.short_desc": {
           "source": "Get a task",
@@ -1108,8 +1108,8 @@
           "message": "This endpoint returns a compact resource, which excludes some properties by default. To include those optional properties, set this query parameter to a comma-separated list of the properties you wish to include."
         },
         "app.QXNhbmE.action.dXBkYXRlVGFzaw.display_name": {
-          "source": "Update a Task",
-          "message": "Update a Task"
+          "source": "Update a task",
+          "message": "Update a task"
         },
         "app.QXNhbmE.action.dXBkYXRlVGFzaw.short_desc": {
           "source": "Update a task",
@@ -1120,8 +1120,8 @@
           "message": "A specific, existing task can be updated by making a PUT request on the\nURL for that task. Only the fields provided in the `data` block will be\nupdated; any unspecified fields will remain unchanged.\n\nWhen using this method, it is best to specify only those fields you wish\nto change, or else you may overwrite changes made by another user since\nyou last retrieved the task.\n\nReturns the complete updated task record."
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW5jaWVzRm9yVGFzaw.display_name": {
-          "source": "Get Dependencies from a Task",
-          "message": "Get Dependencies from a Task"
+          "source": "Get dependencies from a task",
+          "message": "Get dependencies from a task"
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW5jaWVzRm9yVGFzaw.short_desc": {
           "source": "Get dependencies from a task",
@@ -1192,8 +1192,8 @@
           "message": "This endpoint returns a compact resource, which excludes some properties by default. To include those optional properties, set this query parameter to a comma-separated list of the properties you wish to include."
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW50c0ZvclRhc2s.display_name": {
-          "source": "Get Dependents from a Task",
-          "message": "Get Dependents from a Task"
+          "source": "Get dependents from a task",
+          "message": "Get dependents from a task"
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW50c0ZvclRhc2s.short_desc": {
           "source": "Get dependents from a task",
@@ -1264,8 +1264,8 @@
           "message": "This endpoint returns a compact resource, which excludes some properties by default. To include those optional properties, set this query parameter to a comma-separated list of the properties you wish to include."
         },
         "app.QXNhbmE.action.Z2V0U3Rvcmllc0ZvclRhc2s.display_name": {
-          "source": "Get Stories from a Task",
-          "message": "Get Stories from a Task"
+          "source": "Get stories from a task",
+          "message": "Get stories from a task"
         },
         "app.QXNhbmE.action.Z2V0U3Rvcmllc0ZvclRhc2s.short_desc": {
           "source": "Get stories from a task",
@@ -1336,8 +1336,8 @@
           "message": "This endpoint returns a compact resource, which excludes some properties by default. To include those optional properties, set this query parameter to a comma-separated list of the properties you wish to include."
         },
         "app.QXNhbmE.action.Y3JlYXRlU3RvcnlGb3JUYXNr.display_name": {
-          "source": "Create a Story on a Task",
-          "message": "Create a Story on a Task"
+          "source": "Create a story on a task",
+          "message": "Create a story on a task"
         },
         "app.QXNhbmE.action.Y3JlYXRlU3RvcnlGb3JUYXNr.short_desc": {
           "source": "Create a story on a task",
@@ -1348,8 +1348,8 @@
           "message": "Adds a story to a task. This endpoint currently only allows for comment\nstories to be created. The comment will be authored by the currently\nauthenticated user, and timestamped when the server receives the request.\n\nReturns the full record for the new story added to the task."
         },
         "app.QXNhbmE.action.Z2V0U3VidGFza3NGb3JUYXNr.display_name": {
-          "source": "Get Subtasks from a Task",
-          "message": "Get Subtasks from a Task"
+          "source": "Get subtasks from a task",
+          "message": "Get subtasks from a task"
         },
         "app.QXNhbmE.action.Z2V0U3VidGFza3NGb3JUYXNr.short_desc": {
           "source": "Get subtasks from a task",
@@ -1420,8 +1420,8 @@
           "message": "This endpoint returns a compact resource, which excludes some properties by default. To include those optional properties, set this query parameter to a comma-separated list of the properties you wish to include."
         },
         "app.QXNhbmE.action.Y3JlYXRlU3VidGFza0ZvclRhc2s.display_name": {
-          "source": "Create a Subtask",
-          "message": "Create a Subtask"
+          "source": "Create a subtask",
+          "message": "Create a subtask"
         },
         "app.QXNhbmE.action.Y3JlYXRlU3VidGFza0ZvclRhc2s.short_desc": {
           "source": "Create a subtask",
@@ -1432,8 +1432,8 @@
           "message": "Creates a new subtask and adds it to the parent task. Returns the full record for the newly created subtask."
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHNGb3JUZWFt.display_name": {
-          "source": "Get a Team's Projects",
-          "message": "Get a Team's Projects"
+          "source": "Get a team's projects",
+          "message": "Get a team's projects"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHNGb3JUZWFt.short_desc": {
           "source": "Get a team's projects",
@@ -1516,8 +1516,8 @@
           "message": "This endpoint returns a compact resource, which excludes some properties by default. To include those optional properties, set this query parameter to a comma-separated list of the properties you wish to include."
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdEZvclRlYW0.display_name": {
-          "source": "Create a Project in a Team",
-          "message": "Create a Project in a Team"
+          "source": "Create a project in a team",
+          "message": "Create a project in a team"
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdEZvclRlYW0.short_desc": {
           "source": "Create a project in a team",
@@ -1528,8 +1528,8 @@
           "message": "Creates a project shared with the given team.\n\nReturns the full record of the newly created project."
         },
         "app.QXNhbmE.action.Z2V0VGltZVBlcmlvZHM.display_name": {
-          "source": "Get Time Periods",
-          "message": "Get Time Periods"
+          "source": "Get time periods",
+          "message": "Get time periods"
         },
         "app.QXNhbmE.action.Z2V0VGltZVBlcmlvZHM.short_desc": {
           "source": "Get time periods",
@@ -1540,8 +1540,8 @@
           "message": "Returns compact time period records."
         },
         "app.QXNhbmE.action.Z2V0VXNlcnM.display_name": {
-          "source": "Get Multiple Users",
-          "message": "Get Multiple Users"
+          "source": "Get multiple users",
+          "message": "Get multiple users"
         },
         "app.QXNhbmE.action.Z2V0VXNlcnM.short_desc": {
           "source": "Get multiple users",
@@ -1624,8 +1624,8 @@
           "message": "This endpoint returns a compact resource, which excludes some properties by default. To include those optional properties, set this query parameter to a comma-separated list of the properties you wish to include."
         },
         "app.QXNhbmE.action.Z2V0VXNlcg.display_name": {
-          "source": "Get a User",
-          "message": "Get a User"
+          "source": "Get a user",
+          "message": "Get a user"
         },
         "app.QXNhbmE.action.Z2V0VXNlcg.short_desc": {
           "source": "Get a user",
@@ -1636,8 +1636,8 @@
           "message": "Returns the full user record for the single user with the provided ID."
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNlcw.display_name": {
-          "source": "Get Multiple Workspaces",
-          "message": "Get Multiple Workspaces"
+          "source": "Get multiple workspaces",
+          "message": "Get multiple workspaces"
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNlcw.short_desc": {
           "source": "Get multiple workspaces",
@@ -1696,8 +1696,8 @@
           "message": "This endpoint returns a compact resource, which excludes some properties by default. To include those optional properties, set this query parameter to a comma-separated list of the properties you wish to include."
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNl.display_name": {
-          "source": "Get a Workspace",
-          "message": "Get a Workspace"
+          "source": "Get a workspace",
+          "message": "Get a workspace"
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNl.short_desc": {
           "source": "Get a workspace",
@@ -1708,8 +1708,8 @@
           "message": "Returns the full workspace record for a single workspace."
         },
         "app.QXNhbmE.action.dXBkYXRlV29ya3NwYWNl.display_name": {
-          "source": "Update a Workspace",
-          "message": "Update a Workspace"
+          "source": "Update a workspace",
+          "message": "Update a workspace"
         },
         "app.QXNhbmE.action.dXBkYXRlV29ya3NwYWNl.short_desc": {
           "source": "Update a workspace",

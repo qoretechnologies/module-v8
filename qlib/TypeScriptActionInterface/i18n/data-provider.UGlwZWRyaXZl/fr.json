@@ -460,7 +460,7 @@
           "message": "Le nom de la table"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdGllcw.display_name": {
-          "source": "Get All Activities Assigned to a Particular User",
+          "source": "Get all activities assigned to a particular user",
           "message": "Obtenir toutes les activités attribuées à un utilisateur particulier"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdGllcw.short_desc": {
@@ -472,7 +472,7 @@
           "message": "Renvoie toutes les activités attribuées à un utilisateur particulier."
         },
         "app.UGlwZWRyaXZl.action.YWRkQWN0aXZpdHk.display_name": {
-          "source": "Add an Activity",
+          "source": "Add an activity",
           "message": "Ajouter une activité"
         },
         "app.UGlwZWRyaXZl.action.YWRkQWN0aXZpdHk.short_desc": {
@@ -484,7 +484,7 @@
           "message": "Ajoute une nouvelle activité. Comprend la propriété `more_activities_scheduled_in_context` dans `additional_data` de la réponse, qui indique s'il reste d'autres activités non terminées planifiées avec la même affaire, personne ou organisation (selon les données fournies). Pour plus d'informations, consultez le tutoriel pour <a href=\"https:-pipedrive.readme.io-docs-adding-an-activity\" target=\"_blank\" rel=\"noopener noreferrer\">ajouter une activité<-a>. <br -> <br -> ***À compter du 30.09.2024, les participants à l'activité ne recevront des mises à jour que si le propriétaire de l'activité dispose d'une synchronisation de calendrier active***"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlQWN0aXZpdHk.display_name": {
-          "source": "Delete an Activity",
+          "source": "Delete an activity",
           "message": "Supprimer une activité"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlQWN0aXZpdHk.short_desc": {
@@ -496,7 +496,7 @@
           "message": "Marque une activité comme supprimée. Après 30 jours, l'activité sera définitivement supprimée."
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdHk.display_name": {
-          "source": "Get Details of an Activity",
+          "source": "Get details of an activity",
           "message": "Obtenir les détails d'une activité"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdHk.short_desc": {
@@ -508,7 +508,7 @@
           "message": "Renvoie les détails d'une activité spécifique."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlQWN0aXZpdHk.display_name": {
-          "source": "Update an Activity",
+          "source": "Update an activity",
           "message": "Mettre à jour une activité"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlQWN0aXZpdHk.short_desc": {
@@ -520,7 +520,7 @@
           "message": "Met à jour une activité. Comprend la propriété `more_activities_scheduled_in_context` dans `additional_data` de la réponse qui indique s'il existe d'autres activités non terminées planifiées avec la même affaire, personne ou organisation (selon les données fournies). <br -> <br -> ***À compter du 30.09.2024, les participants à l'activité ne recevront des mises à jour que si le propriétaire de l'activité a une synchronisation de calendrier active***"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbHM.display_name": {
-          "source": "Get All Deals",
+          "source": "Get all deals",
           "message": "Obtenir toutes les affaires"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbHM.short_desc": {
@@ -532,7 +532,7 @@
           "message": "Renvoie toutes les affaires. Pour plus d'informations, consultez le tutoriel pour <a href=\"https:-pipedrive.readme.io-docs-getting-all-deals\" target=\"_blank\" rel=\"noopener noreferrer\">obtenir toutes les affaires<-a>."
         },
         "app.UGlwZWRyaXZl.action.YWRkRGVhbA.display_name": {
-          "source": "Add a Deal",
+          "source": "Add a deal",
           "message": "Ajouter une affaire"
         },
         "app.UGlwZWRyaXZl.action.YWRkRGVhbA.short_desc": {
@@ -544,7 +544,7 @@
           "message": "Ajoute une nouvelle affaire. Toutes les affaires créées via l'API Pipedrive auront un `origin` défini sur `API`. Notez que vous pouvez fournir des champs personnalisés supplémentaires avec la requête qui ne sont pas décrits ici. Ces champs personnalisés sont différents pour chaque compte Pipedrive et sont reconnaissables par de longs hachages comme clés. Pour déterminer quels champs personnalisés existent, récupérez les dealFields et recherchez les valeurs `key`. Pour plus d'informations, consultez le tutoriel pour <a href=\"https:-pipedrive.readme.io-docs-creating-a-deal\" target=\"_blank\" rel=\"noopener noreferrer\">ajouter une affaire<-a>."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlRGVhbA.display_name": {
-          "source": "Delete a Deal",
+          "source": "Delete a deal",
           "message": "Supprimer une transaction"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlRGVhbA.short_desc": {
@@ -556,7 +556,7 @@
           "message": "Marque une affaire comme supprimée. Après 30 jours, l'affaire sera définitivement supprimée."
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbA.display_name": {
-          "source": "Get Details of a Deal",
+          "source": "Get details of a deal",
           "message": "Obtenir les détails d'une affaire"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbA.short_desc": {
@@ -568,7 +568,7 @@
           "message": "Renvoie les détails d'une affaire spécifique. Notez que cela renvoie également des champs supplémentaires qui ne sont pas présents lors de la demande de toutes les affaires – comme l'âge de l'affaire et la durée passée dans les étapes du pipeline. Notez également que les champs personnalisés apparaissent sous forme de longs hachages dans les données obtenues. Ces hachages peuvent être mis en correspondance avec la valeur `key` de dealFields. Pour plus d'informations, consultez le tutoriel pour <a href=\"https:-pipedrive.readme.io-docs-getting-details-of-a-deal\" target=\"_blank\" rel=\"noopener noreferrer\">obtenir les détails d'une affaire<-a>."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlRGVhbA.display_name": {
-          "source": "Update a Deal",
+          "source": "Update a deal",
           "message": "Mettre à jour une affaire"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlRGVhbA.short_desc": {
@@ -580,7 +580,7 @@
           "message": "Met à jour les propriétés d'une affaire. Pour plus d'informations, consultez le tutoriel pour <a href=\"https:-pipedrive.readme.io-docs-updating-a-deal\" target=\"_blank\" rel=\"noopener noreferrer\">mettre à jour une affaire<-a>."
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZHM.display_name": {
-          "source": "Get All Leads",
+          "source": "Get all leads",
           "message": "Obtenir tous les prospects"
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZHM.short_desc": {
@@ -592,7 +592,7 @@
           "message": "Renvoie plusieurs prospects. Les prospects sont triés selon leur date de création, du plus ancien au plus récent. La pagination peut être contrôlée à l'aide des paramètres de requête `limit` et `start`. Si un prospect contient des champs personnalisés, les valeurs des champs seront incluses dans la réponse dans le même format qu'avec les points de terminaison `Deals`. Si la valeur d'un champ personnalisé n'a pas été définie pour le prospect, elle n'apparaîtra pas dans la réponse. Veuillez noter que les prospects n'ont pas d'ensemble distinct de champs personnalisés, ils héritent plutôt de la structure de champs personnalisés des affaires.\n"
         },
         "app.UGlwZWRyaXZl.action.YWRkTGVhZA.display_name": {
-          "source": "Add a Lead",
+          "source": "Add a lead",
           "message": "Ajouter un prospect"
         },
         "app.UGlwZWRyaXZl.action.YWRkTGVhZA.short_desc": {
@@ -604,7 +604,7 @@
           "message": "Crée un prospect. Un prospect doit toujours être lié à une personne ou une organisation, ou les deux. Tous les prospects créés via l'API Pipedrive auront une source et une origine de prospect définies sur `API`. Voici le tutoriel pour <a href=\"https:-pipedrive.readme.io-docs-adding-a-lead\" target=\"_blank\" rel=\"noopener noreferrer\">ajouter un prospect<-a>. Si un prospect contient des champs personnalisés, les valeurs des champs seront incluses dans la réponse dans le même format qu'avec les points de terminaison `Deals`. Si la valeur d'un champ personnalisé n'a pas été définie pour le prospect, elle n'apparaîtra pas dans la réponse. Veuillez noter que les prospects n'ont pas d'ensemble distinct de champs personnalisés, ils héritent plutôt de la structure de champs personnalisés des affaires. Consultez l'exemple fourni dans le tutoriel de <a href=\"https:-pipedrive.readme.io-docs-updating-custom-field-value\" target=\"_blank\" rel=\"noopener noreferrer\">mise à jour des valeurs des champs personnalisés<-a>."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTGVhZA.display_name": {
-          "source": "Delete a Lead",
+          "source": "Delete a lead",
           "message": "Supprimer un lead"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTGVhZA.short_desc": {
@@ -616,7 +616,7 @@
           "message": "Supprime un lead spécifique."
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZA.display_name": {
-          "source": "Get One Lead",
+          "source": "Get one lead",
           "message": "Obtenir un prospect"
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZA.short_desc": {
@@ -628,7 +628,7 @@
           "message": "Renvoie les détails d'un prospect spécifique. Si un prospect contient des champs personnalisés, les valeurs des champs seront incluses dans la réponse dans le même format qu'avec les points de terminaison `Deals`. Si la valeur d'un champ personnalisé n'a pas été définie pour le prospect, elle n'apparaîtra pas dans la réponse. Veuillez noter que les prospects n'ont pas d'ensemble distinct de champs personnalisés, ils héritent plutôt de la structure de champs personnalisés des affaires."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTGVhZA.display_name": {
-          "source": "Update a Lead",
+          "source": "Update a lead",
           "message": "Mettre à jour un prospect"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTGVhZA.short_desc": {
@@ -640,7 +640,7 @@
           "message": "Met à jour une ou plusieurs propriétés d'un prospect. Seules les propriétés incluses dans la requête seront mises à jour. Envoyez `null` pour réinitialiser une propriété (applicable par exemple pour `value`, `person_id` ou `organization_id`). Si un prospect contient des champs personnalisés, les valeurs des champs seront incluses dans la réponse au même format qu'avec les points de terminaison `Deals`. Si la valeur d'un champ personnalisé n'a pas été définie pour le prospect, elle n'apparaîtra pas dans la réponse. Veuillez noter que les prospects n'ont pas d'ensemble distinct de champs personnalisés ; ils héritent plutôt de la structure des champs personnalisés des affaires. Consultez l'exemple fourni dans le <a href=\"https:-pipedrive.readme.io-docs-updating-custom-field-value\" target=\"_blank\" rel=\"noopener noreferrer\">tutoriel de mise à jour des valeurs des champs personnalisés<-a>."
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZXM.display_name": {
-          "source": "Get All Notes",
+          "source": "Get all notes",
           "message": "Obtenir toutes les notes"
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZXM.short_desc": {
@@ -652,7 +652,7 @@
           "message": "Renvoie toutes les notes."
         },
         "app.UGlwZWRyaXZl.action.YWRkTm90ZQ.display_name": {
-          "source": "Add a Note",
+          "source": "Add a note",
           "message": "Ajouter une note"
         },
         "app.UGlwZWRyaXZl.action.YWRkTm90ZQ.short_desc": {
@@ -664,7 +664,7 @@
           "message": "Ajoute une nouvelle note."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTm90ZQ.display_name": {
-          "source": "Delete a Note",
+          "source": "Delete a note",
           "message": "Supprimer une note"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTm90ZQ.short_desc": {
@@ -676,7 +676,7 @@
           "message": "Supprime une note spécifique."
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZQ.display_name": {
-          "source": "Get One Note",
+          "source": "Get one note",
           "message": "Obtenir une note"
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZQ.short_desc": {
@@ -688,7 +688,7 @@
           "message": "Renvoie les détails d'une note spécifique."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTm90ZQ.display_name": {
-          "source": "Update a Note",
+          "source": "Update a note",
           "message": "Mettre à jour une note"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTm90ZQ.short_desc": {
@@ -700,7 +700,7 @@
           "message": "Met à jour une note."
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9ucw.display_name": {
-          "source": "Get All Organizations",
+          "source": "Get all organizations",
           "message": "Obtenir toutes les organisations"
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9ucw.short_desc": {
@@ -712,7 +712,7 @@
           "message": "Renvoie toutes les organisations."
         },
         "app.UGlwZWRyaXZl.action.YWRkT3JnYW5pemF0aW9u.display_name": {
-          "source": "Add an Organization",
+          "source": "Add an organization",
           "message": "Ajouter une organisation"
         },
         "app.UGlwZWRyaXZl.action.YWRkT3JnYW5pemF0aW9u.short_desc": {
@@ -724,7 +724,7 @@
           "message": "Ajoute une nouvelle organisation. Notez que vous pouvez fournir des champs personnalisés supplémentaires avec la requête qui ne sont pas décrits ici. Ces champs personnalisés sont différents pour chaque compte Pipedrive et sont reconnaissables par de longs hachages comme clés. Pour déterminer quels champs personnalisés existent, récupérez les organizationFields et recherchez les valeurs `key`. Pour plus d'informations, consultez le tutoriel pour <a href=\"https:-pipedrive.readme.io-docs-adding-an-organization\" target=\"_blank\" rel=\"noopener noreferrer\">ajouter une organisation<-a>."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Delete an Organization",
+          "source": "Delete an organization",
           "message": "Supprimer une organisation"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlT3JnYW5pemF0aW9u.short_desc": {
@@ -736,7 +736,7 @@
           "message": "Marque une organisation comme supprimée. Après 30 jours, l'organisation sera définitivement supprimée."
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9u.display_name": {
-          "source": "Get Details of an Organization",
+          "source": "Get details of an organization",
           "message": "Obtenir les détails d'une organisation"
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9u.short_desc": {
@@ -748,7 +748,7 @@
           "message": "Renvoie les détails d'une organisation. Notez que cela renvoie également des champs supplémentaires qui ne sont pas présents lors de la demande de toutes les organisations. Notez également que les champs personnalisés apparaissent sous forme de longs hachages dans les données obtenues. Ces hachages peuvent être mis en correspondance avec la valeur `key` de organizationFields."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Update an Organization",
+          "source": "Update an organization",
           "message": "Mettre à jour une organisation"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlT3JnYW5pemF0aW9u.short_desc": {
@@ -760,7 +760,7 @@
           "message": "Met à jour les propriétés d'une organisation."
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29ucw.display_name": {
-          "source": "Get All Persons",
+          "source": "Get all persons",
           "message": "Obtenir toutes les personnes"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29ucw.short_desc": {
@@ -772,7 +772,7 @@
           "message": "Renvoie toutes les personnes."
         },
         "app.UGlwZWRyaXZl.action.YWRkUGVyc29u.display_name": {
-          "source": "Add a Person",
+          "source": "Add a person",
           "message": "Ajouter une personne"
         },
         "app.UGlwZWRyaXZl.action.YWRkUGVyc29u.short_desc": {
@@ -784,7 +784,7 @@
           "message": "Ajoute une nouvelle personne. Notez que vous pouvez fournir des champs personnalisés supplémentaires avec la requête qui ne sont pas décrits ici. Ces champs personnalisés sont différents pour chaque compte Pipedrive et sont reconnaissables par de longs hachages comme clés. Pour déterminer quels champs personnalisés existent, récupérez les personFields et recherchez les valeurs `key`.<br>Si une entreprise utilise le [produit Campaigns](https:-pipedrive.readme.io-docs-campaigns-in-pipedrive-api), ce point de terminaison acceptera et renverra également le champ `data.marketing_status`."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUGVyc29u.display_name": {
-          "source": "Delete a Person",
+          "source": "Delete a person",
           "message": "Supprimer une personne"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUGVyc29u.short_desc": {
@@ -796,7 +796,7 @@
           "message": "Marque une personne comme supprimée. Après 30 jours, la personne sera définitivement supprimée."
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29u.display_name": {
-          "source": "Get Details of a Person",
+          "source": "Get details of a person",
           "message": "Obtenir les détails d'une personne"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29u.short_desc": {
@@ -808,7 +808,7 @@
           "message": "Renvoie les détails d'une personne. Notez que cela renvoie également des champs supplémentaires qui ne sont pas présents lors de la demande de toutes les personnes. Notez également que les champs personnalisés apparaissent sous forme de longs hachages dans les données obtenues. Ces hachages peuvent être mis en correspondance avec la valeur `key` de personFields.<br>Si une entreprise utilise le [produit Campaigns](https:-pipedrive.readme.io-docs-campaigns-in-pipedrive-api), ce point de terminaison renverra également le champ `data.marketing_status`."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUGVyc29u.display_name": {
-          "source": "Update a Person",
+          "source": "Update a person",
           "message": "Mettre à jour une personne"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUGVyc29u.short_desc": {
@@ -820,7 +820,7 @@
           "message": "Met à jour les propriétés d'une personne. Pour plus d'informations, consultez le tutoriel pour <a href=\"https:-pipedrive.readme.io-docs-updating-a-person\" target=\"_blank\" rel=\"noopener noreferrer\">mettre à jour une personne<-a>.<br>Si une entreprise utilise le [produit Campaigns](https:-pipedrive.readme.io-docs-campaigns-in-pipedrive-api), ce point de terminaison acceptera et renverra également le champ `data.marketing_status`."
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdHM.display_name": {
-          "source": "Get All Projects",
+          "source": "Get all projects",
           "message": "Obtenir tous les projets"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdHM.short_desc": {
@@ -832,7 +832,7 @@
           "message": "Renvoie tous les projets. Il s'agit d'un point de terminaison avec pagination par curseur. Pour plus d'informations, veuillez vous référer à notre documentation sur la <a href=\"https:-pipedrive.readme.io-docs-core-api-concepts-pagination\" target=\"_blank\" rel=\"noopener noreferrer\">pagination<-a>."
         },
         "app.UGlwZWRyaXZl.action.YWRkUHJvamVjdA.display_name": {
-          "source": "Add a Project",
+          "source": "Add a project",
           "message": "Ajouter un projet"
         },
         "app.UGlwZWRyaXZl.action.YWRkUHJvamVjdA.short_desc": {
@@ -844,7 +844,7 @@
           "message": "Ajoute un nouveau projet. Notez que vous pouvez fournir des champs personnalisés supplémentaires avec la requête qui ne sont pas décrits ici. Ces champs personnalisés sont différents pour chaque compte Pipedrive et sont reconnaissables par de longs hachages comme clés."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUHJvamVjdA.display_name": {
-          "source": "Delete a Project",
+          "source": "Delete a project",
           "message": "Supprimer un projet"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUHJvamVjdA.short_desc": {
@@ -856,7 +856,7 @@
           "message": "Marque un projet comme supprimé."
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdA.display_name": {
-          "source": "Get Details of a Project",
+          "source": "Get details of a project",
           "message": "Obtenir les détails d'un projet"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdA.short_desc": {
@@ -868,7 +868,7 @@
           "message": "Renvoie les détails d'un projet spécifique. Notez également que les champs personnalisés apparaissent sous forme de longs hachages dans les données obtenues. Ces hachages peuvent être mis en correspondance avec la valeur `key` des champs de projet."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUHJvamVjdA.display_name": {
-          "source": "Update a Project",
+          "source": "Update a project",
           "message": "Mettre à jour un projet"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUHJvamVjdA.short_desc": {
@@ -880,7 +880,7 @@
           "message": "Met à jour un projet."
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFza3M.display_name": {
-          "source": "Get All Tasks",
+          "source": "Get all tasks",
           "message": "Obtenir toutes les tâches"
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFza3M.short_desc": {
@@ -892,7 +892,7 @@
           "message": "Renvoie toutes les tâches. Il s'agit d'un point de terminaison avec pagination par curseur. Pour plus d'informations, veuillez vous reporter à notre documentation sur la <a href=\"https:-pipedrive.readme.io-docs-core-api-concepts-pagination\" target=\"_blank\" rel=\"noopener noreferrer\">pagination<-a>."
         },
         "app.UGlwZWRyaXZl.action.YWRkVGFzaw.display_name": {
-          "source": "Add a Task",
+          "source": "Add a task",
           "message": "Ajouter une tâche"
         },
         "app.UGlwZWRyaXZl.action.YWRkVGFzaw.short_desc": {
@@ -904,7 +904,7 @@
           "message": "Ajoute une nouvelle tâche."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlVGFzaw.display_name": {
-          "source": "Delete a Task",
+          "source": "Delete a task",
           "message": "Supprimer une tâche"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlVGFzaw.short_desc": {
@@ -916,7 +916,7 @@
           "message": "Marque une tâche comme supprimée. Si la tâche comporte des sous-tâches, celles-ci seront également supprimées."
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFzaw.display_name": {
-          "source": "Get Details of a Task",
+          "source": "Get details of a task",
           "message": "Obtenir les détails d'une tâche"
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFzaw.short_desc": {
@@ -928,7 +928,7 @@
           "message": "Renvoie les détails d'une tâche spécifique."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlVGFzaw.display_name": {
-          "source": "Update a Task",
+          "source": "Update a task",
           "message": "Mettre à jour une tâche"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlVGFzaw.short_desc": {

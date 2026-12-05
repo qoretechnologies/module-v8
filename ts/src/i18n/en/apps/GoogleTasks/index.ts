@@ -19,7 +19,7 @@ const GoogleTasksAppEn = {
             'Select the Google Tasks list that you want to monitor for newly created tasks.',
         },
         includeAssigned: {
-          displayName: 'Include assigned Tasks',
+          displayName: 'Include assigned tasks',
           shortDesc: 'Whether to include tasks assigned to others',
           longDesc:
             'Enable this option to include tasks that have been assigned to other people in the trigger results.',
@@ -39,7 +39,7 @@ const GoogleTasksAppEn = {
             'Select the Google Tasks list that you want to monitor for newly completed tasks.',
         },
         includeAssigned: {
-          displayName: 'Include assigned Tasks',
+          displayName: 'Include assigned tasks',
           shortDesc: 'Whether to include tasks assigned to others',
           longDesc:
             'Enable this option to include tasks that have been assigned to other people in the trigger results.',
@@ -116,7 +116,7 @@ const GoogleTasksAppEn = {
       },
     },
     clear_completed_tasks: {
-      displayName: 'Clear completed Tasks',
+      displayName: 'Clear completed tasks',
       shortDesc: 'Clear all completed tasks from a task list',
       longDesc:
         'Removes all completed tasks from the specified task list, helping to keep your lists clean and organized.',
@@ -206,7 +206,7 @@ const GoogleTasksAppEn = {
       },
     },
     list_tasks: {
-      displayName: 'List Tasks',
+      displayName: 'List tasks',
       shortDesc: 'Get all tasks from a task list',
       longDesc:
         'Retrieves a list of tasks from the specified task list with various filtering options like due dates, completion status, and more.',
