@@ -1,6 +1,7 @@
 /* Copyright (C) 2026 Qore Technologies, s.r.o. */
 
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { ActionsCatalogue } from '../ActionsCatalogue';
 
@@ -11,18 +12,13 @@ interface IConnOptionMeta {
   sensitive?: boolean;
 }
 
+/**
+ * Short credential word tokens matched on word boundaries (`_`, `-`, camelCase).
+ */
 const CREDENTIAL_NAME_WORDS = new Set([
   'key',
-  'token',
-  'secret',
-  'password',
-  'passwd',
   'pwd',
   'pass',
-  'passphrase',
-  'passcode',
-  'credential',
-  'credentials',
   'dsn',
   'cookie',
   'session',
@@ -31,15 +27,28 @@ const CREDENTIAL_NAME_WORDS = new Set([
   'auth',
   'authorization',
   'pat',
+]);
+
+/**
+ * Longer credential stems matched as substrings of the lowercased option name so
+ * single-word lowercase compounds (e.g. `apitoken`, `bottoken`, `apisecret`,
+ * `webhooksecret`, `signingsecret`, `consumersecret`, `secretaccesskey`,
+ * `sessiontoken`, `accesskey`, `hmackey`, `apikey`, `privatekey`) are covered as a class.
+ */
+const CREDENTIAL_SUBSTRING_STEMS = [
+  'token',
+  'secret',
+  'passw',
+  'passphrase',
+  'passcode',
+  'credential',
   'apikey',
-  'accesstoken',
-  'authtoken',
-  'refreshtoken',
-  'clientsecret',
+  'accesskey',
   'privatekey',
   'signingkey',
   'secretkey',
-]);
+  'hmackey',
+];
 
 /**
  * Splits an option name into lowercase word tokens on `_`, `-`, and camelCase boundaries.
@@ -58,6 +67,11 @@ const splitOptionNameWords = (optionName: string): string[] =>
  * Connection options whose name matches the credential heuristic even though the
  * value itself is not a secret. Every entry is verified to exist and still match
  * the heuristic so stale entries are caught.
+ *
+ * Note: short words like `auth`, `authorization`, `pass`, and `pat` in
+ * `CREDENTIAL_NAME_WORDS` can match non-secret metadata options if added later
+ * (such as `auth_url`, `auth_type`, `basic_auth`, or `pass_through`); any such
+ * non-secret option should be added here with a justification.
  */
 const NON_CREDENTIAL_ALLOWLIST: Record<string, string> = {
   'NetSuite:oauth2_token_url': 'OAuth2 token endpoint URL, not a credential',
@@ -71,6 +85,12 @@ const NON_CREDENTIAL_ALLOWLIST: Record<string, string> = {
 const UNREGISTERED_NO_OPTIONS_DIRS = new Set(['google-drive']);
 
 const looksLikeCredentialOption = (optionName: string): string | null => {
+  const lower = optionName.toLowerCase();
+  for (const stem of CREDENTIAL_SUBSTRING_STEMS) {
+    if (lower.includes(stem)) {
+      return `option name "${optionName}" contains credential stem "${stem}"`;
+    }
+  }
   const words = splitOptionNameWords(optionName);
   for (const word of words) {
     if (CREDENTIAL_NAME_WORDS.has(word)) {
@@ -122,17 +142,19 @@ const findUnmarkedSensitiveOptions = (
  * are not silently skipped.
  */
 const discoverUnregisteredAppOptions = (
-  registeredNames: Set<string>
+  registeredNames: Set<string>,
+  appsDir: string = path.join(__dirname, '../apps')
 ): {
   discovered: Array<{ name: string; options: Record<string, IConnOptionMeta> }>;
   undiscoveredDirs: string[];
+  partialDiscoveryDirs: string[];
 } => {
-  const appsDir = path.join(__dirname, '../apps');
   const registeredNormalized = new Set(
     Array.from(registeredNames).map((n) => n.toLowerCase().replace(/[^a-z0-9]/g, ''))
   );
   const discovered: Array<{ name: string; options: Record<string, IConnOptionMeta> }> = [];
   const undiscoveredDirs: string[] = [];
+  const partialDiscoveryDirs: string[] = [];
 
   for (const entry of fs.readdirSync(appsDir, { withFileTypes: true })) {
     if (!entry.isDirectory()) {
@@ -176,6 +198,16 @@ const discoverUnregisteredAppOptions = (
       continue;
     }
 
+    // Check index.ts for inline/local *_CONN_OPTIONS or rest_modifiers.options definitions so
+    // options split between constants.ts and index.ts are never silently missed
+    const indexPath = path.join(appsDir, entry.name, 'index.ts');
+    if (fs.existsSync(indexPath)) {
+      const indexSrc = fs.readFileSync(indexPath, 'utf8');
+      if (/\b(?:const|let|var)\s+[A-Z0-9_]+_CONN_OPTIONS\b/.test(indexSrc)) {
+        partialDiscoveryDirs.push(entry.name);
+      }
+    }
+
     if (connOptions && Object.keys(connOptions).length > 0) {
       const resolvedName = appName ?? entry.name;
       discovered.push({ name: resolvedName, options: connOptions });
@@ -184,7 +216,7 @@ const discoverUnregisteredAppOptions = (
     }
   }
 
-  return { discovered, undiscoveredDirs };
+  return { discovered, undiscoveredDirs, partialDiscoveryDirs };
 };
 
 describe('Connection option sensitive flags', () => {
@@ -205,9 +237,11 @@ describe('Connection option sensitive flags', () => {
   }
 
   // Generically scan unregistered apps under ts/src/apps/* so future unregistered apps are covered too
-  const { discovered: unregisteredApps, undiscoveredDirs } = discoverUnregisteredAppOptions(
-    new Set(optionsByApp.keys())
-  );
+  const {
+    discovered: unregisteredApps,
+    undiscoveredDirs,
+    partialDiscoveryDirs,
+  } = discoverUnregisteredAppOptions(new Set(optionsByApp.keys()));
   for (const unregistered of unregisteredApps) {
     allAppsWithOptions.push(unregistered);
     optionsByApp.set(unregistered.name, unregistered.options);
@@ -218,6 +252,7 @@ describe('Connection option sensitive flags', () => {
     // Sanity check: generic unregistered scan must discover Claude and must not silently skip any app dir
     expect(optionsByApp.has('Claude')).toBe(true);
     expect(undiscoveredDirs).toEqual([]);
+    expect(partialDiscoveryDirs).toEqual([]);
 
     const { violations, staleAllowlistEntries } = findUnmarkedSensitiveOptions(allAppsWithOptions);
 
@@ -272,7 +307,7 @@ describe('Connection option sensitive flags', () => {
     }
   });
 
-  it('detects unmarked credential options by name, ignores non-secret descriptions, and validates allowlists', () => {
+  it('detects unmarked credential options by name/stem, ignores non-secret descriptions, and validates allowlists', () => {
     const sample = [
       {
         name: 'SyntheticApp',
@@ -281,19 +316,39 @@ describe('Connection option sensitive flags', () => {
           consumer_key: { display_name: 'Consumer key' },
           signing_key: { display_name: 'Signing key' },
           pwd: { display_name: 'Password' },
+          pass: { display_name: 'Pass' },
+          passphrase: { display_name: 'Passphrase' },
           passcode: { display_name: 'Passcode' },
+          password: { display_name: 'Password' },
+          passwd: { display_name: 'Passwd' },
+          credential: { display_name: 'Credential' },
+          dsn: { display_name: 'DSN' },
           cookie: { display_name: 'Cookie' },
           session: { display_name: 'Session' },
-          apikey: { display_name: 'API Key' },
-          accesstoken: { display_name: 'Access Token' },
-          clientsecret: { display_name: 'Client Secret' },
-          privatekey: { display_name: 'Private Key' },
-          auth: { display_name: 'Auth' },
-          authorization: { display_name: 'Authorization' },
-          pass: { display_name: 'Pass' },
-          pat: { display_name: 'Personal Access Token' },
           jwt: { display_name: 'JWT' },
           bearer: { display_name: 'Bearer' },
+          auth: { display_name: 'Auth' },
+          authorization: { display_name: 'Authorization' },
+          pat: { display_name: 'Personal Access Token' },
+          connection_string: { display_name: 'Connection String' },
+          apikey: { display_name: 'API Key' },
+          accesskey: { display_name: 'Access Key' },
+          privatekey: { display_name: 'Private Key' },
+          signingkey: { display_name: 'Signing Key' },
+          secretkey: { display_name: 'Secret Key' },
+          hmackey: { display_name: 'HMAC Key' },
+          apitoken: { display_name: 'API Token' },
+          bottoken: { display_name: 'Bot Token' },
+          accesstoken: { display_name: 'Access Token' },
+          authtoken: { display_name: 'Auth Token' },
+          refreshtoken: { display_name: 'Refresh Token' },
+          sessiontoken: { display_name: 'Session Token' },
+          apisecret: { display_name: 'API Secret' },
+          webhooksecret: { display_name: 'Webhook Secret' },
+          signingsecret: { display_name: 'Signing Secret' },
+          consumersecret: { display_name: 'Consumer Secret' },
+          clientsecret: { display_name: 'Client Secret' },
+          secretaccesskey: { display_name: 'Secret Access Key' },
           oauth2_client_secret: { display_name: 'Client secret' },
           token: { display_name: 'Token', sensitive: true },
           username: { desc: 'Admin username used with password when 2FA is off' },
@@ -314,21 +369,75 @@ describe('Connection option sensitive flags', () => {
       'SyntheticApp:consumer_key',
       'SyntheticApp:signing_key',
       'SyntheticApp:pwd',
+      'SyntheticApp:pass',
+      'SyntheticApp:passphrase',
       'SyntheticApp:passcode',
+      'SyntheticApp:password',
+      'SyntheticApp:passwd',
+      'SyntheticApp:credential',
+      'SyntheticApp:dsn',
       'SyntheticApp:cookie',
       'SyntheticApp:session',
-      'SyntheticApp:apikey',
-      'SyntheticApp:accesstoken',
-      'SyntheticApp:clientsecret',
-      'SyntheticApp:privatekey',
-      'SyntheticApp:auth',
-      'SyntheticApp:authorization',
-      'SyntheticApp:pass',
-      'SyntheticApp:pat',
       'SyntheticApp:jwt',
       'SyntheticApp:bearer',
+      'SyntheticApp:auth',
+      'SyntheticApp:authorization',
+      'SyntheticApp:pat',
+      'SyntheticApp:connection_string',
+      'SyntheticApp:apikey',
+      'SyntheticApp:accesskey',
+      'SyntheticApp:privatekey',
+      'SyntheticApp:signingkey',
+      'SyntheticApp:secretkey',
+      'SyntheticApp:hmackey',
+      'SyntheticApp:apitoken',
+      'SyntheticApp:bottoken',
+      'SyntheticApp:accesstoken',
+      'SyntheticApp:authtoken',
+      'SyntheticApp:refreshtoken',
+      'SyntheticApp:sessiontoken',
+      'SyntheticApp:apisecret',
+      'SyntheticApp:webhooksecret',
+      'SyntheticApp:signingsecret',
+      'SyntheticApp:consumersecret',
+      'SyntheticApp:clientsecret',
+      'SyntheticApp:secretaccesskey',
       'SyntheticApp:oauth2_client_secret',
     ]);
     expect(result.staleAllowlistEntries).toEqual(['SyntheticApp:nonexistent_option']);
+  });
+
+  it('fails loudly on undiscovered dirs, discovers connection-options.ts, and flags partial index.ts discovery', () => {
+    const tmpAppsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'v8-sensitive-discovery-'));
+    try {
+      // 1. Undiscovered dir (no conn-options/connection-options/constants exports)
+      fs.mkdirSync(path.join(tmpAppsDir, 'mystery-app'));
+      fs.writeFileSync(path.join(tmpAppsDir, 'mystery-app', 'other.ts'), 'export const X = 1;\n');
+
+      // 2. connection-options.ts candidate file
+      fs.mkdirSync(path.join(tmpAppsDir, 'conn-opts-app'));
+      fs.writeFileSync(
+        path.join(tmpAppsDir, 'conn-opts-app', 'connection-options.ts'),
+        'export const CONN_OPTS_APP_NAME = "ConnOptsApp";\nexport const CONN_OPTS_CONN_OPTIONS = { token: { sensitive: true } };\n'
+      );
+
+      // 3. Partial discovery: options split between constants.ts and index.ts
+      fs.mkdirSync(path.join(tmpAppsDir, 'split-app'));
+      fs.writeFileSync(
+        path.join(tmpAppsDir, 'split-app', 'constants.ts'),
+        'export const SPLIT_APP_NAME = "SplitApp";\nexport const SPLIT_CONN_OPTIONS = { region: {} };\n'
+      );
+      fs.writeFileSync(
+        path.join(tmpAppsDir, 'split-app', 'index.ts'),
+        'const EXTRA_CONN_OPTIONS = { secret: {} };\nexport default EXTRA_CONN_OPTIONS;\n'
+      );
+
+      const res = discoverUnregisteredAppOptions(new Set(), tmpAppsDir);
+      expect(res.undiscoveredDirs).toEqual(['mystery-app']);
+      expect(res.discovered.map((d) => d.name).sort()).toEqual(['ConnOptsApp', 'SplitApp']);
+      expect(res.partialDiscoveryDirs).toEqual(['split-app']);
+    } finally {
+      fs.rmSync(tmpAppsDir, { recursive: true, force: true });
+    }
   });
 });
