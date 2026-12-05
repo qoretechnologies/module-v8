@@ -213,11 +213,11 @@ public class TypeScriptAppRestClient inherits RestClient {
         @param form_body optional \c application/x-www-form-urlencoded request body string
         @return formatted \c "OAuth ..." Authorization header value
     */
-    #! Normalizes a key using PHP parse_str() top-level key rules: strips leading ASCII spaces and
-    #! translates '.', ' ', '[' and NUL to '_'.
+    #! Normalizes a key using PHP parse_str() top-level key rules (after NUL truncation): strips leading
+    #! ASCII spaces and translates '.', ' ', and '[' to '_'.
     private static string normalizePhpKey(string k) {
         k =~ s/^ +//;
-        k =~ s/[ .\[\x00]/_/g;
+        k =~ s/[ .\[]/_/g;
         return k;
     }
 
@@ -277,10 +277,12 @@ public class TypeScriptAppRestClient inherits RestClient {
             ("oauth_version", "1.0"),
         );
 
-        # Associative map (last-value-wins) matching Magento\Framework\Oauth\Helper\Request::_processRequest()
-        hash<string, string> params;
+        # Associative map (last-value-wins) matching Magento\Framework\Oauth\Helper\Request::_processRequest().
+        # Keyed by rfc5849PercentEncode(k) -> (raw_k, v) so raw decoded keys containing NUL bytes ('%00')
+        # can be stored without triggering Qore's HASH-KEY-ERROR while preserving exact raw-key sorting (qore#8677).
+        hash<string, list<string>> params;
         foreach list<string> kv in (oauth_params) {
-            params{kv[0]} = kv[1];
+            params{TypeScriptAppRestClient::rfc5849PercentEncode(kv[0])} = kv;
         }
         if (form_body.val()) {
             # Match Magento's removeNestedArrays(parse_str($body)) + unanchored _isProtocolParameter filter
@@ -296,19 +298,25 @@ public class TypeScriptAppRestClient inherits RestClient {
                 raw_v =~ s/\+/ /g;
                 string k = decode_url(raw_k);
                 string v = decode_url(raw_v);
+                # PHP parse_str() (php_register_variable_ex) treats the key name as a C-string and truncates
+                # at the first NUL byte before checking for '['/']' or translating '.', ' ', '[' to '_' (qore#8677).
+                int nul = index(k, chr(0));
+                if (nul >= 0) {
+                    k = substr(k, 0, nul);
+                }
                 int lb = index(k, "[");
                 if (lb >= 0 && index(k, "]", lb + 1) > lb) {
                     # Bracketed key turns the PHP base key into an array, overwriting any earlier
                     # scalar at that base key; Hmac::isValidValue() then drops the array entry (qore#8668).
                     string base_key = TypeScriptAppRestClient::normalizePhpKey(substr(k, 0, lb));
                     if (base_key.val() && base_key !~ /oauth_[a-z_-]+/) {
-                        remove params{base_key};
+                        remove params{TypeScriptAppRestClient::rfc5849PercentEncode(base_key)};
                     }
                     continue;
                 }
                 k = TypeScriptAppRestClient::normalizePhpKey(k);
                 if (k.val() && k !~ /oauth_[a-z_-]+/) {
-                    params{k} = v;
+                    params{TypeScriptAppRestClient::rfc5849PercentEncode(k)} = (k, v);
                 }
             }
         }
@@ -316,7 +324,7 @@ public class TypeScriptAppRestClient inherits RestClient {
             # Pass 1: Magento\Framework\Oauth\Helper\Request::_extractQueryStringParams() uses
             # explode('&') + explode('=') keeping only parts with count == 2 whose raw key is not a
             # protocol parameter (!_isProtocolParameter(), unanchored /oauth_[a-z_-]+/), then
-            # rawurldecode() (preserving literal '+' characters and '.' in keys).
+            # rawurldecode() (preserving literal '+' characters, '.' and NUL bytes in keys).
             foreach string part in (query_str.split("&")) {
                 if (!part.val()) {
                     continue;
@@ -325,10 +333,13 @@ public class TypeScriptAppRestClient inherits RestClient {
                 # (PHP explode() keeps it, so "?a[0]=" has 2 elements and "?a[0]=b=" has 3).
                 int eq = index(part, "=");
                 if (eq >= 0 && eq == rindex(part, "=") && substr(part, 0, eq) !~ /oauth_[a-z_-]+/) {
-                    params{decode_url(substr(part, 0, eq))} = decode_url(substr(part, eq + 1));
+                    string dk = decode_url(substr(part, 0, eq));
+                    string dv = decode_url(substr(part, eq + 1));
+                    params{TypeScriptAppRestClient::rfc5849PercentEncode(dk)} = (dk, dv);
                 }
             }
             # Pass 2: Magento\Framework\Oauth\Helper\Signature\Hmac::sign() merges removeNestedArrays(parse_str($query)):
+            # - NUL bytes truncate the key name before bracket/normalization handling (PHP C-string parse_str)
             # - bracketed keys (e.g. a[0]=x+y) become nested arrays and are dropped, leaving Pass 1's literal '+'
             # - simple keys decode '+' as space and translate '.', ' ', '[' to '_' (adding e.g. q_x beside q.x)
             foreach string part in (query_str.split("&")) {
@@ -342,6 +353,10 @@ public class TypeScriptAppRestClient inherits RestClient {
                 raw_v =~ s/\+/ /g;
                 string k = decode_url(raw_k);
                 string v = decode_url(raw_v);
+                int nul = index(k, chr(0));
+                if (nul >= 0) {
+                    k = substr(k, 0, nul);
+                }
                 int lb = index(k, "[");
                 if (lb >= 0 && index(k, "]", lb + 1) > lb) {
                     # Bracketed key turns the PHP base key into an array, overwriting any earlier
@@ -349,23 +364,25 @@ public class TypeScriptAppRestClient inherits RestClient {
                     # Hmac::removeNestedArrays() / isValidValue() then drops the array entry (qore#8668).
                     string base_key = TypeScriptAppRestClient::normalizePhpKey(substr(k, 0, lb));
                     if (base_key.val()) {
-                        remove params{base_key};
+                        remove params{TypeScriptAppRestClient::rfc5849PercentEncode(base_key)};
                     }
                     continue;
                 }
                 k = TypeScriptAppRestClient::normalizePhpKey(k);
                 if (k.val()) {
-                    params{k} = v;
+                    params{TypeScriptAppRestClient::rfc5849PercentEncode(k)} = (k, v);
                 }
             }
         }
 
-        # Sort by raw decoded key (matching PHP ksort() in Magento\Framework\Oauth\Helper\Signature\Hmac)
-        list<string> sorted_keys = sort(keys params);
+        # Sort by raw decoded key bytes (matching PHP ksort() in Magento\Framework\Oauth\Helper\Signature\Hmac)
+        list<list<string>> sorted_entries = sort(params.values(), int sub (list<string> a, list<string> b) {
+            return a[0] <=> b[0];
+        });
         string param_str = join("&", (
-            map TypeScriptAppRestClient::rfc5849PercentEncode($1) + "="
-                + TypeScriptAppRestClient::rfc5849PercentEncode(params{$1}),
-            sorted_keys
+            map TypeScriptAppRestClient::rfc5849PercentEncode($1[0]) + "="
+                + TypeScriptAppRestClient::rfc5849PercentEncode($1[1]),
+            sorted_entries
         ));
 
         string base_string = method.upr() + "&"
