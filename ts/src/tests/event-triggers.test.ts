@@ -720,7 +720,20 @@ describe('checkpoint key versions', () => {
 
   it('caps retained entries at maxRetainedItems and saves once per poll on a 20,000-item burst', async () => {
     const delivered: number[] = [];
-    const checkpoint = makeCheckpoint();
+    let saveCount = 0;
+    let maxSavedSize = 0;
+    let stopEarly = false;
+    const checkpoint: ITriggerCheckpoint = {
+      get: () => undefined,
+      set: (state: any) => {
+        saveCount += 1;
+        maxSavedSize = Math.max(maxSavedSize, Array.isArray(state?.edits) ? state.edits.length : 0);
+        // Stop early instead of accumulating 20,000 full snapshots in memory if per-item saves regress
+        if (saveCount > 50) {
+          stopEarly = true;
+        }
+      },
+    };
     let polls = 0;
     const baseMs = Date.parse('2026-12-05T10:00:00Z');
     const allItems: ITestItem[] = Array.from({ length: 20_000 }, (_, i) => ({
@@ -747,16 +760,47 @@ describe('checkpoint key versions', () => {
         update: (item) => {
           delivered.push(Number(item.id));
         },
-        should_stop: () => polls >= 42,
+        should_stop: () => stopEarly || polls >= 42,
       })
     );
 
+    // 1 baseline save + 40 burst poll saves (not 20,001 per-item saves)
+    expect(saveCount).toBeLessThanOrEqual(42);
+    expect(maxSavedSize).toBeLessThanOrEqual(10_000);
     expect(delivered).toHaveLength(20_000);
     expect(new Set(delivered).size).toBe(20_000);
-    // 1 baseline save + 40 burst poll saves (not 20,001 per-item saves)
-    expect(checkpoint.saved.length).toBeLessThanOrEqual(42);
-    for (const saved of checkpoint.saved as Array<{ edits: unknown[] }>) {
-      expect(saved.edits.length).toBeLessThanOrEqual(10_000);
-    }
+  });
+
+  it('persists partial progress in finally when update throws mid-poll', async () => {
+    const delivered: string[] = [];
+    const checkpoint = makeCheckpoint({ version: 1, edits: [] });
+    let polls = 0;
+
+    await runWithTriggerCheckpoint(checkpoint, () =>
+      pollUpdatedItemsForTrigger<ITestItem>({
+        trigger_name: 'test_partial_finally_save',
+        uniqueField: 'id',
+        updatedDateField: 'updated',
+        getItems: async () => {
+          polls++;
+          return [
+            { id: 'a', created: 0, updated: new Date(1000).toISOString() },
+            { id: 'b', created: 0, updated: new Date(2000).toISOString() },
+          ];
+        },
+        update: (item) => {
+          if (item.id === 'b') {
+            throw new Error('boom on second item');
+          }
+          delivered.push(item.id);
+        },
+        should_stop: () => polls > 1,
+      })
+    );
+
+    // 'a' was delivered before 'b' threw, so finally must persist 'a' (and not 'b')
+    expect(delivered).toEqual(['a']);
+    expect(checkpoint.saved).toHaveLength(1);
+    expect(checkpoint.state).toEqual({ version: 1, edits: [['a', 1000]] });
   });
 });

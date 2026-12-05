@@ -22,7 +22,14 @@
         cursor to \c getItems, and all Odoo \c updated_* triggers page through same-second bursts by
         <tt>(write_date, id)</tt> cursor (500 records per poll, continuing on the next poll) with a 60-second
         overlap sweep for late-committing transactions; because Odoo's \c write_date has 1-second resolution, a
-        second edit to the same record within the same second is not delivered as a separate event
+        second edit to the same record within the same second is not delivered as a separate event. Checkpoints
+        in \c pollUpdatedItemsForTrigger are persisted once per poll cycle (preserving partial progress on error
+        or stop via \c finally), so a hard process crash mid-poll can redeliver up to one poll's batch (50 items
+        for non-Odoo triggers; up to 500 items plus overlap-sweep rows for Odoo; delivery remains at-least-once).
+        Retained state in the 60-second overlap window is capped at 10,000 entries: if more than 10,000 changes
+        occur within 60 seconds, a late commit at or below the evicted cursor is not delivered by the trigger
+        (integrations needing guaranteed completeness across >10,000-row/minute bulk imports should run a
+        periodic watermark reconciliation using the \c list_* actions)
       - raised the default page size of \c list_partners, \c list_leads and \c list_companies from 10 to 50
         (treating 0 as default; negative limits and limits over 10,000 now raise an error), added \c fetch_all
         automatic pagination on \c list_partners, \c list_leads, \c list_companies, \c list_products and

@@ -257,9 +257,17 @@ export const DEFAULT_TRIGGER_RETAIN_WINDOW_LIMIT_MAX = 10_000;
 /**
  * Polls updated items for a specified trigger and performs an update action on each updated item.
  *
- * Carries the same delivery guarantees as {@link pollCreatedItemsForTrigger}; see that function for
- * details. Checkpoints are saved once per poll cycle (including in `finally` on partial-poll failure
- * or stop) so bursts do not incur O(N^2) sort-and-save overhead.
+ * Carries the same at-least-once delivery guarantees as {@link pollCreatedItemsForTrigger}; see that
+ * function for details. Checkpoints are saved once per poll cycle (in `finally`, preserving partial
+ * progress on error or stop) so bursts do not incur O(N^2) sort-and-save overhead. Because of
+ * per-poll checkpointing, a hard process crash mid-poll can redeliver up to one poll's batch (50
+ * items for non-Odoo triggers, or up to 500 items plus overlap-sweep rows for Odoo).
+ *
+ * When `retainWindowMs` is set, retained entries are capped at `maxRetainedItems` (default 10,000):
+ * if more than `maxRetainedItems` changes fall inside `retainWindowMs`, entries beyond the cap are
+ * evicted and tracked via `evictedCursor`, so a late-committing edit at or below `evictedCursor` is
+ * not delivered by the overlap sweep (use periodic watermark reconciliation via `list_*` if bulk
+ * imports exceed 10,000 rows per window).
  *
  * @param opts - The options for the polling function.
  * @param opts.trigger_name - The name of the trigger.
@@ -306,7 +314,9 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
   const maxCap = Math.max(
     DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX,
     maxRetainedItems ??
-      (hasRetainWindow ? DEFAULT_TRIGGER_RETAIN_WINDOW_LIMIT_MAX : DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX)
+      (hasRetainWindow
+        ? DEFAULT_TRIGGER_RETAIN_WINDOW_LIMIT_MAX
+        : DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX)
   );
 
   let lastSeenEdits = new Map<string | number, number>();
