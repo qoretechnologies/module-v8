@@ -46,6 +46,8 @@ interface IUpdatedItemsCheckpoint {
   keyVersion?: number;
   /** the last delivered edit time, by unique value */
   edits: [string | number, number][];
+  /** newest evicted `(id, time)` when `edits` hit `maxRetainedItems`, so overlap sweeps skip evicted rows */
+  evicted?: [string | number, number];
 }
 
 /**
@@ -231,18 +233,55 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
   }
 };
 
+export interface IUpdatedItemsCursor {
+  /** Timestamp (ms since epoch) of the latest seen/delivered item */
+  sinceMs: number;
+  /** Maximum unique ID seen/delivered at `sinceMs`, for deterministic `(updated, id)` keyset paging */
+  lastId?: string | number;
+  /**
+   * `(id, editTimeMs)` pairs already retained in `lastSeenEdits` within `[floor(sinceMs - retainWindowMs), sinceMs]`,
+   * allowing overlap sweeps to exclude already-confirmed `(id, time)` rows on quiet polls without missing
+   * re-edits at `t1 < t2 <= sinceMs`.
+   */
+  seenEditsInWindow?: [string | number, number][];
+  /**
+   * When `lastSeenEdits` hit `maxRetainedItems` and evicted entries inside the retain window, the newest
+   * evicted `(sinceMs, lastId)` so overlap sweeps do not re-fetch evicted entries as duplicates.
+   */
+  evictedCursor?: { sinceMs: number; lastId?: string | number };
+}
+
+/** Default upper cap on retained entries when `retainWindowMs` is set, matching `ODOO_FETCH_ALL_MAX_RECORDS` */
+export const DEFAULT_TRIGGER_RETAIN_WINDOW_LIMIT_MAX = 10_000;
+
 /**
  * Polls updated items for a specified trigger and performs an update action on each updated item.
  *
- * Carries the same delivery guarantees as {@link pollCreatedItemsForTrigger}; see that function for
- * details.
+ * Carries the same at-least-once delivery guarantees as {@link pollCreatedItemsForTrigger}; see that
+ * function for details. Checkpoints are saved once per poll cycle (in `finally`, preserving partial
+ * progress on error or stop) so bursts do not incur O(N^2) sort-and-save overhead. Because of
+ * per-poll checkpointing, a hard process crash mid-poll can redeliver up to one poll's batch (50
+ * items for non-Odoo triggers, or up to 500 items plus overlap-sweep rows for Odoo).
+ *
+ * When `retainWindowMs` is set, retained entries are capped at `maxRetainedItems` (default 10,000):
+ * if more than `maxRetainedItems` changes fall inside `retainWindowMs`, entries beyond the cap are
+ * evicted and tracked via `evictedCursor`, so a late-committing edit at or below `evictedCursor` is
+ * not delivered by the overlap sweep (use periodic watermark reconciliation via `list_*` if bulk
+ * imports exceed 10,000 rows per window).
  *
  * @param opts - The options for the polling function.
  * @param opts.trigger_name - The name of the trigger.
  * @param opts.uniqueField - The unique field of the item used to identify it.
  * @param opts.updatedDateField - The field of the item that contains the date of update.
- * @param opts.getItems - A function that retrieves the items to be polled.
+ * @param opts.getItems - A function that retrieves the items to be polled; receives `undefined` on
+ * the baseline (first) poll and the latest `(sinceMs, lastId)` watermark cursor on subsequent polls.
  * @param opts.keyVersion - The version of the unique key; see {@link pollCreatedItemsForTrigger}.
+ * @param opts.retainWindowMs - Optional lookback window (ms) relative to the latest seen edit timestamp:
+ * when pruning `lastSeenEdits` past `DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX`, entries whose timestamp is
+ * within `[floor(maxTime - retainWindowMs), maxTime]` are retained up to `maxRetainedItems` so an overlap
+ * sweep over that window does not redeliver already-delivered items as duplicates.
+ * @param opts.maxRetainedItems - Optional hard upper bound on retained entries when `retainWindowMs` is
+ * set (defaults to `Math.max(DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX, DEFAULT_TRIGGER_RETAIN_WINDOW_LIMIT_MAX)`).
  * @param opts.update - A function that performs an update action on an item; awaited if it returns a promise.
  * @param opts.should_stop - A function that determines whether the polling should stop.
  *
@@ -252,32 +291,140 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
   trigger_name: string;
   uniqueField: keyof ItemType;
   updatedDateField: keyof ItemType;
-  getItems: () => Promise<ItemType[]>;
+  getItems: (cursor?: IUpdatedItemsCursor) => Promise<ItemType[]>;
   keyVersion?: number;
+  retainWindowMs?: number;
+  maxRetainedItems?: number;
   update: (data: ItemType) => void | Promise<void>;
   should_stop: () => boolean;
 }) => {
-  const { trigger_name, getItems, update, should_stop, uniqueField, updatedDateField, keyVersion } =
-    opts;
+  const {
+    trigger_name,
+    getItems,
+    update,
+    should_stop,
+    uniqueField,
+    updatedDateField,
+    keyVersion,
+    retainWindowMs,
+    maxRetainedItems,
+  } = opts;
+
+  const hasRetainWindow = retainWindowMs !== undefined && retainWindowMs > 0;
+  const maxCap = Math.max(
+    DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX,
+    maxRetainedItems ??
+      (hasRetainWindow
+        ? DEFAULT_TRIGGER_RETAIN_WINDOW_LIMIT_MAX
+        : DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX)
+  );
 
   let lastSeenEdits = new Map<string | number, number>();
+  let lastEvicted: [string | number, number] | undefined;
 
   const getEditTime = (item: ItemType): number => new Date(get(item, updatedDateField)).getTime();
+
+  const compareEntries = (a: [string | number, number], b: [string | number, number]): number => {
+    const aFin = Number.isFinite(a[1]);
+    const bFin = Number.isFinite(b[1]);
+    if (aFin !== bFin) {
+      return aFin ? 1 : -1;
+    }
+    if (aFin && a[1] !== b[1]) {
+      return a[1] - b[1];
+    }
+    return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0;
+  };
+
+  const getWatermarkCursor = (): IUpdatedItemsCursor | undefined => {
+    let maxTime: number | undefined;
+    let maxId: string | number | undefined;
+    for (const [id, time] of lastSeenEdits.entries()) {
+      if (!Number.isFinite(time)) {
+        continue;
+      }
+      if (
+        maxTime === undefined ||
+        time > maxTime ||
+        (time === maxTime && (maxId === undefined || id > maxId))
+      ) {
+        maxTime = time;
+        maxId = id;
+      }
+    }
+    if (maxTime === undefined) {
+      return undefined;
+    }
+    if (!hasRetainWindow) {
+      return { sinceMs: maxTime, lastId: maxId };
+    }
+    const cutoffMs = Math.floor((maxTime - retainWindowMs!) / 1000) * 1000;
+    const seenEditsInWindow: [string | number, number][] = [];
+    for (const [id, time] of lastSeenEdits.entries()) {
+      if (Number.isFinite(time) && time >= cutoffMs) {
+        seenEditsInWindow.push([id, time]);
+      }
+    }
+    const evictedCursor =
+      lastEvicted && Number.isFinite(lastEvicted[1]) && lastEvicted[1] >= cutoffMs
+        ? { sinceMs: lastEvicted[1], lastId: lastEvicted[0] }
+        : undefined;
+    return {
+      sinceMs: maxTime,
+      lastId: maxId,
+      seenEditsInWindow,
+      ...(evictedCursor ? { evictedCursor } : {}),
+    };
+  };
 
   const pruneEdits = (edits: Map<string | number, number>): Map<string | number, number> => {
     if (edits.size <= DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX) {
       return edits;
     }
 
-    const sortedEntries = Array.from(edits.entries()).sort((a, b) => a[1] - b[1]);
+    const sortedEntries = Array.from(edits.entries()).sort(compareEntries);
+
+    if (hasRetainWindow) {
+      let maxTime = -Infinity;
+      for (const [, time] of sortedEntries) {
+        if (Number.isFinite(time) && time > maxTime) {
+          maxTime = time;
+        }
+      }
+      if (Number.isFinite(maxTime)) {
+        // Floor to whole seconds so any entry returned by a second-granularity overlap sweep
+        // [W - retainWindowMs, W] stays retained in lastSeenEdits up to maxCap.
+        const cutoffMs = Math.floor((maxTime - retainWindowMs!) / 1000) * 1000;
+        const keepFromCount = sortedEntries.length - DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX;
+        const keepFromMaxCap = Math.max(0, sortedEntries.length - maxCap);
+        const firstWithinWindow = sortedEntries.findIndex(
+          ([, time]) => Number.isFinite(time) && time >= cutoffMs
+        );
+        const startIdx = Math.max(
+          keepFromMaxCap,
+          firstWithinWindow === -1 ? keepFromCount : Math.min(keepFromCount, firstWithinWindow)
+        );
+        if (startIdx > 0) {
+          const newestEvicted = sortedEntries[startIdx - 1];
+          if (
+            Number.isFinite(newestEvicted[1]) &&
+            (!lastEvicted || compareEntries(newestEvicted, lastEvicted) > 0)
+          ) {
+            lastEvicted = newestEvicted;
+          }
+        }
+        return new Map(sortedEntries.slice(startIdx));
+      }
+    }
 
     return new Map(sortedEntries.slice(-DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX));
   };
 
-  const checkpointOf = (): IUpdatedItemsCheckpoint => ({
+  const checkpointOf = (pruned: Map<string | number, number>): IUpdatedItemsCheckpoint => ({
     version: 1,
     ...keyVersionOf(keyVersion),
-    edits: Array.from(pruneEdits(lastSeenEdits).entries()),
+    edits: Array.from(pruned.entries()),
+    ...(lastEvicted ? { evicted: lastEvicted } : {}),
   });
 
   try {
@@ -286,6 +433,15 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
 
     if (recognized && checkpointKeyMatches(restored, keyVersion)) {
       lastSeenEdits = new Map(restored.edits);
+      if (
+        Array.isArray(restored.evicted) &&
+        restored.evicted.length === 2 &&
+        (typeof restored.evicted[0] === 'string' || typeof restored.evicted[0] === 'number') &&
+        Number.isFinite(restored.evicted[1])
+      ) {
+        lastEvicted = restored.evicted;
+      }
+      lastSeenEdits = pruneEdits(lastSeenEdits);
     } else {
       if (restored) {
         Debugger.log(describeDiscardedCheckpoint(trigger_name, recognized, restored, keyVersion));
@@ -297,7 +453,8 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
         lastSeenEdits.set(item[uniqueField], getEditTime(item));
       }
 
-      await saveTriggerCheckpoint(trigger_name, checkpointOf());
+      lastSeenEdits = pruneEdits(lastSeenEdits);
+      await saveTriggerCheckpoint(trigger_name, checkpointOf(lastSeenEdits));
     }
   } catch (error) {
     Debugger.log(`Error establishing the initial position for trigger: ${trigger_name}`, error);
@@ -305,31 +462,45 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
 
   while (!should_stop()) {
     try {
-      const latestItems = await getItems();
+      const cursor = getWatermarkCursor();
+      const latestItems = await getItems(cursor);
 
-      // oldest edit first, so a failure part-way through leaves only newer edits undelivered
-      const ordered = [...latestItems].sort(
-        (left, right) => getEditTime(left) - getEditTime(right)
-      );
-
-      for (const item of ordered) {
-        if (should_stop()) {
-          break;
+      // oldest edit first (with uniqueField tie-breaker), so a failure part-way through leaves only newer edits undelivered
+      const ordered = [...latestItems].sort((left, right) => {
+        const diff = getEditTime(left) - getEditTime(right);
+        if (diff !== 0) {
+          return diff;
         }
+        const a = left[uniqueField];
+        const b = right[uniqueField];
+        return a < b ? -1 : a > b ? 1 : 0;
+      });
 
-        const previousEditTime = lastSeenEdits.get(item[uniqueField]);
-        const newEditTime = getEditTime(item);
+      let dirty = false;
+      try {
+        for (const item of ordered) {
+          if (should_stop()) {
+            break;
+          }
 
-        if (previousEditTime && newEditTime <= previousEditTime) {
-          continue;
+          const id = item[uniqueField];
+          const previousEditTime = lastSeenEdits.get(id);
+          const newEditTime = getEditTime(item);
+
+          if (previousEditTime !== undefined && newEditTime <= previousEditTime) {
+            continue;
+          }
+
+          await update(item);
+          lastSeenEdits.set(id, newEditTime);
+          dirty = true;
         }
-
-        await update(item);
-        lastSeenEdits.set(item[uniqueField], newEditTime);
-        await saveTriggerCheckpoint(trigger_name, checkpointOf());
+      } finally {
+        if (dirty) {
+          lastSeenEdits = pruneEdits(lastSeenEdits);
+          await saveTriggerCheckpoint(trigger_name, checkpointOf(lastSeenEdits));
+        }
       }
-
-      lastSeenEdits = pruneEdits(lastSeenEdits);
     } catch (error) {
       Debugger.log(`Error during polling data for trigger: ${trigger_name}`, error);
     }

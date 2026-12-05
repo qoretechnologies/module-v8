@@ -535,6 +535,50 @@
           "source": "Reports only the records of this vendor. Leave it empty for all of them.",
           "message": "Повідомляє лише про записи цього постачальника. Залиште порожнім для всіх."
         },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.display_name": {
+          "source": "Updated partner",
+          "message": "Оновлений партнер"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.short_desc": {
+          "source": "Triggers when a partner is changed in Odoo",
+          "message": "Спрацьовує при зміні партнера в Odoo"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.desc": {
+          "source": "Polls Odoo for changed partner records in res.partner by write_date, including archived partners by default so partner deactivations fire an event. A new partner is reported as its first change; several changes between two polls are reported once.",
+          "message": "Опитує Odoo щодо змінених записів партнерів у res.partner за write_date, за замовчуванням включаючи архівованих партнерів, щоб деактивація партнера викликала подію. Новий партнер повідомляється як перша зміна; кілька змін між опитуваннями повідомляються один раз."
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.aW5jbHVkZV9hcmNoaXZlZA.display_name": {
+          "source": "Include archived",
+          "message": "Включати архівовані"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.aW5jbHVkZV9hcmNoaXZlZA.short_desc": {
+          "source": "Include archived partners",
+          "message": "Включити архівованих партнерів"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.aW5jbHVkZV9hcmNoaXZlZA.desc": {
+          "source": "When true, includes archived partners (passes active_test: false) so archiving a partner triggers an update event with active set to false. Default is true.",
+          "message": "Якщо true, включає архівованих партнерів (передає active_test: false), щоб архівування партнера викликало подію оновлення з active = false. За замовчуванням true."
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.cm9sZQ.display_name": {
+          "source": "Role",
+          "message": "Роль"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.cm9sZQ.short_desc": {
+          "source": "Only customers or only vendors",
+          "message": "Лише клієнти або лише постачальники"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.cm9sZQ.desc": {
+          "source": "Reports only customers (customer_rank > 0 or sale_order_ids != false) or only vendors (supplier_rank > 0 or purchase_line_ids != false). Leave empty for all partners.",
+          "message": "Повідомляє лише клієнтів (customer_rank > 0 або sale_order_ids != false) або лише постачальників (supplier_rank > 0 або purchase_line_ids != false). Залиште порожнім для всіх партнерів."
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.cm9sZQ.allowed-value.c3RyaW5nOmN1c3RvbWVy.display_name": {
+          "source": "Customers",
+          "message": "Клієнти"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.cm9sZQ.allowed-value.c3RyaW5nOnN1cHBsaWVy.display_name": {
+          "source": "Vendors",
+          "message": "Постачальники"
+        },
         "app.T2Rvbw.action.dXBkYXRlZF9sZWFk.display_name": {
           "source": "Updated lead",
           "message": "Оновлений лід"
@@ -914,6 +958,430 @@
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.YmFja29yZGVy.allowed-value.c3RyaW5nOm5vbmU.display_name": {
           "source": "No backorder",
           "message": "Без невиконаного замовлення"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.display_name": {
+          "source": "Update partner",
+          "message": "Оновити партнера"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.short_desc": {
+          "source": "Update an existing partner (contact or company) in Odoo",
+          "message": "Оновити наявного партнера (контакт або компанію) в Odoo"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.desc": {
+          "source": "Updates an existing partner record in Odoo. Only fields that are provided are modified; set active to false to archive a partner or true to unarchive it.",
+          "message": "Оновлює наявний запис партнера в Odoo. Змінюються лише передані поля; встановіть active у false для архівування партнера або у true для розархівування."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cGFydG5lcl9pZA.display_name": {
+          "source": "Partner ID",
+          "message": "ID партнера"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cGFydG5lcl9pZA.short_desc": {
+          "source": "ID of the partner to update",
+          "message": "ID партнера для оновлення"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cGFydG5lcl9pZA.desc": {
+          "source": "The unique identifier of the partner record to update in Odoo.",
+          "message": "Унікальний ідентифікатор запису партнера для оновлення в Odoo."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bmFtZQ.display_name": {
+          "source": "Name",
+          "message": "Назва"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bmFtZQ.short_desc": {
+          "source": "Partner name",
+          "message": "Назва партнера"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bmFtZQ.desc": {
+          "source": "The name of the partner (individual or company name).",
+          "message": "Ім'я або назва партнера (ім'я фізичної особи або назва компанії)."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.aXNfY29tcGFueQ.display_name": {
+          "source": "Is company",
+          "message": "Є компанією"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.aXNfY29tcGFueQ.short_desc": {
+          "source": "Whether this partner is a company",
+          "message": "Чи є цей партнер компанією"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.aXNfY29tcGFueQ.desc": {
+          "source": "Set to true if this partner represents a company or organization, false for individual contacts.",
+          "message": "Встановіть true, якщо цей партнер представляє компанію або організацію, false для окремих контактів."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.display_name": {
+          "source": "Contact information",
+          "message": "Контактна інформація"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.short_desc": {
+          "source": "Contact details for the partner",
+          "message": "Контактні дані партнера"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.desc": {
+          "source": "Contact information including email, phone, website, job function, and title.",
+          "message": "Контактна інформація, зокрема електронна пошта, телефон, вебсайт, посада та звертання."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.ZW1haWw.display_name": {
+          "source": "Email",
+          "message": "Електронна пошта"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.ZW1haWw.short_desc": {
+          "source": "Email address",
+          "message": "Адреса електронної пошти"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.ZW1haWw.desc": {
+          "source": "Primary email address for the partner.",
+          "message": "Основна електронна пошта партнера."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.ZnVuY3Rpb24.display_name": {
+          "source": "Job function",
+          "message": "Функція роботи"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.ZnVuY3Rpb24.short_desc": {
+          "source": "Job title or function",
+          "message": "Посада або функція"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.ZnVuY3Rpb24.desc": {
+          "source": "Job title or function of the contact person.",
+          "message": "Посада або функція контактної особи."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.cGhvbmU.display_name": {
+          "source": "Phone",
+          "message": "Телефон"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.cGhvbmU.short_desc": {
+          "source": "Phone number",
+          "message": "Номер телефону"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.cGhvbmU.desc": {
+          "source": "Primary phone number for the partner.",
+          "message": "Основний номер телефону партнера."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.display_name": {
+          "source": "Title",
+          "message": "Заголовок"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.short_desc": {
+          "source": "Title (Mr., Mrs., etc.)",
+          "message": "Назва (пан, пані тощо)"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.desc": {
+          "source": "Personal title such as Mr., Mrs., Ms., Dr., Prof.",
+          "message": "Персональне звернення, наприклад, пан, пані, доктор, професор"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.allowed-value.c3RyaW5nOm1y.display_name": {
+          "source": "Mr.",
+          "message": "Пан"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.allowed-value.c3RyaW5nOm1ycw.display_name": {
+          "source": "Mrs.",
+          "message": "Пані"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.allowed-value.c3RyaW5nOm1z.display_name": {
+          "source": "Ms.",
+          "message": "Пані"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.allowed-value.c3RyaW5nOmRy.display_name": {
+          "source": "Dr.",
+          "message": "Д-р"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.allowed-value.c3RyaW5nOnByb2Y.display_name": {
+          "source": "Prof.",
+          "message": "Проф."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.d2Vic2l0ZQ.display_name": {
+          "source": "Website",
+          "message": "Вебсайт"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.d2Vic2l0ZQ.short_desc": {
+          "source": "Website URL",
+          "message": "URL-адреса вебсайту"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.d2Vic2l0ZQ.desc": {
+          "source": "Website URL for the partner or company.",
+          "message": "URL вебсайту партнера або компанії."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.display_name": {
+          "source": "Address information",
+          "message": "Інформація про адресу"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.short_desc": {
+          "source": "Address details for the partner",
+          "message": "Відомості про адресу партнера"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.desc": {
+          "source": "Complete address information including street, city, state, country, and postal code.",
+          "message": "Повна інформація про адресу, включно з вулицею, містом, областю/штатом, країною та поштовим індексом."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.Y2l0eQ.display_name": {
+          "source": "City",
+          "message": "Місто"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.Y2l0eQ.short_desc": {
+          "source": "City name",
+          "message": "Назва міста"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.Y2l0eQ.desc": {
+          "source": "City or locality name.",
+          "message": "Назва міста або населеного пункту."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.Y291bnRyeV9pZA.display_name": {
+          "source": "Country",
+          "message": "Країна"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.Y291bnRyeV9pZA.short_desc": {
+          "source": "Country",
+          "message": "Країна"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.Y291bnRyeV9pZA.desc": {
+          "source": "Country where the partner is located.",
+          "message": "Країна, де розташований партнер."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.display_name": {
+          "source": "State",
+          "message": "Штат/область"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.short_desc": {
+          "source": "State or province",
+          "message": "Штат або область"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
+          "source": "State, province, or region within the country.",
+          "message": "Штат, провінція або регіон країни."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
+          "source": "Street",
+          "message": "Вулиця"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.short_desc": {
+          "source": "Street address",
+          "message": "Адреса (вулиця)"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.desc": {
+          "source": "Primary street address line.",
+          "message": "Основна лінія вулиці."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0Mg.display_name": {
+          "source": "Street 2",
+          "message": "Вулиця 2"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0Mg.short_desc": {
+          "source": "Additional street address",
+          "message": "Додаткова вулиця"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0Mg.desc": {
+          "source": "Additional street address line (apartment, suite, etc.).",
+          "message": "Додатковий рядок адреси (квартира, кімната тощо)."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.emlw.display_name": {
+          "source": "ZIP code",
+          "message": "Поштовий індекс"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.emlw.short_desc": {
+          "source": "Postal code",
+          "message": "Поштовий індекс"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.emlw.desc": {
+          "source": "ZIP or postal code.",
+          "message": "Поштовий індекс або поштовий код."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.display_name": {
+          "source": "Business information",
+          "message": "Бізнес-інформація"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.short_desc": {
+          "source": "Business-related details",
+          "message": "Відомості щодо бізнесу"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.desc": {
+          "source": "Business information including VAT number, reference code, and industry classification.",
+          "message": "Бізнес-інформація, включно з номером платника ПДВ, кодом посилання та галузевою класифікацією."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.aW5kdXN0cnlfaWQ.display_name": {
+          "source": "Industry",
+          "message": "Галузь"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.aW5kdXN0cnlfaWQ.short_desc": {
+          "source": "Industry classification",
+          "message": "Класифікація галузі"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.aW5kdXN0cnlfaWQ.desc": {
+          "source": "Industry or business sector classification.",
+          "message": "Класифікація галузі або сектору бізнесу."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.cmVm.display_name": {
+          "source": "Reference",
+          "message": "Посилання"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.cmVm.short_desc": {
+          "source": "Internal reference code",
+          "message": "Внутрішній референційний код"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.cmVm.desc": {
+          "source": "Internal reference code or identifier for the partner.",
+          "message": "Внутрішній референційний код або ідентифікатор партнера."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.dmF0.display_name": {
+          "source": "VAT number",
+          "message": "ПІБ або номер податкової реєстрації партнера."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.dmF0.short_desc": {
+          "source": "Tax identification number",
+          "message": "Ідентифікатор податкового номера"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.dmF0.desc": {
+          "source": "VAT or tax identification number for the partner.",
+          "message": "ПІБ або номер податкової реєстрації партнера."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.display_name": {
+          "source": "Relationship information",
+          "message": "Інформація про зв'язки"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.short_desc": {
+          "source": "Relationship and assignment details",
+          "message": "Деталі зв'язків та призначень"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.desc": {
+          "source": "Information about relationships to other partners and user assignments.",
+          "message": "Інформація про зв'язки з іншими партнерами та призначення користувачів."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.cGFyZW50X2lk.display_name": {
+          "source": "Parent company",
+          "message": "Батьківська компанія"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.cGFyZW50X2lk.short_desc": {
+          "source": "Parent company or organization",
+          "message": "Батьківська компанія або організація"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.cGFyZW50X2lk.desc": {
+          "source": "Parent company or organization this partner belongs to.",
+          "message": "Батьківська компанія або організація, до якої належить цей партнер."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.dXNlcl9pZA.display_name": {
+          "source": "Assigned user",
+          "message": "Відповідальний користувач"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.dXNlcl9pZA.short_desc": {
+          "source": "User responsible for this partner",
+          "message": "Користувач, відповідальний за цього партнера"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.dXNlcl9pZA.desc": {
+          "source": "Odoo user responsible for managing this partner.",
+          "message": "Користувач Odoo, відповідальний за керування цим партнером."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.display_name": {
+          "source": "Categories",
+          "message": "Категорії"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.short_desc": {
+          "source": "Partner categories or tags",
+          "message": "Категорії або теги партнера"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.desc": {
+          "source": "Categories or tags to classify and organize partners.",
+          "message": "Категорії або теги для класифікації та організації партнерів."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWN0aXZl.display_name": {
+          "source": "Active",
+          "message": "Активний"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWN0aXZl.short_desc": {
+          "source": "Whether the partner is active",
+          "message": "Чи активний партнер"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWN0aXZl.desc": {
+          "source": "Set to false to archive the partner without deleting it, or true to unarchive it.",
+          "message": "Встановіть false, щоб архівувати партнера без видалення, або true, щоб розархівувати його."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29tbWVudA.display_name": {
+          "source": "Internal notes",
+          "message": "Внутрішні примітки"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29tbWVudA.short_desc": {
+          "source": "Internal notes about the partner",
+          "message": "Внутрішні примітки щодо партнера"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29tbWVudA.desc": {
+          "source": "Internal notes or comments about the partner.",
+          "message": "Внутрішні примітки або коментарі щодо партнера."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bGFuZw.display_name": {
+          "source": "Language",
+          "message": "Мова"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bGFuZw.short_desc": {
+          "source": "Preferred language",
+          "message": "Бажана мова"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bGFuZw.desc": {
+          "source": "Preferred language for communication with this partner.",
+          "message": "Бажана мова для спілкування з цим партнером."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.display_name": {
+          "source": "Timezone",
+          "message": "Часовий пояс"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.short_desc": {
+          "source": "Partner timezone",
+          "message": "Часовий пояс партнера"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.desc": {
+          "source": "Timezone where the partner is located.",
+          "message": "Часовий пояс, у якому розташований партнер."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOlVUQw.display_name": {
+          "source": "UTC",
+          "message": "UTC"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOlVTL0Vhc3Rlcm4.display_name": {
+          "source": "US/Eastern",
+          "message": "США/Східний"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOlVTL0NlbnRyYWw.display_name": {
+          "source": "US/Central",
+          "message": "США/Центральний"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOlVTL01vdW50YWlu.display_name": {
+          "source": "US/Mountain",
+          "message": "США/Гірський"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOlVTL1BhY2lmaWM.display_name": {
+          "source": "US/Pacific",
+          "message": "США/Тихоокеанський"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOkV1cm9wZS9Mb25kb24.display_name": {
+          "source": "Europe/London",
+          "message": "Європа/Лондон"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOkV1cm9wZS9QYXJpcw.display_name": {
+          "source": "Europe/Paris",
+          "message": "Європа/Париж"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOkV1cm9wZS9CZXJsaW4.display_name": {
+          "source": "Europe/Berlin",
+          "message": "Європа/Берлін"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOkFzaWEvVG9reW8.display_name": {
+          "source": "Asia/Tokyo",
+          "message": "Азія/Токіо"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOkFzaWEvU2hhbmdoYWk.display_name": {
+          "source": "Asia/Shanghai",
+          "message": "Азія/Шанхай"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOkF1c3RyYWxpYS9TeWRuZXk.display_name": {
+          "source": "Australia/Sydney",
+          "message": "Австралія/Сідней"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.aW1hZ2VfMTkyMA.display_name": {
+          "source": "Profile image",
+          "message": "Зображення профілю"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.aW1hZ2VfMTkyMA.short_desc": {
+          "source": "Partner profile image",
+          "message": "Зображення профілю партнера"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.aW1hZ2VfMTkyMA.desc": {
+          "source": "Profile image for the partner (base64 encoded).",
+          "message": "Зображення профілю партнера (у кодуванні base64)."
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.display_name": {
           "source": "Update lead",
@@ -1963,6 +2431,18 @@
           "source": "The number of products to skip before the first one returned, for paging. The default is 0.",
           "message": "Кількість продуктів, які пропускаються перед першим поверненим, для пагінації. Значення за замовчуванням: 0."
         },
+        "app.T2Rvbw.action.bGlzdF9wcm9kdWN0cw.option.ZmV0Y2hfYWxs.display_name": {
+          "source": "Fetch all",
+          "message": "Отримати всі"
+        },
+        "app.T2Rvbw.action.bGlzdF9wcm9kdWN0cw.option.ZmV0Y2hfYWxs.short_desc": {
+          "source": "Automatically fetch all matching products",
+          "message": "Автоматично отримати всі відповідні товари"
+        },
+        "app.T2Rvbw.action.bGlzdF9wcm9kdWN0cw.option.ZmV0Y2hfYWxs.desc": {
+          "source": "When true, automatically pages through matching product records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. The default is false.",
+          "message": "Якщо true, автоматично перегортає відповідні записи товарів (до 10 000 записів), використовуючи limit як розмір сторінки. Одночасні зміни під час пагінації зі зміщенням можуть зсувати межі сторінок. За замовчуванням false."
+        },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.display_name": {
           "source": "List partners",
           "message": "Список партнерів"
@@ -1972,20 +2452,20 @@
           "message": "Отримати список партнерів із параметрами фільтрації, сортування та пагінації."
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.desc": {
-          "source": "Retrieves a list of partners from Odoo with support for filtering by field values, sorting by specific fields, and pagination. Returns partner information including ID, display name, and email.",
-          "message": "Отримує список партнерів із Odoo з підтримкою фільтрації за значеннями полів, сортування за певними полями та пагінації. Повертає інформацію про партнерів, зокрема ID, відображуване ім'я та електронну пошту."
+          "source": "Retrieves a list of partners from Odoo with support for comparison and set filters, archived records, role filtering, sorting, and pagination. Returns partner information including ID, display name, and email.",
+          "message": "Отримує список партнерів з Odoo з підтримкою фільтрів порівняння та множин, архівованих записів, фільтрації за роллю, сортування та пагінації. Повертає дані партнера, зокрема ID, відображуване ім'я та електронну пошту."
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.bGltaXQ.display_name": {
           "source": "Limit",
           "message": "Ліміт"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.bGltaXQ.short_desc": {
-          "source": "Maximum number of partners to return",
-          "message": "Максимальна кількість партнерів для повернення"
+          "source": "Maximum number of partners to return per page",
+          "message": "Максимальна кількість партнерів на сторінку"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.bGltaXQ.desc": {
-          "source": "The maximum number of partner records to return. Default is 10.",
-          "message": "Максимальна кількість записів партнерів для повернення. За замовчуванням: 10."
+          "source": "The maximum number of partner records to return per page, from 1 to 10000 (or 0 for default 50). Use offset to page through additional results, or enable Fetch all.",
+          "message": "Максимальна кількість записів партнерів на сторінку, від 1 до 10000 (або 0 для значення за замовчуванням 50). Використовуйте offset для пагінації або увімкніть Отримати всі."
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.b2Zmc2V0.display_name": {
           "source": "Offset",
@@ -1998,6 +2478,30 @@
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.b2Zmc2V0.desc": {
           "source": "The number of partner records to skip before starting to return results. Used for pagination. Default is 0.",
           "message": "Кількість записів партнерів, яку слід пропустити перед початком повернення результатів. Використовується для пагінації. За замовчуванням 0."
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmV0Y2hfYWxs.display_name": {
+          "source": "Fetch all",
+          "message": "Отримати всі"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmV0Y2hfYWxs.short_desc": {
+          "source": "Automatically fetch all matching partners",
+          "message": "Автоматично отримати всіх відповідних партнерів"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmV0Y2hfYWxs.desc": {
+          "source": "When true, automatically pages through matching partner records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.",
+          "message": "Якщо true, автоматично перегортає відповідні записи партнерів (до 10 000 записів), використовуючи limit як розмір сторінки. Одночасні зміни під час пагінації зі зміщенням можуть зсувати межі сторінок. За замовчуванням false."
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.aW5jbHVkZV9hcmNoaXZlZA.display_name": {
+          "source": "Include archived",
+          "message": "Включати архівовані"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.aW5jbHVkZV9hcmNoaXZlZA.short_desc": {
+          "source": "Include archived partners",
+          "message": "Включити архівованих партнерів"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.aW5jbHVkZV9hcmNoaXZlZA.desc": {
+          "source": "When true, includes archived partners (passes active_test: false) and includes the active field in returned records so callers can detect deactivated partners. Default is false.",
+          "message": "Якщо true, включає архівованих партнерів (передає active_test: false) і додає поле active до повернених записів для виявлення деактивованих партнерів. За замовчуванням false."
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -2020,8 +2524,8 @@
           "message": "Лише клієнти або лише постачальники"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.cm9sZQ.desc": {
-          "source": "Lists only customers (partners with sales orders or invoices) or only vendors (partners with purchase orders or bills). Needs the Invoicing, Sales or Purchase app in Odoo.",
-          "message": "Показує лише клієнтів (партнерів із замовленнями на продаж або рахунками-фактурами) або лише постачальників (партнерів із замовленнями на купівлю або рахунками постачальників). Потребує застосунку Виставлення рахунків, Продажі або Закупівлі в Odoo."
+          "source": "Lists only customers (matches customer_rank > 0 or sale_order_ids != false) or only vendors (matches supplier_rank > 0 or purchase_line_ids != false). Because Odoo raises supplier_rank and customer_rank only when a bill, invoice, or order exists, newly created partners without any bill, invoice, or order yet are not matched. Needs the Invoicing, Sales or Purchase app in Odoo.",
+          "message": "Показує лише клієнтів (відповідає customer_rank > 0 або sale_order_ids != false) або лише постачальників (відповідає supplier_rank > 0 або purchase_line_ids != false). Оскільки Odoo збільшує supplier_rank і customer_rank лише за наявності рахунка чи замовлення, новостворені партнери без рахунків або замовлень ще не потрапляють у вибірку. Потрібен застосунок Рахунки, Продажі або Закупівлі в Odoo."
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.cm9sZQ.allowed-value.c3RyaW5nOmN1c3RvbWVy.display_name": {
           "source": "Customers",
@@ -2104,20 +2608,52 @@
           "message": "Тип пошуку"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.short_desc": {
-          "source": "Type of search operation",
-          "message": "Тип операції пошуку"
+          "source": "Comparison or set operator",
+          "message": "Оператор порівняння або множини"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.desc": {
-          "source": "The type of comparison to perform - equals or contains.",
-          "message": "Тип порівняння, яке потрібно виконати — дорівнює або містить."
+          "source": "The operator to apply: =, !=, <, <=, >, >=, like, ilike, in, or not in.",
+          "message": "Оператор для застосування: =, !=, <, <=, >, >=, like, ilike, in або not in."
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj0.display_name": {
           "source": "Equals",
           "message": "Рівність"
         },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOiE9.display_name": {
+          "source": "Not equals",
+          "message": "Не дорівнює"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOjw.display_name": {
+          "source": "Less than",
+          "message": "Менше ніж"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOjw9.display_name": {
+          "source": "Less than or equal",
+          "message": "Менше або дорівнює"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj4.display_name": {
+          "source": "Greater than",
+          "message": "Більше ніж"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj49.display_name": {
+          "source": "Greater than or equal",
+          "message": "Більше або дорівнює"
+        },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmxpa2U.display_name": {
           "source": "Contains",
           "message": "Містить"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmlsaWtl.display_name": {
+          "source": "Contains (case-insensitive)",
+          "message": "Містить (без урахування регістру)"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmlu.display_name": {
+          "source": "In list",
+          "message": "У списку"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOm5vdCBpbg.display_name": {
+          "source": "Not in list",
+          "message": "Не в списку"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.dmFsdWU.display_name": {
           "source": "Value",
@@ -2128,8 +2664,92 @@
           "message": "Значення фільтра"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.dmFsdWU.desc": {
-          "source": "The value to compare against the field.",
-          "message": "Значення для порівняння з полем."
+          "source": "The value to compare against the field (pass a list of values for in and not in).",
+          "message": "Значення для порівняння з полем (передайте список значень для in та not in)."
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.display_name": {
+          "source": "List partner bank accounts",
+          "message": "Список банківських рахунків партнерів"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.short_desc": {
+          "source": "List bank accounts of Odoo partners",
+          "message": "Отримати список банківських рахунків партнерів Odoo"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.desc": {
+          "source": "Retrieves bank account records (res.partner.bank) from Odoo, including account number / IBAN, bank BIC, and bank country (resolved from res.bank).",
+          "message": "Отримує записи банківських рахунків (res.partner.bank) з Odoo, зокрема номер рахунку / IBAN, BIC банку та країну банку (визначену з res.bank)."
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.cGFydG5lcl9pZA.display_name": {
+          "source": "Partner",
+          "message": "Партнер"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.cGFydG5lcl9pZA.short_desc": {
+          "source": "Filter by a single partner ID",
+          "message": "Фільтрувати за одним ID партнера"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.cGFydG5lcl9pZA.desc": {
+          "source": "Returns only bank accounts belonging to the specified partner.",
+          "message": "Повертає лише банківські рахунки вказаного партнера."
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.cGFydG5lcl9pZHM.display_name": {
+          "source": "Partners",
+          "message": "Партнери"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.cGFydG5lcl9pZHM.short_desc": {
+          "source": "Filter by multiple partner IDs",
+          "message": "Фільтрувати за кількома ID партнерів"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.cGFydG5lcl9pZHM.desc": {
+          "source": "Returns bank accounts belonging to any of the specified partner IDs.",
+          "message": "Повертає банківські рахунки, що належать будь-якому із зазначених ID партнерів."
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.aW5jbHVkZV9hcmNoaXZlZA.display_name": {
+          "source": "Include archived",
+          "message": "Включати архівовані"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.aW5jbHVkZV9hcmNoaXZlZA.short_desc": {
+          "source": "Include archived bank accounts",
+          "message": "Включити архівовані банківські рахунки"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.aW5jbHVkZV9hcmNoaXZlZA.desc": {
+          "source": "When true, includes archived bank accounts (passes active_test: false). Default is false.",
+          "message": "Якщо true, включає архівовані банківські рахунки (передає active_test: false). За замовчуванням false."
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.bGltaXQ.display_name": {
+          "source": "Limit",
+          "message": "Ліміт"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.bGltaXQ.short_desc": {
+          "source": "Maximum number of bank accounts to return per page",
+          "message": "Максимальна кількість банківських рахунків на сторінку"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.bGltaXQ.desc": {
+          "source": "The maximum number of bank account records to return per page, from 1 to 1000. Default is 50.",
+          "message": "Максимальна кількість записів банківських рахунків на сторінку, від 1 до 1000. За замовчуванням 50."
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.b2Zmc2V0.display_name": {
+          "source": "Offset",
+          "message": "Зсув"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.b2Zmc2V0.short_desc": {
+          "source": "Number of bank accounts to skip",
+          "message": "Кількість банківських рахунків для пропуску"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.b2Zmc2V0.desc": {
+          "source": "The number of bank account records to skip before returning results, for pagination. Default is 0.",
+          "message": "Кількість записів банківських рахунків для пропуску перед поверненням результатів для пагінації. За замовчуванням 0."
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.ZmV0Y2hfYWxs.display_name": {
+          "source": "Fetch all",
+          "message": "Отримати всі"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.ZmV0Y2hfYWxs.short_desc": {
+          "source": "Automatically fetch all matching bank accounts",
+          "message": "Автоматично отримати всі відповідні банківські рахунки"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.ZmV0Y2hfYWxs.desc": {
+          "source": "When true, automatically pages through matching bank accounts (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.",
+          "message": "Якщо true, автоматично перегортає відповідні банківські рахунки (до 10 000 записів), використовуючи limit як розмір сторінки. Одночасні зміни під час пагінації зі зміщенням можуть зсувати межі сторінок. За замовчуванням false."
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.display_name": {
           "source": "List leads",
@@ -2140,20 +2760,20 @@
           "message": "Отримати список лідів із параметрами фільтрації, сортування та пагінації."
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.desc": {
-          "source": "Retrieves a list of leads from Odoo CRM with support for filtering by field values, sorting by specific fields, and pagination. Returns lead information including ID, name, email, contact name, and partner name.",
-          "message": "Отримує список лідів із Odoo CRM з підтримкою фільтрації за значеннями полів, сортування за певними полями та пагінації. Повертає інформацію про ліди, зокрема ID, ім'я, електронну пошту, ім'я контакту та ім'я партнера."
+          "source": "Retrieves a list of leads from Odoo CRM with support for comparison and set filters, archived records, sorting, and pagination. Returns lead information including ID, name, email, contact name, and partner name.",
+          "message": "Отримує список лідів з Odoo CRM з підтримкою фільтрів порівняння та множин, архівованих записів, сортування та пагінації. Повертає дані про лід, зокрема ID, назву, електронну пошту, ім'я контакту та назву партнера."
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.bGltaXQ.display_name": {
           "source": "Limit",
           "message": "Ліміт"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.bGltaXQ.short_desc": {
-          "source": "Maximum number of leads to return",
-          "message": "Максимальна кількість лідів для повернення"
+          "source": "Maximum number of leads to return per page",
+          "message": "Максимальна кількість лідів на сторінку"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.bGltaXQ.desc": {
-          "source": "The maximum number of lead records to return. Default is 10.",
-          "message": "Максимальна кількість записів лідів для повернення. За замовчуванням 10."
+          "source": "The maximum number of lead records to return per page, from 1 to 10000 (or 0 for default 50). Use offset to page through additional results, or enable Fetch all.",
+          "message": "Максимальна кількість записів лідів на сторінку, від 1 до 10000 (або 0 для значення за замовчуванням 50). Використовуйте offset для пагінації або увімкніть Отримати всі."
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.b2Zmc2V0.display_name": {
           "source": "Offset",
@@ -2166,6 +2786,30 @@
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.b2Zmc2V0.desc": {
           "source": "The number of lead records to skip before starting to return results. Used for pagination. Default is 0.",
           "message": "Кількість записів лідів, яку слід пропустити перед початком повернення результатів. Використовується для пагінації. За замовчуванням 0."
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmV0Y2hfYWxs.display_name": {
+          "source": "Fetch all",
+          "message": "Отримати всі"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmV0Y2hfYWxs.short_desc": {
+          "source": "Automatically fetch all matching leads",
+          "message": "Автоматично отримати всіх відповідних лідів"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmV0Y2hfYWxs.desc": {
+          "source": "When true, automatically pages through matching lead records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.",
+          "message": "Якщо true, автоматично перегортає відповідні записи лідів (до 10 000 записів), використовуючи limit як розмір сторінки. Одночасні зміни під час пагінації зі зміщенням можуть зсувати межі сторінок. За замовчуванням false."
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.aW5jbHVkZV9hcmNoaXZlZA.display_name": {
+          "source": "Include archived",
+          "message": "Включати архівовані"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.aW5jbHVkZV9hcmNoaXZlZA.short_desc": {
+          "source": "Include archived leads",
+          "message": "Включити архівованих лідів"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.aW5jbHVkZV9hcmNoaXZlZA.desc": {
+          "source": "When true, includes archived leads (passes active_test: false) and includes the active field in returned records so callers can detect deactivated leads. Default is false.",
+          "message": "Якщо true, включає архівованих лідів (передає active_test: false) і додає поле active до повернених записів для виявлення деактивованих лідів. За замовчуванням false."
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -2252,20 +2896,52 @@
           "message": "Тип пошуку"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.short_desc": {
-          "source": "Type of search operation",
-          "message": "Тип операції пошуку"
+          "source": "Comparison or set operator",
+          "message": "Оператор порівняння або множини"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.desc": {
-          "source": "The type of comparison to perform - equals or contains.",
-          "message": "Тип порівняння, яке потрібно виконати — дорівнює або містить."
+          "source": "The operator to apply: =, !=, <, <=, >, >=, like, ilike, in, or not in.",
+          "message": "Оператор для застосування: =, !=, <, <=, >, >=, like, ilike, in або not in."
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj0.display_name": {
           "source": "Equals",
           "message": "Рівність"
         },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOiE9.display_name": {
+          "source": "Not equals",
+          "message": "Не дорівнює"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOjw.display_name": {
+          "source": "Less than",
+          "message": "Менше ніж"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOjw9.display_name": {
+          "source": "Less than or equal",
+          "message": "Менше або дорівнює"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj4.display_name": {
+          "source": "Greater than",
+          "message": "Більше ніж"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj49.display_name": {
+          "source": "Greater than or equal",
+          "message": "Більше або дорівнює"
+        },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmxpa2U.display_name": {
           "source": "Contains",
           "message": "Містить"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmlsaWtl.display_name": {
+          "source": "Contains (case-insensitive)",
+          "message": "Містить (без урахування регістру)"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmlu.display_name": {
+          "source": "In list",
+          "message": "У списку"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOm5vdCBpbg.display_name": {
+          "source": "Not in list",
+          "message": "Не в списку"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.dmFsdWU.display_name": {
           "source": "Value",
@@ -2276,8 +2952,8 @@
           "message": "Значення фільтра"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.dmFsdWU.desc": {
-          "source": "The value to compare against the field.",
-          "message": "Значення для порівняння з полем."
+          "source": "The value to compare against the field (pass a list of values for in and not in).",
+          "message": "Значення для порівняння з полем (передайте список значень для in та not in)."
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.display_name": {
           "source": "List companies",
@@ -2288,20 +2964,20 @@
           "message": "Отримати список компаній із параметрами фільтрації, сортування та пагінації."
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.desc": {
-          "source": "Retrieves a list of companies from Odoo with support for filtering by field values, sorting by specific fields, and pagination. Returns company information including display name, email, phone, and website.",
-          "message": "Отримує список компаній із Odoo з підтримкою фільтрації за значеннями полів, сортування за певними полями та пагінації. Повертає інформацію про компанію, зокрема відображуване ім'я, електронну пошту, телефон і вебсайт."
+          "source": "Retrieves a list of companies from Odoo with support for comparison and set filters, archived records, sorting, and pagination. Returns company information including display name, email, phone, and website.",
+          "message": "Отримує список компаній з Odoo з підтримкою фільтрів порівняння та множин, архівованих записів, сортування та пагінації. Повертає дані компанії, зокрема відображуване ім'я, електронну пошту, телефон і вебсайт."
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.bGltaXQ.display_name": {
           "source": "Limit",
           "message": "Ліміт"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.bGltaXQ.short_desc": {
-          "source": "Maximum number of companies to return",
-          "message": "Максимальна кількість компаній для повернення"
+          "source": "Maximum number of companies to return per page",
+          "message": "Максимальна кількість компаній на сторінку"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.bGltaXQ.desc": {
-          "source": "The maximum number of company records to return. Default is 10.",
-          "message": "Максимальна кількість записів компаній для повернення. За замовчуванням 10."
+          "source": "The maximum number of company records to return per page, from 1 to 10000 (or 0 for default 50). Use offset to page through additional results, or enable Fetch all.",
+          "message": "Максимальна кількість записів компаній на сторінку, від 1 до 10000 (або 0 для значення за замовчуванням 50). Використовуйте offset для пагінації або увімкніть Отримати всі."
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.b2Zmc2V0.display_name": {
           "source": "Offset",
@@ -2314,6 +2990,30 @@
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.b2Zmc2V0.desc": {
           "source": "The number of company records to skip before starting to return results. Used for pagination. Default is 0.",
           "message": "Кількість записів компаній, яку слід пропустити перед початком повернення результатів. Використовується для пагінації. За замовчуванням 0."
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmV0Y2hfYWxs.display_name": {
+          "source": "Fetch all",
+          "message": "Отримати всі"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmV0Y2hfYWxs.short_desc": {
+          "source": "Automatically fetch all matching companies",
+          "message": "Автоматично отримати всі відповідні компанії"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmV0Y2hfYWxs.desc": {
+          "source": "When true, automatically pages through matching company records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.",
+          "message": "Якщо true, автоматично перегортає відповідні записи компаній (до 10 000 записів), використовуючи limit як розмір сторінки. Одночасні зміни під час пагінації зі зміщенням можуть зсувати межі сторінок. За замовчуванням false."
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.aW5jbHVkZV9hcmNoaXZlZA.display_name": {
+          "source": "Include archived",
+          "message": "Включати архівовані"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.aW5jbHVkZV9hcmNoaXZlZA.short_desc": {
+          "source": "Include archived companies",
+          "message": "Включити архівовані компанії"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.aW5jbHVkZV9hcmNoaXZlZA.desc": {
+          "source": "When true, includes archived companies (passes active_test: false) and includes the active field in returned records so callers can detect deactivated companies. Default is false.",
+          "message": "Якщо true, включає архівовані компанії (передає active_test: false) і додає поле active до повернених записів для виявлення деактивованих компаній. За замовчуванням false."
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -2400,20 +3100,52 @@
           "message": "Тип пошуку"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.short_desc": {
-          "source": "Type of search operation",
-          "message": "Тип операції пошуку"
+          "source": "Comparison or set operator",
+          "message": "Оператор порівняння або множини"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.desc": {
-          "source": "The type of comparison to perform - equals or contains.",
-          "message": "Тип порівняння, яке потрібно виконати — дорівнює або містить."
+          "source": "The operator to apply: =, !=, <, <=, >, >=, like, ilike, in, or not in.",
+          "message": "Оператор для застосування: =, !=, <, <=, >, >=, like, ilike, in або not in."
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj0.display_name": {
           "source": "Equals",
           "message": "Рівність"
         },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOiE9.display_name": {
+          "source": "Not equals",
+          "message": "Не дорівнює"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOjw.display_name": {
+          "source": "Less than",
+          "message": "Менше ніж"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOjw9.display_name": {
+          "source": "Less than or equal",
+          "message": "Менше або дорівнює"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj4.display_name": {
+          "source": "Greater than",
+          "message": "Більше ніж"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj49.display_name": {
+          "source": "Greater than or equal",
+          "message": "Більше або дорівнює"
+        },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmxpa2U.display_name": {
           "source": "Contains",
           "message": "Містить"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmlsaWtl.display_name": {
+          "source": "Contains (case-insensitive)",
+          "message": "Містить (без урахування регістру)"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmlu.display_name": {
+          "source": "In list",
+          "message": "У списку"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOm5vdCBpbg.display_name": {
+          "source": "Not in list",
+          "message": "Не в списку"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.dmFsdWU.display_name": {
           "source": "Value",
@@ -2424,8 +3156,8 @@
           "message": "Значення фільтра"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.dmFsdWU.desc": {
-          "source": "The value to compare against the field.",
-          "message": "Значення для порівняння з полем."
+          "source": "The value to compare against the field (pass a list of values for in and not in).",
+          "message": "Значення для порівняння з полем (передайте список значень для in та not in)."
         },
         "app.T2Rvbw.action.Z2V0X3RyYW5zZmVy.display_name": {
           "source": "Get transfer",
@@ -2630,6 +3362,18 @@
         "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.option.ZmllbGRz.desc": {
           "source": "List of specific partner fields to retrieve. If not specified, returns basic partner information including ID, name, email, phone, and company status.",
           "message": "Список конкретних полів партнера для отримання. Якщо не вказано, повертає базову інформацію про партнера, включно з ID, ім'ям/назвою, електронною поштою, телефоном і статусом компанії."
+        },
+        "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.option.aW5jbHVkZV9iYW5rX2FjY291bnRz.display_name": {
+          "source": "Include bank accounts",
+          "message": "Включити банківські рахунки"
+        },
+        "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.option.aW5jbHVkZV9iYW5rX2FjY291bnRz.short_desc": {
+          "source": "Include the bank accounts of the partner",
+          "message": "Включити банківські рахунки партнера"
+        },
+        "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.option.aW5jbHVkZV9iYW5rX2FjY291bnRz.desc": {
+          "source": "When true, fetches the bank accounts (res.partner.bank) of the partner, including IBAN, bank BIC, and bank country, and returns them in bank_accounts. Default is false.",
+          "message": "Якщо true, отримує банківські рахунки (res.partner.bank) партнера, зокрема IBAN, BIC банку та країну банку, і повертає їх у bank_accounts. За замовчуванням false."
         },
         "app.T2Rvbw.action.Z2V0X2xlYWQ.display_name": {
           "source": "Get lead",

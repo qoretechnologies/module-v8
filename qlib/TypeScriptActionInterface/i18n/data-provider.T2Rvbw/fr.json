@@ -535,6 +535,50 @@
           "source": "Reports only the records of this vendor. Leave it empty for all of them.",
           "message": "Ne signale que les enregistrements de ce fournisseur. Laissez vide pour tous."
         },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.display_name": {
+          "source": "Updated partner",
+          "message": "Partenaire mis à jour"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.short_desc": {
+          "source": "Triggers when a partner is changed in Odoo",
+          "message": "Se déclenche lorsqu'un partenaire est modifié dans Odoo"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.desc": {
+          "source": "Polls Odoo for changed partner records in res.partner by write_date, including archived partners by default so partner deactivations fire an event. A new partner is reported as its first change; several changes between two polls are reported once.",
+          "message": "Interroge Odoo pour les enregistrements de partenaires modifiés dans res.partner par write_date, incluant par défaut les partenaires archivés afin que les désactivations déclenchent un événement. Un nouveau partenaire est signalé comme sa première modification ; plusieurs modifications entre deux interrogations sont signalées une fois."
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.aW5jbHVkZV9hcmNoaXZlZA.display_name": {
+          "source": "Include archived",
+          "message": "Inclure les archivés"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.aW5jbHVkZV9hcmNoaXZlZA.short_desc": {
+          "source": "Include archived partners",
+          "message": "Inclure les partenaires archivés"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.aW5jbHVkZV9hcmNoaXZlZA.desc": {
+          "source": "When true, includes archived partners (passes active_test: false) so archiving a partner triggers an update event with active set to false. Default is true.",
+          "message": "Si true, inclut les partenaires archivés (passe active_test: false) afin que l'archivage d'un partenaire déclenche un événement de mise à jour avec active à false. La valeur par défaut est true."
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.cm9sZQ.display_name": {
+          "source": "Role",
+          "message": "Rôle"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.cm9sZQ.short_desc": {
+          "source": "Only customers or only vendors",
+          "message": "Uniquement les clients ou uniquement les fournisseurs"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.cm9sZQ.desc": {
+          "source": "Reports only customers (customer_rank > 0 or sale_order_ids != false) or only vendors (supplier_rank > 0 or purchase_line_ids != false). Leave empty for all partners.",
+          "message": "Signale uniquement les clients (customer_rank > 0 ou sale_order_ids != false) ou uniquement les fournisseurs (supplier_rank > 0 ou purchase_line_ids != false). Laissez vide pour tous les partenaires."
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.cm9sZQ.allowed-value.c3RyaW5nOmN1c3RvbWVy.display_name": {
+          "source": "Customers",
+          "message": "Clients"
+        },
+        "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.option.cm9sZQ.allowed-value.c3RyaW5nOnN1cHBsaWVy.display_name": {
+          "source": "Vendors",
+          "message": "Fournisseurs"
+        },
         "app.T2Rvbw.action.dXBkYXRlZF9sZWFk.display_name": {
           "source": "Updated lead",
           "message": "Piste mise à jour"
@@ -914,6 +958,430 @@
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.YmFja29yZGVy.allowed-value.c3RyaW5nOm5vbmU.display_name": {
           "source": "No backorder",
           "message": "Aucun reliquat"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.display_name": {
+          "source": "Update partner",
+          "message": "Mettre à jour le partenaire"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.short_desc": {
+          "source": "Update an existing partner (contact or company) in Odoo",
+          "message": "Mettre à jour un partenaire existant (contact ou société) dans Odoo"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.desc": {
+          "source": "Updates an existing partner record in Odoo. Only fields that are provided are modified; set active to false to archive a partner or true to unarchive it.",
+          "message": "Met à jour un enregistrement de partenaire existant dans Odoo. Seuls les champs fournis sont modifiés ; définissez active sur false pour archiver un partenaire ou sur true pour le désarchiver."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cGFydG5lcl9pZA.display_name": {
+          "source": "Partner ID",
+          "message": "ID du partenaire"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cGFydG5lcl9pZA.short_desc": {
+          "source": "ID of the partner to update",
+          "message": "ID du partenaire à mettre à jour"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cGFydG5lcl9pZA.desc": {
+          "source": "The unique identifier of the partner record to update in Odoo.",
+          "message": "L'identifiant unique de l'enregistrement partenaire à mettre à jour dans Odoo."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bmFtZQ.display_name": {
+          "source": "Name",
+          "message": "Nom"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bmFtZQ.short_desc": {
+          "source": "Partner name",
+          "message": "Nom du partenaire"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bmFtZQ.desc": {
+          "source": "The name of the partner (individual or company name).",
+          "message": "Nom du partenaire (nom d'un particulier ou d'une société)."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.aXNfY29tcGFueQ.display_name": {
+          "source": "Is company",
+          "message": "Est une société"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.aXNfY29tcGFueQ.short_desc": {
+          "source": "Whether this partner is a company",
+          "message": "Indique si ce partenaire est une société"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.aXNfY29tcGFueQ.desc": {
+          "source": "Set to true if this partner represents a company or organization, false for individual contacts.",
+          "message": "Définissez sur true si ce partenaire représente une société ou une organisation, false pour les contacts individuels."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.display_name": {
+          "source": "Contact information",
+          "message": "Informations de contact"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.short_desc": {
+          "source": "Contact details for the partner",
+          "message": "Coordonnées du partenaire"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.desc": {
+          "source": "Contact information including email, phone, website, job function, and title.",
+          "message": "Informations de contact incluant e-mail, téléphone, site web, fonction et titre."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.ZW1haWw.display_name": {
+          "source": "Email",
+          "message": "E-mail"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.ZW1haWw.short_desc": {
+          "source": "Email address",
+          "message": "Adresse e-mail"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.ZW1haWw.desc": {
+          "source": "Primary email address for the partner.",
+          "message": "Adresse e-mail principale du partenaire."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.ZnVuY3Rpb24.display_name": {
+          "source": "Job function",
+          "message": "Fonction poste"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.ZnVuY3Rpb24.short_desc": {
+          "source": "Job title or function",
+          "message": "Intitulé du poste ou fonction"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.ZnVuY3Rpb24.desc": {
+          "source": "Job title or function of the contact person.",
+          "message": "Intitulé du poste ou fonction de la personne de contact."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.cGhvbmU.display_name": {
+          "source": "Phone",
+          "message": "Téléphone"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.cGhvbmU.short_desc": {
+          "source": "Phone number",
+          "message": "Numéro de téléphone"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.cGhvbmU.desc": {
+          "source": "Primary phone number for the partner.",
+          "message": "Numéro de téléphone principal du partenaire."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.display_name": {
+          "source": "Title",
+          "message": "Titre"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.short_desc": {
+          "source": "Title (Mr., Mrs., etc.)",
+          "message": "Titre (M., Mme, etc.)"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.desc": {
+          "source": "Personal title such as Mr., Mrs., Ms., Dr., Prof.",
+          "message": "Titre personnel tel que M., Mme., Mlle., Dr., Prof."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.allowed-value.c3RyaW5nOm1y.display_name": {
+          "source": "Mr.",
+          "message": "M."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.allowed-value.c3RyaW5nOm1ycw.display_name": {
+          "source": "Mrs.",
+          "message": "Mme."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.allowed-value.c3RyaW5nOm1z.display_name": {
+          "source": "Ms.",
+          "message": "Mlle."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.allowed-value.c3RyaW5nOmRy.display_name": {
+          "source": "Dr.",
+          "message": "Dr."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.dGl0bGU.allowed-value.c3RyaW5nOnByb2Y.display_name": {
+          "source": "Prof.",
+          "message": "Prof."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.d2Vic2l0ZQ.display_name": {
+          "source": "Website",
+          "message": "Site web"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.d2Vic2l0ZQ.short_desc": {
+          "source": "Website URL",
+          "message": "URL du site Web"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29udGFjdF9pbmZv.field.d2Vic2l0ZQ.desc": {
+          "source": "Website URL for the partner or company.",
+          "message": "URL du site web du partenaire ou de l'entreprise."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.display_name": {
+          "source": "Address information",
+          "message": "Informations d'adresse"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.short_desc": {
+          "source": "Address details for the partner",
+          "message": "Détails de l'adresse du partenaire"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.desc": {
+          "source": "Complete address information including street, city, state, country, and postal code.",
+          "message": "Informations d'adresse complètes incluant rue, ville, état/région, pays et code postal."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.Y2l0eQ.display_name": {
+          "source": "City",
+          "message": "Ville"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.Y2l0eQ.short_desc": {
+          "source": "City name",
+          "message": "Nom de la ville"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.Y2l0eQ.desc": {
+          "source": "City or locality name.",
+          "message": "Nom de ville ou de localité."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.Y291bnRyeV9pZA.display_name": {
+          "source": "Country",
+          "message": "Pays"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.Y291bnRyeV9pZA.short_desc": {
+          "source": "Country",
+          "message": "Pays"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.Y291bnRyeV9pZA.desc": {
+          "source": "Country where the partner is located.",
+          "message": "Pays où se trouve le partenaire."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.display_name": {
+          "source": "State",
+          "message": "État"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.short_desc": {
+          "source": "State or province",
+          "message": "État ou province"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
+          "source": "State, province, or region within the country.",
+          "message": "État, province ou région au sein du pays"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
+          "source": "Street",
+          "message": "Rue"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.short_desc": {
+          "source": "Street address",
+          "message": "Adresse postale"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.desc": {
+          "source": "Primary street address line.",
+          "message": "Ligne d'adresse principale."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0Mg.display_name": {
+          "source": "Street 2",
+          "message": "Rue 2"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0Mg.short_desc": {
+          "source": "Additional street address",
+          "message": "Adresse supplémentaire"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0Mg.desc": {
+          "source": "Additional street address line (apartment, suite, etc.).",
+          "message": "Ligne d'adresse supplémentaire (appartement, suite, etc.)."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.emlw.display_name": {
+          "source": "ZIP code",
+          "message": "Code postal"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.emlw.short_desc": {
+          "source": "Postal code",
+          "message": "Code postal"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.emlw.desc": {
+          "source": "ZIP or postal code.",
+          "message": "Code postal ou ZIP."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.display_name": {
+          "source": "Business information",
+          "message": "Informations professionnelles"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.short_desc": {
+          "source": "Business-related details",
+          "message": "Détails relatifs à l'activité"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.desc": {
+          "source": "Business information including VAT number, reference code, and industry classification.",
+          "message": "Informations professionnelles incluant le numéro de TVA, le code de référence et la classification sectorielle."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.aW5kdXN0cnlfaWQ.display_name": {
+          "source": "Industry",
+          "message": "Secteur d'activité"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.aW5kdXN0cnlfaWQ.short_desc": {
+          "source": "Industry classification",
+          "message": "Classification de l'industrie"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.aW5kdXN0cnlfaWQ.desc": {
+          "source": "Industry or business sector classification.",
+          "message": "Classification de l'industrie ou du secteur d'activité."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.cmVm.display_name": {
+          "source": "Reference",
+          "message": "Référence"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.cmVm.short_desc": {
+          "source": "Internal reference code",
+          "message": "Code de référence interne"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.cmVm.desc": {
+          "source": "Internal reference code or identifier for the partner.",
+          "message": "Code de référence interne ou identifiant du partenaire."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.dmF0.display_name": {
+          "source": "VAT number",
+          "message": "Numéro de TVA"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.dmF0.short_desc": {
+          "source": "Tax identification number",
+          "message": "Numéro d'identification fiscale"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YnVzaW5lc3NfaW5mbw.field.dmF0.desc": {
+          "source": "VAT or tax identification number for the partner.",
+          "message": "Numéro de TVA ou d'identification fiscale du partenaire."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.display_name": {
+          "source": "Relationship information",
+          "message": "Informations sur la relation"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.short_desc": {
+          "source": "Relationship and assignment details",
+          "message": "Détails des relations et des affectations"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.desc": {
+          "source": "Information about relationships to other partners and user assignments.",
+          "message": "Informations sur les relations avec d'autres partenaires et les affectations d'utilisateurs."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.cGFyZW50X2lk.display_name": {
+          "source": "Parent company",
+          "message": "Société mère"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.cGFyZW50X2lk.short_desc": {
+          "source": "Parent company or organization",
+          "message": "Société mère ou organisation"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.cGFyZW50X2lk.desc": {
+          "source": "Parent company or organization this partner belongs to.",
+          "message": "Société mère ou organisation à laquelle ce partenaire appartient."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.dXNlcl9pZA.display_name": {
+          "source": "Assigned user",
+          "message": "Utilisateur assigné"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.dXNlcl9pZA.short_desc": {
+          "source": "User responsible for this partner",
+          "message": "Utilisateur responsable de ce partenaire"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.dXNlcl9pZA.desc": {
+          "source": "Odoo user responsible for managing this partner.",
+          "message": "Utilisateur Odoo responsable de la gestion de ce partenaire."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.display_name": {
+          "source": "Categories",
+          "message": "Catégories"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.short_desc": {
+          "source": "Partner categories or tags",
+          "message": "Catégories ou étiquettes du partenaire"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.desc": {
+          "source": "Categories or tags to classify and organize partners.",
+          "message": "Catégories ou étiquettes pour classer et organiser les partenaires."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWN0aXZl.display_name": {
+          "source": "Active",
+          "message": "Actif"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWN0aXZl.short_desc": {
+          "source": "Whether the partner is active",
+          "message": "Indique si le partenaire est actif"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWN0aXZl.desc": {
+          "source": "Set to false to archive the partner without deleting it, or true to unarchive it.",
+          "message": "Définissez sur false pour archiver le partenaire sans le supprimer, ou sur true pour le désarchiver."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29tbWVudA.display_name": {
+          "source": "Internal notes",
+          "message": "Notes internes"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29tbWVudA.short_desc": {
+          "source": "Internal notes about the partner",
+          "message": "Notes internes sur le partenaire"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y29tbWVudA.desc": {
+          "source": "Internal notes or comments about the partner.",
+          "message": "Notes ou commentaires internes sur le partenaire."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bGFuZw.display_name": {
+          "source": "Language",
+          "message": "Langue"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bGFuZw.short_desc": {
+          "source": "Preferred language",
+          "message": "Langue préférée"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bGFuZw.desc": {
+          "source": "Preferred language for communication with this partner.",
+          "message": "Langue préférée pour la communication avec ce partenaire."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.display_name": {
+          "source": "Timezone",
+          "message": "Fuseau horaire"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.short_desc": {
+          "source": "Partner timezone",
+          "message": "Fuseau horaire du partenaire"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.desc": {
+          "source": "Timezone where the partner is located.",
+          "message": "Fuseau horaire où se trouve le partenaire."
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOlVUQw.display_name": {
+          "source": "UTC",
+          "message": "UTC"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOlVTL0Vhc3Rlcm4.display_name": {
+          "source": "US/Eastern",
+          "message": "US/Eastern"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOlVTL0NlbnRyYWw.display_name": {
+          "source": "US/Central",
+          "message": "US/Central"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOlVTL01vdW50YWlu.display_name": {
+          "source": "US/Mountain",
+          "message": "US/Mountain"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOlVTL1BhY2lmaWM.display_name": {
+          "source": "US/Pacific",
+          "message": "US/Pacific"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOkV1cm9wZS9Mb25kb24.display_name": {
+          "source": "Europe/London",
+          "message": "Europe/Londres"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOkV1cm9wZS9QYXJpcw.display_name": {
+          "source": "Europe/Paris",
+          "message": "Europe/Paris"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOkV1cm9wZS9CZXJsaW4.display_name": {
+          "source": "Europe/Berlin",
+          "message": "Europe/Berlin"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOkFzaWEvVG9reW8.display_name": {
+          "source": "Asia/Tokyo",
+          "message": "Asia/Tokyo"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOkFzaWEvU2hhbmdoYWk.display_name": {
+          "source": "Asia/Shanghai",
+          "message": "Asia/Shanghai"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.dHo.allowed-value.c3RyaW5nOkF1c3RyYWxpYS9TeWRuZXk.display_name": {
+          "source": "Australia/Sydney",
+          "message": "Australie/Sydney"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.aW1hZ2VfMTkyMA.display_name": {
+          "source": "Profile image",
+          "message": "Image de profil"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.aW1hZ2VfMTkyMA.short_desc": {
+          "source": "Partner profile image",
+          "message": "Image de profil du partenaire"
+        },
+        "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.aW1hZ2VfMTkyMA.desc": {
+          "source": "Profile image for the partner (base64 encoded).",
+          "message": "Image de profil du partenaire (encodée en base64)."
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.display_name": {
           "source": "Update lead",
@@ -1963,6 +2431,18 @@
           "source": "The number of products to skip before the first one returned, for paging. The default is 0.",
           "message": "Le nombre de produits à ignorer avant le premier renvoyé, pour la pagination. La valeur par défaut est 0."
         },
+        "app.T2Rvbw.action.bGlzdF9wcm9kdWN0cw.option.ZmV0Y2hfYWxs.display_name": {
+          "source": "Fetch all",
+          "message": "Tout récupérer"
+        },
+        "app.T2Rvbw.action.bGlzdF9wcm9kdWN0cw.option.ZmV0Y2hfYWxs.short_desc": {
+          "source": "Automatically fetch all matching products",
+          "message": "Récupérer automatiquement tous les produits correspondants"
+        },
+        "app.T2Rvbw.action.bGlzdF9wcm9kdWN0cw.option.ZmV0Y2hfYWxs.desc": {
+          "source": "When true, automatically pages through matching product records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. The default is false.",
+          "message": "Si true, pagine automatiquement les enregistrements de produits correspondants (jusqu'à 10 000 enregistrements) en utilisant limit comme taille de page. Les modifications simultanées pendant la pagination par décalage peuvent déplacer les limites de page. La valeur par défaut est false."
+        },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.display_name": {
           "source": "List partners",
           "message": "Lister les partenaires"
@@ -1972,20 +2452,20 @@
           "message": "Lister les partenaires avec des options de filtrage, de tri et de pagination."
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.desc": {
-          "source": "Retrieves a list of partners from Odoo with support for filtering by field values, sorting by specific fields, and pagination. Returns partner information including ID, display name, and email.",
-          "message": "Récupère une liste de partenaires depuis Odoo avec prise en charge du filtrage par valeurs de champ, du tri par champs spécifiques et de la pagination. Renvoie les informations du partenaire, notamment l'ID, le nom d'affichage et l'e-mail."
+          "source": "Retrieves a list of partners from Odoo with support for comparison and set filters, archived records, role filtering, sorting, and pagination. Returns partner information including ID, display name, and email.",
+          "message": "Récupère une liste de partenaires depuis Odoo avec prise en charge des filtres de comparaison et d'ensemble, des enregistrements archivés, du filtrage par rôle, du tri et de la pagination. Retourne les informations du partenaire incluant l'ID, le nom affiché et l'e-mail."
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.bGltaXQ.display_name": {
           "source": "Limit",
           "message": "Limite"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.bGltaXQ.short_desc": {
-          "source": "Maximum number of partners to return",
-          "message": "Nombre maximal de partenaires à renvoyer"
+          "source": "Maximum number of partners to return per page",
+          "message": "Nombre maximal de partenaires à retourner par page"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.bGltaXQ.desc": {
-          "source": "The maximum number of partner records to return. Default is 10.",
-          "message": "Le nombre maximal d'enregistrements de partenaires à renvoyer. La valeur par défaut est 10."
+          "source": "The maximum number of partner records to return per page, from 1 to 10000 (or 0 for default 50). Use offset to page through additional results, or enable Fetch all.",
+          "message": "Nombre maximal d'enregistrements partenaires à retourner par page, de 1 à 10000 (ou 0 pour 50 par défaut). Utilisez offset pour paginer ou activez Tout récupérer."
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.b2Zmc2V0.display_name": {
           "source": "Offset",
@@ -1998,6 +2478,30 @@
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.b2Zmc2V0.desc": {
           "source": "The number of partner records to skip before starting to return results. Used for pagination. Default is 0.",
           "message": "Le nombre d'enregistrements de partenaires à ignorer avant de commencer à renvoyer des résultats. Utilisé pour la pagination. La valeur par défaut est 0."
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmV0Y2hfYWxs.display_name": {
+          "source": "Fetch all",
+          "message": "Tout récupérer"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmV0Y2hfYWxs.short_desc": {
+          "source": "Automatically fetch all matching partners",
+          "message": "Récupérer automatiquement tous les partenaires correspondants"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmV0Y2hfYWxs.desc": {
+          "source": "When true, automatically pages through matching partner records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.",
+          "message": "Si true, pagine automatiquement les enregistrements de partenaires correspondants (jusqu'à 10 000 enregistrements) en utilisant limit comme taille de page. Les modifications simultanées pendant la pagination par décalage peuvent déplacer les limites de page. La valeur par défaut est false."
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.aW5jbHVkZV9hcmNoaXZlZA.display_name": {
+          "source": "Include archived",
+          "message": "Inclure les archivés"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.aW5jbHVkZV9hcmNoaXZlZA.short_desc": {
+          "source": "Include archived partners",
+          "message": "Inclure les partenaires archivés"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.aW5jbHVkZV9hcmNoaXZlZA.desc": {
+          "source": "When true, includes archived partners (passes active_test: false) and includes the active field in returned records so callers can detect deactivated partners. Default is false.",
+          "message": "Si true, inclut les partenaires archivés (passe active_test: false) et ajoute le champ active aux enregistrements retournés afin de détecter les partenaires désactivés. La valeur par défaut est false."
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -2020,8 +2524,8 @@
           "message": "Uniquement les clients ou uniquement les fournisseurs"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.cm9sZQ.desc": {
-          "source": "Lists only customers (partners with sales orders or invoices) or only vendors (partners with purchase orders or bills). Needs the Invoicing, Sales or Purchase app in Odoo.",
-          "message": "Ne liste que les clients (partenaires ayant des bons de commande ou des factures) ou que les fournisseurs (partenaires ayant des bons de commande d'achat ou des factures fournisseur). Nécessite l'application Facturation, Ventes ou Achats dans Odoo."
+          "source": "Lists only customers (matches customer_rank > 0 or sale_order_ids != false) or only vendors (matches supplier_rank > 0 or purchase_line_ids != false). Because Odoo raises supplier_rank and customer_rank only when a bill, invoice, or order exists, newly created partners without any bill, invoice, or order yet are not matched. Needs the Invoicing, Sales or Purchase app in Odoo.",
+          "message": "Liste uniquement les clients (correspond à customer_rank > 0 ou sale_order_ids != false) ou uniquement les fournisseurs (correspond à supplier_rank > 0 ou purchase_line_ids != false). Comme Odoo n'incrémente supplier_rank et customer_rank que lorsqu'une facture ou commande existe, les partenaires nouvellement créés sans facture ni commande ne correspondent pas encore. Nécessite l'application Facturation, Ventes ou Achats dans Odoo."
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.cm9sZQ.allowed-value.c3RyaW5nOmN1c3RvbWVy.display_name": {
           "source": "Customers",
@@ -2104,20 +2608,52 @@
           "message": "Type de recherche"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.short_desc": {
-          "source": "Type of search operation",
-          "message": "Type d'opération de recherche"
+          "source": "Comparison or set operator",
+          "message": "Opérateur de comparaison ou d'ensemble"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.desc": {
-          "source": "The type of comparison to perform - equals or contains.",
-          "message": "Le type de comparaison à effectuer - égal ou contient."
+          "source": "The operator to apply: =, !=, <, <=, >, >=, like, ilike, in, or not in.",
+          "message": "L'opérateur à appliquer : =, !=, <, <=, >, >=, like, ilike, in ou not in."
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj0.display_name": {
           "source": "Equals",
           "message": "Égal à"
         },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOiE9.display_name": {
+          "source": "Not equals",
+          "message": "Différent de"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOjw.display_name": {
+          "source": "Less than",
+          "message": "Inférieur à"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOjw9.display_name": {
+          "source": "Less than or equal",
+          "message": "Inférieur ou égal à"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj4.display_name": {
+          "source": "Greater than",
+          "message": "Supérieur à"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj49.display_name": {
+          "source": "Greater than or equal",
+          "message": "Supérieur ou égal à"
+        },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmxpa2U.display_name": {
           "source": "Contains",
           "message": "Contient"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmlsaWtl.display_name": {
+          "source": "Contains (case-insensitive)",
+          "message": "Contient (insensible à la casse)"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmlu.display_name": {
+          "source": "In list",
+          "message": "Dans la liste"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOm5vdCBpbg.display_name": {
+          "source": "Not in list",
+          "message": "Pas dans la liste"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.dmFsdWU.display_name": {
           "source": "Value",
@@ -2128,8 +2664,92 @@
           "message": "Valeur du filtre"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVycw.option.ZmlsdGVy.field.dmFsdWU.desc": {
-          "source": "The value to compare against the field.",
-          "message": "La valeur à comparer avec le champ."
+          "source": "The value to compare against the field (pass a list of values for in and not in).",
+          "message": "La valeur à comparer au champ (passez une liste de valeurs pour in et not in)."
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.display_name": {
+          "source": "List partner bank accounts",
+          "message": "Lister les comptes bancaires des partenaires"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.short_desc": {
+          "source": "List bank accounts of Odoo partners",
+          "message": "Lister les comptes bancaires des partenaires Odoo"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.desc": {
+          "source": "Retrieves bank account records (res.partner.bank) from Odoo, including account number / IBAN, bank BIC, and bank country (resolved from res.bank).",
+          "message": "Récupère les enregistrements de comptes bancaires (res.partner.bank) depuis Odoo, incluant le numéro de compte / IBAN, le BIC de la banque et le pays de la banque (résolu depuis res.bank)."
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.cGFydG5lcl9pZA.display_name": {
+          "source": "Partner",
+          "message": "Partenaire"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.cGFydG5lcl9pZA.short_desc": {
+          "source": "Filter by a single partner ID",
+          "message": "Filtrer par un seul ID partenaire"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.cGFydG5lcl9pZA.desc": {
+          "source": "Returns only bank accounts belonging to the specified partner.",
+          "message": "Retourne uniquement les comptes bancaires appartenant au partenaire spécifié."
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.cGFydG5lcl9pZHM.display_name": {
+          "source": "Partners",
+          "message": "Partenaires"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.cGFydG5lcl9pZHM.short_desc": {
+          "source": "Filter by multiple partner IDs",
+          "message": "Filtrer par plusieurs IDs partenaires"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.cGFydG5lcl9pZHM.desc": {
+          "source": "Returns bank accounts belonging to any of the specified partner IDs.",
+          "message": "Retourne les comptes bancaires appartenant à l'un des IDs partenaires spécifiés."
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.aW5jbHVkZV9hcmNoaXZlZA.display_name": {
+          "source": "Include archived",
+          "message": "Inclure les archivés"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.aW5jbHVkZV9hcmNoaXZlZA.short_desc": {
+          "source": "Include archived bank accounts",
+          "message": "Inclure les comptes bancaires archivés"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.aW5jbHVkZV9hcmNoaXZlZA.desc": {
+          "source": "When true, includes archived bank accounts (passes active_test: false). Default is false.",
+          "message": "Si true, inclut les comptes bancaires archivés (passe active_test: false). La valeur par défaut est false."
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.bGltaXQ.display_name": {
+          "source": "Limit",
+          "message": "Limite"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.bGltaXQ.short_desc": {
+          "source": "Maximum number of bank accounts to return per page",
+          "message": "Nombre maximal de comptes bancaires à retourner par page"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.bGltaXQ.desc": {
+          "source": "The maximum number of bank account records to return per page, from 1 to 1000. Default is 50.",
+          "message": "Nombre maximal d'enregistrements de comptes bancaires à retourner par page, de 1 à 1000. La valeur par défaut est 50."
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.b2Zmc2V0.display_name": {
+          "source": "Offset",
+          "message": "Décalage"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.b2Zmc2V0.short_desc": {
+          "source": "Number of bank accounts to skip",
+          "message": "Nombre de comptes bancaires à ignorer"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.b2Zmc2V0.desc": {
+          "source": "The number of bank account records to skip before returning results, for pagination. Default is 0.",
+          "message": "Nombre d'enregistrements de comptes bancaires à ignorer avant de retourner les résultats, pour la pagination. La valeur par défaut est 0."
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.ZmV0Y2hfYWxs.display_name": {
+          "source": "Fetch all",
+          "message": "Tout récupérer"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.ZmV0Y2hfYWxs.short_desc": {
+          "source": "Automatically fetch all matching bank accounts",
+          "message": "Récupérer automatiquement tous les comptes bancaires correspondants"
+        },
+        "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.ZmV0Y2hfYWxs.desc": {
+          "source": "When true, automatically pages through matching bank accounts (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.",
+          "message": "Si true, pagine automatiquement les comptes bancaires correspondants (jusqu'à 10 000 enregistrements) en utilisant limit comme taille de page. Les modifications simultanées pendant la pagination par décalage peuvent déplacer les limites de page. La valeur par défaut est false."
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.display_name": {
           "source": "List leads",
@@ -2140,20 +2760,20 @@
           "message": "Lister les pistes avec des options de filtrage, de tri et de pagination."
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.desc": {
-          "source": "Retrieves a list of leads from Odoo CRM with support for filtering by field values, sorting by specific fields, and pagination. Returns lead information including ID, name, email, contact name, and partner name.",
-          "message": "Récupère une liste de pistes depuis Odoo CRM avec prise en charge du filtrage par valeurs de champ, du tri par champs spécifiques et de la pagination. Renvoie les informations de la piste, notamment l'ID, le nom, l'e-mail, le nom du contact et le nom du partenaire."
+          "source": "Retrieves a list of leads from Odoo CRM with support for comparison and set filters, archived records, sorting, and pagination. Returns lead information including ID, name, email, contact name, and partner name.",
+          "message": "Récupère une liste de pistes depuis Odoo CRM avec prise en charge des filtres de comparaison et d'ensemble, des enregistrements archivés, du tri et de la pagination. Retourne les informations incluant l'ID, le nom, l'e-mail, le nom du contact et le nom du partenaire."
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.bGltaXQ.display_name": {
           "source": "Limit",
           "message": "Limite"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.bGltaXQ.short_desc": {
-          "source": "Maximum number of leads to return",
-          "message": "Nombre maximal de pistes à renvoyer"
+          "source": "Maximum number of leads to return per page",
+          "message": "Nombre maximal de pistes à retourner par page"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.bGltaXQ.desc": {
-          "source": "The maximum number of lead records to return. Default is 10.",
-          "message": "Le nombre maximal d'enregistrements de pistes à renvoyer. La valeur par défaut est 10."
+          "source": "The maximum number of lead records to return per page, from 1 to 10000 (or 0 for default 50). Use offset to page through additional results, or enable Fetch all.",
+          "message": "Nombre maximal d'enregistrements de pistes à retourner par page, de 1 à 10000 (ou 0 pour 50 par défaut). Utilisez offset pour paginer ou activez Tout récupérer."
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.b2Zmc2V0.display_name": {
           "source": "Offset",
@@ -2166,6 +2786,30 @@
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.b2Zmc2V0.desc": {
           "source": "The number of lead records to skip before starting to return results. Used for pagination. Default is 0.",
           "message": "Le nombre d'enregistrements de pistes à ignorer avant de commencer à renvoyer des résultats. Utilisé pour la pagination. La valeur par défaut est 0."
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmV0Y2hfYWxs.display_name": {
+          "source": "Fetch all",
+          "message": "Tout récupérer"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmV0Y2hfYWxs.short_desc": {
+          "source": "Automatically fetch all matching leads",
+          "message": "Récupérer automatiquement toutes les pistes correspondantes"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmV0Y2hfYWxs.desc": {
+          "source": "When true, automatically pages through matching lead records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.",
+          "message": "Si true, pagine automatiquement les enregistrements de pistes correspondants (jusqu'à 10 000 enregistrements) en utilisant limit comme taille de page. Les modifications simultanées pendant la pagination par décalage peuvent déplacer les limites de page. La valeur par défaut est false."
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.aW5jbHVkZV9hcmNoaXZlZA.display_name": {
+          "source": "Include archived",
+          "message": "Inclure les archivés"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.aW5jbHVkZV9hcmNoaXZlZA.short_desc": {
+          "source": "Include archived leads",
+          "message": "Inclure les pistes archivées"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.aW5jbHVkZV9hcmNoaXZlZA.desc": {
+          "source": "When true, includes archived leads (passes active_test: false) and includes the active field in returned records so callers can detect deactivated leads. Default is false.",
+          "message": "Si true, inclut les pistes archivées (passe active_test: false) et ajoute le champ active aux enregistrements retournés afin de détecter les pistes désactivées. La valeur par défaut est false."
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -2252,20 +2896,52 @@
           "message": "Type de recherche"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.short_desc": {
-          "source": "Type of search operation",
-          "message": "Type d'opération de recherche"
+          "source": "Comparison or set operator",
+          "message": "Opérateur de comparaison ou d'ensemble"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.desc": {
-          "source": "The type of comparison to perform - equals or contains.",
-          "message": "Le type de comparaison à effectuer - égal ou contient."
+          "source": "The operator to apply: =, !=, <, <=, >, >=, like, ilike, in, or not in.",
+          "message": "L'opérateur à appliquer : =, !=, <, <=, >, >=, like, ilike, in ou not in."
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj0.display_name": {
           "source": "Equals",
           "message": "Égal à"
         },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOiE9.display_name": {
+          "source": "Not equals",
+          "message": "Différent de"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOjw.display_name": {
+          "source": "Less than",
+          "message": "Inférieur à"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOjw9.display_name": {
+          "source": "Less than or equal",
+          "message": "Inférieur ou égal à"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj4.display_name": {
+          "source": "Greater than",
+          "message": "Supérieur à"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj49.display_name": {
+          "source": "Greater than or equal",
+          "message": "Supérieur ou égal à"
+        },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmxpa2U.display_name": {
           "source": "Contains",
           "message": "Contient"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmlsaWtl.display_name": {
+          "source": "Contains (case-insensitive)",
+          "message": "Contient (insensible à la casse)"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmlu.display_name": {
+          "source": "In list",
+          "message": "Dans la liste"
+        },
+        "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOm5vdCBpbg.display_name": {
+          "source": "Not in list",
+          "message": "Pas dans la liste"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.dmFsdWU.display_name": {
           "source": "Value",
@@ -2276,8 +2952,8 @@
           "message": "Valeur du filtre"
         },
         "app.T2Rvbw.action.bGlzdF9sZWFkcw.option.ZmlsdGVy.field.dmFsdWU.desc": {
-          "source": "The value to compare against the field.",
-          "message": "La valeur à comparer avec le champ."
+          "source": "The value to compare against the field (pass a list of values for in and not in).",
+          "message": "La valeur à comparer au champ (passez une liste de valeurs pour in et not in)."
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.display_name": {
           "source": "List companies",
@@ -2288,20 +2964,20 @@
           "message": "Lister les sociétés avec des options de filtrage, de tri et de pagination."
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.desc": {
-          "source": "Retrieves a list of companies from Odoo with support for filtering by field values, sorting by specific fields, and pagination. Returns company information including display name, email, phone, and website.",
-          "message": "Récupère une liste de sociétés depuis Odoo avec prise en charge du filtrage par valeurs de champ, du tri par champs spécifiques et de la pagination. Renvoie les informations sur la société, notamment le nom d'affichage, l'e-mail, le téléphone et le site Web."
+          "source": "Retrieves a list of companies from Odoo with support for comparison and set filters, archived records, sorting, and pagination. Returns company information including display name, email, phone, and website.",
+          "message": "Récupère une liste de sociétés depuis Odoo avec prise en charge des filtres de comparaison et d'ensemble, des enregistrements archivés, du tri et de la pagination. Retourne les informations incluant le nom affiché, l'e-mail, le téléphone et le site web."
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.bGltaXQ.display_name": {
           "source": "Limit",
           "message": "Limite"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.bGltaXQ.short_desc": {
-          "source": "Maximum number of companies to return",
-          "message": "Nombre maximal de sociétés à renvoyer"
+          "source": "Maximum number of companies to return per page",
+          "message": "Nombre maximal de sociétés à retourner par page"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.bGltaXQ.desc": {
-          "source": "The maximum number of company records to return. Default is 10.",
-          "message": "Le nombre maximal d'enregistrements de sociétés à renvoyer. La valeur par défaut est 10."
+          "source": "The maximum number of company records to return per page, from 1 to 10000 (or 0 for default 50). Use offset to page through additional results, or enable Fetch all.",
+          "message": "Nombre maximal d'enregistrements de sociétés à retourner par page, de 1 à 10000 (ou 0 pour 50 par défaut). Utilisez offset pour paginer ou activez Tout récupérer."
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.b2Zmc2V0.display_name": {
           "source": "Offset",
@@ -2314,6 +2990,30 @@
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.b2Zmc2V0.desc": {
           "source": "The number of company records to skip before starting to return results. Used for pagination. Default is 0.",
           "message": "Le nombre d'enregistrements de sociétés à ignorer avant de commencer à renvoyer des résultats. Utilisé pour la pagination. La valeur par défaut est 0."
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmV0Y2hfYWxs.display_name": {
+          "source": "Fetch all",
+          "message": "Tout récupérer"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmV0Y2hfYWxs.short_desc": {
+          "source": "Automatically fetch all matching companies",
+          "message": "Récupérer automatiquement toutes les sociétés correspondantes"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmV0Y2hfYWxs.desc": {
+          "source": "When true, automatically pages through matching company records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.",
+          "message": "Si true, pagine automatiquement les enregistrements de sociétés correspondants (jusqu'à 10 000 enregistrements) en utilisant limit comme taille de page. Les modifications simultanées pendant la pagination par décalage peuvent déplacer les limites de page. La valeur par défaut est false."
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.aW5jbHVkZV9hcmNoaXZlZA.display_name": {
+          "source": "Include archived",
+          "message": "Inclure les archivés"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.aW5jbHVkZV9hcmNoaXZlZA.short_desc": {
+          "source": "Include archived companies",
+          "message": "Inclure les sociétés archivées"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.aW5jbHVkZV9hcmNoaXZlZA.desc": {
+          "source": "When true, includes archived companies (passes active_test: false) and includes the active field in returned records so callers can detect deactivated companies. Default is false.",
+          "message": "Si true, inclut les sociétés archivées (passe active_test: false) et ajoute le champ active aux enregistrements retournés afin de détecter les sociétés désactivées. La valeur par défaut est false."
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -2400,20 +3100,52 @@
           "message": "Type de recherche"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.short_desc": {
-          "source": "Type of search operation",
-          "message": "Type d'opération de recherche"
+          "source": "Comparison or set operator",
+          "message": "Opérateur de comparaison ou d'ensemble"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.desc": {
-          "source": "The type of comparison to perform - equals or contains.",
-          "message": "Le type de comparaison à effectuer - égal ou contient."
+          "source": "The operator to apply: =, !=, <, <=, >, >=, like, ilike, in, or not in.",
+          "message": "L'opérateur à appliquer : =, !=, <, <=, >, >=, like, ilike, in ou not in."
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj0.display_name": {
           "source": "Equals",
           "message": "Égal à"
         },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOiE9.display_name": {
+          "source": "Not equals",
+          "message": "Différent de"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOjw.display_name": {
+          "source": "Less than",
+          "message": "Inférieur à"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOjw9.display_name": {
+          "source": "Less than or equal",
+          "message": "Inférieur ou égal à"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj4.display_name": {
+          "source": "Greater than",
+          "message": "Supérieur à"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOj49.display_name": {
+          "source": "Greater than or equal",
+          "message": "Supérieur ou égal à"
+        },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmxpa2U.display_name": {
           "source": "Contains",
           "message": "Contient"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmlsaWtl.display_name": {
+          "source": "Contains (case-insensitive)",
+          "message": "Contient (insensible à la casse)"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOmlu.display_name": {
+          "source": "In list",
+          "message": "Dans la liste"
+        },
+        "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.c2VhcmNoVHlwZQ.allowed-value.c3RyaW5nOm5vdCBpbg.display_name": {
+          "source": "Not in list",
+          "message": "Pas dans la liste"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.dmFsdWU.display_name": {
           "source": "Value",
@@ -2424,8 +3156,8 @@
           "message": "Valeur du filtre"
         },
         "app.T2Rvbw.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.field.dmFsdWU.desc": {
-          "source": "The value to compare against the field.",
-          "message": "La valeur à comparer avec le champ."
+          "source": "The value to compare against the field (pass a list of values for in and not in).",
+          "message": "La valeur à comparer au champ (passez une liste de valeurs pour in et not in)."
         },
         "app.T2Rvbw.action.Z2V0X3RyYW5zZmVy.display_name": {
           "source": "Get transfer",
@@ -2630,6 +3362,18 @@
         "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.option.ZmllbGRz.desc": {
           "source": "List of specific partner fields to retrieve. If not specified, returns basic partner information including ID, name, email, phone, and company status.",
           "message": "Liste des champs de partenaire spécifiques à récupérer. Si non spécifié, renvoie les informations de base du partenaire, notamment l'ID, le nom, l'e-mail, le téléphone et le statut d'entreprise."
+        },
+        "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.option.aW5jbHVkZV9iYW5rX2FjY291bnRz.display_name": {
+          "source": "Include bank accounts",
+          "message": "Inclure les comptes bancaires"
+        },
+        "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.option.aW5jbHVkZV9iYW5rX2FjY291bnRz.short_desc": {
+          "source": "Include the bank accounts of the partner",
+          "message": "Inclure les comptes bancaires du partenaire"
+        },
+        "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.option.aW5jbHVkZV9iYW5rX2FjY291bnRz.desc": {
+          "source": "When true, fetches the bank accounts (res.partner.bank) of the partner, including IBAN, bank BIC, and bank country, and returns them in bank_accounts. Default is false.",
+          "message": "Si true, récupère les comptes bancaires (res.partner.bank) du partenaire, incluant l'IBAN, le BIC et le pays de la banque, et les retourne dans bank_accounts. La valeur par défaut est false."
         },
         "app.T2Rvbw.action.Z2V0X2xlYWQ.display_name": {
           "source": "Get lead",

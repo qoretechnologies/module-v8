@@ -10,13 +10,19 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import {
+  IUpdatedItemsCursor,
   pollCreatedItemsForTrigger,
   pollUpdatedItemsForTrigger,
 } from '../../../global/helpers/event-triggers';
 import { ODOO_APP_NAME, OdooError, OdooOptionError } from '../constants';
 import { createOdooClient, getOdooConnection, TOdooConnection } from './constants';
 import { getOdooPartnerAllowedValues } from './get-partner-allowed-values';
-import { searchOdooRecords } from './records';
+import {
+  ODOO_FETCH_ALL_MAX_RECORDS,
+  ODOO_TRIGGER_OVERLAP_MS,
+  searchOdooRecords,
+  searchOdooUpdatedRecordsForTrigger,
+} from './records';
 import { getOdooId } from './supply-chain';
 
 /** Whether a trigger reports records as they are created, or every change of a record */
@@ -34,15 +40,50 @@ export const fetchLatestOdooRecords = async (options: {
   domain: unknown[];
   kind: TOdooTriggerKind;
   omit?: readonly string[];
+  sinceMs?: number;
+  lastId?: string | number;
+  seenEditsInWindow?: [string | number, number][];
+  evictedCursor?: { sinceMs: number; lastId?: string | number };
+  seedOverlap?: boolean;
+  pageSize?: number;
+  maxPerPoll?: number;
+  overlapMs?: number;
 }): Promise<Record<string, any>[]> => {
-  const { connection, model, fields, domain, kind, omit = [] } = options;
+  const {
+    connection,
+    model,
+    fields,
+    domain,
+    kind,
+    omit = [],
+    sinceMs,
+    lastId,
+    seenEditsInWindow,
+    evictedCursor,
+    seedOverlap,
+    pageSize = DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+    maxPerPoll,
+    overlapMs,
+  } = options;
   try {
     const client = await createOdooClient(connection);
-    const records = await searchOdooRecords(client, model, domain, fields, {
-      limit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
-      // a new record has a higher ID; a change sets the record's write_date
-      order: kind === 'new' ? 'id desc' : 'write_date desc, id desc',
-    });
+    const records =
+      kind === 'updated'
+        ? await searchOdooUpdatedRecordsForTrigger(client, model, domain, fields, {
+            sinceMs,
+            lastId,
+            seenEditsInWindow,
+            evictedCursor,
+            seedOverlap,
+            pageSize,
+            maxPerPoll,
+            overlapMs,
+          })
+        : await searchOdooRecords(client, model, domain, fields, {
+            limit: pageSize,
+            // a new record has a higher ID
+            order: 'id desc',
+          });
     return records.map((record) => {
       const result = { ...record };
       for (const field of omit) {
@@ -73,7 +114,8 @@ export const ODOO_TRIGGER_PARTNER_OPTION = {
  *
  * A record that is created is also reported by the trigger for changed records, as its first change. The trigger
  * for changed records reports each change once (by the record's write_date); several changes between two polls are
- * reported as one.
+ * reported as one. Because Odoo's write_date has 1-second resolution, a second edit to the same record within the
+ * same second is not delivered as a separate event.
  */
 export const createOdooRecordTrigger = <TOptions extends TQoreOptions>(definition: {
   action: string;
@@ -89,7 +131,11 @@ export const createOdooRecordTrigger = <TOptions extends TQoreOptions>(definitio
   const { action, kind, model, fields, omit, options, getDomain, eventType } = definition;
   const trigger_name = `odoo_${action}`;
 
-  const getItems = (context: { conn_opts?: Record<string, any>; opts?: Record<string, any> }) =>
+  const getItems = (
+    context: { conn_opts?: Record<string, any>; opts?: Record<string, any> },
+    cursor?: IUpdatedItemsCursor,
+    seedOverlap = false
+  ) =>
     fetchLatestOdooRecords({
       connection: getOdooConnection(context),
       model,
@@ -97,6 +143,11 @@ export const createOdooRecordTrigger = <TOptions extends TQoreOptions>(definitio
       domain: getDomain(context.opts ?? {}),
       kind,
       omit,
+      sinceMs: cursor?.sinceMs,
+      lastId: cursor?.lastId,
+      seenEditsInWindow: cursor?.seenEditsInWindow,
+      evictedCursor: cursor?.evictedCursor,
+      seedOverlap,
     });
 
   return QoreAppCreator.createLocalizedTrigger<TOptions>({
@@ -119,7 +170,9 @@ export const createOdooRecordTrigger = <TOptions extends TQoreOptions>(definitio
           trigger_name,
           uniqueField: 'id',
           updatedDateField: 'write_date',
-          getItems: () => getItems(context),
+          retainWindowMs: ODOO_TRIGGER_OVERLAP_MS,
+          maxRetainedItems: ODOO_FETCH_ALL_MAX_RECORDS,
+          getItems: (cursor) => getItems(context, cursor, cursor === undefined),
           update,
           should_stop,
         });
