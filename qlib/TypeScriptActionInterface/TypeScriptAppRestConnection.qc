@@ -26,6 +26,17 @@
 public namespace TypeScriptActionInterface {
 #! Generic REST client class for apps provided by the TypeScript API
 public class TypeScriptAppRestClient inherits RestClient {
+    public {
+        #! Option names used for OAuth 1.0a request signing
+        const OAuth1OptionKeys = (
+            "oauth1_consumer_key",
+            "oauth1_consumer_secret",
+            "oauth1_access_token",
+            "oauth1_access_token_secret",
+            "oauth1_signature_method",
+        );
+    }
+
     private {
         TypeScriptAppRestConnection conn;
 
@@ -37,6 +48,10 @@ public class TypeScriptAppRestClient inherits RestClient {
     private:internal {
         *hash<AsyncCallInfo> post_auth;
         *hash<AsyncCallInfo> post_auth_code;
+        #! OAuth 1.0a signing credentials when configured by an app's post-auth hook
+        *hash<auto> oauth1_opts;
+        #! Custom token path (saved for auth error mapping)
+        *string custom_token_path_saved;
     }
 
     #! calls the base class HTTPClient constructor and optionally connects to the REST server
@@ -45,6 +60,8 @@ public class TypeScriptAppRestClient inherits RestClient {
         self.conn := conn;
         post_auth = TsaiProcessState::getPostAuthCall(conn.getAppName());
         post_auth_code = TsaiProcessState::getPostAuthCodeCall(conn.getAppName());
+        oauth1_opts = TypeScriptAppRestClient::extractOAuth1Options(opts);
+        custom_token_path_saved = opts.custom_token_path;
         if (TypeScriptAppRestClient::hasOAuth2TokenHeader(opts)) {
             token_header = opts.token_api_key_header;
             # the header that carries the token is a credential, as it is for RestClient when it is given the option
@@ -57,7 +74,7 @@ public class TypeScriptAppRestClient inherits RestClient {
         }
     }
 
-    #! Sends the client's token in the token header of an OAuth2 connection
+    #! Signs requests with OAuth 1.0a or sends the client's token in the token header of an OAuth2 connection
     /** Called for a request when it is sent, also when it is sent again after a refresh or a refusal, so the
         header has the token the client holds at that moment (see getRestClientOptions()).  \c RestClient signs a
         polling or a streaming request once: if such a request makes the refresh, it still carries the header of
@@ -68,6 +85,191 @@ public class TypeScriptAppRestClient inherits RestClient {
     private signRequest(string method, *string path, *data body, reference<hash<auto>> hdr) {
         if (token_header && (*string token = getToken())) {
             hdr{token_header} = token;
+        }
+        if (oauth1_opts) {
+            hdr.Authorization = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+                method, getURL(), path, oauth1_opts);
+        }
+    }
+
+    #! Maps Magento admin 2FA refusal on custom token acquisition to an actionable error message
+    private hash<auto> customGetTokenIntern(*reference<hash<auto>> info, *bool refresh) {
+        try {
+            return RestClient::customGetTokenIntern(\info, refresh);
+        } catch (hash<ExceptionInfo> ex) {
+            TypeScriptAppRestClient::rethrowMappedCustomTokenError(ex, custom_token_path_saved);
+            rethrow;
+        }
+    }
+
+    #! Returns OAuth 1.0a options when all four required credentials are present
+    static *hash<auto> extractOAuth1Options(hash<auto> opts) {
+        if (opts.oauth1_consumer_key.val() && opts.oauth1_consumer_secret.val()
+                && opts.oauth1_access_token.val() && opts.oauth1_access_token_secret.val()) {
+            return {
+                "consumer_key": string(opts.oauth1_consumer_key),
+                "consumer_secret": string(opts.oauth1_consumer_secret),
+                "access_token": string(opts.oauth1_access_token),
+                "access_token_secret": string(opts.oauth1_access_token_secret),
+                "signature_method": opts.oauth1_signature_method.val()
+                    ? string(opts.oauth1_signature_method)
+                    : "HMAC-SHA256",
+            };
+        }
+        return NOTHING;
+    }
+
+    #! Percent-encodes a string according to RFC 5849 Section 3.6
+    static string rfc5849PercentEncode(string str) {
+        binary b = str.toBinary();
+        string out = "";
+        int len = b.size();
+        for (int i = 0; i < len; ++i) {
+            int c = b[i];
+            if ((c >= 0x41 && c <= 0x5A)       # A-Z
+                || (c >= 0x61 && c <= 0x7A)    # a-z
+                || (c >= 0x30 && c <= 0x39)    # 0-9
+                || c == 0x2D || c == 0x2E || c == 0x5F || c == 0x7E) { # - . _ ~
+                out += chr(c);
+            } else {
+                out += sprintf("%%%02X", c);
+            }
+        }
+        return out;
+    }
+
+    #! Builds an RFC 5849 OAuth 1.0a Authorization header value
+    static string buildOAuth1AuthorizationHeader(string method, string base_url, *string path,
+            hash<auto> oauth1_opts, *string timestamp, *string nonce) {
+        string full_url;
+        if (path.val() && path =~ /^https?:\/\//i) {
+            full_url = path;
+        } else {
+            string trimmed_base = regex_subst(base_url, "/+$", "");
+            if (!path.val()) {
+                full_url = trimmed_base + "/";
+            } else if (path[0] == "/") {
+                # strip any path component from base_url when path is absolute
+                hash<UrlInfo> bu = parse_url(trimmed_base);
+                string scheme = (bu.protocol ?? "https").lwr();
+                string host = (bu.host ?? "").lwr();
+                string port_part = bu.port && !((scheme == "http" && bu.port == 80)
+                    || (scheme == "https" && bu.port == 443))
+                    ? ":" + string(bu.port)
+                    : "";
+                full_url = sprintf("%s://%s%s%s", scheme, host, port_part, path);
+            } else {
+                full_url = trimmed_base + "/" + path;
+            }
+        }
+
+        # Separate query string from normalized base URL
+        string query_str = "";
+        string url_no_frag = regex_subst(full_url, "#.*$", "");
+        int qpos = index(url_no_frag, "?");
+        string url_without_query = qpos >= 0 ? substr(url_no_frag, 0, qpos) : url_no_frag;
+        if (qpos >= 0) {
+            query_str = substr(url_no_frag, qpos + 1);
+        }
+
+        hash<UrlInfo> u = parse_url(url_without_query);
+        string scheme = (u.protocol ?? "https").lwr();
+        string host = (u.host ?? "").lwr();
+        string port_part = u.port && !((scheme == "http" && u.port == 80)
+            || (scheme == "https" && u.port == 443))
+            ? ":" + string(u.port)
+            : "";
+        string norm_path = u.path.val() ? u.path : "/";
+        string norm_url = sprintf("%s://%s%s%s", scheme, host, port_part, norm_path);
+
+        string ts = timestamp.val() ? timestamp : string(get_epoch_seconds(now_utc()));
+        string nc = nonce.val() ? nonce : get_random_bytes(16).toHex();
+        string sig_method = oauth1_opts.signature_method ?? "HMAC-SHA256";
+
+        list<list<string>> oauth_params = (
+            ("oauth_consumer_key", oauth1_opts.consumer_key),
+            ("oauth_nonce", nc),
+            ("oauth_signature_method", sig_method),
+            ("oauth_timestamp", ts),
+            ("oauth_token", oauth1_opts.access_token),
+            ("oauth_version", "1.0"),
+        );
+
+        list<list<string>> all_params = oauth_params;
+        if (query_str.val()) {
+            foreach string part in (query_str.split("&")) {
+                if (!part.val()) {
+                    continue;
+                }
+                int eq = index(part, "=");
+                if (eq >= 0) {
+                    string k = decode_url(substr(part, 0, eq));
+                    string v = decode_url(substr(part, eq + 1));
+                    all_params += ((k, v),);
+                } else {
+                    all_params += ((decode_url(part), ""),);
+                }
+            }
+        }
+
+        # Encode and sort parameters per RFC 5849 Section 3.4.1.3.2
+        list<list<string>> encoded = map (
+            TypeScriptAppRestClient::rfc5849PercentEncode($1[0]),
+            TypeScriptAppRestClient::rfc5849PercentEncode($1[1]),
+        ), all_params;
+        encoded = sort(encoded, int sub (list<string> a, list<string> b) {
+            int cmp = a[0] <=> b[0];
+            return cmp != 0 ? cmp : (a[1] <=> b[1]);
+        });
+        string param_str = join("&", (map $1[0] + "=" + $1[1], encoded));
+
+        string base_string = method.upr() + "&"
+            + TypeScriptAppRestClient::rfc5849PercentEncode(norm_url) + "&"
+            + TypeScriptAppRestClient::rfc5849PercentEncode(param_str);
+
+        string signing_key = TypeScriptAppRestClient::rfc5849PercentEncode(oauth1_opts.consumer_secret) + "&"
+            + TypeScriptAppRestClient::rfc5849PercentEncode(oauth1_opts.access_token_secret);
+
+        string digest = sig_method == "HMAC-SHA1" ? CRYPTO_DIGEST_SHA1 : CRYPTO_DIGEST_SHA256;
+        string signature = hmac(digest, base_string, signing_key).toBase64();
+
+        list<list<string>> header_params = oauth_params + (("oauth_signature", signature),);
+        return "OAuth " + join(", ", (
+            map sprintf("%s=\"%s\"",
+                TypeScriptAppRestClient::rfc5849PercentEncode($1[0]),
+                TypeScriptAppRestClient::rfc5849PercentEncode($1[1])),
+            header_params
+        ));
+    }
+
+    #! Rethrows a clearer error when Magento's admin token endpoint refuses login due to 2FA
+    static rethrowMappedCustomTokenError(hash<ExceptionInfo> ex, *string token_path) {
+        string desc = ex.desc ?? "";
+        bool is_magento_admin_token = (token_path.val() && token_path =~ /\/integration\/admin\/token$/i)
+            || desc =~ /\/integration\/admin\/token\b/i;
+        if (!is_magento_admin_token) {
+            return;
+        }
+        string detail = desc;
+        if (ex.arg.typeCode() == NT_HASH) {
+            if (ex.arg.body.typeCode() == NT_HASH && ex.arg.body.message.typeCode() == NT_STRING) {
+                detail = ex.arg.body.message;
+            } else if (ex.arg.body.typeCode() == NT_STRING && ex.arg.body.val()) {
+                detail = ex.arg.body;
+            }
+        }
+        if (detail =~ /two[- ]factor|2fa|\btfa\b|\/V1\/tfa\//i) {
+            throw ex.err, sprintf("Magento refused admin username/password login because Two-Factor "
+                "Authentication (2FA) is enabled on this store (%s). Configure an integration access token "
+                "(access_token) or OAuth 1.0a credentials (consumer_key, consumer_secret, access_token, "
+                "access_token_secret) from Magento Admin > System > Integrations instead.", detail), ex.arg;
+        }
+        if (ex.err == "REST-TOKEN-ERROR" && desc =~ /HTTP (401|403) returned from custom token refresh/i) {
+            throw ex.err, sprintf("Magento refused admin username/password login (%s). Magento 2.4 enables "
+                "admin Two-Factor Authentication (2FA) by default, which refuses /rest/V1/integration/admin/token; "
+                "configure an integration access token (access_token) or OAuth 1.0a credentials (consumer_key, "
+                "consumer_secret, access_token, access_token_secret) from Magento Admin > System > Integrations "
+                "instead.", detail), ex.arg;
         }
     }
 
@@ -84,7 +286,8 @@ public class TypeScriptAppRestClient inherits RestClient {
         does both by itself.
     */
     private static hash<auto> getRestClientOptions(hash<auto> opts) {
-        return TypeScriptAppRestClient::hasOAuth2TokenHeader(opts) ? opts - "token_api_key_header" : opts;
+        hash<auto> rv = opts - OAuth1OptionKeys;
+        return TypeScriptAppRestClient::hasOAuth2TokenHeader(rv) ? rv - "token_api_key_header" : rv;
     }
 
     #! Called when OAuth2 login information has been received
@@ -285,6 +488,13 @@ hash<auto> metadata = client.introspectOAuth2Token(
     @since TypeScriptActionInterface 1.1
 */
 public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
+    private:internal {
+        #! OAuth 1.0a signing credentials when configured by an app's post-auth hook
+        *hash<auto> oauth1_opts;
+        #! Custom token path (saved for auth error mapping)
+        *string custom_token_path_saved;
+    }
+
     #! Creates the client
     /** @param opts the client's options, as @ref TypeScriptAppRestConnection::getConnectionOptions() returns them
         @param shared_mgr an optional connection manager to share, as for \c RestClientIo
@@ -292,7 +502,30 @@ public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
         @throw RESTCLIENTIO-ERROR if the \c url option is missing or invalid
     */
     constructor(hash<auto> opts, *HttpClientIo::HttpClientConnectionManager shared_mgr)
-            : RestClientIo(opts, shared_mgr) {
+            : RestClientIo(opts - TypeScriptAppRestClient::OAuth1OptionKeys, shared_mgr) {
+        oauth1_opts = TypeScriptAppRestClient::extractOAuth1Options(opts);
+        custom_token_path_saved = opts.custom_token_path;
+    }
+
+    #! Adds OAuth 1.0a Authorization header when configured
+    private hash<auto> prepareRequest(string method, reference<string> path, auto body,
+            reference<*hash<auto>> hdr, *hash<RestClient::RestRequestContext> request_context) {
+        hash<auto> rv = RestClientIo::prepareRequest(method, \path, body, \hdr, request_context);
+        if (oauth1_opts) {
+            hdr.authorization = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+                method, getUrl(), path, oauth1_opts);
+        }
+        return rv;
+    }
+
+    #! Maps Magento admin 2FA refusal on custom token acquisition to an actionable error message
+    private hash<auto> customGetTokenIntern() {
+        try {
+            return RestClientIo::customGetTokenIntern();
+        } catch (hash<ExceptionInfo> ex) {
+            TypeScriptAppRestClient::rethrowMappedCustomTokenError(ex, custom_token_path_saved);
+            rethrow;
+        }
     }
 
     #! Called when a token answer has been received

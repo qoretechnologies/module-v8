@@ -1,9 +1,13 @@
 import { appSchemaMetadata } from '../../schema-cache/apps';
-import { TQoreAppWithActions } from '@qoretechnologies/ts-toolkit';
+import {
+  TQoreAppActionFunctionContext,
+  TQoreAppWithActions,
+} from '@qoretechnologies/ts-toolkit';
 import { mapActionsToApp, mapTriggersToApp } from '../../global/helpers';
 import L from '../../i18n/i18n-node';
 import { Locales } from '../../i18n/i18n-types';
 import { MAGENTO_ACTIONS, MAGENTO_APP_LOGO, MAGENTO_APP_NAME } from './constants';
+import { getMagentoConnectionOptions, MAGENTO_CONN_OPTIONS } from './helpers/auth';
 import * as MAGENTO_TRIGGERS from './triggers';
 
 export default (locale: Locales) =>
@@ -45,13 +49,11 @@ export default (locale: Locales) =>
       oauth2_grant_type: 'none',
       ping_method: 'GET',
       ping_path: '/rest/V1/store/storeConfigs',
-      custom_token_auth: 'body-user-pass',
-      custom_token_location: 'body-direct',
-      custom_token_method: 'POST',
-      custom_token_path: '/rest/V1/integration/admin/token',
-      oauth2_token_expiry_hint: 60,
     },
     rest_modifiers: {
-      required_options: 'username,password',
+      options: MAGENTO_CONN_OPTIONS,
+      set_options_post_auth: (
+        context: Omit<TQoreAppActionFunctionContext<typeof MAGENTO_CONN_OPTIONS>, 'opts'>
+      ) => getMagentoConnectionOptions(context?.conn_opts),
     },
   }) satisfies TQoreAppWithActions;

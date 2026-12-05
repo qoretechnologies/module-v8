@@ -1,0 +1,192 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+%modern
+
+%requires QUnit
+%requires HttpServer
+%requires Mime
+%requires json
+%requires RestClient
+%requires RestClientIo
+%requires ../qlib/TypeScriptActionInterface
+
+%exec-class MagentoAuthTest
+
+class MockMagentoHandler inherits AbstractHttpRequestHandler {
+    public {
+        hash<string, string> oauth_creds;
+    }
+
+    constructor(hash<string, string> creds) {
+        oauth_creds = creds;
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        string path = hdr.path ?? "/";
+        if (path[0] != "/") {
+            path = "/" + path;
+        }
+        *string auth = hdr.authorization;
+
+        if (path == "/rest/V1/integration/admin/token") {
+            return makeResponse(401, make_json({
+                "message": "You need to configure Two-Factor Authorization in order to perform this action.",
+            }), {"Content-Type": MimeTypeJson});
+        }
+
+        if (path =~ /^\/rest\/V1\/store\/storeConfigs/) {
+            if (auth == "Bearer valid-integration-token") {
+                return makeResponse(200, make_json(({"id": 1, "code": "default"},)),
+                    {"Content-Type": MimeTypeJson});
+            }
+            if (auth.val() && auth =~ /^OAuth /) {
+                # Verify OAuth 1.0a HMAC-SHA256 signature
+                hash<string, string> p;
+                foreach string part in ((auth =~ x/([a-z_]+="[^"]+")/g)) {
+                    (*string k, *string v) = (part =~ x/^([a-z_]+)="([^"]+)"$/);
+                    if (k.val()) {
+                        p{k} = decode_url(v);
+                    }
+                }
+                string expected_hdr = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+                    hdr.method,
+                    sprintf("http://127.0.0.1:%d", cx."socket-info".port),
+                    path,
+                    oauth_creds,
+                    p.oauth_timestamp,
+                    p.oauth_nonce,
+                );
+                if (expected_hdr == auth) {
+                    return makeResponse(200, make_json(({"id": 1, "code": "default", "auth": "oauth1"},)),
+                        {"Content-Type": MimeTypeJson});
+                }
+                return makeResponse(401, make_json({"message": "Invalid OAuth signature"}),
+                    {"Content-Type": MimeTypeJson});
+            }
+            return makeResponse(401, make_json({"message": "Unauthorized"}),
+                {"Content-Type": MimeTypeJson});
+        }
+
+        return makeResponse(404, make_json({"message": "Not found"}), {"Content-Type": MimeTypeJson});
+    }
+}
+
+class MagentoAuthTest inherits QUnit::Test {
+    private {
+        HttpServer server;
+        int port;
+        hash<string, string> oauth_creds = {
+            "consumer_key": "qore_ck_001",
+            "consumer_secret": "qore_cs_secret_001",
+            "access_token": "qore_at_001",
+            "access_token_secret": "qore_ats_secret_001",
+            "signature_method": "HMAC-SHA256",
+        };
+    }
+
+    constructor() : QUnit::Test("MagentoAuthTest", "1.0", \ARGV) {
+        addTestCase("RFC 5849 OAuth 1.0a signing vectors", \oauth1VectorsTest());
+        addTestCase("RestClientIo OAuth 1.0a and Bearer requests", \restClientIoTest());
+        addTestCase("RestClientIo Magento 2FA refusal error mapping", \restClientIo2FATest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        MockMagentoHandler handler(oauth_creds);
+        server = new HttpServer(<HttpServerOptionInfo>{
+            "logger": new Logger("test", LoggerLevel::getLevelFatal()),
+        });
+        server.setDefaultHandler("magento", handler);
+        port = server.addListener(<HttpListenerOptionInfo>{"service": 0, "node": "127.0.0.1"}).port;
+    }
+
+    globalTearDown() {
+        if (server) {
+            server.stop();
+        }
+    }
+
+    oauth1VectorsTest() {
+        assertEq("abc-._~012%20%21%27%28%29%2A%5B%5D",
+            TypeScriptAppRestClient::rfc5849PercentEncode("abc-._~012 !'()*[]"));
+
+        # RFC 5849 Section 3.4.1 / 3.4.2 official HMAC-SHA1 test vector
+        string hdr = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET",
+            "http://photos.example.net",
+            "/photos?file=vacation.jpg&size=original",
+            {
+                "consumer_key": "dpf43f3p2l4k3l03",
+                "consumer_secret": "kd94hf93k423kf44",
+                "access_token": "nnch734d00sl2jdk",
+                "access_token_secret": "pfkkdhi9sl3r4s00",
+                "signature_method": "HMAC-SHA1",
+            },
+            "1191242096",
+            "kllo9940pd9333jh",
+        );
+        assertRegex('oauth_signature="tR3%2BTy81lMeYAr%2FFid0kMTYa%2FWM%3D"', hdr);
+        assertRegex('oauth_signature_method="HMAC-SHA1"', hdr);
+    }
+
+    restClientIoTest() {
+        string url = sprintf("http://127.0.0.1:%d", port);
+
+        # Bearer integration token via TypeScriptAppRestClientIo
+        TypeScriptAppRestClientIo bearer_client({
+            "url": url,
+            "data": "json",
+            "oauth2_grant_type": "none",
+            "token": "valid-integration-token",
+            "token_type": "Bearer",
+        });
+        hash<RestClient::RestResponseInfo> r1 = bearer_client.restGet("/rest/V1/store/storeConfigs");
+        assertEq(200, r1.status_code);
+        assertEq("default", r1.body[0].code);
+
+        # OAuth 1.0a HMAC-SHA256 via TypeScriptAppRestClientIo
+        TypeScriptAppRestClientIo oauth_client({
+            "url": url,
+            "data": "json",
+            "oauth2_grant_type": "none",
+            "oauth1_consumer_key": oauth_creds.consumer_key,
+            "oauth1_consumer_secret": oauth_creds.consumer_secret,
+            "oauth1_access_token": oauth_creds.access_token,
+            "oauth1_access_token_secret": oauth_creds.access_token_secret,
+            "oauth1_signature_method": "HMAC-SHA256",
+        });
+        hash<RestClient::RestResponseInfo> r2 = oauth_client.restGet(
+            "/rest/V1/store/storeConfigs?storeCodes[]=default");
+        assertEq(200, r2.status_code);
+        assertEq("oauth1", r2.body[0].auth);
+    }
+
+    restClientIo2FATest() {
+        string url = sprintf("http://127.0.0.1:%d", port);
+
+        bool threw = False;
+        try {
+            TypeScriptAppRestClientIo legacy_client({
+                "url": url,
+                "data": "json",
+                "oauth2_grant_type": "none",
+                "username": "admin",
+                "password": "secret",
+                "custom_token_auth": "body-user-pass",
+                "custom_token_location": "body-direct",
+                "custom_token_method": "POST",
+                "custom_token_path": "/rest/V1/integration/admin/token",
+            });
+            legacy_client.restGet("/rest/V1/store/storeConfigs");
+        } catch (hash<ExceptionInfo> ex) {
+            threw = True;
+            assertRegex("Two-Factor Authentication \\(2FA\\)", ex.desc);
+            assertRegex("access_token", ex.desc);
+            assertRegex("OAuth 1\\.0a", ex.desc);
+        }
+        assertTrue(threw, "Expected 2FA refusal exception");
+    }
+}

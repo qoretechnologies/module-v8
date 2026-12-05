@@ -4,6 +4,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { fetchMagentoAllowedValues } from './constants';
+import { getMagentoRequestAuth } from './auth';
 
 type TMagentoAttributeSet = {
   attribute_set_id: number;
@@ -28,24 +29,11 @@ export const getMagentoAttributeSetIdAllowedValues: TQoreGetAllowedValuesFunctio
   TCustomConnOptions,
   string
 > = async (context): Promise<IQoreAllowedValue<string>[]> => {
-  const token = context?.conn_opts?.token;
-  const url = context?.conn_opts?.url;
-
-  const missingValues: string[] = [];
-
-  if (!url) missingValues.push('url');
-  if (!token) missingValues.push('token');
-
-  if (missingValues.length) {
-    throw new Error(
-      `All of the following values are required: ${missingValues.join(', ')}` +
-        ` to fetch attribute set allowed values for Magento`
-    );
-  }
+  const { url, auth } = getMagentoRequestAuth(context?.conn_opts);
 
   const attributeSets = await fetchMagentoAllowedValues<TMagentoAttributeSet, string>({
-    url: url!,
-    token: token!,
+    url,
+    auth,
     mapItemToAllowedValue: mapMagentoAttributeSetToAllowedValue,
     path: '/V1/products/attribute-sets/sets/list',
   });
