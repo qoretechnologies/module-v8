@@ -15,6 +15,49 @@
       \c ConnectionOptionError, marked all credential options \c sensitive: \c true, and mapped Magento's 2FA refusal
       to a clear message recommending an integration token or OAuth 1.0a while preserving Magento's own error text
       (<a href="https://github.com/qoretechnologies/qore/issues/8616">issue 8616</a>)
+    - credential connection options across TypeScript apps (API keys, auth/bot/user tokens, client secrets, passwords,
+      and post-auth credential hashes) are now marked \c sensitive: \c true so their option values are omitted from
+      connection information and masked in the UI
+      (<a href="https://github.com/qoretechnologies/qore/issues/8614">issue 8614</a>)
+    - TypeScript polling triggers: durable delivery checkpoints and per-poll checkpointing:
+      - \c TypeScriptActionEventDataProvider now inherits \c AbstractWatchDataProviderBase and provides a durable,
+        sequence-guarded checkpoint contract across both in-process and external-process workers (via
+        \c SETUP-EVENT and \c EVENT-CHECKPOINT), published to TypeScript triggers through \c AsyncLocalStorage so
+        restarted polling triggers resume from their last persisted cursor instead of establishing a fresh baseline
+        and skipping events that arrived while stopped (durability requires the host to configure
+        \c setCheckpointPersistence()); one failing poll cycle no longer kills the trigger, and \c update() is now
+        awaited
+      - checkpoints in \c pollUpdatedItemsForTrigger are persisted once per poll cycle (preserving partial progress
+        on error or stop via \c finally), so a hard process crash mid-poll can redeliver up to one poll's batch
+        (50 items for non-Odoo triggers; up to 500 items plus overlap-sweep rows for Odoo; delivery remains
+        at-least-once)
+    - Odoo: incremental partner sync and shared list/filter improvements
+      (<a href="https://github.com/qoretechnologies/qore/issues/8609">issue 8609</a>):
+      - comparison and set operators (\c =, \c !=, \c <, \c <=, \c >, \c >=, \c like, \c ilike, \c in, \c not \c in)
+        with field-type validation, dotted-path support, relational name matching, and value coercion on
+        \c list_partners, \c list_leads and \c list_companies; the \c filter.value option type changed from
+        \c string to \c any to accept numbers, booleans, dates, lists and \c null/\c false alongside strings;
+        zoneless datetime strings are always interpreted as UTC; \c sort.field and \c sort.direction are validated
+      - \c include_archived option (passing <tt>active_test: false</tt> and returning \c active) on \c list_partners,
+        \c list_leads and \c list_companies
+      - \c update_partner action (with \c contact_info.title resolved to \c res.partner.title IDs, also fixed in
+        \c create_partner, and relational field clearing via \c null/\c false), \c updated_partner trigger (polling
+        by \c write_date with archived partners included by default), \c list_partner_bank_accounts action and
+        \c include_bank_accounts on \c get_partner (reading \c res.partner.bank with \c bank_country_id resolved
+        from \c res.bank); the shared \c pollUpdatedItemsForTrigger helper now passes a <tt>(sinceMs, lastId)</tt>
+        cursor to \c getItems, and all Odoo \c updated_* triggers page through same-second bursts by
+        <tt>(write_date, id)</tt> cursor (500 records per poll, continuing on the next poll) with a 60-second
+        overlap sweep for late-committing transactions; because Odoo's \c write_date has 1-second resolution, a
+        second edit to the same record within the same second is not delivered as a separate event. Retained state
+        in the 60-second overlap window is capped at 10,000 entries: if more than 10,000 changes occur within
+        60 seconds, a late commit at or below the evicted cursor is not delivered by the trigger (integrations
+        needing guaranteed completeness across >10,000-row/minute bulk imports should run a periodic watermark
+        reconciliation using the \c list_* actions)
+      - raised the default page size of \c list_partners, \c list_leads and \c list_companies from 10 to 50
+        (treating 0 as default; negative limits and limits over 10,000 now raise an error), added \c fetch_all
+        automatic pagination on \c list_partners, \c list_leads, \c list_companies, \c list_products and
+        \c list_partner_bank_accounts (which raises an error if matching records exceed 10,000), and documented
+        the \c role filter rule on \c list_partners
     - Odoo: inventory, purchase, sales and products (Odoo 17 and later, with the Inventory, Purchase and Sales
       apps), tested against Odoo 17, 19 and 20:
       - transfers (receipts, deliveries and internal transfers): \c list_transfers, \c get_transfer (with the stock

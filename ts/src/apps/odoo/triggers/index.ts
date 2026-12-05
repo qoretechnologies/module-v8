@@ -4,6 +4,7 @@ export { default as NewOdooPurchaseOrder } from './new-purchase-order.trigger';
 export { default as NewOdooSaleOrder } from './new-sale-order.trigger';
 export { default as NewOdooTransfer } from './new-transfer.trigger';
 export { default as UpdatedOdooLead } from './updated-lead.trigger';
+export { default as UpdatedOdooPartner } from './updated-partner.trigger';
 export { default as UpdatedOdooPurchaseOrder } from './updated-purchase-order.trigger';
 export { default as UpdatedOdooSaleOrder } from './updated-sale-order.trigger';
 export { default as UpdatedOdooTransfer } from './updated-transfer.trigger';

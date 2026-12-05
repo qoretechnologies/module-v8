@@ -4,7 +4,8 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { ODOO_APP_NAME, OdooError } from '../constants';
 import { createOdooClient, getOdooConnection } from '../helpers/constants';
-import { getOdooActionError, searchOdooRecords } from '../helpers/records';
+import { getOdooActionError, searchOdooRecordsPaged } from '../helpers/records';
+import { ODOO_FETCH_ALL_OPTION } from '../helpers/filters';
 import {
   getOdooPaging,
   ODOO_PAGING_OPTIONS,
@@ -31,6 +32,7 @@ const options = {
     default_value: false,
   },
   ...ODOO_PAGING_OPTIONS,
+  fetch_all: ODOO_FETCH_ALL_OPTION,
 } satisfies TQoreOptions;
 
 /** Lists products (each variant of a product separately), by internal reference and name */
@@ -63,10 +65,12 @@ const listProducts = QoreAppCreator.createLocalizedAction<typeof options>({
         ...(obj?.include_archived ? [['active', 'in', [true, false]]] : []),
       ];
       const client = await createOdooClient(getOdooConnection(context));
-      return await searchOdooRecords(client, 'product.product', domain, ODOO_PRODUCT_FIELDS, {
+      return await searchOdooRecordsPaged(client, 'product.product', domain, ODOO_PRODUCT_FIELDS, {
         limit,
         offset,
+        fetchAll: Boolean(obj?.fetch_all),
         order: 'default_code, name, id',
+        ...(obj?.include_archived ? { context: { active_test: false } } : {}),
       });
     } catch (error) {
       throw getOdooActionError('list products', error);

@@ -1270,7 +1270,11 @@ describe('the partners by role', () => {
   });
 
   it('are the vendors with a rank or purchase order lines', async () => {
-    fields('res.partner', { supplier_rank: 'integer', purchase_line_ids: 'one2many' });
+    fields('res.partner', {
+      name: 'char',
+      supplier_rank: 'integer',
+      purchase_line_ids: 'one2many',
+    });
     on('res.partner', 'search_read', () => []);
     await run(ListOdooPartners, {
       role: 'supplier',

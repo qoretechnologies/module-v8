@@ -20,6 +20,7 @@ export const CONTENTFUL_CONN_OPTIONS = {
     display_name: 'Content management API token',
     short_desc: 'Your Contentful Content Management API access token.',
     desc: 'A personal access token for the Contentful Content Management API. Can be created in Settings > CMA tokens in your Contentful dashboard.',
+    sensitive: true,
   },
 } satisfies TCustomConnOptions;
 

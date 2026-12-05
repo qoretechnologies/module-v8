@@ -17,6 +17,7 @@ export const TRELLO_CONN_OPTIONS = {
     display_name: 'Key',
     short_desc: 'Trello API Key (optional override)',
     desc: 'Trello API Key. Leave empty to use the default Qore cloud-provided key.',
+    sensitive: true,
   },
 } satisfies TCustomConnOptions;
 

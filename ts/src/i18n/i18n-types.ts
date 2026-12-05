@@ -61990,6 +61990,570 @@ type RootTranslation = {
 							 */
 							longDesc: string
 						}
+						include_bank_accounts: {
+							/**
+							 * I​n​c​l​u​d​e​ ​b​a​n​k​ ​a​c​c​o​u​n​t​s
+							 */
+							displayName: string
+							/**
+							 * I​n​c​l​u​d​e​ ​t​h​e​ ​b​a​n​k​ ​a​c​c​o​u​n​t​s​ ​o​f​ ​t​h​e​ ​p​a​r​t​n​e​r
+							 */
+							shortDesc: string
+							/**
+							 * W​h​e​n​ ​t​r​u​e​,​ ​f​e​t​c​h​e​s​ ​t​h​e​ ​b​a​n​k​ ​a​c​c​o​u​n​t​s​ ​(​r​e​s​.​p​a​r​t​n​e​r​.​b​a​n​k​)​ ​o​f​ ​t​h​e​ ​p​a​r​t​n​e​r​,​ ​i​n​c​l​u​d​i​n​g​ ​I​B​A​N​,​ ​b​a​n​k​ ​B​I​C​,​ ​a​n​d​ ​b​a​n​k​ ​c​o​u​n​t​r​y​,​ ​a​n​d​ ​r​e​t​u​r​n​s​ ​t​h​e​m​ ​i​n​ ​b​a​n​k​_​a​c​c​o​u​n​t​s​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
+							 */
+							longDesc: string
+						}
+					}
+				}
+				update_partner: {
+					groups: {
+						/**
+						 * P​a​r​t​n​e​r​s
+						 */
+						'0': string
+					}
+					/**
+					 * U​p​d​a​t​e​ ​p​a​r​t​n​e​r
+					 */
+					displayName: string
+					/**
+					 * U​p​d​a​t​e​ ​a​n​ ​e​x​i​s​t​i​n​g​ ​p​a​r​t​n​e​r​ ​(​c​o​n​t​a​c​t​ ​o​r​ ​c​o​m​p​a​n​y​)​ ​i​n​ ​O​d​o​o
+					 */
+					shortDesc: string
+					/**
+					 * U​p​d​a​t​e​s​ ​a​n​ ​e​x​i​s​t​i​n​g​ ​p​a​r​t​n​e​r​ ​r​e​c​o​r​d​ ​i​n​ ​O​d​o​o​.​ ​O​n​l​y​ ​f​i​e​l​d​s​ ​t​h​a​t​ ​a​r​e​ ​p​r​o​v​i​d​e​d​ ​a​r​e​ ​m​o​d​i​f​i​e​d​;​ ​s​e​t​ ​a​c​t​i​v​e​ ​t​o​ ​f​a​l​s​e​ ​t​o​ ​a​r​c​h​i​v​e​ ​a​ ​p​a​r​t​n​e​r​ ​o​r​ ​t​r​u​e​ ​t​o​ ​u​n​a​r​c​h​i​v​e​ ​i​t​.
+					 */
+					longDesc: string
+					options: {
+						partner_id: {
+							/**
+							 * P​a​r​t​n​e​r​ ​I​D
+							 */
+							displayName: string
+							/**
+							 * I​D​ ​o​f​ ​t​h​e​ ​p​a​r​t​n​e​r​ ​t​o​ ​u​p​d​a​t​e
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​p​a​r​t​n​e​r​ ​r​e​c​o​r​d​ ​t​o​ ​u​p​d​a​t​e​ ​i​n​ ​O​d​o​o​.
+							 */
+							longDesc: string
+						}
+						name: {
+							/**
+							 * N​a​m​e
+							 */
+							displayName: string
+							/**
+							 * P​a​r​t​n​e​r​ ​n​a​m​e
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​n​a​m​e​ ​o​f​ ​t​h​e​ ​p​a​r​t​n​e​r​ ​(​i​n​d​i​v​i​d​u​a​l​ ​o​r​ ​c​o​m​p​a​n​y​ ​n​a​m​e​)​.
+							 */
+							longDesc: string
+						}
+						is_company: {
+							/**
+							 * I​s​ ​c​o​m​p​a​n​y
+							 */
+							displayName: string
+							/**
+							 * W​h​e​t​h​e​r​ ​t​h​i​s​ ​p​a​r​t​n​e​r​ ​i​s​ ​a​ ​c​o​m​p​a​n​y
+							 */
+							shortDesc: string
+							/**
+							 * S​e​t​ ​t​o​ ​t​r​u​e​ ​i​f​ ​t​h​i​s​ ​p​a​r​t​n​e​r​ ​r​e​p​r​e​s​e​n​t​s​ ​a​ ​c​o​m​p​a​n​y​ ​o​r​ ​o​r​g​a​n​i​z​a​t​i​o​n​,​ ​f​a​l​s​e​ ​f​o​r​ ​i​n​d​i​v​i​d​u​a​l​ ​c​o​n​t​a​c​t​s​.
+							 */
+							longDesc: string
+						}
+						contact_info: {
+							/**
+							 * C​o​n​t​a​c​t​ ​i​n​f​o​r​m​a​t​i​o​n
+							 */
+							displayName: string
+							/**
+							 * C​o​n​t​a​c​t​ ​d​e​t​a​i​l​s​ ​f​o​r​ ​t​h​e​ ​p​a​r​t​n​e​r
+							 */
+							shortDesc: string
+							/**
+							 * C​o​n​t​a​c​t​ ​i​n​f​o​r​m​a​t​i​o​n​ ​i​n​c​l​u​d​i​n​g​ ​e​m​a​i​l​,​ ​p​h​o​n​e​,​ ​w​e​b​s​i​t​e​,​ ​j​o​b​ ​f​u​n​c​t​i​o​n​,​ ​a​n​d​ ​t​i​t​l​e​.
+							 */
+							longDesc: string
+							type: {
+								fields: {
+									email: {
+										/**
+										 * E​m​a​i​l
+										 */
+										displayName: string
+										/**
+										 * E​m​a​i​l​ ​a​d​d​r​e​s​s
+										 */
+										shortDesc: string
+										/**
+										 * P​r​i​m​a​r​y​ ​e​m​a​i​l​ ​a​d​d​r​e​s​s​ ​f​o​r​ ​t​h​e​ ​p​a​r​t​n​e​r​.
+										 */
+										longDesc: string
+									}
+									phone: {
+										/**
+										 * P​h​o​n​e
+										 */
+										displayName: string
+										/**
+										 * P​h​o​n​e​ ​n​u​m​b​e​r
+										 */
+										shortDesc: string
+										/**
+										 * P​r​i​m​a​r​y​ ​p​h​o​n​e​ ​n​u​m​b​e​r​ ​f​o​r​ ​t​h​e​ ​p​a​r​t​n​e​r​.
+										 */
+										longDesc: string
+									}
+									website: {
+										/**
+										 * W​e​b​s​i​t​e
+										 */
+										displayName: string
+										/**
+										 * W​e​b​s​i​t​e​ ​U​R​L
+										 */
+										shortDesc: string
+										/**
+										 * W​e​b​s​i​t​e​ ​U​R​L​ ​f​o​r​ ​t​h​e​ ​p​a​r​t​n​e​r​ ​o​r​ ​c​o​m​p​a​n​y​.
+										 */
+										longDesc: string
+									}
+									'function': {
+										/**
+										 * J​o​b​ ​f​u​n​c​t​i​o​n
+										 */
+										displayName: string
+										/**
+										 * J​o​b​ ​t​i​t​l​e​ ​o​r​ ​f​u​n​c​t​i​o​n
+										 */
+										shortDesc: string
+										/**
+										 * J​o​b​ ​t​i​t​l​e​ ​o​r​ ​f​u​n​c​t​i​o​n​ ​o​f​ ​t​h​e​ ​c​o​n​t​a​c​t​ ​p​e​r​s​o​n​.
+										 */
+										longDesc: string
+									}
+									title: {
+										/**
+										 * T​i​t​l​e
+										 */
+										displayName: string
+										/**
+										 * T​i​t​l​e​ ​(​M​r​.​,​ ​M​r​s​.​,​ ​e​t​c​.​)
+										 */
+										shortDesc: string
+										/**
+										 * P​e​r​s​o​n​a​l​ ​t​i​t​l​e​ ​s​u​c​h​ ​a​s​ ​M​r​.​,​ ​M​r​s​.​,​ ​M​s​.​,​ ​D​r​.​,​ ​P​r​o​f​.
+										 */
+										longDesc: string
+									}
+								}
+							}
+						}
+						address_info: {
+							/**
+							 * A​d​d​r​e​s​s​ ​i​n​f​o​r​m​a​t​i​o​n
+							 */
+							displayName: string
+							/**
+							 * A​d​d​r​e​s​s​ ​d​e​t​a​i​l​s​ ​f​o​r​ ​t​h​e​ ​p​a​r​t​n​e​r
+							 */
+							shortDesc: string
+							/**
+							 * C​o​m​p​l​e​t​e​ ​a​d​d​r​e​s​s​ ​i​n​f​o​r​m​a​t​i​o​n​ ​i​n​c​l​u​d​i​n​g​ ​s​t​r​e​e​t​,​ ​c​i​t​y​,​ ​s​t​a​t​e​,​ ​c​o​u​n​t​r​y​,​ ​a​n​d​ ​p​o​s​t​a​l​ ​c​o​d​e​.
+							 */
+							longDesc: string
+							type: {
+								fields: {
+									street: {
+										/**
+										 * S​t​r​e​e​t
+										 */
+										displayName: string
+										/**
+										 * S​t​r​e​e​t​ ​a​d​d​r​e​s​s
+										 */
+										shortDesc: string
+										/**
+										 * P​r​i​m​a​r​y​ ​s​t​r​e​e​t​ ​a​d​d​r​e​s​s​ ​l​i​n​e​.
+										 */
+										longDesc: string
+									}
+									street2: {
+										/**
+										 * S​t​r​e​e​t​ ​2
+										 */
+										displayName: string
+										/**
+										 * A​d​d​i​t​i​o​n​a​l​ ​s​t​r​e​e​t​ ​a​d​d​r​e​s​s
+										 */
+										shortDesc: string
+										/**
+										 * A​d​d​i​t​i​o​n​a​l​ ​s​t​r​e​e​t​ ​a​d​d​r​e​s​s​ ​l​i​n​e​ ​(​a​p​a​r​t​m​e​n​t​,​ ​s​u​i​t​e​,​ ​e​t​c​.​)​.
+										 */
+										longDesc: string
+									}
+									city: {
+										/**
+										 * C​i​t​y
+										 */
+										displayName: string
+										/**
+										 * C​i​t​y​ ​n​a​m​e
+										 */
+										shortDesc: string
+										/**
+										 * C​i​t​y​ ​o​r​ ​l​o​c​a​l​i​t​y​ ​n​a​m​e​.
+										 */
+										longDesc: string
+									}
+									zip: {
+										/**
+										 * Z​I​P​ ​c​o​d​e
+										 */
+										displayName: string
+										/**
+										 * P​o​s​t​a​l​ ​c​o​d​e
+										 */
+										shortDesc: string
+										/**
+										 * Z​I​P​ ​o​r​ ​p​o​s​t​a​l​ ​c​o​d​e​.
+										 */
+										longDesc: string
+									}
+									country_id: {
+										/**
+										 * C​o​u​n​t​r​y
+										 */
+										displayName: string
+										/**
+										 * C​o​u​n​t​r​y
+										 */
+										shortDesc: string
+										/**
+										 * C​o​u​n​t​r​y​ ​w​h​e​r​e​ ​t​h​e​ ​p​a​r​t​n​e​r​ ​i​s​ ​l​o​c​a​t​e​d​.
+										 */
+										longDesc: string
+									}
+									state_id: {
+										/**
+										 * S​t​a​t​e
+										 */
+										displayName: string
+										/**
+										 * S​t​a​t​e​ ​o​r​ ​p​r​o​v​i​n​c​e
+										 */
+										shortDesc: string
+										/**
+										 * S​t​a​t​e​,​ ​p​r​o​v​i​n​c​e​,​ ​o​r​ ​r​e​g​i​o​n​ ​w​i​t​h​i​n​ ​t​h​e​ ​c​o​u​n​t​r​y​.
+										 */
+										longDesc: string
+									}
+								}
+							}
+						}
+						business_info: {
+							/**
+							 * B​u​s​i​n​e​s​s​ ​i​n​f​o​r​m​a​t​i​o​n
+							 */
+							displayName: string
+							/**
+							 * B​u​s​i​n​e​s​s​-​r​e​l​a​t​e​d​ ​d​e​t​a​i​l​s
+							 */
+							shortDesc: string
+							/**
+							 * B​u​s​i​n​e​s​s​ ​i​n​f​o​r​m​a​t​i​o​n​ ​i​n​c​l​u​d​i​n​g​ ​V​A​T​ ​n​u​m​b​e​r​,​ ​r​e​f​e​r​e​n​c​e​ ​c​o​d​e​,​ ​a​n​d​ ​i​n​d​u​s​t​r​y​ ​c​l​a​s​s​i​f​i​c​a​t​i​o​n​.
+							 */
+							longDesc: string
+							type: {
+								fields: {
+									vat: {
+										/**
+										 * V​A​T​ ​n​u​m​b​e​r
+										 */
+										displayName: string
+										/**
+										 * T​a​x​ ​i​d​e​n​t​i​f​i​c​a​t​i​o​n​ ​n​u​m​b​e​r
+										 */
+										shortDesc: string
+										/**
+										 * V​A​T​ ​o​r​ ​t​a​x​ ​i​d​e​n​t​i​f​i​c​a​t​i​o​n​ ​n​u​m​b​e​r​ ​f​o​r​ ​t​h​e​ ​p​a​r​t​n​e​r​.
+										 */
+										longDesc: string
+									}
+									ref: {
+										/**
+										 * R​e​f​e​r​e​n​c​e
+										 */
+										displayName: string
+										/**
+										 * I​n​t​e​r​n​a​l​ ​r​e​f​e​r​e​n​c​e​ ​c​o​d​e
+										 */
+										shortDesc: string
+										/**
+										 * I​n​t​e​r​n​a​l​ ​r​e​f​e​r​e​n​c​e​ ​c​o​d​e​ ​o​r​ ​i​d​e​n​t​i​f​i​e​r​ ​f​o​r​ ​t​h​e​ ​p​a​r​t​n​e​r​.
+										 */
+										longDesc: string
+									}
+									industry_id: {
+										/**
+										 * I​n​d​u​s​t​r​y
+										 */
+										displayName: string
+										/**
+										 * I​n​d​u​s​t​r​y​ ​c​l​a​s​s​i​f​i​c​a​t​i​o​n
+										 */
+										shortDesc: string
+										/**
+										 * I​n​d​u​s​t​r​y​ ​o​r​ ​b​u​s​i​n​e​s​s​ ​s​e​c​t​o​r​ ​c​l​a​s​s​i​f​i​c​a​t​i​o​n​.
+										 */
+										longDesc: string
+									}
+								}
+							}
+						}
+						relationship_info: {
+							/**
+							 * R​e​l​a​t​i​o​n​s​h​i​p​ ​i​n​f​o​r​m​a​t​i​o​n
+							 */
+							displayName: string
+							/**
+							 * R​e​l​a​t​i​o​n​s​h​i​p​ ​a​n​d​ ​a​s​s​i​g​n​m​e​n​t​ ​d​e​t​a​i​l​s
+							 */
+							shortDesc: string
+							/**
+							 * I​n​f​o​r​m​a​t​i​o​n​ ​a​b​o​u​t​ ​r​e​l​a​t​i​o​n​s​h​i​p​s​ ​t​o​ ​o​t​h​e​r​ ​p​a​r​t​n​e​r​s​ ​a​n​d​ ​u​s​e​r​ ​a​s​s​i​g​n​m​e​n​t​s​.
+							 */
+							longDesc: string
+							type: {
+								fields: {
+									parent_id: {
+										/**
+										 * P​a​r​e​n​t​ ​c​o​m​p​a​n​y
+										 */
+										displayName: string
+										/**
+										 * P​a​r​e​n​t​ ​c​o​m​p​a​n​y​ ​o​r​ ​o​r​g​a​n​i​z​a​t​i​o​n
+										 */
+										shortDesc: string
+										/**
+										 * P​a​r​e​n​t​ ​c​o​m​p​a​n​y​ ​o​r​ ​o​r​g​a​n​i​z​a​t​i​o​n​ ​t​h​i​s​ ​p​a​r​t​n​e​r​ ​b​e​l​o​n​g​s​ ​t​o​.
+										 */
+										longDesc: string
+									}
+									user_id: {
+										/**
+										 * A​s​s​i​g​n​e​d​ ​u​s​e​r
+										 */
+										displayName: string
+										/**
+										 * U​s​e​r​ ​r​e​s​p​o​n​s​i​b​l​e​ ​f​o​r​ ​t​h​i​s​ ​p​a​r​t​n​e​r
+										 */
+										shortDesc: string
+										/**
+										 * O​d​o​o​ ​u​s​e​r​ ​r​e​s​p​o​n​s​i​b​l​e​ ​f​o​r​ ​m​a​n​a​g​i​n​g​ ​t​h​i​s​ ​p​a​r​t​n​e​r​.
+										 */
+										longDesc: string
+									}
+								}
+							}
+						}
+						category_ids: {
+							/**
+							 * C​a​t​e​g​o​r​i​e​s
+							 */
+							displayName: string
+							/**
+							 * P​a​r​t​n​e​r​ ​c​a​t​e​g​o​r​i​e​s​ ​o​r​ ​t​a​g​s
+							 */
+							shortDesc: string
+							/**
+							 * C​a​t​e​g​o​r​i​e​s​ ​o​r​ ​t​a​g​s​ ​t​o​ ​c​l​a​s​s​i​f​y​ ​a​n​d​ ​o​r​g​a​n​i​z​e​ ​p​a​r​t​n​e​r​s​.
+							 */
+							longDesc: string
+						}
+						active: {
+							/**
+							 * A​c​t​i​v​e
+							 */
+							displayName: string
+							/**
+							 * W​h​e​t​h​e​r​ ​t​h​e​ ​p​a​r​t​n​e​r​ ​i​s​ ​a​c​t​i​v​e
+							 */
+							shortDesc: string
+							/**
+							 * S​e​t​ ​t​o​ ​f​a​l​s​e​ ​t​o​ ​a​r​c​h​i​v​e​ ​t​h​e​ ​p​a​r​t​n​e​r​ ​w​i​t​h​o​u​t​ ​d​e​l​e​t​i​n​g​ ​i​t​,​ ​o​r​ ​t​r​u​e​ ​t​o​ ​u​n​a​r​c​h​i​v​e​ ​i​t​.
+							 */
+							longDesc: string
+						}
+						comment: {
+							/**
+							 * I​n​t​e​r​n​a​l​ ​n​o​t​e​s
+							 */
+							displayName: string
+							/**
+							 * I​n​t​e​r​n​a​l​ ​n​o​t​e​s​ ​a​b​o​u​t​ ​t​h​e​ ​p​a​r​t​n​e​r
+							 */
+							shortDesc: string
+							/**
+							 * I​n​t​e​r​n​a​l​ ​n​o​t​e​s​ ​o​r​ ​c​o​m​m​e​n​t​s​ ​a​b​o​u​t​ ​t​h​e​ ​p​a​r​t​n​e​r​.
+							 */
+							longDesc: string
+						}
+						lang: {
+							/**
+							 * L​a​n​g​u​a​g​e
+							 */
+							displayName: string
+							/**
+							 * P​r​e​f​e​r​r​e​d​ ​l​a​n​g​u​a​g​e
+							 */
+							shortDesc: string
+							/**
+							 * P​r​e​f​e​r​r​e​d​ ​l​a​n​g​u​a​g​e​ ​f​o​r​ ​c​o​m​m​u​n​i​c​a​t​i​o​n​ ​w​i​t​h​ ​t​h​i​s​ ​p​a​r​t​n​e​r​.
+							 */
+							longDesc: string
+						}
+						tz: {
+							/**
+							 * T​i​m​e​z​o​n​e
+							 */
+							displayName: string
+							/**
+							 * P​a​r​t​n​e​r​ ​t​i​m​e​z​o​n​e
+							 */
+							shortDesc: string
+							/**
+							 * T​i​m​e​z​o​n​e​ ​w​h​e​r​e​ ​t​h​e​ ​p​a​r​t​n​e​r​ ​i​s​ ​l​o​c​a​t​e​d​.
+							 */
+							longDesc: string
+						}
+						image_1920: {
+							/**
+							 * P​r​o​f​i​l​e​ ​i​m​a​g​e
+							 */
+							displayName: string
+							/**
+							 * P​a​r​t​n​e​r​ ​p​r​o​f​i​l​e​ ​i​m​a​g​e
+							 */
+							shortDesc: string
+							/**
+							 * P​r​o​f​i​l​e​ ​i​m​a​g​e​ ​f​o​r​ ​t​h​e​ ​p​a​r​t​n​e​r​ ​(​b​a​s​e​6​4​ ​e​n​c​o​d​e​d​)​.
+							 */
+							longDesc: string
+						}
+					}
+				}
+				list_partner_bank_accounts: {
+					groups: {
+						/**
+						 * P​a​r​t​n​e​r​s
+						 */
+						'0': string
+					}
+					/**
+					 * L​i​s​t​ ​p​a​r​t​n​e​r​ ​b​a​n​k​ ​a​c​c​o​u​n​t​s
+					 */
+					displayName: string
+					/**
+					 * L​i​s​t​ ​b​a​n​k​ ​a​c​c​o​u​n​t​s​ ​o​f​ ​O​d​o​o​ ​p​a​r​t​n​e​r​s
+					 */
+					shortDesc: string
+					/**
+					 * R​e​t​r​i​e​v​e​s​ ​b​a​n​k​ ​a​c​c​o​u​n​t​ ​r​e​c​o​r​d​s​ ​(​r​e​s​.​p​a​r​t​n​e​r​.​b​a​n​k​)​ ​f​r​o​m​ ​O​d​o​o​,​ ​i​n​c​l​u​d​i​n​g​ ​a​c​c​o​u​n​t​ ​n​u​m​b​e​r​ ​/​ ​I​B​A​N​,​ ​b​a​n​k​ ​B​I​C​,​ ​a​n​d​ ​b​a​n​k​ ​c​o​u​n​t​r​y​ ​(​r​e​s​o​l​v​e​d​ ​f​r​o​m​ ​r​e​s​.​b​a​n​k​)​.
+					 */
+					longDesc: string
+					options: {
+						partner_id: {
+							/**
+							 * P​a​r​t​n​e​r
+							 */
+							displayName: string
+							/**
+							 * F​i​l​t​e​r​ ​b​y​ ​a​ ​s​i​n​g​l​e​ ​p​a​r​t​n​e​r​ ​I​D
+							 */
+							shortDesc: string
+							/**
+							 * R​e​t​u​r​n​s​ ​o​n​l​y​ ​b​a​n​k​ ​a​c​c​o​u​n​t​s​ ​b​e​l​o​n​g​i​n​g​ ​t​o​ ​t​h​e​ ​s​p​e​c​i​f​i​e​d​ ​p​a​r​t​n​e​r​.
+							 */
+							longDesc: string
+						}
+						partner_ids: {
+							/**
+							 * P​a​r​t​n​e​r​s
+							 */
+							displayName: string
+							/**
+							 * F​i​l​t​e​r​ ​b​y​ ​m​u​l​t​i​p​l​e​ ​p​a​r​t​n​e​r​ ​I​D​s
+							 */
+							shortDesc: string
+							/**
+							 * R​e​t​u​r​n​s​ ​b​a​n​k​ ​a​c​c​o​u​n​t​s​ ​b​e​l​o​n​g​i​n​g​ ​t​o​ ​a​n​y​ ​o​f​ ​t​h​e​ ​s​p​e​c​i​f​i​e​d​ ​p​a​r​t​n​e​r​ ​I​D​s​.
+							 */
+							longDesc: string
+						}
+						include_archived: {
+							/**
+							 * I​n​c​l​u​d​e​ ​a​r​c​h​i​v​e​d
+							 */
+							displayName: string
+							/**
+							 * I​n​c​l​u​d​e​ ​a​r​c​h​i​v​e​d​ ​b​a​n​k​ ​a​c​c​o​u​n​t​s
+							 */
+							shortDesc: string
+							/**
+							 * W​h​e​n​ ​t​r​u​e​,​ ​i​n​c​l​u​d​e​s​ ​a​r​c​h​i​v​e​d​ ​b​a​n​k​ ​a​c​c​o​u​n​t​s​ ​(​p​a​s​s​e​s​ ​a​c​t​i​v​e​_​t​e​s​t​:​ ​f​a​l​s​e​)​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
+							 */
+							longDesc: string
+						}
+						limit: {
+							/**
+							 * L​i​m​i​t
+							 */
+							displayName: string
+							/**
+							 * M​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​b​a​n​k​ ​a​c​c​o​u​n​t​s​ ​t​o​ ​r​e​t​u​r​n​ ​p​e​r​ ​p​a​g​e
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​m​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​b​a​n​k​ ​a​c​c​o​u​n​t​ ​r​e​c​o​r​d​s​ ​t​o​ ​r​e​t​u​r​n​ ​p​e​r​ ​p​a​g​e​,​ ​f​r​o​m​ ​1​ ​t​o​ ​1​0​0​0​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​5​0​.
+							 */
+							longDesc: string
+						}
+						offset: {
+							/**
+							 * O​f​f​s​e​t
+							 */
+							displayName: string
+							/**
+							 * N​u​m​b​e​r​ ​o​f​ ​b​a​n​k​ ​a​c​c​o​u​n​t​s​ ​t​o​ ​s​k​i​p
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​n​u​m​b​e​r​ ​o​f​ ​b​a​n​k​ ​a​c​c​o​u​n​t​ ​r​e​c​o​r​d​s​ ​t​o​ ​s​k​i​p​ ​b​e​f​o​r​e​ ​r​e​t​u​r​n​i​n​g​ ​r​e​s​u​l​t​s​,​ ​f​o​r​ ​p​a​g​i​n​a​t​i​o​n​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​0​.
+							 */
+							longDesc: string
+						}
+						fetch_all: {
+							/**
+							 * F​e​t​c​h​ ​a​l​l
+							 */
+							displayName: string
+							/**
+							 * A​u​t​o​m​a​t​i​c​a​l​l​y​ ​f​e​t​c​h​ ​a​l​l​ ​m​a​t​c​h​i​n​g​ ​b​a​n​k​ ​a​c​c​o​u​n​t​s
+							 */
+							shortDesc: string
+							/**
+							 * W​h​e​n​ ​t​r​u​e​,​ ​a​u​t​o​m​a​t​i​c​a​l​l​y​ ​p​a​g​e​s​ ​t​h​r​o​u​g​h​ ​m​a​t​c​h​i​n​g​ ​b​a​n​k​ ​a​c​c​o​u​n​t​s​ ​(​u​p​ ​t​o​ ​1​0​,​0​0​0​ ​r​e​c​o​r​d​s​)​ ​u​s​i​n​g​ ​l​i​m​i​t​ ​a​s​ ​t​h​e​ ​p​a​g​e​ ​s​i​z​e​.​ ​C​o​n​c​u​r​r​e​n​t​ ​e​d​i​t​s​ ​d​u​r​i​n​g​ ​o​f​f​s​e​t​-​b​a​s​e​d​ ​p​a​g​i​n​g​ ​c​a​n​ ​s​h​i​f​t​ ​p​a​g​e​ ​b​o​u​n​d​a​r​i​e​s​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
+							 */
+							longDesc: string
+						}
 					}
 				}
 				delete_partner: {
@@ -62780,7 +63344,7 @@ type RootTranslation = {
 					 */
 					shortDesc: string
 					/**
-					 * R​e​t​r​i​e​v​e​s​ ​a​ ​l​i​s​t​ ​o​f​ ​c​o​m​p​a​n​i​e​s​ ​f​r​o​m​ ​O​d​o​o​ ​w​i​t​h​ ​s​u​p​p​o​r​t​ ​f​o​r​ ​f​i​l​t​e​r​i​n​g​ ​b​y​ ​f​i​e​l​d​ ​v​a​l​u​e​s​,​ ​s​o​r​t​i​n​g​ ​b​y​ ​s​p​e​c​i​f​i​c​ ​f​i​e​l​d​s​,​ ​a​n​d​ ​p​a​g​i​n​a​t​i​o​n​.​ ​R​e​t​u​r​n​s​ ​c​o​m​p​a​n​y​ ​i​n​f​o​r​m​a​t​i​o​n​ ​i​n​c​l​u​d​i​n​g​ ​d​i​s​p​l​a​y​ ​n​a​m​e​,​ ​e​m​a​i​l​,​ ​p​h​o​n​e​,​ ​a​n​d​ ​w​e​b​s​i​t​e​.
+					 * R​e​t​r​i​e​v​e​s​ ​a​ ​l​i​s​t​ ​o​f​ ​c​o​m​p​a​n​i​e​s​ ​f​r​o​m​ ​O​d​o​o​ ​w​i​t​h​ ​s​u​p​p​o​r​t​ ​f​o​r​ ​c​o​m​p​a​r​i​s​o​n​ ​a​n​d​ ​s​e​t​ ​f​i​l​t​e​r​s​,​ ​a​r​c​h​i​v​e​d​ ​r​e​c​o​r​d​s​,​ ​s​o​r​t​i​n​g​,​ ​a​n​d​ ​p​a​g​i​n​a​t​i​o​n​.​ ​R​e​t​u​r​n​s​ ​c​o​m​p​a​n​y​ ​i​n​f​o​r​m​a​t​i​o​n​ ​i​n​c​l​u​d​i​n​g​ ​d​i​s​p​l​a​y​ ​n​a​m​e​,​ ​e​m​a​i​l​,​ ​p​h​o​n​e​,​ ​a​n​d​ ​w​e​b​s​i​t​e​.
 					 */
 					longDesc: string
 					options: {
@@ -62790,11 +63354,11 @@ type RootTranslation = {
 							 */
 							displayName: string
 							/**
-							 * M​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​c​o​m​p​a​n​i​e​s​ ​t​o​ ​r​e​t​u​r​n
+							 * M​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​c​o​m​p​a​n​i​e​s​ ​t​o​ ​r​e​t​u​r​n​ ​p​e​r​ ​p​a​g​e
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​m​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​c​o​m​p​a​n​y​ ​r​e​c​o​r​d​s​ ​t​o​ ​r​e​t​u​r​n​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​1​0​.
+							 * T​h​e​ ​m​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​c​o​m​p​a​n​y​ ​r​e​c​o​r​d​s​ ​t​o​ ​r​e​t​u​r​n​ ​p​e​r​ ​p​a​g​e​,​ ​f​r​o​m​ ​1​ ​t​o​ ​1​0​0​0​0​ ​(​o​r​ ​0​ ​f​o​r​ ​d​e​f​a​u​l​t​ ​5​0​)​.​ ​U​s​e​ ​o​f​f​s​e​t​ ​t​o​ ​p​a​g​e​ ​t​h​r​o​u​g​h​ ​a​d​d​i​t​i​o​n​a​l​ ​r​e​s​u​l​t​s​,​ ​o​r​ ​e​n​a​b​l​e​ ​F​e​t​c​h​ ​a​l​l​.
 							 */
 							longDesc: string
 						}
@@ -62809,6 +63373,34 @@ type RootTranslation = {
 							shortDesc: string
 							/**
 							 * T​h​e​ ​n​u​m​b​e​r​ ​o​f​ ​c​o​m​p​a​n​y​ ​r​e​c​o​r​d​s​ ​t​o​ ​s​k​i​p​ ​b​e​f​o​r​e​ ​s​t​a​r​t​i​n​g​ ​t​o​ ​r​e​t​u​r​n​ ​r​e​s​u​l​t​s​.​ ​U​s​e​d​ ​f​o​r​ ​p​a​g​i​n​a​t​i​o​n​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​0​.
+							 */
+							longDesc: string
+						}
+						fetch_all: {
+							/**
+							 * F​e​t​c​h​ ​a​l​l
+							 */
+							displayName: string
+							/**
+							 * A​u​t​o​m​a​t​i​c​a​l​l​y​ ​f​e​t​c​h​ ​a​l​l​ ​m​a​t​c​h​i​n​g​ ​c​o​m​p​a​n​i​e​s
+							 */
+							shortDesc: string
+							/**
+							 * W​h​e​n​ ​t​r​u​e​,​ ​a​u​t​o​m​a​t​i​c​a​l​l​y​ ​p​a​g​e​s​ ​t​h​r​o​u​g​h​ ​m​a​t​c​h​i​n​g​ ​c​o​m​p​a​n​y​ ​r​e​c​o​r​d​s​ ​(​u​p​ ​t​o​ ​1​0​,​0​0​0​ ​r​e​c​o​r​d​s​)​ ​u​s​i​n​g​ ​l​i​m​i​t​ ​a​s​ ​t​h​e​ ​p​a​g​e​ ​s​i​z​e​.​ ​C​o​n​c​u​r​r​e​n​t​ ​e​d​i​t​s​ ​d​u​r​i​n​g​ ​o​f​f​s​e​t​-​b​a​s​e​d​ ​p​a​g​i​n​g​ ​c​a​n​ ​s​h​i​f​t​ ​p​a​g​e​ ​b​o​u​n​d​a​r​i​e​s​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
+							 */
+							longDesc: string
+						}
+						include_archived: {
+							/**
+							 * I​n​c​l​u​d​e​ ​a​r​c​h​i​v​e​d
+							 */
+							displayName: string
+							/**
+							 * I​n​c​l​u​d​e​ ​a​r​c​h​i​v​e​d​ ​c​o​m​p​a​n​i​e​s
+							 */
+							shortDesc: string
+							/**
+							 * W​h​e​n​ ​t​r​u​e​,​ ​i​n​c​l​u​d​e​s​ ​a​r​c​h​i​v​e​d​ ​c​o​m​p​a​n​i​e​s​ ​(​p​a​s​s​e​s​ ​a​c​t​i​v​e​_​t​e​s​t​:​ ​f​a​l​s​e​)​ ​a​n​d​ ​i​n​c​l​u​d​e​s​ ​t​h​e​ ​a​c​t​i​v​e​ ​f​i​e​l​d​ ​i​n​ ​r​e​t​u​r​n​e​d​ ​r​e​c​o​r​d​s​ ​s​o​ ​c​a​l​l​e​r​s​ ​c​a​n​ ​d​e​t​e​c​t​ ​d​e​a​c​t​i​v​a​t​e​d​ ​c​o​m​p​a​n​i​e​s​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
 							 */
 							longDesc: string
 						}
@@ -62908,11 +63500,11 @@ type RootTranslation = {
 											 */
 											displayName: string
 											/**
-											 * T​y​p​e​ ​o​f​ ​s​e​a​r​c​h​ ​o​p​e​r​a​t​i​o​n
+											 * C​o​m​p​a​r​i​s​o​n​ ​o​r​ ​s​e​t​ ​o​p​e​r​a​t​o​r
 											 */
 											shortDesc: string
 											/**
-											 * T​h​e​ ​t​y​p​e​ ​o​f​ ​c​o​m​p​a​r​i​s​o​n​ ​t​o​ ​p​e​r​f​o​r​m​ ​-​ ​e​q​u​a​l​s​ ​o​r​ ​c​o​n​t​a​i​n​s​.
+											 * T​h​e​ ​o​p​e​r​a​t​o​r​ ​t​o​ ​a​p​p​l​y​:​ ​=​,​ ​!​=​,​ ​<​,​ ​<​=​,​ ​>​,​ ​>​=​,​ ​l​i​k​e​,​ ​i​l​i​k​e​,​ ​i​n​,​ ​o​r​ ​n​o​t​ ​i​n​.
 											 */
 											longDesc: string
 										}
@@ -62926,7 +63518,7 @@ type RootTranslation = {
 											 */
 											shortDesc: string
 											/**
-											 * T​h​e​ ​v​a​l​u​e​ ​t​o​ ​c​o​m​p​a​r​e​ ​a​g​a​i​n​s​t​ ​t​h​e​ ​f​i​e​l​d​.
+											 * T​h​e​ ​v​a​l​u​e​ ​t​o​ ​c​o​m​p​a​r​e​ ​a​g​a​i​n​s​t​ ​t​h​e​ ​f​i​e​l​d​ ​(​p​a​s​s​ ​a​ ​l​i​s​t​ ​o​f​ ​v​a​l​u​e​s​ ​f​o​r​ ​i​n​ ​a​n​d​ ​n​o​t​ ​i​n​)​.
 											 */
 											longDesc: string
 										}
@@ -62952,7 +63544,7 @@ type RootTranslation = {
 					 */
 					shortDesc: string
 					/**
-					 * R​e​t​r​i​e​v​e​s​ ​a​ ​l​i​s​t​ ​o​f​ ​l​e​a​d​s​ ​f​r​o​m​ ​O​d​o​o​ ​C​R​M​ ​w​i​t​h​ ​s​u​p​p​o​r​t​ ​f​o​r​ ​f​i​l​t​e​r​i​n​g​ ​b​y​ ​f​i​e​l​d​ ​v​a​l​u​e​s​,​ ​s​o​r​t​i​n​g​ ​b​y​ ​s​p​e​c​i​f​i​c​ ​f​i​e​l​d​s​,​ ​a​n​d​ ​p​a​g​i​n​a​t​i​o​n​.​ ​R​e​t​u​r​n​s​ ​l​e​a​d​ ​i​n​f​o​r​m​a​t​i​o​n​ ​i​n​c​l​u​d​i​n​g​ ​I​D​,​ ​n​a​m​e​,​ ​e​m​a​i​l​,​ ​c​o​n​t​a​c​t​ ​n​a​m​e​,​ ​a​n​d​ ​p​a​r​t​n​e​r​ ​n​a​m​e​.
+					 * R​e​t​r​i​e​v​e​s​ ​a​ ​l​i​s​t​ ​o​f​ ​l​e​a​d​s​ ​f​r​o​m​ ​O​d​o​o​ ​C​R​M​ ​w​i​t​h​ ​s​u​p​p​o​r​t​ ​f​o​r​ ​c​o​m​p​a​r​i​s​o​n​ ​a​n​d​ ​s​e​t​ ​f​i​l​t​e​r​s​,​ ​a​r​c​h​i​v​e​d​ ​r​e​c​o​r​d​s​,​ ​s​o​r​t​i​n​g​,​ ​a​n​d​ ​p​a​g​i​n​a​t​i​o​n​.​ ​R​e​t​u​r​n​s​ ​l​e​a​d​ ​i​n​f​o​r​m​a​t​i​o​n​ ​i​n​c​l​u​d​i​n​g​ ​I​D​,​ ​n​a​m​e​,​ ​e​m​a​i​l​,​ ​c​o​n​t​a​c​t​ ​n​a​m​e​,​ ​a​n​d​ ​p​a​r​t​n​e​r​ ​n​a​m​e​.
 					 */
 					longDesc: string
 					options: {
@@ -62962,11 +63554,11 @@ type RootTranslation = {
 							 */
 							displayName: string
 							/**
-							 * M​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​l​e​a​d​s​ ​t​o​ ​r​e​t​u​r​n
+							 * M​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​l​e​a​d​s​ ​t​o​ ​r​e​t​u​r​n​ ​p​e​r​ ​p​a​g​e
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​m​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​l​e​a​d​ ​r​e​c​o​r​d​s​ ​t​o​ ​r​e​t​u​r​n​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​1​0​.
+							 * T​h​e​ ​m​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​l​e​a​d​ ​r​e​c​o​r​d​s​ ​t​o​ ​r​e​t​u​r​n​ ​p​e​r​ ​p​a​g​e​,​ ​f​r​o​m​ ​1​ ​t​o​ ​1​0​0​0​0​ ​(​o​r​ ​0​ ​f​o​r​ ​d​e​f​a​u​l​t​ ​5​0​)​.​ ​U​s​e​ ​o​f​f​s​e​t​ ​t​o​ ​p​a​g​e​ ​t​h​r​o​u​g​h​ ​a​d​d​i​t​i​o​n​a​l​ ​r​e​s​u​l​t​s​,​ ​o​r​ ​e​n​a​b​l​e​ ​F​e​t​c​h​ ​a​l​l​.
 							 */
 							longDesc: string
 						}
@@ -62981,6 +63573,34 @@ type RootTranslation = {
 							shortDesc: string
 							/**
 							 * T​h​e​ ​n​u​m​b​e​r​ ​o​f​ ​l​e​a​d​ ​r​e​c​o​r​d​s​ ​t​o​ ​s​k​i​p​ ​b​e​f​o​r​e​ ​s​t​a​r​t​i​n​g​ ​t​o​ ​r​e​t​u​r​n​ ​r​e​s​u​l​t​s​.​ ​U​s​e​d​ ​f​o​r​ ​p​a​g​i​n​a​t​i​o​n​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​0​.
+							 */
+							longDesc: string
+						}
+						fetch_all: {
+							/**
+							 * F​e​t​c​h​ ​a​l​l
+							 */
+							displayName: string
+							/**
+							 * A​u​t​o​m​a​t​i​c​a​l​l​y​ ​f​e​t​c​h​ ​a​l​l​ ​m​a​t​c​h​i​n​g​ ​l​e​a​d​s
+							 */
+							shortDesc: string
+							/**
+							 * W​h​e​n​ ​t​r​u​e​,​ ​a​u​t​o​m​a​t​i​c​a​l​l​y​ ​p​a​g​e​s​ ​t​h​r​o​u​g​h​ ​m​a​t​c​h​i​n​g​ ​l​e​a​d​ ​r​e​c​o​r​d​s​ ​(​u​p​ ​t​o​ ​1​0​,​0​0​0​ ​r​e​c​o​r​d​s​)​ ​u​s​i​n​g​ ​l​i​m​i​t​ ​a​s​ ​t​h​e​ ​p​a​g​e​ ​s​i​z​e​.​ ​C​o​n​c​u​r​r​e​n​t​ ​e​d​i​t​s​ ​d​u​r​i​n​g​ ​o​f​f​s​e​t​-​b​a​s​e​d​ ​p​a​g​i​n​g​ ​c​a​n​ ​s​h​i​f​t​ ​p​a​g​e​ ​b​o​u​n​d​a​r​i​e​s​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
+							 */
+							longDesc: string
+						}
+						include_archived: {
+							/**
+							 * I​n​c​l​u​d​e​ ​a​r​c​h​i​v​e​d
+							 */
+							displayName: string
+							/**
+							 * I​n​c​l​u​d​e​ ​a​r​c​h​i​v​e​d​ ​l​e​a​d​s
+							 */
+							shortDesc: string
+							/**
+							 * W​h​e​n​ ​t​r​u​e​,​ ​i​n​c​l​u​d​e​s​ ​a​r​c​h​i​v​e​d​ ​l​e​a​d​s​ ​(​p​a​s​s​e​s​ ​a​c​t​i​v​e​_​t​e​s​t​:​ ​f​a​l​s​e​)​ ​a​n​d​ ​i​n​c​l​u​d​e​s​ ​t​h​e​ ​a​c​t​i​v​e​ ​f​i​e​l​d​ ​i​n​ ​r​e​t​u​r​n​e​d​ ​r​e​c​o​r​d​s​ ​s​o​ ​c​a​l​l​e​r​s​ ​c​a​n​ ​d​e​t​e​c​t​ ​d​e​a​c​t​i​v​a​t​e​d​ ​l​e​a​d​s​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
 							 */
 							longDesc: string
 						}
@@ -63080,11 +63700,11 @@ type RootTranslation = {
 											 */
 											displayName: string
 											/**
-											 * T​y​p​e​ ​o​f​ ​s​e​a​r​c​h​ ​o​p​e​r​a​t​i​o​n
+											 * C​o​m​p​a​r​i​s​o​n​ ​o​r​ ​s​e​t​ ​o​p​e​r​a​t​o​r
 											 */
 											shortDesc: string
 											/**
-											 * T​h​e​ ​t​y​p​e​ ​o​f​ ​c​o​m​p​a​r​i​s​o​n​ ​t​o​ ​p​e​r​f​o​r​m​ ​-​ ​e​q​u​a​l​s​ ​o​r​ ​c​o​n​t​a​i​n​s​.
+											 * T​h​e​ ​o​p​e​r​a​t​o​r​ ​t​o​ ​a​p​p​l​y​:​ ​=​,​ ​!​=​,​ ​<​,​ ​<​=​,​ ​>​,​ ​>​=​,​ ​l​i​k​e​,​ ​i​l​i​k​e​,​ ​i​n​,​ ​o​r​ ​n​o​t​ ​i​n​.
 											 */
 											longDesc: string
 										}
@@ -63098,7 +63718,7 @@ type RootTranslation = {
 											 */
 											shortDesc: string
 											/**
-											 * T​h​e​ ​v​a​l​u​e​ ​t​o​ ​c​o​m​p​a​r​e​ ​a​g​a​i​n​s​t​ ​t​h​e​ ​f​i​e​l​d​.
+											 * T​h​e​ ​v​a​l​u​e​ ​t​o​ ​c​o​m​p​a​r​e​ ​a​g​a​i​n​s​t​ ​t​h​e​ ​f​i​e​l​d​ ​(​p​a​s​s​ ​a​ ​l​i​s​t​ ​o​f​ ​v​a​l​u​e​s​ ​f​o​r​ ​i​n​ ​a​n​d​ ​n​o​t​ ​i​n​)​.
 											 */
 											longDesc: string
 										}
@@ -63124,7 +63744,7 @@ type RootTranslation = {
 					 */
 					shortDesc: string
 					/**
-					 * R​e​t​r​i​e​v​e​s​ ​a​ ​l​i​s​t​ ​o​f​ ​p​a​r​t​n​e​r​s​ ​f​r​o​m​ ​O​d​o​o​ ​w​i​t​h​ ​s​u​p​p​o​r​t​ ​f​o​r​ ​f​i​l​t​e​r​i​n​g​ ​b​y​ ​f​i​e​l​d​ ​v​a​l​u​e​s​,​ ​s​o​r​t​i​n​g​ ​b​y​ ​s​p​e​c​i​f​i​c​ ​f​i​e​l​d​s​,​ ​a​n​d​ ​p​a​g​i​n​a​t​i​o​n​.​ ​R​e​t​u​r​n​s​ ​p​a​r​t​n​e​r​ ​i​n​f​o​r​m​a​t​i​o​n​ ​i​n​c​l​u​d​i​n​g​ ​I​D​,​ ​d​i​s​p​l​a​y​ ​n​a​m​e​,​ ​a​n​d​ ​e​m​a​i​l​.
+					 * R​e​t​r​i​e​v​e​s​ ​a​ ​l​i​s​t​ ​o​f​ ​p​a​r​t​n​e​r​s​ ​f​r​o​m​ ​O​d​o​o​ ​w​i​t​h​ ​s​u​p​p​o​r​t​ ​f​o​r​ ​c​o​m​p​a​r​i​s​o​n​ ​a​n​d​ ​s​e​t​ ​f​i​l​t​e​r​s​,​ ​a​r​c​h​i​v​e​d​ ​r​e​c​o​r​d​s​,​ ​r​o​l​e​ ​f​i​l​t​e​r​i​n​g​,​ ​s​o​r​t​i​n​g​,​ ​a​n​d​ ​p​a​g​i​n​a​t​i​o​n​.​ ​R​e​t​u​r​n​s​ ​p​a​r​t​n​e​r​ ​i​n​f​o​r​m​a​t​i​o​n​ ​i​n​c​l​u​d​i​n​g​ ​I​D​,​ ​d​i​s​p​l​a​y​ ​n​a​m​e​,​ ​a​n​d​ ​e​m​a​i​l​.
 					 */
 					longDesc: string
 					options: {
@@ -63134,11 +63754,11 @@ type RootTranslation = {
 							 */
 							displayName: string
 							/**
-							 * M​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​p​a​r​t​n​e​r​s​ ​t​o​ ​r​e​t​u​r​n
+							 * M​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​p​a​r​t​n​e​r​s​ ​t​o​ ​r​e​t​u​r​n​ ​p​e​r​ ​p​a​g​e
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​m​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​p​a​r​t​n​e​r​ ​r​e​c​o​r​d​s​ ​t​o​ ​r​e​t​u​r​n​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​1​0​.
+							 * T​h​e​ ​m​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​p​a​r​t​n​e​r​ ​r​e​c​o​r​d​s​ ​t​o​ ​r​e​t​u​r​n​ ​p​e​r​ ​p​a​g​e​,​ ​f​r​o​m​ ​1​ ​t​o​ ​1​0​0​0​0​ ​(​o​r​ ​0​ ​f​o​r​ ​d​e​f​a​u​l​t​ ​5​0​)​.​ ​U​s​e​ ​o​f​f​s​e​t​ ​t​o​ ​p​a​g​e​ ​t​h​r​o​u​g​h​ ​a​d​d​i​t​i​o​n​a​l​ ​r​e​s​u​l​t​s​,​ ​o​r​ ​e​n​a​b​l​e​ ​F​e​t​c​h​ ​a​l​l​.
 							 */
 							longDesc: string
 						}
@@ -63153,6 +63773,34 @@ type RootTranslation = {
 							shortDesc: string
 							/**
 							 * T​h​e​ ​n​u​m​b​e​r​ ​o​f​ ​p​a​r​t​n​e​r​ ​r​e​c​o​r​d​s​ ​t​o​ ​s​k​i​p​ ​b​e​f​o​r​e​ ​s​t​a​r​t​i​n​g​ ​t​o​ ​r​e​t​u​r​n​ ​r​e​s​u​l​t​s​.​ ​U​s​e​d​ ​f​o​r​ ​p​a​g​i​n​a​t​i​o​n​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​0​.
+							 */
+							longDesc: string
+						}
+						fetch_all: {
+							/**
+							 * F​e​t​c​h​ ​a​l​l
+							 */
+							displayName: string
+							/**
+							 * A​u​t​o​m​a​t​i​c​a​l​l​y​ ​f​e​t​c​h​ ​a​l​l​ ​m​a​t​c​h​i​n​g​ ​p​a​r​t​n​e​r​s
+							 */
+							shortDesc: string
+							/**
+							 * W​h​e​n​ ​t​r​u​e​,​ ​a​u​t​o​m​a​t​i​c​a​l​l​y​ ​p​a​g​e​s​ ​t​h​r​o​u​g​h​ ​m​a​t​c​h​i​n​g​ ​p​a​r​t​n​e​r​ ​r​e​c​o​r​d​s​ ​(​u​p​ ​t​o​ ​1​0​,​0​0​0​ ​r​e​c​o​r​d​s​)​ ​u​s​i​n​g​ ​l​i​m​i​t​ ​a​s​ ​t​h​e​ ​p​a​g​e​ ​s​i​z​e​.​ ​C​o​n​c​u​r​r​e​n​t​ ​e​d​i​t​s​ ​d​u​r​i​n​g​ ​o​f​f​s​e​t​-​b​a​s​e​d​ ​p​a​g​i​n​g​ ​c​a​n​ ​s​h​i​f​t​ ​p​a​g​e​ ​b​o​u​n​d​a​r​i​e​s​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
+							 */
+							longDesc: string
+						}
+						include_archived: {
+							/**
+							 * I​n​c​l​u​d​e​ ​a​r​c​h​i​v​e​d
+							 */
+							displayName: string
+							/**
+							 * I​n​c​l​u​d​e​ ​a​r​c​h​i​v​e​d​ ​p​a​r​t​n​e​r​s
+							 */
+							shortDesc: string
+							/**
+							 * W​h​e​n​ ​t​r​u​e​,​ ​i​n​c​l​u​d​e​s​ ​a​r​c​h​i​v​e​d​ ​p​a​r​t​n​e​r​s​ ​(​p​a​s​s​e​s​ ​a​c​t​i​v​e​_​t​e​s​t​:​ ​f​a​l​s​e​)​ ​a​n​d​ ​i​n​c​l​u​d​e​s​ ​t​h​e​ ​a​c​t​i​v​e​ ​f​i​e​l​d​ ​i​n​ ​r​e​t​u​r​n​e​d​ ​r​e​c​o​r​d​s​ ​s​o​ ​c​a​l​l​e​r​s​ ​c​a​n​ ​d​e​t​e​c​t​ ​d​e​a​c​t​i​v​a​t​e​d​ ​p​a​r​t​n​e​r​s​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
 							 */
 							longDesc: string
 						}
@@ -63180,7 +63828,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * L​i​s​t​s​ ​o​n​l​y​ ​c​u​s​t​o​m​e​r​s​ ​(​p​a​r​t​n​e​r​s​ ​w​i​t​h​ ​s​a​l​e​s​ ​o​r​d​e​r​s​ ​o​r​ ​i​n​v​o​i​c​e​s​)​ ​o​r​ ​o​n​l​y​ ​v​e​n​d​o​r​s​ ​(​p​a​r​t​n​e​r​s​ ​w​i​t​h​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​s​ ​o​r​ ​b​i​l​l​s​)​.​ ​N​e​e​d​s​ ​t​h​e​ ​I​n​v​o​i​c​i​n​g​,​ ​S​a​l​e​s​ ​o​r​ ​P​u​r​c​h​a​s​e​ ​a​p​p​ ​i​n​ ​O​d​o​o​.
+							 * L​i​s​t​s​ ​o​n​l​y​ ​c​u​s​t​o​m​e​r​s​ ​(​m​a​t​c​h​e​s​ ​c​u​s​t​o​m​e​r​_​r​a​n​k​ ​>​ ​0​ ​o​r​ ​s​a​l​e​_​o​r​d​e​r​_​i​d​s​ ​!​=​ ​f​a​l​s​e​)​ ​o​r​ ​o​n​l​y​ ​v​e​n​d​o​r​s​ ​(​m​a​t​c​h​e​s​ ​s​u​p​p​l​i​e​r​_​r​a​n​k​ ​>​ ​0​ ​o​r​ ​p​u​r​c​h​a​s​e​_​l​i​n​e​_​i​d​s​ ​!​=​ ​f​a​l​s​e​)​.​ ​B​e​c​a​u​s​e​ ​O​d​o​o​ ​r​a​i​s​e​s​ ​s​u​p​p​l​i​e​r​_​r​a​n​k​ ​a​n​d​ ​c​u​s​t​o​m​e​r​_​r​a​n​k​ ​o​n​l​y​ ​w​h​e​n​ ​a​ ​b​i​l​l​,​ ​i​n​v​o​i​c​e​,​ ​o​r​ ​o​r​d​e​r​ ​e​x​i​s​t​s​,​ ​n​e​w​l​y​ ​c​r​e​a​t​e​d​ ​p​a​r​t​n​e​r​s​ ​w​i​t​h​o​u​t​ ​a​n​y​ ​b​i​l​l​,​ ​i​n​v​o​i​c​e​,​ ​o​r​ ​o​r​d​e​r​ ​y​e​t​ ​a​r​e​ ​n​o​t​ ​m​a​t​c​h​e​d​.​ ​N​e​e​d​s​ ​t​h​e​ ​I​n​v​o​i​c​i​n​g​,​ ​S​a​l​e​s​ ​o​r​ ​P​u​r​c​h​a​s​e​ ​a​p​p​ ​i​n​ ​O​d​o​o​.
 							 */
 							longDesc: string
 						}
@@ -63266,11 +63914,11 @@ type RootTranslation = {
 											 */
 											displayName: string
 											/**
-											 * T​y​p​e​ ​o​f​ ​s​e​a​r​c​h​ ​o​p​e​r​a​t​i​o​n
+											 * C​o​m​p​a​r​i​s​o​n​ ​o​r​ ​s​e​t​ ​o​p​e​r​a​t​o​r
 											 */
 											shortDesc: string
 											/**
-											 * T​h​e​ ​t​y​p​e​ ​o​f​ ​c​o​m​p​a​r​i​s​o​n​ ​t​o​ ​p​e​r​f​o​r​m​ ​-​ ​e​q​u​a​l​s​ ​o​r​ ​c​o​n​t​a​i​n​s​.
+											 * T​h​e​ ​o​p​e​r​a​t​o​r​ ​t​o​ ​a​p​p​l​y​:​ ​=​,​ ​!​=​,​ ​<​,​ ​<​=​,​ ​>​,​ ​>​=​,​ ​l​i​k​e​,​ ​i​l​i​k​e​,​ ​i​n​,​ ​o​r​ ​n​o​t​ ​i​n​.
 											 */
 											longDesc: string
 										}
@@ -63284,7 +63932,7 @@ type RootTranslation = {
 											 */
 											shortDesc: string
 											/**
-											 * T​h​e​ ​v​a​l​u​e​ ​t​o​ ​c​o​m​p​a​r​e​ ​a​g​a​i​n​s​t​ ​t​h​e​ ​f​i​e​l​d​.
+											 * T​h​e​ ​v​a​l​u​e​ ​t​o​ ​c​o​m​p​a​r​e​ ​a​g​a​i​n​s​t​ ​t​h​e​ ​f​i​e​l​d​ ​(​p​a​s​s​ ​a​ ​l​i​s​t​ ​o​f​ ​v​a​l​u​e​s​ ​f​o​r​ ​i​n​ ​a​n​d​ ​n​o​t​ ​i​n​)​.
 											 */
 											longDesc: string
 										}
@@ -65200,6 +65848,20 @@ type RootTranslation = {
 							 */
 							longDesc: string
 						}
+						fetch_all: {
+							/**
+							 * F​e​t​c​h​ ​a​l​l
+							 */
+							displayName: string
+							/**
+							 * A​u​t​o​m​a​t​i​c​a​l​l​y​ ​f​e​t​c​h​ ​a​l​l​ ​m​a​t​c​h​i​n​g​ ​p​r​o​d​u​c​t​s
+							 */
+							shortDesc: string
+							/**
+							 * W​h​e​n​ ​t​r​u​e​,​ ​a​u​t​o​m​a​t​i​c​a​l​l​y​ ​p​a​g​e​s​ ​t​h​r​o​u​g​h​ ​m​a​t​c​h​i​n​g​ ​p​r​o​d​u​c​t​ ​r​e​c​o​r​d​s​ ​(​u​p​ ​t​o​ ​1​0​,​0​0​0​ ​r​e​c​o​r​d​s​)​ ​u​s​i​n​g​ ​l​i​m​i​t​ ​a​s​ ​t​h​e​ ​p​a​g​e​ ​s​i​z​e​.​ ​C​o​n​c​u​r​r​e​n​t​ ​e​d​i​t​s​ ​d​u​r​i​n​g​ ​o​f​f​s​e​t​-​b​a​s​e​d​ ​p​a​g​i​n​g​ ​c​a​n​ ​s​h​i​f​t​ ​p​a​g​e​ ​b​o​u​n​d​a​r​i​e​s​.​ ​T​h​e​ ​d​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
+							 */
+							longDesc: string
+						}
 					}
 				}
 				get_product: {
@@ -65639,6 +66301,56 @@ type RootTranslation = {
 					 * M​o​n​i​t​o​r​s​ ​O​d​o​o​ ​f​o​r​ ​n​e​w​l​y​ ​c​r​e​a​t​e​d​ ​p​a​r​t​n​e​r​ ​r​e​c​o​r​d​s​ ​i​n​ ​t​h​e​ ​r​e​s​.​p​a​r​t​n​e​r​ ​m​o​d​e​l​.​ ​T​h​i​s​ ​t​r​i​g​g​e​r​ ​f​i​r​e​s​ ​w​h​e​n​e​v​e​r​ ​a​ ​n​e​w​ ​p​a​r​t​n​e​r​ ​e​n​t​i​t​y​ ​i​s​ ​a​d​d​e​d​ ​t​o​ ​y​o​u​r​ ​O​d​o​o​ ​s​y​s​t​e​m​,​ ​p​r​o​v​i​d​i​n​g​ ​p​a​r​t​n​e​r​ ​c​o​n​f​i​g​u​r​a​t​i​o​n​ ​d​e​t​a​i​l​s​ ​i​n​c​l​u​d​i​n​g​ ​a​d​d​r​e​s​s​,​ ​c​o​n​t​a​c​t​ ​i​n​f​o​r​m​a​t​i​o​n​,​ ​a​n​d​ ​o​r​g​a​n​i​z​a​t​i​o​n​a​l​ ​i​n​f​o​r​m​a​t​i​o​n​.
 					 */
 					longDesc: string
+				}
+				updated_partner: {
+					groups: {
+						/**
+						 * P​a​r​t​n​e​r​s
+						 */
+						'0': string
+					}
+					/**
+					 * U​p​d​a​t​e​d​ ​p​a​r​t​n​e​r
+					 */
+					displayName: string
+					/**
+					 * T​r​i​g​g​e​r​s​ ​w​h​e​n​ ​a​ ​p​a​r​t​n​e​r​ ​i​s​ ​c​h​a​n​g​e​d​ ​i​n​ ​O​d​o​o
+					 */
+					shortDesc: string
+					/**
+					 * P​o​l​l​s​ ​O​d​o​o​ ​f​o​r​ ​c​h​a​n​g​e​d​ ​p​a​r​t​n​e​r​ ​r​e​c​o​r​d​s​ ​i​n​ ​r​e​s​.​p​a​r​t​n​e​r​ ​b​y​ ​w​r​i​t​e​_​d​a​t​e​,​ ​i​n​c​l​u​d​i​n​g​ ​a​r​c​h​i​v​e​d​ ​p​a​r​t​n​e​r​s​ ​b​y​ ​d​e​f​a​u​l​t​ ​s​o​ ​p​a​r​t​n​e​r​ ​d​e​a​c​t​i​v​a​t​i​o​n​s​ ​f​i​r​e​ ​a​n​ ​e​v​e​n​t​.​ ​A​ ​n​e​w​ ​p​a​r​t​n​e​r​ ​i​s​ ​r​e​p​o​r​t​e​d​ ​a​s​ ​i​t​s​ ​f​i​r​s​t​ ​c​h​a​n​g​e​;​ ​s​e​v​e​r​a​l​ ​c​h​a​n​g​e​s​ ​b​e​t​w​e​e​n​ ​t​w​o​ ​p​o​l​l​s​ ​a​r​e​ ​r​e​p​o​r​t​e​d​ ​o​n​c​e​.
+					 */
+					longDesc: string
+					options: {
+						include_archived: {
+							/**
+							 * I​n​c​l​u​d​e​ ​a​r​c​h​i​v​e​d
+							 */
+							displayName: string
+							/**
+							 * I​n​c​l​u​d​e​ ​a​r​c​h​i​v​e​d​ ​p​a​r​t​n​e​r​s
+							 */
+							shortDesc: string
+							/**
+							 * W​h​e​n​ ​t​r​u​e​,​ ​i​n​c​l​u​d​e​s​ ​a​r​c​h​i​v​e​d​ ​p​a​r​t​n​e​r​s​ ​(​p​a​s​s​e​s​ ​a​c​t​i​v​e​_​t​e​s​t​:​ ​f​a​l​s​e​)​ ​s​o​ ​a​r​c​h​i​v​i​n​g​ ​a​ ​p​a​r​t​n​e​r​ ​t​r​i​g​g​e​r​s​ ​a​n​ ​u​p​d​a​t​e​ ​e​v​e​n​t​ ​w​i​t​h​ ​a​c​t​i​v​e​ ​s​e​t​ ​t​o​ ​f​a​l​s​e​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​t​r​u​e​.
+							 */
+							longDesc: string
+						}
+						role: {
+							/**
+							 * R​o​l​e
+							 */
+							displayName: string
+							/**
+							 * O​n​l​y​ ​c​u​s​t​o​m​e​r​s​ ​o​r​ ​o​n​l​y​ ​v​e​n​d​o​r​s
+							 */
+							shortDesc: string
+							/**
+							 * R​e​p​o​r​t​s​ ​o​n​l​y​ ​c​u​s​t​o​m​e​r​s​ ​(​c​u​s​t​o​m​e​r​_​r​a​n​k​ ​>​ ​0​ ​o​r​ ​s​a​l​e​_​o​r​d​e​r​_​i​d​s​ ​!​=​ ​f​a​l​s​e​)​ ​o​r​ ​o​n​l​y​ ​v​e​n​d​o​r​s​ ​(​s​u​p​p​l​i​e​r​_​r​a​n​k​ ​>​ ​0​ ​o​r​ ​p​u​r​c​h​a​s​e​_​l​i​n​e​_​i​d​s​ ​!​=​ ​f​a​l​s​e​)​.​ ​L​e​a​v​e​ ​e​m​p​t​y​ ​f​o​r​ ​a​l​l​ ​p​a​r​t​n​e​r​s​.
+							 */
+							longDesc: string
+						}
+					}
 				}
 				new_purchase_order: {
 					groups: {
@@ -180998,6 +181710,570 @@ export type TranslationFunctions = {
 							 */
 							longDesc: () => LocalizedString
 						}
+						include_bank_accounts: {
+							/**
+							 * Include bank accounts
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Include the bank accounts of the partner
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * When true, fetches the bank accounts (res.partner.bank) of the partner, including IBAN, bank BIC, and bank country, and returns them in bank_accounts. Default is false.
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
+				}
+				update_partner: {
+					groups: {
+						/**
+						 * Partners
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * Update partner
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * Update an existing partner (contact or company) in Odoo
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Updates an existing partner record in Odoo. Only fields that are provided are modified; set active to false to archive a partner or true to unarchive it.
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						partner_id: {
+							/**
+							 * Partner ID
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * ID of the partner to update
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The unique identifier of the partner record to update in Odoo.
+							 */
+							longDesc: () => LocalizedString
+						}
+						name: {
+							/**
+							 * Name
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Partner name
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The name of the partner (individual or company name).
+							 */
+							longDesc: () => LocalizedString
+						}
+						is_company: {
+							/**
+							 * Is company
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Whether this partner is a company
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Set to true if this partner represents a company or organization, false for individual contacts.
+							 */
+							longDesc: () => LocalizedString
+						}
+						contact_info: {
+							/**
+							 * Contact information
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Contact details for the partner
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Contact information including email, phone, website, job function, and title.
+							 */
+							longDesc: () => LocalizedString
+							type: {
+								fields: {
+									email: {
+										/**
+										 * Email
+										 */
+										displayName: () => LocalizedString
+										/**
+										 * Email address
+										 */
+										shortDesc: () => LocalizedString
+										/**
+										 * Primary email address for the partner.
+										 */
+										longDesc: () => LocalizedString
+									}
+									phone: {
+										/**
+										 * Phone
+										 */
+										displayName: () => LocalizedString
+										/**
+										 * Phone number
+										 */
+										shortDesc: () => LocalizedString
+										/**
+										 * Primary phone number for the partner.
+										 */
+										longDesc: () => LocalizedString
+									}
+									website: {
+										/**
+										 * Website
+										 */
+										displayName: () => LocalizedString
+										/**
+										 * Website URL
+										 */
+										shortDesc: () => LocalizedString
+										/**
+										 * Website URL for the partner or company.
+										 */
+										longDesc: () => LocalizedString
+									}
+									'function': {
+										/**
+										 * Job function
+										 */
+										displayName: () => LocalizedString
+										/**
+										 * Job title or function
+										 */
+										shortDesc: () => LocalizedString
+										/**
+										 * Job title or function of the contact person.
+										 */
+										longDesc: () => LocalizedString
+									}
+									title: {
+										/**
+										 * Title
+										 */
+										displayName: () => LocalizedString
+										/**
+										 * Title (Mr., Mrs., etc.)
+										 */
+										shortDesc: () => LocalizedString
+										/**
+										 * Personal title such as Mr., Mrs., Ms., Dr., Prof.
+										 */
+										longDesc: () => LocalizedString
+									}
+								}
+							}
+						}
+						address_info: {
+							/**
+							 * Address information
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Address details for the partner
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Complete address information including street, city, state, country, and postal code.
+							 */
+							longDesc: () => LocalizedString
+							type: {
+								fields: {
+									street: {
+										/**
+										 * Street
+										 */
+										displayName: () => LocalizedString
+										/**
+										 * Street address
+										 */
+										shortDesc: () => LocalizedString
+										/**
+										 * Primary street address line.
+										 */
+										longDesc: () => LocalizedString
+									}
+									street2: {
+										/**
+										 * Street 2
+										 */
+										displayName: () => LocalizedString
+										/**
+										 * Additional street address
+										 */
+										shortDesc: () => LocalizedString
+										/**
+										 * Additional street address line (apartment, suite, etc.).
+										 */
+										longDesc: () => LocalizedString
+									}
+									city: {
+										/**
+										 * City
+										 */
+										displayName: () => LocalizedString
+										/**
+										 * City name
+										 */
+										shortDesc: () => LocalizedString
+										/**
+										 * City or locality name.
+										 */
+										longDesc: () => LocalizedString
+									}
+									zip: {
+										/**
+										 * ZIP code
+										 */
+										displayName: () => LocalizedString
+										/**
+										 * Postal code
+										 */
+										shortDesc: () => LocalizedString
+										/**
+										 * ZIP or postal code.
+										 */
+										longDesc: () => LocalizedString
+									}
+									country_id: {
+										/**
+										 * Country
+										 */
+										displayName: () => LocalizedString
+										/**
+										 * Country
+										 */
+										shortDesc: () => LocalizedString
+										/**
+										 * Country where the partner is located.
+										 */
+										longDesc: () => LocalizedString
+									}
+									state_id: {
+										/**
+										 * State
+										 */
+										displayName: () => LocalizedString
+										/**
+										 * State or province
+										 */
+										shortDesc: () => LocalizedString
+										/**
+										 * State, province, or region within the country.
+										 */
+										longDesc: () => LocalizedString
+									}
+								}
+							}
+						}
+						business_info: {
+							/**
+							 * Business information
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Business-related details
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Business information including VAT number, reference code, and industry classification.
+							 */
+							longDesc: () => LocalizedString
+							type: {
+								fields: {
+									vat: {
+										/**
+										 * VAT number
+										 */
+										displayName: () => LocalizedString
+										/**
+										 * Tax identification number
+										 */
+										shortDesc: () => LocalizedString
+										/**
+										 * VAT or tax identification number for the partner.
+										 */
+										longDesc: () => LocalizedString
+									}
+									ref: {
+										/**
+										 * Reference
+										 */
+										displayName: () => LocalizedString
+										/**
+										 * Internal reference code
+										 */
+										shortDesc: () => LocalizedString
+										/**
+										 * Internal reference code or identifier for the partner.
+										 */
+										longDesc: () => LocalizedString
+									}
+									industry_id: {
+										/**
+										 * Industry
+										 */
+										displayName: () => LocalizedString
+										/**
+										 * Industry classification
+										 */
+										shortDesc: () => LocalizedString
+										/**
+										 * Industry or business sector classification.
+										 */
+										longDesc: () => LocalizedString
+									}
+								}
+							}
+						}
+						relationship_info: {
+							/**
+							 * Relationship information
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Relationship and assignment details
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Information about relationships to other partners and user assignments.
+							 */
+							longDesc: () => LocalizedString
+							type: {
+								fields: {
+									parent_id: {
+										/**
+										 * Parent company
+										 */
+										displayName: () => LocalizedString
+										/**
+										 * Parent company or organization
+										 */
+										shortDesc: () => LocalizedString
+										/**
+										 * Parent company or organization this partner belongs to.
+										 */
+										longDesc: () => LocalizedString
+									}
+									user_id: {
+										/**
+										 * Assigned user
+										 */
+										displayName: () => LocalizedString
+										/**
+										 * User responsible for this partner
+										 */
+										shortDesc: () => LocalizedString
+										/**
+										 * Odoo user responsible for managing this partner.
+										 */
+										longDesc: () => LocalizedString
+									}
+								}
+							}
+						}
+						category_ids: {
+							/**
+							 * Categories
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Partner categories or tags
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Categories or tags to classify and organize partners.
+							 */
+							longDesc: () => LocalizedString
+						}
+						active: {
+							/**
+							 * Active
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Whether the partner is active
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Set to false to archive the partner without deleting it, or true to unarchive it.
+							 */
+							longDesc: () => LocalizedString
+						}
+						comment: {
+							/**
+							 * Internal notes
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Internal notes about the partner
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Internal notes or comments about the partner.
+							 */
+							longDesc: () => LocalizedString
+						}
+						lang: {
+							/**
+							 * Language
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Preferred language
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Preferred language for communication with this partner.
+							 */
+							longDesc: () => LocalizedString
+						}
+						tz: {
+							/**
+							 * Timezone
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Partner timezone
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Timezone where the partner is located.
+							 */
+							longDesc: () => LocalizedString
+						}
+						image_1920: {
+							/**
+							 * Profile image
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Partner profile image
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Profile image for the partner (base64 encoded).
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
+				}
+				list_partner_bank_accounts: {
+					groups: {
+						/**
+						 * Partners
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * List partner bank accounts
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * List bank accounts of Odoo partners
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Retrieves bank account records (res.partner.bank) from Odoo, including account number / IBAN, bank BIC, and bank country (resolved from res.bank).
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						partner_id: {
+							/**
+							 * Partner
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Filter by a single partner ID
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Returns only bank accounts belonging to the specified partner.
+							 */
+							longDesc: () => LocalizedString
+						}
+						partner_ids: {
+							/**
+							 * Partners
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Filter by multiple partner IDs
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Returns bank accounts belonging to any of the specified partner IDs.
+							 */
+							longDesc: () => LocalizedString
+						}
+						include_archived: {
+							/**
+							 * Include archived
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Include archived bank accounts
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * When true, includes archived bank accounts (passes active_test: false). Default is false.
+							 */
+							longDesc: () => LocalizedString
+						}
+						limit: {
+							/**
+							 * Limit
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Maximum number of bank accounts to return per page
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The maximum number of bank account records to return per page, from 1 to 1000. Default is 50.
+							 */
+							longDesc: () => LocalizedString
+						}
+						offset: {
+							/**
+							 * Offset
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Number of bank accounts to skip
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The number of bank account records to skip before returning results, for pagination. Default is 0.
+							 */
+							longDesc: () => LocalizedString
+						}
+						fetch_all: {
+							/**
+							 * Fetch all
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Automatically fetch all matching bank accounts
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * When true, automatically pages through matching bank accounts (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.
+							 */
+							longDesc: () => LocalizedString
+						}
 					}
 				}
 				delete_partner: {
@@ -181788,7 +183064,7 @@ export type TranslationFunctions = {
 					 */
 					shortDesc: () => LocalizedString
 					/**
-					 * Retrieves a list of companies from Odoo with support for filtering by field values, sorting by specific fields, and pagination. Returns company information including display name, email, phone, and website.
+					 * Retrieves a list of companies from Odoo with support for comparison and set filters, archived records, sorting, and pagination. Returns company information including display name, email, phone, and website.
 					 */
 					longDesc: () => LocalizedString
 					options: {
@@ -181798,11 +183074,11 @@ export type TranslationFunctions = {
 							 */
 							displayName: () => LocalizedString
 							/**
-							 * Maximum number of companies to return
+							 * Maximum number of companies to return per page
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The maximum number of company records to return. Default is 10.
+							 * The maximum number of company records to return per page, from 1 to 10000 (or 0 for default 50). Use offset to page through additional results, or enable Fetch all.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -181817,6 +183093,34 @@ export type TranslationFunctions = {
 							shortDesc: () => LocalizedString
 							/**
 							 * The number of company records to skip before starting to return results. Used for pagination. Default is 0.
+							 */
+							longDesc: () => LocalizedString
+						}
+						fetch_all: {
+							/**
+							 * Fetch all
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Automatically fetch all matching companies
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * When true, automatically pages through matching company records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.
+							 */
+							longDesc: () => LocalizedString
+						}
+						include_archived: {
+							/**
+							 * Include archived
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Include archived companies
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * When true, includes archived companies (passes active_test: false) and includes the active field in returned records so callers can detect deactivated companies. Default is false.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -181916,11 +183220,11 @@ export type TranslationFunctions = {
 											 */
 											displayName: () => LocalizedString
 											/**
-											 * Type of search operation
+											 * Comparison or set operator
 											 */
 											shortDesc: () => LocalizedString
 											/**
-											 * The type of comparison to perform - equals or contains.
+											 * The operator to apply: =, !=, <, <=, >, >=, like, ilike, in, or not in.
 											 */
 											longDesc: () => LocalizedString
 										}
@@ -181934,7 +183238,7 @@ export type TranslationFunctions = {
 											 */
 											shortDesc: () => LocalizedString
 											/**
-											 * The value to compare against the field.
+											 * The value to compare against the field (pass a list of values for in and not in).
 											 */
 											longDesc: () => LocalizedString
 										}
@@ -181960,7 +183264,7 @@ export type TranslationFunctions = {
 					 */
 					shortDesc: () => LocalizedString
 					/**
-					 * Retrieves a list of leads from Odoo CRM with support for filtering by field values, sorting by specific fields, and pagination. Returns lead information including ID, name, email, contact name, and partner name.
+					 * Retrieves a list of leads from Odoo CRM with support for comparison and set filters, archived records, sorting, and pagination. Returns lead information including ID, name, email, contact name, and partner name.
 					 */
 					longDesc: () => LocalizedString
 					options: {
@@ -181970,11 +183274,11 @@ export type TranslationFunctions = {
 							 */
 							displayName: () => LocalizedString
 							/**
-							 * Maximum number of leads to return
+							 * Maximum number of leads to return per page
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The maximum number of lead records to return. Default is 10.
+							 * The maximum number of lead records to return per page, from 1 to 10000 (or 0 for default 50). Use offset to page through additional results, or enable Fetch all.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -181989,6 +183293,34 @@ export type TranslationFunctions = {
 							shortDesc: () => LocalizedString
 							/**
 							 * The number of lead records to skip before starting to return results. Used for pagination. Default is 0.
+							 */
+							longDesc: () => LocalizedString
+						}
+						fetch_all: {
+							/**
+							 * Fetch all
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Automatically fetch all matching leads
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * When true, automatically pages through matching lead records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.
+							 */
+							longDesc: () => LocalizedString
+						}
+						include_archived: {
+							/**
+							 * Include archived
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Include archived leads
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * When true, includes archived leads (passes active_test: false) and includes the active field in returned records so callers can detect deactivated leads. Default is false.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -182088,11 +183420,11 @@ export type TranslationFunctions = {
 											 */
 											displayName: () => LocalizedString
 											/**
-											 * Type of search operation
+											 * Comparison or set operator
 											 */
 											shortDesc: () => LocalizedString
 											/**
-											 * The type of comparison to perform - equals or contains.
+											 * The operator to apply: =, !=, <, <=, >, >=, like, ilike, in, or not in.
 											 */
 											longDesc: () => LocalizedString
 										}
@@ -182106,7 +183438,7 @@ export type TranslationFunctions = {
 											 */
 											shortDesc: () => LocalizedString
 											/**
-											 * The value to compare against the field.
+											 * The value to compare against the field (pass a list of values for in and not in).
 											 */
 											longDesc: () => LocalizedString
 										}
@@ -182132,7 +183464,7 @@ export type TranslationFunctions = {
 					 */
 					shortDesc: () => LocalizedString
 					/**
-					 * Retrieves a list of partners from Odoo with support for filtering by field values, sorting by specific fields, and pagination. Returns partner information including ID, display name, and email.
+					 * Retrieves a list of partners from Odoo with support for comparison and set filters, archived records, role filtering, sorting, and pagination. Returns partner information including ID, display name, and email.
 					 */
 					longDesc: () => LocalizedString
 					options: {
@@ -182142,11 +183474,11 @@ export type TranslationFunctions = {
 							 */
 							displayName: () => LocalizedString
 							/**
-							 * Maximum number of partners to return
+							 * Maximum number of partners to return per page
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The maximum number of partner records to return. Default is 10.
+							 * The maximum number of partner records to return per page, from 1 to 10000 (or 0 for default 50). Use offset to page through additional results, or enable Fetch all.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -182161,6 +183493,34 @@ export type TranslationFunctions = {
 							shortDesc: () => LocalizedString
 							/**
 							 * The number of partner records to skip before starting to return results. Used for pagination. Default is 0.
+							 */
+							longDesc: () => LocalizedString
+						}
+						fetch_all: {
+							/**
+							 * Fetch all
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Automatically fetch all matching partners
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * When true, automatically pages through matching partner records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. Default is false.
+							 */
+							longDesc: () => LocalizedString
+						}
+						include_archived: {
+							/**
+							 * Include archived
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Include archived partners
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * When true, includes archived partners (passes active_test: false) and includes the active field in returned records so callers can detect deactivated partners. Default is false.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -182188,7 +183548,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Lists only customers (partners with sales orders or invoices) or only vendors (partners with purchase orders or bills). Needs the Invoicing, Sales or Purchase app in Odoo.
+							 * Lists only customers (matches customer_rank > 0 or sale_order_ids != false) or only vendors (matches supplier_rank > 0 or purchase_line_ids != false). Because Odoo raises supplier_rank and customer_rank only when a bill, invoice, or order exists, newly created partners without any bill, invoice, or order yet are not matched. Needs the Invoicing, Sales or Purchase app in Odoo.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -182274,11 +183634,11 @@ export type TranslationFunctions = {
 											 */
 											displayName: () => LocalizedString
 											/**
-											 * Type of search operation
+											 * Comparison or set operator
 											 */
 											shortDesc: () => LocalizedString
 											/**
-											 * The type of comparison to perform - equals or contains.
+											 * The operator to apply: =, !=, <, <=, >, >=, like, ilike, in, or not in.
 											 */
 											longDesc: () => LocalizedString
 										}
@@ -182292,7 +183652,7 @@ export type TranslationFunctions = {
 											 */
 											shortDesc: () => LocalizedString
 											/**
-											 * The value to compare against the field.
+											 * The value to compare against the field (pass a list of values for in and not in).
 											 */
 											longDesc: () => LocalizedString
 										}
@@ -184208,6 +185568,20 @@ export type TranslationFunctions = {
 							 */
 							longDesc: () => LocalizedString
 						}
+						fetch_all: {
+							/**
+							 * Fetch all
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Automatically fetch all matching products
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * When true, automatically pages through matching product records (up to 10,000 records) using limit as the page size. Concurrent edits during offset-based paging can shift page boundaries. The default is false.
+							 */
+							longDesc: () => LocalizedString
+						}
 					}
 				}
 				get_product: {
@@ -184647,6 +186021,56 @@ export type TranslationFunctions = {
 					 * Monitors Odoo for newly created partner records in the res.partner model. This trigger fires whenever a new partner entity is added to your Odoo system, providing partner configuration details including address, contact information, and organizational information.
 					 */
 					longDesc: () => LocalizedString
+				}
+				updated_partner: {
+					groups: {
+						/**
+						 * Partners
+						 */
+						'0': () => LocalizedString
+					}
+					/**
+					 * Updated partner
+					 */
+					displayName: () => LocalizedString
+					/**
+					 * Triggers when a partner is changed in Odoo
+					 */
+					shortDesc: () => LocalizedString
+					/**
+					 * Polls Odoo for changed partner records in res.partner by write_date, including archived partners by default so partner deactivations fire an event. A new partner is reported as its first change; several changes between two polls are reported once.
+					 */
+					longDesc: () => LocalizedString
+					options: {
+						include_archived: {
+							/**
+							 * Include archived
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Include archived partners
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * When true, includes archived partners (passes active_test: false) so archiving a partner triggers an update event with active set to false. Default is true.
+							 */
+							longDesc: () => LocalizedString
+						}
+						role: {
+							/**
+							 * Role
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Only customers or only vendors
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Reports only customers (customer_rank > 0 or sale_order_ids != false) or only vendors (supplier_rank > 0 or purchase_line_ids != false). Leave empty for all partners.
+							 */
+							longDesc: () => LocalizedString
+						}
+					}
 				}
 				new_purchase_order: {
 					groups: {

@@ -1,27 +1,37 @@
+// Copyright 2026 Qore Technologies, s.r.o.
+// SPDX-License-Identifier: MIT
+
 import {
   EQoreAppActionCode,
   QoreAppCreator,
   TQoreOptions,
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
-import { ODOO_APP_NAME, OdooError } from '../constants';
+import { ODOO_APP_NAME } from '../constants';
 import { createOdooClient, getOdooConnection } from '../helpers/constants';
+import {
+  buildOdooFilterDomain,
+  buildOdooOrder,
+  getOdooListPaging,
+  ODOO_FETCH_ALL_OPTION,
+  ODOO_FILTER_OPERATOR_ALLOWED_VALUES,
+  ODOO_INCLUDE_ARCHIVED_OPTION,
+} from '../helpers/filters';
 import { getOdooCompanyFieldsAllowedValues } from '../helpers/get-fields-allowed-values';
 import { mapOdooFieldsToQoreType } from '../helpers/map-odoo-field-type-to-qore-type';
+import {
+  getOdooActionError,
+  getOdooFieldDefinitions,
+  searchOdooRawPaged,
+} from '../helpers/records';
+import { ODOO_PAGING_OPTIONS } from '../helpers/supply-chain';
 
 const defaultCompanyFields = ['id', 'display_name', 'email', 'phone', 'website'];
 
 const options = {
-  limit: {
-    type: 'integer',
-    default_value: 10,
-    required: false,
-  },
-  offset: {
-    type: 'integer',
-    default_value: 0,
-    required: false,
-  },
+  ...ODOO_PAGING_OPTIONS,
+  fetch_all: ODOO_FETCH_ALL_OPTION,
+  include_archived: ODOO_INCLUDE_ARCHIVED_OPTION,
   fields: {
     type: {
       type: 'list',
@@ -68,13 +78,10 @@ const options = {
           searchType: {
             type: 'string',
             required: true,
-            allowed_values: [
-              { value: '=', display_name: 'Equals' },
-              { value: 'like', display_name: 'Contains' },
-            ],
+            allowed_values: ODOO_FILTER_OPERATOR_ALLOWED_VALUES,
             default_value: '=',
           },
-          value: { type: 'string', required: true },
+          value: { type: 'any', required: true },
         },
       },
     },
@@ -87,43 +94,48 @@ const listCompanies = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const connection = getOdooConnection(context);
-
-    const fields = obj?.fields || defaultCompanyFields;
-    const sort = obj?.sort;
-    const filter = obj?.filter || [];
-    const limit = obj?.limit || 10;
-    const offset = obj?.offset || 0;
-
     try {
+      const connection = getOdooConnection(context);
+      const { limit, offset } = getOdooListPaging(obj);
+      const fetchAll = Boolean(obj?.fetch_all);
+      const includeArchived = Boolean(obj?.include_archived);
+      const baseFields = obj?.fields || defaultCompanyFields;
+      const sort = obj?.sort;
+      const filter = obj?.filter || [];
+
       const client = await createOdooClient(connection);
 
-      let domain: Array<string[]> = [];
-      let order: string | undefined;
+      const domain = await buildOdooFilterDomain(client, 'res.company', filter);
 
-      if (filter?.length > 0) {
-        domain = filter.map(({ field, value, searchType }) => [field, searchType, value]);
+      let requestedFields = [...baseFields];
+      if (includeArchived && !requestedFields.includes('active')) {
+        const definitions = await getOdooFieldDefinitions(client, 'res.company');
+        if (Object.hasOwn(definitions, 'active')) {
+          requestedFields = [...requestedFields, 'active'];
+        }
       }
 
-      if (sort?.field) {
-        order = `${sort.field} ${sort.direction || 'asc'}`;
-      }
+      const order = await buildOdooOrder(client, 'res.company', sort);
 
-      const result = await client.searchRead('res.company', domain, fields, {
+      return await searchOdooRawPaged(client, 'res.company', domain, requestedFields, {
         limit,
         offset,
-        ...(order && { order }),
+        fetchAll,
+        ...(order ? { order } : {}),
+        ...(includeArchived ? { context: { active_test: false } } : {}),
       });
-
-      return result;
     } catch (error) {
-      throw new OdooError(`Failed to list companies: ${error}`);
+      throw getOdooActionError('list companies', error);
     }
   },
   get_dynamic_response_type: async (context) => {
     const connection = getOdooConnection(context);
 
-    const fields = context?.opts?.fields || defaultCompanyFields;
+    const baseFields = context?.opts?.fields || defaultCompanyFields;
+    const fields =
+      context?.opts?.include_archived && !baseFields.includes('active')
+        ? [...baseFields, 'active']
+        : baseFields;
 
     const qoreType = await mapOdooFieldsToQoreType({
       model: 'res.company',

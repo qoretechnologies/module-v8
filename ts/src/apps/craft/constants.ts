@@ -20,11 +20,13 @@ export const CRAFT_CONN_OPTIONS = {
     short_desc: 'Your Craft API URL',
     desc: 'To get your Craft API URL, log in to your Craft account, navigate to the Imagine tab -> "Add Your First API Connection". After that, you will see your API URL after pressing on the created API Connection.\n\n**Important:** Craft has two types of API connections:\n- **Daily notes & Tasks API**: Required for Tasks and Daily Notes actions (List Tasks, Create Task, Update Task, Delete Tasks, Get Daily Note Blocks)\n- **Selected Documents API**: Required for all other actions (Documents, Collections, and Blocks actions)\n\nMake sure to create and use the appropriate API connection based on the actions you need.',
     type: 'string',
+    sensitive: true,
   },
   token: {
     display_name: 'Craft API token (optional)',
     short_desc: 'Craft API key for API Key access mode',
     type: 'string',
     preselected: true,
+    sensitive: true,
   },
 } satisfies TCustomConnOptions;

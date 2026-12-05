@@ -15,22 +15,26 @@
  */
 
 import { configDotenv } from 'dotenv';
+import * as eventTriggers from '../global/helpers/event-triggers';
 import {
   ConfirmOdooPurchaseOrder,
   ConfirmOdooSaleOrder,
   CreateOdooProduct,
   CreateOdooPurchaseOrder,
   CreateOdooSaleOrder,
+  GetOdooPartner,
   GetOdooProduct,
   GetOdooPurchaseOrder,
   GetOdooSaleOrder,
   GetOdooStockOnHand,
   GetOdooTransfer,
+  ListOdooPartnerBankAccounts,
   ListOdooPartners,
   ListOdooProducts,
   ListOdooPurchaseOrders,
   ListOdooSaleOrders,
   ListOdooTransfers,
+  UpdateOdooPartner,
   ValidateOdooTransfer,
 } from '../apps/odoo/actions';
 import { createOdooClient } from '../apps/odoo/client';
@@ -43,7 +47,12 @@ import {
 } from '../apps/odoo/helpers/get-supply-chain-allowed-values';
 import { getOdooPartnerAllowedValues } from '../apps/odoo/helpers/get-partner-allowed-values';
 import { getOdooConnection } from '../apps/odoo/helpers/constants';
-import { NewOdooPurchaseOrder, NewOdooTransfer, UpdatedOdooSaleOrder } from '../apps/odoo/triggers';
+import {
+  NewOdooPurchaseOrder,
+  NewOdooTransfer,
+  UpdatedOdooPartner,
+  UpdatedOdooSaleOrder,
+} from '../apps/odoo/triggers';
 
 configDotenv({ path: '.env' });
 
@@ -318,5 +327,167 @@ describe('Odoo inventory, purchase and sales (live)', () => {
     const changed = await example(UpdatedOdooSaleOrder, { partner_id: customerId });
     expect(changed.write_date).toMatch(/Z$/);
     expect(changed).not.toHaveProperty('picking_ids');
+  });
+
+  it('supports incremental partner sync: watermark filter, update_partner, include_archived, bank accounts, and updated_partner trigger', async () => {
+    const client = await createOdooClient(getOdooConnection(context));
+    // Derive watermark from customerId (created in beforeAll, untouched by this test)
+    const [customerBefore] = await run(ListOdooPartners, {
+      filter: [{ field: 'id', searchType: '=', value: customerId }],
+      fields: ['id', 'write_date'],
+    });
+    const watermark = customerBefore.write_date;
+
+    await run(UpdateOdooPartner, {
+      partner_id: vendorId,
+      business_info: { ref: `SYNC-${suffix}` },
+    });
+
+    const changed = await run(ListOdooPartners, {
+      filter: [
+        { field: 'id', searchType: 'in', value: [vendorId, customerId] },
+        { field: 'write_date', searchType: '>', value: watermark },
+      ],
+      fields: ['id', 'ref', 'write_date'],
+    });
+    const changedIds = changed.map((p: any) => p.id);
+    expect(changedIds).toContain(vendorId);
+    expect(changedIds).not.toContain(customerId);
+
+    // Archive vendor and verify include_archived controls visibility
+    await run(UpdateOdooPartner, { partner_id: vendorId, active: false });
+    try {
+      const hidden = await run(ListOdooPartners, {
+        filter: [{ field: 'id', searchType: '=', value: vendorId }],
+      });
+      expect(hidden).toEqual([]);
+
+      const revealed = await run(ListOdooPartners, {
+        filter: [{ field: 'id', searchType: '=', value: vendorId }],
+        include_archived: true,
+      });
+      expect(revealed).toHaveLength(1);
+      expect(revealed[0].active).toBe(false);
+    } finally {
+      await run(UpdateOdooPartner, { partner_id: vendorId, active: true });
+    }
+
+    // Exercise UpdatedOdooPartner.event_function live on a real update deterministically (no sleeps):
+    // wait for the baseline poll callback, update customerId (untouched since beforeAll so its
+    // write_date is strictly newer than the baseline), then release the incremental poll and
+    // track poll count separately from should_stop (which delayOrCancel calls every 50 ms).
+    const triggerEvents: any[] = [];
+    let stopTrigger = false;
+    let incrementalPolls = 0;
+    let resolveBaseline!: () => void;
+    let rejectBaseline!: (err: unknown) => void;
+    const baselineReady = new Promise<void>((resolve, reject) => {
+      resolveBaseline = resolve;
+      rejectBaseline = reject;
+    });
+    let releaseFirstPoll!: () => void;
+    const readyToPoll = new Promise<void>((resolve) => {
+      releaseFirstPoll = resolve;
+    });
+
+    const origPollUpdated = eventTriggers.pollUpdatedItemsForTrigger;
+    const pollSpy = jest
+      .spyOn(eventTriggers, 'pollUpdatedItemsForTrigger')
+      .mockImplementation((opts) =>
+        origPollUpdated({
+          ...opts,
+          getItems: async (cursor) => {
+            if (cursor === undefined) {
+              try {
+                const items = await opts.getItems(cursor);
+                resolveBaseline();
+                return items;
+              } catch (err) {
+                rejectBaseline(err);
+                throw err;
+              }
+            }
+            if (incrementalPolls === 0) {
+              await readyToPoll;
+            }
+            incrementalPolls += 1;
+            return opts.getItems(cursor);
+          },
+        })
+      );
+
+    try {
+      const triggerRun = (UpdatedOdooPartner as any).event_function(
+        { ...context, opts: { include_archived: true } },
+        (event: any) => {
+          if (event.id === customerId) {
+            triggerEvents.push(event);
+            stopTrigger = true;
+          }
+        },
+        () => stopTrigger || incrementalPolls >= 5
+      );
+
+      let testError: unknown;
+      try {
+        await Promise.race([
+          baselineReady,
+          triggerRun.then(() => {
+            throw new Error('UpdatedOdooPartner exited before completing its baseline poll');
+          }),
+        ]);
+        const updatedCustomer = await run(UpdateOdooPartner, {
+          partner_id: customerId,
+          business_info: { ref: `TRIGGER-${suffix}` },
+        });
+        expect(updatedCustomer.write_date > customerBefore.write_date).toBe(true);
+      } catch (err) {
+        testError = err;
+        stopTrigger = true;
+      } finally {
+        releaseFirstPoll();
+      }
+
+      if (testError) {
+        await triggerRun.catch(() => {});
+        throw testError;
+      }
+      await triggerRun;
+    } finally {
+      pollSpy.mockRestore();
+    }
+
+    expect(triggerEvents).toHaveLength(1);
+    expect(triggerEvents[0]).toMatchObject({ id: customerId, ref: `TRIGGER-${suffix}` });
+
+    const examplePartner = await UpdatedOdooPartner.get_example_event_data!({
+      ...context,
+      opts: { include_archived: true },
+    } as any);
+    expect(examplePartner?.write_date).toMatch(/Z$/);
+
+    // Create a bank account on res.partner.bank so shape assertions run on real data
+    const bankAccNumber = `DE8937040044${suffix.slice(-10)}`;
+    await client.create('res.partner.bank', {
+      partner_id: vendorId,
+      acc_number: bankAccNumber,
+    });
+
+    const banks = await run(ListOdooPartnerBankAccounts, { partner_id: vendorId });
+    expect(banks.length).toBeGreaterThan(0);
+    for (const account of banks) {
+      expect(account).toMatchObject({
+        id: expect.any(Number),
+        acc_number: expect.any(String),
+        partner_id: { id: vendorId, name: expect.any(String) },
+      });
+      expect(account).toHaveProperty('bank_country_id');
+      expect(account).toHaveProperty('bank_bic');
+    }
+    const partnerWithBanks = await run(GetOdooPartner, {
+      partner_id: vendorId,
+      include_bank_accounts: true,
+    });
+    expect(partnerWithBanks.bank_accounts.length).toBeGreaterThan(0);
   });
 });
