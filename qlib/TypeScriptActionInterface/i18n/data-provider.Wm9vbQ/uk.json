@@ -340,7 +340,7 @@
           "message": "Якщо `True`, хеш відповіді містить підхеш `debug`, що містить метод/URL/заголовки запиту (з відредагованими конфіденційними значеннями), розміри запиту та відповіді, а також тривалість виконання. Корисно під час дослідження повільних або невдалих викликів. Вимкнено за замовчуванням для зменшення обсягу відповідей."
         },
         "app.Wm9vbQ.action.bWVldGluZ0RlbGV0ZQ.display_name": {
-          "source": "Delete a Meeting",
+          "source": "Delete a meeting",
           "message": "Видалити зустріч"
         },
         "app.Wm9vbQ.action.bWVldGluZ0RlbGV0ZQ.short_desc": {
@@ -352,7 +352,7 @@
           "message": "Видалити зустріч.\n\n**Попередні вимоги**:\n* Для повторюваних зустрічей для видалення конкретного входження обов'язковим є `occurrence_id`. Якщо не вказано, буде видалено всю повторювану серію.\n\n**[Області дії (Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:admin`,`meeting:write`\n\n**[Детальні області дії (Granular Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:delete:meeting`,`meeting:delete:meeting:admin`\n\n**[Позначка ліміту запитів](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.bWVldGluZw.display_name": {
-          "source": "Get a Meeting",
+          "source": "Get a meeting",
           "message": "Отримати зустріч"
         },
         "app.Wm9vbQ.action.bWVldGluZw.short_desc": {
@@ -364,7 +364,7 @@
           "message": "Отримати відомості про вказану зустріч.\n\n**Попередні вимоги**:\n* Користувач-організатор повинен мати ліцензію Zoom Meetings Basic або вище.\n\n**[Області дії (Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read`,`meeting:read:admin`\n\n**[Детальні області дії (Granular Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:meeting`,`meeting:read:meeting:admin`\n\n**[Позначка ліміту запитів](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.bWVldGluZ1VwZGF0ZQ.display_name": {
-          "source": "Update a Meeting",
+          "source": "Update a meeting",
           "message": "Оновити зустріч"
         },
         "app.Wm9vbQ.action.bWVldGluZ1VwZGF0ZQ.short_desc": {
@@ -376,7 +376,7 @@
           "message": "Оновити відомості про зустріч.\n\n**Попередні вимоги**\n* Значення `start_time` має бути майбутньою датою. Якщо значення пропущено або вказано дату в минулому, API ігнорує це значення і не оновлює жодних повторюваних зустрічей.\n* Об'єкт `recurrence` потрібен лише під час оновлення всієї серії повторюваної зустрічі з `type=8`.\n* Цей API має ліміт частоти запитів у **100 запитів на день**. Ви можете оновлювати зустріч щонайбільше 100 разів протягом 24-годинного періоду.\n\n**[Області дії (Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write`,`meeting:write:admin`\n\n**[Детальні області дії (Granular Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:update:meeting:admin`,`meeting:update:meeting`\n\n**[Позначка ліміту запитів](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.R2V0YW1lZXRpbmdzdW1tYXJ5.display_name": {
-          "source": "Get a Meeting Summary",
+          "source": "Get a meeting summary",
           "message": "Отримати підсумок зустрічі"
         },
         "app.Wm9vbQ.action.R2V0YW1lZXRpbmdzdW1tYXJ5.short_desc": {
@@ -388,7 +388,7 @@
           "message": "Відобразити інформацію про підсумок зустрічі.\n\n**Попередні вимоги**\n* Тип користувача організатора повинен мати план Pro або вище.\n* Увімкніть функцію **Meeting Summary with AI Companion** в обліковому записі організатора.\n* Для E2ee-зустрічей функція підсумків не підтримується.\n\n**[Області дії (Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting_summary:read`,`meeting_summary:read:admin`\n\n**[Детальні області дії (Granular Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:summary`,`meeting:read:summary:admin`\n\n**[Позначка ліміту запитів](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nRGVsZXRl.display_name": {
-          "source": "Delete Meeting or Webinar Recordings",
+          "source": "Delete meeting or webinar recordings",
           "message": "Видалити записи зустрічі або вебінару"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nRGVsZXRl.short_desc": {
@@ -400,7 +400,7 @@
           "message": "Видалити всі файли записів зустрічі або вебінару.  \n\n**Передумови**:\n* Хмарний запис має бути ввімкнено в обліковому записі користувача.  \n \n\n\n**[Області дії](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `recording:write:admin`,`recording:write`\n\n**[Деталізовані області дії](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `cloud_recording:delete:meeting_recording`,`cloud_recording:delete:meeting_recording:admin`,`cloud_recording:delete:meeting_recording:master`\n\n**[Мітка ліміту частоти запитів](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nR2V0.display_name": {
-          "source": "Get Meeting Recordings",
+          "source": "Get meeting recordings",
           "message": "Отримати записи зустрічі"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nR2V0.short_desc": {
@@ -412,7 +412,7 @@
           "message": "Повертає всі [записи](https:-support.zoom.com-hc-en-article?id=zm_kb&sysparm_article=KB0062627#h_7420acb5-1897-4061-87b4-5b76e99c03b4) зустрічі. Використовуйте властивість `download_url`, указану у відповіді, для завантаження файлів запису. Щоб отримати доступ до захищеного паролем хмарного запису, надішліть `download_access_token` або [токен доступу OAuth](-docs-integrations-oauth-) користувача як Bearer-токен у заголовку Authorization. Наприклад: \n\n `curl -H 'Authorization: Bearer <ACCESS_TOKEN>' https:-base-domain-rec-archive-download-xyz` \n\n**[Області дії](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `recording:read`,`phone_recording:read:admin`\n\n**[Деталізовані області дії](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `cloud_recording:read:list_recording_files:admin`,`cloud_recording:read:list_recording_files`,`cloud_recording:read:list_recording_files:master`\n\n**[Мітка ліміту частоти запитів](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.bWVldGluZ1JlZ2lzdHJhbnRz.display_name": {
-          "source": "List Meeting Registrants",
+          "source": "List meeting registrants",
           "message": "Отримати список зареєстрованих учасників зустрічі"
         },
         "app.Wm9vbQ.action.bWVldGluZ1JlZ2lzdHJhbnRz.short_desc": {
@@ -424,7 +424,7 @@
           "message": "Отримати список користувачів, які зареєструвалися на зустріч. Організатор або користувач з правами адміністратора може вимагати [реєстрацію на зустріч Zoom](https:-support.zoom.us-hc-en-us-articles-211579443-Registration-for-Meetings).\n\n**Попередні вимоги**:\n* Тип користувача організатора повинен мати план **Pro** або вище.\n* Для зустрічі має бути ввімкнено реєстрацію.\n\n**[Області дії (Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:admin`,`meeting:read`\n\n**[Детальні області дії (Granular Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:list_registrants`,`meeting:read:list_registrants:admin`\n\n**[Позначка ліміту запитів](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.bWVldGluZ1JlZ2lzdHJhbnRDcmVhdGU.display_name": {
-          "source": "Add a Meeting Registrant",
+          "source": "Add a meeting registrant",
           "message": "Додати зареєстрованого учасника зустрічі"
         },
         "app.Wm9vbQ.action.bWVldGluZ1JlZ2lzdHJhbnRDcmVhdGU.short_desc": {
@@ -436,7 +436,7 @@
           "message": "Створити та надіслати реєстрацію користувача на зустріч. Дивіться [Customizing webinar registration](https:-support.zoom.us-hc-en-us-articles-202835649-Customizing-webinar-registration) для отримання детальної інформації про те, як налаштувати вимоги для цих полів. Зверніть увагу, що існує максимальний ліміт у 4999 зареєстрованих осіб на зустріч, і користувачі побачать помилку, якщо ліміт зустрічі буде вичерпано.\n\n **Попередні вимоги:** \n* Організатор повинен мати тип користувача **Licensed**.\n\n**[Області дії (Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:admin`,`meeting:write`\n\n**[Детальні області дії (Granular Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:registrant`,`meeting:write:registrant:admin`\n\n**[Позначка ліміту запитів](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.cGFzdE1lZXRpbmdQYXJ0aWNpcGFudHM.display_name": {
-          "source": "Get Past Meeting Participants",
+          "source": "Get past meeting participants",
           "message": "Отримати учасників минулої зустрічі"
         },
         "app.Wm9vbQ.action.cGFzdE1lZXRpbmdQYXJ0aWNpcGFudHM.short_desc": {
@@ -448,7 +448,7 @@
           "message": "Отримати інформацію про учасників минулої зустрічі. Зверніть увагу, що API не повертає результатів, якщо в зустрічі є лише один учасник.  \n   \n \n**Передумови:**  \n \n* Платний обліковий запис із планом Pro або вищим.\n\n  \n    \n   **Примітка**: двічі закодуйте свій UUID під час використання цього API, якщо UUID починається з '-' або містить '-' всередині.\n\n\n**[Області дії](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:admin`,`meeting:read`\n\n**[Деталізовані області дії](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:list_past_participants`,`meeting:read:list_past_participants:admin`\n\n**[Мітка ліміту частоти запитів](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.bGlzdFdlYmluYXJQYXJ0aWNpcGFudHM.display_name": {
-          "source": "List Webinar Participants",
+          "source": "List webinar participants",
           "message": "Отримати список учасників вебінару"
         },
         "app.Wm9vbQ.action.bGlzdFdlYmluYXJQYXJ0aWNpcGFudHM.short_desc": {
@@ -460,7 +460,7 @@
           "message": "Отримати список усіх учасників, які відвідали вебінар, проведений у минулому.\n\n**Попередні вимоги:**\n* План Pro або вище з додатком для вебінарів.\n\n**[Області дії (Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:admin`,`webinar:read`\n\n**[Детальні області дії (Granular Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:list_past_participants:admin`,`webinar:read:list_past_participants`\n\n**[Позначка ліміту запитів](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.bWVldGluZ3M.display_name": {
-          "source": "List Meetings",
+          "source": "List meetings",
           "message": "Отримати список зустрічей"
         },
         "app.Wm9vbQ.action.bWVldGluZ3M.short_desc": {
@@ -472,7 +472,7 @@
           "message": "Отримати список запланованих зустрічей організатора. Для додатків на рівні користувача передайте [значення `me`](-docs-api-rest-using-zoom-apis-#the-me-keyword) замість параметра `userId`.\n\n**Попередні вимоги:**\n* Цей API підтримує **лише** заплановані зустрічі. Цей API не повертає інформацію про миттєві зустрічі.\n* Цей API повертає лише [непрострочені зустрічі](https:-support.zoom.us-hc-en-us-articles-201362373-Meeting-ID#h_c73f9b08-c1c0-4a1a-b538-e01ebb98e844) користувача.\n* Якщо для `type` встановлено `upcoming`, `upcoming_meetings` або `previous_meetings`, буде повернуто дані зустрічей щонайбільше за 6 місяців.\n\n**[Області дії (Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:admin`,`meeting:read`\n\n**[Детальні області дії (Granular Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:list_meetings`,`meeting:read:list_meetings:admin`\n\n**[Позначка ліміту запитів](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.bWVldGluZ0NyZWF0ZQ.display_name": {
-          "source": "Create a Meeting",
+          "source": "Create a meeting",
           "message": "Створити зустріч"
         },
         "app.Wm9vbQ.action.bWVldGluZ0NyZWF0ZQ.short_desc": {
@@ -484,7 +484,7 @@
           "message": "[Створити зустріч](https:-support.zoom.us-hc-en-us-articles-201362413-Scheduling-meetings) для користувача. Для додатків на рівні користувача передайте [значення `me`](-docs-api-rest-using-zoom-apis-#the-me-keyword) замість параметра `userId`.\n\n**Попередні вимоги:**\n* Значення `start_url` зустрічі — це URL-адреса, яку організатор або альтернативний організатор може використовувати для початку зустрічі. Термін дії значення `start_url` становить **дві години** для всіх звичайних користувачів.\n* Для організаторів зустрічей `custCreate` — користувачів, створених із параметром `custCreate` через API [**Create users**](-docs-api-users-#tag-users-POST-users) — термін дії параметра `start_url` становить **90 днів** із моменту генерації `start_url`.\n* З міркувань безпеки рекомендований спосіб програмного отримання оновленого значення `start_url` після закінчення терміну дії — це виклик API [**Get a meeting**](-docs-api-meetings-#tag-meetings-GET-meetings-meetingId). Зверніться до значення `start_url` у відповіді.\n* **100 запитів на день**. Ліміт запитів застосовується до `userId` **організатора зустрічі**, використаного для виконання запиту.\n\n**[Області дії (Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:admin`,`meeting:write`\n\n**[Детальні області дії (Granular Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:meeting`,`meeting:write:meeting:admin`\n\n**[Позначка ліміту запитів](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nc0xpc3Q.display_name": {
-          "source": "List All Recordings",
+          "source": "List all recordings",
           "message": "Список усіх записів"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nc0xpc3Q.short_desc": {
@@ -496,7 +496,7 @@
           "message": "Повертає список усіх [хмарних записів](https:-support.zoom.us-hc-en-us-articles-203741855-Cloud-Recording) для користувача.  \n\nДля програм рівня користувача передайте [значення `me`](https:-developers.zoom.us-docs-api-rest-using-zoom-apis-#the-me-keyword) замість параметра `userId`.  Щоб отримати доступ до захищеного паролем хмарного запису користувача, надішліть [токен доступу OAuth](https:-developers.zoom.us-docs-integrations-oauth-) користувача як bearer-токен у заголовку авторизації.  \n\nПриклад:  `curl -H \"Authorization: Bearer <ACCESS_TOKEN>\" https:-base-domain-rec-archive-download-xyz`  \n\n**Передумови:**  \n* Потрібен план Pro або вищий.  \n* Необхідно ввімкнути Cloud Recording в обліковому записі користувача.\n\n**[Області дії](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `recording:read:admin`,`recording:read`\n\n**[Деталізовані області дії](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `cloud_recording:read:list_user_recordings`,`cloud_recording:read:list_user_recordings:master`,`cloud_recording:read:list_user_recordings:admin`\n\n**[Мітка ліміту частоти запитів](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.d2ViaW5hcnM.display_name": {
-          "source": "List Webinars",
+          "source": "List webinars",
           "message": "Список вебінарів"
         },
         "app.Wm9vbQ.action.d2ViaW5hcnM.short_desc": {
@@ -508,7 +508,7 @@
           "message": "Повернути список усіх вебінарів, запланованих організатором або від імені організатора вебінару. Для програм рівня користувача передайте [значення `me`](https:-developers.zoom.us-docs-api-rest-using-zoom-apis-#the-me-keyword) замість параметра `userId`. \n\n Користувачі Zoom із [планом webinar](https:-zoom.us-webinar) мають доступ до створення вебінарів та керування ними. Вебінари дозволяють організатору транслювати зустріч Zoom для щонайбільше 10 000 учасників. \n\n**Примітка** Цей API повертає лише [непрострочені вебінари](https:-support.zoom.us-hc-en-us-articles-201362373-Meeting-ID#h_c73f9b08-c1c0-4a1a-b538-e01ebb98e844) користувача. \n\n **Передумови** \n* План Pro або вищий із доповненням webinar.\n\n**[Області дії](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:admin`,`webinar:read`\n\n**[Деталізовані області дії](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:list_webinars`,`webinar:read:list_webinars:admin`\n\n**[Мітка ліміту частоти запитів](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.d2ViaW5hckNyZWF0ZQ.display_name": {
-          "source": "Create a Webinar",
+          "source": "Create a webinar",
           "message": "Створити вебінар"
         },
         "app.Wm9vbQ.action.d2ViaW5hckNyZWF0ZQ.short_desc": {
@@ -520,7 +520,7 @@
           "message": "Запланувати вебінар для користувача, який є організатором вебінару. Для програм рівня користувача передайте [значення `me`](https:-developers.zoom.us-docs-api-rest-using-zoom-apis-#the-me-keyword) замість параметра `userId`. \n\n Вебінари дозволяють організатору транслювати зустріч Zoom для щонайбільше 10 000 учасників. \n\n**Ліміт частоти запитів:**\nМаксимум до **100 запитів на день**. Ліміт застосовується до `userId` **організатора вебінару**, який використовується для здійснення запиту. \n\n**Передумови:** \n* План Pro або вищий із доповненням [Webinar plan](https:-zoom.us-webinar).\n\n**[Області дії](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write`,`webinar:write:admin`\n\n**[Деталізовані області дії](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write:webinar`,`webinar:write:webinar:admin`\n\n**[Мітка ліміту частоти запитів](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.d2ViaW5hckRlbGV0ZQ.display_name": {
-          "source": "Delete a Webinar",
+          "source": "Delete a webinar",
           "message": "Видалити вебінар"
         },
         "app.Wm9vbQ.action.d2ViaW5hckRlbGV0ZQ.short_desc": {
@@ -532,7 +532,7 @@
           "message": "Видалити вебінар. \n\n\n**Передумови:**  \n \n* План Pro або вищий із доповненням webinar.\n\n**[Області дії](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write:admin`,`webinar:write`\n\n**[Деталізовані області дії](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:delete:webinar`,`webinar:delete:webinar:admin`\n\n**[Мітка ліміту частоти запитів](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.d2ViaW5hcg.display_name": {
-          "source": "Get a Webinar",
+          "source": "Get a webinar",
           "message": "Отримати вебінар"
         },
         "app.Wm9vbQ.action.d2ViaW5hcg.short_desc": {
@@ -544,7 +544,7 @@
           "message": "Отримати відомості про запланований вебінар Zoom.\n  \n   \n \n**Передумови:**\n* План Pro або вищий із доповненням Webinar.\n\n**[Області дії](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:admin`,`webinar:read`\n\n**[Деталізовані області дії](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:webinar`,`webinar:read:webinar:admin`\n\n**[Мітка ліміту частоти запитів](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.d2ViaW5hclVwZGF0ZQ.display_name": {
-          "source": "Update a Webinar",
+          "source": "Update a webinar",
           "message": "Оновити вебінар"
         },
         "app.Wm9vbQ.action.d2ViaW5hclVwZGF0ZQ.short_desc": {
@@ -556,7 +556,7 @@
           "message": "Внести зміни до запланованого вебінару. \n\n**100 запитів на день**. Ліміт частоти запитів застосовується до `userId` **організатора вебінару**, який використовується для здійснення запиту. \n\n**Передумови** \n* План Pro або вищий із доповненням webinar.\n\n**[Області дії](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write`,`webinar:write:admin`\n\n**[Деталізовані області дії](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:update:webinar`,`webinar:update:webinar:admin`\n\n**[Мітка ліміту частоти запитів](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.d2ViaW5hclJlZ2lzdHJhbnRz.display_name": {
-          "source": "List Webinar Registrants",
+          "source": "List webinar registrants",
           "message": "Список зареєстрованих учасників вебінару"
         },
         "app.Wm9vbQ.action.d2ViaW5hclJlZ2lzdHJhbnRz.short_desc": {
@@ -568,7 +568,7 @@
           "message": "Повернути список усіх користувачів, зареєстрованих на певний вебінар. Користувачі Zoom із [планом webinar](https:-zoom.us-webinar) мають доступ до створення вебінарів та керування ними. Функціонал вебінарів дозволяє організатору транслювати зустріч Zoom для щонайбільше 10 000 учасників. Планування [вебінару з реєстрацією](https:-support.zoom.us-hc-en-us-articles-204619915-Scheduling-a-Webinar-with-Registration) вимагає від ваших реєстрантів заповнення короткої форми перед отриманням посилання для приєднання до вебінару.  \n\n\n**Передумови**\n* План Pro або вищий із доповненням Webinar.  \n \n\n\n**[Області дії](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:admin`,`webinar:read`\n\n**[Деталізовані області дії](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:list_registrants`,`webinar:read:list_registrants:admin`\n\n**[Мітка ліміту частоти запитів](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.d2ViaW5hclJlZ2lzdHJhbnRDcmVhdGU.display_name": {
-          "source": "Add a Webinar Registrant",
+          "source": "Add a webinar registrant",
           "message": "Додати зареєстрованого учасника вебінару"
         },
         "app.Wm9vbQ.action.d2ViaW5hclJlZ2lzdHJhbnRDcmVhdGU.short_desc": {

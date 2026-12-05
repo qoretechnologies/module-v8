@@ -460,24 +460,24 @@
           "message": "The table name"
         },
         "app.WmVuZGVzaw.action.U2hvd0FjY291bnRTZXR0aW5ncw.display_name": {
-          "source": "Show Settings",
-          "message": "Show Settings"
+          "source": "Show settings",
+          "message": "Show settings"
         },
         "app.WmVuZGVzaw.action.U2hvd0FjY291bnRTZXR0aW5ncw.short_desc": {
-          "source": "Show Settings",
-          "message": "Show Settings"
+          "source": "Show settings",
+          "message": "Show settings"
         },
         "app.WmVuZGVzaw.action.U2hvd0FjY291bnRTZXR0aW5ncw.desc": {
           "source": "Shows the settings that are available for the account.\n\n#### Allowed For\n\n* Agents\n",
           "message": "Shows the settings that are available for the account.\n\n#### Allowed For\n\n* Agents\n"
         },
         "app.WmVuZGVzaw.action.U2hvd0F0dGFjaG1lbnQ.display_name": {
-          "source": "Show Attachment",
-          "message": "Show Attachment"
+          "source": "Show attachment",
+          "message": "Show attachment"
         },
         "app.WmVuZGVzaw.action.U2hvd0F0dGFjaG1lbnQ.short_desc": {
-          "source": "Show Attachment",
-          "message": "Show Attachment"
+          "source": "Show attachment",
+          "message": "Show attachment"
         },
         "app.WmVuZGVzaw.action.U2hvd0F0dGFjaG1lbnQ.desc": {
           "source": "Shows attachment details. You can get the value of the `attachment_id` parameter by listing the ticket's comments.\nSee [List Comments](-api-reference-ticketing-tickets-ticket_comments-#list-comments). Each comment\nin the list has an `attachments` list that specifies an `id` for each attachment.\n\n\n #### Allowed for\n\n * Agents\n",
@@ -496,12 +496,12 @@
           "message": "URI path variable \"attachment_id\""
         },
         "app.WmVuZGVzaw.action.TGlzdEdyb3Vwcw.display_name": {
-          "source": "List Groups",
-          "message": "List Groups"
+          "source": "List groups",
+          "message": "List groups"
         },
         "app.WmVuZGVzaw.action.TGlzdEdyb3Vwcw.short_desc": {
-          "source": "List Groups",
-          "message": "List Groups"
+          "source": "List groups",
+          "message": "List groups"
         },
         "app.WmVuZGVzaw.action.TGlzdEdyb3Vwcw.desc": {
           "source": "#### Pagination\n\n* Cursor pagination (recommended)\n* Offset pagination\n\nSee [Pagination](-api-reference-introduction-pagination-).\n\nReturns a maximum of 100 records per page.\n\n#### Allowed For\n\n* Admins\n* Agents\n",
@@ -520,156 +520,156 @@
           "message": "Whether to exclude deleted entities"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlR3JvdXA.display_name": {
-          "source": "Create Group",
-          "message": "Create Group"
+          "source": "Create group",
+          "message": "Create group"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlR3JvdXA.short_desc": {
-          "source": "Create Group",
-          "message": "Create Group"
+          "source": "Create group",
+          "message": "Create group"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlR3JvdXA.desc": {
           "source": "#### Allowed For\n\n* Admins\n* Agents assigned to a custom role with permissions to manage groups (Enterprise only)\n",
           "message": "#### Allowed For\n\n* Admins\n* Agents assigned to a custom role with permissions to manage groups (Enterprise only)\n"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlR3JvdXA.display_name": {
-          "source": "Delete Group",
-          "message": "Delete Group"
+          "source": "Delete group",
+          "message": "Delete group"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlR3JvdXA.short_desc": {
-          "source": "Delete Group",
-          "message": "Delete Group"
+          "source": "Delete group",
+          "message": "Delete group"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlR3JvdXA.desc": {
           "source": "#### Allowed For\n\n* Admins\n* Agents assigned to a custom role with permissions to manage groups (Enterprise only)\n",
           "message": "#### Allowed For\n\n* Admins\n* Agents assigned to a custom role with permissions to manage groups (Enterprise only)\n"
         },
         "app.WmVuZGVzaw.action.U2hvd0dyb3VwQnlJZA.display_name": {
-          "source": "Show Group",
-          "message": "Show Group"
+          "source": "Show group",
+          "message": "Show group"
         },
         "app.WmVuZGVzaw.action.U2hvd0dyb3VwQnlJZA.short_desc": {
-          "source": "Show Group",
-          "message": "Show Group"
+          "source": "Show group",
+          "message": "Show group"
         },
         "app.WmVuZGVzaw.action.U2hvd0dyb3VwQnlJZA.desc": {
           "source": "#### Allowed For\n\n* Admins\n* Agents\n",
           "message": "#### Allowed For\n\n* Admins\n* Agents\n"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlR3JvdXA.display_name": {
-          "source": "Update Group",
-          "message": "Update Group"
+          "source": "Update group",
+          "message": "Update group"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlR3JvdXA.short_desc": {
-          "source": "Update Group",
-          "message": "Update Group"
+          "source": "Update group",
+          "message": "Update group"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlR3JvdXA.desc": {
           "source": "#### Allowed For\n\n* Admins\n",
           "message": "#### Allowed For\n\n* Admins\n"
         },
         "app.WmVuZGVzaw.action.TGlzdE9yZ2FuaXphdGlvbnM.display_name": {
-          "source": "List Organizations",
-          "message": "List Organizations"
+          "source": "List organizations",
+          "message": "List organizations"
         },
         "app.WmVuZGVzaw.action.TGlzdE9yZ2FuaXphdGlvbnM.short_desc": {
-          "source": "List Organizations",
-          "message": "List Organizations"
+          "source": "List organizations",
+          "message": "List organizations"
         },
         "app.WmVuZGVzaw.action.TGlzdE9yZ2FuaXphdGlvbnM.desc": {
           "source": "#### Pagination\n\n* Cursor pagination (recommended)\n* Offset pagination\n\nSee [Pagination](-api-reference-introduction-pagination-).\n\nReturns a maximum of 100 records per page.\n\n#### Allowed For\n\n* Agents, with certain restrictions\n\nIf the agent has a custom agent role that restricts their access to only users in their own organization, a 403 Forbidden error is returned. See [Creating custom agent roles](https:-support.zendesk.com-hc-en-us-articles-203662026-Creating-custom-roles-and-assigning-agents#topic_cxn_hig_bd) in Zendesk help.\n",
           "message": "#### Pagination\n\n* Cursor pagination (recommended)\n* Offset pagination\n\nSee [Pagination](-api-reference-introduction-pagination-).\n\nReturns a maximum of 100 records per page.\n\n#### Allowed For\n\n* Agents, with certain restrictions\n\nIf the agent has a custom agent role that restricts their access to only users in their own organization, a 403 Forbidden error is returned. See [Creating custom agent roles](https:-support.zendesk.com-hc-en-us-articles-203662026-Creating-custom-roles-and-assigning-agents#topic_cxn_hig_bd) in Zendesk help.\n"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Create Organization",
-          "message": "Create Organization"
+          "source": "Create organization",
+          "message": "Create organization"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlT3JnYW5pemF0aW9u.short_desc": {
-          "source": "Create Organization",
-          "message": "Create Organization"
+          "source": "Create organization",
+          "message": "Create organization"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlT3JnYW5pemF0aW9u.desc": {
           "source": "You must provide a unique `name` for each organization. Normally\nthe system doesn't allow records to be created with identical names.\nHowever, a race condition can occur if you make two or more identical\nPOSTs very close to each other, causing the records to have identical\norganization names.\n\n#### Allowed For\n\n* Admins\n* Agents assigned to a custom role with permissions to manage organizations (Enterprise only)\n",
           "message": "You must provide a unique `name` for each organization. Normally\nthe system doesn't allow records to be created with identical names.\nHowever, a race condition can occur if you make two or more identical\nPOSTs very close to each other, causing the records to have identical\norganization names.\n\n#### Allowed For\n\n* Admins\n* Agents assigned to a custom role with permissions to manage organizations (Enterprise only)\n"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Delete Organization",
-          "message": "Delete Organization"
+          "source": "Delete organization",
+          "message": "Delete organization"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlT3JnYW5pemF0aW9u.short_desc": {
-          "source": "Delete Organization",
-          "message": "Delete Organization"
+          "source": "Delete organization",
+          "message": "Delete organization"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlT3JnYW5pemF0aW9u.desc": {
           "source": "#### Allowed For\n\n* Admins\n* Agents assigned to a custom role with permissions to manage organizations (Enterprise only)\n",
           "message": "#### Allowed For\n\n* Admins\n* Agents assigned to a custom role with permissions to manage organizations (Enterprise only)\n"
         },
         "app.WmVuZGVzaw.action.U2hvd09yZ2FuaXphdGlvbg.display_name": {
-          "source": "Show Organization",
-          "message": "Show Organization"
+          "source": "Show organization",
+          "message": "Show organization"
         },
         "app.WmVuZGVzaw.action.U2hvd09yZ2FuaXphdGlvbg.short_desc": {
-          "source": "Show Organization",
-          "message": "Show Organization"
+          "source": "Show organization",
+          "message": "Show organization"
         },
         "app.WmVuZGVzaw.action.U2hvd09yZ2FuaXphdGlvbg.desc": {
           "source": "#### Allowed For\n\n* Admins\n* Agents\n",
           "message": "#### Allowed For\n\n* Admins\n* Agents\n"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Update Organization",
-          "message": "Update Organization"
+          "source": "Update organization",
+          "message": "Update organization"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlT3JnYW5pemF0aW9u.short_desc": {
-          "source": "Update Organization",
-          "message": "Update Organization"
+          "source": "Update organization",
+          "message": "Update organization"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlT3JnYW5pemF0aW9u.desc": {
           "source": "#### Allowed For\n\n* Admins\n* Agents\n\nAgents with no permissions restrictions can only update \"notes\" on organizations.\n\n**Note:** Updating an organization's `domain_names` property overwrites all existing `domain_names` values. To prevent this, submit a complete list of `domain_names` for the organization in your request.\n\n#### Example Request\n\n```js\n\n  \"organization\": \n    \"notes\": \"Something interesting\"\n  \n\n```\n",
           "message": "#### Allowed For\n\n* Admins\n* Agents\n\nAgents with no permissions restrictions can only update \"notes\" on organizations.\n\n**Note:** Updating an organization's `domain_names` property overwrites all existing `domain_names` values. To prevent this, submit a complete list of `domain_names` for the organization in your request.\n\n#### Example Request\n\n```js\n\n  \"organization\": \n    \"notes\": \"Something interesting\"\n  \n\n```\n"
         },
         "app.WmVuZGVzaw.action.TGlzdFNlYXJjaFJlc3VsdHM.display_name": {
-          "source": "List Search Results",
-          "message": "List Search Results"
+          "source": "List search results",
+          "message": "List search results"
         },
         "app.WmVuZGVzaw.action.TGlzdFNlYXJjaFJlc3VsdHM.short_desc": {
-          "source": "List Search Results",
-          "message": "List Search Results"
+          "source": "List search results",
+          "message": "List search results"
         },
         "app.WmVuZGVzaw.action.TGlzdFNlYXJjaFJlc3VsdHM.desc": {
           "source": "Returns the search results. See [Query basics](#query-basics) for the syntax of the `query` parameter.\n\nUse the ampersand character (&) to append the `sort_by` or `sort_order` parameters to the URL.\n\nFor examples, see [Searching with Zendesk API](-documentation-ticketing-using-the-zendesk-api-searching-with-the-zendesk-api).\n\n#### Allowed For\n\n* Agents\n\n#### Pagination\n\n* Offset pagination only\n\nOffset pagination may result in duplicate results when paging. You can also use the \n[Export Search Results](-api-reference-ticketing-ticket-management-search-#export-search-results) endpoint, which \nuses cursor-based pagination and doesn't return duplicate results. See \n[Using cursor pagination](-api-reference-introduction-pagination-#using-cursor-pagination) for more information.\n\n\n#### Errors JSON Format\n\nErrors are represented as JSON objects which have the following keys:\n\n| Name                  | Type                 | Comment\n| - | -| -\n| error                 | string               | The type of error. Examples: \"unavailable\", \"invalid\"\n| description           | string               |\n\n##### Example Error\n```js\n\n  \"error\": \"unavailable\",\n  \"description\": \"Sorry, we could not complete your search query. Please try again in a moment.\"\n\n```\n",
           "message": "Returns the search results. See [Query basics](#query-basics) for the syntax of the `query` parameter.\n\nUse the ampersand character (&) to append the `sort_by` or `sort_order` parameters to the URL.\n\nFor examples, see [Searching with Zendesk API](-documentation-ticketing-using-the-zendesk-api-searching-with-the-zendesk-api).\n\n#### Allowed For\n\n* Agents\n\n#### Pagination\n\n* Offset pagination only\n\nOffset pagination may result in duplicate results when paging. You can also use the \n[Export Search Results](-api-reference-ticketing-ticket-management-search-#export-search-results) endpoint, which \nuses cursor-based pagination and doesn't return duplicate results. See \n[Using cursor pagination](-api-reference-introduction-pagination-#using-cursor-pagination) for more information.\n\n\n#### Errors JSON Format\n\nErrors are represented as JSON objects which have the following keys:\n\n| Name                  | Type                 | Comment\n| - | -| -\n| error                 | string               | The type of error. Examples: \"unavailable\", \"invalid\"\n| description           | string               |\n\n##### Example Error\n```js\n\n  \"error\": \"unavailable\",\n  \"description\": \"Sorry, we could not complete your search query. Please try again in a moment.\"\n\n```\n"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldE1ldHJpY3M.display_name": {
-          "source": "List Ticket Metrics",
-          "message": "List Ticket Metrics"
+          "source": "List ticket metrics",
+          "message": "List ticket metrics"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldE1ldHJpY3M.short_desc": {
-          "source": "List Ticket Metrics",
-          "message": "List Ticket Metrics"
+          "source": "List ticket metrics",
+          "message": "List ticket metrics"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldE1ldHJpY3M.desc": {
           "source": "Returns a list of tickets with their metrics.\n\nTickets are ordered chronologically by created date, from newest to oldest.\nThe last ticket listed may not be the absolute oldest ticket in your account\ndue to ticket archiving.\n\nArchived tickets are not included in the response. See\n[About archived tickets](https:-support.zendesk.com-hc-en-us-articles-203657756) in\nZendesk help.\n\n#### Pagination\n\n- Cursor pagination (recommended)\n- Offset pagination\n\nSee [Pagination](-api-reference-introduction-pagination-).\n\nReturns a maximum of 100 records per page.\n\n\n#### Allowed For\n\n* Agents\n",
           "message": "Returns a list of tickets with their metrics.\n\nTickets are ordered chronologically by created date, from newest to oldest.\nThe last ticket listed may not be the absolute oldest ticket in your account\ndue to ticket archiving.\n\nArchived tickets are not included in the response. See\n[About archived tickets](https:-support.zendesk.com-hc-en-us-articles-203657756) in\nZendesk help.\n\n#### Pagination\n\n- Cursor pagination (recommended)\n- Offset pagination\n\nSee [Pagination](-api-reference-introduction-pagination-).\n\nReturns a maximum of 100 records per page.\n\n\n#### Allowed For\n\n* Agents\n"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldE1ldHJpY3M.display_name": {
-          "source": "Show Ticket Metrics",
-          "message": "Show Ticket Metrics"
+          "source": "Show ticket metrics",
+          "message": "Show ticket metrics"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldE1ldHJpY3M.short_desc": {
-          "source": "Show Ticket Metrics",
-          "message": "Show Ticket Metrics"
+          "source": "Show ticket metrics",
+          "message": "Show ticket metrics"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldE1ldHJpY3M.desc": {
           "source": "Returns a specific metric, or the metrics of a specific ticket.\n\n#### Pagination\n\n- Cursor pagination (recommended)\n- Offset pagination\n\nSee [Pagination](-api-reference-introduction-pagination-).\n\nReturns a maximum of 100 records per page.\n\n#### Allowed For\n\n* Agents\n",
           "message": "Returns a specific metric, or the metrics of a specific ticket.\n\n#### Pagination\n\n- Cursor pagination (recommended)\n- Offset pagination\n\nSee [Pagination](-api-reference-introduction-pagination-).\n\nReturns a maximum of 100 records per page.\n\n#### Allowed For\n\n* Agents\n"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldHM.display_name": {
-          "source": "List Tickets",
-          "message": "List Tickets"
+          "source": "List tickets",
+          "message": "List tickets"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldHM.short_desc": {
-          "source": "List Tickets",
-          "message": "List Tickets"
+          "source": "List tickets",
+          "message": "List tickets"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldHM.desc": {
           "source": "List tickets",
@@ -688,72 +688,72 @@
           "message": "Lists tickets by external id. External ids don't have to be unique for each ticket. As a result, the request may return multiple tickets with the same external id."
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVGlja2V0.display_name": {
-          "source": "Create Ticket",
-          "message": "Create Ticket"
+          "source": "Create ticket",
+          "message": "Create ticket"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVGlja2V0.short_desc": {
-          "source": "Create Ticket",
-          "message": "Create Ticket"
+          "source": "Create ticket",
+          "message": "Create ticket"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVGlja2V0.desc": {
           "source": "Create ticket",
           "message": "Create ticket"
         },
         "app.WmVuZGVzaw.action.Q291bnRUaWNrZXRz.display_name": {
-          "source": "Count Tickets",
-          "message": "Count Tickets"
+          "source": "Count tickets",
+          "message": "Count tickets"
         },
         "app.WmVuZGVzaw.action.Q291bnRUaWNrZXRz.short_desc": {
-          "source": "Count Tickets",
-          "message": "Count Tickets"
+          "source": "Count tickets",
+          "message": "Count tickets"
         },
         "app.WmVuZGVzaw.action.Q291bnRUaWNrZXRz.desc": {
           "source": "Returns an approximate count of tickets in the account. If the count exceeds 100,000, it is updated every 24 hours.\n\n`ccd` lists tickets that the specified user is cc'd on.\n\nThe `count[refreshed_at]` property is a timestamp that indicates when the count was last updated.\n\n**Note**: When the count exceeds 100,000, `count[refreshed_at]` may occasionally be null.\nThis indicates that the count is being updated in the background, and `count[value]` is limited to 100,000 until the update is complete.\n\n#### Allowed For\n* Agents",
           "message": "Returns an approximate count of tickets in the account. If the count exceeds 100,000, it is updated every 24 hours.\n\n`ccd` lists tickets that the specified user is cc'd on.\n\nThe `count[refreshed_at]` property is a timestamp that indicates when the count was last updated.\n\n**Note**: When the count exceeds 100,000, `count[refreshed_at]` may occasionally be null.\nThis indicates that the count is being updated in the background, and `count[value]` is limited to 100,000 until the update is complete.\n\n#### Allowed For\n* Agents"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVGlja2V0.display_name": {
-          "source": "Delete Ticket",
-          "message": "Delete Ticket"
+          "source": "Delete ticket",
+          "message": "Delete ticket"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVGlja2V0.short_desc": {
-          "source": "Delete Ticket",
-          "message": "Delete Ticket"
+          "source": "Delete ticket",
+          "message": "Delete ticket"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVGlja2V0.desc": {
           "source": "#### Allowed For\n\n* Admins\n* Agents with permission to delete tickets\n\nAgent delete permissions are set in Support. See\n[Deleting tickets](https:-support.zendesk.com-hc-en-us-articles-203690936)\nin the Support Help Center.\n\n#### Ticket deletion rate limit\n\nYou can delete 400 tickets every 1 minute using this endpoint.\nThe rate limiting mechanism behaves as described in\n[Rate limits](-api-reference-introduction-rate-limits-) in the API introduction.\nZendesk recommends that you obey the Retry-After header values.\nTo delete many tickets, you may use [Bulk Delete Tickets](-api-reference-ticketing-tickets-tickets-#bulk-delete-tickets).",
           "message": "#### Allowed For\n\n* Admins\n* Agents with permission to delete tickets\n\nAgent delete permissions are set in Support. See\n[Deleting tickets](https:-support.zendesk.com-hc-en-us-articles-203690936)\nin the Support Help Center.\n\n#### Ticket deletion rate limit\n\nYou can delete 400 tickets every 1 minute using this endpoint.\nThe rate limiting mechanism behaves as described in\n[Rate limits](-api-reference-introduction-rate-limits-) in the API introduction.\nZendesk recommends that you obey the Retry-After header values.\nTo delete many tickets, you may use [Bulk Delete Tickets](-api-reference-ticketing-tickets-tickets-#bulk-delete-tickets)."
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldA.display_name": {
-          "source": "Show Ticket",
-          "message": "Show Ticket"
+          "source": "Show ticket",
+          "message": "Show ticket"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldA.short_desc": {
-          "source": "Show Ticket",
-          "message": "Show Ticket"
+          "source": "Show ticket",
+          "message": "Show ticket"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldA.desc": {
           "source": "Returns a number of ticket properties though not the ticket comments. To get the comments, use [List Comments](-api-reference-ticketing-tickets-ticket_comments-#list-comments)\n\n#### Allowed For\n* Agents",
           "message": "Returns a number of ticket properties though not the ticket comments. To get the comments, use [List Comments](-api-reference-ticketing-tickets-ticket_comments-#list-comments)\n\n#### Allowed For\n* Agents"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVGlja2V0.display_name": {
-          "source": "Update Ticket",
-          "message": "Update Ticket"
+          "source": "Update ticket",
+          "message": "Update ticket"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVGlja2V0.short_desc": {
-          "source": "Update Ticket",
-          "message": "Update Ticket"
+          "source": "Update ticket",
+          "message": "Update ticket"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVGlja2V0.desc": {
           "source": "Update ticket",
           "message": "Update ticket"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXBsb2Fk.display_name": {
-          "source": "Delete Upload",
-          "message": "Delete Upload"
+          "source": "Delete upload",
+          "message": "Delete upload"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXBsb2Fk.short_desc": {
-          "source": "Delete Upload",
-          "message": "Delete Upload"
+          "source": "Delete upload",
+          "message": "Delete upload"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXBsb2Fk.desc": {
           "source": "#### Allowed for\n\n* End Users\n",
@@ -772,60 +772,60 @@
           "message": "URI path variable \"token\""
         },
         "app.WmVuZGVzaw.action.TGlzdFVzZXJz.display_name": {
-          "source": "List Users",
-          "message": "List Users"
+          "source": "List users",
+          "message": "List users"
         },
         "app.WmVuZGVzaw.action.TGlzdFVzZXJz.short_desc": {
-          "source": "List Users",
-          "message": "List Users"
+          "source": "List users",
+          "message": "List users"
         },
         "app.WmVuZGVzaw.action.TGlzdFVzZXJz.desc": {
           "source": "#### Pagination\n\n* Cursor pagination (recommended)\n* Offset pagination\n\nSee [Pagination](-api-reference-introduction-pagination-).\n\nReturns a maximum of 100 records per page.\n\n#### Allowed For\n\n* Admins, Agents and Light Agents\n",
           "message": "#### Pagination\n\n* Cursor pagination (recommended)\n* Offset pagination\n\nSee [Pagination](-api-reference-introduction-pagination-).\n\nReturns a maximum of 100 records per page.\n\n#### Allowed For\n\n* Admins, Agents and Light Agents\n"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVXNlcg.display_name": {
-          "source": "Create User",
-          "message": "Create User"
+          "source": "Create user",
+          "message": "Create user"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVXNlcg.short_desc": {
-          "source": "Create User",
-          "message": "Create User"
+          "source": "Create user",
+          "message": "Create user"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVXNlcg.desc": {
           "source": "Create user",
           "message": "Create user"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXNlcg.display_name": {
-          "source": "Delete User",
-          "message": "Delete User"
+          "source": "Delete user",
+          "message": "Delete user"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXNlcg.short_desc": {
-          "source": "Delete User",
-          "message": "Delete User"
+          "source": "Delete user",
+          "message": "Delete user"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXNlcg.desc": {
           "source": "Deletes the user and associated records from the account.\n\n**Warning**:\n\n* Deleted users are not recoverable.\n* Both agents and administrators can soft delete users in the agent interface in Zendesk Support. Agents with permission can delete end users, while administrators can delete all users except the account owner.\n\nTo comply with GDPR, a further step is needed. See [Permanently Delete User](-api-reference-ticketing-users-users-#permanently-delete-user).\n\n#### Allowed For\n\n* Admins and [agents in custom roles with permission](https:-support.zendesk.com-hc-en-us-articles-4408882153882#topic_cxn_hig_bd) to manage end users or team members\n",
           "message": "Deletes the user and associated records from the account.\n\n**Warning**:\n\n* Deleted users are not recoverable.\n* Both agents and administrators can soft delete users in the agent interface in Zendesk Support. Agents with permission can delete end users, while administrators can delete all users except the account owner.\n\nTo comply with GDPR, a further step is needed. See [Permanently Delete User](-api-reference-ticketing-users-users-#permanently-delete-user).\n\n#### Allowed For\n\n* Admins and [agents in custom roles with permission](https:-support.zendesk.com-hc-en-us-articles-4408882153882#topic_cxn_hig_bd) to manage end users or team members\n"
         },
         "app.WmVuZGVzaw.action.U2hvd1VzZXI.display_name": {
-          "source": "Show User",
-          "message": "Show User"
+          "source": "Show user",
+          "message": "Show user"
         },
         "app.WmVuZGVzaw.action.U2hvd1VzZXI.short_desc": {
-          "source": "Show User",
-          "message": "Show User"
+          "source": "Show user",
+          "message": "Show user"
         },
         "app.WmVuZGVzaw.action.U2hvd1VzZXI.desc": {
           "source": "#### Allowed For\n\n* Agents\n",
           "message": "#### Allowed For\n\n* Agents\n"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVXNlcg.display_name": {
-          "source": "Update User",
-          "message": "Update User"
+          "source": "Update user",
+          "message": "Update user"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVXNlcg.short_desc": {
-          "source": "Update User",
-          "message": "Update User"
+          "source": "Update user",
+          "message": "Update user"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVXNlcg.desc": {
           "source": "Update user",

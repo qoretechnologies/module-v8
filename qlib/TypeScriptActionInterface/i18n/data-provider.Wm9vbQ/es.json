@@ -340,7 +340,7 @@
           "message": "Si es `True`, el hash de respuesta incluye un sub-hash `debug` que contiene el método/URL/encabezados de la solicitud (con valores confidenciales redactados), tamaños de solicitud y respuesta, y la duración del viaje de ida y vuelta. Útil para investigar llamadas lentas o con fallos. Desactivado de forma predeterminada para mantener las respuestas ligeras."
         },
         "app.Wm9vbQ.action.bWVldGluZ0RlbGV0ZQ.display_name": {
-          "source": "Delete a Meeting",
+          "source": "Delete a meeting",
           "message": "Eliminar una reunión"
         },
         "app.Wm9vbQ.action.bWVldGluZ0RlbGV0ZQ.short_desc": {
@@ -352,7 +352,7 @@
           "message": "Elimina una reunión.\n\n**Prerequisites**:\n* Para reuniones recurrentes, se requiere `occurrence_id` para eliminar una ocurrencia específica. Si no se proporciona, se eliminará toda la serie recurrente.\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:admin`,`meeting:write`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:delete:meeting`,`meeting:delete:meeting:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.bWVldGluZw.display_name": {
-          "source": "Get a Meeting",
+          "source": "Get a meeting",
           "message": "Obtener una reunión"
         },
         "app.Wm9vbQ.action.bWVldGluZw.short_desc": {
@@ -364,7 +364,7 @@
           "message": "Recupera los detalles de la reunión especificada.\n\n**Prerequisites**:\n* El usuario anfitrión debe tener una licencia Zoom Meetings Basic o superior.\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read`,`meeting:read:admin`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:meeting`,`meeting:read:meeting:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.bWVldGluZ1VwZGF0ZQ.display_name": {
-          "source": "Update a Meeting",
+          "source": "Update a meeting",
           "message": "Actualizar una reunión"
         },
         "app.Wm9vbQ.action.bWVldGluZ1VwZGF0ZQ.short_desc": {
@@ -376,7 +376,7 @@
           "message": "Actualiza los detalles de la reunión.\n\n**Prerequisites**\n* El valor `start_time` debe ser una fecha futura. Si se omite el valor o la fecha está en el pasado, la API ignora este valor y no actualiza ninguna reunión recurrente.\n* El objeto `recurrence` solo es obligatorio cuando se actualiza la serie completa de una reunión recurrente con `type=8`.\n* Esta API tiene un límite de velocidad de **100 solicitudes por día**. Puede actualizar una reunión un máximo de 100 veces en un período de 24 horas.\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write`,`meeting:write:admin`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:update:meeting:admin`,`meeting:update:meeting`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.R2V0YW1lZXRpbmdzdW1tYXJ5.display_name": {
-          "source": "Get a Meeting Summary",
+          "source": "Get a meeting summary",
           "message": "Obtener el resumen de una reunión"
         },
         "app.Wm9vbQ.action.R2V0YW1lZXRpbmdzdW1tYXJ5.short_desc": {
@@ -388,7 +388,7 @@
           "message": "Muestra información sobre el resumen de una reunión.\n\n**Prerequisites**\n* El tipo de usuario anfitrión debe tener un plan Pro o superior.\n* Habilite la función **Meeting Summary with AI Companion** en la cuenta del anfitrión.\n* Las reuniones E2ee no tienen habilitada la función de resumen.\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting_summary:read`,`meeting_summary:read:admin`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:summary`,`meeting:read:summary:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nRGVsZXRl.display_name": {
-          "source": "Delete Meeting or Webinar Recordings",
+          "source": "Delete meeting or webinar recordings",
           "message": "Eliminar grabaciones de reunión o seminario web"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nRGVsZXRl.short_desc": {
@@ -400,7 +400,7 @@
           "message": "Elimina todos los archivos de grabación de una reunión o seminario web.  \n\n**Requisitos previos**:\n* La grabación en la nube debe estar habilitada en la cuenta del usuario.  \n \n\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `recording:write:admin`,`recording:write`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `cloud_recording:delete:meeting_recording`,`cloud_recording:delete:meeting_recording:admin`,`cloud_recording:delete:meeting_recording:master`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nR2V0.display_name": {
-          "source": "Get Meeting Recordings",
+          "source": "Get meeting recordings",
           "message": "Obtener grabaciones de la reunión"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nR2V0.short_desc": {
@@ -412,7 +412,7 @@
           "message": "Devuelve todas las [grabaciones](https:-support.zoom.com-hc-en-article?id=zm_kb&sysparm_article=KB0062627#h_7420acb5-1897-4061-87b4-5b76e99c03b4) de una reunión. Utilice la propiedad `download_url` que aparece en la respuesta para descargar los archivos de grabación. Para acceder a una grabación en la nube protegida por contraseña, envíe el `download_access_token` o el [token de acceso OAuth](-docs-integrations-oauth-) del usuario como token Bearer en el encabezado de autorización. Por ejemplo: \n\n `curl -H 'Authorization: Bearer <ACCESS_TOKEN>' https:-base-domain-rec-archive-download-xyz` \n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `recording:read`,`phone_recording:read:admin`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `cloud_recording:read:list_recording_files:admin`,`cloud_recording:read:list_recording_files`,`cloud_recording:read:list_recording_files:master`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.bWVldGluZ1JlZ2lzdHJhbnRz.display_name": {
-          "source": "List Meeting Registrants",
+          "source": "List meeting registrants",
           "message": "Listar registrados a la reunión"
         },
         "app.Wm9vbQ.action.bWVldGluZ1JlZ2lzdHJhbnRz.short_desc": {
@@ -424,7 +424,7 @@
           "message": "Lista los usuarios que se han registrado para una reunión. Un anfitrión o un usuario con permisos de administrador pueden requerir el [registro para una reunión de Zoom](https:-support.zoom.us-hc-en-us-articles-211579443-Registration-for-Meetings).\n\n**Prerequisites**:\n* El tipo de usuario anfitrión debe tener un plan **Pro** o superior.\n* El registro debe estar habilitado para la reunión.\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:admin`,`meeting:read`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:list_registrants`,`meeting:read:list_registrants:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.bWVldGluZ1JlZ2lzdHJhbnRDcmVhdGU.display_name": {
-          "source": "Add a Meeting Registrant",
+          "source": "Add a meeting registrant",
           "message": "Añadir un registrado a la reunión"
         },
         "app.Wm9vbQ.action.bWVldGluZ1JlZ2lzdHJhbnRDcmVhdGU.short_desc": {
@@ -436,7 +436,7 @@
           "message": "Cree y envíe el registro de un usuario para una reunión. Consulte [Customizing webinar registration](https:-support.zoom.us-hc-en-us-articles-202835649-Customizing-webinar-registration) para obtener detalles sobre cómo establecer los requisitos para estos campos. Tenga en cuenta que hay un límite máximo de 4.999 registrados por reunión y los usuarios verán un error si se alcanza la capacidad de la reunión.\n\n**Prerequisites:**\n* El anfitrión debe ser un tipo de usuario **Licensed**.\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:admin`,`meeting:write`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:registrant`,`meeting:write:registrant:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.cGFzdE1lZXRpbmdQYXJ0aWNpcGFudHM.display_name": {
-          "source": "Get Past Meeting Participants",
+          "source": "Get past meeting participants",
           "message": "Obtener participantes de reuniones pasadas"
         },
         "app.Wm9vbQ.action.cGFzdE1lZXRpbmdQYXJ0aWNpcGFudHM.short_desc": {
@@ -448,7 +448,7 @@
           "message": "Recuperar información sobre los participantes de una reunión pasada. Tenga en cuenta que la API no devuelve resultados si solo hay un participante en una reunión.  \n   \n \n**Requisitos previos:**  \n \n* Cuenta de pago en un plan Pro o superior.\n\n  \n    \n   **Nota**: Codifique dos veces su UUID al usar esta API si el UUID comienza con un '-' o contiene '-' en él.\n\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:admin`,`meeting:read`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:list_past_participants`,`meeting:read:list_past_participants:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.bGlzdFdlYmluYXJQYXJ0aWNpcGFudHM.display_name": {
-          "source": "List Webinar Participants",
+          "source": "List webinar participants",
           "message": "Listar participantes del seminario web"
         },
         "app.Wm9vbQ.action.bGlzdFdlYmluYXJQYXJ0aWNpcGFudHM.short_desc": {
@@ -460,7 +460,7 @@
           "message": "Recupera una lista de todos los participantes que asistieron a un seminario web organizado en el pasado.\n\n**Prerequisites:**\n* Un plan Pro o superior con un complemento de seminario web.\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:admin`,`webinar:read`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:list_past_participants:admin`,`webinar:read:list_past_participants`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.bWVldGluZ3M.display_name": {
-          "source": "List Meetings",
+          "source": "List meetings",
           "message": "Listar reuniones"
         },
         "app.Wm9vbQ.action.bWVldGluZ3M.short_desc": {
@@ -472,7 +472,7 @@
           "message": "Lista las reuniones programadas de un usuario anfitrión de reuniones. Para aplicaciones a nivel de usuario, pase [el valor `me`](-docs-api-rest-using-zoom-apis-#the-me-keyword) en lugar del parámetro `userId`.\n\n**Prerequisites:**\n* Esta API **solo** admite reuniones programadas. Esta API no devuelve información sobre reuniones instantáneas.\n* Esta API solo devuelve las [reuniones no vencidas](https:-support.zoom.us-hc-en-us-articles-201362373-Meeting-ID#h_c73f9b08-c1c0-4a1a-b538-e01ebb98e844) de un usuario.\n* Cuando `type` se establece en `upcoming`, `upcoming_meetings` o `previous_meetings`, solo se devolverá un máximo de 6 meses de datos de reuniones.\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:admin`,`meeting:read`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:list_meetings`,`meeting:read:list_meetings:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.bWVldGluZ0NyZWF0ZQ.display_name": {
-          "source": "Create a Meeting",
+          "source": "Create a meeting",
           "message": "Crear una reunión"
         },
         "app.Wm9vbQ.action.bWVldGluZ0NyZWF0ZQ.short_desc": {
@@ -484,7 +484,7 @@
           "message": "[Cree una reunión](https:-support.zoom.us-hc-en-us-articles-201362413-Scheduling-meetings) para un usuario. Para aplicaciones a nivel de usuario, pase [el valor `me`](-docs-api-rest-using-zoom-apis-#the-me-keyword) en lugar del parámetro `userId`.\n\n**Prerequisites:**\n* El valor `start_url` de una reunión es la URL que un anfitrión o un anfitrión alternativo puede usar para iniciar una reunión. El tiempo de expiración del valor `start_url` es de **dos horas** para todos los usuarios regulares.\n* Para anfitriones de reuniones `custCreate` (usuarios creados con el parámetro `custCreate` a través de la API [**Create users**](-docs-api-users-#tag-users-POST-users)), el tiempo de expiración del parámetro `start_url` es de **90 días** a partir de la generación de `start_url`.\n* Por razones de seguridad, la forma recomendada de obtener mediante programación el valor `start_url` actualizado después del vencimiento es llamar a la API [**Get a meeting**](-docs-api-meetings-#tag-meetings-GET-meetings-meetingId). Consulte el valor `start_url` en la respuesta.\n* **100 solicitudes por día**. El límite de velocidad se aplica contra el `userId` del **anfitrión de la reunión** utilizado para realizar la solicitud.\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:admin`,`meeting:write`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:meeting`,`meeting:write:meeting:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nc0xpc3Q.display_name": {
-          "source": "List All Recordings",
+          "source": "List all recordings",
           "message": "Listar todas las grabaciones"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nc0xpc3Q.short_desc": {
@@ -496,7 +496,7 @@
           "message": "Enumera todas las [grabaciones en la nube](https:-support.zoom.us-hc-en-us-articles-203741855-Cloud-Recording) de un usuario.  \n\nPara aplicaciones a nivel de usuario, pase el [valor `me`](https:-developers.zoom.us-docs-api-rest-using-zoom-apis-#the-me-keyword) en lugar del parámetro `userId`. Para acceder a una grabación en la nube de un usuario protegida por código de acceso, envíe el [token de acceso OAuth](https:-developers.zoom.us-docs-integrations-oauth-) del usuario como token Bearer en el encabezado de autorización.  \n\nEjemplo:  `curl -H \"Authorization: Bearer <ACCESS_TOKEN>\" https:-base-domain-rec-archive-download-xyz`  \n\n**Requisitos previos:**  \n* Debe tener un plan Pro o superior.  \n* Debe habilitar la grabación en la nube en la cuenta del usuario.\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `recording:read:admin`,`recording:read`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `cloud_recording:read:list_user_recordings`,`cloud_recording:read:list_user_recordings:master`,`cloud_recording:read:list_user_recordings:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.d2ViaW5hcnM.display_name": {
-          "source": "List Webinars",
+          "source": "List webinars",
           "message": "Listar seminarios web"
         },
         "app.Wm9vbQ.action.d2ViaW5hcnM.short_desc": {
@@ -508,7 +508,7 @@
           "message": "Enumera todos los seminarios web programados por o en nombre de un anfitrión de seminarios web. Para aplicaciones a nivel de usuario, pase [el valor `me`](https:-developers.zoom.us-docs-api-rest-using-zoom-apis-#the-me-keyword) en lugar del parámetro `userId`. \n\n Los usuarios de Zoom con un [plan de seminario web](https:-zoom.us-webinar) tienen acceso a la creación y gestión de seminarios web. Los seminarios web permiten a un anfitrión transmitir una reunión de Zoom a hasta 10,000 asistentes. \n\n**Nota** Esta API solo devuelve los [seminarios web no caducados](https:-support.zoom.us-hc-en-us-articles-201362373-Meeting-ID#h_c73f9b08-c1c0-4a1a-b538-e01ebb98e844) de un usuario. \n\n **Requisitos previos** \n* Un plan Pro o superior con el complemento de seminario web.\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:admin`,`webinar:read`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:list_webinars`,`webinar:read:list_webinars:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.d2ViaW5hckNyZWF0ZQ.display_name": {
-          "source": "Create a Webinar",
+          "source": "Create a webinar",
           "message": "Crear un seminario web"
         },
         "app.Wm9vbQ.action.d2ViaW5hckNyZWF0ZQ.short_desc": {
@@ -520,7 +520,7 @@
           "message": "Programar un seminario web para un usuario que sea anfitrión de seminarios web. Para aplicaciones a nivel de usuario, pase [el valor `me`](https:-developers.zoom.us-docs-api-rest-using-zoom-apis-#the-me-keyword) en lugar del parámetro `userId`. \n\n Los seminarios web permiten a un anfitrión transmitir una reunión de Zoom a hasta 10,000 asistentes. \n\n**Límite de frecuencia:**\nHasta un máximo de **100 solicitudes por día**. El límite de frecuencia se aplica al `userId` del **anfitrión del seminario web** utilizado para realizar la solicitud. \n\n**Requisitos previos:** \n* Un plan Pro o superior con un complemento de [plan de seminario web](https:-zoom.us-webinar).\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write`,`webinar:write:admin`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write:webinar`,`webinar:write:webinar:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.d2ViaW5hckRlbGV0ZQ.display_name": {
-          "source": "Delete a Webinar",
+          "source": "Delete a webinar",
           "message": "Eliminar un seminario web"
         },
         "app.Wm9vbQ.action.d2ViaW5hckRlbGV0ZQ.short_desc": {
@@ -532,7 +532,7 @@
           "message": "Eliminar un seminario web. \n\n\n**Requisitos previos:**  \n \n* Plan Pro o superior con el complemento de seminario web.\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write:admin`,`webinar:write`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:delete:webinar`,`webinar:delete:webinar:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.d2ViaW5hcg.display_name": {
-          "source": "Get a Webinar",
+          "source": "Get a webinar",
           "message": "Obtener un seminario web"
         },
         "app.Wm9vbQ.action.d2ViaW5hcg.short_desc": {
@@ -544,7 +544,7 @@
           "message": "Obtener detalles de un seminario web programado de Zoom.\n  \n   \n \n**Requisitos previos:**\n* Plan Pro o superior con un complemento de seminario web.\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:admin`,`webinar:read`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:webinar`,`webinar:read:webinar:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.d2ViaW5hclVwZGF0ZQ.display_name": {
-          "source": "Update a Webinar",
+          "source": "Update a webinar",
           "message": "Actualizar un seminario web"
         },
         "app.Wm9vbQ.action.d2ViaW5hclVwZGF0ZQ.short_desc": {
@@ -556,7 +556,7 @@
           "message": "Realizar actualizaciones en un seminario web programado. \n\n**100 solicitudes por día**. El límite de frecuencia se aplica al `userId` del **anfitrión del seminario web** utilizado para realizar la solicitud. \n\n**Requisitos previos** \n* Un plan Pro o superior con un complemento de seminario web.\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write`,`webinar:write:admin`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:update:webinar`,`webinar:update:webinar:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.d2ViaW5hclJlZ2lzdHJhbnRz.display_name": {
-          "source": "List Webinar Registrants",
+          "source": "List webinar registrants",
           "message": "Listar inscritos en el seminario web"
         },
         "app.Wm9vbQ.action.d2ViaW5hclJlZ2lzdHJhbnRz.short_desc": {
@@ -568,7 +568,7 @@
           "message": "Enumera todos los usuarios que se han registrado para un seminario web determinado. Los usuarios de Zoom con un [plan de seminario web](https:-zoom.us-webinar) tienen acceso a la creación y gestión de seminarios web. La funcionalidad de seminarios web permite al anfitrión transmitir una reunión de Zoom a hasta 10,000 asistentes. Programar un [seminario web con inscripción](https:-support.zoom.us-hc-en-us-articles-204619915-Scheduling-a-Webinar-with-Registration) requiere que los inscritos completen un breve formulario antes de recibir el enlace para unirse al seminario web.  \n\n\n**Requisitos previos**\n* Plan Pro o superior con un complemento de seminario web.  \n \n\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:admin`,`webinar:read`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:list_registrants`,`webinar:read:list_registrants:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.d2ViaW5hclJlZ2lzdHJhbnRDcmVhdGU.display_name": {
-          "source": "Add a Webinar Registrant",
+          "source": "Add a webinar registrant",
           "message": "Añadir un inscrito en el seminario web"
         },
         "app.Wm9vbQ.action.d2ViaW5hclJlZ2lzdHJhbnRDcmVhdGU.short_desc": {

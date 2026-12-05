@@ -460,7 +460,7 @@
           "message": "Název tabulky"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdGllcw.display_name": {
-          "source": "Get All Activities Assigned to a Particular User",
+          "source": "Get all activities assigned to a particular user",
           "message": "Získat všechny aktivity přiřazené konkrétnímu uživateli"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdGllcw.short_desc": {
@@ -472,7 +472,7 @@
           "message": "Vrátí všechny aktivity přiřazené konkrétnímu uživateli."
         },
         "app.UGlwZWRyaXZl.action.YWRkQWN0aXZpdHk.display_name": {
-          "source": "Add an Activity",
+          "source": "Add an activity",
           "message": "Přidat aktivitu"
         },
         "app.UGlwZWRyaXZl.action.YWRkQWN0aXZpdHk.short_desc": {
@@ -484,7 +484,7 @@
           "message": "Přidá novou aktivitu. Zahrnuje vlastnost `more_activities_scheduled_in_context` v `additional_data` odpovědi, která udává, zda jsou naplánovány další nedokončené aktivity se stejným obchodem, osobou nebo organizací (v závislosti na zadaných údajích). Další informace naleznete v návodu pro <a href=\"https:-pipedrive.readme.io-docs-adding-an-activity\" target=\"_blank\" rel=\"noopener noreferrer\">přidání aktivity<-a>. <br -> <br -> ***Od 30.09.2024 budou účastníci aktivity dostávat aktualizace pouze v případě, že má vlastník aktivity aktivní synchronizaci kalendáře***"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlQWN0aXZpdHk.display_name": {
-          "source": "Delete an Activity",
+          "source": "Delete an activity",
           "message": "Odstranit aktivitu"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlQWN0aXZpdHk.short_desc": {
@@ -496,7 +496,7 @@
           "message": "Označí aktivitu jako odstraněnou. Po 30 dnech bude aktivita trvale smazána."
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdHk.display_name": {
-          "source": "Get Details of an Activity",
+          "source": "Get details of an activity",
           "message": "Získat podrobnosti o aktivitě"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdHk.short_desc": {
@@ -508,7 +508,7 @@
           "message": "Vrátí podrobnosti o konkrétní aktivitě."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlQWN0aXZpdHk.display_name": {
-          "source": "Update an Activity",
+          "source": "Update an activity",
           "message": "Aktualizovat aktivitu"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlQWN0aXZpdHk.short_desc": {
@@ -520,7 +520,7 @@
           "message": "Aktualizuje aktivitu. Zahrnuje vlastnost `more_activities_scheduled_in_context` v `additional_data` odpovědi, která udává, zda jsou pro stejný obchod, osobu nebo organizaci naplánovány další nedokončené aktivity (v závislosti na zadaných údajích). <br -> <br -> ***Od 30.09.2024 budou účastníci aktivity dostávat aktualizace pouze v případě, že má vlastník aktivity aktivní synchronizaci kalendáře***"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbHM.display_name": {
-          "source": "Get All Deals",
+          "source": "Get all deals",
           "message": "Získat všechny obchody"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbHM.short_desc": {
@@ -532,7 +532,7 @@
           "message": "Vrátí všechny obchody. Další informace naleznete v návodu pro <a href=\"https:-pipedrive.readme.io-docs-getting-all-deals\" target=\"_blank\" rel=\"noopener noreferrer\">získání všech obchodů<-a>."
         },
         "app.UGlwZWRyaXZl.action.YWRkRGVhbA.display_name": {
-          "source": "Add a Deal",
+          "source": "Add a deal",
           "message": "Přidat obchod"
         },
         "app.UGlwZWRyaXZl.action.YWRkRGVhbA.short_desc": {
@@ -544,7 +544,7 @@
           "message": "Přidá nový obchod. Všechny obchody vytvořené prostřednictvím Pipedrive API budou mít `origin` nastaveno na `API`. Upozorňujeme, že spolu s požadavkem můžete zadat další vlastní pole, která zde nejsou popsána. Tato vlastní pole se u každého účtu Pipedrive liší a lze je rozpoznat podle dlouhých hashů jako klíčů. Chcete-li zjistit, která vlastní pole existují, načtěte dealFields a vyhledejte hodnoty `key`. Další informace naleznete v návodu pro <a href=\"https:-pipedrive.readme.io-docs-creating-a-deal\" target=\"_blank\" rel=\"noopener noreferrer\">přidání obchodu<-a>."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlRGVhbA.display_name": {
-          "source": "Delete a Deal",
+          "source": "Delete a deal",
           "message": "Smazat obchod"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlRGVhbA.short_desc": {
@@ -556,7 +556,7 @@
           "message": "Označí obchod jako odstraněný. Po 30 dnech bude obchod trvale smazán."
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbA.display_name": {
-          "source": "Get Details of a Deal",
+          "source": "Get details of a deal",
           "message": "Získat podrobnosti o obchodu"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbA.short_desc": {
@@ -568,7 +568,7 @@
           "message": "Vrátí podrobnosti o konkrétním obchodu. Upozorňujeme, že se tím vrátí také některá další pole, která nejsou přítomna při vyžádání všech obchodů – například stáří obchodu a setrvání ve fázích pipeline. Všimněte si také, že vlastní pole se ve výsledných datech zobrazují jako dlouhé hashe. Tyto hashe lze namapovat na hodnotu `key` z dealFields. Další informace naleznete v návodu pro <a href=\"https:-pipedrive.readme.io-docs-getting-details-of-a-deal\" target=\"_blank\" rel=\"noopener noreferrer\">získání podrobností o obchodu<-a>."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlRGVhbA.display_name": {
-          "source": "Update a Deal",
+          "source": "Update a deal",
           "message": "Aktualizovat obchod"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlRGVhbA.short_desc": {
@@ -580,7 +580,7 @@
           "message": "Aktualizuje vlastnosti obchodu. Další informace naleznete v návodu pro <a href=\"https:-pipedrive.readme.io-docs-updating-a-deal\" target=\"_blank\" rel=\"noopener noreferrer\">aktualizaci obchodu<-a>."
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZHM.display_name": {
-          "source": "Get All Leads",
+          "source": "Get all leads",
           "message": "Získat všechny leady"
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZHM.short_desc": {
@@ -592,7 +592,7 @@
           "message": "Vrátí více leadů. Leady jsou řazeny podle času vytvoření od nejstarších po nejnovější. Stránkování lze řídit pomocí parametrů dotazu `limit` a `start`. Pokud lead obsahuje vlastní pole, hodnoty polí budou zahrnuty v odpovědi ve stejném formátu jako u koncových bodů `Deals`. Pokud hodnota vlastního pole nebyla pro lead nastavena, v odpovědi se nezobrazí. Upozorňujeme, že leady nemají samostatnou sadu vlastních polí, ale dědí strukturu vlastních polí z obchodů.\n"
         },
         "app.UGlwZWRyaXZl.action.YWRkTGVhZA.display_name": {
-          "source": "Add a Lead",
+          "source": "Add a lead",
           "message": "Přidat lead"
         },
         "app.UGlwZWRyaXZl.action.YWRkTGVhZA.short_desc": {
@@ -604,7 +604,7 @@
           "message": "Vytvoří lead. Lead musí být vždy propojen s osobou, organizací nebo s oběma. Všechny leady vytvořené prostřednictvím Pipedrive API budou mít zdroj a původ leadu nastaven na `API`. Zde je návod pro <a href=\"https:-pipedrive.readme.io-docs-adding-a-lead\" target=\"_blank\" rel=\"noopener noreferrer\">přidání leadu<-a>. Pokud lead obsahuje vlastní pole, hodnoty polí budou zahrnuty v odpovědi ve stejném formátu jako u koncových bodů `Deals`. Pokud hodnota vlastního pole nebyla pro lead nastavena, v odpovědi se nezobrazí. Upozorňujeme, že leady nemají samostatnou sadu vlastních polí, ale dědí strukturu vlastních polí z obchodů. Podívejte se na příklad uvedený v <a href=\"https:-pipedrive.readme.io-docs-updating-custom-field-value\" target=\"_blank\" rel=\"noopener noreferrer\">návodu k aktualizaci hodnot vlastních polí<-a>."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTGVhZA.display_name": {
-          "source": "Delete a Lead",
+          "source": "Delete a lead",
           "message": "Odstranit lead"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTGVhZA.short_desc": {
@@ -616,7 +616,7 @@
           "message": "Odstraní konkrétní lead."
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZA.display_name": {
-          "source": "Get One Lead",
+          "source": "Get one lead",
           "message": "Získat jeden lead"
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZA.short_desc": {
@@ -628,7 +628,7 @@
           "message": "Vrátí podrobnosti o konkrétním leadu. Pokud lead obsahuje vlastní pole, hodnoty polí budou zahrnuty v odpovědi ve stejném formátu jako u koncových bodů `Deals`. Pokud hodnota vlastního pole nebyla pro lead nastavena, v odpovědi se nezobrazí. Upozorňujeme, že leady nemají samostatnou sadu vlastních polí, ale dědí strukturu vlastních polí z obchodů."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTGVhZA.display_name": {
-          "source": "Update a Lead",
+          "source": "Update a lead",
           "message": "Aktualizovat leada"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTGVhZA.short_desc": {
@@ -640,7 +640,7 @@
           "message": "Aktualizuje jednu nebo více vlastností leada. Aktualizovány budou pouze vlastnosti zahrnuté v požadavku. Odešlete `null` pro zrušení nastavení vlastnosti (platí například pro `value`, `person_id` nebo `organization_id`). Pokud lead obsahuje vlastní pole, hodnoty polí budou zahrnuty v odpovědi ve stejném formátu jako u koncových bodů `Deals`. Pokud hodnota vlastního pole nebyla pro lead nastavena, v odpovědi se nezobrazí. Upozorňujeme, že leady nemají samostatnou sadu vlastních polí, ale dědí strukturu vlastních polí z obchodů. Podívejte se na příklad uvedený v <a href=\"https:-pipedrive.readme.io-docs-updating-custom-field-value\" target=\"_blank\" rel=\"noopener noreferrer\">návodu k aktualizaci hodnot vlastních polí<-a>."
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZXM.display_name": {
-          "source": "Get All Notes",
+          "source": "Get all notes",
           "message": "Získat všechny poznámky"
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZXM.short_desc": {
@@ -652,7 +652,7 @@
           "message": "Vrátí všechny poznámky."
         },
         "app.UGlwZWRyaXZl.action.YWRkTm90ZQ.display_name": {
-          "source": "Add a Note",
+          "source": "Add a note",
           "message": "Přidat poznámku"
         },
         "app.UGlwZWRyaXZl.action.YWRkTm90ZQ.short_desc": {
@@ -664,7 +664,7 @@
           "message": "Přidá novou poznámku."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTm90ZQ.display_name": {
-          "source": "Delete a Note",
+          "source": "Delete a note",
           "message": "Odstranit poznámku"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTm90ZQ.short_desc": {
@@ -676,7 +676,7 @@
           "message": "Odstraní konkrétní poznámku."
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZQ.display_name": {
-          "source": "Get One Note",
+          "source": "Get one note",
           "message": "Získat jednu poznámku"
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZQ.short_desc": {
@@ -688,7 +688,7 @@
           "message": "Vrátí podrobnosti o konkrétní poznámce."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTm90ZQ.display_name": {
-          "source": "Update a Note",
+          "source": "Update a note",
           "message": "Aktualizovat poznámku"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTm90ZQ.short_desc": {
@@ -700,7 +700,7 @@
           "message": "Aktualizuje poznámku."
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9ucw.display_name": {
-          "source": "Get All Organizations",
+          "source": "Get all organizations",
           "message": "Získat všechny organizace"
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9ucw.short_desc": {
@@ -712,7 +712,7 @@
           "message": "Vrátí všechny organizace."
         },
         "app.UGlwZWRyaXZl.action.YWRkT3JnYW5pemF0aW9u.display_name": {
-          "source": "Add an Organization",
+          "source": "Add an organization",
           "message": "Přidat organizaci"
         },
         "app.UGlwZWRyaXZl.action.YWRkT3JnYW5pemF0aW9u.short_desc": {
@@ -724,7 +724,7 @@
           "message": "Přidá novou organizaci. Upozorňujeme, že spolu s požadavkem můžete zadat další vlastní pole, která zde nejsou popsána. Tato vlastní pole se u každého účtu Pipedrive liší a lze je rozpoznat podle dlouhých hashů jako klíčů. Chcete-li zjistit, která vlastní pole existují, načtěte organizationFields a vyhledejte hodnoty `key`. Další informace naleznete v návodu pro <a href=\"https:-pipedrive.readme.io-docs-adding-an-organization\" target=\"_blank\" rel=\"noopener noreferrer\">přidání organizace<-a>."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Delete an Organization",
+          "source": "Delete an organization",
           "message": "Odstranit organizaci"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlT3JnYW5pemF0aW9u.short_desc": {
@@ -736,7 +736,7 @@
           "message": "Označí organizaci jako odstraněnou. Po 30 dnech bude organizace trvale smazána."
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9u.display_name": {
-          "source": "Get Details of an Organization",
+          "source": "Get details of an organization",
           "message": "Získat podrobnosti o organizaci"
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9u.short_desc": {
@@ -748,7 +748,7 @@
           "message": "Vrátí podrobnosti o organizaci. Upozorňujeme, že se tím vrátí také některá další pole, která nejsou přítomna při vyžádání všech organizací. Všimněte si také, že vlastní pole se ve výsledných datech zobrazují jako dlouhé hashe. Tyto hashe lze namapovat na hodnotu `key` z organizationFields."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Update an Organization",
+          "source": "Update an organization",
           "message": "Aktualizovat organizaci"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlT3JnYW5pemF0aW9u.short_desc": {
@@ -760,7 +760,7 @@
           "message": "Aktualizuje vlastnosti organizace."
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29ucw.display_name": {
-          "source": "Get All Persons",
+          "source": "Get all persons",
           "message": "Získat všechny osoby"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29ucw.short_desc": {
@@ -772,7 +772,7 @@
           "message": "Vrátí všechny osoby."
         },
         "app.UGlwZWRyaXZl.action.YWRkUGVyc29u.display_name": {
-          "source": "Add a Person",
+          "source": "Add a person",
           "message": "Přidat osobu"
         },
         "app.UGlwZWRyaXZl.action.YWRkUGVyc29u.short_desc": {
@@ -784,7 +784,7 @@
           "message": "Přidá novou osobu. Upozorňujeme, že spolu s požadavkem můžete zadat další vlastní pole, která zde nejsou popsána. Tato vlastní pole se u každého účtu Pipedrive liší a lze je rozpoznat podle dlouhých hashů jako klíčů. Chcete-li zjistit, která vlastní pole existují, načtěte personFields a vyhledejte hodnoty `key`.<br>Pokud společnost používá [produkt Campaigns](https:-pipedrive.readme.io-docs-campaigns-in-pipedrive-api), bude tento koncový bod také přijímat a vracet pole `data.marketing_status`."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUGVyc29u.display_name": {
-          "source": "Delete a Person",
+          "source": "Delete a person",
           "message": "Odstranit osobu"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUGVyc29u.short_desc": {
@@ -796,7 +796,7 @@
           "message": "Označí osobu jako odstraněnou. Po 30 dnech bude osoba trvale smazána."
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29u.display_name": {
-          "source": "Get Details of a Person",
+          "source": "Get details of a person",
           "message": "Získat podrobnosti o osobě"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29u.short_desc": {
@@ -808,7 +808,7 @@
           "message": "Vrátí podrobnosti o osobě. Upozorňujeme, že se tím vrátí také některá další pole, která nejsou přítomna při vyžádání všech osob. Všimněte si také, že vlastní pole se ve výsledných datech zobrazují jako dlouhé hashe. Tyto hashe lze namapovat na hodnotu `key` z personFields.<br>Pokud společnost používá [produkt Campaigns](https:-pipedrive.readme.io-docs-campaigns-in-pipedrive-api), bude tento koncový bod také vracet pole `data.marketing_status`."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUGVyc29u.display_name": {
-          "source": "Update a Person",
+          "source": "Update a person",
           "message": "Aktualizovat osobu"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUGVyc29u.short_desc": {
@@ -820,7 +820,7 @@
           "message": "Aktualizuje vlastnosti osoby. Další informace naleznete v návodu pro <a href=\"https:-pipedrive.readme.io-docs-updating-a-person\" target=\"_blank\" rel=\"noopener noreferrer\">aktualizaci osoby<-a>.<br>Pokud společnost používá [produkt Campaigns](https:-pipedrive.readme.io-docs-campaigns-in-pipedrive-api), tento koncový bod bude také přijímat a vracet pole `data.marketing_status`."
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdHM.display_name": {
-          "source": "Get All Projects",
+          "source": "Get all projects",
           "message": "Získat všechny projekty"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdHM.short_desc": {
@@ -832,7 +832,7 @@
           "message": "Vrátí všechny projekty. Tento koncový bod využívá stránkování pomocí kurzoru. Další informace naleznete v naší dokumentaci k <a href=\"https:-pipedrive.readme.io-docs-core-api-concepts-pagination\" target=\"_blank\" rel=\"noopener noreferrer\">stránkování<-a>."
         },
         "app.UGlwZWRyaXZl.action.YWRkUHJvamVjdA.display_name": {
-          "source": "Add a Project",
+          "source": "Add a project",
           "message": "Přidat projekt"
         },
         "app.UGlwZWRyaXZl.action.YWRkUHJvamVjdA.short_desc": {
@@ -844,7 +844,7 @@
           "message": "Přidá nový projekt. Upozorňujeme, že spolu s požadavkem můžete zadat další vlastní pole, která zde nejsou popsána. Tato vlastní pole se u každého účtu Pipedrive liší a lze je rozpoznat podle dlouhých hashů jako klíčů."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUHJvamVjdA.display_name": {
-          "source": "Delete a Project",
+          "source": "Delete a project",
           "message": "Smazat projekt"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUHJvamVjdA.short_desc": {
@@ -856,7 +856,7 @@
           "message": "Označí projekt jako odstraněný."
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdA.display_name": {
-          "source": "Get Details of a Project",
+          "source": "Get details of a project",
           "message": "Získat podrobnosti o projektu"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdA.short_desc": {
@@ -868,7 +868,7 @@
           "message": "Vrátí podrobnosti o konkrétním projektu. Všimněte si také, že vlastní pole se ve výsledných datech zobrazují jako dlouhé hashe. Tyto hashe lze namapovat na hodnotu `key` polí projektu."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUHJvamVjdA.display_name": {
-          "source": "Update a Project",
+          "source": "Update a project",
           "message": "Aktualizovat projekt"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUHJvamVjdA.short_desc": {
@@ -880,7 +880,7 @@
           "message": "Aktualizuje projekt."
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFza3M.display_name": {
-          "source": "Get All Tasks",
+          "source": "Get all tasks",
           "message": "Získat všechny úkoly"
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFza3M.short_desc": {
@@ -892,7 +892,7 @@
           "message": "Vrátí všechny úkoly. Tento koncový bod využívá stránkování pomocí kurzoru. Další informace naleznete v naší dokumentaci k <a href=\"https:-pipedrive.readme.io-docs-core-api-concepts-pagination\" target=\"_blank\" rel=\"noopener noreferrer\">stránkování<-a>."
         },
         "app.UGlwZWRyaXZl.action.YWRkVGFzaw.display_name": {
-          "source": "Add a Task",
+          "source": "Add a task",
           "message": "Přidat úkol"
         },
         "app.UGlwZWRyaXZl.action.YWRkVGFzaw.short_desc": {
@@ -904,7 +904,7 @@
           "message": "Přidá nový úkol."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlVGFzaw.display_name": {
-          "source": "Delete a Task",
+          "source": "Delete a task",
           "message": "Smazat úkol"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlVGFzaw.short_desc": {
@@ -916,7 +916,7 @@
           "message": "Označí úkol jako odstraněný. Pokud má úkol dílčí úkoly, budou odstraněny také."
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFzaw.display_name": {
-          "source": "Get Details of a Task",
+          "source": "Get details of a task",
           "message": "Získat podrobnosti o úkolu"
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFzaw.short_desc": {
@@ -928,7 +928,7 @@
           "message": "Vrátí podrobnosti o konkrétním úkolu."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlVGFzaw.display_name": {
-          "source": "Update a Task",
+          "source": "Update a task",
           "message": "Aktualizovat úkol"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlVGFzaw.short_desc": {

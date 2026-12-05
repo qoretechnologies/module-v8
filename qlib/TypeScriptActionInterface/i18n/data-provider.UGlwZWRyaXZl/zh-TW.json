@@ -460,7 +460,7 @@
           "message": "資料表名稱"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdGllcw.display_name": {
-          "source": "Get All Activities Assigned to a Particular User",
+          "source": "Get all activities assigned to a particular user",
           "message": "取得指派給特定使用者的所有活動"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdGllcw.short_desc": {
@@ -472,7 +472,7 @@
           "message": "傳回指派給特定使用者的所有活動。"
         },
         "app.UGlwZWRyaXZl.action.YWRkQWN0aXZpdHk.display_name": {
-          "source": "Add an Activity",
+          "source": "Add an activity",
           "message": "新增活動"
         },
         "app.UGlwZWRyaXZl.action.YWRkQWN0aXZpdHk.short_desc": {
@@ -484,7 +484,7 @@
           "message": "新增活動。在回應的 `additional_data` 中包含 `more_activities_scheduled_in_context` 屬性，用以指示是否還有更多排程於相同交易、人員或組織（取決於提供的資料）的未完成活動。如需詳細資訊，請參閱 <a href=\"https:-pipedrive.readme.io-docs-adding-an-activity\" target=\"_blank\" rel=\"noopener noreferrer\">adding an activity<-a> 的教學課程。<br -> <br -> ***自 2024 年 9 月 30 日起，僅當活動擁有者啟用了有效的行事曆同步時，活動參與者才會收到更新***"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlQWN0aXZpdHk.display_name": {
-          "source": "Delete an Activity",
+          "source": "Delete an activity",
           "message": "刪除活動"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlQWN0aXZpdHk.short_desc": {
@@ -496,7 +496,7 @@
           "message": "將活動標記為已刪除。30 天後，該活動將會被永久刪除。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdHk.display_name": {
-          "source": "Get Details of an Activity",
+          "source": "Get details of an activity",
           "message": "取得活動的詳細資料"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdHk.short_desc": {
@@ -508,7 +508,7 @@
           "message": "傳回特定活動的詳細資料。"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlQWN0aXZpdHk.display_name": {
-          "source": "Update an Activity",
+          "source": "Update an activity",
           "message": "更新活動"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlQWN0aXZpdHk.short_desc": {
@@ -520,7 +520,7 @@
           "message": "更新活動。在回應的 `additional_data` 中包含 `more_activities_scheduled_in_context` 屬性，用以指示是否排定了相同交易、聯絡人或組織的更多未完成活動（取決於提供的資料）。<br -> <br -> ***自 2024 年 9 月 30 日起，只有在活動擁有者啟用有效的行事曆同步時，活動參與者才會收到更新***"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbHM.display_name": {
-          "source": "Get All Deals",
+          "source": "Get all deals",
           "message": "取得所有交易"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbHM.short_desc": {
@@ -532,7 +532,7 @@
           "message": "傳回所有交易。如需詳細資訊，請參閱<a href=\"https:-pipedrive.readme.io-docs-getting-all-deals\" target=\"_blank\" rel=\"noopener noreferrer\">取得所有交易<-a>的教學課程。"
         },
         "app.UGlwZWRyaXZl.action.YWRkRGVhbA.display_name": {
-          "source": "Add a Deal",
+          "source": "Add a deal",
           "message": "新增交易"
         },
         "app.UGlwZWRyaXZl.action.YWRkRGVhbA.short_desc": {
@@ -544,7 +544,7 @@
           "message": "新增一筆交易。所有透過 Pipedrive API 建立的交易，其 `origin` 都會設定為 `API`。請注意，您可以在請求中提供此處未說明的額外自訂欄位。這些自訂欄位在每個 Pipedrive 帳戶中都不同，可透過作為索引鍵的長雜湊值來識別。若要確定存在哪些自訂欄位，請擷取 dealFields 並尋找 `key` 值。如需詳細資訊，請參閱<a href=\"https:-pipedrive.readme.io-docs-creating-a-deal\" target=\"_blank\" rel=\"noopener noreferrer\">新增交易<-a>的教學課程。"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlRGVhbA.display_name": {
-          "source": "Delete a Deal",
+          "source": "Delete a deal",
           "message": "刪除交易"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlRGVhbA.short_desc": {
@@ -556,7 +556,7 @@
           "message": "將交易標記為已刪除。30 天後，該交易將會被永久刪除。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbA.display_name": {
-          "source": "Get Details of a Deal",
+          "source": "Get details of a deal",
           "message": "取得交易的詳細資料"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbA.short_desc": {
@@ -568,7 +568,7 @@
           "message": "傳回特定交易的詳細資料。請注意，這也會傳回一些在查詢所有交易時不會出現的額外欄位，例如交易年齡和在銷售流程階段的停留時間。另請注意，自訂欄位在結果資料中會顯示為長雜湊值。這些雜湊值可對應至 dealFields 的 `key` 值。如需詳細資訊，請參閱<a href=\"https:-pipedrive.readme.io-docs-getting-details-of-a-deal\" target=\"_blank\" rel=\"noopener noreferrer\">取得交易詳細資料<-a>的教學課程。"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlRGVhbA.display_name": {
-          "source": "Update a Deal",
+          "source": "Update a deal",
           "message": "更新交易"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlRGVhbA.short_desc": {
@@ -580,7 +580,7 @@
           "message": "更新交易的屬性。如需更多資訊，請參閱<a href=\"https:-pipedrive.readme.io-docs-updating-a-deal\" target=\"_blank\" rel=\"noopener noreferrer\">更新交易<-a>的教學課程。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZHM.display_name": {
-          "source": "Get All Leads",
+          "source": "Get all leads",
           "message": "取得所有潛在客戶"
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZHM.short_desc": {
@@ -592,7 +592,7 @@
           "message": "傳回多個潛在客戶。潛在客戶依建立時間從早到晚排序。可使用 `limit` 和 `start` 查詢參數控制分頁。如果潛在客戶包含自訂欄位，該欄位的值將以與 `Deals` 端點相同的格式包含在回應中。如果尚未為該潛在客戶設定自訂欄位的值，則不會顯示在回應中。請注意，潛在客戶沒有獨立的一組自訂欄位，而是繼承交易的自訂欄位結構。\n"
         },
         "app.UGlwZWRyaXZl.action.YWRkTGVhZA.display_name": {
-          "source": "Add a Lead",
+          "source": "Add a lead",
           "message": "新增潛在客戶"
         },
         "app.UGlwZWRyaXZl.action.YWRkTGVhZA.short_desc": {
@@ -604,7 +604,7 @@
           "message": "建立潛在客戶。潛在客戶必須始終連結至人員或組織，或兩者皆連結。所有透過 Pipedrive API 建立的潛在客戶，其潛在客戶來源 (source) 與起源 (origin) 都會設定為 `API`。此處為<a href=\"https:-pipedrive.readme.io-docs-adding-a-lead\" target=\"_blank\" rel=\"noopener noreferrer\">新增潛在客戶<-a>的教學課程。如果潛在客戶包含自訂欄位，該欄位的值將以與 `Deals` 端點相同的格式包含在回應中。如果尚未為該潛在客戶設定自訂欄位的值，則不會顯示在回應中。請注意，潛在客戶沒有獨立的一組自訂欄位，而是繼承交易的自訂欄位結構。請參閱<a href=\"https:-pipedrive.readme.io-docs-updating-custom-field-value\" target=\"_blank\" rel=\"noopener noreferrer\">更新自訂欄位值的教學課程<-a>中提供的範例。"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTGVhZA.display_name": {
-          "source": "Delete a Lead",
+          "source": "Delete a lead",
           "message": "刪除潛在客戶"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTGVhZA.short_desc": {
@@ -616,7 +616,7 @@
           "message": "刪除特定潛在客戶。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZA.display_name": {
-          "source": "Get One Lead",
+          "source": "Get one lead",
           "message": "取得單一潛在客戶"
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZA.short_desc": {
@@ -628,7 +628,7 @@
           "message": "傳回特定潛在客戶的詳細資料。如果潛在客戶包含自訂欄位，該欄位的值將以與 `Deals` 端點相同的格式包含在回應中。如果尚未為該潛在客戶設定自訂欄位的值，則不會顯示在回應中。請注意，潛在客戶沒有獨立的一組自訂欄位，而是繼承交易的自訂欄位結構。"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTGVhZA.display_name": {
-          "source": "Update a Lead",
+          "source": "Update a lead",
           "message": "更新潛在客戶"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTGVhZA.short_desc": {
@@ -640,7 +640,7 @@
           "message": "更新潛在客戶的一或多個屬性。僅會更新請求中包含的屬性。傳送 `null` 可取消設定屬性（例如適用於 `value`、`person_id` 或 `organization_id`）。如果潛在客戶包含自訂欄位，欄位的值將以與 `Deals` 端點相同的格式包含在回應中。如果尚未為該潛在客戶設定自訂欄位的值，則不會出現在回應中。請注意，潛在客戶沒有獨立的自訂欄位集，而是從交易繼承自訂欄位的結構。請參閱<a href=\"https:-pipedrive.readme.io-docs-updating-custom-field-value\" target=\"_blank\" rel=\"noopener noreferrer\">更新自訂欄位值教學課程<-a>中提供的範例。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZXM.display_name": {
-          "source": "Get All Notes",
+          "source": "Get all notes",
           "message": "取得所有備註"
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZXM.short_desc": {
@@ -652,7 +652,7 @@
           "message": "傳回所有備註。"
         },
         "app.UGlwZWRyaXZl.action.YWRkTm90ZQ.display_name": {
-          "source": "Add a Note",
+          "source": "Add a note",
           "message": "新增備註"
         },
         "app.UGlwZWRyaXZl.action.YWRkTm90ZQ.short_desc": {
@@ -664,7 +664,7 @@
           "message": "新增一則備註。"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTm90ZQ.display_name": {
-          "source": "Delete a Note",
+          "source": "Delete a note",
           "message": "刪除備註"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTm90ZQ.short_desc": {
@@ -676,7 +676,7 @@
           "message": "刪除特定備註。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZQ.display_name": {
-          "source": "Get One Note",
+          "source": "Get one note",
           "message": "取得單一備註"
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZQ.short_desc": {
@@ -688,7 +688,7 @@
           "message": "傳回特定備註的詳細資訊。"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTm90ZQ.display_name": {
-          "source": "Update a Note",
+          "source": "Update a note",
           "message": "更新備註"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTm90ZQ.short_desc": {
@@ -700,7 +700,7 @@
           "message": "更新備註。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9ucw.display_name": {
-          "source": "Get All Organizations",
+          "source": "Get all organizations",
           "message": "取得所有組織"
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9ucw.short_desc": {
@@ -712,7 +712,7 @@
           "message": "傳回所有組織。"
         },
         "app.UGlwZWRyaXZl.action.YWRkT3JnYW5pemF0aW9u.display_name": {
-          "source": "Add an Organization",
+          "source": "Add an organization",
           "message": "新增組織"
         },
         "app.UGlwZWRyaXZl.action.YWRkT3JnYW5pemF0aW9u.short_desc": {
@@ -724,7 +724,7 @@
           "message": "新增一個組織。請注意，您可以在請求中提供此處未說明的額外自訂欄位。這些自訂欄位在每個 Pipedrive 帳戶中都不同，可透過作為索引鍵的長雜湊值來識別。若要確定存在哪些自訂欄位，請擷取 organizationFields 並尋找 `key` 值。如需詳細資訊，請參閱<a href=\"https:-pipedrive.readme.io-docs-adding-an-organization\" target=\"_blank\" rel=\"noopener noreferrer\">新增組織<-a>的教學課程。"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Delete an Organization",
+          "source": "Delete an organization",
           "message": "刪除組織"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlT3JnYW5pemF0aW9u.short_desc": {
@@ -736,7 +736,7 @@
           "message": "將組織標記為已刪除。30 天後，該組織將會被永久刪除。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9u.display_name": {
-          "source": "Get Details of an Organization",
+          "source": "Get details of an organization",
           "message": "取得組織的詳細資料"
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9u.short_desc": {
@@ -748,7 +748,7 @@
           "message": "傳回組織的詳細資料。請注意，這也會傳回一些在查詢所有組織時不會出現的額外欄位。另請注意，自訂欄位在結果資料中會顯示為長雜湊值。這些雜湊值可對應至 organizationFields 的 `key` 值。"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Update an Organization",
+          "source": "Update an organization",
           "message": "更新組織"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlT3JnYW5pemF0aW9u.short_desc": {
@@ -760,7 +760,7 @@
           "message": "更新組織的屬性。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29ucw.display_name": {
-          "source": "Get All Persons",
+          "source": "Get all persons",
           "message": "取得所有聯絡人"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29ucw.short_desc": {
@@ -772,7 +772,7 @@
           "message": "傳回所有聯絡人。"
         },
         "app.UGlwZWRyaXZl.action.YWRkUGVyc29u.display_name": {
-          "source": "Add a Person",
+          "source": "Add a person",
           "message": "新增聯絡人"
         },
         "app.UGlwZWRyaXZl.action.YWRkUGVyc29u.short_desc": {
@@ -784,7 +784,7 @@
           "message": "新增一個聯絡人。請注意，您可以在請求中提供此處未說明的額外自訂欄位。這些自訂欄位在每個 Pipedrive 帳戶中都不同，可透過作為索引鍵的長雜湊值來識別。若要確定存在哪些自訂欄位，請擷取 personFields 並尋找 `key` 值。<br>若公司使用 [Campaigns 產品](https:-pipedrive.readme.io-docs-campaigns-in-pipedrive-api)，則此端點也會接受並傳回 `data.marketing_status` 欄位。"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUGVyc29u.display_name": {
-          "source": "Delete a Person",
+          "source": "Delete a person",
           "message": "刪除聯絡人"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUGVyc29u.short_desc": {
@@ -796,7 +796,7 @@
           "message": "將聯絡人標記為已刪除。30 天後，該聯絡人將會被永久刪除。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29u.display_name": {
-          "source": "Get Details of a Person",
+          "source": "Get details of a person",
           "message": "取得聯絡人的詳細資料"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29u.short_desc": {
@@ -808,7 +808,7 @@
           "message": "傳回聯絡人的詳細資料。請注意，這也會傳回一些在查詢所有聯絡人時不會出現的額外欄位。另請注意，自訂欄位在結果資料中會顯示為長雜湊值。這些雜湊值可對應至 personFields 的 `key` 值。<br>若公司使用 [Campaigns 產品](https:-pipedrive.readme.io-docs-campaigns-in-pipedrive-api)，則此端點也會傳回 `data.marketing_status` 欄位。"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUGVyc29u.display_name": {
-          "source": "Update a Person",
+          "source": "Update a person",
           "message": "更新連絡人"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUGVyc29u.short_desc": {
@@ -820,7 +820,7 @@
           "message": "更新連絡人的屬性。如需詳細資訊，請參閱<a href=\"https:-pipedrive.readme.io-docs-updating-a-person\" target=\"_blank\" rel=\"noopener noreferrer\">更新連絡人<-a>教學課程。<br>如果公司使用 [Campaigns 產品](https:-pipedrive.readme.io-docs-campaigns-in-pipedrive-api)，則此端點也會接受並傳回 `data.marketing_status` 欄位。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdHM.display_name": {
-          "source": "Get All Projects",
+          "source": "Get all projects",
           "message": "獲取所有專案"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdHM.short_desc": {
@@ -832,7 +832,7 @@
           "message": "傳回所有專案。這是一個游標分頁端點。如需詳細資訊，請參閱我們關於<a href=\"https:-pipedrive.readme.io-docs-core-api-concepts-pagination\" target=\"_blank\" rel=\"noopener noreferrer\">分頁<-a>的說明文件。"
         },
         "app.UGlwZWRyaXZl.action.YWRkUHJvamVjdA.display_name": {
-          "source": "Add a Project",
+          "source": "Add a project",
           "message": "新增專案"
         },
         "app.UGlwZWRyaXZl.action.YWRkUHJvamVjdA.short_desc": {
@@ -844,7 +844,7 @@
           "message": "新增一個專案。請注意，您可以在請求中提供此處未說明的額外自訂欄位。這些自訂欄位在每個 Pipedrive 帳戶中都不同，可透過作為索引鍵的長雜湊值來識別。"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUHJvamVjdA.display_name": {
-          "source": "Delete a Project",
+          "source": "Delete a project",
           "message": "刪除專案"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUHJvamVjdA.short_desc": {
@@ -856,7 +856,7 @@
           "message": "將專案標記為已刪除。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdA.display_name": {
-          "source": "Get Details of a Project",
+          "source": "Get details of a project",
           "message": "取得專案的詳細資料"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdA.short_desc": {
@@ -868,7 +868,7 @@
           "message": "傳回特定專案的詳細資料。另請注意，自訂欄位在結果資料中會顯示為長雜湊值。這些雜湊值可對應至專案欄位的 `key` 值。"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUHJvamVjdA.display_name": {
-          "source": "Update a Project",
+          "source": "Update a project",
           "message": "更新專案"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUHJvamVjdA.short_desc": {
@@ -880,7 +880,7 @@
           "message": "更新專案。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFza3M.display_name": {
-          "source": "Get All Tasks",
+          "source": "Get all tasks",
           "message": "取得所有任務"
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFza3M.short_desc": {
@@ -892,7 +892,7 @@
           "message": "傳回所有任務。這是一個游標分頁端點。如需詳細資訊，請參閱我們關於<a href=\"https:-pipedrive.readme.io-docs-core-api-concepts-pagination\" target=\"_blank\" rel=\"noopener noreferrer\">分頁<-a>的說明文件。"
         },
         "app.UGlwZWRyaXZl.action.YWRkVGFzaw.display_name": {
-          "source": "Add a Task",
+          "source": "Add a task",
           "message": "新增任務"
         },
         "app.UGlwZWRyaXZl.action.YWRkVGFzaw.short_desc": {
@@ -904,7 +904,7 @@
           "message": "新增一項任務。"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlVGFzaw.display_name": {
-          "source": "Delete a Task",
+          "source": "Delete a task",
           "message": "刪除任務"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlVGFzaw.short_desc": {
@@ -916,7 +916,7 @@
           "message": "將任務標記為已刪除。若該任務包含子任務，則子任務也將一併刪除。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFzaw.display_name": {
-          "source": "Get Details of a Task",
+          "source": "Get details of a task",
           "message": "取得任務詳細資訊"
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFzaw.short_desc": {
@@ -928,7 +928,7 @@
           "message": "傳回特定任務的詳細資訊。"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlVGFzaw.display_name": {
-          "source": "Update a Task",
+          "source": "Update a task",
           "message": "更新任務"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlVGFzaw.short_desc": {

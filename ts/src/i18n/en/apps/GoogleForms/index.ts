@@ -183,7 +183,7 @@ const GoogleFormsAppEn = {
       },
     },
     search_forms: {
-      displayName: 'Search Forms',
+      displayName: 'Search forms',
       shortDesc: 'Search for Google Forms by name with filtering options.',
       longDesc:
         'Search for Google Forms in your Google Drive with options to filter by filename, specify search type, and paginate results.',

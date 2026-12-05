@@ -51,7 +51,7 @@ describe('HubSpot schema snapshots', () => {
       }
     }
     expect(actions.find(action => action.action === 'get-crm-v3-objects-companies_getPage'))
-      .toMatchObject({ display_name: 'Retrieve Companies', short_desc: 'Retrieve companies' });
+      .toMatchObject({ display_name: 'Retrieve companies', short_desc: 'Retrieve companies' });
   });
 
   it('Ships a complete, well-formed reviewed fingerprint inventory', () => {

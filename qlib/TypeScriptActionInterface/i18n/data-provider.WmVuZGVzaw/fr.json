@@ -460,11 +460,11 @@
           "message": "Le nom de la table"
         },
         "app.WmVuZGVzaw.action.U2hvd0FjY291bnRTZXR0aW5ncw.display_name": {
-          "source": "Show Settings",
+          "source": "Show settings",
           "message": "Afficher les paramètres"
         },
         "app.WmVuZGVzaw.action.U2hvd0FjY291bnRTZXR0aW5ncw.short_desc": {
-          "source": "Show Settings",
+          "source": "Show settings",
           "message": "Afficher les paramètres"
         },
         "app.WmVuZGVzaw.action.U2hvd0FjY291bnRTZXR0aW5ncw.desc": {
@@ -472,11 +472,11 @@
           "message": "Affiche les paramètres disponibles pour le compte.\n\n#### Autorisé pour\n\n* Agents\n"
         },
         "app.WmVuZGVzaw.action.U2hvd0F0dGFjaG1lbnQ.display_name": {
-          "source": "Show Attachment",
+          "source": "Show attachment",
           "message": "Afficher la pièce jointe"
         },
         "app.WmVuZGVzaw.action.U2hvd0F0dGFjaG1lbnQ.short_desc": {
-          "source": "Show Attachment",
+          "source": "Show attachment",
           "message": "Afficher la pièce jointe"
         },
         "app.WmVuZGVzaw.action.U2hvd0F0dGFjaG1lbnQ.desc": {
@@ -496,11 +496,11 @@
           "message": "Variable de chemin d'URI « attachment_id »"
         },
         "app.WmVuZGVzaw.action.TGlzdEdyb3Vwcw.display_name": {
-          "source": "List Groups",
+          "source": "List groups",
           "message": "Lister les groupes"
         },
         "app.WmVuZGVzaw.action.TGlzdEdyb3Vwcw.short_desc": {
-          "source": "List Groups",
+          "source": "List groups",
           "message": "Lister les groupes"
         },
         "app.WmVuZGVzaw.action.TGlzdEdyb3Vwcw.desc": {
@@ -520,11 +520,11 @@
           "message": "Indique s'il faut exclure les entités supprimées"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlR3JvdXA.display_name": {
-          "source": "Create Group",
+          "source": "Create group",
           "message": "Créer un groupe"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlR3JvdXA.short_desc": {
-          "source": "Create Group",
+          "source": "Create group",
           "message": "Créer un groupe"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlR3JvdXA.desc": {
@@ -532,11 +532,11 @@
           "message": "#### Autorisé pour\n\n* Administrateurs\n* Agents affectés à un rôle personnalisé avec les autorisations de gestion des groupes (Enterprise uniquement)\n"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlR3JvdXA.display_name": {
-          "source": "Delete Group",
+          "source": "Delete group",
           "message": "Supprimer le groupe"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlR3JvdXA.short_desc": {
-          "source": "Delete Group",
+          "source": "Delete group",
           "message": "Supprimer le groupe"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlR3JvdXA.desc": {
@@ -544,11 +544,11 @@
           "message": "#### Autorisé pour\n\n* Administrateurs\n* Agents affectés à un rôle personnalisé avec les autorisations de gestion des groupes (Enterprise uniquement)\n"
         },
         "app.WmVuZGVzaw.action.U2hvd0dyb3VwQnlJZA.display_name": {
-          "source": "Show Group",
+          "source": "Show group",
           "message": "Afficher le groupe"
         },
         "app.WmVuZGVzaw.action.U2hvd0dyb3VwQnlJZA.short_desc": {
-          "source": "Show Group",
+          "source": "Show group",
           "message": "Afficher le groupe"
         },
         "app.WmVuZGVzaw.action.U2hvd0dyb3VwQnlJZA.desc": {
@@ -556,11 +556,11 @@
           "message": "#### Autorisé pour\n\n* Administrateurs\n* Agents\n"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlR3JvdXA.display_name": {
-          "source": "Update Group",
+          "source": "Update group",
           "message": "Mettre à jour le groupe"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlR3JvdXA.short_desc": {
-          "source": "Update Group",
+          "source": "Update group",
           "message": "Mettre à jour le groupe"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlR3JvdXA.desc": {
@@ -568,11 +568,11 @@
           "message": "#### Autorisé pour\n\n* Administrateurs\n"
         },
         "app.WmVuZGVzaw.action.TGlzdE9yZ2FuaXphdGlvbnM.display_name": {
-          "source": "List Organizations",
+          "source": "List organizations",
           "message": "Lister les organisations"
         },
         "app.WmVuZGVzaw.action.TGlzdE9yZ2FuaXphdGlvbnM.short_desc": {
-          "source": "List Organizations",
+          "source": "List organizations",
           "message": "Lister les organisations"
         },
         "app.WmVuZGVzaw.action.TGlzdE9yZ2FuaXphdGlvbnM.desc": {
@@ -580,11 +580,11 @@
           "message": "#### Pagination\n\n* Pagination par curseur (recommandée)\n* Pagination par décalage (offset)\n\nVoir [Pagination](-api-reference-introduction-pagination-).\n\nRenvoie un maximum de 100 enregistrements par page.\n\n#### Autorisé pour\n\n* Les agents, avec certaines restrictions\n\nSi l'agent a un rôle d'agent personnalisé qui restreint son accès aux seuls utilisateurs de sa propre organisation, une erreur 403 Forbidden est renvoyée. Voir [Création de rôles d'agent personnalisés](https:-support.zendesk.com-hc-en-us-articles-203662026-Creating-custom-roles-and-assigning-agents#topic_cxn_hig_bd) dans l'aide Zendesk.\n"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Create Organization",
+          "source": "Create organization",
           "message": "Créer une organisation"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlT3JnYW5pemF0aW9u.short_desc": {
-          "source": "Create Organization",
+          "source": "Create organization",
           "message": "Créer une organisation"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlT3JnYW5pemF0aW9u.desc": {
@@ -592,11 +592,11 @@
           "message": "Vous devez fournir un `name` unique pour chaque organisation. Normalement,\nle système n'autorise pas la création d'enregistrements portant des noms identiques.\nCependant, une situation de compétition peut se produire si vous effectuez plusieurs requêtes\nPOST identiques très rapprochées dans le temps, entraînant l'attribution de noms d'organisation\nidentiques aux enregistrements.\n\n#### Autorisé pour\n\n* Administrateurs\n* Agents affectés à un rôle personnalisé avec les autorisations de gestion des organisations (Enterprise uniquement)\n"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Delete Organization",
+          "source": "Delete organization",
           "message": "Supprimer l'organisation"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlT3JnYW5pemF0aW9u.short_desc": {
-          "source": "Delete Organization",
+          "source": "Delete organization",
           "message": "Supprimer l'organisation"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlT3JnYW5pemF0aW9u.desc": {
@@ -604,11 +604,11 @@
           "message": "#### Autorisé pour\n\n* Administrateurs\n* Agents affectés à un rôle personnalisé avec les autorisations de gestion des organisations (Enterprise uniquement)\n"
         },
         "app.WmVuZGVzaw.action.U2hvd09yZ2FuaXphdGlvbg.display_name": {
-          "source": "Show Organization",
+          "source": "Show organization",
           "message": "Afficher l'organisation"
         },
         "app.WmVuZGVzaw.action.U2hvd09yZ2FuaXphdGlvbg.short_desc": {
-          "source": "Show Organization",
+          "source": "Show organization",
           "message": "Afficher l'organisation"
         },
         "app.WmVuZGVzaw.action.U2hvd09yZ2FuaXphdGlvbg.desc": {
@@ -616,11 +616,11 @@
           "message": "#### Autorisé pour\n\n* Administrateurs\n* Agents\n"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Update Organization",
+          "source": "Update organization",
           "message": "Mettre à jour l'organisation"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlT3JnYW5pemF0aW9u.short_desc": {
-          "source": "Update Organization",
+          "source": "Update organization",
           "message": "Mettre à jour l'organisation"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlT3JnYW5pemF0aW9u.desc": {
@@ -628,11 +628,11 @@
           "message": "#### Autorisé pour\n\n* Administrateurs\n* Agents\n\nLes agents sans restriction de permissions ne peuvent mettre à jour que les « notes » sur les organisations.\n\n**Remarque :** La mise à jour de la propriété `domain_names` d'une organisation écrase toutes les valeurs existantes de `domain_names`. Pour éviter cela, soumettez une liste complète de `domain_names` pour l'organisation dans votre requête.\n\n#### Exemple de requête\n\n```js\n\n  \"organization\": \n    \"notes\": \"Something interesting\"\n  \n\n```\n"
         },
         "app.WmVuZGVzaw.action.TGlzdFNlYXJjaFJlc3VsdHM.display_name": {
-          "source": "List Search Results",
+          "source": "List search results",
           "message": "Lister les résultats de recherche"
         },
         "app.WmVuZGVzaw.action.TGlzdFNlYXJjaFJlc3VsdHM.short_desc": {
-          "source": "List Search Results",
+          "source": "List search results",
           "message": "Lister les résultats de recherche"
         },
         "app.WmVuZGVzaw.action.TGlzdFNlYXJjaFJlc3VsdHM.desc": {
@@ -640,11 +640,11 @@
           "message": "Renvoie les résultats de recherche. Voir [Query basics](#query-basics) pour la syntaxe du paramètre `query`.\n\nUtilisez le caractère perluète (&) pour ajouter les paramètres `sort_by` ou `sort_order` à l'URL.\n\nPour des exemples, voir [Searching with Zendesk API](-documentation-ticketing-using-the-zendesk-api-searching-with-the-zendesk-api).\n\n#### Autorisé pour\n\n* Agents\n\n#### Pagination\n\n* Pagination par décalage uniquement\n\nLa pagination par décalage peut entraîner des résultats en double lors de la pagination. Vous pouvez également utiliser le point de terminaison \n[Export Search Results](-api-reference-ticketing-ticket-management-search-#export-search-results), qui \nutilise une pagination basée sur un curseur et ne renvoie pas de doublons. Voir \n[Using cursor pagination](-api-reference-introduction-pagination-#using-cursor-pagination) pour plus d'informations.\n\n\n#### Format JSON des erreurs\n\nLes erreurs sont représentées sous forme d'objets JSON possédant les clés suivantes :\n\n| Nom                  | Type                 | Commentaire\n| - | -| -\n| error                 | string               | Le type d'erreur. Exemples : \"unavailable\", \"invalid\"\n| description           | string               |\n\n##### Exemple d'erreur\n```js\n\n  \"error\": \"unavailable\",\n  \"description\": \"Sorry, we could not complete your search query. Please try again in a moment.\"\n\n```\n"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldE1ldHJpY3M.display_name": {
-          "source": "List Ticket Metrics",
+          "source": "List ticket metrics",
           "message": "Lister les métriques des tickets"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldE1ldHJpY3M.short_desc": {
-          "source": "List Ticket Metrics",
+          "source": "List ticket metrics",
           "message": "Lister les métriques des tickets"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldE1ldHJpY3M.desc": {
@@ -652,11 +652,11 @@
           "message": "Renvoie une liste de tickets avec leurs métriques.\n\nLes tickets sont classés chronologiquement par date de création, du plus récent au plus ancien.\nLe dernier ticket listé peut ne pas être le ticket absolu le plus ancien de votre compte\nen raison de l'archivage des tickets.\n\nLes tickets archivés ne sont pas inclus dans la réponse. Voir\n[À propos des tickets archivés](https:-support.zendesk.com-hc-en-us-articles-203657756) dans\nl'aide Zendesk.\n\n#### Pagination\n\n- Pagination par curseur (recommandée)\n- Pagination par décalage (offset)\n\nVoir [Pagination](-api-reference-introduction-pagination-).\n\nRenvoie un maximum de 100 enregistrements par page.\n\n\n#### Autorisé pour\n\n* Agents\n"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldE1ldHJpY3M.display_name": {
-          "source": "Show Ticket Metrics",
+          "source": "Show ticket metrics",
           "message": "Afficher les métriques du ticket"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldE1ldHJpY3M.short_desc": {
-          "source": "Show Ticket Metrics",
+          "source": "Show ticket metrics",
           "message": "Afficher les métriques du ticket"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldE1ldHJpY3M.desc": {
@@ -664,11 +664,11 @@
           "message": "Renvoie une métrique spécifique ou les métriques d'un ticket spécifique.\n\n#### Pagination\n\n- Pagination par curseur (recommandée)\n- Pagination par décalage (offset)\n\nVoir [Pagination](-api-reference-introduction-pagination-).\n\nRenvoie un maximum de 100 enregistrements par page.\n\n#### Autorisé pour\n\n* Agents\n"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldHM.display_name": {
-          "source": "List Tickets",
+          "source": "List tickets",
           "message": "Lister les tickets"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldHM.short_desc": {
-          "source": "List Tickets",
+          "source": "List tickets",
           "message": "Lister les tickets"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldHM.desc": {
@@ -688,11 +688,11 @@
           "message": "Liste les tickets par ID externe. Les ID externes n'ont pas besoin d'être uniques pour chaque ticket. Par conséquent, la requête peut renvoyer plusieurs tickets avec le même ID externe."
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVGlja2V0.display_name": {
-          "source": "Create Ticket",
+          "source": "Create ticket",
           "message": "Créer un ticket"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVGlja2V0.short_desc": {
-          "source": "Create Ticket",
+          "source": "Create ticket",
           "message": "Créer un ticket"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVGlja2V0.desc": {
@@ -700,11 +700,11 @@
           "message": "Créer un ticket"
         },
         "app.WmVuZGVzaw.action.Q291bnRUaWNrZXRz.display_name": {
-          "source": "Count Tickets",
+          "source": "Count tickets",
           "message": "Compter les tickets"
         },
         "app.WmVuZGVzaw.action.Q291bnRUaWNrZXRz.short_desc": {
-          "source": "Count Tickets",
+          "source": "Count tickets",
           "message": "Compter les tickets"
         },
         "app.WmVuZGVzaw.action.Q291bnRUaWNrZXRz.desc": {
@@ -712,11 +712,11 @@
           "message": "Renvoie un nombre approximatif de tickets dans le compte. Si le nombre dépasse 100 000, il est mis à jour toutes les 24 heures.\n\n`ccd` répertorie les tickets pour lesquels l'utilisateur spécifié est en copie (CC).\n\nLa propriété `count[refreshed_at]` est un horodatage indiquant la date de la dernière mise à jour du décompte.\n\n**Remarque** : lorsque le décompte dépasse 100 000, `count[refreshed_at]` peut parfois être nul.\nCela indique que le décompte est en cours de mise à jour en arrière-plan et que `count[value]` est limité à 100 000 jusqu'à ce que la mise à jour soit terminée.\n\n#### Autorisé pour\n* Agents"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVGlja2V0.display_name": {
-          "source": "Delete Ticket",
+          "source": "Delete ticket",
           "message": "Supprimer le ticket"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVGlja2V0.short_desc": {
-          "source": "Delete Ticket",
+          "source": "Delete ticket",
           "message": "Supprimer le ticket"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVGlja2V0.desc": {
@@ -724,11 +724,11 @@
           "message": "#### Autorisé pour\n\n* Administrateurs\n* Agents disposant de l'autorisation de supprimer des tickets\n\nLes autorisations de suppression des agents sont définies dans Support. Consultez\n[Suppression de tickets](https:-support.zendesk.com-hc-en-us-articles-203690936)\ndans le centre d'aide Support.\n\n#### Limite de débit de suppression de tickets\n\nVous pouvez supprimer 400 tickets toutes les minutes à l'aide de ce point de terminaison.\nLe mécanisme de limitation du débit fonctionne comme décrit dans\n[Limites de débit](-api-reference-introduction-rate-limits-) dans l'introduction de l'API.\nZendesk vous recommande de respecter les valeurs de l'en-tête Retry-After.\nPour supprimer de nombreux tickets, vous pouvez utiliser [Supprimer des tickets en masse](-api-reference-ticketing-tickets-tickets-#bulk-delete-tickets)."
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldA.display_name": {
-          "source": "Show Ticket",
+          "source": "Show ticket",
           "message": "Afficher le ticket"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldA.short_desc": {
-          "source": "Show Ticket",
+          "source": "Show ticket",
           "message": "Afficher le ticket"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldA.desc": {
@@ -736,11 +736,11 @@
           "message": "Renvoie plusieurs propriétés du ticket, mais pas les commentaires du ticket. Pour obtenir les commentaires, utilisez [List Comments](-api-reference-ticketing-tickets-ticket_comments-#list-comments)\n\n#### Autorisé pour\n* Agents"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVGlja2V0.display_name": {
-          "source": "Update Ticket",
+          "source": "Update ticket",
           "message": "Mettre à jour le ticket"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVGlja2V0.short_desc": {
-          "source": "Update Ticket",
+          "source": "Update ticket",
           "message": "Mettre à jour le ticket"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVGlja2V0.desc": {
@@ -748,11 +748,11 @@
           "message": "Mettre à jour le ticket"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXBsb2Fk.display_name": {
-          "source": "Delete Upload",
+          "source": "Delete upload",
           "message": "Supprimer le téléversement"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXBsb2Fk.short_desc": {
-          "source": "Delete Upload",
+          "source": "Delete upload",
           "message": "Supprimer le téléversement"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXBsb2Fk.desc": {
@@ -772,11 +772,11 @@
           "message": "Variable de chemin d'URI « token »"
         },
         "app.WmVuZGVzaw.action.TGlzdFVzZXJz.display_name": {
-          "source": "List Users",
+          "source": "List users",
           "message": "Lister les utilisateurs"
         },
         "app.WmVuZGVzaw.action.TGlzdFVzZXJz.short_desc": {
-          "source": "List Users",
+          "source": "List users",
           "message": "Lister les utilisateurs"
         },
         "app.WmVuZGVzaw.action.TGlzdFVzZXJz.desc": {
@@ -784,11 +784,11 @@
           "message": "#### Pagination\n\n* Pagination par curseur (recommandée)\n* Pagination par décalage (offset)\n\nVoir [Pagination](-api-reference-introduction-pagination-).\n\nRenvoie un maximum de 100 enregistrements par page.\n\n#### Autorisé pour\n\n* Administrateurs, agents et agents light\n"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVXNlcg.display_name": {
-          "source": "Create User",
+          "source": "Create user",
           "message": "Créer un utilisateur"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVXNlcg.short_desc": {
-          "source": "Create User",
+          "source": "Create user",
           "message": "Créer un utilisateur"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVXNlcg.desc": {
@@ -796,11 +796,11 @@
           "message": "Créer un utilisateur"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXNlcg.display_name": {
-          "source": "Delete User",
+          "source": "Delete user",
           "message": "Supprimer l'utilisateur"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXNlcg.short_desc": {
-          "source": "Delete User",
+          "source": "Delete user",
           "message": "Supprimer l'utilisateur"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXNlcg.desc": {
@@ -808,11 +808,11 @@
           "message": "Supprime l'utilisateur et les enregistrements associés du compte.\n\n**Avertissement** :\n\n* Les utilisateurs supprimés ne sont pas récupérables.\n* Les agents et les administrateurs peuvent tous deux supprimer de manière réversible des utilisateurs dans l'interface agent de Zendesk Support. Les agents disposant des autorisations nécessaires peuvent supprimer des utilisateurs finaux, tandis que les administrateurs peuvent supprimer tous les utilisateurs à l'exception du propriétaire du compte.\n\nPour se conformer au RGPD, une étape supplémentaire est nécessaire. Voir [Permanently Delete User](-api-reference-ticketing-users-users-#permanently-delete-user).\n\n#### Autorisé pour\n\n* Les administrateurs et les [agents dans des rôles personnalisés avec la permission](https:-support.zendesk.com-hc-en-us-articles-4408882153882#topic_cxn_hig_bd) de gérer les utilisateurs finaux ou les membres de l'équipe\n"
         },
         "app.WmVuZGVzaw.action.U2hvd1VzZXI.display_name": {
-          "source": "Show User",
+          "source": "Show user",
           "message": "Afficher l'utilisateur"
         },
         "app.WmVuZGVzaw.action.U2hvd1VzZXI.short_desc": {
-          "source": "Show User",
+          "source": "Show user",
           "message": "Afficher l'utilisateur"
         },
         "app.WmVuZGVzaw.action.U2hvd1VzZXI.desc": {
@@ -820,11 +820,11 @@
           "message": "#### Autorisé pour\n\n* Agents\n"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVXNlcg.display_name": {
-          "source": "Update User",
+          "source": "Update user",
           "message": "Mettre à jour l'utilisateur"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVXNlcg.short_desc": {
-          "source": "Update User",
+          "source": "Update user",
           "message": "Mettre à jour l'utilisateur"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVXNlcg.desc": {

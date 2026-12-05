@@ -460,11 +460,11 @@
           "message": "資料表名稱"
         },
         "app.WmVuZGVzaw.action.U2hvd0FjY291bnRTZXR0aW5ncw.display_name": {
-          "source": "Show Settings",
+          "source": "Show settings",
           "message": "顯示設定"
         },
         "app.WmVuZGVzaw.action.U2hvd0FjY291bnRTZXR0aW5ncw.short_desc": {
-          "source": "Show Settings",
+          "source": "Show settings",
           "message": "顯示設定"
         },
         "app.WmVuZGVzaw.action.U2hvd0FjY291bnRTZXR0aW5ncw.desc": {
@@ -472,11 +472,11 @@
           "message": "顯示帳戶可用的設定。\n\n#### 允許對象\n\n* 專員\n"
         },
         "app.WmVuZGVzaw.action.U2hvd0F0dGFjaG1lbnQ.display_name": {
-          "source": "Show Attachment",
+          "source": "Show attachment",
           "message": "顯示附件"
         },
         "app.WmVuZGVzaw.action.U2hvd0F0dGFjaG1lbnQ.short_desc": {
-          "source": "Show Attachment",
+          "source": "Show attachment",
           "message": "顯示附件"
         },
         "app.WmVuZGVzaw.action.U2hvd0F0dGFjaG1lbnQ.desc": {
@@ -496,11 +496,11 @@
           "message": "URI 路徑變數 \"attachment_id\""
         },
         "app.WmVuZGVzaw.action.TGlzdEdyb3Vwcw.display_name": {
-          "source": "List Groups",
+          "source": "List groups",
           "message": "列出群組"
         },
         "app.WmVuZGVzaw.action.TGlzdEdyb3Vwcw.short_desc": {
-          "source": "List Groups",
+          "source": "List groups",
           "message": "列出群組"
         },
         "app.WmVuZGVzaw.action.TGlzdEdyb3Vwcw.desc": {
@@ -520,11 +520,11 @@
           "message": "是否排除已刪除的實體"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlR3JvdXA.display_name": {
-          "source": "Create Group",
+          "source": "Create group",
           "message": "建立群組"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlR3JvdXA.short_desc": {
-          "source": "Create Group",
+          "source": "Create group",
           "message": "建立群組"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlR3JvdXA.desc": {
@@ -532,11 +532,11 @@
           "message": "#### 允許對象\n\n* 管理員\n* 指派至具備管理群組權限之自訂角色的專員（僅限 Enterprise）\n"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlR3JvdXA.display_name": {
-          "source": "Delete Group",
+          "source": "Delete group",
           "message": "刪除群組"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlR3JvdXA.short_desc": {
-          "source": "Delete Group",
+          "source": "Delete group",
           "message": "刪除群組"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlR3JvdXA.desc": {
@@ -544,11 +544,11 @@
           "message": "#### 允許對象\n\n* 管理員\n* 指派至具備管理群組權限之自訂角色的專員（僅限 Enterprise）\n"
         },
         "app.WmVuZGVzaw.action.U2hvd0dyb3VwQnlJZA.display_name": {
-          "source": "Show Group",
+          "source": "Show group",
           "message": "顯示群組"
         },
         "app.WmVuZGVzaw.action.U2hvd0dyb3VwQnlJZA.short_desc": {
-          "source": "Show Group",
+          "source": "Show group",
           "message": "顯示群組"
         },
         "app.WmVuZGVzaw.action.U2hvd0dyb3VwQnlJZA.desc": {
@@ -556,11 +556,11 @@
           "message": "#### 允許對象\n\n* 管理員\n* 專員\n"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlR3JvdXA.display_name": {
-          "source": "Update Group",
+          "source": "Update group",
           "message": "更新群組"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlR3JvdXA.short_desc": {
-          "source": "Update Group",
+          "source": "Update group",
           "message": "更新群組"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlR3JvdXA.desc": {
@@ -568,11 +568,11 @@
           "message": "#### 允許對象\n\n* 管理員\n"
         },
         "app.WmVuZGVzaw.action.TGlzdE9yZ2FuaXphdGlvbnM.display_name": {
-          "source": "List Organizations",
+          "source": "List organizations",
           "message": "列出組織"
         },
         "app.WmVuZGVzaw.action.TGlzdE9yZ2FuaXphdGlvbnM.short_desc": {
-          "source": "List Organizations",
+          "source": "List organizations",
           "message": "列出組織"
         },
         "app.WmVuZGVzaw.action.TGlzdE9yZ2FuaXphdGlvbnM.desc": {
@@ -580,11 +580,11 @@
           "message": "#### 分頁\n\n* 游標分頁（建議）\n* 偏移分頁\n\n請參閱 [Pagination](-api-reference-introduction-pagination-)。\n\n每頁最多傳回 100 筆記錄。\n\n#### 允許對象\n\n* 專員（有限制條件）\n\n若專員擁有自訂專員角色，且該角色限制其只能存取自己組織中的使用者，則會傳回 403 Forbidden 錯誤。請參閱 Zendesk 說明中的 [Creating custom agent roles](https:-support.zendesk.com-hc-en-us-articles-203662026-Creating-custom-roles-and-assigning-agents#topic_cxn_hig_bd)。\n"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Create Organization",
+          "source": "Create organization",
           "message": "建立組織"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlT3JnYW5pemF0aW9u.short_desc": {
-          "source": "Create Organization",
+          "source": "Create organization",
           "message": "建立組織"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlT3JnYW5pemF0aW9u.desc": {
@@ -592,11 +592,11 @@
           "message": "您必須為每個組織提供唯一的 `name`。通常\n系統不允許建立同名記錄。\n然而，如果您在極短的時間間隔內發送兩個或多個相同的\nPOST 請求，可能會發生競爭條件 (race condition)，導致記錄具有相同的\n組織名稱。\n\n#### 允許對象\n\n* 管理員\n* 指派至具備管理組織權限之自訂角色的專員（僅限 Enterprise）\n"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Delete Organization",
+          "source": "Delete organization",
           "message": "刪除組織"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlT3JnYW5pemF0aW9u.short_desc": {
-          "source": "Delete Organization",
+          "source": "Delete organization",
           "message": "刪除組織"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlT3JnYW5pemF0aW9u.desc": {
@@ -604,11 +604,11 @@
           "message": "#### 允許對象\n\n* 管理員\n* 指派至具備管理組織權限之自訂角色的專員（僅限 Enterprise）\n"
         },
         "app.WmVuZGVzaw.action.U2hvd09yZ2FuaXphdGlvbg.display_name": {
-          "source": "Show Organization",
+          "source": "Show organization",
           "message": "顯示組織"
         },
         "app.WmVuZGVzaw.action.U2hvd09yZ2FuaXphdGlvbg.short_desc": {
-          "source": "Show Organization",
+          "source": "Show organization",
           "message": "顯示組織"
         },
         "app.WmVuZGVzaw.action.U2hvd09yZ2FuaXphdGlvbg.desc": {
@@ -616,11 +616,11 @@
           "message": "#### 允許對象\n\n* 管理員\n* 專員\n"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Update Organization",
+          "source": "Update organization",
           "message": "更新組織"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlT3JnYW5pemF0aW9u.short_desc": {
-          "source": "Update Organization",
+          "source": "Update organization",
           "message": "更新組織"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlT3JnYW5pemF0aW9u.desc": {
@@ -628,11 +628,11 @@
           "message": "#### 允許對象\n\n* 管理員\n* 專員\n\n沒有權限限制的專員只能更新組織的 \"notes\"。\n\n**注意：**更新組織的 `domain_names` 屬性會覆寫所有現有的 `domain_names` 值。為防止此情況，請在請求中提交該組織完整的 `domain_names` 清單。\n\n#### 請求範例\n\n```js\n\n  \"organization\": \n    \"notes\": \"Something interesting\"\n  \n\n```\n"
         },
         "app.WmVuZGVzaw.action.TGlzdFNlYXJjaFJlc3VsdHM.display_name": {
-          "source": "List Search Results",
+          "source": "List search results",
           "message": "列出搜尋結果"
         },
         "app.WmVuZGVzaw.action.TGlzdFNlYXJjaFJlc3VsdHM.short_desc": {
-          "source": "List Search Results",
+          "source": "List search results",
           "message": "列出搜尋結果"
         },
         "app.WmVuZGVzaw.action.TGlzdFNlYXJjaFJlc3VsdHM.desc": {
@@ -640,11 +640,11 @@
           "message": "傳回搜尋結果。請參閱 [Query basics](#query-basics) 以了解 `query` 參數的語法。\n\n使用 & 符號將 `sort_by` 或 `sort_order` 參數附加至 URL。\n\n如需範例，請參閱 [Searching with Zendesk API](-documentation-ticketing-using-the-zendesk-api-searching-with-the-zendesk-api)。\n\n#### 允許對象\n\n* 專員\n\n#### 分頁\n\n* 僅限偏移分頁\n\n偏移分頁在分頁時可能會導致重複的結果。您也可以使用 [Export Search Results](-api-reference-ticketing-ticket-management-search-#export-search-results) 端點，該端點使用游標分頁且不會傳回重複的結果。請參閱 [Using cursor pagination](-api-reference-introduction-pagination-#using-cursor-pagination) 以取得更多資訊。\n\n\n#### 錯誤 JSON 格式\n\n錯誤以具有下列索引鍵的 JSON 物件表示：\n\n| Name                  | Type                 | Comment\n| - | -| -\n| error                 | string               | 錯誤類型。範例：\"unavailable\"、\"invalid\"\n| description           | string               |\n\n##### 錯誤範例\n```js\n\n  \"error\": \"unavailable\",\n  \"description\": \"Sorry, we could not complete your search query. Please try again in a moment.\"\n\n```\n"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldE1ldHJpY3M.display_name": {
-          "source": "List Ticket Metrics",
+          "source": "List ticket metrics",
           "message": "列出工單指標"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldE1ldHJpY3M.short_desc": {
-          "source": "List Ticket Metrics",
+          "source": "List ticket metrics",
           "message": "列出工單指標"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldE1ldHJpY3M.desc": {
@@ -652,11 +652,11 @@
           "message": "傳回工單及其指標清單。\n\n工單依建立日期按時間倒序排列（從最新到最舊）。由於工單歸檔，列出的最後一張工單可能不是帳戶中絕對最舊的工單。\n\n已歸檔的工單不包含在回應中。請參閱 Zendesk 說明中的 [About archived tickets](https:-support.zendesk.com-hc-en-us-articles-203657756)。\n\n#### 分頁\n\n- 游標分頁（建議）\n- 偏移分頁\n\n請參閱 [Pagination](-api-reference-introduction-pagination-)。\n\n每頁最多傳回 100 筆記錄。\n\n\n#### 允許對象\n\n* 專員\n"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldE1ldHJpY3M.display_name": {
-          "source": "Show Ticket Metrics",
+          "source": "Show ticket metrics",
           "message": "顯示工單指標"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldE1ldHJpY3M.short_desc": {
-          "source": "Show Ticket Metrics",
+          "source": "Show ticket metrics",
           "message": "顯示工單指標"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldE1ldHJpY3M.desc": {
@@ -664,11 +664,11 @@
           "message": "傳回特定指標或特定工單的指標。\n\n#### 分頁\n\n- 游標分頁（建議）\n- 偏移分頁\n\n請參閱 [Pagination](-api-reference-introduction-pagination-)。\n\n每頁最多傳回 100 筆記錄。\n\n#### 允許對象\n\n* 專員\n"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldHM.display_name": {
-          "source": "List Tickets",
+          "source": "List tickets",
           "message": "列出工單"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldHM.short_desc": {
-          "source": "List Tickets",
+          "source": "List tickets",
           "message": "列出工單"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldHM.desc": {
@@ -688,11 +688,11 @@
           "message": "依外部 ID 列出工單。每個工單的外部 ID 不一定要唯一，因此請求可能會傳回具有相同外部 ID 的多張工單。"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVGlja2V0.display_name": {
-          "source": "Create Ticket",
+          "source": "Create ticket",
           "message": "建立工單"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVGlja2V0.short_desc": {
-          "source": "Create Ticket",
+          "source": "Create ticket",
           "message": "建立工單"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVGlja2V0.desc": {
@@ -700,11 +700,11 @@
           "message": "建立工單"
         },
         "app.WmVuZGVzaw.action.Q291bnRUaWNrZXRz.display_name": {
-          "source": "Count Tickets",
+          "source": "Count tickets",
           "message": "計算工單數量"
         },
         "app.WmVuZGVzaw.action.Q291bnRUaWNrZXRz.short_desc": {
-          "source": "Count Tickets",
+          "source": "Count tickets",
           "message": "計算工單數量"
         },
         "app.WmVuZGVzaw.action.Q291bnRUaWNrZXRz.desc": {
@@ -712,11 +712,11 @@
           "message": "傳回帳戶中工單的估計數量。如果數量超過 100,000，則每 24 小時更新一次。\n\n`ccd` 列出指定使用者被副本抄送 (CC) 的工單。\n\n`count[refreshed_at]` 屬性是表示計數上次更新時間的時間戳記。\n\n**注意事項**：當計數超過 100,000 時，`count[refreshed_at]` 有時可能為 null。\n這表示計數正在背景中更新，且在更新完成之前 `count[value]` 限制為 100,000。\n\n#### 允許對象\n* 專員"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVGlja2V0.display_name": {
-          "source": "Delete Ticket",
+          "source": "Delete ticket",
           "message": "刪除工單"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVGlja2V0.short_desc": {
-          "source": "Delete Ticket",
+          "source": "Delete ticket",
           "message": "刪除工單"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVGlja2V0.desc": {
@@ -724,11 +724,11 @@
           "message": "#### 允許對象\n\n* 管理員\n* 具有刪除工單權限的專員\n\n專員刪除權限是在 Support 中設定。請參閱\nSupport 說明中心中的[刪除工單](https:-support.zendesk.com-hc-en-us-articles-203690936)。\n\n#### 工單刪除速率限制\n\n您可以使用此端點每 1 分鐘刪除 400 張工單。\n速率限制機制的運作方式如 API 簡介中的\n[速率限制](-api-reference-introduction-rate-limits-) 所述。\nZendesk 建議您遵循 Retry-After 標頭值。\n若要刪除多張工單，您可以使用 [批次刪除工單](-api-reference-ticketing-tickets-tickets-#bulk-delete-tickets)。"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldA.display_name": {
-          "source": "Show Ticket",
+          "source": "Show ticket",
           "message": "顯示工單"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldA.short_desc": {
-          "source": "Show Ticket",
+          "source": "Show ticket",
           "message": "顯示工單"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldA.desc": {
@@ -736,11 +736,11 @@
           "message": "傳回多個工單屬性，但不包含工單留言。若要取得留言，請使用 [List Comments](-api-reference-ticketing-tickets-ticket_comments-#list-comments)\n\n#### 允許對象\n* 專員"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVGlja2V0.display_name": {
-          "source": "Update Ticket",
+          "source": "Update ticket",
           "message": "更新工單"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVGlja2V0.short_desc": {
-          "source": "Update Ticket",
+          "source": "Update ticket",
           "message": "更新工單"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVGlja2V0.desc": {
@@ -748,11 +748,11 @@
           "message": "更新工單"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXBsb2Fk.display_name": {
-          "source": "Delete Upload",
+          "source": "Delete upload",
           "message": "刪除上傳"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXBsb2Fk.short_desc": {
-          "source": "Delete Upload",
+          "source": "Delete upload",
           "message": "刪除上傳"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXBsb2Fk.desc": {
@@ -772,11 +772,11 @@
           "message": "URI 路徑變數 \"token\""
         },
         "app.WmVuZGVzaw.action.TGlzdFVzZXJz.display_name": {
-          "source": "List Users",
+          "source": "List users",
           "message": "列出使用者"
         },
         "app.WmVuZGVzaw.action.TGlzdFVzZXJz.short_desc": {
-          "source": "List Users",
+          "source": "List users",
           "message": "列出使用者"
         },
         "app.WmVuZGVzaw.action.TGlzdFVzZXJz.desc": {
@@ -784,11 +784,11 @@
           "message": "#### 分頁\n\n* 游標分頁（建議）\n* 偏移分頁\n\n請參閱 [Pagination](-api-reference-introduction-pagination-)。\n\n每頁最多傳回 100 筆記錄。\n\n#### 允許對象\n\n* 管理員、專員和精簡專員\n"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVXNlcg.display_name": {
-          "source": "Create User",
+          "source": "Create user",
           "message": "建立使用者"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVXNlcg.short_desc": {
-          "source": "Create User",
+          "source": "Create user",
           "message": "建立使用者"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVXNlcg.desc": {
@@ -796,11 +796,11 @@
           "message": "建立使用者"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXNlcg.display_name": {
-          "source": "Delete User",
+          "source": "Delete user",
           "message": "刪除使用者"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXNlcg.short_desc": {
-          "source": "Delete User",
+          "source": "Delete user",
           "message": "刪除使用者"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXNlcg.desc": {
@@ -808,11 +808,11 @@
           "message": "從帳戶中刪除使用者及相關記錄。\n\n**警告**：\n\n* 已刪除的使用者無法復原。\n* 專員和管理員都可以在 Zendesk Support 的專員介面中軟刪除使用者。擁有權限的專員可以刪除一般使用者，而管理員可以刪除除帳戶所有者以外的所有使用者。\n\n為符合 GDPR 規定，需要進行進一步步驟。請參閱 [Permanently Delete User](-api-reference-ticketing-users-users-#permanently-delete-user)。\n\n#### 允許對象\n\n* 管理員以及擁有管理一般使用者或團隊成員[權限的自訂角色專員](https:-support.zendesk.com-hc-en-us-articles-4408882153882#topic_cxn_hig_bd)\n"
         },
         "app.WmVuZGVzaw.action.U2hvd1VzZXI.display_name": {
-          "source": "Show User",
+          "source": "Show user",
           "message": "顯示使用者"
         },
         "app.WmVuZGVzaw.action.U2hvd1VzZXI.short_desc": {
-          "source": "Show User",
+          "source": "Show user",
           "message": "顯示使用者"
         },
         "app.WmVuZGVzaw.action.U2hvd1VzZXI.desc": {
@@ -820,11 +820,11 @@
           "message": "#### 允許對象\n\n* 專員\n"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVXNlcg.display_name": {
-          "source": "Update User",
+          "source": "Update user",
           "message": "更新使用者"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVXNlcg.short_desc": {
-          "source": "Update User",
+          "source": "Update user",
           "message": "更新使用者"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVXNlcg.desc": {

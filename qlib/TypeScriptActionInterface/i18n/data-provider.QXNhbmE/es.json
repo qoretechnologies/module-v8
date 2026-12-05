@@ -460,7 +460,7 @@
           "message": "El nombre de la tabla"
         },
         "app.QXNhbmE.action.Z2V0RXZlbnRz.display_name": {
-          "source": "Get Events on a Resource",
+          "source": "Get events on a resource",
           "message": "Obtener eventos en un recurso"
         },
         "app.QXNhbmE.action.Z2V0RXZlbnRz.short_desc": {
@@ -472,7 +472,7 @@
           "message": "Devuelve el registro completo de todos los eventos que han ocurrido desde que se creó el token de sincronización.\n\nSe puede realizar una solicitud `GET` al extremo `-[path_to_resource]-events` en lugar de incluir el ID del recurso en los datos de la solicitud.\n\nAsana limita un único token de sincronización a 100 eventos. Si existen más de 100 eventos para un recurso determinado, se devolverá `has_more: true` en la respuesta, indicando que hay más eventos para obtener.\n\n*Nota: El recurso devuelto será el recurso que activó el evento. Este puede ser diferente de aquel para el que se solicitaron los eventos. Por ejemplo, una suscripción a un proyecto contendrá eventos para las tareas contenidas en el proyecto.*"
         },
         "app.QXNhbmE.action.Z2V0R29hbHM.display_name": {
-          "source": "Get Goals",
+          "source": "Get goals",
           "message": "Obtener objetivos"
         },
         "app.QXNhbmE.action.Z2V0R29hbHM.short_desc": {
@@ -484,7 +484,7 @@
           "message": "Devuelve registros de objetivos compactos."
         },
         "app.QXNhbmE.action.Y3JlYXRlR29hbA.display_name": {
-          "source": "Create a Goal",
+          "source": "Create a goal",
           "message": "Crear un objetivo"
         },
         "app.QXNhbmE.action.Y3JlYXRlR29hbA.short_desc": {
@@ -496,7 +496,7 @@
           "message": "Crea un nuevo objetivo en un espacio de trabajo o equipo.\n\nDevuelve el registro completo del objetivo recién creado."
         },
         "app.QXNhbmE.action.ZGVsZXRlR29hbA.display_name": {
-          "source": "Delete a Goal",
+          "source": "Delete a goal",
           "message": "Eliminar un objetivo"
         },
         "app.QXNhbmE.action.ZGVsZXRlR29hbA.short_desc": {
@@ -532,7 +532,7 @@
           "message": "Proporciona una salida «pretty».\nProporciona la respuesta en un formato «pretty». En el caso de JSON, esto significa realizar saltos de línea e sangría adecuados para que sea legible. Esto llevará tiempo adicional y aumentará el tamaño de la respuesta, por lo que se recomienda usarlo únicamente durante la depuración."
         },
         "app.QXNhbmE.action.Z2V0R29hbA.display_name": {
-          "source": "Get a Goal",
+          "source": "Get a goal",
           "message": "Obtener un objetivo"
         },
         "app.QXNhbmE.action.Z2V0R29hbA.short_desc": {
@@ -580,7 +580,7 @@
           "message": "Este extremo devuelve un recurso compacto, que excluye algunas propiedades por defecto. Para incluir esas propiedades opcionales, establezca este parámetro de consulta en una lista separada por comas de las propiedades que desea incluir."
         },
         "app.QXNhbmE.action.dXBkYXRlR29hbA.display_name": {
-          "source": "Update a Goal",
+          "source": "Update a goal",
           "message": "Actualizar un objetivo"
         },
         "app.QXNhbmE.action.dXBkYXRlR29hbA.short_desc": {
@@ -592,7 +592,7 @@
           "message": "Un objetivo existente se puede actualizar realizando una solicitud PUT en la URL para\nese objetivo. Solo se actualizarán los campos proporcionados en el bloque `data`;\ncualquier campo no especificado permanecerá sin cambios.\n\nDevuelve el registro de objetivo actualizado completo."
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHM.display_name": {
-          "source": "Get Multiple Projects",
+          "source": "Get multiple projects",
           "message": "Obtener varios proyectos"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHM.short_desc": {
@@ -604,7 +604,7 @@
           "message": "Devuelve los registros compactos de proyectos para un conjunto filtrado de proyectos. Utilice uno o más de los parámetros proporcionados para filtrar los proyectos devueltos.\n*Nota: Este punto de enlace puede agotar el tiempo de espera en dominios grandes. ¡Pruebe a filtrar por equipo!*"
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdA.display_name": {
-          "source": "Create a Project",
+          "source": "Create a project",
           "message": "Crear un proyecto"
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdA.short_desc": {
@@ -616,7 +616,7 @@
           "message": "Crea un nuevo proyecto en un espacio de trabajo o equipo.\n\nEs obligatorio crear cada proyecto en un espacio de trabajo u organización específicos, y esto no se puede cambiar una vez establecido. Tenga en cuenta que puede utilizar el parámetro `workspace` independientemente de si es o no una organización.\n\nSi el espacio de trabajo de su proyecto es una organización, también debe proporcionar un `team` con el que compartir el proyecto.\n\nDevuelve el registro completo del proyecto recién creado."
         },
         "app.QXNhbmE.action.ZGVsZXRlUHJvamVjdA.display_name": {
-          "source": "Delete a Project",
+          "source": "Delete a project",
           "message": "Eliminar un proyecto"
         },
         "app.QXNhbmE.action.ZGVsZXRlUHJvamVjdA.short_desc": {
@@ -628,7 +628,7 @@
           "message": "Se puede eliminar un proyecto existente específico haciendo una solicitud DELETE en\nla URL de ese proyecto.\n\nDevuelve un registro de datos vacío."
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdA.display_name": {
-          "source": "Get a Project",
+          "source": "Get a project",
           "message": "Obtener un proyecto"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdA.short_desc": {
@@ -640,7 +640,7 @@
           "message": "Devuelve el registro completo del proyecto para un solo proyecto."
         },
         "app.QXNhbmE.action.dXBkYXRlUHJvamVjdA.display_name": {
-          "source": "Update a Project",
+          "source": "Update a project",
           "message": "Actualizar un proyecto"
         },
         "app.QXNhbmE.action.dXBkYXRlUHJvamVjdA.short_desc": {
@@ -652,7 +652,7 @@
           "message": "Un proyecto específico y existente se puede actualizar realizando una solicitud PUT en\nla URL para ese proyecto. Solo se actualizarán los campos proporcionados en el bloque `data`;\ncualquier campo no especificado permanecerá sin cambios.\n\nAl usar este método, es mejor especificar solo los campos que desea\ncambiar; de lo contrario, puede sobrescribir los cambios realizados por otro usuario desde\nla última vez que recuperó la tarea.\n\nDevuelve el registro de proyecto actualizado completo."
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbnNGb3JQcm9qZWN0.display_name": {
-          "source": "Get Sections in a Project",
+          "source": "Get sections in a project",
           "message": "Obtener secciones de un proyecto"
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbnNGb3JQcm9qZWN0.short_desc": {
@@ -664,7 +664,7 @@
           "message": "Devuelve los registros compactos de todas las secciones del proyecto especificado."
         },
         "app.QXNhbmE.action.Y3JlYXRlU2VjdGlvbkZvclByb2plY3Q.display_name": {
-          "source": "Create a Section in a Project",
+          "source": "Create a section in a project",
           "message": "Crear una sección en un proyecto"
         },
         "app.QXNhbmE.action.Y3JlYXRlU2VjdGlvbkZvclByb2plY3Q.short_desc": {
@@ -676,7 +676,7 @@
           "message": "Crea una sección nueva en un proyecto.\nDevuelve el registro completo de la sección recién creada."
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JQcm9qZWN0.display_name": {
-          "source": "Get Tasks from a Project",
+          "source": "Get tasks from a project",
           "message": "Obtener tareas de un proyecto"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JQcm9qZWN0.short_desc": {
@@ -688,7 +688,7 @@
           "message": "Devuelve los registros compactos de tareas para todas las tareas del proyecto dado, ordenadas por su prioridad dentro del proyecto. Las tareas pueden existir en más de un proyecto a la vez."
         },
         "app.QXNhbmE.action.ZGVsZXRlU2VjdGlvbg.display_name": {
-          "source": "Delete a Section",
+          "source": "Delete a section",
           "message": "Eliminar una sección"
         },
         "app.QXNhbmE.action.ZGVsZXRlU2VjdGlvbg.short_desc": {
@@ -724,7 +724,7 @@
           "message": "Proporciona una salida «pretty».\nProporciona la respuesta en un formato «pretty». En el caso de JSON, esto significa realizar saltos de línea e sangría adecuados para que sea legible. Esto llevará tiempo adicional y aumentará el tamaño de la respuesta, por lo que se recomienda usarlo únicamente durante la depuración."
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbg.display_name": {
-          "source": "Get a Section",
+          "source": "Get a section",
           "message": "Obtener una sección"
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbg.short_desc": {
@@ -772,7 +772,7 @@
           "message": "Este extremo devuelve un recurso compacto, que excluye algunas propiedades por defecto. Para incluir esas propiedades opcionales, establezca este parámetro de consulta en una lista separada por comas de las propiedades que desea incluir."
         },
         "app.QXNhbmE.action.dXBkYXRlU2VjdGlvbg.display_name": {
-          "source": "Update a Section",
+          "source": "Update a section",
           "message": "Actualizar una sección"
         },
         "app.QXNhbmE.action.dXBkYXRlU2VjdGlvbg.short_desc": {
@@ -784,7 +784,7 @@
           "message": "Una sección específica y existente se puede actualizar realizando una solicitud PUT en\nla URL para ese proyecto. Solo se actualizarán los campos proporcionados en el bloque `data`;\ncualquier campo no especificado permanecerá sin cambios. (tenga en cuenta que\nen este momento, el único campo que se puede actualizar es el campo `name`).\n\nAl usar este método, es mejor especificar solo los campos que desea\ncambiar; de lo contrario, puede sobrescribir los cambios realizados por otro usuario desde\nla última vez que recuperó la tarea.\n\nDevuelve el registro de sección actualizado completo."
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JTZWN0aW9u.display_name": {
-          "source": "Get Tasks from a Section",
+          "source": "Get tasks from a section",
           "message": "Obtener tareas de una sección"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JTZWN0aW9u.short_desc": {
@@ -868,7 +868,7 @@
           "message": "Este extremo devuelve un recurso compacto, que excluye algunas propiedades por defecto. Para incluir esas propiedades opcionales, establezca este parámetro de consulta en una lista separada por comas de las propiedades que desea incluir."
         },
         "app.QXNhbmE.action.Z2V0VGFncw.display_name": {
-          "source": "Get Multiple Tags",
+          "source": "Get multiple tags",
           "message": "Obtener varias etiquetas"
         },
         "app.QXNhbmE.action.Z2V0VGFncw.short_desc": {
@@ -940,7 +940,7 @@
           "message": "Este extremo devuelve un recurso compacto, que excluye algunas propiedades por defecto. Para incluir esas propiedades opcionales, establezca este parámetro de consulta en una lista separada por comas de las propiedades que desea incluir."
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFn.display_name": {
-          "source": "Create a Tag",
+          "source": "Create a tag",
           "message": "Crear una etiqueta"
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFn.short_desc": {
@@ -952,7 +952,7 @@
           "message": "Crea una nueva etiqueta en un espacio de trabajo u organización.\n\nEs obligatorio crear cada etiqueta en un espacio de trabajo u organización específicos, y esto no se puede cambiar una vez establecido. Tenga en cuenta que puede utilizar el parámetro workspace independientemente de si es o no una organización.\n\nDevuelve el registro completo de la etiqueta recién creada."
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFn.display_name": {
-          "source": "Delete a Tag",
+          "source": "Delete a tag",
           "message": "Eliminar una etiqueta"
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFn.short_desc": {
@@ -964,7 +964,7 @@
           "message": "Se puede eliminar una etiqueta existente específica haciendo una solicitud DELETE en\nla URL de esa etiqueta.\n\nDevuelve un registro de datos vacío."
         },
         "app.QXNhbmE.action.Z2V0VGFn.display_name": {
-          "source": "Get a Tag",
+          "source": "Get a tag",
           "message": "Obtener una etiqueta"
         },
         "app.QXNhbmE.action.Z2V0VGFn.short_desc": {
@@ -976,7 +976,7 @@
           "message": "Devuelve el registro completo de la etiqueta para una sola etiqueta."
         },
         "app.QXNhbmE.action.dXBkYXRlVGFn.display_name": {
-          "source": "Update a Tag",
+          "source": "Update a tag",
           "message": "Actualizar una etiqueta"
         },
         "app.QXNhbmE.action.dXBkYXRlVGFn.short_desc": {
@@ -988,7 +988,7 @@
           "message": "Actualiza las propiedades de una etiqueta. Solo se actualizarán los campos proporcionados en el bloque `data`;\ncualquier campo no especificado permanecerá sin cambios.\n\nAl usar este método, es mejor especificar solo los campos que desea\ncambiar; de lo contrario, puede sobrescribir los cambios realizados por otro usuario desde\nla última vez que recuperó la etiqueta.\n\nDevuelve el registro de etiqueta actualizado completo."
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JUYWc.display_name": {
-          "source": "Get Tasks from a Tag",
+          "source": "Get tasks from a tag",
           "message": "Obtener tareas de una etiqueta"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JUYWc.short_desc": {
@@ -1000,7 +1000,7 @@
           "message": "Devuelve los registros compactos de tareas para todas las tareas con la etiqueta dada. Las tareas pueden tener más de una etiqueta a la vez."
         },
         "app.QXNhbmE.action.Z2V0VGFza3M.display_name": {
-          "source": "Get Multiple Tasks",
+          "source": "Get multiple tasks",
           "message": "Obtener varias tareas"
         },
         "app.QXNhbmE.action.Z2V0VGFza3M.short_desc": {
@@ -1012,7 +1012,7 @@
           "message": "Devuelve los registros compactos de tareas para un conjunto filtrado de tareas. Utilice uno o más de los parámetros proporcionados para filtrar las tareas devueltas. Debe especificar un `project` o `tag` si no especifica `assignee` y `workspace`.\n\nPara una recuperación de tareas más compleja, utilice [workspaces-workspace_gid-tasks-search](-reference-searchtasksforworkspace)."
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFzaw.display_name": {
-          "source": "Create a Task",
+          "source": "Create a task",
           "message": "Crear una tarea"
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFzaw.short_desc": {
@@ -1024,7 +1024,7 @@
           "message": "Crear una nueva tarea es tan fácil como hacer una solicitud POST al extremo `-tasks` con un bloque de datos que contenga los campos que desea establecer en la tarea. Todos los campos no especificados tomarán valores predeterminados.\n\nEs obligatorio crear cada tarea en un espacio de trabajo específico, y este espacio de trabajo no se puede cambiar una vez establecido. No es necesario establecer el espacio de trabajo de forma explícita si en su lugar especifica `projects` o una tarea `parent`."
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFzaw.display_name": {
-          "source": "Delete a Task",
+          "source": "Delete a task",
           "message": "Eliminar una tarea"
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFzaw.short_desc": {
@@ -1060,7 +1060,7 @@
           "message": "Proporciona una salida «pretty».\nProporciona la respuesta en un formato «pretty». En el caso de JSON, esto significa realizar saltos de línea e sangría adecuados para que sea legible. Esto llevará tiempo adicional y aumentará el tamaño de la respuesta, por lo que se recomienda usarlo únicamente durante la depuración."
         },
         "app.QXNhbmE.action.Z2V0VGFzaw.display_name": {
-          "source": "Get a Task",
+          "source": "Get a task",
           "message": "Obtener una tarea"
         },
         "app.QXNhbmE.action.Z2V0VGFzaw.short_desc": {
@@ -1108,7 +1108,7 @@
           "message": "Este extremo devuelve un recurso compacto, que excluye algunas propiedades por defecto. Para incluir esas propiedades opcionales, establezca este parámetro de consulta en una lista separada por comas de las propiedades que desea incluir."
         },
         "app.QXNhbmE.action.dXBkYXRlVGFzaw.display_name": {
-          "source": "Update a Task",
+          "source": "Update a task",
           "message": "Actualizar una tarea"
         },
         "app.QXNhbmE.action.dXBkYXRlVGFzaw.short_desc": {
@@ -1120,7 +1120,7 @@
           "message": "Una tarea específica y existente se puede actualizar realizando una solicitud PUT en la\nURL de esa tarea. Solo se actualizarán los campos proporcionados en el bloque `data`;\ncualquier campo no especificado permanecerá sin cambios.\n\nAl usar este método, es mejor especificar solo los campos que desea\ncambiar; de lo contrario, puede sobrescribir los cambios realizados por otro usuario desde\nla última vez que recuperó la tarea.\n\nDevuelve el registro de tarea actualizado completo."
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW5jaWVzRm9yVGFzaw.display_name": {
-          "source": "Get Dependencies from a Task",
+          "source": "Get dependencies from a task",
           "message": "Obtener dependencias de una tarea"
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW5jaWVzRm9yVGFzaw.short_desc": {
@@ -1192,7 +1192,7 @@
           "message": "Este extremo devuelve un recurso compacto, que excluye algunas propiedades por defecto. Para incluir esas propiedades opcionales, establezca este parámetro de consulta en una lista separada por comas de las propiedades que desea incluir."
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW50c0ZvclRhc2s.display_name": {
-          "source": "Get Dependents from a Task",
+          "source": "Get dependents from a task",
           "message": "Obtener dependientes de una tarea"
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW50c0ZvclRhc2s.short_desc": {
@@ -1264,7 +1264,7 @@
           "message": "Este extremo devuelve un recurso compacto, que excluye algunas propiedades por defecto. Para incluir esas propiedades opcionales, establezca este parámetro de consulta en una lista separada por comas de las propiedades que desea incluir."
         },
         "app.QXNhbmE.action.Z2V0U3Rvcmllc0ZvclRhc2s.display_name": {
-          "source": "Get Stories from a Task",
+          "source": "Get stories from a task",
           "message": "Obtener historias de una tarea"
         },
         "app.QXNhbmE.action.Z2V0U3Rvcmllc0ZvclRhc2s.short_desc": {
@@ -1336,7 +1336,7 @@
           "message": "Este extremo devuelve un recurso compacto, que excluye algunas propiedades por defecto. Para incluir esas propiedades opcionales, establezca este parámetro de consulta en una lista separada por comas de las propiedades que desea incluir."
         },
         "app.QXNhbmE.action.Y3JlYXRlU3RvcnlGb3JUYXNr.display_name": {
-          "source": "Create a Story on a Task",
+          "source": "Create a story on a task",
           "message": "Crear una historia en una tarea"
         },
         "app.QXNhbmE.action.Y3JlYXRlU3RvcnlGb3JUYXNr.short_desc": {
@@ -1348,7 +1348,7 @@
           "message": "Añade una historia a una tarea. Actualmente, este extremo solo permite crear historias de tipo comentario. El comentario será creado por el usuario autenticado actualmente y se registrará la marca de tiempo cuando el servidor reciba la solicitud.\n\nDevuelve el registro completo de la nueva historia añadida a la tarea."
         },
         "app.QXNhbmE.action.Z2V0U3VidGFza3NGb3JUYXNr.display_name": {
-          "source": "Get Subtasks from a Task",
+          "source": "Get subtasks from a task",
           "message": "Obtener subtareas de una tarea"
         },
         "app.QXNhbmE.action.Z2V0U3VidGFza3NGb3JUYXNr.short_desc": {
@@ -1420,7 +1420,7 @@
           "message": "Este extremo devuelve un recurso compacto, que excluye algunas propiedades por defecto. Para incluir esas propiedades opcionales, establezca este parámetro de consulta en una lista separada por comas de las propiedades que desea incluir."
         },
         "app.QXNhbmE.action.Y3JlYXRlU3VidGFza0ZvclRhc2s.display_name": {
-          "source": "Create a Subtask",
+          "source": "Create a subtask",
           "message": "Crear una subtarea"
         },
         "app.QXNhbmE.action.Y3JlYXRlU3VidGFza0ZvclRhc2s.short_desc": {
@@ -1432,7 +1432,7 @@
           "message": "Crea una nueva subtarea y la añade a la tarea madre. Devuelve el registro completo de la subtarea recién creada."
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHNGb3JUZWFt.display_name": {
-          "source": "Get a Team's Projects",
+          "source": "Get a team's projects",
           "message": "Obtener proyectos de un equipo"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHNGb3JUZWFt.short_desc": {
@@ -1516,7 +1516,7 @@
           "message": "Este extremo devuelve un recurso compacto, que excluye algunas propiedades por defecto. Para incluir esas propiedades opcionales, establezca este parámetro de consulta en una lista separada por comas de las propiedades que desea incluir."
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdEZvclRlYW0.display_name": {
-          "source": "Create a Project in a Team",
+          "source": "Create a project in a team",
           "message": "Crear un proyecto en un equipo"
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdEZvclRlYW0.short_desc": {
@@ -1528,7 +1528,7 @@
           "message": "Crea un proyecto compartido con el equipo dado.\n\nDevuelve el registro completo del proyecto recién creado."
         },
         "app.QXNhbmE.action.Z2V0VGltZVBlcmlvZHM.display_name": {
-          "source": "Get Time Periods",
+          "source": "Get time periods",
           "message": "Obtener períodos de tiempo"
         },
         "app.QXNhbmE.action.Z2V0VGltZVBlcmlvZHM.short_desc": {
@@ -1540,7 +1540,7 @@
           "message": "Devuelve registros compactos de períodos de tiempo."
         },
         "app.QXNhbmE.action.Z2V0VXNlcnM.display_name": {
-          "source": "Get Multiple Users",
+          "source": "Get multiple users",
           "message": "Obtener varios usuarios"
         },
         "app.QXNhbmE.action.Z2V0VXNlcnM.short_desc": {
@@ -1624,7 +1624,7 @@
           "message": "Este extremo devuelve un recurso compacto, que excluye algunas propiedades por defecto. Para incluir esas propiedades opcionales, establezca este parámetro de consulta en una lista separada por comas de las propiedades que desea incluir."
         },
         "app.QXNhbmE.action.Z2V0VXNlcg.display_name": {
-          "source": "Get a User",
+          "source": "Get a user",
           "message": "Obtener un usuario"
         },
         "app.QXNhbmE.action.Z2V0VXNlcg.short_desc": {
@@ -1636,7 +1636,7 @@
           "message": "Devuelve el registro de usuario completo para el usuario individual con el ID proporcionado."
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNlcw.display_name": {
-          "source": "Get Multiple Workspaces",
+          "source": "Get multiple workspaces",
           "message": "Obtener varios espacios de trabajo"
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNlcw.short_desc": {
@@ -1696,7 +1696,7 @@
           "message": "Este extremo devuelve un recurso compacto, que excluye algunas propiedades por defecto. Para incluir esas propiedades opcionales, establezca este parámetro de consulta en una lista separada por comas de las propiedades que desea incluir."
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNl.display_name": {
-          "source": "Get a Workspace",
+          "source": "Get a workspace",
           "message": "Obtener un espacio de trabajo"
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNl.short_desc": {
@@ -1708,7 +1708,7 @@
           "message": "Devuelve el registro completo del espacio de trabajo para un solo espacio de trabajo."
         },
         "app.QXNhbmE.action.dXBkYXRlV29ya3NwYWNl.display_name": {
-          "source": "Update a Workspace",
+          "source": "Update a workspace",
           "message": "Actualizar un espacio de trabajo"
         },
         "app.QXNhbmE.action.dXBkYXRlV29ya3NwYWNl.short_desc": {

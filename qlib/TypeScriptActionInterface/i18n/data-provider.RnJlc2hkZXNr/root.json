@@ -460,12 +460,12 @@
           "message": "The table name"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfZ2V0.display_name": {
-          "source": "List All Tickets",
-          "message": "List All Tickets"
+          "source": "List all tickets",
+          "message": "List all tickets"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfZ2V0.short_desc": {
-          "source": "List All Tickets",
-          "message": "List All Tickets"
+          "source": "List all tickets",
+          "message": "List all tickets"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfZ2V0.desc": {
           "source": "List all tickets.\nUse filters to view only specific tickets (those which match the criteria that you choose). By default, only tickets that have not been deleted or marked as spam will be returned, unless you use the 'deleted' filter.\nNote:\n  1. By default, only tickets that have been created within the past 30 days will be returned. For older tickets, use the updated_since filter.\n  2. A maximum of 300 pages (9000 tickets) will be returned.\n  3. When using filters, the query string must be URL encoded.\n  4. Use 'include' to embed additional details in the response.\n  5. For accounts created after 2018-11-30, you will have to use include to get description.\n",
@@ -580,96 +580,96 @@
           "message": "The number of objects returned per page."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfcG9zdA.display_name": {
-          "source": "Create a Ticket",
-          "message": "Create a Ticket"
+          "source": "Create a ticket",
+          "message": "Create a ticket"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfcG9zdA.short_desc": {
-          "source": "Create a Ticket",
-          "message": "Create a Ticket"
+          "source": "Create a ticket",
+          "message": "Create a ticket"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfcG9zdA.desc": {
           "source": "Create a new ticket.",
           "message": "Create a new ticket."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZGVsZXRl.display_name": {
-          "source": "Delete a Ticket",
-          "message": "Delete a Ticket"
+          "source": "Delete a ticket",
+          "message": "Delete a ticket"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZGVsZXRl.short_desc": {
-          "source": "Delete a Ticket",
-          "message": "Delete a Ticket"
+          "source": "Delete a ticket",
+          "message": "Delete a ticket"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZGVsZXRl.desc": {
           "source": "Deletes the ticket specified by the ticket ID. Note that this action is irreversible.",
           "message": "Deletes the ticket specified by the ticket ID. Note that this action is irreversible."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZ2V0.display_name": {
-          "source": "View a Ticket",
-          "message": "View a Ticket"
+          "source": "View a ticket",
+          "message": "View a ticket"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZ2V0.short_desc": {
-          "source": "View a Ticket",
-          "message": "View a Ticket"
+          "source": "View a ticket",
+          "message": "View a ticket"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZ2V0.desc": {
           "source": "Fetches the ticket for the given ID.\nNote:\n  1. The maximum number of API requests per hour is 1000. Once this limit is reached, any further requests will be denied with a 429 response.\n  2. Deleted tickets will not be returned.\n  3. To view a deleted ticket, use the `deleted` filter.\n",
           "message": "Fetches the ticket for the given ID.\nNote:\n  1. The maximum number of API requests per hour is 1000. Once this limit is reached, any further requests will be denied with a 429 response.\n  2. Deleted tickets will not be returned.\n  3. To view a deleted ticket, use the `deleted` filter.\n"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfcHV0.display_name": {
-          "source": "Update a Ticket",
-          "message": "Update a Ticket"
+          "source": "Update a ticket",
+          "message": "Update a ticket"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfcHV0.short_desc": {
-          "source": "Update a Ticket",
-          "message": "Update a Ticket"
+          "source": "Update a ticket",
+          "message": "Update a ticket"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfcHV0.desc": {
           "source": "Update specific attributes of a ticket. Note: Unlike normal tickets, the subject and description of outbound tickets cannot be updated.",
           "message": "Update specific attributes of a ticket. Note: Unlike normal tickets, the subject and description of outbound tickets cannot be updated."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9kZWxldGU.display_name": {
-          "source": "Delete Summary",
-          "message": "Delete Summary"
+          "source": "Delete summary",
+          "message": "Delete summary"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9kZWxldGU.short_desc": {
-          "source": "Delete Summary",
-          "message": "Delete Summary"
+          "source": "Delete summary",
+          "message": "Delete summary"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9kZWxldGU.desc": {
           "source": "Delete the summary of a ticket.",
           "message": "Delete the summary of a ticket."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9nZXQ.display_name": {
-          "source": "View Summary",
-          "message": "View Summary"
+          "source": "View summary",
+          "message": "View summary"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9nZXQ.short_desc": {
-          "source": "View Summary",
-          "message": "View Summary"
+          "source": "View summary",
+          "message": "View summary"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9nZXQ.desc": {
           "source": "Retrieve the summary of a ticket.",
           "message": "Retrieve the summary of a ticket."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9wdXQ.display_name": {
-          "source": "Update Summary",
-          "message": "Update Summary"
+          "source": "Update summary",
+          "message": "Update summary"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9wdXQ.short_desc": {
-          "source": "Update Summary",
-          "message": "Update Summary"
+          "source": "Update summary",
+          "message": "Update summary"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9wdXQ.desc": {
           "source": "Update the summary of a ticket.",
           "message": "Update the summary of a ticket."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19nZXQ.display_name": {
-          "source": "List All Agents",
-          "message": "List All Agents"
+          "source": "List all agents",
+          "message": "List all agents"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19nZXQ.short_desc": {
-          "source": "List All Agents",
-          "message": "List All Agents"
+          "source": "List all agents",
+          "message": "List all agents"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19nZXQ.desc": {
           "source": "Use filters to view only specific agents. The filters can be combined and the query string must be URL encoded.",
@@ -724,72 +724,72 @@
           "message": "Filter agents by state (fulltime/occasional)."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19wb3N0.display_name": {
-          "source": "Create an Agent",
-          "message": "Create an Agent"
+          "source": "Create an agent",
+          "message": "Create an agent"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19wb3N0.short_desc": {
-          "source": "Create an Agent",
-          "message": "Create an Agent"
+          "source": "Create an agent",
+          "message": "Create an agent"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19wb3N0.desc": {
           "source": "Create a new agent.",
           "message": "Create a new agent."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19idWxrX3Bvc3Q.display_name": {
-          "source": "Create Multiple Agents",
-          "message": "Create Multiple Agents"
+          "source": "Create multiple agents",
+          "message": "Create multiple agents"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19idWxrX3Bvc3Q.short_desc": {
-          "source": "Create Multiple Agents",
-          "message": "Create Multiple Agents"
+          "source": "Create multiple agents",
+          "message": "Create multiple agents"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19idWxrX3Bvc3Q.desc": {
           "source": "Create multiple agents at once.",
           "message": "Create multiple agents at once."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19tZV9nZXQ.display_name": {
-          "source": "Currently Authenticated Agent",
-          "message": "Currently Authenticated Agent"
+          "source": "Currently authenticated agent",
+          "message": "Currently authenticated agent"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19tZV9nZXQ.short_desc": {
-          "source": "Currently Authenticated Agent",
-          "message": "Currently Authenticated Agent"
+          "source": "Currently authenticated agent",
+          "message": "Currently authenticated agent"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19tZV9nZXQ.desc": {
           "source": "Retrieve the details of the currently authenticated agent.",
           "message": "Retrieve the details of the currently authenticated agent."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9kZWxldGU.display_name": {
-          "source": "Delete an Agent",
-          "message": "Delete an Agent"
+          "source": "Delete an agent",
+          "message": "Delete an agent"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9kZWxldGU.short_desc": {
-          "source": "Delete an Agent",
-          "message": "Delete an Agent"
+          "source": "Delete an agent",
+          "message": "Delete an agent"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9kZWxldGU.desc": {
           "source": "Delete an existing agent. Note: Deleting an agent will downgrade the agent into a contact.",
           "message": "Delete an existing agent. Note: Deleting an agent will downgrade the agent into a contact."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9wdXQ.display_name": {
-          "source": "Update an Agent",
-          "message": "Update an Agent"
+          "source": "Update an agent",
+          "message": "Update an agent"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9wdXQ.short_desc": {
-          "source": "Update an Agent",
-          "message": "Update an Agent"
+          "source": "Update an agent",
+          "message": "Update an agent"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9wdXQ.desc": {
           "source": "Update an existing agent. Note: Agent's name, phone, mobile number, and job title can't be updated using the API. They can be updated from the Neo Admin Center.",
           "message": "Update an existing agent. Note: Agent's name, phone, mobile number, and job title can't be updated using the API. They can be updated from the Neo Admin Center."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2dldA.display_name": {
-          "source": "List All Contacts",
-          "message": "List All Contacts"
+          "source": "List all contacts",
+          "message": "List all contacts"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2dldA.short_desc": {
-          "source": "List All Contacts",
-          "message": "List All Contacts"
+          "source": "List all contacts",
+          "message": "List all contacts"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2dldA.desc": {
           "source": "Retrieve a list of contacts based on specified filters.",
@@ -880,72 +880,72 @@
           "message": "Filter contacts by updated timestamp."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX3Bvc3Q.display_name": {
-          "source": "Create a Contact",
-          "message": "Create a Contact"
+          "source": "Create a contact",
+          "message": "Create a contact"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX3Bvc3Q.short_desc": {
-          "source": "Create a Contact",
-          "message": "Create a Contact"
+          "source": "Create a contact",
+          "message": "Create a contact"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX3Bvc3Q.desc": {
           "source": "Create a new contact in Freshdesk.",
           "message": "Create a new contact in Freshdesk."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2RlbGV0ZQ.display_name": {
-          "source": "Soft Delete a Contact",
-          "message": "Soft Delete a Contact"
+          "source": "Soft delete a contact",
+          "message": "Soft delete a contact"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2RlbGV0ZQ.short_desc": {
-          "source": "Soft Delete a Contact",
-          "message": "Soft Delete a Contact"
+          "source": "Soft delete a contact",
+          "message": "Soft delete a contact"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2RlbGV0ZQ.desc": {
           "source": "Soft delete a contact. The contact will be marked as deleted.",
           "message": "Soft delete a contact. The contact will be marked as deleted."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2dldA.display_name": {
-          "source": "View Contact",
-          "message": "View Contact"
+          "source": "View contact",
+          "message": "View contact"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2dldA.short_desc": {
-          "source": "View Contact",
-          "message": "View Contact"
+          "source": "View contact",
+          "message": "View contact"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2dldA.desc": {
           "source": "Retrieve a list of contacts based on specified filters.",
           "message": "Retrieve a list of contacts based on specified filters."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX3B1dA.display_name": {
-          "source": "Update a Contact",
-          "message": "Update a Contact"
+          "source": "Update a contact",
+          "message": "Update a contact"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX3B1dA.short_desc": {
-          "source": "Update a Contact",
-          "message": "Update a Contact"
+          "source": "Update a contact",
+          "message": "Update a contact"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX3B1dA.desc": {
           "source": "Update an existing contact in Freshdesk.",
           "message": "Update an existing contact in Freshdesk."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2hhcmRfZGVsZXRlX2RlbGV0ZQ.display_name": {
-          "source": "Permanently Delete a Contact",
-          "message": "Permanently Delete a Contact"
+          "source": "Permanently delete a contact",
+          "message": "Permanently delete a contact"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2hhcmRfZGVsZXRlX2RlbGV0ZQ.short_desc": {
-          "source": "Permanently Delete a Contact",
-          "message": "Permanently Delete a Contact"
+          "source": "Permanently delete a contact",
+          "message": "Permanently delete a contact"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2hhcmRfZGVsZXRlX2RlbGV0ZQ.desc": {
           "source": "Hard delete a contact to completely remove it from the portal. Can be used for GDPR compliance.",
           "message": "Hard delete a contact to completely remove it from the portal. Can be used for GDPR compliance."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19nZXQ.display_name": {
-          "source": "List All Companies",
-          "message": "List All Companies"
+          "source": "List all companies",
+          "message": "List all companies"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19nZXQ.short_desc": {
-          "source": "List All Companies",
-          "message": "List All Companies"
+          "source": "List all companies",
+          "message": "List all companies"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19nZXQ.desc": {
           "source": "Use this API to fetch a list of all companies.",
@@ -976,56 +976,56 @@
           "message": "Page number to fetch the results."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19wb3N0.display_name": {
-          "source": "Create a Company",
-          "message": "Create a Company"
+          "source": "Create a company",
+          "message": "Create a company"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19wb3N0.short_desc": {
-          "source": "Create a Company",
-          "message": "Create a Company"
+          "source": "Create a company",
+          "message": "Create a company"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19wb3N0.desc": {
           "source": "Create a new company.",
           "message": "Create a new company."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9kZWxldGU.display_name": {
-          "source": "Delete a Company",
-          "message": "Delete a Company"
+          "source": "Delete a company",
+          "message": "Delete a company"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9kZWxldGU.short_desc": {
-          "source": "Delete a Company",
-          "message": "Delete a Company"
+          "source": "Delete a company",
+          "message": "Delete a company"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9kZWxldGU.desc": {
           "source": "Delete a specific company. \nNote: \n1. Deleting a company does not delete the contacts that are associated with it. However the association will be removed.\n2. Once deleted, a company cannot be restored.\n",
           "message": "Delete a specific company. \nNote: \n1. Deleting a company does not delete the contacts that are associated with it. However the association will be removed.\n2. Once deleted, a company cannot be restored.\n"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9nZXQ.display_name": {
-          "source": "View a Company",
-          "message": "View a Company"
+          "source": "View a company",
+          "message": "View a company"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9nZXQ.short_desc": {
-          "source": "View a Company",
-          "message": "View a Company"
+          "source": "View a company",
+          "message": "View a company"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9nZXQ.desc": {
           "source": "View details of a specific company.",
           "message": "View details of a specific company."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9wdXQ.display_name": {
-          "source": "Update a Company",
-          "message": "Update a Company"
+          "source": "Update a company",
+          "message": "Update a company"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9wdXQ.short_desc": {
-          "source": "Update a Company",
-          "message": "Update a Company"
+          "source": "Update a company",
+          "message": "Update a company"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9wdXQ.desc": {
           "source": "Update details of a specific company.",
           "message": "Update details of a specific company."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfZ2V0.display_name": {
-          "source": "Get All Custom Object Schemas",
-          "message": "Get All Custom Object Schemas"
+          "source": "Get all custom object schemas",
+          "message": "Get all custom object schemas"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfZ2V0.short_desc": {
           "source": "Get all custom object schemas",
@@ -1036,8 +1036,8 @@
           "message": "Api v2 custom objects schemas get"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfaWRfZmllbGRzX2dldA.display_name": {
-          "source": "List Custom Object Fields",
-          "message": "List Custom Object Fields"
+          "source": "List custom object fields",
+          "message": "List custom object fields"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfaWRfZmllbGRzX2dldA.short_desc": {
           "source": "List custom object fields",
@@ -1048,8 +1048,8 @@
           "message": "Api v2 custom objects schemas id fields get"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9kZWxldGU.display_name": {
-          "source": "Delete a Record",
-          "message": "Delete a Record"
+          "source": "Delete a record",
+          "message": "Delete a record"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9kZWxldGU.short_desc": {
           "source": "Delete a record",
@@ -1060,8 +1060,8 @@
           "message": "Api v2 custom objects schemas schema id records id delete"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9nZXQ.display_name": {
-          "source": "Get a Record",
-          "message": "Get a Record"
+          "source": "Get a record",
+          "message": "Get a record"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9nZXQ.short_desc": {
           "source": "Get a record",
@@ -1072,8 +1072,8 @@
           "message": "Api v2 custom objects schemas schema id records id get"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9wdXQ.display_name": {
-          "source": "Update a Record",
-          "message": "Update a Record"
+          "source": "Update a record",
+          "message": "Update a record"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9wdXQ.short_desc": {
           "source": "Update a record",

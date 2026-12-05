@@ -460,7 +460,7 @@
           "message": "Nazwa tabeli"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdGllcw.display_name": {
-          "source": "Get All Activities Assigned to a Particular User",
+          "source": "Get all activities assigned to a particular user",
           "message": "Pobierz wszystkie aktywności przypisane do określonego użytkownika"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdGllcw.short_desc": {
@@ -472,7 +472,7 @@
           "message": "Zwraca wszystkie aktywności przypisane do określonego użytkownika."
         },
         "app.UGlwZWRyaXZl.action.YWRkQWN0aXZpdHk.display_name": {
-          "source": "Add an Activity",
+          "source": "Add an activity",
           "message": "Dodaj aktywność"
         },
         "app.UGlwZWRyaXZl.action.YWRkQWN0aXZpdHk.short_desc": {
@@ -484,7 +484,7 @@
           "message": "Dodaje nową aktywność. Zawiera właściwość `more_activities_scheduled_in_context` w elemencie `additional_data` odpowiedzi, która wskazuje, czy zaplanowano więcej niewykonanych aktywności powiązanych z tą samą szansą sprzedaży, osobą lub organizacją (w zależności od podanych danych). Więcej informacji można znaleźć w samouczku dotyczącym <a href=\"https:-pipedrive.readme.io-docs-adding-an-activity\" target=\"_blank\" rel=\"noopener noreferrer\">dodawania aktywności<-a>. <br -> <br -> ***Od 30.09.2024 r. uczestnicy aktywności będą otrzymywać aktualizacje tylko wtedy, gdy właściciel aktywności ma aktywną synchronizację kalendarza***"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlQWN0aXZpdHk.display_name": {
-          "source": "Delete an Activity",
+          "source": "Delete an activity",
           "message": "Usuń działanie"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlQWN0aXZpdHk.short_desc": {
@@ -496,7 +496,7 @@
           "message": "Oznacza działanie jako usunięte. Po 30 dniach działanie zostanie trwale usunięte."
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdHk.display_name": {
-          "source": "Get Details of an Activity",
+          "source": "Get details of an activity",
           "message": "Pobierz szczegóły aktywności"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdHk.short_desc": {
@@ -508,7 +508,7 @@
           "message": "Zwraca szczegóły określonej aktywności."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlQWN0aXZpdHk.display_name": {
-          "source": "Update an Activity",
+          "source": "Update an activity",
           "message": "Zaktualizuj działanie"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlQWN0aXZpdHk.short_desc": {
@@ -520,7 +520,7 @@
           "message": "Aktualizuje działanie. Zawiera właściwość `more_activities_scheduled_in_context` w obiekcie odpowiedzi `additional_data`, która wskazuje, czy zaplanowano więcej niewykonanych działań powiązanych z tą samą szansą sprzedaży, osobą lub organizacją (w zależności od podanych danych). <br -> <br -> ***Starting from 30.09.2024, activity attendees will receive updates only if the activity owner has an active calendar sync***"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbHM.display_name": {
-          "source": "Get All Deals",
+          "source": "Get all deals",
           "message": "Pobierz wszystkie szanse sprzedaży"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbHM.short_desc": {
@@ -532,7 +532,7 @@
           "message": "Zwraca wszystkie szanse sprzedaży. Więcej informacji można znaleźć w samouczku dotyczącym <a href=\"https:-pipedrive.readme.io-docs-getting-all-deals\" target=\"_blank\" rel=\"noopener noreferrer\">pobierania wszystkich szans sprzedaży<-a>."
         },
         "app.UGlwZWRyaXZl.action.YWRkRGVhbA.display_name": {
-          "source": "Add a Deal",
+          "source": "Add a deal",
           "message": "Dodaj szansę sprzedaży"
         },
         "app.UGlwZWRyaXZl.action.YWRkRGVhbA.short_desc": {
@@ -544,7 +544,7 @@
           "message": "Dodaje nową szansę sprzedaży. Wszystkie szanse sprzedaży utworzone za pośrednictwem Pipedrive API będą miały `origin` ustawione na `API`. Pamiętaj, że wraz z żądaniem możesz przekazać dodatkowe pola niestandardowe, które nie zostały tutaj opisane. Te pola niestandardowe różnią się dla każdego konta Pipedrive i można je rozpoznać po długich haszach jako kluczach. Aby sprawdzić, które pola niestandardowe istnieją, pobierz dealFields i poszukaj wartości `key`. Więcej informacji można znaleźć w samouczku dotyczącym <a href=\"https:-pipedrive.readme.io-docs-creating-a-deal\" target=\"_blank\" rel=\"noopener noreferrer\">dodawania szansy sprzedaży<-a>."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlRGVhbA.display_name": {
-          "source": "Delete a Deal",
+          "source": "Delete a deal",
           "message": "Usuń transakcję"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlRGVhbA.short_desc": {
@@ -556,7 +556,7 @@
           "message": "Oznacza szansę sprzedaży jako usuniętą. Po 30 dniach szansa sprzedaży zostanie trwale usunięta."
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbA.display_name": {
-          "source": "Get Details of a Deal",
+          "source": "Get details of a deal",
           "message": "Pobierz szczegóły szansy sprzedaży"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbA.short_desc": {
@@ -568,7 +568,7 @@
           "message": "Zwraca szczegóły określonej szansy sprzedaży. Zwraca to również niektóre dodatkowe pola, które nie występują przy zapytaniu o wszystkie szanse sprzedaży – takie jak wiek szansy sprzedaży i czas przebywania w etapach lejka. Pamiętaj także, że pola niestandardowe pojawiają się w wynikowych danych jako długie hasze. Te hasze można mapować względem wartości `key` w dealFields. Więcej informacji można znaleźć w samouczku dotyczącym <a href=\"https:-pipedrive.readme.io-docs-getting-details-of-a-deal\" target=\"_blank\" rel=\"noopener noreferrer\">pobierania szczegółów szansy sprzedaży<-a>."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlRGVhbA.display_name": {
-          "source": "Update a Deal",
+          "source": "Update a deal",
           "message": "Zaktualizuj szansę sprzedaży"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlRGVhbA.short_desc": {
@@ -580,7 +580,7 @@
           "message": "Aktualizuje właściwości szansy sprzedaży. Więcej informacji można znaleźć w samouczku dotyczącym <a href=\"https:-pipedrive.readme.io-docs-updating-a-deal\" target=\"_blank\" rel=\"noopener noreferrer\">aktualizowania szansy sprzedaży<-a>."
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZHM.display_name": {
-          "source": "Get All Leads",
+          "source": "Get all leads",
           "message": "Pobierz wszystkie leady"
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZHM.short_desc": {
@@ -592,7 +592,7 @@
           "message": "Zwraca wiele leadów. Leady są sortowane według czasu utworzenia, od najstarszych do najnowszych. Paginację można kontrolować za pomocą parametrów zapytania `limit` i `start`. Jeśli lead zawiera pola niestandardowe, wartości tych pól zostaną uwzględnione w odpowiedzi w takim samym formacie jak w przypadku punktów końcowych `Deals`. Jeśli wartość pola niestandardowego nie została ustawiona dla leada, nie pojawi się ona w odpowiedzi. Pamiętaj, że leady nie mają osobnego zestawu pól niestandardowych — zamiast tego dziedziczą strukturę pól niestandardowych z szans sprzedaży.\n"
         },
         "app.UGlwZWRyaXZl.action.YWRkTGVhZA.display_name": {
-          "source": "Add a Lead",
+          "source": "Add a lead",
           "message": "Dodaj leada"
         },
         "app.UGlwZWRyaXZl.action.YWRkTGVhZA.short_desc": {
@@ -604,7 +604,7 @@
           "message": "Tworzy leada. Lead musi być zawsze powiązany z osobą, organizacją lub obydwoma. Wszystkie leady utworzone za pośrednictwem Pipedrive API będą miały źródło i pochodzenie leada ustawione na `API`. Oto samouczek dotyczący <a href=\"https:-pipedrive.readme.io-docs-adding-a-lead\" target=\"_blank\" rel=\"noopener noreferrer\">dodawania leada<-a>. Jeśli lead zawiera pola niestandardowe, wartości tych pól zostaną uwzględnione w odpowiedzi w takim samym formacie jak w przypadku punktów końcowych `Deals`. Jeśli wartość pola niestandardowego nie została ustawiona dla leada, nie pojawi się ona w odpowiedzi. Pamiętaj, że leady nie mają osobnego zestawu pól niestandardowych — zamiast tego dziedziczą strukturę pól niestandardowych z szans sprzedaży. Zobacz przykład podany w <a href=\"https:-pipedrive.readme.io-docs-updating-custom-field-value\" target=\"_blank\" rel=\"noopener noreferrer\">samouczku aktualizowania wartości pól niestandardowych<-a>."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTGVhZA.display_name": {
-          "source": "Delete a Lead",
+          "source": "Delete a lead",
           "message": "Usuń leada"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTGVhZA.short_desc": {
@@ -616,7 +616,7 @@
           "message": "Usuwa określonego leada."
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZA.display_name": {
-          "source": "Get One Lead",
+          "source": "Get one lead",
           "message": "Pobierz jednego leada"
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZA.short_desc": {
@@ -628,7 +628,7 @@
           "message": "Zwraca szczegóły określonego leada. Jeśli lead zawiera pola niestandardowe, wartości tych pól zostaną uwzględnione w odpowiedzi w takim samym formacie jak w przypadku punktów końcowych `Deals`. Jeśli wartość pola niestandardowego nie została ustawiona dla leada, nie pojawi się ona w odpowiedzi. Pamiętaj, że leady nie mają osobnego zestawu pól niestandardowych — zamiast tego dziedziczą strukturę pól niestandardowych z szans sprzedaży."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTGVhZA.display_name": {
-          "source": "Update a Lead",
+          "source": "Update a lead",
           "message": "Zaktualizuj leada"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTGVhZA.short_desc": {
@@ -640,7 +640,7 @@
           "message": "Aktualizuje jedną lub więcej właściwości leada. Zaktualizowane zostaną tylko właściwości uwzględnione w żądaniu. Wyślij `null`, aby usunąć ustawienie właściwości (dotyczy to na przykład `value`, `person_id` lub `organization_id`). Jeśli lead zawiera pola niestandardowe, wartości tych pól zostaną uwzględnione w odpowiedzi w takim samym formacie jak w przypadku punktów końcowych `Deals`. Jeśli wartość pola niestandardowego nie została ustawiona dla danego leada, nie pojawi się ona w odpowiedzi. Pamiętaj, że leady nie mają oddzielnego zestawu pól niestandardowych, lecz dziedziczą strukturę pól niestandardowych z transakcji. Zobacz przykład w <a href=\"https:-pipedrive.readme.io-docs-updating-custom-field-value\" target=\"_blank\" rel=\"noopener noreferrer\">samouczku dotyczącym aktualizowania wartości pól niestandardowych<-a>."
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZXM.display_name": {
-          "source": "Get All Notes",
+          "source": "Get all notes",
           "message": "Pobierz wszystkie notatki"
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZXM.short_desc": {
@@ -652,7 +652,7 @@
           "message": "Zwraca wszystkie notatki."
         },
         "app.UGlwZWRyaXZl.action.YWRkTm90ZQ.display_name": {
-          "source": "Add a Note",
+          "source": "Add a note",
           "message": "Dodaj notatkę"
         },
         "app.UGlwZWRyaXZl.action.YWRkTm90ZQ.short_desc": {
@@ -664,7 +664,7 @@
           "message": "Dodaje nową notatkę."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTm90ZQ.display_name": {
-          "source": "Delete a Note",
+          "source": "Delete a note",
           "message": "Usuń notatkę"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTm90ZQ.short_desc": {
@@ -676,7 +676,7 @@
           "message": "Usuwa określoną notatkę."
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZQ.display_name": {
-          "source": "Get One Note",
+          "source": "Get one note",
           "message": "Pobierz jedną notatkę"
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZQ.short_desc": {
@@ -688,7 +688,7 @@
           "message": "Zwraca szczegóły dotyczące określonej notatki."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTm90ZQ.display_name": {
-          "source": "Update a Note",
+          "source": "Update a note",
           "message": "Zaktualizuj notatkę"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTm90ZQ.short_desc": {
@@ -700,7 +700,7 @@
           "message": "Aktualizuje notatkę."
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9ucw.display_name": {
-          "source": "Get All Organizations",
+          "source": "Get all organizations",
           "message": "Pobierz wszystkie organizacje"
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9ucw.short_desc": {
@@ -712,7 +712,7 @@
           "message": "Zwraca wszystkie organizacje."
         },
         "app.UGlwZWRyaXZl.action.YWRkT3JnYW5pemF0aW9u.display_name": {
-          "source": "Add an Organization",
+          "source": "Add an organization",
           "message": "Dodaj organizację"
         },
         "app.UGlwZWRyaXZl.action.YWRkT3JnYW5pemF0aW9u.short_desc": {
@@ -724,7 +724,7 @@
           "message": "Dodaje nową organizację. Pamiętaj, że wraz z żądaniem możesz przekazać dodatkowe pola niestandardowe, które nie zostały tutaj opisane. Te pola niestandardowe różnią się dla każdego konta Pipedrive i można je rozpoznać po długich haszach jako kluczach. Aby sprawdzić, które pola niestandardowe istnieją, pobierz organizationFields i poszukaj wartości `key`. Więcej informacji można znaleźć w samouczku dotyczącym <a href=\"https:-pipedrive.readme.io-docs-adding-an-organization\" target=\"_blank\" rel=\"noopener noreferrer\">dodawania organizacji<-a>."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Delete an Organization",
+          "source": "Delete an organization",
           "message": "Usuń organizację"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlT3JnYW5pemF0aW9u.short_desc": {
@@ -736,7 +736,7 @@
           "message": "Oznacza organizację jako usuniętą. Po 30 dniach organizacja zostanie trwale usunięta."
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9u.display_name": {
-          "source": "Get Details of an Organization",
+          "source": "Get details of an organization",
           "message": "Pobierz szczegóły organizacji"
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9u.short_desc": {
@@ -748,7 +748,7 @@
           "message": "Zwraca szczegóły organizacji. Zwraca to również niektóre dodatkowe pola, które nie występują przy zapytaniu o wszystkie organizacje. Pamiętaj także, że pola niestandardowe pojawiają się w wynikowych danych jako długie hasze. Te hasze można mapować względem wartości `key` w organizationFields."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Update an Organization",
+          "source": "Update an organization",
           "message": "Zaktualizuj organizację"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlT3JnYW5pemF0aW9u.short_desc": {
@@ -760,7 +760,7 @@
           "message": "Aktualizuje właściwości organizacji."
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29ucw.display_name": {
-          "source": "Get All Persons",
+          "source": "Get all persons",
           "message": "Pobierz wszystkie osoby"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29ucw.short_desc": {
@@ -772,7 +772,7 @@
           "message": "Zwraca wszystkie osoby."
         },
         "app.UGlwZWRyaXZl.action.YWRkUGVyc29u.display_name": {
-          "source": "Add a Person",
+          "source": "Add a person",
           "message": "Dodaj osobę"
         },
         "app.UGlwZWRyaXZl.action.YWRkUGVyc29u.short_desc": {
@@ -784,7 +784,7 @@
           "message": "Dodaje nową osobę. Pamiętaj, że wraz z żądaniem możesz przekazać dodatkowe pola niestandardowe, które nie zostały tutaj opisane. Te pola niestandardowe różnią się dla każdego konta Pipedrive i można je rozpoznać po długich haszach jako kluczach. Aby sprawdzić, które pola niestandardowe istnieją, pobierz personFields i poszukaj wartości `key`.<br>Jeśli firma korzysta z [produktu Campaigns](https:-pipedrive.readme.io-docs-campaigns-in-pipedrive-api), ten punkt końcowy będzie również akceptować i zwracać pole `data.marketing_status`."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUGVyc29u.display_name": {
-          "source": "Delete a Person",
+          "source": "Delete a person",
           "message": "Usuń osobę"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUGVyc29u.short_desc": {
@@ -796,7 +796,7 @@
           "message": "Oznacza osobę jako usuniętą. Po 30 dniach osoba zostanie trwale usunięta."
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29u.display_name": {
-          "source": "Get Details of a Person",
+          "source": "Get details of a person",
           "message": "Pobierz szczegóły osoby"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29u.short_desc": {
@@ -808,7 +808,7 @@
           "message": "Zwraca szczegóły osoby. Zwraca to również niektóre dodatkowe pola, które nie występują przy zapytaniu o wszystkie osoby. Pamiętaj także, że pola niestandardowe pojawiają się w wynikowych danych jako długie hasze. Te hasze można mapować względem wartości `key` w personFields.<br>Jeśli firma korzysta z [produktu Campaigns](https:-pipedrive.readme.io-docs-campaigns-in-pipedrive-api), ten punkt końcowy zwróci również pole `data.marketing_status`."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUGVyc29u.display_name": {
-          "source": "Update a Person",
+          "source": "Update a person",
           "message": "Zaktualizuj osobę"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUGVyc29u.short_desc": {
@@ -820,7 +820,7 @@
           "message": "Aktualizuje właściwości osoby. Więcej informacji zawiera samouczek dotyczący <a href=\"https:-pipedrive.readme.io-docs-updating-a-person\" target=\"_blank\" rel=\"noopener noreferrer\">aktualizowania osoby<-a>.<br>Jeśli firma korzysta z [produktu Campaigns](https:-pipedrive.readme.io-docs-campaigns-in-pipedrive-api), ten punkt końcowy będzie również akceptować i zwracać pole `data.marketing_status`."
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdHM.display_name": {
-          "source": "Get All Projects",
+          "source": "Get all projects",
           "message": "Pobierz wszystkie projekty"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdHM.short_desc": {
@@ -832,7 +832,7 @@
           "message": "Zwraca wszystkie projekty. Jest to punkt końcowy z paginacją kursorową. Więcej informacji można znaleźć w naszej dokumentacji dotyczącej <a href=\"https:-pipedrive.readme.io-docs-core-api-concepts-pagination\" target=\"_blank\" rel=\"noopener noreferrer\">paginacji<-a>."
         },
         "app.UGlwZWRyaXZl.action.YWRkUHJvamVjdA.display_name": {
-          "source": "Add a Project",
+          "source": "Add a project",
           "message": "Dodaj projekt"
         },
         "app.UGlwZWRyaXZl.action.YWRkUHJvamVjdA.short_desc": {
@@ -844,7 +844,7 @@
           "message": "Dodaje nowy projekt. Pamiętaj, że wraz z żądaniem możesz przekazać dodatkowe pola niestandardowe, które nie zostały tutaj opisane. Te pola niestandardowe różnią się dla każdego konta Pipedrive i można je rozpoznać po długich haszach jako kluczach."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUHJvamVjdA.display_name": {
-          "source": "Delete a Project",
+          "source": "Delete a project",
           "message": "Usuń projekt"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUHJvamVjdA.short_desc": {
@@ -856,7 +856,7 @@
           "message": "Oznacza projekt jako usunięty."
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdA.display_name": {
-          "source": "Get Details of a Project",
+          "source": "Get details of a project",
           "message": "Pobierz szczegóły projektu"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdA.short_desc": {
@@ -868,7 +868,7 @@
           "message": "Zwraca szczegóły określonego projektu. Pamiętaj także, że pola niestandardowe pojawiają się w wynikowych danych jako długie hasze. Te hasze można mapować względem wartości `key` w polach projektu."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUHJvamVjdA.display_name": {
-          "source": "Update a Project",
+          "source": "Update a project",
           "message": "Zaktualizuj projekt"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUHJvamVjdA.short_desc": {
@@ -880,7 +880,7 @@
           "message": "Aktualizuje projekt."
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFza3M.display_name": {
-          "source": "Get All Tasks",
+          "source": "Get all tasks",
           "message": "Pobierz wszystkie zadania"
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFza3M.short_desc": {
@@ -892,7 +892,7 @@
           "message": "Zwraca wszystkie zadania. Jest to punkt końcowy z paginacją opartą na kursorze. Więcej informacji można znaleźć w naszej dokumentacji dotyczącej <a href=\"https:-pipedrive.readme.io-docs-core-api-concepts-pagination\" target=\"_blank\" rel=\"noopener noreferrer\">paginacji<-a>."
         },
         "app.UGlwZWRyaXZl.action.YWRkVGFzaw.display_name": {
-          "source": "Add a Task",
+          "source": "Add a task",
           "message": "Dodaj zadanie"
         },
         "app.UGlwZWRyaXZl.action.YWRkVGFzaw.short_desc": {
@@ -904,7 +904,7 @@
           "message": "Dodaje nowe zadanie."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlVGFzaw.display_name": {
-          "source": "Delete a Task",
+          "source": "Delete a task",
           "message": "Usuń zadanie"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlVGFzaw.short_desc": {
@@ -916,7 +916,7 @@
           "message": "Oznacza zadanie jako usunięte. Jeśli zadanie ma podzadania, one również zostaną usunięte."
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFzaw.display_name": {
-          "source": "Get Details of a Task",
+          "source": "Get details of a task",
           "message": "Pobierz szczegóły zadania"
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFzaw.short_desc": {
@@ -928,7 +928,7 @@
           "message": "Zwraca szczegóły określonego zadania."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlVGFzaw.display_name": {
-          "source": "Update a Task",
+          "source": "Update a task",
           "message": "Zaktualizuj zadanie"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlVGFzaw.short_desc": {
