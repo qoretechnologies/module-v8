@@ -401,35 +401,69 @@ describe('pollUpdatedItemsForTrigger', () => {
     expect(delivered).toEqual(['a']);
   });
 
-  it('delivers same-second updates when payload changes and passes sinceMs watermark to getItems', async () => {
-    const delivered: Array<{ id: string; tag: string }> = [];
-    const seenCursors: Array<number | undefined> = [];
+  it('does not fire false events for unchanged items with volatile fields (e.g. Notion signed URLs)', async () => {
+    const delivered: string[] = [];
     let polls = 0;
 
-    await pollUpdatedItemsForTrigger<ITestItem & { tag: string }>({
-      trigger_name: 'test-same-second',
+    await pollUpdatedItemsForTrigger<ITestItem & { file_url: string; expiry_time: string }>({
+      trigger_name: 'test-volatile-fields',
+      uniqueField: 'id',
+      updatedDateField: 'updated',
+      getItems: async () => {
+        polls++;
+        return [
+          {
+            id: 'page-1',
+            created: 0,
+            updated: new Date(5000).toISOString(),
+            file_url: `https://files.example.com/signed?sig=poll-${polls}`,
+            expiry_time: new Date(10_000 + polls * 1000).toISOString(),
+          },
+        ];
+      },
+      update: (item) => {
+        delivered.push(item.id);
+      },
+      should_stop: () => polls >= 4,
+    });
+
+    expect(polls).toBeGreaterThanOrEqual(4);
+    expect(delivered).toEqual([]);
+  });
+
+  it('passes and advances (sinceMs, lastId) cursor across same-timestamp bursts', async () => {
+    const delivered: Array<string | number> = [];
+    const seenCursors: Array<{ sinceMs: number; lastId?: string | number } | undefined> = [];
+    let polls = 0;
+
+    await pollUpdatedItemsForTrigger<{ id: number; updated: string }>({
+      trigger_name: 'test-cursor-advance',
       uniqueField: 'id',
       updatedDateField: 'updated',
       getItems: async (cursor) => {
-        seenCursors.push(cursor?.sinceMs);
+        seenCursors.push(cursor);
         polls++;
         if (polls === 1) {
-          return [{ id: 'a', created: 0, updated: new Date(5000).toISOString(), tag: 'v1' }];
+          return [{ id: 1, updated: new Date(5000).toISOString() }];
         }
         if (polls === 2) {
-          return [{ id: 'a', created: 0, updated: new Date(5000).toISOString(), tag: 'v2' }];
+          return [
+            { id: 2, updated: new Date(6000).toISOString() },
+            { id: 3, updated: new Date(6000).toISOString() },
+          ];
         }
-        return [{ id: 'a', created: 0, updated: new Date(5000).toISOString(), tag: 'v2' }];
+        return [{ id: 4, updated: new Date(6000).toISOString() }];
       },
       update: (item) => {
-        delivered.push({ id: item.id, tag: item.tag });
+        delivered.push(item.id);
       },
-      should_stop: () => polls > 3,
+      should_stop: () => delivered.length >= 3,
     });
 
     expect(seenCursors[0]).toBeUndefined();
-    expect(seenCursors[1]).toBe(5000);
-    expect(delivered).toEqual([{ id: 'a', tag: 'v2' }]);
+    expect(seenCursors[1]).toEqual({ sinceMs: 5000, lastId: 1 });
+    expect(seenCursors[2]).toEqual({ sinceMs: 6000, lastId: 3 });
+    expect(delivered).toEqual([2, 3, 4]);
   });
 });
 

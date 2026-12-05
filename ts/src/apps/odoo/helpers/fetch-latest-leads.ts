@@ -1,7 +1,16 @@
 import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { OdooError } from '../constants';
 import { createOdooClient, TOdooConnection } from './constants';
-import { getOdooAvailableFields, getOdooFieldDefinitions, getOdooIsoDateTime } from './records';
+import {
+  buildOdooUpdatedCursorDomain,
+  getOdooAvailableFields,
+  getOdooDateTime,
+  getOdooFieldDefinitions,
+  getOdooIsoDateTime,
+  ODOO_TRIGGER_MAX_ITEMS_PER_POLL,
+  ODOO_TRIGGER_OVERLAP_MS,
+  searchOdooRawPaged,
+} from './records';
 
 const LeadFields = [
   'id',
@@ -54,34 +63,88 @@ export const fetchLatestOdooLeadsForTriggers = async (
     lead_type?: string;
     tag_ids?: number[];
     type: 'new_lead' | 'updated_lead';
+    sinceMs?: number;
+    lastId?: string | number;
+    pageSize?: number;
+    maxPerPoll?: number;
+    overlapMs?: number;
   }
 ) => {
-  const { company_id, team_id, user_id, stage_id, lead_type, type, tag_ids, ...connection } =
-    options;
-  const limit = DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
+  const {
+    company_id,
+    team_id,
+    user_id,
+    stage_id,
+    lead_type,
+    type,
+    tag_ids,
+    sinceMs,
+    lastId,
+    pageSize = DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+    maxPerPoll = ODOO_TRIGGER_MAX_ITEMS_PER_POLL,
+    overlapMs = ODOO_TRIGGER_OVERLAP_MS,
+    ...connection
+  } = options;
 
   try {
     const client = await createOdooClient(connection);
 
-    const domain: Record<string, any> = {
-      active: true,
-      ...(company_id && { company_id }),
-      ...(team_id && { team_id }),
-      ...(user_id && { user_id }),
-      ...(stage_id && { stage_id }),
-      ...(lead_type && lead_type !== 'both' && { type: lead_type }),
-      ...(tag_ids && tag_ids.length > 0 && { tag_ids }),
-    };
+    const baseDomain: unknown[] = [
+      ['active', '=', true],
+      ...(company_id ? [['company_id', '=', company_id]] : []),
+      ...(team_id ? [['team_id', '=', team_id]] : []),
+      ...(user_id ? [['user_id', '=', user_id]] : []),
+      ...(stage_id ? [['stage_id', '=', stage_id]] : []),
+      ...(lead_type && lead_type !== 'both' ? [['type', '=', lead_type]] : []),
+      ...(tag_ids && tag_ids.length > 0 ? [['tag_ids', 'in', tag_ids]] : []),
+    ];
 
     // only the fields that the server has: Odoo 20 removed "email_cc"
     const fields = getOdooAvailableFields(
       await getOdooFieldDefinitions(client, 'crm.lead'),
       LeadFields
     );
-    const leads = await client.searchRead('crm.lead', domain, fields, {
-      limit,
-      order: type === 'new_lead' ? 'create_date desc, id desc' : 'write_date desc, id desc',
-    });
+
+    let leads: any[];
+    if (type === 'updated_lead' && sinceMs !== undefined) {
+      const cursorDomain = [...baseDomain, ...buildOdooUpdatedCursorDomain(sinceMs, lastId)];
+      const forward = await searchOdooRawPaged(client, 'crm.lead', cursorDomain, fields, {
+        limit: pageSize,
+        fetchAll: true,
+        maxRecords: maxPerPoll,
+        stopAtMax: true,
+        order: 'write_date asc, id asc',
+      });
+      if (overlapMs > 0 && forward.length < maxPerPoll) {
+        const overlapStart = getOdooDateTime(
+          new Date(Math.max(0, sinceMs - overlapMs)),
+          'overlapStart'
+        );
+        const watermark = getOdooDateTime(new Date(sinceMs), 'since');
+        const overlap = await searchOdooRawPaged(
+          client,
+          'crm.lead',
+          [...baseDomain, ['write_date', '>=', overlapStart], ['write_date', '<', watermark]],
+          fields,
+          {
+            limit: pageSize,
+            fetchAll: true,
+            maxRecords: maxPerPoll,
+            stopAtMax: true,
+            order: 'write_date desc, id desc',
+          }
+        );
+        const seenIds = new Set(forward.map((lead: any) => lead.id));
+        leads = [...forward, ...overlap.filter((lead: any) => !seenIds.has(lead.id))];
+      } else {
+        leads = forward;
+      }
+    } else {
+      leads = await client.searchRead('crm.lead', baseDomain, fields, {
+        limit: pageSize,
+        order: type === 'new_lead' ? 'create_date desc, id desc' : 'write_date desc, id desc',
+      });
+    }
 
     if (leads.length === 0) {
       return [];

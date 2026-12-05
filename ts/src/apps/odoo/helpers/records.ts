@@ -121,6 +121,120 @@ export const readOdooRecords = async <T = TOdooRecord>(
 /** Maximum number of records returned by a single `fetch_all` call */
 export const ODOO_FETCH_ALL_MAX_RECORDS = 10_000;
 
+/** Maximum updated records fetched in a single trigger poll cycle; remaining changes continue on the next poll */
+export const ODOO_TRIGGER_MAX_ITEMS_PER_POLL = 500;
+
+/**
+ * Default overlap lookback (ms) below the trigger watermark to catch long-running Odoo transactions whose
+ * `write_date` (transaction start) committed after the watermark had already advanced past it.
+ */
+export const ODOO_TRIGGER_OVERLAP_MS = 60_000;
+
+/**
+ * Builds an Odoo domain for `(write_date, id)` keyset cursor paging:
+ * `['|', ['write_date', '>', W], '&', ['write_date', '=', W], ['id', '>', lastId]]`
+ * (or `[['write_date', '>=', W]]` when `lastId` is not a number).
+ */
+export const buildOdooUpdatedCursorDomain = (
+  sinceMs: number,
+  lastId?: string | number
+): unknown[] => {
+  const watermark = getOdooDateTime(new Date(sinceMs), 'since');
+  if (typeof lastId === 'number' && Number.isInteger(lastId)) {
+    return [
+      '|',
+      ['write_date', '>', watermark],
+      '&',
+      ['write_date', '=', watermark],
+      ['id', '>', lastId],
+    ];
+  }
+  return [['write_date', '>=', watermark]];
+};
+
+/**
+ * Searches updated records of an Odoo model for polling triggers using a `(write_date, id)` keyset cursor
+ * so same-second bursts larger than `maxPerPoll` never stall, plus an overlap lookback window
+ * (`overlapMs`, default 60 s) when caught up to catch late-committing transactions.
+ */
+export const searchOdooUpdatedRecordsForTrigger = async <T = TOdooRecord>(
+  client: IOdooClient,
+  model: string,
+  baseDomain: unknown[],
+  fields: readonly string[],
+  options: {
+    sinceMs?: number;
+    lastId?: string | number;
+    pageSize: number;
+    maxPerPoll?: number;
+    overlapMs?: number;
+    context?: Record<string, unknown>;
+  }
+): Promise<T[]> => {
+  const {
+    sinceMs,
+    lastId,
+    pageSize,
+    maxPerPoll = ODOO_TRIGGER_MAX_ITEMS_PER_POLL,
+    overlapMs = ODOO_TRIGGER_OVERLAP_MS,
+    context,
+  } = options;
+  const searchContext = context ? { context } : {};
+
+  if (sinceMs === undefined) {
+    return searchOdooRecords<T>(client, model, baseDomain, fields, {
+      limit: pageSize,
+      order: 'write_date desc, id desc',
+      ...searchContext,
+    });
+  }
+
+  const cursorDomain = [...baseDomain, ...buildOdooUpdatedCursorDomain(sinceMs, lastId)];
+  const forward = await searchOdooRecordsPaged<T>(client, model, cursorDomain, fields, {
+    limit: pageSize,
+    fetchAll: true,
+    maxRecords: maxPerPoll,
+    stopAtMax: true,
+    order: 'write_date asc, id asc',
+    ...searchContext,
+  });
+
+  // Only sweep the overlap window when not saturated by an ongoing burst, so bursts always advance forward
+  if (overlapMs <= 0 || forward.length >= maxPerPoll) {
+    return forward;
+  }
+
+  const overlapStart = getOdooDateTime(new Date(Math.max(0, sinceMs - overlapMs)), 'overlapStart');
+  const watermark = getOdooDateTime(new Date(sinceMs), 'since');
+  const overlapDomain = [
+    ...baseDomain,
+    ['write_date', '>=', overlapStart],
+    ['write_date', '<', watermark],
+  ];
+  const overlap = await searchOdooRecordsPaged<T>(client, model, overlapDomain, fields, {
+    limit: pageSize,
+    fetchAll: true,
+    maxRecords: maxPerPoll,
+    stopAtMax: true,
+    order: 'write_date desc, id desc',
+    ...searchContext,
+  });
+
+  if (overlap.length === 0) {
+    return forward;
+  }
+
+  const seenIds = new Set<unknown>(forward.map((item: any) => item.id));
+  const combined = [...forward];
+  for (const item of overlap) {
+    if (!seenIds.has((item as any).id)) {
+      seenIds.add((item as any).id);
+      combined.push(item);
+    }
+  }
+  return combined;
+};
+
 /** Ensures a deterministic tie-breaker on `id` when paging across multiple requests */
 const withDeterministicOrder = (order?: string): string => {
   if (!order || !order.trim()) {

@@ -11,6 +11,7 @@
  * - role description documenting Odoo's supplier_rank / customer_rank rule
  */
 
+import { execFileSync } from 'node:child_process';
 import {
   CreateOdooPartner,
   GetOdooPartner,
@@ -22,11 +23,16 @@ import {
   UpdateOdooPartner,
 } from '../apps/odoo/actions';
 import { createOdooClient } from '../apps/odoo/client';
+import { fetchLatestOdooLeadsForTriggers } from '../apps/odoo/helpers/fetch-latest-leads';
 import { ODOO_PARTNER_BANK_ACCOUNT_TYPE } from '../apps/odoo/helpers/partner-banks';
-import { getOdooDateTime, searchOdooRawPaged } from '../apps/odoo/helpers/records';
+import {
+  getOdooDateTime,
+  getOdooIsoDateTime,
+  searchOdooRawPaged,
+} from '../apps/odoo/helpers/records';
+import { fetchLatestOdooRecords } from '../apps/odoo/helpers/supply-chain-triggers';
 import { UpdatedOdooPartner } from '../apps/odoo/triggers';
 import { fetchLatestUpdatedPartners } from '../apps/odoo/triggers/updated-partner.trigger';
-import { pollUpdatedItemsForTrigger } from '../global/helpers/event-triggers';
 import OdooAppEn from '../i18n/en/apps/Odoo';
 
 type TRequest = { model: string; method: string; body: any };
@@ -211,20 +217,33 @@ describe('Odoo comparison and set filter operators', () => {
     ]);
   });
 
-  it('parses zoneless space and T datetimes as UTC even under a non-UTC host TZ', () => {
-    const previousTz = process.env.TZ;
-    process.env.TZ = 'Asia/Tokyo';
-    try {
-      expect(getOdooDateTime('2026-12-05 09:00:00', 'test')).toBe('2026-12-05 09:00:00');
-      expect(getOdooDateTime('2026-12-05T09:00:00', 'test')).toBe('2026-12-05 09:00:00');
-      expect(getOdooDateTime('2026-12-05T18:00:00+09:00', 'test')).toBe('2026-12-05 09:00:00');
-    } finally {
-      if (previousTz === undefined) {
-        delete process.env.TZ;
-      } else {
-        process.env.TZ = previousTz;
-      }
-    }
+  it('parses zoneless space and T datetimes as UTC even in a non-UTC child process (TZ=Asia/Tokyo)', () => {
+    // Pure string normalization check (fails on TZ=UTC if zoneless T support is reverted)
+    expect(getOdooIsoDateTime('2026-12-05 09:00:00')).toBe('2026-12-05T09:00:00Z');
+    expect(getOdooIsoDateTime('2026-12-05T09:00:00')).toBe('2026-12-05T09:00:00Z');
+    expect(getOdooDateTime('2026-12-05 09:00:00', 'test')).toBe('2026-12-05 09:00:00');
+    expect(getOdooDateTime('2026-12-05T09:00:00', 'test')).toBe('2026-12-05 09:00:00');
+    expect(getOdooDateTime('2026-12-05T18:00:00+09:00', 'test')).toBe('2026-12-05 09:00:00');
+
+    // Child process with TZ=Asia/Tokyo confirms raw Date('2026-12-05T09:00:00') shifts by -9h while normalized stays UTC
+    const normalizedSpace = getOdooIsoDateTime('2026-12-05 09:00:00');
+    const normalizedT = getOdooIsoDateTime('2026-12-05T09:00:00');
+    const out = execFileSync(
+      process.execPath,
+      [
+        '-e',
+        `console.log(JSON.stringify({
+          rawT: new Date('2026-12-05T09:00:00').toISOString(),
+          normSpace: new Date(${JSON.stringify(normalizedSpace)}).toISOString(),
+          normT: new Date(${JSON.stringify(normalizedT)}).toISOString(),
+        }))`,
+      ],
+      { env: { ...process.env, TZ: 'Asia/Tokyo' }, encoding: 'utf8' }
+    );
+    const parsed = JSON.parse(out.trim());
+    expect(parsed.rawT).toBe('2026-12-05T00:00:00.000Z');
+    expect(parsed.normSpace).toBe('2026-12-05T09:00:00.000Z');
+    expect(parsed.normT).toBe('2026-12-05T09:00:00.000Z');
   });
 
   it('supports comparison and set operators on list_leads and list_companies', async () => {
@@ -428,10 +447,18 @@ describe('Odoo pagination defaults and fetch_all', () => {
       run(ListOdooPartners, { sort: { field: 'name', direction: 'sideways' } })
     ).rejects.toThrow(/sort\.direction.*asc.*desc/);
 
+    let guardCalls = 0;
+    on('res.partner', 'search_read', () => {
+      if (++guardCalls > 5) {
+        throw new Error('mock call bound exceeded (infinite loop without limit<=0 guard)');
+      }
+      return [{ id: 1 }];
+    });
     const client = await createOdooClient(context.conn_opts);
     await expect(
       searchOdooRawPaged(client, 'res.partner', [], ['id'], { limit: 0, fetchAll: true })
     ).rejects.toThrow(/limit.*positive integer/);
+    expect(guardCalls).toBe(0);
   });
 
   it('handles exact-multiple-of-limit boundary and enforces maxRecords cap on fetch_all', async () => {
@@ -442,7 +469,11 @@ describe('Odoo pagination defaults and fetch_all', () => {
       { id: 3, display_name: 'P3', email: '3@example.com' },
       { id: 4, display_name: 'P4', email: '4@example.com' },
     ];
+    let pageCalls = 0;
     on('res.partner', 'search_read', (body) => {
+      if (++pageCalls > 10) {
+        throw new Error('mock call bound exceeded');
+      }
       const start = body.offset ?? 0;
       const count = body.limit ?? 50;
       return fourPartners.slice(start, start + count);
@@ -692,72 +723,208 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
     ]);
   });
 
-  it('pages through bursts larger than pageSize and delivers same-second updates', async () => {
+  it('does not stall on a 600-partner same-second burst and delivers a subsequent edit plus late-committing transactions', async () => {
     fields('res.partner', PARTNER_FIELDS);
-    const burst = Array.from({ length: 120 }, (_, i) => ({
-      id: i + 1,
-      name: `Partner ${i + 1}`,
-      display_name: `Partner ${i + 1}`,
-      active: true,
-      write_date: '2026-12-05 10:00:00',
-    }));
+
+    // Mini Odoo domain evaluator for write_date / id cursor and overlap queries
+    type Row = {
+      id: number;
+      name: string;
+      display_name: string;
+      active: boolean;
+      write_date: string;
+    };
+    let table: Row[] = [
+      {
+        id: 1,
+        name: 'Seed',
+        display_name: 'Seed',
+        active: true,
+        write_date: '2026-12-05 09:00:00',
+      },
+    ];
+
+    const evalLeaf = (row: Row, [field, op, val]: [string, string, any]): boolean => {
+      const rv = (row as any)[field];
+      switch (op) {
+        case '=':
+          return rv === val;
+        case '>':
+          return rv > val;
+        case '>=':
+          return rv >= val;
+        case '<':
+          return rv < val;
+        case '<=':
+          return rv <= val;
+        default:
+          return true;
+      }
+    };
+
+    const evalDomain = (row: Row, domain: any[]): boolean => {
+      if (!domain.length) return true;
+      // Handle ['|', A, '&', B, C] (keyset cursor) and plain AND lists
+      if (domain[0] === '|' && domain[2] === '&') {
+        return evalLeaf(row, domain[1]) || (evalLeaf(row, domain[3]) && evalLeaf(row, domain[4]));
+      }
+      return domain.every((cond) => (Array.isArray(cond) ? evalLeaf(row, cond as any) : true));
+    };
+
+    let pollCount = 0;
     on('res.partner', 'search_read', (body) => {
+      const matched = table.filter((r) => evalDomain(r, body.domain ?? []));
+      const desc = String(body.order ?? '').includes('desc');
+      matched.sort((a, b) => {
+        const cmp =
+          a.write_date < b.write_date ? -1 : a.write_date > b.write_date ? 1 : a.id - b.id;
+        return desc ? -cmp : cmp;
+      });
       const start = body.offset ?? 0;
       const count = body.limit ?? 50;
-      return burst.slice(start, start + count);
+      return matched.slice(start, start + count);
     });
 
-    const fetched = await fetchLatestUpdatedPartners(context.conn_opts, {
-      sinceMs: Date.parse('2026-12-05T10:00:00Z'),
-      pageSize: 50,
-      maxPerPoll: 500,
-    });
-    expect(fetched).toHaveLength(120);
-    expect(calls('res.partner', 'search_read')).toHaveLength(3);
-    expect(calls('res.partner', 'search_read')[0].body.domain).toContainEqual([
-      'write_date',
-      '>=',
-      '2026-12-05 10:00:00',
-    ]);
+    const delivered: Array<{ id: number; write_date: string; name: string }> = [];
+    let stop = false;
 
-    // Same-second update detection via pollUpdatedItemsForTrigger
-    const delivered: Array<{ id: number; name: string }> = [];
-    let poll = 0;
     jest.useFakeTimers();
     try {
-      const done = pollUpdatedItemsForTrigger({
-        trigger_name: 'odoo_updated_partner_same_second',
-        uniqueField: 'id',
-        updatedDateField: 'write_date',
-        getItems: async () => {
-          poll += 1;
-          if (poll === 1) {
-            return [{ id: 10, name: 'Initial', write_date: '2026-12-05T10:00:00Z' }];
-          }
-          if (poll === 2) {
-            // Same second, different payload -> MUST be delivered
-            return [
-              { id: 10, name: 'Second Edit Same Second', write_date: '2026-12-05T10:00:00Z' },
-            ];
-          }
-          // Same second, identical payload -> MUST NOT be re-delivered
-          return [{ id: 10, name: 'Second Edit Same Second', write_date: '2026-12-05T10:00:00Z' }];
+      const done = (UpdatedOdooPartner as any).event_function(
+        { ...context, opts: {} },
+        (event: any) => {
+          delivered.push({ id: event.id, write_date: event.write_date, name: event.name });
         },
-        update: (item) => {
-          delivered.push({ id: item.id, name: item.name });
-        },
-        should_stop: () => poll >= 3,
-      });
+        () => stop
+      );
+
+      // Baseline completes on tick 0
       await jest.advanceTimersByTimeAsync(0);
-      for (let i = 0; i < 4; ++i) {
-        await jest.advanceTimersByTimeAsync(60 * 60 * 1000);
-      }
+
+      // Bulk write: 600 partners in one transaction (all sharing 2026-12-05 10:00:00)
+      table = Array.from({ length: 600 }, (_, i) => ({
+        id: i + 1,
+        name: `Burst ${i + 1}`,
+        display_name: `Burst ${i + 1}`,
+        active: true,
+        write_date: '2026-12-05 10:00:00',
+      }));
+
+      // Poll 1 (10-min interval): delivers first 500 (ids 1..500)
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      expect(delivered).toHaveLength(500);
+      expect(delivered[0].id).toBe(1);
+      expect(delivered[499].id).toBe(500);
+
+      // Poll 2: cursor advances past (10:00:00, 500) -> delivers remaining 100 (ids 501..600)
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      expect(delivered).toHaveLength(600);
+      expect(delivered[599].id).toBe(600);
+
+      // Later edit of id 7 at 10:00:10 PLUS a late-committing transaction for id 999 started at 09:59:30
+      table[6] = {
+        id: 7,
+        name: 'Edited 7',
+        display_name: 'Edited 7',
+        active: true,
+        write_date: '2026-12-05 10:00:10',
+      };
+      table.push({
+        id: 999,
+        name: 'Late Commit',
+        display_name: 'Late Commit',
+        active: true,
+        write_date: '2026-12-05 09:59:30',
+      });
+
+      // Poll 3: delivers both late commit (999) and later edit (7)
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      const afterBurst = delivered.slice(600);
+      expect(afterBurst).toEqual(
+        expect.arrayContaining([
+          { id: 999, write_date: '2026-12-05T09:59:30Z', name: 'Late Commit' },
+          { id: 7, write_date: '2026-12-05T10:00:10Z', name: 'Edited 7' },
+        ])
+      );
+
+      // Poll 4: no duplicate deliveries
+      pollCount = delivered.length;
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      expect(delivered).toHaveLength(pollCount);
+      stop = true;
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
       await done;
     } finally {
       jest.useRealTimers();
     }
+  });
 
-    expect(delivered).toEqual([{ id: 10, name: 'Second Edit Same Second' }]);
+  it('uses (write_date, id) cursor paging for updated_lead and supply-chain updated_* triggers', async () => {
+    fields('crm.lead', LEAD_FIELDS);
+    const leadBurst = Array.from({ length: 120 }, (_, i) => ({
+      id: i + 10,
+      name: `Lead ${i + 10}`,
+      write_date: '2026-12-05 10:00:00',
+    }));
+    on('crm.lead', 'search_read', (body) => {
+      const start = body.offset ?? 0;
+      const count = body.limit ?? 50;
+      return leadBurst.slice(start, start + count);
+    });
+
+    const leads = await fetchLatestOdooLeadsForTriggers({
+      ...context.conn_opts,
+      type: 'updated_lead',
+      sinceMs: Date.parse('2026-12-05T10:00:00Z'),
+      lastId: 9,
+      pageSize: 50,
+      maxPerPoll: 500,
+      overlapMs: 0,
+    });
+    expect(leads).toHaveLength(120);
+    expect(calls('crm.lead', 'search_read')).toHaveLength(3);
+    expect(calls('crm.lead', 'search_read')[0].body.domain).toEqual([
+      ['active', '=', true],
+      '|',
+      ['write_date', '>', '2026-12-05 10:00:00'],
+      '&',
+      ['write_date', '=', '2026-12-05 10:00:00'],
+      ['id', '>', 9],
+    ]);
+
+    fields('sale.order', { id: 'integer', name: 'char', write_date: 'datetime' });
+    const orderBurst = Array.from({ length: 120 }, (_, i) => ({
+      id: i + 100,
+      name: `SO${i + 100}`,
+      write_date: '2026-12-05 10:00:00',
+    }));
+    on('sale.order', 'search_read', (body) => {
+      const start = body.offset ?? 0;
+      const count = body.limit ?? 50;
+      return orderBurst.slice(start, start + count);
+    });
+
+    const orders = await fetchLatestOdooRecords({
+      connection: context.conn_opts,
+      model: 'sale.order',
+      fields: ['id', 'name', 'write_date'],
+      domain: [],
+      kind: 'updated',
+      sinceMs: Date.parse('2026-12-05T10:00:00Z'),
+      lastId: 99,
+      pageSize: 50,
+      maxPerPoll: 500,
+      overlapMs: 0,
+    });
+    expect(orders).toHaveLength(120);
+    expect(calls('sale.order', 'search_read')).toHaveLength(3);
+    expect(calls('sale.order', 'search_read')[0].body.domain).toEqual([
+      '|',
+      ['write_date', '>', '2026-12-05 10:00:00'],
+      '&',
+      ['write_date', '=', '2026-12-05 10:00:00'],
+      ['id', '>', 99],
+    ]);
   });
 });
 

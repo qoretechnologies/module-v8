@@ -58,7 +58,7 @@ const OdooUpdatedLeadTrigger = QoreAppCreator.createLocalizedTrigger({
 
     const { company_id, team_id, user_id, stage_id, lead_type, tag_ids } = context?.opts || {};
 
-    const getItems = () => {
+    const getItems = (cursor?: { sinceMs?: number; lastId?: string | number }) => {
       return fetchLatestOdooLeadsForTriggers({
         ...connection,
         company_id,
@@ -68,6 +68,8 @@ const OdooUpdatedLeadTrigger = QoreAppCreator.createLocalizedTrigger({
         lead_type,
         tag_ids,
         type: 'updated_lead',
+        sinceMs: cursor?.sinceMs,
+        lastId: cursor?.lastId,
       });
     };
 

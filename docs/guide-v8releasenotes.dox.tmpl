@@ -16,13 +16,17 @@
         \c list_leads and \c list_companies
       - \c update_partner action (with \c contact_info.title resolved to \c res.partner.title IDs, also fixed in
         \c create_partner, and relational field clearing via \c null/\c false), \c updated_partner trigger (polling
-        by \c write_date with archived partners included by default; \c updated_* triggers now page through bursts
-        since the watermark and detect same-second updates), \c list_partner_bank_accounts action and
+        by \c write_date with archived partners included by default), \c list_partner_bank_accounts action and
         \c include_bank_accounts on \c get_partner (reading \c res.partner.bank with \c bank_country_id resolved
-        from \c res.bank)
+        from \c res.bank); the shared \c pollUpdatedItemsForTrigger helper now passes a <tt>(sinceMs, lastId)</tt>
+        cursor to \c getItems, and all Odoo \c updated_* triggers page through same-second bursts by
+        <tt>(write_date, id)</tt> cursor (500 records per poll, continuing on the next poll) with a 60-second
+        overlap sweep for late-committing transactions
       - raised the default page size of \c list_partners, \c list_leads and \c list_companies from 10 to 50
-        (treating 0 as default, maximum 10,000), added \c fetch_all automatic pagination (capped at 10,000 records
-        with deterministic \c id ordering), and documented the \c role filter rule on \c list_partners
+        (treating 0 as default; negative limits and limits over 10,000 now raise an error), added \c fetch_all
+        automatic pagination on \c list_partners, \c list_leads, \c list_companies, \c list_products and
+        \c list_partner_bank_accounts (which raises an error if matching records exceed 10,000), and documented
+        the \c role filter rule on \c list_partners
     - Odoo: inventory, purchase, sales and products (Odoo 17 and later, with the Inventory, Purchase and Sales
       apps), tested against Odoo 17, 19 and 20:
       - transfers (receipts, deliveries and internal transfers): \c list_transfers, \c get_transfer (with the stock

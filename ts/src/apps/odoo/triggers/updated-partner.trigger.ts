@@ -7,10 +7,13 @@ import { pollUpdatedItemsForTrigger } from '../../../global/helpers/event-trigge
 import { ODOO_APP_NAME, OdooError, OdooOptionError } from '../constants';
 import { createOdooClient, getOdooConnection, TOdooConnection } from '../helpers/constants';
 import { getOdooPartnerRoleDomain } from '../helpers/filters';
-import { getOdooDateTime, searchOdooRecords, searchOdooRecordsPaged } from '../helpers/records';
+import {
+  ODOO_TRIGGER_MAX_ITEMS_PER_POLL,
+  ODOO_TRIGGER_OVERLAP_MS,
+  searchOdooUpdatedRecordsForTrigger,
+} from '../helpers/records';
 
-/** Maximum updated partner records fetched in a single poll cycle; remaining changes continue on the next poll */
-export const ODOO_TRIGGER_MAX_ITEMS_PER_POLL = 500;
+export { ODOO_TRIGGER_MAX_ITEMS_PER_POLL, ODOO_TRIGGER_OVERLAP_MS };
 
 const ODOO_PARTNER_TRIGGER_FIELDS = [
   'id',
@@ -74,13 +77,14 @@ export const fetchLatestUpdatedPartners = async (
     include_archived?: boolean;
     role?: string;
     sinceMs?: number;
+    lastId?: string | number;
     pageSize?: number;
     maxPerPoll?: number;
+    overlapMs?: number;
   } = {}
 ) => {
   const includeArchived = opts.include_archived ?? true;
   const pageSize = opts.pageSize ?? DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
-  const maxPerPoll = opts.maxPerPoll ?? ODOO_TRIGGER_MAX_ITEMS_PER_POLL;
 
   try {
     const client = await createOdooClient(connection);
@@ -90,32 +94,20 @@ export const fetchLatestUpdatedPartners = async (
       domain.push(...(await getOdooPartnerRoleDomain(client, opts.role)));
     }
 
-    const searchContext = includeArchived ? { context: { active_test: false } } : {};
-
-    if (opts.sinceMs !== undefined) {
-      // Use '>=' so same-second edits at the watermark are never missed; pollUpdatedItemsForTrigger deduplicates
-      domain.push(['write_date', '>=', getOdooDateTime(new Date(opts.sinceMs), 'since')]);
-      return await searchOdooRecordsPaged(
-        client,
-        'res.partner',
-        domain,
-        ODOO_PARTNER_TRIGGER_FIELDS,
-        {
-          limit: pageSize,
-          fetchAll: true,
-          maxRecords: maxPerPoll,
-          stopAtMax: true,
-          order: 'write_date asc, id asc',
-          ...searchContext,
-        }
-      );
-    }
-
-    return await searchOdooRecords(client, 'res.partner', domain, ODOO_PARTNER_TRIGGER_FIELDS, {
-      limit: pageSize,
-      order: 'write_date desc, id desc',
-      ...searchContext,
-    });
+    return await searchOdooUpdatedRecordsForTrigger(
+      client,
+      'res.partner',
+      domain,
+      ODOO_PARTNER_TRIGGER_FIELDS,
+      {
+        sinceMs: opts.sinceMs,
+        lastId: opts.lastId,
+        pageSize,
+        maxPerPoll: opts.maxPerPoll,
+        overlapMs: opts.overlapMs,
+        ...(includeArchived ? { context: { active_test: false } } : {}),
+      }
+    );
   } catch (error) {
     if (error instanceof OdooOptionError) {
       throw error;
@@ -135,11 +127,12 @@ const OdooUpdatedPartnerTrigger = QoreAppCreator.createLocalizedTrigger<typeof o
     const connection = getOdooConnection(context);
     const { include_archived, role } = context?.opts || {};
 
-    const getItems = (cursor?: { sinceMs?: number }) =>
+    const getItems = (cursor?: { sinceMs?: number; lastId?: string | number }) =>
       fetchLatestUpdatedPartners(connection, {
         include_archived,
         role,
         sinceMs: cursor?.sinceMs,
+        lastId: cursor?.lastId,
       });
 
     await pollUpdatedItemsForTrigger({

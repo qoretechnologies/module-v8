@@ -16,10 +16,8 @@ import {
 import { ODOO_APP_NAME, OdooError, OdooOptionError } from '../constants';
 import { createOdooClient, getOdooConnection, TOdooConnection } from './constants';
 import { getOdooPartnerAllowedValues } from './get-partner-allowed-values';
-import { getOdooDateTime, searchOdooRecords, searchOdooRecordsPaged } from './records';
+import { searchOdooRecords, searchOdooUpdatedRecordsForTrigger } from './records';
 import { getOdooId } from './supply-chain';
-
-const ODOO_TRIGGER_MAX_ITEMS_PER_POLL = 500;
 
 /** Whether a trigger reports records as they are created, or every change of a record */
 export type TOdooTriggerKind = 'new' | 'updated';
@@ -37,29 +35,39 @@ export const fetchLatestOdooRecords = async (options: {
   kind: TOdooTriggerKind;
   omit?: readonly string[];
   sinceMs?: number;
+  lastId?: string | number;
+  pageSize?: number;
+  maxPerPoll?: number;
+  overlapMs?: number;
 }): Promise<Record<string, any>[]> => {
-  const { connection, model, fields, domain, kind, omit = [], sinceMs } = options;
+  const {
+    connection,
+    model,
+    fields,
+    domain,
+    kind,
+    omit = [],
+    sinceMs,
+    lastId,
+    pageSize = DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+    maxPerPoll,
+    overlapMs,
+  } = options;
   try {
     const client = await createOdooClient(connection);
     const records =
-      kind === 'updated' && sinceMs !== undefined
-        ? await searchOdooRecordsPaged(
-            client,
-            model,
-            [...domain, ['write_date', '>=', getOdooDateTime(new Date(sinceMs), 'since')]],
-            fields,
-            {
-              limit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
-              fetchAll: true,
-              maxRecords: ODOO_TRIGGER_MAX_ITEMS_PER_POLL,
-              stopAtMax: true,
-              order: 'write_date asc, id asc',
-            }
-          )
+      kind === 'updated'
+        ? await searchOdooUpdatedRecordsForTrigger(client, model, domain, fields, {
+            sinceMs,
+            lastId,
+            pageSize,
+            maxPerPoll,
+            overlapMs,
+          })
         : await searchOdooRecords(client, model, domain, fields, {
-            limit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
-            // a new record has a higher ID; a change sets the record's write_date
-            order: kind === 'new' ? 'id desc' : 'write_date desc, id desc',
+            limit: pageSize,
+            // a new record has a higher ID
+            order: 'id desc',
           });
     return records.map((record) => {
       const result = { ...record };
@@ -109,7 +117,7 @@ export const createOdooRecordTrigger = <TOptions extends TQoreOptions>(definitio
 
   const getItems = (
     context: { conn_opts?: Record<string, any>; opts?: Record<string, any> },
-    cursor?: { sinceMs?: number }
+    cursor?: { sinceMs?: number; lastId?: string | number }
   ) =>
     fetchLatestOdooRecords({
       connection: getOdooConnection(context),
@@ -119,6 +127,7 @@ export const createOdooRecordTrigger = <TOptions extends TQoreOptions>(definitio
       kind,
       omit,
       sinceMs: cursor?.sinceMs,
+      lastId: cursor?.lastId,
     });
 
   return QoreAppCreator.createLocalizedTrigger<TOptions>({

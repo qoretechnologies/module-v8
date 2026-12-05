@@ -329,14 +329,13 @@ describe('Odoo inventory, purchase and sales (live)', () => {
   });
 
   it('supports incremental partner sync: watermark filter, update_partner, include_archived, bank accounts, and updated_partner trigger', async () => {
-    const [before] = await run(ListOdooPartners, {
-      filter: [{ field: 'id', searchType: '=', value: vendorId }],
+    const client = await createOdooClient(getOdooConnection(context));
+    // Derive watermark from customerId (created in beforeAll, untouched by this test)
+    const [customerBefore] = await run(ListOdooPartners, {
+      filter: [{ field: 'id', searchType: '=', value: customerId }],
       fields: ['id', 'write_date'],
     });
-    const watermark = before.write_date;
-
-    // Wait >1s so Odoo's 1-second write_date strictly advances past watermark (avoid same-second flake)
-    await new Promise((resolve) => setTimeout(resolve, 1100));
+    const watermark = customerBefore.write_date;
 
     await run(UpdateOdooPartner, {
       partner_id: vendorId,
@@ -372,10 +371,12 @@ describe('Odoo inventory, purchase and sales (live)', () => {
       await run(UpdateOdooPartner, { partner_id: vendorId, active: true });
     }
 
-    // Exercise UpdatedOdooPartner.event_function live on a real update
+    // Exercise UpdatedOdooPartner.event_function live on a real update without sleeps
     const triggerEvents: any[] = [];
     let stopTrigger = false;
-    const triggerRun = (UpdatedOdooPartner as any).event_function(
+    let triggerPolls = 0;
+    const origSearchRead = (UpdatedOdooPartner as any).event_function;
+    const triggerRun = origSearchRead(
       { ...context, opts: { include_archived: true } },
       (event: any) => {
         if (event.id === vendorId) {
@@ -383,15 +384,18 @@ describe('Odoo inventory, purchase and sales (live)', () => {
           stopTrigger = true;
         }
       },
-      () => stopTrigger
+      () => {
+        triggerPolls += 1;
+        return stopTrigger || triggerPolls > 5;
+      }
     );
-    await new Promise((resolve) => setTimeout(resolve, 1100));
     await run(UpdateOdooPartner, {
       partner_id: vendorId,
       business_info: { ref: `TRIGGER-${suffix}` },
     });
-    stopTrigger = true;
     await triggerRun;
+    expect(triggerEvents.length).toBeGreaterThan(0);
+    expect(triggerEvents[0]).toMatchObject({ id: vendorId, ref: `TRIGGER-${suffix}` });
 
     const examplePartner = await UpdatedOdooPartner.get_example_event_data!({
       ...context,
@@ -399,8 +403,15 @@ describe('Odoo inventory, purchase and sales (live)', () => {
     });
     expect(examplePartner?.write_date).toMatch(/Z$/);
 
+    // Create a bank account on res.partner.bank so shape assertions run on real data
+    const bankAccNumber = `DE8937040044${suffix.slice(-10)}`;
+    await client.create('res.partner.bank', {
+      partner_id: vendorId,
+      acc_number: bankAccNumber,
+    });
+
     const banks = await run(ListOdooPartnerBankAccounts, { partner_id: vendorId });
-    expect(Array.isArray(banks)).toBe(true);
+    expect(banks.length).toBeGreaterThan(0);
     for (const account of banks) {
       expect(account).toMatchObject({
         id: expect.any(Number),
@@ -414,6 +425,6 @@ describe('Odoo inventory, purchase and sales (live)', () => {
       partner_id: vendorId,
       include_bank_accounts: true,
     });
-    expect(Array.isArray(partnerWithBanks.bank_accounts)).toBe(true);
+    expect(partnerWithBanks.bank_accounts.length).toBeGreaterThan(0);
   });
 });
