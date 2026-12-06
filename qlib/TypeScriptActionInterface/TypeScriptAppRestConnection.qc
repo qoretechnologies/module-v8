@@ -194,7 +194,7 @@ public class TypeScriptAppRestClient inherits RestClient {
 
     #! Normalizes a key using PHP parse_str() top-level key rules (after NUL truncation): strips leading
     #! ASCII spaces and translates '.', ' ', and '[' to '_'.
-    private static string normalizePhpKey(string k) {
+    private:internal static string normalizePhpKey(string k) {
         k =~ s/^ +//;
         k =~ s/[ .\[]/_/g;
         return k;
