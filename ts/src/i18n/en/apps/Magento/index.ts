@@ -11,9 +11,15 @@ const MagentoAppEn = {
     'Magento is a flexible e-commerce platform that provides businesses with a complete solution for building and managing online stores. This integration allows you to automate workflows when customer, product, order, invoice, or shipment events occur in your Magento store.',
   connectionMessage: {
     title: 'Connect to Magento',
-    content: `To connect to Magento, you will need your **Store URL** and an **Integration Access Token**.
+    content: `To connect to Magento, you need your **Store URL** and one of the following authentication methods.
 
-## Creating an Integration Token
+## Which Authentication Method to Use
+
+- **Integration Access Token (Recommended)**: Works with Magento 2.4's default admin Two-Factor Authentication (2FA) enabled. On Magento 2.4.4+, requires enabling standalone bearer tokens.
+- **OAuth 1.0a (Recommended if standalone bearer tokens are disabled)**: Uses the integration's Consumer Key, Consumer Secret, Access Token, and Access Token Secret (signed with HMAC-SHA256). Works with admin 2FA enabled and does **not** require enabling standalone bearer tokens.
+- **Admin Username & Password (Legacy)**: Only works on stores where admin 2FA is disabled. Standard Magento 2.4 stores with 2FA enabled refuse \`POST /rest/V1/integration/admin/token\`.
+
+## Creating a Least-Privilege Integration
 
 1. Log in to your Magento Admin Panel
 2. Navigate to **System** → **Integrations**
@@ -21,33 +27,30 @@ const MagentoAppEn = {
 4. Fill in the integration details:
    - **Name**: Give it a descriptive name (e.g., "Qore Integration")
    - **Email**: Your admin email
-   - **Callback URL** and **Identity Link URL**: Can be left empty for token-based access
-5. Go to the **API** tab
-6. Select the **Resource Access** level:
-   - Choose **All** for full access, or
-   - Choose **Custom** and select specific resources needed
-7. Click **Save**
-8. Click **Activate** on the integration
-9. Click **Allow** in the confirmation popup
-10. Copy the **Access Token** from the displayed credentials
+   - **Callback URL** and **Identity Link URL**: Leave empty
+5. Open the **API** tab and set **Resource Access** to **Custom**, selecting only the resources your workflows need (for example, **Sales** for orders/invoices/shipments, **Catalog** for products, **Customers** for customer records, and **Stores** for store configuration)
+6. Click **Save**, then click **Activate** → **Allow**
+7. Copy the generated **Access Token** (and, for OAuth 1.0a, the **Consumer Key**, **Consumer Secret**, and **Access Token Secret**)
 
 ## Connection Details
 
 ### Store URL
-Your Magento store's base URL (e.g., \`https://your-store.com\`). Include the protocol (https://) but do not include trailing slashes.
+Your Magento store's base URL (e.g., \`https://your-store.com\`). Include the protocol (\`https://\`) without trailing slashes.
 
-### Access Token
-The integration access token generated when you activated the integration. This token authenticates all API requests.
-
-## For Magento 2.4.4 and Later
-
-If you're using Magento 2.4.4+, you may need to enable bearer token authentication:
+### Option 1: Integration Access Token
+Enter your integration's **Access Token** (\`access_token\`). On Magento 2.4.4+, enable standalone bearer tokens:
 
 \`\`\`bash
 bin/magento config:set oauth/consumer/enable_integration_as_bearer 1
 \`\`\`
 
-**Note:** Integration tokens do not expire unless manually revoked. Store your access token securely and limit the integration's API access to only the resources needed for your use case.`,
+### Option 2: OAuth 1.0a
+Enter all four integration credentials: **Consumer Key** (\`consumer_key\`), **Consumer Secret** (\`consumer_secret\`), **Access Token** (\`access_token\`), and **Access Token Secret** (\`access_token_secret\`). Requests are signed using HMAC-SHA256 compatible with Magento 2.4.9.
+
+### Option 3: Admin Username & Password (2FA Off Only)
+Enter **Admin Username** (\`username\`) and **Admin Password** (\`password\`).
+
+**Note:** Integration tokens do not expire unless manually revoked. Store all credentials securely and grant only the minimum API resources required.`,
   },
   actions: {
     customerCustomerRepositoryV1GetByIdGet: {

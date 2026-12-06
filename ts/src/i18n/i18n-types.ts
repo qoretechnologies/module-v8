@@ -91409,9 +91409,15 @@ type RootTranslation = {
 				 */
 				title: string
 				/**
-				 * T​o​ ​c​o​n​n​e​c​t​ ​t​o​ ​M​a​g​e​n​t​o​,​ ​y​o​u​ ​w​i​l​l​ ​n​e​e​d​ ​y​o​u​r​ ​*​*​S​t​o​r​e​ ​U​R​L​*​*​ ​a​n​d​ ​a​n​ ​*​*​I​n​t​e​g​r​a​t​i​o​n​ ​A​c​c​e​s​s​ ​T​o​k​e​n​*​*​.​
+				 * T​o​ ​c​o​n​n​e​c​t​ ​t​o​ ​M​a​g​e​n​t​o​,​ ​y​o​u​ ​n​e​e​d​ ​y​o​u​r​ ​*​*​S​t​o​r​e​ ​U​R​L​*​*​ ​a​n​d​ ​o​n​e​ ​o​f​ ​t​h​e​ ​f​o​l​l​o​w​i​n​g​ ​a​u​t​h​e​n​t​i​c​a​t​i​o​n​ ​m​e​t​h​o​d​s​.​
 			​
-			​#​#​ ​C​r​e​a​t​i​n​g​ ​a​n​ ​I​n​t​e​g​r​a​t​i​o​n​ ​T​o​k​e​n​
+			​#​#​ ​W​h​i​c​h​ ​A​u​t​h​e​n​t​i​c​a​t​i​o​n​ ​M​e​t​h​o​d​ ​t​o​ ​U​s​e​
+			​
+			​-​ ​*​*​I​n​t​e​g​r​a​t​i​o​n​ ​A​c​c​e​s​s​ ​T​o​k​e​n​ ​(​R​e​c​o​m​m​e​n​d​e​d​)​*​*​:​ ​W​o​r​k​s​ ​w​i​t​h​ ​M​a​g​e​n​t​o​ ​2​.​4​'​s​ ​d​e​f​a​u​l​t​ ​a​d​m​i​n​ ​T​w​o​-​F​a​c​t​o​r​ ​A​u​t​h​e​n​t​i​c​a​t​i​o​n​ ​(​2​F​A​)​ ​e​n​a​b​l​e​d​.​ ​O​n​ ​M​a​g​e​n​t​o​ ​2​.​4​.​4​+​,​ ​r​e​q​u​i​r​e​s​ ​e​n​a​b​l​i​n​g​ ​s​t​a​n​d​a​l​o​n​e​ ​b​e​a​r​e​r​ ​t​o​k​e​n​s​.​
+			​-​ ​*​*​O​A​u​t​h​ ​1​.​0​a​ ​(​R​e​c​o​m​m​e​n​d​e​d​ ​i​f​ ​s​t​a​n​d​a​l​o​n​e​ ​b​e​a​r​e​r​ ​t​o​k​e​n​s​ ​a​r​e​ ​d​i​s​a​b​l​e​d​)​*​*​:​ ​U​s​e​s​ ​t​h​e​ ​i​n​t​e​g​r​a​t​i​o​n​'​s​ ​C​o​n​s​u​m​e​r​ ​K​e​y​,​ ​C​o​n​s​u​m​e​r​ ​S​e​c​r​e​t​,​ ​A​c​c​e​s​s​ ​T​o​k​e​n​,​ ​a​n​d​ ​A​c​c​e​s​s​ ​T​o​k​e​n​ ​S​e​c​r​e​t​ ​(​s​i​g​n​e​d​ ​w​i​t​h​ ​H​M​A​C​-​S​H​A​2​5​6​)​.​ ​W​o​r​k​s​ ​w​i​t​h​ ​a​d​m​i​n​ ​2​F​A​ ​e​n​a​b​l​e​d​ ​a​n​d​ ​d​o​e​s​ ​*​*​n​o​t​*​*​ ​r​e​q​u​i​r​e​ ​e​n​a​b​l​i​n​g​ ​s​t​a​n​d​a​l​o​n​e​ ​b​e​a​r​e​r​ ​t​o​k​e​n​s​.​
+			​-​ ​*​*​A​d​m​i​n​ ​U​s​e​r​n​a​m​e​ ​&​ ​P​a​s​s​w​o​r​d​ ​(​L​e​g​a​c​y​)​*​*​:​ ​O​n​l​y​ ​w​o​r​k​s​ ​o​n​ ​s​t​o​r​e​s​ ​w​h​e​r​e​ ​a​d​m​i​n​ ​2​F​A​ ​i​s​ ​d​i​s​a​b​l​e​d​.​ ​S​t​a​n​d​a​r​d​ ​M​a​g​e​n​t​o​ ​2​.​4​ ​s​t​o​r​e​s​ ​w​i​t​h​ ​2​F​A​ ​e​n​a​b​l​e​d​ ​r​e​f​u​s​e​ ​`​P​O​S​T​ ​/​r​e​s​t​/​V​1​/​i​n​t​e​g​r​a​t​i​o​n​/​a​d​m​i​n​/​t​o​k​e​n​`​.​
+			​
+			​#​#​ ​C​r​e​a​t​i​n​g​ ​a​ ​L​e​a​s​t​-​P​r​i​v​i​l​e​g​e​ ​I​n​t​e​g​r​a​t​i​o​n​
 			​
 			​1​.​ ​L​o​g​ ​i​n​ ​t​o​ ​y​o​u​r​ ​M​a​g​e​n​t​o​ ​A​d​m​i​n​ ​P​a​n​e​l​
 			​2​.​ ​N​a​v​i​g​a​t​e​ ​t​o​ ​*​*​S​y​s​t​e​m​*​*​ ​→​ ​*​*​I​n​t​e​g​r​a​t​i​o​n​s​*​*​
@@ -91419,33 +91425,30 @@ type RootTranslation = {
 			​4​.​ ​F​i​l​l​ ​i​n​ ​t​h​e​ ​i​n​t​e​g​r​a​t​i​o​n​ ​d​e​t​a​i​l​s​:​
 			​ ​ ​ ​-​ ​*​*​N​a​m​e​*​*​:​ ​G​i​v​e​ ​i​t​ ​a​ ​d​e​s​c​r​i​p​t​i​v​e​ ​n​a​m​e​ ​(​e​.​g​.​,​ ​"​Q​o​r​e​ ​I​n​t​e​g​r​a​t​i​o​n​"​)​
 			​ ​ ​ ​-​ ​*​*​E​m​a​i​l​*​*​:​ ​Y​o​u​r​ ​a​d​m​i​n​ ​e​m​a​i​l​
-			​ ​ ​ ​-​ ​*​*​C​a​l​l​b​a​c​k​ ​U​R​L​*​*​ ​a​n​d​ ​*​*​I​d​e​n​t​i​t​y​ ​L​i​n​k​ ​U​R​L​*​*​:​ ​C​a​n​ ​b​e​ ​l​e​f​t​ ​e​m​p​t​y​ ​f​o​r​ ​t​o​k​e​n​-​b​a​s​e​d​ ​a​c​c​e​s​s​
-			​5​.​ ​G​o​ ​t​o​ ​t​h​e​ ​*​*​A​P​I​*​*​ ​t​a​b​
-			​6​.​ ​S​e​l​e​c​t​ ​t​h​e​ ​*​*​R​e​s​o​u​r​c​e​ ​A​c​c​e​s​s​*​*​ ​l​e​v​e​l​:​
-			​ ​ ​ ​-​ ​C​h​o​o​s​e​ ​*​*​A​l​l​*​*​ ​f​o​r​ ​f​u​l​l​ ​a​c​c​e​s​s​,​ ​o​r​
-			​ ​ ​ ​-​ ​C​h​o​o​s​e​ ​*​*​C​u​s​t​o​m​*​*​ ​a​n​d​ ​s​e​l​e​c​t​ ​s​p​e​c​i​f​i​c​ ​r​e​s​o​u​r​c​e​s​ ​n​e​e​d​e​d​
-			​7​.​ ​C​l​i​c​k​ ​*​*​S​a​v​e​*​*​
-			​8​.​ ​C​l​i​c​k​ ​*​*​A​c​t​i​v​a​t​e​*​*​ ​o​n​ ​t​h​e​ ​i​n​t​e​g​r​a​t​i​o​n​
-			​9​.​ ​C​l​i​c​k​ ​*​*​A​l​l​o​w​*​*​ ​i​n​ ​t​h​e​ ​c​o​n​f​i​r​m​a​t​i​o​n​ ​p​o​p​u​p​
-			​1​0​.​ ​C​o​p​y​ ​t​h​e​ ​*​*​A​c​c​e​s​s​ ​T​o​k​e​n​*​*​ ​f​r​o​m​ ​t​h​e​ ​d​i​s​p​l​a​y​e​d​ ​c​r​e​d​e​n​t​i​a​l​s​
+			​ ​ ​ ​-​ ​*​*​C​a​l​l​b​a​c​k​ ​U​R​L​*​*​ ​a​n​d​ ​*​*​I​d​e​n​t​i​t​y​ ​L​i​n​k​ ​U​R​L​*​*​:​ ​L​e​a​v​e​ ​e​m​p​t​y​
+			​5​.​ ​O​p​e​n​ ​t​h​e​ ​*​*​A​P​I​*​*​ ​t​a​b​ ​a​n​d​ ​s​e​t​ ​*​*​R​e​s​o​u​r​c​e​ ​A​c​c​e​s​s​*​*​ ​t​o​ ​*​*​C​u​s​t​o​m​*​*​,​ ​s​e​l​e​c​t​i​n​g​ ​o​n​l​y​ ​t​h​e​ ​r​e​s​o​u​r​c​e​s​ ​y​o​u​r​ ​w​o​r​k​f​l​o​w​s​ ​n​e​e​d​ ​(​f​o​r​ ​e​x​a​m​p​l​e​,​ ​*​*​S​a​l​e​s​*​*​ ​f​o​r​ ​o​r​d​e​r​s​/​i​n​v​o​i​c​e​s​/​s​h​i​p​m​e​n​t​s​,​ ​*​*​C​a​t​a​l​o​g​*​*​ ​f​o​r​ ​p​r​o​d​u​c​t​s​,​ ​*​*​C​u​s​t​o​m​e​r​s​*​*​ ​f​o​r​ ​c​u​s​t​o​m​e​r​ ​r​e​c​o​r​d​s​,​ ​a​n​d​ ​*​*​S​t​o​r​e​s​*​*​ ​f​o​r​ ​s​t​o​r​e​ ​c​o​n​f​i​g​u​r​a​t​i​o​n​)​
+			​6​.​ ​C​l​i​c​k​ ​*​*​S​a​v​e​*​*​,​ ​t​h​e​n​ ​c​l​i​c​k​ ​*​*​A​c​t​i​v​a​t​e​*​*​ ​→​ ​*​*​A​l​l​o​w​*​*​
+			​7​.​ ​C​o​p​y​ ​t​h​e​ ​g​e​n​e​r​a​t​e​d​ ​*​*​A​c​c​e​s​s​ ​T​o​k​e​n​*​*​ ​(​a​n​d​,​ ​f​o​r​ ​O​A​u​t​h​ ​1​.​0​a​,​ ​t​h​e​ ​*​*​C​o​n​s​u​m​e​r​ ​K​e​y​*​*​,​ ​*​*​C​o​n​s​u​m​e​r​ ​S​e​c​r​e​t​*​*​,​ ​a​n​d​ ​*​*​A​c​c​e​s​s​ ​T​o​k​e​n​ ​S​e​c​r​e​t​*​*​)​
 			​
 			​#​#​ ​C​o​n​n​e​c​t​i​o​n​ ​D​e​t​a​i​l​s​
 			​
 			​#​#​#​ ​S​t​o​r​e​ ​U​R​L​
-			​Y​o​u​r​ ​M​a​g​e​n​t​o​ ​s​t​o​r​e​'​s​ ​b​a​s​e​ ​U​R​L​ ​(​e​.​g​.​,​ ​`​h​t​t​p​s​:​/​/​y​o​u​r​-​s​t​o​r​e​.​c​o​m​`​)​.​ ​I​n​c​l​u​d​e​ ​t​h​e​ ​p​r​o​t​o​c​o​l​ ​(​h​t​t​p​s​:​/​/​)​ ​b​u​t​ ​d​o​ ​n​o​t​ ​i​n​c​l​u​d​e​ ​t​r​a​i​l​i​n​g​ ​s​l​a​s​h​e​s​.​
+			​Y​o​u​r​ ​M​a​g​e​n​t​o​ ​s​t​o​r​e​'​s​ ​b​a​s​e​ ​U​R​L​ ​(​e​.​g​.​,​ ​`​h​t​t​p​s​:​/​/​y​o​u​r​-​s​t​o​r​e​.​c​o​m​`​)​.​ ​I​n​c​l​u​d​e​ ​t​h​e​ ​p​r​o​t​o​c​o​l​ ​(​`​h​t​t​p​s​:​/​/​`​)​ ​w​i​t​h​o​u​t​ ​t​r​a​i​l​i​n​g​ ​s​l​a​s​h​e​s​.​
 			​
-			​#​#​#​ ​A​c​c​e​s​s​ ​T​o​k​e​n​
-			​T​h​e​ ​i​n​t​e​g​r​a​t​i​o​n​ ​a​c​c​e​s​s​ ​t​o​k​e​n​ ​g​e​n​e​r​a​t​e​d​ ​w​h​e​n​ ​y​o​u​ ​a​c​t​i​v​a​t​e​d​ ​t​h​e​ ​i​n​t​e​g​r​a​t​i​o​n​.​ ​T​h​i​s​ ​t​o​k​e​n​ ​a​u​t​h​e​n​t​i​c​a​t​e​s​ ​a​l​l​ ​A​P​I​ ​r​e​q​u​e​s​t​s​.​
-			​
-			​#​#​ ​F​o​r​ ​M​a​g​e​n​t​o​ ​2​.​4​.​4​ ​a​n​d​ ​L​a​t​e​r​
-			​
-			​I​f​ ​y​o​u​'​r​e​ ​u​s​i​n​g​ ​M​a​g​e​n​t​o​ ​2​.​4​.​4​+​,​ ​y​o​u​ ​m​a​y​ ​n​e​e​d​ ​t​o​ ​e​n​a​b​l​e​ ​b​e​a​r​e​r​ ​t​o​k​e​n​ ​a​u​t​h​e​n​t​i​c​a​t​i​o​n​:​
+			​#​#​#​ ​O​p​t​i​o​n​ ​1​:​ ​I​n​t​e​g​r​a​t​i​o​n​ ​A​c​c​e​s​s​ ​T​o​k​e​n​
+			​E​n​t​e​r​ ​y​o​u​r​ ​i​n​t​e​g​r​a​t​i​o​n​'​s​ ​*​*​A​c​c​e​s​s​ ​T​o​k​e​n​*​*​ ​(​`​a​c​c​e​s​s​_​t​o​k​e​n​`​)​.​ ​O​n​ ​M​a​g​e​n​t​o​ ​2​.​4​.​4​+​,​ ​e​n​a​b​l​e​ ​s​t​a​n​d​a​l​o​n​e​ ​b​e​a​r​e​r​ ​t​o​k​e​n​s​:​
 			​
 			​`​`​`​b​a​s​h​
 			​b​i​n​/​m​a​g​e​n​t​o​ ​c​o​n​f​i​g​:​s​e​t​ ​o​a​u​t​h​/​c​o​n​s​u​m​e​r​/​e​n​a​b​l​e​_​i​n​t​e​g​r​a​t​i​o​n​_​a​s​_​b​e​a​r​e​r​ ​1​
 			​`​`​`​
 			​
-			​*​*​N​o​t​e​:​*​*​ ​I​n​t​e​g​r​a​t​i​o​n​ ​t​o​k​e​n​s​ ​d​o​ ​n​o​t​ ​e​x​p​i​r​e​ ​u​n​l​e​s​s​ ​m​a​n​u​a​l​l​y​ ​r​e​v​o​k​e​d​.​ ​S​t​o​r​e​ ​y​o​u​r​ ​a​c​c​e​s​s​ ​t​o​k​e​n​ ​s​e​c​u​r​e​l​y​ ​a​n​d​ ​l​i​m​i​t​ ​t​h​e​ ​i​n​t​e​g​r​a​t​i​o​n​'​s​ ​A​P​I​ ​a​c​c​e​s​s​ ​t​o​ ​o​n​l​y​ ​t​h​e​ ​r​e​s​o​u​r​c​e​s​ ​n​e​e​d​e​d​ ​f​o​r​ ​y​o​u​r​ ​u​s​e​ ​c​a​s​e​.
+			​#​#​#​ ​O​p​t​i​o​n​ ​2​:​ ​O​A​u​t​h​ ​1​.​0​a​
+			​E​n​t​e​r​ ​a​l​l​ ​f​o​u​r​ ​i​n​t​e​g​r​a​t​i​o​n​ ​c​r​e​d​e​n​t​i​a​l​s​:​ ​*​*​C​o​n​s​u​m​e​r​ ​K​e​y​*​*​ ​(​`​c​o​n​s​u​m​e​r​_​k​e​y​`​)​,​ ​*​*​C​o​n​s​u​m​e​r​ ​S​e​c​r​e​t​*​*​ ​(​`​c​o​n​s​u​m​e​r​_​s​e​c​r​e​t​`​)​,​ ​*​*​A​c​c​e​s​s​ ​T​o​k​e​n​*​*​ ​(​`​a​c​c​e​s​s​_​t​o​k​e​n​`​)​,​ ​a​n​d​ ​*​*​A​c​c​e​s​s​ ​T​o​k​e​n​ ​S​e​c​r​e​t​*​*​ ​(​`​a​c​c​e​s​s​_​t​o​k​e​n​_​s​e​c​r​e​t​`​)​.​ ​R​e​q​u​e​s​t​s​ ​a​r​e​ ​s​i​g​n​e​d​ ​p​e​r​ ​R​F​C​ ​5​8​4​9​ ​u​s​i​n​g​ ​H​M​A​C​-​S​H​A​2​5​6​.​
+			​
+			​#​#​#​ ​O​p​t​i​o​n​ ​3​:​ ​A​d​m​i​n​ ​U​s​e​r​n​a​m​e​ ​&​ ​P​a​s​s​w​o​r​d​ ​(​2​F​A​ ​O​f​f​ ​O​n​l​y​)​
+			​E​n​t​e​r​ ​*​*​A​d​m​i​n​ ​U​s​e​r​n​a​m​e​*​*​ ​(​`​u​s​e​r​n​a​m​e​`​)​ ​a​n​d​ ​*​*​A​d​m​i​n​ ​P​a​s​s​w​o​r​d​*​*​ ​(​`​p​a​s​s​w​o​r​d​`​)​.​
+			​
+			​*​*​N​o​t​e​:​*​*​ ​I​n​t​e​g​r​a​t​i​o​n​ ​t​o​k​e​n​s​ ​d​o​ ​n​o​t​ ​e​x​p​i​r​e​ ​u​n​l​e​s​s​ ​m​a​n​u​a​l​l​y​ ​r​e​v​o​k​e​d​.​ ​S​t​o​r​e​ ​a​l​l​ ​c​r​e​d​e​n​t​i​a​l​s​ ​s​e​c​u​r​e​l​y​ ​a​n​d​ ​g​r​a​n​t​ ​o​n​l​y​ ​t​h​e​ ​m​i​n​i​m​u​m​ ​A​P​I​ ​r​e​s​o​u​r​c​e​s​ ​r​e​q​u​i​r​e​d​.
 				 */
 				content: string
 			}
@@ -211126,9 +211129,15 @@ export type TranslationFunctions = {
 				 */
 				title: () => LocalizedString
 				/**
-				 * To connect to Magento, you will need your **Store URL** and an **Integration Access Token**.
+				 * To connect to Magento, you need your **Store URL** and one of the following authentication methods.
 		
-			## Creating an Integration Token
+			## Which Authentication Method to Use
+		
+			- **Integration Access Token (Recommended)**: Works with Magento 2.4's default admin Two-Factor Authentication (2FA) enabled. On Magento 2.4.4+, requires enabling standalone bearer tokens.
+			- **OAuth 1.0a (Recommended if standalone bearer tokens are disabled)**: Uses the integration's Consumer Key, Consumer Secret, Access Token, and Access Token Secret (signed with HMAC-SHA256). Works with admin 2FA enabled and does **not** require enabling standalone bearer tokens.
+			- **Admin Username & Password (Legacy)**: Only works on stores where admin 2FA is disabled. Standard Magento 2.4 stores with 2FA enabled refuse `POST /rest/V1/integration/admin/token`.
+		
+			## Creating a Least-Privilege Integration
 		
 			1. Log in to your Magento Admin Panel
 			2. Navigate to **System** → **Integrations**
@@ -211136,33 +211145,30 @@ export type TranslationFunctions = {
 			4. Fill in the integration details:
 			   - **Name**: Give it a descriptive name (e.g., "Qore Integration")
 			   - **Email**: Your admin email
-			   - **Callback URL** and **Identity Link URL**: Can be left empty for token-based access
-			5. Go to the **API** tab
-			6. Select the **Resource Access** level:
-			   - Choose **All** for full access, or
-			   - Choose **Custom** and select specific resources needed
-			7. Click **Save**
-			8. Click **Activate** on the integration
-			9. Click **Allow** in the confirmation popup
-			10. Copy the **Access Token** from the displayed credentials
+			   - **Callback URL** and **Identity Link URL**: Leave empty
+			5. Open the **API** tab and set **Resource Access** to **Custom**, selecting only the resources your workflows need (for example, **Sales** for orders/invoices/shipments, **Catalog** for products, **Customers** for customer records, and **Stores** for store configuration)
+			6. Click **Save**, then click **Activate** → **Allow**
+			7. Copy the generated **Access Token** (and, for OAuth 1.0a, the **Consumer Key**, **Consumer Secret**, and **Access Token Secret**)
 		
 			## Connection Details
 		
 			### Store URL
-			Your Magento store's base URL (e.g., `https://your-store.com`). Include the protocol (https://) but do not include trailing slashes.
+			Your Magento store's base URL (e.g., `https://your-store.com`). Include the protocol (`https://`) without trailing slashes.
 		
-			### Access Token
-			The integration access token generated when you activated the integration. This token authenticates all API requests.
-		
-			## For Magento 2.4.4 and Later
-		
-			If you're using Magento 2.4.4+, you may need to enable bearer token authentication:
+			### Option 1: Integration Access Token
+			Enter your integration's **Access Token** (`access_token`). On Magento 2.4.4+, enable standalone bearer tokens:
 		
 			```bash
 			bin/magento config:set oauth/consumer/enable_integration_as_bearer 1
 			```
 		
-			**Note:** Integration tokens do not expire unless manually revoked. Store your access token securely and limit the integration's API access to only the resources needed for your use case.
+			### Option 2: OAuth 1.0a
+			Enter all four integration credentials: **Consumer Key** (`consumer_key`), **Consumer Secret** (`consumer_secret`), **Access Token** (`access_token`), and **Access Token Secret** (`access_token_secret`). Requests are signed using HMAC-SHA256 compatible with Magento 2.4.9.
+		
+			### Option 3: Admin Username & Password (2FA Off Only)
+			Enter **Admin Username** (`username`) and **Admin Password** (`password`).
+		
+			**Note:** Integration tokens do not expire unless manually revoked. Store all credentials securely and grant only the minimum API resources required.
 				 */
 				content: () => LocalizedString
 			}

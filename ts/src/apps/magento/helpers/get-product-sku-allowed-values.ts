@@ -4,6 +4,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { fetchMagentoAllowedValues } from '../../magento/helpers/constants';
+import { getMagentoRequestAuth } from './auth';
 
 type TMagentoProductData = {
   id: string;
@@ -56,24 +57,11 @@ const createGetMagentoProductSkuAllowedValuesFunction = (
   valueType: TValueType = 'string'
 ): TQoreGetAllowedValuesFunction<TCustomConnOptions> => {
   return async (context): Promise<IQoreAllowedValue<any>[]> => {
-    const token = context?.conn_opts?.token;
-    const url = context?.conn_opts?.url;
-
-    const missingValues: string[] = [];
-
-    if (!url) missingValues.push('url');
-    if (!token) missingValues.push('token');
-
-    if (missingValues.length) {
-      throw new Error(
-        `All of the following values are required: ${missingValues.join(', ')}` +
-          ` to fetch product allowed values for Magento`
-      );
-    }
+    const { url, auth } = getMagentoRequestAuth(context?.conn_opts);
 
     const products = await fetchMagentoAllowedValues<TMagentoProductData>({
-      url: url!,
-      token: token!,
+      url,
+      auth,
       mapItemToAllowedValue: createProductMapper(valueType),
       path: '/V1/products',
     });

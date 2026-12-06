@@ -992,8 +992,80 @@
           "message": "連接至 Magento"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.message.c2V0dXA.content": {
-          "source": "To connect to Magento, you will need your **Store URL** and an **Integration Access Token**.\n\n## Creating an Integration Token\n\n1. Log in to your Magento Admin Panel\n2. Navigate to **System** → **Integrations**\n3. Click **Add New Integration**\n4. Fill in the integration details:\n   - **Name**: Give it a descriptive name (e.g., \"Qore Integration\")\n   - **Email**: Your admin email\n   - **Callback URL** and **Identity Link URL**: Can be left empty for token-based access\n5. Go to the **API** tab\n6. Select the **Resource Access** level:\n   - Choose **All** for full access, or\n   - Choose **Custom** and select specific resources needed\n7. Click **Save**\n8. Click **Activate** on the integration\n9. Click **Allow** in the confirmation popup\n10. Copy the **Access Token** from the displayed credentials\n\n## Connection Details\n\n### Store URL\nYour Magento store's base URL (e.g., `https://your-store.com`). Include the protocol (https://) but do not include trailing slashes.\n\n### Access Token\nThe integration access token generated when you activated the integration. This token authenticates all API requests.\n\n## For Magento 2.4.4 and Later\n\nIf you're using Magento 2.4.4+, you may need to enable bearer token authentication:\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n**Note:** Integration tokens do not expire unless manually revoked. Store your access token securely and limit the integration's API access to only the resources needed for your use case.",
-          "message": "要連接 Magento，您需要您的 **商店 URL** 和一個 **整合存取金鑰**。\n\n## 建立整合金鑰\n\n1. 登入您的 Magento 管理介面\n2. 導覽至 **系統** → **整合**\n3. 點選 **新增整合**\n4. 填寫整合細節：\n   - **名稱**：為其命名（例如：「Qore 整合」）\n   - **電子郵件**：您的管理員電子郵件\n   - **回呼 URL** 和 **身分連結 URL**：可留空以使用金鑰存取\n5. 前往 **API** 區段\n6. 選擇 **資源存取** 等級：\n   - 選擇 **全部** 以取得完整存取權，或\n   - 選擇 **自訂** 並選擇所需的特定資源\n7. 點選 **儲存**\n8. 點選整合的 **啟用**\n9. 在確認提示中點選 **允許**\n10. 從顯示的憑證中複製 **存取金鑰**\n\n## 連接詳細資料\n\n### 商店 URL\n您的 Magento 商店基本 URL（例如 `https://your-store.com`）。請包含通訊協定 (https://)，但不要包含結尾斜線。\n\n### 存取金鑰\n當您啟用整合時產生的整合存取金鑰。此金鑰用於驗證所有 API 請求。\n\n## 對於 Magento 2.4.4 及更新版本\n\n如果您使用的是 Magento 2.4.4+，可能需要啟用 Bearer Token 驗證：\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n**注意：** 整合金鑰不會自動過期，除非手動撤銷。請安全儲存您的存取金鑰，並僅限於您使用案例所需的資源存取權限。"
+          "source": "To connect to Magento, you need your **Store URL** and one of the following authentication methods.\n\n## Which Authentication Method to Use\n\n- **Integration Access Token (Recommended)**: Works with Magento 2.4's default admin Two-Factor Authentication (2FA) enabled. On Magento 2.4.4+, requires enabling standalone bearer tokens.\n- **OAuth 1.0a (Recommended if standalone bearer tokens are disabled)**: Uses the integration's Consumer Key, Consumer Secret, Access Token, and Access Token Secret (signed with HMAC-SHA256). Works with admin 2FA enabled and does **not** require enabling standalone bearer tokens.\n- **Admin Username & Password (Legacy)**: Only works on stores where admin 2FA is disabled. Standard Magento 2.4 stores with 2FA enabled refuse `POST /rest/V1/integration/admin/token`.\n\n## Creating a Least-Privilege Integration\n\n1. Log in to your Magento Admin Panel\n2. Navigate to **System** → **Integrations**\n3. Click **Add New Integration**\n4. Fill in the integration details:\n   - **Name**: Give it a descriptive name (e.g., \"Qore Integration\")\n   - **Email**: Your admin email\n   - **Callback URL** and **Identity Link URL**: Leave empty\n5. Open the **API** tab and set **Resource Access** to **Custom**, selecting only the resources your workflows need (for example, **Sales** for orders/invoices/shipments, **Catalog** for products, **Customers** for customer records, and **Stores** for store configuration)\n6. Click **Save**, then click **Activate** → **Allow**\n7. Copy the generated **Access Token** (and, for OAuth 1.0a, the **Consumer Key**, **Consumer Secret**, and **Access Token Secret**)\n\n## Connection Details\n\n### Store URL\nYour Magento store's base URL (e.g., `https://your-store.com`). Include the protocol (`https://`) without trailing slashes.\n\n### Option 1: Integration Access Token\nEnter your integration's **Access Token** (`access_token`). On Magento 2.4.4+, enable standalone bearer tokens:\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n### Option 2: OAuth 1.0a\nEnter all four integration credentials: **Consumer Key** (`consumer_key`), **Consumer Secret** (`consumer_secret`), **Access Token** (`access_token`), and **Access Token Secret** (`access_token_secret`). Requests are signed using HMAC-SHA256 compatible with Magento 2.4.9.\n\n### Option 3: Admin Username & Password (2FA Off Only)\nEnter **Admin Username** (`username`) and **Admin Password** (`password`).\n\n**Note:** Integration tokens do not expire unless manually revoked. Store all credentials securely and grant only the minimum API resources required.",
+          "message": "若要連線至 Magento，您需要您的 **商店網址** 以及下列其中一種驗證方式。\n\n## 應使用哪種驗證方式\n\n- **整合存取權杖（建議）**：可在 Magento 2.4 預設啟用管理員雙因素驗證（2FA）的情況下運作。在 Magento 2.4.4+ 上需要啟用獨立 Bearer 權杖。\n- **OAuth 1.0a（若已停用獨立 Bearer 權杖時建議使用）**：使用整合的 Consumer Key、Consumer Secret、Access Token 與 Access Token Secret（以 HMAC-SHA256 簽章）。可在啟用管理員 2FA 的情況下運作，且**不需要**啟用獨立 Bearer 權杖。\n- **管理員使用者名稱與密碼（舊版）**：僅適用於已停用管理員 2FA 的商店。已啟用 2FA 的標準 Magento 2.4 商店會拒絕 `POST /rest/V1/integration/admin/token`。\n\n## 建立最小權限整合\n\n1. 登入您的 Magento 管理後台\n2. 前往 **System** → **Integrations**\n3. 點選 **Add New Integration**\n4. 填寫整合詳細資料：\n   - **Name**：輸入具描述性的名稱（例如「Qore Integration」）\n   - **Email**：您的管理員電子郵件\n   - **Callback URL** 與 **Identity Link URL**：留空\n5. 開啟 **API** 分頁，將 **Resource Access** 設為 **Custom**，並僅勾選工作流程所需的資源（例如訂單/發票/出貨的 **Sales**、產品的 **Catalog**、客戶的 **Customers** 與商店設定的 **Stores**）\n6. 點選 **Save**，然後點選 **Activate** → **Allow**\n7. 複製產生的 **Access Token**（若使用 OAuth 1.0a，一併複製 **Consumer Key**、**Consumer Secret** 與 **Access Token Secret**）\n\n## 連線詳細資料\n\n### 商店網址\n您的 Magento 商店基底網址（例如 `https://your-store.com`）。請包含通訊協定（`https://`）且不要加上結尾斜線。\n\n### 選項 1：整合存取權杖\n輸入整合的 **Access Token**（`access_token`）。在 Magento 2.4.4+ 上啟用獨立 Bearer 權杖：\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n### 選項 2：OAuth 1.0a\n輸入全部四項整合憑證：**Consumer Key**（`consumer_key`）、**Consumer Secret**（`consumer_secret`）、**Access Token**（`access_token`）與 **Access Token Secret**（`access_token_secret`）。請求會使用與 Magento 2.4.9 相容的 HMAC-SHA256 簽章。\n\n### 選項 3：管理員使用者名稱與密碼（僅限停用 2FA）\n輸入 **管理員使用者名稱**（`username`）與 **管理員密碼**（`password`）。\n\n**注意：** 除非手動撤銷，否則整合權杖不會過期。請妥善保管所有憑證，並僅授予最低限度所需的 API 資源。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2Vu.display_name": {
+          "source": "Integration access token",
+          "message": "整合存取權杖"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2Vu.short_desc": {
+          "source": "Magento integration access token (recommended)",
+          "message": "Magento 整合存取權杖（建議）"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2Vu.desc": {
+          "source": "An integration access token created in Magento under Admin > System > Integrations. Works with admin two-factor authentication (2FA) enabled. On Magento 2.4.4+, standalone bearer tokens require \"Allow OAuth Access Tokens to be used as standalone Bearer tokens\" (oauth/consumer/enable_integration_as_bearer = 1); alternatively, also provide the OAuth 1.0a consumer key, consumer secret, and access token secret.",
+          "message": "在 Magento 的 Admin > System > Integrations 建立的整合存取權杖。可在啟用管理員雙因素驗證（2FA）的情況下運作。在 Magento 2.4.4+ 上，獨立 Bearer 權杖需要啟用 \"Allow OAuth Access Tokens to be used as standalone Bearer tokens\"（oauth/consumer/enable_integration_as_bearer = 1）；或者一併提供 OAuth 1.0a 的 consumer_key、consumer_secret 與 access_token_secret。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2VuX3NlY3JldA.display_name": {
+          "source": "OAuth 1.0a access token secret",
+          "message": "OAuth 1.0a 存取權杖密鑰"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2VuX3NlY3JldA.short_desc": {
+          "source": "OAuth 1.0a access token secret from the Magento integration",
+          "message": "來自 Magento 整合的 OAuth 1.0a 存取權杖密鑰"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2VuX3NlY3JldA.desc": {
+          "source": "The Access Token Secret from Admin > System > Integrations. Used with consumer_key, consumer_secret, and access_token for OAuth 1.0a request signing.",
+          "message": "來自 Admin > System > Integrations 的 Access Token Secret。與 consumer_key、consumer_secret 及 access_token 搭配用於 OAuth 1.0a 請求簽章。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfa2V5.display_name": {
+          "source": "OAuth 1.0a consumer key",
+          "message": "OAuth 1.0a 使用者金鑰"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfa2V5.short_desc": {
+          "source": "OAuth 1.0a consumer key from the Magento integration",
+          "message": "來自 Magento 整合的 OAuth 1.0a 使用者金鑰"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfa2V5.desc": {
+          "source": "The Consumer Key from Admin > System > Integrations. Provide together with consumer_secret, access_token, and access_token_secret to authenticate with OAuth 1.0a (HMAC-SHA256), which works with admin 2FA enabled and without enabling standalone bearer tokens.",
+          "message": "來自 Admin > System > Integrations 的 Consumer Key。與 consumer_secret、access_token 及 access_token_secret 一同提供，以透過 OAuth 1.0a（HMAC-SHA256）進行驗證，可在啟用管理員 2FA 且未啟用獨立 Bearer 權杖時運作。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfc2VjcmV0.display_name": {
+          "source": "OAuth 1.0a consumer secret",
+          "message": "OAuth 1.0a 使用者密鑰"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfc2VjcmV0.short_desc": {
+          "source": "OAuth 1.0a consumer secret from the Magento integration",
+          "message": "來自 Magento 整合的 OAuth 1.0a 使用者密鑰"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfc2VjcmV0.desc": {
+          "source": "The Consumer Secret from Admin > System > Integrations. Used with consumer_key, access_token, and access_token_secret for OAuth 1.0a request signing.",
+          "message": "來自 Admin > System > Integrations 的 Consumer Secret。與 consumer_key、access_token 及 access_token_secret 搭配用於 OAuth 1.0a 請求簽章。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.cGFzc3dvcmQ.display_name": {
+          "source": "Admin password",
+          "message": "管理員密碼"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.cGFzc3dvcmQ.short_desc": {
+          "source": "Magento admin password (only for stores with admin 2FA disabled)",
+          "message": "Magento 管理員密碼（僅適用於已停用管理員 2FA 的商店）"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.cGFzc3dvcmQ.desc": {
+          "source": "The Magento admin password, used with username when admin two-factor authentication (2FA) is disabled on the store.",
+          "message": "當商店停用管理員雙因素驗證（2FA）時，與 username 搭配使用的 Magento 管理員密碼。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.dXNlcm5hbWU.display_name": {
+          "source": "Admin username",
+          "message": "管理員使用者名稱"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.dXNlcm5hbWU.short_desc": {
+          "source": "Magento admin username (only for stores with admin 2FA disabled)",
+          "message": "Magento 管理員使用者名稱（僅適用於已停用管理員 2FA 的商店）"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.dXNlcm5hbWU.desc": {
+          "source": "The Magento admin username, used with password to request a short-lived admin token via POST /rest/V1/integration/admin/token. Magento 2.4 enables admin 2FA by default, which refuses this endpoint; use an integration access token or OAuth 1.0a instead when 2FA is enabled.",
+          "message": "與 password 搭配透過 POST /rest/V1/integration/admin/token 取得短期管理員權杖的 Magento 管理員使用者名稱。Magento 2.4 預設啟用管理員 2FA 並會拒絕此端點；啟用 2FA 時請改用整合存取權杖或 OAuth 1.0a。"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1haWxjaGltcA.display_name": {
           "source": "Mailchimp",

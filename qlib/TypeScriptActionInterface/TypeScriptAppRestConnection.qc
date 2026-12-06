@@ -26,6 +26,30 @@
 public namespace TypeScriptActionInterface {
 #! Generic REST client class for apps provided by the TypeScript API
 public class TypeScriptAppRestClient inherits RestClient {
+    public {
+        #! Explicit oauth1_* option names always stripped before constructing RestClient/RestClientIo
+        const ExplicitOAuth1OptionKeys = (
+            "oauth1_consumer_key",
+            "oauth1_consumer_secret",
+            "oauth1_access_token",
+            "oauth1_access_token_secret",
+            "oauth1_signature_method",
+        );
+
+        #! App-declared OAuth 1.0a option names stripped only for apps that opt into OAuth 1.0a signing
+        const OAuth1OptionKeys = ExplicitOAuth1OptionKeys + (
+            "consumer_key",
+            "consumer_secret",
+            "access_token",
+            "access_token_secret",
+        );
+
+        #! Apps that opt into Magento-compatible OAuth 1.0a signing from app-declared credential options
+        const OAuth1Apps = {
+            "magento": True,
+        };
+    }
+
     private {
         TypeScriptAppRestConnection conn;
 
@@ -37,14 +61,20 @@ public class TypeScriptAppRestClient inherits RestClient {
     private:internal {
         *hash<AsyncCallInfo> post_auth;
         *hash<AsyncCallInfo> post_auth_code;
+        #! OAuth 1.0a signing credentials when configured by an app's post-auth hook
+        *hash<auto> oauth1_opts;
+        #! Custom token path (saved for auth error mapping)
+        *string custom_token_path_saved;
     }
 
     #! calls the base class HTTPClient constructor and optionally connects to the REST server
     constructor(TypeScriptAppRestConnection conn, hash<auto> opts, *softbool do_not_connect)
-            : RestClient(TypeScriptAppRestClient::getRestClientOptions(opts), True) {
+            : RestClient(TypeScriptAppRestClient::getRestClientOptions(opts, conn.getAppName()), True) {
         self.conn := conn;
         post_auth = TsaiProcessState::getPostAuthCall(conn.getAppName());
         post_auth_code = TsaiProcessState::getPostAuthCodeCall(conn.getAppName());
+        oauth1_opts = TypeScriptAppRestClient::extractOAuth1Options(opts, conn.getAppName());
+        custom_token_path_saved = opts.custom_token_path;
         if (TypeScriptAppRestClient::hasOAuth2TokenHeader(opts)) {
             token_header = opts.token_api_key_header;
             # the header that carries the token is a credential, as it is for RestClient when it is given the option
@@ -57,7 +87,7 @@ public class TypeScriptAppRestClient inherits RestClient {
         }
     }
 
-    #! Sends the client's token in the token header of an OAuth2 connection
+    #! Signs requests with OAuth 1.0a or sends the client's token in the token header of an OAuth2 connection
     /** Called for a request when it is sent, also when it is sent again after a refresh or a refusal, so the
         header has the token the client holds at that moment (see getRestClientOptions()).  \c RestClient signs a
         polling or a streaming request once: if such a request makes the refresh, it still carries the header of
@@ -68,6 +98,332 @@ public class TypeScriptAppRestClient inherits RestClient {
     private signRequest(string method, *string path, *data body, reference<hash<auto>> hdr) {
         if (token_header && (*string token = getToken())) {
             hdr{token_header} = token;
+        }
+        if (oauth1_opts) {
+            *string form_body = TypeScriptAppRestClient::extractFormUrlEncodedBody(body, hdr);
+            hdr.Authorization = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+                method, getURL(), path, oauth1_opts, NOTHING, NOTHING, form_body);
+        }
+    }
+
+    #! Maps Magento admin 2FA refusal on custom token acquisition to an actionable error message
+    private hash<auto> customGetTokenIntern(*reference<hash<auto>> info, *bool refresh) {
+        try {
+            return RestClient::customGetTokenIntern(\info, refresh);
+        } catch (hash<ExceptionInfo> ex) {
+            TypeScriptAppRestClient::rethrowMappedCustomTokenError(ex, custom_token_path_saved);
+            rethrow;
+        }
+    }
+
+    #! Returns the body string when Content-Type is application/x-www-form-urlencoded, otherwise NOTHING
+    static *string extractFormUrlEncodedBody(*data body, *hash<auto> hdr) {
+        if (!body.val() || !hdr) {
+            return NOTHING;
+        }
+        *string ct;
+        foreach hash<auto> i in (hdr.pairIterator()) {
+            if (i.key.lwr() == "content-type" && i.value.typeCode() == NT_STRING) {
+                ct = i.value;
+                break;
+            }
+        }
+        if (ct.val() && ct =~ /^application\/x-www-form-urlencoded\b/i) {
+            return body.typeCode() == NT_BINARY ? body.toString("UTF-8") : string(body);
+        }
+        return NOTHING;
+    }
+
+    #! Returns @ref True when OAuth 1.0a signing is explicitly enabled for this app or option set
+    static bool isOAuth1Enabled(hash<auto> opts, *string app) {
+        if (opts.oauth1_consumer_key.val()) {
+            return True;
+        }
+        *string app_name = app ?? (opts.app.typeCode() == NT_STRING ? opts.app : NOTHING);
+        return app_name.val() && OAuth1Apps{app_name.lwr()} ? True : False;
+    }
+
+    #! Returns OAuth 1.0a options when OAuth 1.0a signing is enabled for the app and all four credentials are present
+    static *hash<auto> extractOAuth1Options(hash<auto> opts, *string app) {
+        if (!TypeScriptAppRestClient::isOAuth1Enabled(opts, app)) {
+            return NOTHING;
+        }
+        *string ck = opts.oauth1_consumer_key.val() ? string(opts.oauth1_consumer_key)
+            : (opts.consumer_key.val() ? string(opts.consumer_key) : NOTHING);
+        *string cs = opts.oauth1_consumer_secret.val() ? string(opts.oauth1_consumer_secret)
+            : (opts.consumer_secret.val() ? string(opts.consumer_secret) : NOTHING);
+        *string at = opts.oauth1_access_token.val() ? string(opts.oauth1_access_token)
+            : (opts.access_token.val() ? string(opts.access_token) : NOTHING);
+        *string ats = opts.oauth1_access_token_secret.val() ? string(opts.oauth1_access_token_secret)
+            : (opts.access_token_secret.val() ? string(opts.access_token_secret) : NOTHING);
+        if (ck.val() && cs.val() && at.val() && ats.val()) {
+            return {
+                "consumer_key": ck,
+                "consumer_secret": cs,
+                "access_token": at,
+                "access_token_secret": ats,
+                "signature_method": opts.oauth1_signature_method.val()
+                    ? string(opts.oauth1_signature_method)
+                    : "HMAC-SHA256",
+            };
+        }
+        return NOTHING;
+    }
+
+    #! Percent-encodes a string according to RFC 5849 Section 3.6 / RFC 3986 unreserved characters
+    /** @param str the UTF-8 string to encode
+        @return percent-encoded string with uppercase hexadecimal escapes
+    */
+    static string rfc5849PercentEncode(string str) {
+        binary b = str.toBinary();
+        string out = "";
+        int len = b.size();
+        for (int i = 0; i < len; ++i) {
+            int c = b[i];
+            if ((c >= 0x41 && c <= 0x5A)       # A-Z
+                || (c >= 0x61 && c <= 0x7A)    # a-z
+                || (c >= 0x30 && c <= 0x39)    # 0-9
+                || c == 0x2D || c == 0x2E || c == 0x5F || c == 0x7E) { # - . _ ~
+                out += chr(c);
+            } else {
+                out += sprintf("%%%02X", c);
+            }
+        }
+        return out;
+    }
+
+    #! Builds an OAuth 1.0a Authorization header value compatible with Magento 2.4.9's verifier
+    /** Implements OAuth 1.0a HMAC signing matching \c Magento\\Framework\\Oauth\\Helper\\Request::_processRequest()
+        and \c Magento\\Framework\\Oauth\\Helper\\Signature\\Hmac::normalizeParameters().
+
+        Intentional deviations from strict RFC 5849 Section 3.4.1.3.2 to match Magento 2.4.9:
+        - Duplicate parameter keys keep only the last value (Magento merges into a PHP associative array).
+        - Parameters are sorted by raw, decoded key (PHP \c ksort()) before percent-encoding, so array indexes >= 10
+          (e.g. \c filter_groups[10] vs \c filter_groups[1]) match Magento's verifier.
+        - \c application/x-www-form-urlencoded request bodies (when \a form_body is given) are merged before query
+          string parameters, ignoring any \c oauth_* body keys.
+
+        @param method HTTP method (e.g. \c "GET", \c "POST")
+        @param base_url base server URL
+        @param path request path (may include query string or be a full URL)
+        @param oauth1_opts hash with \c consumer_key, \c consumer_secret, \c access_token, \c access_token_secret,
+            and optional \c signature_method (default \c "HMAC-SHA256")
+        @param timestamp optional fixed epoch seconds string (for deterministic tests)
+        @param nonce optional fixed nonce string (for deterministic tests)
+        @param form_body optional \c application/x-www-form-urlencoded request body string
+        @return formatted \c "OAuth ..." Authorization header value
+    */
+    static string buildOAuth1AuthorizationHeader(string method, string base_url, *string path,
+            hash<auto> oauth1_opts, *string timestamp, *string nonce, *string form_body) {
+        if (!oauth1_opts.consumer_key.val() || !oauth1_opts.consumer_secret.val()
+                || !oauth1_opts.access_token.val() || !oauth1_opts.access_token_secret.val()) {
+            throw "OAUTH1-ERROR", "missing required OAuth 1.0a credentials (consumer_key, consumer_secret, "
+                "access_token, access_token_secret)";
+        }
+        string full_url;
+        if (path.val() && path =~ /^https?:\/\//i) {
+            full_url = path;
+        } else {
+            string trimmed_base = regex_subst(base_url, "/+$", "");
+            if (!path.val()) {
+                full_url = trimmed_base + "/";
+            } else if (path[0] == "/") {
+                # strip any path component from base_url when path is absolute
+                hash<UrlInfo> bu = parse_url(trimmed_base);
+                string scheme = (bu.protocol ?? "https").lwr();
+                string host = (bu.host ?? "").lwr();
+                string port_part = bu.port && !((scheme == "http" && bu.port == 80)
+                    || (scheme == "https" && bu.port == 443))
+                    ? ":" + string(bu.port)
+                    : "";
+                full_url = sprintf("%s://%s%s%s", scheme, host, port_part, path);
+            } else {
+                full_url = trimmed_base + "/" + path;
+            }
+        }
+
+        # Separate query string from normalized base URL
+        string query_str = "";
+        string url_no_frag = regex_subst(full_url, "#.*$", "");
+        int qpos = index(url_no_frag, "?");
+        string url_without_query = qpos >= 0 ? substr(url_no_frag, 0, qpos) : url_no_frag;
+        if (qpos >= 0) {
+            query_str = substr(url_no_frag, qpos + 1);
+        }
+
+        hash<UrlInfo> u = parse_url(url_without_query);
+        string scheme = (u.protocol ?? "https").lwr();
+        string host = (u.host ?? "").lwr();
+        string port_part = u.port && !((scheme == "http" && u.port == 80)
+            || (scheme == "https" && u.port == 443))
+            ? ":" + string(u.port)
+            : "";
+        string norm_path = u.path.val() ? u.path : "/";
+        string norm_url = sprintf("%s://%s%s%s", scheme, host, port_part, norm_path);
+
+        string ts = timestamp.val() ? timestamp : string(get_epoch_seconds(now_utc()));
+        string nc = nonce.val() ? nonce : get_random_bytes(16).toHex();
+        string sig_method = oauth1_opts.signature_method ?? "HMAC-SHA256";
+
+        list<list<string>> oauth_params = (
+            ("oauth_consumer_key", oauth1_opts.consumer_key),
+            ("oauth_nonce", nc),
+            ("oauth_signature_method", sig_method),
+            ("oauth_timestamp", ts),
+            ("oauth_token", oauth1_opts.access_token),
+            ("oauth_version", "1.0"),
+        );
+
+        # Associative map (last-value-wins) matching Magento\Framework\Oauth\Helper\Request::_processRequest()
+        hash<string, string> params;
+        foreach list<string> kv in (oauth_params) {
+            params{kv[0]} = kv[1];
+        }
+        if (form_body.val()) {
+            # Match Magento's removeNestedArrays(parse_str($body)) + unanchored _isProtocolParameter filter
+            foreach string part in (form_body.split("&")) {
+                if (!part.val()) {
+                    continue;
+                }
+                int eq = index(part, "=");
+                string raw_k = eq >= 0 ? substr(part, 0, eq) : part;
+                string raw_v = eq >= 0 ? substr(part, eq + 1) : "";
+                # In application/x-www-form-urlencoded, '+' represents space
+                raw_k =~ s/\+/ /g;
+                raw_v =~ s/\+/ /g;
+                string k = decode_url(raw_k);
+                string v = decode_url(raw_v);
+                int lb = index(k, "[");
+                if (lb >= 0 && index(k, "]", lb + 1) > lb) {
+                    continue;
+                }
+                k =~ s/^ +//;
+                k =~ s/[ .\[\x00]/_/g;
+                if (k.val() && k !~ /oauth_[a-z_-]+/) {
+                    params{k} = v;
+                }
+            }
+        }
+        if (query_str.val()) {
+            # Pass 1: Magento\Framework\Oauth\Helper\Request::_extractQueryStringParams() uses
+            # explode('&') + explode('=') keeping only parts with count == 2 whose raw key is not a
+            # protocol parameter (!_isProtocolParameter(), unanchored /oauth_[a-z_-]+/), then
+            # rawurldecode() (preserving literal '+' characters and '.' in keys).
+            foreach string part in (query_str.split("&")) {
+                if (!part.val()) {
+                    continue;
+                }
+                # Use index()/rindex() rather than split("=") because Qore's split() drops a trailing empty element
+                # (PHP explode() keeps it, so "?a[0]=" has 2 elements and "?a[0]=b=" has 3).
+                int eq = index(part, "=");
+                if (eq >= 0 && eq == rindex(part, "=") && substr(part, 0, eq) !~ /oauth_[a-z_-]+/) {
+                    params{decode_url(substr(part, 0, eq))} = decode_url(substr(part, eq + 1));
+                }
+            }
+            # Pass 2: Magento\Framework\Oauth\Helper\Signature\Hmac::sign() merges removeNestedArrays(parse_str($query)):
+            # - bracketed keys (e.g. a[0]=x+y) become nested arrays and are dropped, leaving Pass 1's literal '+'
+            # - simple keys decode '+' as space and translate '.', ' ', '[' to '_' (adding e.g. q_x beside q.x)
+            foreach string part in (query_str.split("&")) {
+                if (!part.val()) {
+                    continue;
+                }
+                int eq = index(part, "=");
+                string raw_k = eq >= 0 ? substr(part, 0, eq) : part;
+                string raw_v = eq >= 0 ? substr(part, eq + 1) : "";
+                raw_k =~ s/\+/ /g;
+                raw_v =~ s/\+/ /g;
+                string k = decode_url(raw_k);
+                string v = decode_url(raw_v);
+                int lb = index(k, "[");
+                if (lb >= 0 && index(k, "]", lb + 1) > lb) {
+                    continue;
+                }
+                k =~ s/^ +//;
+                k =~ s/[ .\[\x00]/_/g;
+                if (k.val()) {
+                    params{k} = v;
+                }
+            }
+        }
+
+        # Sort by raw decoded key (matching PHP ksort() in Magento\Framework\Oauth\Helper\Signature\Hmac)
+        list<string> sorted_keys = sort(keys params);
+        string param_str = join("&", (
+            map TypeScriptAppRestClient::rfc5849PercentEncode($1) + "="
+                + TypeScriptAppRestClient::rfc5849PercentEncode(params{$1}),
+            sorted_keys
+        ));
+
+        string base_string = method.upr() + "&"
+            + TypeScriptAppRestClient::rfc5849PercentEncode(norm_url) + "&"
+            + TypeScriptAppRestClient::rfc5849PercentEncode(param_str);
+
+        string signing_key = TypeScriptAppRestClient::rfc5849PercentEncode(oauth1_opts.consumer_secret) + "&"
+            + TypeScriptAppRestClient::rfc5849PercentEncode(oauth1_opts.access_token_secret);
+
+        string digest = sig_method == "HMAC-SHA1" ? CRYPTO_DIGEST_SHA1 : CRYPTO_DIGEST_SHA256;
+        string signature = hmac(digest, base_string, signing_key).toBase64();
+
+        list<list<string>> header_params = oauth_params + (("oauth_signature", signature),);
+        return "OAuth " + join(", ", (
+            map sprintf("%s=\"%s\"",
+                TypeScriptAppRestClient::rfc5849PercentEncode($1[0]),
+                TypeScriptAppRestClient::rfc5849PercentEncode($1[1])),
+            header_params
+        ));
+    }
+
+    #! Rethrows a clearer error when Magento's admin token endpoint refuses login, preserving Magento's message
+    static rethrowMappedCustomTokenError(hash<ExceptionInfo> ex, *string token_path) {
+        string desc = ex.desc ?? "";
+        bool is_magento_admin_token = (token_path.val() && token_path =~ /\/integration\/admin\/token$/i)
+            || desc =~ /\/integration\/admin\/token\b/i;
+        if (!is_magento_admin_token) {
+            return;
+        }
+        *string server_msg;
+        *int status_code;
+        if (ex.arg.typeCode() == NT_HASH) {
+            if (ex.arg.status_code.typeCode() == NT_INT) {
+                status_code = ex.arg.status_code;
+            }
+            if (ex.arg.deserialized_body.typeCode() == NT_HASH
+                    && ex.arg.deserialized_body.message.typeCode() == NT_STRING
+                    && ex.arg.deserialized_body.message.val()) {
+                server_msg = ex.arg.deserialized_body.message;
+            } else if (ex.arg.body.typeCode() == NT_HASH
+                    && ex.arg.body.message.typeCode() == NT_STRING
+                    && ex.arg.body.message.val()) {
+                server_msg = ex.arg.body.message;
+            } else if (ex.arg.body.typeCode() == NT_STRING && ex.arg.body.val()) {
+                string raw_body = trim(ex.arg.body);
+                if (raw_body =~ /^\{/) {
+                    try {
+                        auto parsed = parse_json(raw_body);
+                        if (parsed.typeCode() == NT_HASH && parsed.message.typeCode() == NT_STRING
+                                && parsed.message.val()) {
+                            server_msg = parsed.message;
+                        }
+                    } catch () {
+                        # keep raw body below
+                    }
+                }
+                if (!server_msg.val()) {
+                    server_msg = raw_body;
+                }
+            }
+        }
+        string detail = server_msg ?? desc;
+        if (detail =~ /two[- ]factor|2fa|\btfa\b|\/V1\/tfa\//i) {
+            throw ex.err, sprintf("Magento refused admin username/password login because Two-Factor "
+                "Authentication (2FA) is enabled on this store (%s). Configure an integration access token "
+                "(access_token) or OAuth 1.0a credentials (consumer_key, consumer_secret, access_token, "
+                "access_token_secret) from Magento Admin > System > Integrations instead.", detail), ex.arg;
+        }
+        if (server_msg.val() && exists status_code
+                && (status_code == 400 || status_code == 401 || status_code == 403)) {
+            throw ex.err, sprintf("Magento refused admin username/password login (HTTP %d: %s)",
+                status_code, server_msg), ex.arg;
         }
     }
 
@@ -83,8 +439,11 @@ public class TypeScriptAppRestClient inherits RestClient {
         and signRequest() sends it in the header as well.  \c RestClientIo, the client of the connection's ping,
         does both by itself.
     */
-    private static hash<auto> getRestClientOptions(hash<auto> opts) {
-        return TypeScriptAppRestClient::hasOAuth2TokenHeader(opts) ? opts - "token_api_key_header" : opts;
+    private static hash<auto> getRestClientOptions(hash<auto> opts, *string app) {
+        hash<auto> rv = TypeScriptAppRestClient::isOAuth1Enabled(opts, app)
+            ? opts - OAuth1OptionKeys
+            : opts - ExplicitOAuth1OptionKeys;
+        return TypeScriptAppRestClient::hasOAuth2TokenHeader(rv) ? rv - "token_api_key_header" : rv;
     }
 
     #! Called when OAuth2 login information has been received
@@ -285,14 +644,60 @@ hash<auto> metadata = client.introspectOAuth2Token(
     @since TypeScriptActionInterface 1.1
 */
 public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
+    private:internal {
+        #! OAuth 1.0a signing credentials when configured by an app's post-auth hook
+        *hash<auto> oauth1_opts;
+        #! Custom token path (saved for auth error mapping)
+        *string custom_token_path_saved;
+    }
+
     #! Creates the client
     /** @param opts the client's options, as @ref TypeScriptAppRestConnection::getConnectionOptions() returns them
         @param shared_mgr an optional connection manager to share, as for \c RestClientIo
+        @param app_name an optional app name used to check OAuth 1.0a opt-in
 
         @throw RESTCLIENTIO-ERROR if the \c url option is missing or invalid
     */
-    constructor(hash<auto> opts, *HttpClientIo::HttpClientConnectionManager shared_mgr)
-            : RestClientIo(opts, shared_mgr) {
+    constructor(hash<auto> opts, *HttpClientIo::HttpClientConnectionManager shared_mgr, *string app_name)
+            : RestClientIo(TypeScriptAppRestClient::isOAuth1Enabled(opts, app_name)
+                ? opts - TypeScriptAppRestClient::OAuth1OptionKeys
+                : opts - TypeScriptAppRestClient::ExplicitOAuth1OptionKeys, shared_mgr) {
+        oauth1_opts = TypeScriptAppRestClient::extractOAuth1Options(opts, app_name);
+        custom_token_path_saved = opts.custom_token_path;
+    }
+
+    #! Adds OAuth 1.0a Authorization header when configured (standard requests)
+    private hash<auto> prepareRequest(string method, reference<string> path, auto body,
+            reference<*hash<auto>> hdr, *hash<RestClient::RestRequestContext> request_context) {
+        hash<auto> rv = RestClientIo::prepareRequest(method, \path, body, \hdr, request_context);
+        signOAuth1IfNeeded(method, path, rv.serialized_body, \hdr);
+        return rv;
+    }
+
+    #! Adds OAuth 1.0a Authorization header when configured (raw requests)
+    private hash<auto> prepareRawRequest(string method, reference<string> path, *data body,
+            reference<*hash<auto>> hdr, *hash<RestClient::RestRequestContext> request_context) {
+        hash<auto> rv = RestClientIo::prepareRawRequest(method, \path, body, \hdr, request_context);
+        signOAuth1IfNeeded(method, path, body, \hdr);
+        return rv;
+    }
+
+    private:internal signOAuth1IfNeeded(string method, string path, *data body, reference<*hash<auto>> hdr) {
+        if (oauth1_opts) {
+            *string form_body = TypeScriptAppRestClient::extractFormUrlEncodedBody(body, hdr);
+            hdr.authorization = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+                method, getUrl(), path, oauth1_opts, NOTHING, NOTHING, form_body);
+        }
+    }
+
+    #! Maps Magento admin 2FA refusal on custom token acquisition to an actionable error message
+    private hash<auto> customGetTokenIntern() {
+        try {
+            return RestClientIo::customGetTokenIntern();
+        } catch (hash<ExceptionInfo> ex) {
+            TypeScriptAppRestClient::rethrowMappedCustomTokenError(ex, custom_token_path_saved);
+            rethrow;
+        }
     }
 
     #! Called when a token answer has been received
@@ -557,7 +962,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         @since TypeScriptActionInterface 1.1
     */
     private object getAsyncImpl(bool connect = True, *hash<auto> rtopts) {
-        return new TypeScriptAppRestClientIo(getConnectionOptions(rtopts));
+        return new TypeScriptAppRestClientIo(getConnectionOptions(rtopts), NOTHING, app);
     }
 
     #! Returns the ConnectionSchemeInfo hash for this object
