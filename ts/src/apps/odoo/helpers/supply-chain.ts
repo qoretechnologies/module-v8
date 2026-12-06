@@ -668,20 +668,18 @@ const toResolvedWarehouse = (record: TOdooRecord): TResolvedOdooWarehouse => ({
 
 const ODOO_WAREHOUSE_FIELDS = ['id', 'name', 'code', 'company_id', 'in_type_id'] as const;
 
-/**
- * Resolves a warehouse selection by positive integer ID, numeric string ID, short code, or name
- * against `stock.warehouse`, validating accessibility and optional company membership.
- *
- * @throws OdooError naming `option` when the value is invalid, not found, ambiguous, or belongs to another company
- */
 /** Escapes SQL LIKE wildcards (`\`, `%`, `_`) so Odoo `=ilike` matches the literal string */
 export const escapeOdooLikeValue = (value: string): string => value.replace(/[\\%_]/g, '\\$&');
 
-/** Returns the default `company_id` Odoo assigns to a new record of `model` (the user's active company) */
+/**
+ * Returns the default `company_id` Odoo assigns to a new record of `model` (the user's active company).
+ *
+ * @throws OdooError when Odoo does not return a valid default company ID (fail-closed)
+ */
 export const resolveOdooDefaultCompanyId = async (
   client: IOdooClient,
   model: string
-): Promise<number | undefined> => {
+): Promise<number> => {
   const defaults = await client.defaultGet(model, ['company_id']);
   const raw = defaults?.company_id;
   if (typeof raw === 'number' && Number.isInteger(raw) && raw > 0) {
@@ -690,9 +688,21 @@ export const resolveOdooDefaultCompanyId = async (
   if (Array.isArray(raw) && typeof raw[0] === 'number' && Number.isInteger(raw[0]) && raw[0] > 0) {
     return raw[0];
   }
-  return getOdooReferenceId(raw);
+  const refId = getOdooReferenceId(raw);
+  if (refId !== undefined) {
+    return refId;
+  }
+  throw new OdooError(
+    `could not determine the default company for "${model}" from Odoo; specify the "company_id" option explicitly`
+  );
 };
 
+/**
+ * Resolves a warehouse selection by positive integer ID, numeric string ID, short code, or name
+ * against `stock.warehouse`, validating accessibility and optional company membership.
+ *
+ * @throws OdooError naming `option` when the value is invalid, not found, ambiguous, or belongs to another company
+ */
 export const resolveOdooWarehouse = async (
   client: IOdooClient,
   value: unknown,
@@ -914,14 +924,18 @@ export const mapOdooOrderCreateError = (
 ): unknown => {
   const message = error instanceof Error ? error.message : String(error);
   const lower = message.toLowerCase();
-  // Match Odoo's technical field names first so partner/product/pricelist company mismatches are not misattributed
-  if (lower.includes('(warehouse_id)') || (opts.hasWarehouse && lower.includes('warehouse'))) {
+  // Match Odoo's real technical field patterns (e.g. `(warehouse_id: 'WH B')`) first so partner/product/pricelist
+  // company mismatches (e.g. `(partner_id: 'Acme')`) are not misattributed
+  if (
+    /\(warehouse_id(?:\s*:|\))/.test(lower) ||
+    (opts.hasWarehouse && lower.includes('warehouse'))
+  ) {
     if (opts.hasWarehouse) {
       return new OdooError(`invalid "warehouse_id" option: ${message}`);
     }
   }
   if (
-    lower.includes('(picking_type_id)') ||
+    /\(picking_type_id(?:\s*:|\))/.test(lower) ||
     lower.includes('picking_type') ||
     lower.includes('operation type')
   ) {
@@ -932,7 +946,12 @@ export const mapOdooOrderCreateError = (
       return new OdooError(`invalid "warehouse_id" option: ${message}`);
     }
   }
-  if (opts.hasCompany && lower.includes('(company_id)')) {
+  if (
+    opts.hasCompany &&
+    (/\(company_id(?:\s*:|\))/.test(lower) ||
+      /\bcompany_id\b/.test(lower) ||
+      lower.includes('unauthorized or invalid companies'))
+  ) {
     return new OdooError(`invalid "company_id" option: ${message}`);
   }
   return error;

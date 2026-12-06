@@ -561,9 +561,34 @@ describe('the method calls of the clients', () => {
       ],
       [
         'http://127.0.0.1:8169/json/2/purchase.order/default_get',
-        { fields_list: ['company_id'] },
+        { fields: ['company_id'] },
       ],
     ]);
+  });
+
+  it('sends { fields } (not { fields_list }) on Odoo 19 JSON-2 default_get (B1 regression guard)', async () => {
+    const fetchSpy = jest.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
+      const body = JSON.parse(String(init?.body ?? '{}'));
+      if ('fields_list' in body || !Array.isArray(body.fields)) {
+        return new Response(
+          JSON.stringify({
+            name: 'builtins.TypeError',
+            message: "BaseModel.default_get() got an unexpected keyword argument 'fields_list'",
+          }),
+          { status: 422, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(JSON.stringify({ company_id: 3 }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    const json2 = await createOdooClient({ base_url: 'http://127.0.0.1:8169', api_key: 'secret' });
+    await expect(json2.defaultGet('sale.order', ['company_id'])).resolves.toEqual({ company_id: 3 });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const sent = JSON.parse(String(fetchSpy.mock.calls[0][1]?.body ?? '{}'));
+    expect(sent).toEqual({ fields: ['company_id'] });
+    expect(sent).not.toHaveProperty('fields_list');
   });
 
   it('passes create context and calls default_get through JSON-RPC (m5)', async () => {

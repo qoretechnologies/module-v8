@@ -360,7 +360,8 @@ class OdooJson2Client implements IOdooClient {
   }
 
   async defaultGet(model: string, fields: string[]): Promise<Record<string, any>> {
-    return this.call(model, 'default_get', { fields_list: fields });
+    // Odoo 19+ JSON-2 binds kwargs strictly by signature; BaseModel.default_get renamed `fields_list` to `fields` in 19.0
+    return this.call(model, 'default_get', { fields });
   }
 
   async callMethod(

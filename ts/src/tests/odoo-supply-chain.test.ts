@@ -1264,8 +1264,18 @@ describe('warehouse and company routing on sales and purchase orders', () => {
       matchSimpleDomain(pickingTypes, body.domain ?? [])
     );
     on('res.company', 'search_read', (body) => matchSimpleDomain(companies, body.domain ?? []));
-    on('sale.order', 'default_get', () => ({ company_id: 3 }));
-    on('purchase.order', 'default_get', () => ({ company_id: 3 }));
+    const strictDefaultGet = (body: any) => {
+      if ('fields_list' in body || !Array.isArray(body.fields)) {
+        throw new FakeOdooError(
+          422,
+          "BaseModel.default_get() got an unexpected keyword argument 'fields_list'",
+          'builtins.TypeError'
+        );
+      }
+      return { company_id: 3 };
+    };
+    on('sale.order', 'default_get', strictDefaultGet);
+    on('purchase.order', 'default_get', strictDefaultGet);
 
     let createdSaleValues: any;
     on('sale.order', 'create', (body) => {
@@ -1613,11 +1623,11 @@ describe('warehouse and company routing on sales and purchase orders', () => {
       })
     ).rejects.toThrow(/the "warehouse_id" option.*no incoming receipt operation type \(in_type_id\)/);
 
-    // Error mapping: partner/product "Incompatible companies" without routing field is NOT misattributed (m2)
+    // Error mapping: real Odoo 19 _check_company partner mismatch is NOT misattributed (m2)
     on('sale.order', 'create', () => {
       throw new FakeOdooError(
         422,
-        'Incompatible companies on records: partner (partner_id) belongs to company 1.',
+        "Incompatible companies on records:\n- 'SO001' belongs to company 'Qorus E2E - Order Routing' and 'Customer' (partner_id: 'Acme Corp') belongs to another company.",
         'odoo.exceptions.ValidationError'
       );
     });
@@ -1628,7 +1638,7 @@ describe('warehouse and company routing on sales and purchase orders', () => {
         company_id: 3,
         warehouse_id: 11,
       })
-    ).rejects.toThrow(/Incompatible companies on records: partner \(partner_id\)/);
+    ).rejects.toThrow(/Incompatible companies on records:[\s\S]*\(partner_id: 'Acme Corp'\)/);
     await expect(
       run(CreateOdooSaleOrder, {
         partner_id: 9,
@@ -1638,11 +1648,11 @@ describe('warehouse and company routing on sales and purchase orders', () => {
       })
     ).rejects.not.toThrow(/invalid "(company_id|warehouse_id)" option/);
 
-    // Error mapping: technical field name (company_id) maps to company_id
+    // Error mapping: real Odoo 19 _check_company warehouse mismatch `(warehouse_id: '...')`
     on('sale.order', 'create', () => {
       throw new FakeOdooError(
         422,
-        'Incompatible companies on records: field (company_id) mismatch.',
+        "Incompatible companies on records:\n- 'SO001' belongs to company 'Qorus E2E - Order Routing' and 'Warehouse' (warehouse_id: 'Other Warehouse') belongs to another company.",
         'odoo.exceptions.ValidationError'
       );
     });
@@ -1653,13 +1663,46 @@ describe('warehouse and company routing on sales and purchase orders', () => {
         company_id: 3,
         warehouse_id: 11,
       })
-    ).rejects.toThrow(/invalid "company_id" option:.*field \(company_id\)/);
+    ).rejects.toThrow(/invalid "warehouse_id" option:[\s\S]*\(warehouse_id: 'Other Warehouse'\)/);
 
-    // Error mapping: picking_type_id server error
+    // Error mapping: real Odoo 19 company_id access / validation errors map to company_id
+    on('sale.order', 'create', () => {
+      throw new FakeOdooError(
+        422,
+        "Incompatible companies on records:\n- 'SO001' belongs to company 'Other Company' and 'Company' (company_id: 'Qorus E2E - Order Routing') belongs to another company.",
+        'odoo.exceptions.ValidationError'
+      );
+    });
+    await expect(
+      run(CreateOdooSaleOrder, {
+        partner_id: 9,
+        lines: [{ product_id: 1, quantity: 1 }],
+        company_id: 3,
+        warehouse_id: 11,
+      })
+    ).rejects.toThrow(/invalid "company_id" option:[\s\S]*\(company_id: 'Qorus E2E - Order Routing'\)/);
+
+    on('sale.order', 'create', () => {
+      throw new FakeOdooError(
+        403,
+        'Access to unauthorized or invalid companies.',
+        'odoo.exceptions.AccessError'
+      );
+    });
+    await expect(
+      run(CreateOdooSaleOrder, {
+        partner_id: 9,
+        lines: [{ product_id: 1, quantity: 1 }],
+        company_id: 3,
+        warehouse_id: 11,
+      })
+    ).rejects.toThrow(/invalid "company_id" option:.*Access to unauthorized or invalid companies/);
+
+    // Error mapping: real Odoo 19 _check_company picking_type_id mismatch `(picking_type_id: '...')`
     on('purchase.order', 'create', () => {
       throw new FakeOdooError(
         422,
-        'Operation type does not match.',
+        "Incompatible companies on records:\n- 'PO001' belongs to company 'Qorus E2E - Order Routing' and 'Deliver To' (picking_type_id: 'Other WH: Receipts') belongs to another company.",
         'odoo.exceptions.ValidationError'
       );
     });
@@ -1669,7 +1712,7 @@ describe('warehouse and company routing on sales and purchase orders', () => {
         lines: [{ product_id: 1, quantity: 1 }],
         picking_type_id: 101,
       })
-    ).rejects.toThrow(/invalid "picking_type_id" option:.*Operation type does not match/);
+    ).rejects.toThrow(/invalid "picking_type_id" option:[\s\S]*\(picking_type_id: 'Other WH: Receipts'\)/);
 
     // Nonexistent or inaccessible picking_type_id rejected cleanly (m5)
     await expect(
@@ -1730,11 +1773,58 @@ describe('warehouse and company routing on sales and purchase orders', () => {
     expect(calls('purchase.order', 'create')).toHaveLength(0);
   });
 
-  it('escapes SQL LIKE wildcards and enforces JS exact-match defense-in-depth (m1 / kills R3)', async () => {
+  it('fails closed when default_get returns no company_id and company_id option is omitted', async () => {
+    setupRoutingWorld();
+    on('sale.order', 'default_get', () => ({}));
+    on('purchase.order', 'default_get', () => ({ company_id: false }));
+
+    await expect(
+      run(CreateOdooSaleOrder, {
+        partner_id: 9,
+        lines: [{ product_id: 1, quantity: 1 }],
+        warehouse_id: 21,
+      })
+    ).rejects.toThrow(/could not determine the default company for "sale\.order".*specify the "company_id" option/);
+
+    await expect(
+      run(CreateOdooPurchaseOrder, {
+        partner_id: 8,
+        lines: [{ product_id: 1, quantity: 1 }],
+        picking_type_id: 201,
+      })
+    ).rejects.toThrow(/could not determine the default company for "purchase\.order".*specify the "company_id" option/);
+
+    expect(calls('sale.order', 'create')).toHaveLength(0);
+    expect(calls('purchase.order', 'create')).toHaveLength(0);
+  });
+
+  it('escapes SQL LIKE wildcards in =ilike domain and enforces JS exact-match defense-in-depth (m1 / kills R3)', async () => {
     const { warehouses } = setupRoutingWorld();
     expect(escapeOdooLikeValue('a%b_c\\d')).toBe('a\\%b\\_c\\\\d');
 
+    // Verify resolveOdooWarehouse sends escaped %, _, and \ in the =ilike domain
+    warehouses.push({
+      id: 16,
+      name: 'WH_50%\\A',
+      code: 'WH_50%\\A',
+      company_id: [3, 'Qorus E2E - Order Routing'],
+      in_type_id: [101, 'WH A: Receipts'],
+    });
+    await run(CreateOdooSaleOrder, {
+      partner_id: 9,
+      lines: [{ product_id: 1, quantity: 1 }],
+      warehouse_id: 'WH_50%\\A',
+    });
+    const whDomains = calls('stock.warehouse', 'search_read').map((c) => c.body.domain);
+    expect(whDomains).toContainEqual([
+      ['company_id', '=', 3],
+      '|',
+      ['code', '=ilike', 'WH\\_50\\%\\\\A'],
+      ['name', '=ilike', 'WH\\_50\\%\\\\A'],
+    ]);
+
     // Simulate a server that ignores LIKE escaping and returns non-exact rows for '%' (kills R3 if JS filter is dropped)
+    const saleCreatesBefore = calls('sale.order', 'create').length;
     on('stock.warehouse', 'search_read', () => [warehouses[0]]);
     await expect(
       run(CreateOdooSaleOrder, {
@@ -1743,7 +1833,7 @@ describe('warehouse and company routing on sales and purchase orders', () => {
         warehouse_id: '%',
       })
     ).rejects.toThrow(/the "warehouse_id" option did not match any accessible Odoo warehouse/);
-    expect(calls('sale.order', 'create')).toHaveLength(0);
+    expect(calls('sale.order', 'create')).toHaveLength(saleCreatesBefore);
   });
 
   it('filters purchase warehouses by in_type_id and receipt picking types by warehouse_id (m6)', async () => {
