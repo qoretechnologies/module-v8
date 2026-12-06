@@ -77,7 +77,7 @@ export const ODOO_CONN_OPTIONS = {
     type: 'string',
   },
   url: { type: 'string' },
-  ping_body: { type: 'hash' },
+  ping_body: { type: 'hash', sensitive: true },
   password: {
     display_name: 'Password',
     desc:

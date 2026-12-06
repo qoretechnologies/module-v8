@@ -22,5 +22,6 @@ export const TELEGRAM_CONN_OPTIONS = {
       `- Create the new bot\n` +
       `- Copy the bot token value`,
     type: 'string',
+    sensitive: true,
   },
 } satisfies TCustomConnOptions;

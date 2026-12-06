@@ -21,5 +21,6 @@ export const BROWSE_AI_CONN_OPTIONS = {
       `- Select the api section\n` +
       `- Create a new API key\n`,
     type: 'string',
+    sensitive: true,
   },
 } satisfies TCustomConnOptions;

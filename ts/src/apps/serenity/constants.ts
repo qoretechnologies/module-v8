@@ -8,6 +8,7 @@ export const SERENITY_CONN_OPTIONS = {
     display_name: 'API key',
     short_desc: 'Your Serenity AI Hub API Key',
     desc: 'To get your API Key, please visit Serenity AI Hub developer tools',
+    sensitive: true,
   },
 } satisfies TCustomConnOptions;
 

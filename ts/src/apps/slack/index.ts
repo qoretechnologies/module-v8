@@ -15,6 +15,7 @@ const SLACK_CONN_OPTIONS = {
   authed_user: {
     type: 'hash',
     short_desc: 'Authenticated user information including user token',
+    sensitive: true,
   },
 } satisfies TCustomConnOptions;
 
