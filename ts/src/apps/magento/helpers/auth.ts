@@ -160,7 +160,8 @@ const safeDecodeURIComponent = (s: string): string => {
 /**
  * Applies PHP `parse_str()` + Magento 2.4.9 `Hmac::removeNestedArrays()` / `isValidValue()`
  * semantics to `target`:
- * - simple keys decode '+' as space and translate '.', ' ', '[' and NUL to '_';
+ * - decoded keys are truncated at their first NUL byte before bracket/normalization checks, as PHP `parse_str()` does (qore#8677);
+ * - simple keys decode '+' as space and translate '.', ' ', and '[' to '_';
  * - bracketed keys (containing '[' followed by ']') turn their normalized PHP base key into an
  *   array, overwriting any earlier scalar at that base key, which Magento then drops because
  *   `isValidValue()` skips non-bracketed array entries (qore#8668).
@@ -180,17 +181,23 @@ const applyPhpParseStrParams = (
     const eq = part.indexOf('=');
     const rawK = (eq >= 0 ? part.slice(0, eq) : part).replace(/\+/g, ' ');
     const rawV = (eq >= 0 ? part.slice(eq + 1) : '').replace(/\+/g, ' ');
-    const k = safeDecodeURIComponent(rawK);
+    let k = safeDecodeURIComponent(rawK);
     const v = safeDecodeURIComponent(rawV);
+    // PHP parse_str() (php_register_variable_ex) treats the key name as a C-string and truncates
+    // at the first NUL byte before checking for '['/']' or translating '.', ' ', '[' to '_' (qore#8677).
+    const nul = k.indexOf('\0');
+    if (nul >= 0) {
+      k = k.slice(0, nul);
+    }
     const lb = k.indexOf('[');
     if (lb >= 0 && k.indexOf(']', lb + 1) > lb) {
-      const baseKey = k.slice(0, lb).replace(/^ +/, '').replace(/[ .[\x00]/g, '_');
+      const baseKey = k.slice(0, lb).replace(/^ +/, '').replace(/[ .[]/g, '_');
       if (baseKey && (!filterProtocol || !/oauth_[a-z_-]+/.test(baseKey))) {
         target.delete(baseKey);
       }
       continue;
     }
-    const phpKey = k.replace(/^ +/, '').replace(/[ .[\x00]/g, '_');
+    const phpKey = k.replace(/^ +/, '').replace(/[ .[]/g, '_');
     if (phpKey && (!filterProtocol || !/oauth_[a-z_-]+/.test(phpKey))) {
       target.set(phpKey, v);
     }

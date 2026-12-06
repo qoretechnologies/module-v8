@@ -615,6 +615,156 @@ describe('Magento authentication (qore#8616)', () => {
         expect(`${v.desc}: ${hdr}`).toContain(expected);
       }
     });
+
+    it('matches Magento 2.4.9 NUL-byte key truncation and raw-byte sort order (qore#8677)', () => {
+      // NUL-byte (%00) key & raw-vs-encoded sort-order vectors pinned against Magento 2.4.9 (qore#8677):
+      // PHP parse_str() treats the decoded key as a C-string and truncates at the first NUL byte before
+      // bracket/normalization checks, while Pass 1 rawurldecode() preserves NUL bytes verbatim.
+      // Of the 19 vectors below, 17 fail first on base b6d8871a4b (TS translated \0 -> _ instead of
+      // truncating) and 2 are regression guards (query NUL value and body oauth_foo%00bar=1).
+      const nulVectors: Array<{
+        desc: string;
+        method: string;
+        path: string;
+        body?: string;
+        sig: string;
+      }> = [
+        {
+          desc: 'query NUL in middle (?a%00x=1)',
+          method: 'GET',
+          path: '/rest/V1/orders?a%00x=1',
+          sig: 'vd1Hi+EP+6un60ZhDa6SI9YnE0nrnNDHSYhBW5xHB1s=',
+        },
+        {
+          desc: 'query leading NUL (?%00a=1)',
+          method: 'GET',
+          path: '/rest/V1/orders?%00a=1',
+          sig: 'zNKc/L/JYaKbzUATh7TMI2alzUiTH/1AaWl2gWMFKMA=',
+        },
+        {
+          desc: 'query trailing NUL (?a%00=1)',
+          method: 'GET',
+          path: '/rest/V1/orders?a%00=1',
+          sig: 'StjlaSa6OvGk9n2ZCYaSZ74DljL0A+uVmDdZkk32bdU=',
+        },
+        {
+          desc: 'query NUL-only key (?%00=1)',
+          method: 'GET',
+          path: '/rest/V1/orders?%00=1',
+          sig: 'MgPGVpxZbwnf9Wk46dr6BF7b9RHlg2m6nfq2EK7i9LM=',
+        },
+        {
+          desc: 'query NUL plain and bracket (?a%00x=1&a%00x[b]=2)',
+          method: 'GET',
+          path: '/rest/V1/orders?a%00x=1&a%00x[b]=2',
+          sig: 'A3KfiVIg+qsI6s1x8pI8NTXMxmpbTDBr/cFmYdB7aUY=',
+        },
+        {
+          desc: 'query plain and NUL bracket (?a=1&a%00x[b]=2)',
+          method: 'GET',
+          path: '/rest/V1/orders?a=1&a%00x[b]=2',
+          sig: 'NUhUB22DQmg2ghzBoWteo565fZ7cMUp535UDCfqAPGU=',
+        },
+        {
+          desc: 'query NUL inside bracket key (?a[b%00c]=2)',
+          method: 'GET',
+          path: '/rest/V1/orders?a[b%00c]=2',
+          sig: 'VAGhET2izjvx/WWdqAehcEF7xB6El+zcZ0j73V7+8PU=',
+        },
+        {
+          desc: 'query plain and NUL same prefix (?a=1&a%00x=2)',
+          method: 'GET',
+          path: '/rest/V1/orders?a=1&a%00x=2',
+          sig: 'Ty1xQMiYmVpaUCQ7D+g0G5F3sEU9KSh0vO1gMIQYPO0=',
+        },
+        {
+          desc: 'query NUL in value (?a=1%002; regression guard)',
+          method: 'GET',
+          path: '/rest/V1/orders?a=1%002',
+          sig: '7ltde6ETgcxxMaTiyemKObCGmhbe0xE1+9feqrFw9y4=',
+        },
+        {
+          desc: 'body NUL in middle (body a%00x=1)',
+          method: 'POST',
+          path: '/rest/V1/custom',
+          body: 'a%00x=1',
+          sig: 'epWxV2DUmZsitteC9aWYA5jB6NPP/JPbBn3T394dJsQ=',
+        },
+        {
+          desc: 'body leading NUL (body %00a=1)',
+          method: 'POST',
+          path: '/rest/V1/custom',
+          body: '%00a=1',
+          sig: 'zNvVJCk47ysy0w54cTi62YqNLz3+kID92PwEhrSWe64=',
+        },
+        {
+          desc: 'body plain and NUL same prefix (body a=1&a%00x=2)',
+          method: 'POST',
+          path: '/rest/V1/custom',
+          body: 'a=1&a%00x=2',
+          sig: 'KkDWNlW3oQ541fWLeKoijUVJJNy0x21fsB2SiSJrdLs=',
+        },
+        {
+          desc: 'body NUL before bracket (body a%00x[b]=2)',
+          method: 'POST',
+          path: '/rest/V1/custom',
+          body: 'a%00x[b]=2',
+          sig: 'KkDWNlW3oQ541fWLeKoijUVJJNy0x21fsB2SiSJrdLs=',
+        },
+        {
+          desc: 'query NUL key alongside normal key (?a%00x=1&y=2)',
+          method: 'GET',
+          path: '/rest/V1/orders?a%00x=1&y=2',
+          sig: '7V3B2xqnlDgxsj+KNiMWDmlpIM6P9+gJRJzk+7Creys=',
+        },
+        // Raw decoded byte order vs percent-encoded order:
+        // raw: a < a\0 < a' ' < a! < a% < a- < a_ < a~ < aé (0xC3 0xA9)
+        {
+          desc: 'raw vs percent-encoded sort order (NUL, space, !, %, -, ~, UTF-8)',
+          method: 'GET',
+          path: '/rest/V1/orders?a~=1&a-=2&a%C3%A9=3&a%25=4&a%21=5&a%20=6&a%00=7',
+          sig: '1R7nr+GOPtB7nWQn3WUtzzoM4nTRWqbAxX4A/imckVE=',
+        },
+        {
+          desc: 'query oauth_ prefix with NUL in middle (?oauth_foo%00bar=1&x=1)',
+          method: 'GET',
+          path: '/rest/V1/orders?oauth_foo%00bar=1&x=1',
+          sig: 'VApQoCHt32qmXof4AbthNRqasKxNynULlf2GHm0d0qE=',
+        },
+        {
+          desc: 'query oauth_ prefix with NUL right after underscore (?oauth_%00foo=1&x=1)',
+          method: 'GET',
+          path: '/rest/V1/orders?oauth_%00foo=1&x=1',
+          sig: 'XgbmrqvNZhtLWTQDmlg4Bn0SwQxycqQTR7v5nrt+0FE=',
+        },
+        {
+          desc: 'body oauth_ prefix with NUL in middle (body oauth_foo%00bar=1&x=1; regression guard)',
+          method: 'POST',
+          path: '/rest/V1/custom',
+          body: 'oauth_foo%00bar=1&x=1',
+          sig: 'yaBofgR0Y2d6mcfzs08l+Z4uqipB4ZeCIQPp4736diI=',
+        },
+        {
+          desc: 'body oauth_ prefix with NUL right after underscore (body oauth_%00foo=1&x=1)',
+          method: 'POST',
+          path: '/rest/V1/custom',
+          body: 'oauth_%00foo=1&x=1',
+          sig: '1UyEFK3+mPRZllWBEGYAfpGFWwpEwdBYHrfZPu1SWyE=',
+        },
+      ];
+      for (const v of nulVectors) {
+        const hdr = buildOAuth1AuthorizationHeader({
+          method: v.method,
+          url: `https://store.example.com${v.path}`,
+          formBody: v.body,
+          credentials: vecCreds,
+          timestamp: '1700000000',
+          nonce: 'fixednonce123456',
+        });
+        const expected = `oauth_signature="${rfc5849PercentEncode(v.sig)}"`;
+        expect(`${v.desc}: ${hdr}`).toContain(expected);
+      }
+    });
   });
 
   describe('error mapping', () => {
