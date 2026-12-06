@@ -3576,8 +3576,8 @@
           "message": "Il magazzino da cui evadere l'ordine"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.d2FyZWhvdXNlX2lk.desc": {
-          "source": "The fulfillment warehouse (ID, short code, or name) for the sales order. Leave it empty to use Odoo's default warehouse for the user and company.",
-          "message": "Il magazzino di evasione (ID, codice breve o nome) per l'ordine di vendita. Lascia vuoto per usare il magazzino predefinito di Odoo per utente e azienda."
+          "source": "The fulfillment warehouse (ID, short code, or name) for the sales order. All-digit strings are treated as IDs, and short code matches take precedence over name matches. When company is empty, the warehouse must belong to the connection user's default company. Leave it empty to use Odoo's default warehouse for the user and company.",
+          "message": "Il magazzino di evasione (ID, codice breve o nome) per l'ordine di vendita. Le stringhe composte solo da cifre sono trattate come ID e le corrispondenze sul codice breve hanno la precedenza su quelle sul nome. Quando l'azienda è vuota, il magazzino deve appartenere all'azienda predefinita dell'utente di connessione. Lasciare vuoto per usare il magazzino predefinito di Odoo per l'utente e l'azienda."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y2xpZW50X29yZGVyX3JlZg.display_name": {
           "source": "Customer reference",
@@ -3756,8 +3756,8 @@
           "message": "Il magazzino in cui ricevere l'ordine"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.d2FyZWhvdXNlX2lk.desc": {
-          "source": "The warehouse (ID, short code, or name) whose incoming receipt operation type is used to receive the order. Leave it empty (along with receipt operation type) to use Odoo's default receiving warehouse.",
-          "message": "Il magazzino (ID, codice breve o nome) il cui tipo di operazione di ricezione viene usato per ricevere l'ordine. Lascia vuoto (insieme al tipo di operazione di ricezione) per usare il magazzino di ricezione predefinito di Odoo."
+          "source": "The warehouse (ID, short code, or name) whose incoming receipt operation type is used to receive the order. All-digit strings are treated as IDs, and short code matches take precedence over name matches. When company is empty, the warehouse must belong to the connection user's default company. Leave it empty (along with receipt operation type) to use Odoo's default receiving warehouse.",
+          "message": "Il magazzino (ID, codice breve o nome) il cui tipo di operazione di ricezione in entrata viene utilizzato per ricevere l'ordine. Le stringhe composte solo da cifre sono trattate come ID e le corrispondenze sul codice breve hanno la precedenza su quelle sul nome. Quando l'azienda è vuota, il magazzino deve appartenere all'azienda predefinita dell'utente di connessione. Lasciare vuoto (insieme al tipo di operazione di ricezione) per usare il magazzino di ricezione predefinito di Odoo."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGlja2luZ190eXBlX2lk.display_name": {
           "source": "Receipt operation type",
@@ -3768,8 +3768,8 @@
           "message": "Il tipo di operazione in ingresso per ricevere l'ordine"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGlja2luZ190eXBlX2lk.desc": {
-          "source": "The incoming operation type (stock.picking.type) used to receive the purchase order. Leave it empty (along with warehouse) to use Odoo's default receipt operation type.",
-          "message": "Il tipo di operazione in ingresso (stock.picking.type) usato per ricevere l'ordine di acquisto. Lascia vuoto (insieme al magazzino) per usare il tipo di operazione di ricezione predefinito di Odoo."
+          "source": "The incoming operation type (stock.picking.type) used to receive the purchase order. When company is empty, the operation type must belong to the connection user's default company. Leave it empty (along with warehouse) to use Odoo's default receipt operation type.",
+          "message": "Il tipo di operazione in entrata (stock.picking.type) utilizzato per ricevere l'ordine di acquisto. Quando l'azienda è vuota, il tipo di operazione deve appartenere all'azienda predefinita dell'utente di connessione. Lasciare vuoto (insieme al magazzino) per usare il tipo di operazione di ricezione predefinito di Odoo."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGFydG5lcl9yZWY.display_name": {
           "source": "Vendor reference",

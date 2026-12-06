@@ -59,6 +59,8 @@ export interface IOdooClient {
   delete(model: string, ids: number | number[]): Promise<boolean>;
   /** Returns the field definitions of a model, with the given attributes (all attributes when there are none) */
   getFields(model: string, attributes?: string[]): Promise<Record<string, any>>;
+  /** Returns Odoo's default field values for a new record of the given model */
+  defaultGet(model: string, fields: string[]): Promise<Record<string, any>>;
   /**
    * Calls a method of the given records, as a button of Odoo's forms does (as "action_confirm" of a sales order),
    * and returns its result
@@ -357,6 +359,10 @@ class OdooJson2Client implements IOdooClient {
     return this.call(model, 'fields_get', attributes.length ? { attributes } : {});
   }
 
+  async defaultGet(model: string, fields: string[]): Promise<Record<string, any>> {
+    return this.call(model, 'default_get', { fields_list: fields });
+  }
+
   async callMethod(
     model: string,
     method: string,
@@ -474,6 +480,10 @@ class OdooJsonRpcClient implements IOdooClient {
 
   async getFields(model: string, attributes: string[] = []): Promise<Record<string, any>> {
     return this.execute(model, 'fields_get', [], attributes.length ? { attributes } : {});
+  }
+
+  async defaultGet(model: string, fields: string[]): Promise<Record<string, any>> {
+    return this.execute(model, 'default_get', [fields], {});
   }
 
   async callMethod(

@@ -3576,8 +3576,8 @@
           "message": "Magazyn do realizacji zamówienia"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.d2FyZWhvdXNlX2lk.desc": {
-          "source": "The fulfillment warehouse (ID, short code, or name) for the sales order. Leave it empty to use Odoo's default warehouse for the user and company.",
-          "message": "Magazyn realizacji (ID, krótki kod lub nazwa) dla zamówienia sprzedaży. Pozostaw puste, aby użyć domyślnego magazynu użytkownika i firmy w Odoo."
+          "source": "The fulfillment warehouse (ID, short code, or name) for the sales order. All-digit strings are treated as IDs, and short code matches take precedence over name matches. When company is empty, the warehouse must belong to the connection user's default company. Leave it empty to use Odoo's default warehouse for the user and company.",
+          "message": "Magazyn realizacji (ID, krótki kod lub nazwa) dla zamówienia sprzedaży. Ciągi złożone wyłącznie z cyfr są traktowane jako ID, a dopasowania krótkiego kodu mają pierwszeństwo przed dopasowaniami nazwy. Gdy firma jest pusta, magazyn musi należeć do domyślnej firmy użytkownika połączenia. Pozostaw puste, aby użyć domyślnego magazynu Odoo dla użytkownika i firmy."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y2xpZW50X29yZGVyX3JlZg.display_name": {
           "source": "Customer reference",
@@ -3756,8 +3756,8 @@
           "message": "Magazyn do przyjęcia zamówienia"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.d2FyZWhvdXNlX2lk.desc": {
-          "source": "The warehouse (ID, short code, or name) whose incoming receipt operation type is used to receive the order. Leave it empty (along with receipt operation type) to use Odoo's default receiving warehouse.",
-          "message": "Magazyn (ID, krótki kod lub nazwa), którego typ operacji przyjęcia służy do odbioru zamówienia. Pozostaw puste (wraz z typem operacji przyjęcia), aby użyć domyślnego magazynu przyjęć w Odoo."
+          "source": "The warehouse (ID, short code, or name) whose incoming receipt operation type is used to receive the order. All-digit strings are treated as IDs, and short code matches take precedence over name matches. When company is empty, the warehouse must belong to the connection user's default company. Leave it empty (along with receipt operation type) to use Odoo's default receiving warehouse.",
+          "message": "Magazyn (ID, krótki kod lub nazwa), którego typ operacji przyjęcia służy do odbioru zamówienia. Ciągi złożone wyłącznie z cyfr są traktowane jako ID, a dopasowania krótkiego kodu mają pierwszeństwo przed dopasowaniami nazwy. Gdy firma jest pusta, magazyn musi należeć do domyślnej firmy użytkownika połączenia. Pozostaw puste (wraz z typem operacji przyjęcia), aby użyć domyślnego magazynu przyjęć w Odoo."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGlja2luZ190eXBlX2lk.display_name": {
           "source": "Receipt operation type",
@@ -3768,8 +3768,8 @@
           "message": "Typ operacji przychodzącej do przyjęcia zamówienia"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGlja2luZ190eXBlX2lk.desc": {
-          "source": "The incoming operation type (stock.picking.type) used to receive the purchase order. Leave it empty (along with warehouse) to use Odoo's default receipt operation type.",
-          "message": "Typ operacji przychodzącej (stock.picking.type) używany do przyjęcia zamówienia zakupu. Pozostaw puste (wraz z magazynem), aby użyć domyślnego typu operacji przyjęcia w Odoo."
+          "source": "The incoming operation type (stock.picking.type) used to receive the purchase order. When company is empty, the operation type must belong to the connection user's default company. Leave it empty (along with warehouse) to use Odoo's default receipt operation type.",
+          "message": "Typ operacji przyjęcia (stock.picking.type) używany do odbioru zamówienia zakupu. Gdy firma jest pusta, typ operacji musi należeć do domyślnej firmy użytkownika połączenia. Pozostaw puste (wraz z magazynem), aby użyć domyślnego typu operacji przyjęcia w Odoo."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGFydG5lcl9yZWY.display_name": {
           "source": "Vendor reference",

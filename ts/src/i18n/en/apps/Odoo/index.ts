@@ -1543,13 +1543,13 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           displayName: 'Warehouse',
           shortDesc: 'The warehouse to receive the order into',
           longDesc:
-            "The warehouse (ID, short code, or name) whose incoming receipt operation type is used to receive the order. Leave it empty (along with receipt operation type) to use Odoo's default receiving warehouse.",
+            "The warehouse (ID, short code, or name) whose incoming receipt operation type is used to receive the order. All-digit strings are treated as IDs, and short code matches take precedence over name matches. When company is empty, the warehouse must belong to the connection user's default company. Leave it empty (along with receipt operation type) to use Odoo's default receiving warehouse.",
         },
         picking_type_id: {
           displayName: 'Receipt operation type',
           shortDesc: 'The incoming operation type for receiving the order',
           longDesc:
-            "The incoming operation type (stock.picking.type) used to receive the purchase order. Leave it empty (along with warehouse) to use Odoo's default receipt operation type.",
+            "The incoming operation type (stock.picking.type) used to receive the purchase order. When company is empty, the operation type must belong to the connection user's default company. Leave it empty (along with warehouse) to use Odoo's default receipt operation type.",
         },
         partner_ref: {
           displayName: 'Vendor reference',
@@ -1721,7 +1721,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           displayName: 'Warehouse',
           shortDesc: 'The warehouse to fulfill the order from',
           longDesc:
-            "The fulfillment warehouse (ID, short code, or name) for the sales order. Leave it empty to use Odoo's default warehouse for the user and company.",
+            "The fulfillment warehouse (ID, short code, or name) for the sales order. All-digit strings are treated as IDs, and short code matches take precedence over name matches. When company is empty, the warehouse must belong to the connection user's default company. Leave it empty to use Odoo's default warehouse for the user and company.",
         },
         client_order_ref: {
           displayName: 'Customer reference',

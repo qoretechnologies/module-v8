@@ -18,6 +18,7 @@ import {
   mapOdooOrderCreateError,
   ODOO_SALE_ORDER_TYPE,
   resolveOdooCompanyId,
+  resolveOdooDefaultCompanyId,
   resolveOdooWarehouse,
 } from '../helpers/supply-chain';
 import { confirmOdooSaleOrder } from './confirm-sale-order.action';
@@ -154,8 +155,17 @@ const createSaleOrder = QoreAppCreator.createLocalizedAction<typeof options>({
       const hasCompany = obj?.company_id !== undefined && obj?.company_id !== null;
       const hasWarehouse = obj?.warehouse_id !== undefined && obj?.warehouse_id !== null;
       const companyId = hasCompany ? await resolveOdooCompanyId(client, obj.company_id) : undefined;
+      const effectiveCompanyId =
+        companyId ?? (hasWarehouse ? await resolveOdooDefaultCompanyId(client, 'sale.order') : undefined);
+      const companyScopeLabel = hasCompany ? 'the selected company' : "the user's default company";
       const warehouse = hasWarehouse
-        ? await resolveOdooWarehouse(client, obj.warehouse_id, companyId, 'warehouse_id')
+        ? await resolveOdooWarehouse(
+            client,
+            obj.warehouse_id,
+            effectiveCompanyId,
+            'warehouse_id',
+            companyScopeLabel
+          )
         : undefined;
       const values = {
         partner_id: partnerId,

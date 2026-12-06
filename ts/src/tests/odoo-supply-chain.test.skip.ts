@@ -638,7 +638,7 @@ describe('Odoo warehouse and company routing (live)', () => {
       // Best-effort cancel of test orders so the live environment stays clean
       if (createdSaleOrderIds.length) {
         await client
-          .callMethod('sale.order', '_action_cancel', createdSaleOrderIds)
+          .callMethod('sale.order', 'action_cancel', createdSaleOrderIds)
           .catch(() => {});
       }
       if (createdPurchaseOrderIds.length) {

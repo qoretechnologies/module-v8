@@ -8,8 +8,8 @@ import { getOdooCompanyAllowedValues } from '../helpers/get-company-allowed-valu
 import { getOdooPartnerAllowedValues } from '../helpers/get-partner-allowed-values';
 import {
   getOdooProductAllowedValues,
+  getOdooPurchaseWarehouseAllowedValues,
   getOdooReceiptPickingTypeAllowedValues,
-  getOdooWarehouseAllowedValues,
 } from '../helpers/get-supply-chain-allowed-values';
 import { getOdooActionError, getOdooDateTime } from '../helpers/records';
 import {
@@ -19,6 +19,7 @@ import {
   mapOdooOrderCreateError,
   ODOO_PURCHASE_ORDER_TYPE,
   resolveOdooCompanyId,
+  resolveOdooDefaultCompanyId,
   resolveOdooReceiptPickingTypeId,
 } from '../helpers/supply-chain';
 import { confirmOdooPurchaseOrder } from './confirm-purchase-order.action';
@@ -70,8 +71,9 @@ const options = {
   warehouse_id: {
     type: 'any',
     required: false,
-    get_allowed_values: getOdooWarehouseAllowedValues,
+    get_allowed_values: getOdooPurchaseWarehouseAllowedValues,
     allowed_values_creatable: true,
+    on_change: ['refetch'],
   },
   picking_type_id: {
     type: 'integer',
@@ -146,11 +148,18 @@ const createPurchaseOrder = QoreAppCreator.createLocalizedAction<typeof options>
       const hasWarehouse = obj?.warehouse_id !== undefined && obj?.warehouse_id !== null;
       const hasPickingType = obj?.picking_type_id !== undefined && obj?.picking_type_id !== null;
       const companyId = hasCompany ? await resolveOdooCompanyId(client, obj.company_id) : undefined;
+      const effectiveCompanyId =
+        companyId ??
+        (hasWarehouse || hasPickingType
+          ? await resolveOdooDefaultCompanyId(client, 'purchase.order')
+          : undefined);
+      const companyScopeLabel = hasCompany ? 'the selected company' : "the user's default company";
       const pickingTypeId = await resolveOdooReceiptPickingTypeId(
         client,
         obj?.picking_type_id,
         obj?.warehouse_id,
-        companyId
+        effectiveCompanyId,
+        companyScopeLabel
       );
       const values = {
         partner_id: partnerId,

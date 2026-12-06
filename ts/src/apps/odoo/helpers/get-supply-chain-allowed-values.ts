@@ -178,6 +178,36 @@ export const getOdooWarehouseAllowedValues: TQoreGetAllowedValuesFunction<
   });
 };
 
+/**
+ * Warehouses with an incoming receipt operation type (`in_type_id`), shown by name and short code
+ * (filtered to `company_id` when that option is selected)
+ */
+export const getOdooPurchaseWarehouseAllowedValues: TQoreGetAllowedValuesFunction<
+  TCustomConnOptions,
+  number
+> = async (context) => {
+  const companyId = context?.opts?.company_id;
+  const filter: unknown[] = [
+    ['in_type_id', '!=', false],
+    ...(typeof companyId === 'number' && Number.isInteger(companyId) && companyId > 0
+      ? [['company_id', '=', companyId]]
+      : []),
+  ];
+
+  return fetchOdooAllowedValues<TOdooWarehouse>({
+    ...getOdooConnection(context),
+    model: 'stock.warehouse',
+    filter,
+    fields: ['id', 'name', 'code', 'company_id'],
+    order: 'code, name, id',
+    mapItemToAllowedValue: (warehouse): IQoreAllowedValue<number> => ({
+      value: warehouse.id,
+      display_name: warehouse.code ? `${warehouse.name} (${warehouse.code})` : warehouse.name,
+      desc: describe(['Code', warehouse.code], ['Company', referenceName(warehouse.company_id)]),
+    }),
+  });
+};
+
 type TOdooPickingType = {
   id: number;
   name: string;
@@ -188,17 +218,27 @@ type TOdooPickingType = {
 
 /**
  * Incoming receipt operation types (`stock.picking.type` with `code = 'incoming'`) accessible to the
- * configured connection's companies (filtered to `company_id` when that option is selected)
+ * configured connection's companies (filtered to `company_id` and `warehouse_id` when selected)
  */
 export const getOdooReceiptPickingTypeAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
   number
 > = async (context) => {
   const companyId = context?.opts?.company_id;
+  const rawWarehouseId = context?.opts?.warehouse_id;
+  const warehouseId =
+    typeof rawWarehouseId === 'number' && Number.isInteger(rawWarehouseId) && rawWarehouseId > 0
+      ? rawWarehouseId
+      : typeof rawWarehouseId === 'string' && /^\d+$/.test(rawWarehouseId.trim())
+        ? Number(rawWarehouseId.trim())
+        : undefined;
   const filter: unknown[] = [
     ['code', '=', 'incoming'],
     ...(typeof companyId === 'number' && Number.isInteger(companyId) && companyId > 0
       ? [['company_id', '=', companyId]]
+      : []),
+    ...(warehouseId !== undefined && Number.isSafeInteger(warehouseId) && warehouseId > 0
+      ? [['warehouse_id', '=', warehouseId]]
       : []),
   ];
 

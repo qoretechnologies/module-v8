@@ -545,6 +545,57 @@ describe('the method calls of the clients', () => {
     ]);
   });
 
+  it('passes create context and calls default_get through JSON-2 (m5)', async () => {
+    respond({ body: [42] }, { body: { company_id: 3 } });
+    const json2 = await createOdooClient({ base_url: 'http://127.0.0.1:8169', api_key: 'secret' });
+    await expect(
+      json2.create('purchase.order', { partner_id: 8 }, { company_id: 3 })
+    ).resolves.toBe(42);
+    await expect(json2.defaultGet('purchase.order', ['company_id'])).resolves.toEqual({
+      company_id: 3,
+    });
+    expect(recordCalls().map((call) => [call.url, call.body])).toEqual([
+      [
+        'http://127.0.0.1:8169/json/2/purchase.order/create',
+        { vals_list: [{ partner_id: 8 }], context: { company_id: 3 } },
+      ],
+      [
+        'http://127.0.0.1:8169/json/2/purchase.order/default_get',
+        { fields_list: ['company_id'] },
+      ],
+    ]);
+  });
+
+  it('passes create context and calls default_get through JSON-RPC (m5)', async () => {
+    const rpc = (result: unknown) => ({ body: { jsonrpc: '2.0', id: 1, result } });
+    respond(rpc(7), rpc(43), rpc({ company_id: 3 }));
+    const jsonrpc = await createOdooClient({
+      base_url: 'http://127.0.0.1:8169',
+      database: 'kestrel',
+      username: 'admin',
+      password: 'pw',
+    });
+    await expect(
+      jsonrpc.create('purchase.order', { partner_id: 8 }, { company_id: 3 })
+    ).resolves.toBe(43);
+    await expect(jsonrpc.defaultGet('purchase.order', ['company_id'])).resolves.toEqual({
+      company_id: 3,
+    });
+    expect(recordCalls().map((call) => call.body.params.args)).toEqual([
+      ['kestrel', 'admin', 'pw'],
+      [
+        'kestrel',
+        7,
+        'pw',
+        'purchase.order',
+        'create',
+        [{ partner_id: 8 }],
+        { context: { company_id: 3 } },
+      ],
+      ['kestrel', 7, 'pw', 'purchase.order', 'default_get', [['company_id']], {}],
+    ]);
+  });
+
   it('reports the error of a method that Odoo refuses', async () => {
     respond({
       status: 422,

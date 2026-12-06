@@ -3576,8 +3576,8 @@
           "message": "Sklad pre vybavenie objednávky"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.d2FyZWhvdXNlX2lk.desc": {
-          "source": "The fulfillment warehouse (ID, short code, or name) for the sales order. Leave it empty to use Odoo's default warehouse for the user and company.",
-          "message": "Expedičný sklad (ID, krátky kód alebo názov) pre predajnú objednávku. Ponechajte prázdne pre použitie predvoleného skladu používateľa a spoločnosti v Odoo."
+          "source": "The fulfillment warehouse (ID, short code, or name) for the sales order. All-digit strings are treated as IDs, and short code matches take precedence over name matches. When company is empty, the warehouse must belong to the connection user's default company. Leave it empty to use Odoo's default warehouse for the user and company.",
+          "message": "Sklad na vybavenie (ID, krátky kód alebo názov) predajnej objednávky. Reťazce zložené iba z číslic sa považujú za ID a zhoda krátkeho kódu má prednosť pred zhodou názvu. Ak je spoločnosť prázdna, sklad musí patriť predvolenej spoločnosti používateľa pripojenia. Ponechajte prázdne pre použitie predvoleného skladu v Odoo pre používateľa a spoločnosť."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y2xpZW50X29yZGVyX3JlZg.display_name": {
           "source": "Customer reference",
@@ -3756,8 +3756,8 @@
           "message": "Sklad pre príjem objednávky"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.d2FyZWhvdXNlX2lk.desc": {
-          "source": "The warehouse (ID, short code, or name) whose incoming receipt operation type is used to receive the order. Leave it empty (along with receipt operation type) to use Odoo's default receiving warehouse.",
-          "message": "Sklad (ID, krátky kód alebo názov), ktorého typ príjmovej operácie sa použije na príjem objednávky. Ponechajte prázdne (spolu s typom príjmovej operácie) pre použitie predvoleného príjmového skladu v Odoo."
+          "source": "The warehouse (ID, short code, or name) whose incoming receipt operation type is used to receive the order. All-digit strings are treated as IDs, and short code matches take precedence over name matches. When company is empty, the warehouse must belong to the connection user's default company. Leave it empty (along with receipt operation type) to use Odoo's default receiving warehouse.",
+          "message": "Sklad (ID, krátky kód alebo názov), ktorého typ príjmovej operácie sa použije na príjem objednávky. Reťazce zložené iba z číslic sa považujú za ID a zhoda krátkeho kódu má prednosť pred zhodou názvu. Ak je spoločnosť prázdna, sklad musí patriť predvolenej spoločnosti používateľa pripojenia. Ponechajte prázdne (spolu s typom príjmovej operácie) pre použitie predvoleného príjmového skladu v Odoo."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGlja2luZ190eXBlX2lk.display_name": {
           "source": "Receipt operation type",
@@ -3768,8 +3768,8 @@
           "message": "Typ prichádzajúcej operácie pre príjem objednávky"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGlja2luZ190eXBlX2lk.desc": {
-          "source": "The incoming operation type (stock.picking.type) used to receive the purchase order. Leave it empty (along with warehouse) to use Odoo's default receipt operation type.",
-          "message": "Typ prichádzajúcej operácie (stock.picking.type) použitý na príjem nákupnej objednávky. Ponechajte prázdne (spolu so skladom) pre použitie predvoleného typu príjmovej operácie v Odoo."
+          "source": "The incoming operation type (stock.picking.type) used to receive the purchase order. When company is empty, the operation type must belong to the connection user's default company. Leave it empty (along with warehouse) to use Odoo's default receipt operation type.",
+          "message": "Typ príjmovej operácie (stock.picking.type) použitý na príjem nákupnej objednávky. Ak je spoločnosť prázdna, typ operácie musí patriť predvolenej spoločnosti používateľa pripojenia. Ponechajte prázdne (spolu so skladom) pre použitie predvoleného typu príjmovej operácie v Odoo."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGFydG5lcl9yZWY.display_name": {
           "source": "Vendor reference",
