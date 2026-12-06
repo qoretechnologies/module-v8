@@ -474,6 +474,39 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return out + text.substr(cursor);
     }
 
+    #! Replaces a single URL path segment \a seg in \a text only in path context (preceded by "/" but not "//")
+    #! and without treating "." as a right boundary, so host names and free text are never corrupted (qore#8630).
+    private static string replacePathSegment(string text, string seg, string replacement) {
+        if (!seg.val() || !text.val()) {
+            return text;
+        }
+        int slen = seg.length();
+        int pos = text.find(seg);
+        if (pos < 0) {
+            return text;
+        }
+        string out = "";
+        int cursor = 0;
+        int text_len = text.length();
+        while (pos >= 0) {
+            int end = pos + slen;
+            bool left_ok = pos > 0 && text[pos - 1] == "/" && (pos < 2 || text[pos - 2] != "/");
+            bool right_ok = end == text_len
+                || text[end] =~ /[\/?#\s"'),;\]:>&]/;
+            if (left_ok && right_ok) {
+                out += text.substr(cursor, pos - cursor) + replacement;
+                cursor = end;
+                pos = text.find(seg, end);
+            } else {
+                pos = text.find(seg, pos + 1);
+            }
+        }
+        if (cursor == 0) {
+            return text;
+        }
+        return out + text.substr(cursor);
+    }
+
     #! Scrubs the connection's raw secret URL path segments from a diagnostic or error string (idempotent)
     string scrubSecretUrlText(string text) {
         if (!secret_url_path || !text.val()) {
@@ -549,7 +582,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                         return b.length() <=> a.length();
                     });
                     foreach string seg in (segs) {
-                        text = TypeScriptAppRestConnection::replaceAtBoundary(text, seg, "<masked>", True);
+                        text = TypeScriptAppRestConnection::replacePathSegment(text, seg, "<masked>");
                     }
                 }
             }
