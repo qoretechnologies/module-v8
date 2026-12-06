@@ -761,6 +761,28 @@ class MagentoAuthTest inherits QUnit::Test {
             ("9223372036854775808", "9223372036854775807", 1),
             ("-9223372036854775809", "-9223372036854775808", -1),
             ("-9223372036854775808", "-9223372036854775807", -1),
+            # -LONG_MIN with a leading zero is the same overflowed double: equal as numbers, so compared as bytes
+            ("9223372036854775808", "09223372036854775808", 1),
+            ("9223372036854775807", "09223372036854775807", 0),
+            ("-9223372036854775808", "-09223372036854775808", 0),
+            # both are INF (or -INF): equal as numbers, so compared as bytes
+            ("1e400", "1e999", -1),
+            ("-1e400", "-1e999", -1),
+            ("1e400", "1e400", 0),
+            # each whitespace byte of PHP before and after a number: the key is a number only because the byte is
+            # whitespace (as bytes, "\v10" < "9" and "10\v" < "9")
+            (" 10", "9", 1),
+            ("\t10", "9", 1),
+            ("\n10", "9", 1),
+            ("\r10", "9", 1),
+            ("\v10", "9", 1),
+            ("\f10", "9", 1),
+            ("10 ", "9", 1),
+            ("10\t", "9", 1),
+            ("10\n", "9", 1),
+            ("10\r", "9", 1),
+            ("10\v", "9", 1),
+            ("10\f", "9", 1),
             # not numeric: compared as bytes, so not as numbers
             ("5a", "10", 1),
             ("1e", "9", -1),
@@ -787,6 +809,34 @@ class MagentoAuthTest inherits QUnit::Test {
             assertEq(MagentoAuthTest::cmpStr(c[1], c[0], -c[2]),
                 MagentoAuthTest::cmpStr(c[1], c[0], TypeScriptAppRestClient::phpSmartStrcmp(c[1], c[0])));
         }
+
+        # the results of PHP 8.4.28, the PHP of the Magento 2.4.9 test instance (<=> of two strings and ksort() of an
+        # array with these keys); the same vectors are in ts/src/tests/magento-auth.test.ts
+        list<list<auto>> php_cmps = (
+            ("1e400", "1e999", -1),
+            ("-1e400", "-1e999", -1),
+            ("\v10", "9", 1),
+            ("10\v", "9", 1),
+            ("9223372036854775808", "09223372036854775808", 1),
+            ("09223372036854775808", "9223372036854775808", -1),
+            ("9223372036854775807", "09223372036854775807", 0),
+            ("\x0010", "9", -1),
+        );
+        foreach list<auto> c in (php_cmps) {
+            assertEq(MagentoAuthTest::cmpStr(c[0], c[1], c[2]),
+                MagentoAuthTest::cmpStr(c[0], c[1], TypeScriptAppRestClient::phpSmartStrcmp(c[0], c[1])),
+                "PHP 8.4.28");
+        }
+        assertEq(("-1e400", "9", "1e400", "1e999", "a"),
+            TypeScriptAppRestClient::phpKsortKeys(("1e999", "9", "1e400", "a", "-1e400")), "PHP 8.4.28");
+        assertEq(("9", "\v10", "\f10", " 10", "a"),
+            TypeScriptAppRestClient::phpKsortKeys(("\v10", "9", "\f10", "a", " 10")), "PHP 8.4.28");
+        assertEq(("09223372036854775808", "9223372036854775808", "1e30", "a"),
+            TypeScriptAppRestClient::phpKsortKeys(("9223372036854775808", "09223372036854775808", "1e30", "a")),
+            "PHP 8.4.28");
+        assertEq((" 5", "9", "9.0", "1e1", "010", "1e400", "5a", "a"),
+            TypeScriptAppRestClient::phpKsortKeys(("9", "1e1", "a", "010", " 5", "5a", "9.0", "1e400")),
+            "PHP 8.4.28");
 
         # ksort() order; equal numbers keep their order (PHP 8 sorts are stable)
         assertEq((" 5", "9", "1e1", "010", "a"), TypeScriptAppRestClient::phpKsortKeys(("9", "1e1", "a", "010", " 5")));

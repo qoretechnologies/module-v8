@@ -806,6 +806,28 @@ describe('Magento authentication (qore#8616)', () => {
         ['9223372036854775808', '9223372036854775807', 1],
         ['-9223372036854775809', '-9223372036854775808', -1],
         ['-9223372036854775808', '-9223372036854775807', -1],
+        // -LONG_MIN with a leading zero is the same overflowed double: equal as numbers, so compared as bytes
+        ['9223372036854775808', '09223372036854775808', 1],
+        ['9223372036854775807', '09223372036854775807', 0],
+        ['-9223372036854775808', '-09223372036854775808', 0],
+        // both are INF (or -INF): equal as numbers, so compared as bytes
+        ['1e400', '1e999', -1],
+        ['-1e400', '-1e999', -1],
+        ['1e400', '1e400', 0],
+        // each whitespace byte of PHP before and after a number: the key is a number only because the byte is
+        // whitespace (as bytes, "\x0b10" < "9" and "10\x0b" < "9")
+        [' 10', '9', 1],
+        ['\t10', '9', 1],
+        ['\n10', '9', 1],
+        ['\r10', '9', 1],
+        ['\v10', '9', 1],
+        ['\f10', '9', 1],
+        ['10 ', '9', 1],
+        ['10\t', '9', 1],
+        ['10\n', '9', 1],
+        ['10\r', '9', 1],
+        ['10\v', '9', 1],
+        ['10\f', '9', 1],
       ];
       for (const [a, b, expected] of cases) {
         expect(`${JSON.stringify(a)} <=> ${JSON.stringify(b)}: ${cmp(a, b)}`).toBe(
@@ -846,6 +868,41 @@ describe('Magento authentication (qore#8616)', () => {
         expect(`${JSON.stringify(b)} <=> ${JSON.stringify(a)}: ${cmp(b, a)}`).toBe(
           `${JSON.stringify(b)} <=> ${JSON.stringify(a)}: ${-expected || 0}`
         );
+      }
+    });
+
+    // The results of PHP 8.4.28, the PHP of the Magento 2.4.9 test instance (<=> of two strings and ksort() of an
+    // array with these keys); the same vectors are in test/magento-auth.qtest
+    it('matches PHP 8.4.28 comparisons and ksort() orders', () => {
+      const cmps: Array<[string, string, number]> = [
+        ['1e400', '1e999', -1],
+        ['-1e400', '-1e999', -1],
+        ['\v10', '9', 1],
+        ['10\v', '9', 1],
+        ['9223372036854775808', '09223372036854775808', 1],
+        ['09223372036854775808', '9223372036854775808', -1],
+        ['9223372036854775807', '09223372036854775807', 0],
+        ['\x0010', '9', -1],
+      ];
+      for (const [a, b, expected] of cmps) {
+        expect(`${JSON.stringify(a)} <=> ${JSON.stringify(b)}: ${cmp(a, b)}`).toBe(
+          `${JSON.stringify(a)} <=> ${JSON.stringify(b)}: ${expected}`
+        );
+      }
+      const sorts: Array<[string[], string[]]> = [
+        [['1e999', '9', '1e400', 'a', '-1e400'], ['-1e400', '9', '1e400', '1e999', 'a']],
+        [['\v10', '9', '\f10', 'a', ' 10'], ['9', '\v10', '\f10', ' 10', 'a']],
+        [
+          ['9223372036854775808', '09223372036854775808', '1e30', 'a'],
+          ['09223372036854775808', '9223372036854775808', '1e30', 'a'],
+        ],
+        [
+          ['9', '1e1', 'a', '010', ' 5', '5a', '9.0', '1e400'],
+          [' 5', '9', '9.0', '1e1', '010', '1e400', '5a', 'a'],
+        ],
+      ];
+      for (const [keys, expected] of sorts) {
+        expect(phpKsortKeys(keys)).toEqual(expected);
       }
     });
 
