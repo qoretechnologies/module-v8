@@ -259,6 +259,18 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionDataProviderBase::processError": "works on its arguments",
             "TypeScriptActionDataProviderBase::stripNonSerializableData": "works on its arguments",
             "TypeScriptHubspotRestClient::getCmsScope": "works on its arguments",
+            "TypeScriptAppRestClient::extractFormUrlEncodedBody": "works on its arguments: extracts form-urlencoded "
+                "body text (qoretechnologies/qore#8616)",
+            "TypeScriptAppRestClient::isOAuth1Enabled": "works on its arguments: checks whether OAuth 1.0a signing "
+                "is enabled for the options/app (qoretechnologies/qore#8616)",
+            "TypeScriptAppRestClient::extractOAuth1Options": "works on its arguments: extracts OAuth 1.0a options "
+                "from connection options (qoretechnologies/qore#8616)",
+            "TypeScriptAppRestClient::rfc5849PercentEncode": "works on its arguments: RFC 5849 percent-encoding "
+                "(qoretechnologies/qore#8616)",
+            "TypeScriptAppRestClient::buildOAuth1AuthorizationHeader": "works on its arguments: builds OAuth 1.0a "
+                "Authorization header (qoretechnologies/qore#8616)",
+            "TypeScriptAppRestClient::rethrowMappedCustomTokenError": "works on its arguments: maps custom token "
+                "authentication errors (qoretechnologies/qore#8616)",
             "TenantActionRunner::refuseSandboxed": "only raises an exception for sandboxed code",
             # calls of sandboxed code are made by TenantActionRunner in the tenant's own program, without the shared
             # cache
@@ -523,12 +535,16 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionWebhookEventDataProvider::getStaticInfoImpl": RImpl,
             "TypeScriptActionWebhookEventDataProvider::stop": ROwnMethod,
             "TypeScriptAppRestClient::copySelf": ROwnMethod,
+            "TypeScriptAppRestClient::customGetTokenIntern": RImpl,
             "TypeScriptAppRestClient::getUpdateOptionsAfterLogin": ROwnMethod,
             "TypeScriptAppRestClient::makePostAuthCall": ROwnMethod,
             "TypeScriptAppRestClient::signRequest": RImpl,
             "TypeScriptAppRestClient::hasOAuth2TokenHeader": RPure,
             "TypeScriptAppRestClient::getRestClientOptions": RPure,
+            "TypeScriptAppRestClientIo::customGetTokenIntern": RImpl,
             "TypeScriptAppRestClientIo::gotOAuth2LoginInfo": RImpl,
+            "TypeScriptAppRestClientIo::prepareRawRequest": RImpl,
+            "TypeScriptAppRestClientIo::prepareRequest": RImpl,
             "TypeScriptAppRestConnection::getAsyncImpl": RImpl,
             "TypeScriptAppRestConnection::getConnectionSchemeInfoImpl": RImpl,
             "TypeScriptAppRestConnection::getImpl": RImpl,

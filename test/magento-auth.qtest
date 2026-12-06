@@ -357,6 +357,11 @@ class MagentoAuthTest inherits QUnit::Test {
             "non-opt-in app does not enable OAuth 1.0a signing by option names alone");
         assertTrue(exists TypeScriptAppRestClient::extractOAuth1Options(vec_creds, "Magento"),
             "Magento opts into OAuth 1.0a signing");
+
+        # Missing credentials raise OAUTH1-ERROR instead of RUNTIME-TYPE-ERROR
+        assertThrows("OAUTH1-ERROR", sub () {
+            TypeScriptAppRestClient::buildOAuth1AuthorizationHeader("GET", "https://example.com", "/", {});
+        });
     }
 
     connBearerTest() {

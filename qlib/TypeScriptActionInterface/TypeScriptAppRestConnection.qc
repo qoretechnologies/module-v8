@@ -215,6 +215,11 @@ public class TypeScriptAppRestClient inherits RestClient {
     */
     static string buildOAuth1AuthorizationHeader(string method, string base_url, *string path,
             hash<auto> oauth1_opts, *string timestamp, *string nonce, *string form_body) {
+        if (!oauth1_opts.consumer_key.val() || !oauth1_opts.consumer_secret.val()
+                || !oauth1_opts.access_token.val() || !oauth1_opts.access_token_secret.val()) {
+            throw "OAUTH1-ERROR", "missing required OAuth 1.0a credentials (consumer_key, consumer_secret, "
+                "access_token, access_token_secret)";
+        }
         string full_url;
         if (path.val() && path =~ /^https?:\/\//i) {
             full_url = path;
@@ -677,7 +682,7 @@ public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
         return rv;
     }
 
-    private signOAuth1IfNeeded(string method, string path, *data body, reference<*hash<auto>> hdr) {
+    private:internal signOAuth1IfNeeded(string method, string path, *data body, reference<*hash<auto>> hdr) {
         if (oauth1_opts) {
             *string form_body = TypeScriptAppRestClient::extractFormUrlEncodedBody(body, hdr);
             hdr.authorization = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
