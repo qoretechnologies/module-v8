@@ -42,8 +42,10 @@ import {
   getOdooLocationAllowedValues,
   getOdooProductAllowedValues,
   getOdooPurchaseOrderAllowedValues,
+  getOdooReceiptPickingTypeAllowedValues,
   getOdooSaleOrderAllowedValues,
   getOdooTransferAllowedValues,
+  getOdooWarehouseAllowedValues,
 } from '../apps/odoo/helpers/get-supply-chain-allowed-values';
 import { getOdooPartnerAllowedValues } from '../apps/odoo/helpers/get-partner-allowed-values';
 import { getOdooConnection } from '../apps/odoo/helpers/constants';
@@ -489,5 +491,161 @@ describe('Odoo inventory, purchase and sales (live)', () => {
       include_bank_accounts: true,
     });
     expect(partnerWithBanks.bank_accounts.length).toBeGreaterThan(0);
+  });
+});
+
+describe('Odoo warehouse and company routing (live)', () => {
+  it('routes sales and purchase orders to explicit warehouses and validates invalid/inaccessible selections', async () => {
+    const { subdomain, base_url, api_key, username, password } = context.conn_opts;
+    if ((!subdomain && !base_url) || (!api_key && (!username || !password))) {
+      throw new Error(
+        'Please set ODOO_SUBDOMAIN or ODOO_BASE_URL (with ODOO_DATABASE), and ODOO_API_KEY or ODOO_USERNAME and ODOO_PASSWORD.'
+      );
+    }
+
+    const client = await createOdooClient(getOdooConnection(context));
+    const allowedWarehouses = await getOdooWarehouseAllowedValues(context);
+    expect(allowedWarehouses.length).toBeGreaterThan(0);
+    const allowedReceiptTypes = await getOdooReceiptPickingTypeAllowedValues(context);
+    expect(allowedReceiptTypes.length).toBeGreaterThan(0);
+
+    const whRecords = await client.searchRead<{
+      id: number;
+      name: string;
+      code: string;
+      company_id: [number, string];
+      out_type_id: [number, string];
+      in_type_id: [number, string];
+    }>('stock.warehouse', [], ['id', 'name', 'code', 'company_id', 'out_type_id', 'in_type_id'], {
+      order: 'code, name, id',
+    });
+    expect(whRecords.length).toBeGreaterThan(0);
+
+    const [partner] = await client.searchRead<{ id: number; name: string }>(
+      'res.partner',
+      [],
+      ['id', 'name'],
+      { limit: 1, order: 'id asc' }
+    );
+    expect(partner?.id).toBeGreaterThan(0);
+
+    const [product] = await client.searchRead<{ id: number; name: string }>(
+      'product.product',
+      [['type', '!=', 'service']],
+      ['id', 'name'],
+      { limit: 1, order: 'id asc' }
+    );
+    expect(product?.id).toBeGreaterThan(0);
+
+    const targets = whRecords.length >= 2 ? [whRecords[0], whRecords[1]] : [whRecords[0]];
+    const createdSaleOrderIds: number[] = [];
+    const createdPurchaseOrderIds: number[] = [];
+
+    try {
+      // Sales orders: explicit selection of each warehouse (first by ID, second by short code)
+      for (let i = 0; i < targets.length; i++) {
+        const wh = targets[i];
+        const so = await run(CreateOdooSaleOrder, {
+          partner_id: partner.id,
+          company_id: wh.company_id[0],
+          warehouse_id: i === 0 ? wh.id : wh.code,
+          origin: `WH-SO-${wh.code}-${suffix}`,
+          lines: [{ product_id: product.id, quantity: 1 }],
+          confirm: true,
+        });
+        createdSaleOrderIds.push(so.id);
+        expect(so.warehouse_id).toEqual({ id: wh.id, name: wh.name });
+        expect(so.company_id).toEqual({ id: wh.company_id[0], name: wh.company_id[1] });
+        expect(so.deliveries.length).toBeGreaterThan(0);
+        expect(so.deliveries[0].picking_type_id.id).toBe(wh.out_type_id[0]);
+
+        const fetched = await run(GetOdooSaleOrder, { sale_order_id: so.id });
+        expect(fetched.warehouse_id).toEqual({ id: wh.id, name: wh.name });
+      }
+
+      // Sales order with omitted warehouse_id preserves Odoo's default
+      const defaultSo = await run(CreateOdooSaleOrder, {
+        partner_id: partner.id,
+        origin: `WH-SO-DEFAULT-${suffix}`,
+        lines: [{ product_id: product.id, quantity: 1 }],
+      });
+      createdSaleOrderIds.push(defaultSo.id);
+      expect(defaultSo.warehouse_id?.id).toBeGreaterThan(0);
+
+      // Purchase orders: explicit selection of each warehouse (first by warehouse_id code, second by picking_type_id)
+      for (let i = 0; i < targets.length; i++) {
+        const wh = targets[i];
+        const po = await run(CreateOdooPurchaseOrder, {
+          partner_id: partner.id,
+          company_id: wh.company_id[0],
+          ...(i === 0 ? { warehouse_id: wh.code } : { picking_type_id: wh.in_type_id[0] }),
+          origin: `WH-PO-${wh.code}-${suffix}`,
+          lines: [{ product_id: product.id, quantity: 2, price_unit: 5 }],
+          confirm: true,
+        });
+        createdPurchaseOrderIds.push(po.id);
+        expect(po.company_id).toEqual({ id: wh.company_id[0], name: wh.company_id[1] });
+        expect(po.picking_type_id?.id).toBe(wh.in_type_id[0]);
+        expect(po.receipts.length).toBeGreaterThan(0);
+        expect(po.receipts[0].picking_type_id.id).toBe(wh.in_type_id[0]);
+
+        const fetched = await run(GetOdooPurchaseOrder, { purchase_order_id: po.id });
+        expect(fetched.picking_type_id?.id).toBe(wh.in_type_id[0]);
+      }
+
+      // Purchase order with omitted warehouse_id/picking_type_id preserves Odoo's default
+      const defaultPo = await run(CreateOdooPurchaseOrder, {
+        partner_id: partner.id,
+        origin: `WH-PO-DEFAULT-${suffix}`,
+        lines: [{ product_id: product.id, quantity: 1, price_unit: 5 }],
+      });
+      createdPurchaseOrderIds.push(defaultPo.id);
+      expect(defaultPo.picking_type_id?.id).toBeGreaterThan(0);
+
+      // Negative: invalid or inaccessible warehouse, picking type, and company give clear errors naming the option
+      await expect(
+        run(CreateOdooSaleOrder, {
+          partner_id: partner.id,
+          warehouse_id: 999999,
+          lines: [{ product_id: product.id, quantity: 1 }],
+        })
+      ).rejects.toThrow(/the "warehouse_id" option/);
+
+      await expect(
+        run(CreateOdooSaleOrder, {
+          partner_id: partner.id,
+          warehouse_id: `NONEXISTENT-${suffix}`,
+          lines: [{ product_id: product.id, quantity: 1 }],
+        })
+      ).rejects.toThrow(/the "warehouse_id" option/);
+
+      await expect(
+        run(CreateOdooSaleOrder, {
+          partner_id: partner.id,
+          company_id: 999999,
+          lines: [{ product_id: product.id, quantity: 1 }],
+        })
+      ).rejects.toThrow(/the "company_id" option/);
+
+      await expect(
+        run(CreateOdooPurchaseOrder, {
+          partner_id: partner.id,
+          picking_type_id: 999999,
+          lines: [{ product_id: product.id, quantity: 1 }],
+        })
+      ).rejects.toThrow(/the "picking_type_id" option/);
+    } finally {
+      // Best-effort cancel of test orders so the live environment stays clean
+      if (createdSaleOrderIds.length) {
+        await client
+          .callMethod('sale.order', 'action_cancel', createdSaleOrderIds)
+          .catch(() => {});
+      }
+      if (createdPurchaseOrderIds.length) {
+        await client
+          .callMethod('purchase.order', 'button_cancel', createdPurchaseOrderIds)
+          .catch(() => {});
+      }
+    }
   });
 });

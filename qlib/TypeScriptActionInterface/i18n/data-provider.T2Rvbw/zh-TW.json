@@ -3555,6 +3555,30 @@
           "source": "The quantity to sell, in the product's unit of measure; more than zero.",
           "message": "要銷售的數量，以產品的計量單位表示；必須大於零。"
         },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y29tcGFueV9pZA.display_name": {
+          "source": "Company",
+          "message": "公司"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y29tcGFueV9pZA.short_desc": {
+          "source": "The company for the sales order",
+          "message": "銷售訂單所屬公司"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y29tcGFueV9pZA.desc": {
+          "source": "The company that the sales order belongs to. Leave it empty to use the connection user's default company in Odoo.",
+          "message": "銷售訂單所屬的公司。留空以使用 Odoo 連線使用者的預設公司。"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.d2FyZWhvdXNlX2lk.display_name": {
+          "source": "Warehouse",
+          "message": "倉庫"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.d2FyZWhvdXNlX2lk.short_desc": {
+          "source": "The warehouse to fulfill the order from",
+          "message": "出貨此訂單的倉庫"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.d2FyZWhvdXNlX2lk.desc": {
+          "source": "The fulfillment warehouse (ID, short code, or name) for the sales order. All-digit strings are treated as IDs, and short code matches take precedence over name matches. When company is empty, the warehouse must belong to the connection user's default company. Leave it empty to use Odoo's default warehouse for the user and company.",
+          "message": "銷售訂單的出貨倉庫（ID、簡碼或名稱）。全數字字串會視為 ID，且簡碼比對優先於名稱比對。未指定公司時，倉庫必須屬於連線使用者的預設公司。留空則使用 Odoo 為該使用者與公司設定的預設倉庫。"
+        },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y2xpZW50X29yZGVyX3JlZg.display_name": {
           "source": "Customer reference",
           "message": "客戶參考"
@@ -3710,6 +3734,42 @@
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.bGluZXM.field.cXVhbnRpdHk.desc": {
           "source": "The quantity to buy, in the product's purchase unit of measure; more than zero.",
           "message": "要採購的數量，以產品的採購計量單位表示；必須大於零。"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.Y29tcGFueV9pZA.display_name": {
+          "source": "Company",
+          "message": "公司"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.Y29tcGFueV9pZA.short_desc": {
+          "source": "The company for the purchase order",
+          "message": "採購訂單所屬公司"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.Y29tcGFueV9pZA.desc": {
+          "source": "The company that the purchase order belongs to. Leave it empty to use the connection user's default company in Odoo.",
+          "message": "採購訂單所屬的公司。留空以使用 Odoo 連線使用者的預設公司。"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.d2FyZWhvdXNlX2lk.display_name": {
+          "source": "Warehouse",
+          "message": "倉庫"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.d2FyZWhvdXNlX2lk.short_desc": {
+          "source": "The warehouse to receive the order into",
+          "message": "接收此訂單的倉庫"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.d2FyZWhvdXNlX2lk.desc": {
+          "source": "The warehouse (ID, short code, or name) whose incoming receipt operation type is used to receive the order. All-digit strings are treated as IDs, and short code matches take precedence over name matches. When company is empty, the warehouse must belong to the connection user's default company. Leave it empty (along with receipt operation type) to use Odoo's default receiving warehouse.",
+          "message": "用於接收訂單之入庫作業類型的倉庫（ID、簡碼或名稱）。全數字字串會視為 ID，且簡碼比對優先於名稱比對。未指定公司時，倉庫必須屬於連線使用者的預設公司。留空（連同入庫作業類型）則使用 Odoo 的預設收貨倉庫。"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGlja2luZ190eXBlX2lk.display_name": {
+          "source": "Receipt operation type",
+          "message": "入庫作業類型"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGlja2luZ190eXBlX2lk.short_desc": {
+          "source": "The incoming operation type for receiving the order",
+          "message": "用於接收訂單的入庫作業類型"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGlja2luZ190eXBlX2lk.desc": {
+          "source": "The incoming operation type (stock.picking.type) used to receive the purchase order. When company is empty, the operation type must belong to the connection user's default company. Leave it empty (along with warehouse) to use Odoo's default receipt operation type.",
+          "message": "用於接收採購訂單的入庫作業類型（stock.picking.type）。未指定公司時，作業類型必須屬於連線使用者的預設公司。留空（連同倉庫）則使用 Odoo 的預設收貨作業類型。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGFydG5lcl9yZWY.display_name": {
           "source": "Vendor reference",

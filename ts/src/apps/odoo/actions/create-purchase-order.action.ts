@@ -4,14 +4,23 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { ODOO_APP_NAME, OdooError } from '../constants';
 import { createOdooClient, getOdooConnection } from '../helpers/constants';
+import { getOdooCompanyAllowedValues } from '../helpers/get-company-allowed-values';
 import { getOdooPartnerAllowedValues } from '../helpers/get-partner-allowed-values';
-import { getOdooProductAllowedValues } from '../helpers/get-supply-chain-allowed-values';
+import {
+  getOdooProductAllowedValues,
+  getOdooPurchaseWarehouseAllowedValues,
+  getOdooReceiptPickingTypeAllowedValues,
+} from '../helpers/get-supply-chain-allowed-values';
 import { getOdooActionError, getOdooDateTime } from '../helpers/records';
 import {
   getOdooId,
   getOdooPurchaseOrder,
   getOdooQuantity,
+  mapOdooOrderCreateError,
   ODOO_PURCHASE_ORDER_TYPE,
+  resolveOdooCompanyId,
+  resolveOdooDefaultCompanyId,
+  resolveOdooReceiptPickingTypeId,
 } from '../helpers/supply-chain';
 import { confirmOdooPurchaseOrder } from './confirm-purchase-order.action';
 
@@ -52,6 +61,24 @@ const options = {
       },
     },
     required: true,
+  },
+  company_id: {
+    type: 'integer',
+    required: false,
+    get_allowed_values: getOdooCompanyAllowedValues,
+    on_change: ['refetch'],
+  },
+  warehouse_id: {
+    type: 'any',
+    required: false,
+    get_allowed_values: getOdooPurchaseWarehouseAllowedValues,
+    allowed_values_creatable: true,
+    on_change: ['refetch'],
+  },
+  picking_type_id: {
+    type: 'integer',
+    required: false,
+    get_allowed_values: getOdooReceiptPickingTypeAllowedValues,
   },
   partner_ref: {
     type: 'string',
@@ -114,15 +141,42 @@ const createPurchaseOrder = QoreAppCreator.createLocalizedAction<typeof options>
   options,
   api_function: async (obj, _opts, context) => {
     try {
+      const partnerId = getOdooId(obj?.partner_id, 'partner_id');
+      const orderLine = getOdooPurchaseOrderLines(obj?.lines as TLine[]);
+      const client = await createOdooClient(getOdooConnection(context));
+      const hasCompany = obj?.company_id !== undefined && obj?.company_id !== null;
+      const hasWarehouse = obj?.warehouse_id !== undefined && obj?.warehouse_id !== null;
+      const hasPickingType = obj?.picking_type_id !== undefined && obj?.picking_type_id !== null;
+      const companyId = hasCompany ? await resolveOdooCompanyId(client, obj.company_id) : undefined;
+      const effectiveCompanyId =
+        companyId ??
+        (hasWarehouse || hasPickingType
+          ? await resolveOdooDefaultCompanyId(client, 'purchase.order')
+          : undefined);
+      const companyScopeLabel = hasCompany ? 'the selected company' : "the user's default company";
+      const pickingTypeId = await resolveOdooReceiptPickingTypeId(
+        client,
+        obj?.picking_type_id,
+        obj?.warehouse_id,
+        effectiveCompanyId,
+        companyScopeLabel
+      );
       const values = {
-        partner_id: getOdooId(obj?.partner_id, 'partner_id'),
-        order_line: getOdooPurchaseOrderLines(obj?.lines as TLine[]),
+        partner_id: partnerId,
+        order_line: orderLine,
+        ...(companyId !== undefined ? { company_id: companyId } : {}),
+        ...(pickingTypeId !== undefined ? { picking_type_id: pickingTypeId } : {}),
         ...(obj?.partner_ref ? { partner_ref: obj.partner_ref } : {}),
         ...(obj?.origin ? { origin: obj.origin } : {}),
         ...(obj?.notes ? { notes: obj.notes } : {}),
       };
-      const client = await createOdooClient(getOdooConnection(context));
-      const id = await client.create('purchase.order', values);
+      const createContext = companyId !== undefined ? { company_id: companyId } : undefined;
+      let id: number;
+      try {
+        id = await client.create('purchase.order', values, createContext);
+      } catch (error) {
+        throw mapOdooOrderCreateError(error, { hasWarehouse, hasPickingType, hasCompany });
+      }
       if (obj?.confirm) {
         try {
           return await confirmOdooPurchaseOrder(client, id);

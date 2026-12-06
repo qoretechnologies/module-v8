@@ -3555,6 +3555,30 @@
           "source": "The quantity to sell, in the product's unit of measure; more than zero.",
           "message": "Die zu verkaufende Menge in der Mengeneinheit des Produkts; größer als null."
         },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y29tcGFueV9pZA.display_name": {
+          "source": "Company",
+          "message": "Unternehmen"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y29tcGFueV9pZA.short_desc": {
+          "source": "The company for the sales order",
+          "message": "Das Unternehmen für den Verkaufsauftrag"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y29tcGFueV9pZA.desc": {
+          "source": "The company that the sales order belongs to. Leave it empty to use the connection user's default company in Odoo.",
+          "message": "Das Unternehmen, zu dem der Verkaufsauftrag gehört. Leer lassen, um das Standardunternehmen des Verbindungsbenutzers in Odoo zu verwenden."
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.d2FyZWhvdXNlX2lk.display_name": {
+          "source": "Warehouse",
+          "message": "Lager"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.d2FyZWhvdXNlX2lk.short_desc": {
+          "source": "The warehouse to fulfill the order from",
+          "message": "Das Lager für die Auslieferung des Auftrags"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.d2FyZWhvdXNlX2lk.desc": {
+          "source": "The fulfillment warehouse (ID, short code, or name) for the sales order. All-digit strings are treated as IDs, and short code matches take precedence over name matches. When company is empty, the warehouse must belong to the connection user's default company. Leave it empty to use Odoo's default warehouse for the user and company.",
+          "message": "Das Auslieferungslager (ID, Kurzcode oder Name) für den Verkaufsauftrag. Rein numerische Zeichenfolgen werden als IDs behandelt, und Kurzcode-Treffer haben Vorrang vor Namens-Treffern. Wenn das Unternehmen leer ist, muss das Lager zum Standardunternehmen des Verbindungsbenutzers gehören. Leer lassen, um das Standardlager in Odoo für Benutzer und Unternehmen zu verwenden."
+        },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y2xpZW50X29yZGVyX3JlZg.display_name": {
           "source": "Customer reference",
           "message": "Kundenreferenz"
@@ -3710,6 +3734,42 @@
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.bGluZXM.field.cXVhbnRpdHk.desc": {
           "source": "The quantity to buy, in the product's purchase unit of measure; more than zero.",
           "message": "Die zu kaufende Menge in der Einkaufsmengeneinheit des Produkts; größer als null."
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.Y29tcGFueV9pZA.display_name": {
+          "source": "Company",
+          "message": "Unternehmen"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.Y29tcGFueV9pZA.short_desc": {
+          "source": "The company for the purchase order",
+          "message": "Das Unternehmen für die Bestellung"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.Y29tcGFueV9pZA.desc": {
+          "source": "The company that the purchase order belongs to. Leave it empty to use the connection user's default company in Odoo.",
+          "message": "Das Unternehmen, zu dem die Bestellung gehört. Leer lassen, um das Standardunternehmen des Verbindungsbenutzers in Odoo zu verwenden."
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.d2FyZWhvdXNlX2lk.display_name": {
+          "source": "Warehouse",
+          "message": "Lager"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.d2FyZWhvdXNlX2lk.short_desc": {
+          "source": "The warehouse to receive the order into",
+          "message": "Das Lager für den Wareneingang der Bestellung"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.d2FyZWhvdXNlX2lk.desc": {
+          "source": "The warehouse (ID, short code, or name) whose incoming receipt operation type is used to receive the order. All-digit strings are treated as IDs, and short code matches take precedence over name matches. When company is empty, the warehouse must belong to the connection user's default company. Leave it empty (along with receipt operation type) to use Odoo's default receiving warehouse.",
+          "message": "Das Lager (ID, Kurzcode oder Name), dessen Wareneingangs-Vorgangsart zum Empfang der Bestellung verwendet wird. Rein numerische Zeichenfolgen werden als IDs behandelt, und Kurzcode-Treffer haben Vorrang vor Namens-Treffern. Wenn das Unternehmen leer ist, muss das Lager zum Standardunternehmen des Verbindungsbenutzers gehören. Leer lassen (zusammen mit der Wareneingangs-Vorgangsart), um das Standard-Empfangslager in Odoo zu verwenden."
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGlja2luZ190eXBlX2lk.display_name": {
+          "source": "Receipt operation type",
+          "message": "Wareneingangsvorgangstyp"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGlja2luZ190eXBlX2lk.short_desc": {
+          "source": "The incoming operation type for receiving the order",
+          "message": "Der eingehende Vorgangstyp für den Empfang der Bestellung"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGlja2luZ190eXBlX2lk.desc": {
+          "source": "The incoming operation type (stock.picking.type) used to receive the purchase order. When company is empty, the operation type must belong to the connection user's default company. Leave it empty (along with warehouse) to use Odoo's default receipt operation type.",
+          "message": "Die Wareneingangs-Vorgangsart (stock.picking.type) zum Empfang der Bestellung. Wenn das Unternehmen leer ist, muss die Vorgangsart zum Standardunternehmen des Verbindungsbenutzers gehören. Leer lassen (zusammen mit dem Lager), um die Standard-Wareneingangs-Vorgangsart in Odoo zu verwenden."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGFydG5lcl9yZWY.display_name": {
           "source": "Vendor reference",

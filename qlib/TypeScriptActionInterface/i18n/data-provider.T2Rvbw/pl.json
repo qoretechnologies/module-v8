@@ -3555,6 +3555,30 @@
           "source": "The quantity to sell, in the product's unit of measure; more than zero.",
           "message": "Ilość do sprzedaży, w jednostce miary produktu; większa od zera."
         },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y29tcGFueV9pZA.display_name": {
+          "source": "Company",
+          "message": "Firma"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y29tcGFueV9pZA.short_desc": {
+          "source": "The company for the sales order",
+          "message": "Firma dla zamówienia sprzedaży"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y29tcGFueV9pZA.desc": {
+          "source": "The company that the sales order belongs to. Leave it empty to use the connection user's default company in Odoo.",
+          "message": "Firma, do której należy zamówienie sprzedaży. Pozostaw puste, aby użyć domyślnej firmy użytkownika połączenia w Odoo."
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.d2FyZWhvdXNlX2lk.display_name": {
+          "source": "Warehouse",
+          "message": "Magazyn"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.d2FyZWhvdXNlX2lk.short_desc": {
+          "source": "The warehouse to fulfill the order from",
+          "message": "Magazyn do realizacji zamówienia"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.d2FyZWhvdXNlX2lk.desc": {
+          "source": "The fulfillment warehouse (ID, short code, or name) for the sales order. All-digit strings are treated as IDs, and short code matches take precedence over name matches. When company is empty, the warehouse must belong to the connection user's default company. Leave it empty to use Odoo's default warehouse for the user and company.",
+          "message": "Magazyn realizacji (ID, krótki kod lub nazwa) dla zamówienia sprzedaży. Ciągi złożone wyłącznie z cyfr są traktowane jako ID, a dopasowania krótkiego kodu mają pierwszeństwo przed dopasowaniami nazwy. Gdy firma jest pusta, magazyn musi należeć do domyślnej firmy użytkownika połączenia. Pozostaw puste, aby użyć domyślnego magazynu Odoo dla użytkownika i firmy."
+        },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.Y2xpZW50X29yZGVyX3JlZg.display_name": {
           "source": "Customer reference",
           "message": "Odwołanie klienta"
@@ -3710,6 +3734,42 @@
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.bGluZXM.field.cXVhbnRpdHk.desc": {
           "source": "The quantity to buy, in the product's purchase unit of measure; more than zero.",
           "message": "Ilość do zakupu, w jednostce miary zakupu produktu; większa od zera."
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.Y29tcGFueV9pZA.display_name": {
+          "source": "Company",
+          "message": "Firma"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.Y29tcGFueV9pZA.short_desc": {
+          "source": "The company for the purchase order",
+          "message": "Firma dla zamówienia zakupu"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.Y29tcGFueV9pZA.desc": {
+          "source": "The company that the purchase order belongs to. Leave it empty to use the connection user's default company in Odoo.",
+          "message": "Firma, do której należy zamówienie zakupu. Pozostaw puste, aby użyć domyślnej firmy użytkownika połączenia w Odoo."
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.d2FyZWhvdXNlX2lk.display_name": {
+          "source": "Warehouse",
+          "message": "Magazyn"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.d2FyZWhvdXNlX2lk.short_desc": {
+          "source": "The warehouse to receive the order into",
+          "message": "Magazyn do przyjęcia zamówienia"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.d2FyZWhvdXNlX2lk.desc": {
+          "source": "The warehouse (ID, short code, or name) whose incoming receipt operation type is used to receive the order. All-digit strings are treated as IDs, and short code matches take precedence over name matches. When company is empty, the warehouse must belong to the connection user's default company. Leave it empty (along with receipt operation type) to use Odoo's default receiving warehouse.",
+          "message": "Magazyn (ID, krótki kod lub nazwa), którego typ operacji przyjęcia służy do odbioru zamówienia. Ciągi złożone wyłącznie z cyfr są traktowane jako ID, a dopasowania krótkiego kodu mają pierwszeństwo przed dopasowaniami nazwy. Gdy firma jest pusta, magazyn musi należeć do domyślnej firmy użytkownika połączenia. Pozostaw puste (wraz z typem operacji przyjęcia), aby użyć domyślnego magazynu przyjęć w Odoo."
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGlja2luZ190eXBlX2lk.display_name": {
+          "source": "Receipt operation type",
+          "message": "Typ operacji przyjęcia"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGlja2luZ190eXBlX2lk.short_desc": {
+          "source": "The incoming operation type for receiving the order",
+          "message": "Typ operacji przychodzącej do przyjęcia zamówienia"
+        },
+        "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGlja2luZ190eXBlX2lk.desc": {
+          "source": "The incoming operation type (stock.picking.type) used to receive the purchase order. When company is empty, the operation type must belong to the connection user's default company. Leave it empty (along with warehouse) to use Odoo's default receipt operation type.",
+          "message": "Typ operacji przyjęcia (stock.picking.type) używany do odbioru zamówienia zakupu. Gdy firma jest pusta, typ operacji musi należeć do domyślnej firmy użytkownika połączenia. Pozostaw puste (wraz z magazynem), aby użyć domyślnego typu operacji przyjęcia w Odoo."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGFydG5lcl9yZWY.display_name": {
           "source": "Vendor reference",

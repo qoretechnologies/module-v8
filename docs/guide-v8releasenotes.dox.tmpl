@@ -5,6 +5,13 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - Odoo: optional fulfillment warehouse and company selection on \c create_sale_order (\c warehouse_id by ID,
+      short code, or name with allowed values from \c stock.warehouse, plus \c company_id) and optional receiving
+      warehouse, receipt operation type, and company selection on \c create_purchase_order (\c warehouse_id mapped
+      to its incoming receipt \c in_type_id, \c picking_type_id, and \c company_id, with \c picking_type_id returned
+      on purchase orders); omitting the options preserves Odoo's defaults, and invalid, ambiguous, inaccessible, or
+      cross-company selections fail with an error naming the option
+      (<a href="https://github.com/qoretechnologies/qore/issues/8617">issue 8617</a>)
     - Magento: added support for integration access tokens (\c access_token, Bearer) and OAuth 1.0a request signing
       compatible with Magento 2.4.9 (\c consumer_key, \c consumer_secret, \c access_token, \c access_token_secret
       with \c HMAC-SHA256) in both the TypeScript app helpers/triggers and
