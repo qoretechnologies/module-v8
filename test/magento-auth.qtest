@@ -769,6 +769,9 @@ class MagentoAuthTest inherits QUnit::Test {
             (" -9223372036854775809", "-5", -1),
             ("\n-9223372036854775809", "-9223372036854775808", -1),
             (" 9223372036854775808", "5", 1),
+            # 19 digits equal to -LONG_MIN: a long only if the first byte after the whitespace is "-"
+            (" -9223372036854775808", "-9223372036854775808", 0),
+            ("\t-9223372036854775808", "-9223372036854775809", 1),
             # the largest long against a double
             ("9223372036854775807", "9.3e18", -1),
             # 19 digits from -LONG_MIN up are doubles that overflowed: above every long
@@ -853,6 +856,10 @@ class MagentoAuthTest inherits QUnit::Test {
             ("-9223372036854775808", "\n-9223372036854775809", 1),
             (" 99999999999999999999", "5", 1),
             (" 9223372036854775808", "5", 1),
+            (" -9223372036854775808", "-9223372036854775808", 0),
+            ("-9223372036854775808", " -9223372036854775808", 0),
+            ("\t-9223372036854775808", "-9223372036854775809", 1),
+            ("-9223372036854775809", "\t-9223372036854775808", -1),
         );
         foreach list<auto> c in (php_cmps) {
             assertEq(MagentoAuthTest::cmpStr(c[0], c[1], c[2]),
