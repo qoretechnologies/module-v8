@@ -4,6 +4,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { fetchMagentoAllowedValues } from '../../magento/helpers/constants';
+import { getMagentoRequestAuth } from './auth';
 
 type TMagentoOrderData = {
   entity_id: string;
@@ -37,23 +38,11 @@ export const getMagentoOrderIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
   string
 > = async (context): Promise<IQoreAllowedValue<string>[]> => {
-  const token = context?.conn_opts?.token;
-  const url = context?.conn_opts?.url;
-
-  const missingValues: string[] = [];
-
-  if (!url) missingValues.push('url');
-  if (!token) missingValues.push('token');
-
-  if (missingValues.length) {
-    throw new Error(
-      `All of the following values are required: ${missingValues.join(', ')} to fetch order allowed values for Magento`
-    );
-  }
+  const { url, auth } = getMagentoRequestAuth(context?.conn_opts);
 
   const orders = await fetchMagentoAllowedValues<TMagentoOrderData>({
-    url: url!,
-    token: token!,
+    url,
+    auth,
     mapItemToAllowedValue: mapMagentoOrder,
     path: '/V1/orders',
   });

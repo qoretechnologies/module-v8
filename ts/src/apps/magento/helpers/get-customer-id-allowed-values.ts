@@ -4,6 +4,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { fetchMagentoAllowedValues } from '../../magento/helpers/constants';
+import { getMagentoRequestAuth } from './auth';
 
 type TMagentoCustomerData = {
   id: string;
@@ -40,24 +41,11 @@ export const createMagentoCustomerAllowedValues = (
   field: 'id' | 'email'
 ): TQoreGetAllowedValuesFunction<TCustomConnOptions, string> => {
   return async (context): Promise<IQoreAllowedValue<string>[]> => {
-    const token = context?.conn_opts?.token;
-    const url = context?.conn_opts?.url;
-
-    const missingValues: string[] = [];
-
-    if (!url) missingValues.push('url');
-    if (!token) missingValues.push('token');
-
-    if (missingValues.length) {
-      throw new Error(
-        `All of the following values are required: ${missingValues.join(', ')}` +
-          ` to fetch customer allowed values for Magento`
-      );
-    }
+    const { url, auth } = getMagentoRequestAuth(context?.conn_opts);
 
     const customers = await fetchMagentoAllowedValues<TMagentoCustomerData>({
-      url: url!,
-      token: token!,
+      url,
+      auth,
       mapItemToAllowedValue: getMapMagentoCustomerFunction(field),
       path: '/V1/customers/search',
     });

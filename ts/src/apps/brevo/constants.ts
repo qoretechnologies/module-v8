@@ -21,6 +21,7 @@ export const BREVO_CONN_OPTIONS = {
       `- Generate a new API key\n` +
       `- Copy the api key value`,
     type: 'string',
+    sensitive: true,
   },
 } satisfies TCustomConnOptions;
 

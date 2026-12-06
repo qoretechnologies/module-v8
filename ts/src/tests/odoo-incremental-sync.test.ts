@@ -704,8 +704,9 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
     const events: any[] = [];
     let stop = false;
     jest.useFakeTimers();
+    let done: Promise<void> | undefined;
     try {
-      const done = (UpdatedOdooPartner as any).event_function(
+      done = (UpdatedOdooPartner as any).event_function(
         { ...context, opts: {} },
         (event: any) => {
           events.push(event);
@@ -717,11 +718,16 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
       for (let i = 0; i < 4 && !stop; ++i) {
         await jest.advanceTimersByTimeAsync(60 * 60 * 1000);
       }
-      stop = true;
-      await jest.advanceTimersByTimeAsync(60 * 60 * 1000);
-      await done;
     } finally {
-      jest.useRealTimers();
+      try {
+        stop = true;
+        if (done) {
+          await jest.advanceTimersByTimeAsync(60 * 60 * 1000);
+          await done;
+        }
+      } finally {
+        jest.useRealTimers();
+      }
     }
 
     expect(events).toEqual([
@@ -799,8 +805,9 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
     let stop = false;
 
     jest.useFakeTimers();
+    let done: Promise<void> | undefined;
     try {
-      const done = (UpdatedOdooPartner as any).event_function(
+      done = (UpdatedOdooPartner as any).event_function(
         { ...context, opts: {} },
         (event: any) => {
           delivered.push({ id: event.id, write_date: event.write_date, name: event.name });
@@ -861,11 +868,16 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
       pollCount = delivered.length;
       await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
       expect(delivered).toHaveLength(pollCount);
-      stop = true;
-      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
-      await done;
     } finally {
-      jest.useRealTimers();
+      try {
+        stop = true;
+        if (done) {
+          await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+          await done;
+        }
+      } finally {
+        jest.useRealTimers();
+      }
     }
   });
 
@@ -1000,8 +1012,9 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
     let stop = false;
 
     jest.useFakeTimers();
+    let done: Promise<void> | undefined;
     try {
-      const done = (UpdatedOdooPartner as any).event_function(
+      done = (UpdatedOdooPartner as any).event_function(
         { ...context, opts: {} },
         (event: any) => {
           delivered.push(event.id);
@@ -1044,12 +1057,16 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
 
       expect(delivered).toHaveLength(1300);
       expect(new Set(delivered).size).toBe(1300);
-
-      stop = true;
-      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
-      await done;
     } finally {
-      jest.useRealTimers();
+      try {
+        stop = true;
+        if (done) {
+          await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+          await done;
+        }
+      } finally {
+        jest.useRealTimers();
+      }
     }
   });
 
@@ -1116,8 +1133,9 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
     let stop = false;
 
     jest.useFakeTimers();
+    let done: Promise<void> | undefined;
     try {
-      const done = (UpdatedOdooPartner as any).event_function(
+      done = (UpdatedOdooPartner as any).event_function(
         { ...context, opts: {} },
         (event: any) => {
           delivered.push({ id: event.id, write_date: event.write_date });
@@ -1158,12 +1176,16 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
       // Subsequent quiet poll delivers nothing
       await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
       expect(delivered).toHaveLength(2);
-
-      stop = true;
-      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
-      await done;
     } finally {
-      jest.useRealTimers();
+      try {
+        stop = true;
+        if (done) {
+          await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+          await done;
+        }
+      } finally {
+        jest.useRealTimers();
+      }
     }
   });
 
@@ -1270,20 +1292,26 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
       return matched.slice(start, start + count);
     });
 
-    const savedCheckpoints: any[] = [];
+    let saveCount = 0;
+    let maxSavedSize = 0;
+    let stop = false;
     const checkpoint = {
       get: () => undefined as any,
       set: (state: any) => {
-        savedCheckpoints.push(state);
+        saveCount += 1;
+        maxSavedSize = Math.max(maxSavedSize, Array.isArray(state?.edits) ? state.edits.length : 0);
+        if (saveCount > 50) {
+          stop = true;
+        }
       },
     };
 
     const delivered: number[] = [];
-    let stop = false;
 
     jest.useFakeTimers();
+    let done: Promise<void> | undefined;
     try {
-      const done = runWithTriggerCheckpoint(checkpoint, () =>
+      done = runWithTriggerCheckpoint(checkpoint, () =>
         (UpdatedOdooPartner as any).event_function(
           { ...context, opts: {} },
           (event: any) => {
@@ -1308,17 +1336,15 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
       }
 
       // 40 polls drain 20,000 rows (500 per poll)
-      for (let p = 0; p < 40; p++) {
+      for (let p = 0; p < 40 && !stop; p++) {
         await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
       }
-      expect(delivered).toHaveLength(20_000);
-      expect(new Set(delivered).size).toBe(20_000);
 
       // Checkpoint size is capped at <= 10,000 and saved once per poll (41 total: 1 baseline + 40 burst polls), not 20,001
-      expect(savedCheckpoints.length).toBeLessThanOrEqual(42);
-      for (const cp of savedCheckpoints) {
-        expect(cp.edits.length).toBeLessThanOrEqual(ODOO_FETCH_ALL_MAX_RECORDS);
-      }
+      expect(saveCount).toBeLessThanOrEqual(42);
+      expect(maxSavedSize).toBeLessThanOrEqual(ODOO_FETCH_ALL_MAX_RECORDS);
+      expect(delivered).toHaveLength(20_000);
+      expect(new Set(delivered).size).toBe(20_000);
 
       // Quiet poll after the 20,000-row write: 0 duplicates and exactly 2 search_read requests (forward + overlap)
       const beforeQuiet = searchReadCount;
@@ -1331,12 +1357,16 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
       await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
       expect(searchReadCount - beforeQuiet2).toBe(2);
       expect(delivered).toHaveLength(20_000);
-
-      stop = true;
-      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
-      await done;
     } finally {
-      jest.useRealTimers();
+      try {
+        stop = true;
+        if (done) {
+          await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+          await done;
+        }
+      } finally {
+        jest.useRealTimers();
+      }
     }
   });
 
@@ -1377,8 +1407,9 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
     let stop = false;
 
     jest.useFakeTimers();
+    let done: Promise<void> | undefined;
     try {
-      const done = (UpdatedOdooPartner as any).event_function(
+      done = (UpdatedOdooPartner as any).event_function(
         { ...context, opts: {} },
         (event: any) => {
           delivered.push(event.id);
@@ -1400,12 +1431,16 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
       table[0] = { ...table[0], name: 'Updated After Start', write_date: '2026-12-05 10:00:05' };
       await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
       expect(delivered).toEqual([1]);
-
-      stop = true;
-      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
-      await done;
     } finally {
-      jest.useRealTimers();
+      try {
+        stop = true;
+        if (done) {
+          await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+          await done;
+        }
+      } finally {
+        jest.useRealTimers();
+      }
     }
   });
 
@@ -1446,8 +1481,9 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
     let stop = false;
 
     jest.useFakeTimers();
+    let done: Promise<void> | undefined;
     try {
-      const done = (UpdatedOdooPartner as any).event_function(
+      done = (UpdatedOdooPartner as any).event_function(
         { ...context, opts: {} },
         (event: any) => {
           delivered.push({ id: event.id, write_date: event.write_date });
@@ -1494,12 +1530,16 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
         { id: 100, write_date: '2026-12-05T10:00:10Z' },
         { id: 5, write_date: '2026-12-05T10:00:10Z' },
       ]);
-
-      stop = true;
-      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
-      await done;
     } finally {
-      jest.useRealTimers();
+      try {
+        stop = true;
+        if (done) {
+          await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+          await done;
+        }
+      } finally {
+        jest.useRealTimers();
+      }
     }
   });
 
@@ -1509,25 +1549,101 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
     ['updated_purchase_order', UpdatedOdooPurchaseOrder],
     ['updated_sale_order', UpdatedOdooSaleOrder],
     ['updated_transfer', UpdatedOdooTransfer],
+  ])('wires retainWindowMs and maxRetainedItems on %s trigger', async (_name, trigger: any) => {
+    const spy = jest
+      .spyOn(eventTriggers, 'pollUpdatedItemsForTrigger')
+      .mockResolvedValue(undefined);
+    try {
+      await trigger.event_function(
+        { ...context, opts: {} },
+        () => {},
+        () => true
+      );
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy.mock.calls[0][0]).toMatchObject({
+        retainWindowMs: ODOO_TRIGGER_OVERLAP_MS,
+        maxRetainedItems: ODOO_FETCH_ALL_MAX_RECORDS,
+      });
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it.each([
+    ['updated_lead', 'crm.lead', LEAD_FIELDS, UpdatedOdooLead],
+    [
+      'updated_purchase_order',
+      'purchase.order',
+      { id: 'integer', name: 'char', write_date: 'datetime' },
+      UpdatedOdooPurchaseOrder,
+    ],
+    [
+      'updated_sale_order',
+      'sale.order',
+      { id: 'integer', name: 'char', write_date: 'datetime' },
+      UpdatedOdooSaleOrder,
+    ],
+    [
+      'updated_transfer',
+      'stock.picking',
+      { id: 'integer', name: 'char', write_date: 'datetime' },
+      UpdatedOdooTransfer,
+    ],
   ])(
-    'wires retainWindowMs and maxRetainedItems on %s trigger',
-    async (_name, trigger: any) => {
-      const spy = jest
-        .spyOn(eventTriggers, 'pollUpdatedItemsForTrigger')
-        .mockResolvedValue(undefined);
-      try {
-        await trigger.event_function(
-          { ...context, opts: {} },
-          () => {},
-          () => true
-        );
-        expect(spy).toHaveBeenCalledTimes(1);
-        expect(spy.mock.calls[0][0]).toMatchObject({
-          retainWindowMs: ODOO_TRIGGER_OVERLAP_MS,
-          maxRetainedItems: ODOO_FETCH_ALL_MAX_RECORDS,
+    'seeds the overlap window on a fresh start for %s (0 false events over 100 recent records, then 1 event on edit)',
+    async (_name, model, modelFields, trigger: any) => {
+      fields(model, modelFields);
+      const table = Array.from({ length: 100 }, (_, i) => ({
+        id: i + 1,
+        name: `Rec ${i + 1}`,
+        active: true,
+        write_date: '2026-12-05 10:00:00',
+      }));
+
+      on(model, 'search_read', (body) => {
+        const matched = table.filter((r) => evalOdooDomain(r, body.domain ?? []));
+        const desc = String(body.order ?? '').includes('desc');
+        matched.sort((a, b) => {
+          const cmp =
+            a.write_date < b.write_date ? -1 : a.write_date > b.write_date ? 1 : a.id - b.id;
+          return desc ? -cmp : cmp;
         });
+        const start = body.offset ?? 0;
+        const count = body.limit ?? 50;
+        return matched.slice(start, start + count);
+      });
+
+      const delivered: number[] = [];
+      let stop = false;
+
+      jest.useFakeTimers();
+      let done: Promise<void> | undefined;
+      try {
+        done = trigger.event_function(
+          { ...context, opts: {} },
+          (event: any) => {
+            delivered.push(event.id);
+          },
+          () => stop
+        );
+
+        await jest.advanceTimersByTimeAsync(0);
+        await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+        expect(delivered).toEqual([]);
+
+        table[0] = { ...table[0], name: 'Updated', write_date: '2026-12-05 10:00:05' };
+        await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+        expect(delivered).toEqual([1]);
       } finally {
-        spy.mockRestore();
+        try {
+          stop = true;
+          if (done) {
+            await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+            await done;
+          }
+        } finally {
+          jest.useRealTimers();
+        }
       }
     }
   );

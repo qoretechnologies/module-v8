@@ -992,8 +992,80 @@
           "message": "Magento에 연결"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.message.c2V0dXA.content": {
-          "source": "To connect to Magento, you will need your **Store URL** and an **Integration Access Token**.\n\n## Creating an Integration Token\n\n1. Log in to your Magento Admin Panel\n2. Navigate to **System** → **Integrations**\n3. Click **Add New Integration**\n4. Fill in the integration details:\n   - **Name**: Give it a descriptive name (e.g., \"Qore Integration\")\n   - **Email**: Your admin email\n   - **Callback URL** and **Identity Link URL**: Can be left empty for token-based access\n5. Go to the **API** tab\n6. Select the **Resource Access** level:\n   - Choose **All** for full access, or\n   - Choose **Custom** and select specific resources needed\n7. Click **Save**\n8. Click **Activate** on the integration\n9. Click **Allow** in the confirmation popup\n10. Copy the **Access Token** from the displayed credentials\n\n## Connection Details\n\n### Store URL\nYour Magento store's base URL (e.g., `https://your-store.com`). Include the protocol (https://) but do not include trailing slashes.\n\n### Access Token\nThe integration access token generated when you activated the integration. This token authenticates all API requests.\n\n## For Magento 2.4.4 and Later\n\nIf you're using Magento 2.4.4+, you may need to enable bearer token authentication:\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n**Note:** Integration tokens do not expire unless manually revoked. Store your access token securely and limit the integration's API access to only the resources needed for your use case.",
-          "message": "Magento에 연결하려면 **스토어 URL**과 **통합 액세스 토큰**이 필요합니다.\n\n## 통합 토큰 생성하기\n\n1. Magento 관리 패널에 로그인합니다\n2. **시스템** → **통합**으로 이동합니다\n3. **새 통합 추가**를 클릭합니다\n4. 통합 세부 정보를 입력합니다:\n   - **이름**: 설명 가능한 이름을 지정하세요 (예: \"Qore 통합\")\n   - **이메일**: 관리자 이메일\n   - **콜백 URL** 및 **아이덴티티 링크 URL**: 토큰 기반 접근 시 비워둘 수 있습니다\n5. **API** 탭으로 이동합니다\n6. **리소스 접근 권한** 수준을 선택합니다:\n   - 전체 접근 권한을 원하시면 **모두**를 선택하거나,\n   - **사용자 지정**을 선택하고 필요한 특정 리소스를 선택합니다\n7. **저장**을 클릭합니다\n8. 통합에서 **활성화**를 클릭합니다\n9. 확인 팝업에서 **허용**을 클릭합니다\n10. 표시된 자격 증명에서 **액세스 토큰**을 복사합니다\n\n## 연결 세부 정보\n\n### 스토어 URL\nMagento 스토어의 기본 URL (예: `https://your-store.com`). 프로토콜 (https://)을 포함하되, 끝에 슬래시를 포함하지 마세요.\n\n### 액세스 토큰\n통합을 활성화할 때 생성된 통합 액세스 토큰입니다. 이 토큰은 모든 API 요청을 인증합니다.\n\n## Magento 2.4.4 이상 사용 시\n\nMagento 2.4.4 이상을 사용하는 경우 베어러 토큰 인증을 활성화해야 할 수 있습니다:\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n**참고:** 통합 토큰은 수동으로 취소하지 않는 한 만료되지 않습니다. 액세스 토큰을 안전하게 보관하고, 사용 사례에 필요한 리소스만 통합의 API 접근 권한에 제한하세요."
+          "source": "To connect to Magento, you need your **Store URL** and one of the following authentication methods.\n\n## Which Authentication Method to Use\n\n- **Integration Access Token (Recommended)**: Works with Magento 2.4's default admin Two-Factor Authentication (2FA) enabled. On Magento 2.4.4+, requires enabling standalone bearer tokens.\n- **OAuth 1.0a (Recommended if standalone bearer tokens are disabled)**: Uses the integration's Consumer Key, Consumer Secret, Access Token, and Access Token Secret (signed with HMAC-SHA256). Works with admin 2FA enabled and does **not** require enabling standalone bearer tokens.\n- **Admin Username & Password (Legacy)**: Only works on stores where admin 2FA is disabled. Standard Magento 2.4 stores with 2FA enabled refuse `POST /rest/V1/integration/admin/token`.\n\n## Creating a Least-Privilege Integration\n\n1. Log in to your Magento Admin Panel\n2. Navigate to **System** → **Integrations**\n3. Click **Add New Integration**\n4. Fill in the integration details:\n   - **Name**: Give it a descriptive name (e.g., \"Qore Integration\")\n   - **Email**: Your admin email\n   - **Callback URL** and **Identity Link URL**: Leave empty\n5. Open the **API** tab and set **Resource Access** to **Custom**, selecting only the resources your workflows need (for example, **Sales** for orders/invoices/shipments, **Catalog** for products, **Customers** for customer records, and **Stores** for store configuration)\n6. Click **Save**, then click **Activate** → **Allow**\n7. Copy the generated **Access Token** (and, for OAuth 1.0a, the **Consumer Key**, **Consumer Secret**, and **Access Token Secret**)\n\n## Connection Details\n\n### Store URL\nYour Magento store's base URL (e.g., `https://your-store.com`). Include the protocol (`https://`) without trailing slashes.\n\n### Option 1: Integration Access Token\nEnter your integration's **Access Token** (`access_token`). On Magento 2.4.4+, enable standalone bearer tokens:\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n### Option 2: OAuth 1.0a\nEnter all four integration credentials: **Consumer Key** (`consumer_key`), **Consumer Secret** (`consumer_secret`), **Access Token** (`access_token`), and **Access Token Secret** (`access_token_secret`). Requests are signed using HMAC-SHA256 compatible with Magento 2.4.9.\n\n### Option 3: Admin Username & Password (2FA Off Only)\nEnter **Admin Username** (`username`) and **Admin Password** (`password`).\n\n**Note:** Integration tokens do not expire unless manually revoked. Store all credentials securely and grant only the minimum API resources required.",
+          "message": "Magento에 연결하려면 **스토어 URL**과 다음 인증 방법 중 하나가 필요합니다.\n\n## 사용할 인증 방법\n\n- **통합 액세스 토큰(권장)**: Magento 2.4의 기본 관리자 2단계 인증(2FA)이 활성화된 상태에서 작동합니다. Magento 2.4.4+에서는 독립형 Bearer 토큰을 활성화해야 합니다.\n- **OAuth 1.0a(독립형 Bearer 토큰이 비활성화된 경우 권장)**: 통합의 Consumer Key, Consumer Secret, Access Token 및 Access Token Secret을 사용합니다(HMAC-SHA256 서명). 관리자 2FA가 활성화되어 있어도 작동하며 독립형 Bearer 토큰을 활성화할 필요가 **없습니다**.\n- **관리자 사용자 이름 및 비밀번호(레거시)**: 관리자 2FA가 비활성화된 스토어에서만 작동합니다. 2FA가 활성화된 표준 Magento 2.4 스토어는 `POST /rest/V1/integration/admin/token`을 거부합니다.\n\n## 최소 권한 통합 만들기\n\n1. Magento 관리자 패널에 로그인합니다\n2. **System** → **Integrations**로 이동합니다\n3. **Add New Integration**을 클릭합니다\n4. 통합 세부 정보를 입력합니다:\n   - **Name**: 설명이 포함된 이름(예: \"Qore Integration\")\n   - **Email**: 관리자 이메일\n   - **Callback URL** 및 **Identity Link URL**: 비워 둡니다\n5. **API** 탭을 열고 **Resource Access**를 **Custom**으로 설정한 뒤 워크플로에 필요한 리소스만 선택합니다(예: 주문/송장/배송용 **Sales**, 제품용 **Catalog**, 고객용 **Customers**, 스토어 구성용 **Stores**)\n6. **Save**를 클릭한 다음 **Activate** → **Allow**를 클릭합니다\n7. 생성된 **Access Token**(OAuth 1.0a의 경우 **Consumer Key**, **Consumer Secret**, **Access Token Secret**도 함께)을 복사합니다\n\n## 연결 세부 정보\n\n### 스토어 URL\nMagento 스토어의 기본 URL(예: `https://your-store.com`). 후행 슬래시 없이 프로토콜(`https://`)을 포함하세요.\n\n### 옵션 1: 통합 액세스 토큰\n통합의 **Access Token**(`access_token`)을 입력합니다. Magento 2.4.4+에서는 독립형 Bearer 토큰을 활성화하세요:\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n### 옵션 2: OAuth 1.0a\n네 가지 통합 자격 증명을 모두 입력합니다: **Consumer Key**(`consumer_key`), **Consumer Secret**(`consumer_secret`), **Access Token**(`access_token`), **Access Token Secret**(`access_token_secret`). 요청은 Magento 2.4.9와 호환되는 HMAC-SHA256으로 서명됩니다.\n\n### 옵션 3: 관리자 사용자 이름 및 비밀번호(2FA 비활성화 전용)\n**관리자 사용자 이름**(`username`)과 **관리자 비밀번호**(`password`)를 입력합니다.\n\n**참고:** 통합 토큰은 수동으로 취소하지 않는 한 만료되지 않습니다. 모든 자격 증명을 안전하게 보관하고 필요한 최소한의 API 리소스만 부여하세요."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2Vu.display_name": {
+          "source": "Integration access token",
+          "message": "통합 액세스 토큰"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2Vu.short_desc": {
+          "source": "Magento integration access token (recommended)",
+          "message": "Magento 통합 액세스 토큰(권장)"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2Vu.desc": {
+          "source": "An integration access token created in Magento under Admin > System > Integrations. Works with admin two-factor authentication (2FA) enabled. On Magento 2.4.4+, standalone bearer tokens require \"Allow OAuth Access Tokens to be used as standalone Bearer tokens\" (oauth/consumer/enable_integration_as_bearer = 1); alternatively, also provide the OAuth 1.0a consumer key, consumer secret, and access token secret.",
+          "message": "Magento의 Admin > System > Integrations에서 생성한 통합 액세스 토큰입니다. 관리자 2단계 인증(2FA)이 활성화된 상태에서 작동합니다. Magento 2.4.4+에서 독립형 Bearer 토큰을 사용하려면 \"Allow OAuth Access Tokens to be used as standalone Bearer tokens\"(oauth/consumer/enable_integration_as_bearer = 1)가 필요하며, 대신 OAuth 1.0a의 consumer_key, consumer_secret 및 access_token_secret을 함께 제공할 수도 있습니다."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2VuX3NlY3JldA.display_name": {
+          "source": "OAuth 1.0a access token secret",
+          "message": "OAuth 1.0a 액세스 토큰 시크릿"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2VuX3NlY3JldA.short_desc": {
+          "source": "OAuth 1.0a access token secret from the Magento integration",
+          "message": "Magento 통합의 OAuth 1.0a 액세스 토큰 시크릿"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2VuX3NlY3JldA.desc": {
+          "source": "The Access Token Secret from Admin > System > Integrations. Used with consumer_key, consumer_secret, and access_token for OAuth 1.0a request signing.",
+          "message": "Admin > System > Integrations의 Access Token Secret입니다. OAuth 1.0a 요청 서명을 위해 consumer_key, consumer_secret, access_token과 함께 사용됩니다."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfa2V5.display_name": {
+          "source": "OAuth 1.0a consumer key",
+          "message": "OAuth 1.0a 컨슈머 키"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfa2V5.short_desc": {
+          "source": "OAuth 1.0a consumer key from the Magento integration",
+          "message": "Magento 통합의 OAuth 1.0a 컨슈머 키"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfa2V5.desc": {
+          "source": "The Consumer Key from Admin > System > Integrations. Provide together with consumer_secret, access_token, and access_token_secret to authenticate with OAuth 1.0a (HMAC-SHA256), which works with admin 2FA enabled and without enabling standalone bearer tokens.",
+          "message": "Admin > System > Integrations의 Consumer Key입니다. consumer_secret, access_token, access_token_secret과 함께 제공하여 OAuth 1.0a(HMAC-SHA256)로 인증하며, 관리자 2FA가 활성화되어 있고 독립형 Bearer 토큰을 활성화하지 않아도 작동합니다."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfc2VjcmV0.display_name": {
+          "source": "OAuth 1.0a consumer secret",
+          "message": "OAuth 1.0a 컨슈머 시크릿"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfc2VjcmV0.short_desc": {
+          "source": "OAuth 1.0a consumer secret from the Magento integration",
+          "message": "Magento 통합의 OAuth 1.0a 컨슈머 시크릿"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfc2VjcmV0.desc": {
+          "source": "The Consumer Secret from Admin > System > Integrations. Used with consumer_key, access_token, and access_token_secret for OAuth 1.0a request signing.",
+          "message": "Admin > System > Integrations의 Consumer Secret입니다. OAuth 1.0a 요청 서명을 위해 consumer_key, access_token, access_token_secret과 함께 사용됩니다."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.cGFzc3dvcmQ.display_name": {
+          "source": "Admin password",
+          "message": "관리자 비밀번호"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.cGFzc3dvcmQ.short_desc": {
+          "source": "Magento admin password (only for stores with admin 2FA disabled)",
+          "message": "Magento 관리자 비밀번호(관리자 2FA 비활성화 스토어 전용)"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.cGFzc3dvcmQ.desc": {
+          "source": "The Magento admin password, used with username when admin two-factor authentication (2FA) is disabled on the store.",
+          "message": "스토어에서 관리자 2단계 인증(2FA)이 비활성화된 경우 username과 함께 사용되는 Magento 관리자 비밀번호입니다."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.dXNlcm5hbWU.display_name": {
+          "source": "Admin username",
+          "message": "관리자 사용자 이름"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.dXNlcm5hbWU.short_desc": {
+          "source": "Magento admin username (only for stores with admin 2FA disabled)",
+          "message": "Magento 관리자 사용자 이름(관리자 2FA 비활성화 스토어 전용)"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.dXNlcm5hbWU.desc": {
+          "source": "The Magento admin username, used with password to request a short-lived admin token via POST /rest/V1/integration/admin/token. Magento 2.4 enables admin 2FA by default, which refuses this endpoint; use an integration access token or OAuth 1.0a instead when 2FA is enabled.",
+          "message": "POST /rest/V1/integration/admin/token을 통해 단기 관리자 토큰을 요청하기 위해 password와 함께 사용되는 Magento 관리자 사용자 이름입니다. Magento 2.4는 기본적으로 관리자 2FA를 활성화하여 이 엔드포인트를 거부하므로 2FA가 활성화된 경우 통합 액세스 토큰 또는 OAuth 1.0a를 사용하세요."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1haWxjaGltcA.display_name": {
           "source": "Mailchimp",

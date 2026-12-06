@@ -4,6 +4,11 @@ import {
   TCustomConnOptions,
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
+import {
+  buildMagentoAuthHeader,
+  formatMagentoAuthError,
+  getMagentoRequestAuth,
+} from './auth';
 
 type TMagentoOrderItemData = {
   item_id: string;
@@ -19,33 +24,28 @@ export const getMagentoOrderItemIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
   string
 > = async (context): Promise<IQoreAllowedValue<string>[]> => {
-  const token = context?.conn_opts?.token;
-  const url = context?.conn_opts?.url;
-  const orderId = context?.opts?.order_id || context?.opts?.entity.orderId;
+  const { url, auth } = getMagentoRequestAuth(context?.conn_opts);
+  const orderId = context?.opts?.order_id || context?.opts?.entity?.orderId;
 
-  const missingValues: string[] = [];
-
-  if (!url) missingValues.push('url');
-  if (!token) missingValues.push('token');
-  if (!orderId) missingValues.push('entity.orderId');
-
-  if (missingValues.length) {
+  if (!orderId) {
     throw new Error(
-      `All of the following values are required: ${missingValues.join(', ')} to fetch order item IDs from Magento`
+      'All of the following values are required: entity.orderId to fetch order item IDs from Magento'
     );
   }
 
   try {
+    const requestPath = `/rest/V1/orders/${orderId}`;
+    const authorization = buildMagentoAuthHeader(auth, 'GET', `${url}${requestPath}`);
     const response = await QorusRequest.get<{ data: { items: TMagentoOrderItemData[] } }>(
       {
-        path: `/rest/V1/orders/${orderId}`,
+        path: requestPath,
         headers: {
-          Authorization: `Bearer ${token}`,
+          Authorization: authorization,
           'Content-Type': 'application/json',
         },
       },
       {
-        url: url!,
+        url,
         endpointId: 'getMagentoOrderItemIdAllowedValues',
       }
     );
@@ -67,8 +67,6 @@ export const getMagentoOrderItemIdAllowedValues: TQoreGetAllowedValuesFunction<
         `Quantity Ordered: ${item.qty_ordered}`,
     }));
   } catch (error) {
-    throw new Error(
-      `Failed to fetch order item IDs: ${error instanceof Error ? error.message : String(error)}`
-    );
+    throw formatMagentoAuthError(error, auth.mode);
   }
 };

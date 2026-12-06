@@ -213,8 +213,13 @@ export const buildOdooOverlapSweepDomain = (
  * (`overlapMs`, default 60 s, `[W - overlapMs, W]`) when caught up to catch late-committing transactions
  * (including lower-ID commits in the watermark second `W`).
  *
- * Accepted trade-off: Odoo's `write_date` has 1-second resolution, so a second edit to the same record
- * within the same second as an already-delivered edit is not delivered as a separate event.
+ * Accepted trade-offs:
+ * - Odoo's `write_date` has 1-second resolution, so a second edit to the same record within the same second
+ *   as an already-delivered edit is not delivered as a separate event.
+ * - Retained overlap state is capped at `ODOO_FETCH_ALL_MAX_RECORDS` (10,000) entries: when more than
+ *   10,000 changes fall inside the 60-second overlap window, a late-committing transaction at or below
+ *   `evictedCursor` is not delivered by the overlap sweep; integrations that run >10,000-row/minute bulk
+ *   imports should reconcile periodically with `list_*` using a `write_date` watermark.
  */
 export const searchOdooUpdatedRecordsForTrigger = async <T = TOdooRecord>(
   client: IOdooClient,
