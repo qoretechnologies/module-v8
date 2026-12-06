@@ -221,6 +221,9 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionInterface::getUrlTemplateOptions": "a property of an app of the catalogue",
             "TypeScriptActionInterface::getPingResponseErrors": "a property of an app of the catalogue: the rules of "
                 "its ping (qoretechnologies/qore#8494)",
+            # pure functions of their arguments, tested directly (qoretechnologies/qore#8681)
+            "TypeScriptAppRestClient::phpSmartStrcmp": "pure: compares its arguments as PHP 8 does",
+            "TypeScriptAppRestClient::phpKsortKeys": "pure: orders its arguments as PHP 8 ksort() does",
             "TypeScriptAppRestConnection::raisePostAuthError": "raises an exception from its arguments with the "
                 "display name of an app of the catalogue (qoretechnologies/qore#8493)",
             "TypeScriptActionInterface::getRestConfig": "the REST options of an app of the catalogue; their secrets "

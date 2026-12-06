@@ -260,12 +260,12 @@ public class TypeScriptAppRestClient inherits RestClient {
     }
 
     #! ZEND_NORMALIZE_BOOL()
-    private static int phpNormalizeCompare(float n) {
+    private:internal static int phpNormalizeCompare(float n) {
         return n > 0.0 ? 1 : (n < 0.0 ? -1 : 0);
     }
 
     #! zend_binary_strcmp(): byte order, then length
-    private static int phpBinaryStrcmp(string s1, string s2) {
+    private:internal static int phpBinaryStrcmp(string s1, string s2) {
         binary b1 = s1.toBinary();
         binary b2 = s2.toBinary();
         int len = b1.size() < b2.size() ? b1.size() : b2.size();
@@ -278,19 +278,19 @@ public class TypeScriptAppRestClient inherits RestClient {
     }
 
     #! is \a c an ASCII digit
-    private static bool phpIsDigit(*int c) {
+    private:internal static bool phpIsDigit(*int c) {
         return exists c && c >= 0x30 && c <= 0x39;
     }
 
     #! is \a c whitespace for PHP's numeric strings: ' ', '\\t', '\\n', '\\r', '\\v', '\\f'
-    private static bool phpIsNumericSpace(*int c) {
+    private:internal static bool phpIsNumericSpace(*int c) {
         return exists c && (c == 0x20 || c == 0x09 || c == 0x0a || c == 0x0d || c == 0x0b || c == 0x0c);
     }
 
     #! zend_strtod() of the ASCII string \a s from \a start: the longest prefix [+-]digits[.digits][e[+-]digits]
     /** @param end set to the offset after the number (\a start if there is none)
     */
-    private static float phpStrtod(binary b, string s, int start, reference<int> end) {
+    private:internal static float phpStrtod(binary b, string s, int start, reference<int> end) {
         int p = start;
         if (b[p] == 0x2d || b[p] == 0x2b) {
             ++p;
@@ -332,7 +332,7 @@ public class TypeScriptAppRestClient inherits RestClient {
     /** @return NOTHING if \a s is not numeric, otherwise a hash: \c is_double, \c lval (int), \c dval (float) and
         \c oflow (-1, 0, 1: an integer that overflowed a 64-bit long)
     */
-    private static *hash<auto> phpNumericString(string s) {
+    private:internal static *hash<auto> phpNumericString(string s) {
         binary b = s.toBinary();
         int length = b.size();
         if (!length) {
@@ -430,20 +430,20 @@ public class TypeScriptAppRestClient inherits RestClient {
     }
 
     #! php_array_key_compare_unstable_i() and the stable fallback on the position in the array
-    private static int phpKsortCompare(list<string> key_list, int a, int b) {
+    private:internal static int phpKsortCompare(list<string> key_list, int a, int b) {
         int rv = TypeScriptAppRestClient::phpSmartStrcmp(key_list[a], key_list[b]);
         return rv ? rv : (a > b ? 1 : -1);
     }
 
     #! swaps two elements of \a order
-    private static zendSwap(reference<list<int>> order, int a, int b) {
+    private:internal static zendSwap(reference<list<int>> order, int a, int b) {
         int t = order[a];
         order[a] = order[b];
         order[b] = t;
     }
 
     #! zend_sort_3()
-    private static zendSort3(list<string> key_list, reference<list<int>> order, int a, int b, int c) {
+    private:internal static zendSort3(list<string> key_list, reference<list<int>> order, int a, int b, int c) {
         if (!(TypeScriptAppRestClient::phpKsortCompare(key_list, order[a], order[b]) > 0)) {
             if (!(TypeScriptAppRestClient::phpKsortCompare(key_list, order[b], order[c]) > 0)) {
                 return;
@@ -465,7 +465,7 @@ public class TypeScriptAppRestClient inherits RestClient {
     }
 
     #! zend_sort_4()
-    private static zendSort4(list<string> key_list, reference<list<int>> order, int a, int b, int c, int d) {
+    private:internal static zendSort4(list<string> key_list, reference<list<int>> order, int a, int b, int c, int d) {
         TypeScriptAppRestClient::zendSort3(key_list, \order, a, b, c);
         if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[c], order[d]) > 0) {
             TypeScriptAppRestClient::zendSwap(\order, c, d);
@@ -479,7 +479,7 @@ public class TypeScriptAppRestClient inherits RestClient {
     }
 
     #! zend_sort_5()
-    private static zendSort5(list<string> key_list, reference<list<int>> order, int a, int b, int c, int d, int e) {
+    private:internal static zendSort5(list<string> key_list, reference<list<int>> order, int a, int b, int c, int d, int e) {
         TypeScriptAppRestClient::zendSort4(key_list, \order, a, b, c, d);
         if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[d], order[e]) > 0) {
             TypeScriptAppRestClient::zendSwap(\order, d, e);
@@ -496,7 +496,7 @@ public class TypeScriptAppRestClient inherits RestClient {
     }
 
     #! zend_insert_sort() of the \a nmemb elements of \a order from \a start
-    private static zendInsertSort(list<string> key_list, reference<list<int>> order, int start, int nmemb) {
+    private:internal static zendInsertSort(list<string> key_list, reference<list<int>> order, int start, int nmemb) {
         switch (nmemb) {
             case 0:
             case 1:
@@ -566,7 +566,7 @@ public class TypeScriptAppRestClient inherits RestClient {
     }
 
     #! zend_sort() (a hybrid insertion sort and quick sort) of the \a nmemb elements of \a order from \a base
-    private static zendSort(list<string> key_list, reference<list<int>> order, int base, int nmemb) {
+    private:internal static zendSort(list<string> key_list, reference<list<int>> order, int base, int nmemb) {
         while (True) {
             if (nmemb <= 16) {
                 TypeScriptAppRestClient::zendInsertSort(key_list, \order, base, nmemb);
