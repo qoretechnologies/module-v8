@@ -342,7 +342,6 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         string appname;
         hash<ConnectionSchemeInfo> info;
         *hash<string, bool> url_template_options;
-        auto secret_url_path;
 
         transient Mutex m();
         transient hash<string, Condition> cmap;
@@ -355,6 +354,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     private:internal {
         *hash<AsyncCallInfo> post_auth;
         *hash<AsyncCallInfo> post_auth_code;
+        auto secret_url_path;
     }
 
     #! Creates the object
@@ -442,7 +442,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     }
 
     #! Replaces \a target in \a text only when bounded by URL/diagnostic delimiters
-    private static string replaceAtBoundary(string text, string target, string replacement, bool require_left) {
+    private:internal static string replaceAtBoundary(string text, string target, string replacement, bool require_left) {
         if (!target.val() || !text.val()) {
             return text;
         }
@@ -476,7 +476,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
     #! Replaces a single URL path segment \a seg in \a text only in path context (preceded by "/" but not "//")
     #! and without treating "." as a right boundary, so host names and free text are never corrupted (qore#8630).
-    private static string replacePathSegment(string text, string seg, string replacement) {
+    private:internal static string replacePathSegment(string text, string seg, string replacement) {
         if (!seg.val() || !text.val()) {
             return text;
         }
@@ -620,7 +620,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     }
 
     #! Scrubs secret URL path segments from a PingInfo hash
-    private hash<PingInfo> scrubPingInfo(hash<PingInfo> rv) {
+    private:internal hash<PingInfo> scrubPingInfo(hash<PingInfo> rv) {
         if (secret_url_path) {
             if (rv.info.val()) {
                 rv.info = scrubSecretUrlText(rv.info);
@@ -641,7 +641,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     }
 
     #! Pings the connection and scrubs secret URL path segments from failed ping diagnostics
-    hash<PingInfo> ping(bool throw_exception = False) {
+    hash<PingInfo> ping(bool throw_exception) {
         try {
             return scrubPingInfo(RestConnection::ping(throw_exception));
         } catch (hash<ExceptionInfo> ex) {
@@ -653,7 +653,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     }
 
     #! Pings the connection with ping flags and scrubs secret URL path segments from failed ping diagnostics
-    hash<PingInfo> ping(int ping_flags) {
+    hash<PingInfo> ping(int ping_flags = 0) {
         try {
             return scrubPingInfo(RestConnection::ping(ping_flags));
         } catch (hash<ExceptionInfo> ex) {
@@ -740,7 +740,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     }
 
     #! Masks secret path segments (and any query string) in a URL string while preserving scheme and authority
-    static string maskSafeUrl(string url_str, auto secret_url_path) {
+    private:internal static string maskSafeUrl(string url_str, auto secret_url_path) {
         if (!secret_url_path || !url_str.val()) {
             return url_str;
         }
