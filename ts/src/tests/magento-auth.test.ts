@@ -800,6 +800,12 @@ describe('Magento authentication (qore#8616)', () => {
         ['10.0', '010', 0],
         // 20 digits overflow a long: both are doubles
         ['99999999999999999999', '1e30', -1],
+        // 20 digits against a long: the overflow's sign decides
+        ['99999999999999999999', '5', 1],
+        ['-99999999999999999999', '5', -1],
+        ['-99999999999999999999', '-5', -1],
+        // both overflow to the same side: equal as numbers, so compared as bytes
+        ['-99999999999999999999', '-99999999999999999998', 1],
         // the largest long against a double
         ['9223372036854775807', '9.3e18', -1],
         // 19 digits from -LONG_MIN up are doubles that overflowed: above every long
@@ -883,6 +889,12 @@ describe('Magento authentication (qore#8616)', () => {
         ['09223372036854775808', '9223372036854775808', -1],
         ['9223372036854775807', '09223372036854775807', 0],
         ['\x0010', '9', -1],
+        ['-99999999999999999999', '5', -1],
+        ['5', '-99999999999999999999', 1],
+        ['-99999999999999999999', '-5', -1],
+        ['-5', '-99999999999999999999', 1],
+        ['99999999999999999999', '5', 1],
+        ['-99999999999999999999', '-99999999999999999998', 1],
       ];
       for (const [a, b, expected] of cmps) {
         expect(`${JSON.stringify(a)} <=> ${JSON.stringify(b)}: ${cmp(a, b)}`).toBe(
@@ -899,6 +911,10 @@ describe('Magento authentication (qore#8616)', () => {
         [
           ['9', '1e1', 'a', '010', ' 5', '5a', '9.0', '1e400'],
           [' 5', '9', '9.0', '1e1', '010', '1e400', '5a', 'a'],
+        ],
+        [
+          ['5', '-99999999999999999999', '-5', '99999999999999999999', 'a'],
+          ['-99999999999999999999', '-5', '5', '99999999999999999999', 'a'],
         ],
       ];
       for (const [keys, expected] of sorts) {

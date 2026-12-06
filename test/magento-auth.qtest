@@ -755,6 +755,12 @@ class MagentoAuthTest inherits QUnit::Test {
             ("10.0", "010", 0),
             # 20 digits overflow a long: both are doubles
             ("99999999999999999999", "1e30", -1),
+            # 20 digits against a long: the overflow's sign decides
+            ("99999999999999999999", "5", 1),
+            ("-99999999999999999999", "5", -1),
+            ("-99999999999999999999", "-5", -1),
+            # both overflow to the same side: equal as numbers, so compared as bytes
+            ("-99999999999999999999", "-99999999999999999998", 1),
             # the largest long against a double
             ("9223372036854775807", "9.3e18", -1),
             # 19 digits from -LONG_MIN up are doubles that overflowed: above every long
@@ -821,6 +827,12 @@ class MagentoAuthTest inherits QUnit::Test {
             ("09223372036854775808", "9223372036854775808", -1),
             ("9223372036854775807", "09223372036854775807", 0),
             ("\x0010", "9", -1),
+            ("-99999999999999999999", "5", -1),
+            ("5", "-99999999999999999999", 1),
+            ("-99999999999999999999", "-5", -1),
+            ("-5", "-99999999999999999999", 1),
+            ("99999999999999999999", "5", 1),
+            ("-99999999999999999999", "-99999999999999999998", 1),
         );
         foreach list<auto> c in (php_cmps) {
             assertEq(MagentoAuthTest::cmpStr(c[0], c[1], c[2]),
@@ -836,6 +848,9 @@ class MagentoAuthTest inherits QUnit::Test {
             "PHP 8.4.28");
         assertEq((" 5", "9", "9.0", "1e1", "010", "1e400", "5a", "a"),
             TypeScriptAppRestClient::phpKsortKeys(("9", "1e1", "a", "010", " 5", "5a", "9.0", "1e400")),
+            "PHP 8.4.28");
+        assertEq(("-99999999999999999999", "-5", "5", "99999999999999999999", "a"),
+            TypeScriptAppRestClient::phpKsortKeys(("5", "-99999999999999999999", "-5", "99999999999999999999", "a")),
             "PHP 8.4.28");
 
         # ksort() order; equal numbers keep their order (PHP 8 sorts are stable)
