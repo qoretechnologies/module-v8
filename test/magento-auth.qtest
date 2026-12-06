@@ -153,6 +153,7 @@ class MagentoAuthTest inherits QUnit::Test {
     constructor() : QUnit::Test("MagentoAuthTest", "1.0", \ARGV) {
         addTestCase("Independent Magento 2.4.9 Hmac::sign() SHA-256 test vectors and opt-in guard",
             \magento249VectorsTest());
+        addTestCase("PHP 8 ksort() order of the signed parameters (qore#8681)", \phpKsortTest());
         if (hasMagentoAuthCatalogue()) {
             addTestCase("Connection-level: integration access token (sync + async + masking)", \connBearerTest());
             addTestCase("Connection-level: OAuth 1.0a HMAC-SHA256 (sync + async + raw + masking)", \connOAuth1Test());
@@ -672,6 +673,268 @@ class MagentoAuthTest inherits QUnit::Test {
         assertThrows("OAUTH1-ERROR", sub () {
             TypeScriptAppRestClient::buildOAuth1AuthorizationHeader("GET", "https://example.com", "/", {});
         });
+    }
+
+    #! the sign of the PHP comparison of a and b, and of b and a, as a string for the assertion messages
+    private static string cmpStr(string a, string b, int rv) {
+        return sprintf("%y <=> %y: %d", a, b, rv);
+    }
+
+    #! xorshift32, as in ts/src/tests/magento-auth.test.ts
+    private static int nextRandom(reference<int> state) {
+        state = (state ^ (state << 13)) & 0xffffffff;
+        state = state ^ (state >> 17);
+        state = (state ^ (state << 5)) & 0xffffffff;
+        return state;
+    }
+
+    #! a key of a numeric or another form, as in ts/src/tests/magento-auth.test.ts
+    private static string makeKey(reference<int> state) {
+        int form = MagentoAuthTest::nextRandom(\state) % 12;
+        int n = MagentoAuthTest::nextRandom(\state) % 1000;
+        switch (form) {
+            case 0: return sprintf("%d", n);
+            case 1: return sprintf("0%d", n);
+            case 2: return sprintf("%d.%d", n, MagentoAuthTest::nextRandom(\state) % 10);
+            case 3: return sprintf("%de%d", n % 10, MagentoAuthTest::nextRandom(\state) % 3);
+            case 4: return sprintf(" %d", n);
+            case 5: return sprintf("%d ", n);
+            case 6: return sprintf("-%d", n);
+            case 7: return sprintf("%da", n);
+            case 8: return sprintf("k%d", n);
+            case 9: return sprintf("😀%d", n);
+            case 10: return sprintf("！%d", n);
+        }
+        return sprintf("%de", n);
+    }
+
+    #! the Authorization header that the Qore signer gives for a GET of https://h/p?<query>
+    private static string signQuery(string query) {
+        return TypeScriptAppRestClient::buildOAuth1AuthorizationHeader("GET", "https://h", "/p?" + query, {
+            "consumer_key": "ck",
+            "consumer_secret": "cs",
+            "access_token": "at",
+            "access_token_secret": "ats",
+        }, "1700000000", "n");
+    }
+
+    #! the oauth_signature of a GET of https://h/p whose normalized parameters (before encoding) are \a params
+    private static string expectedSignature(string params) {
+        string base = "GET&" + TypeScriptAppRestClient::rfc5849PercentEncode("https://h/p") + "&"
+            + TypeScriptAppRestClient::rfc5849PercentEncode(params + "&oauth_consumer_key=ck&oauth_nonce=n&"
+                "oauth_signature_method=HMAC-SHA256&oauth_timestamp=1700000000&oauth_token=at&oauth_version=1.0");
+        return 'oauth_signature="' + TypeScriptAppRestClient::rfc5849PercentEncode(
+            hmac(CRYPTO_DIGEST_SHA256, base, "cs&ats").toBase64()) + '"';
+    }
+
+    # The expected results follow from the PHP 8.4 sources (is_numeric_string_ex() and zendi_smart_strcmp() in
+    # Zend/zend_operators.c, php_array_key_compare_unstable_i() in ext/standard/array.c, zend_sort() in
+    # Zend/zend_sort.c): two numeric strings compare as numbers, any other pair by bytes; the same cases are in
+    # ts/src/tests/magento-auth.test.ts
+    phpKsortTest() {
+        # [a, b, sign of the PHP comparison]
+        list<list<auto>> cases = (
+            # numeric strings compare as numbers
+            ("10", "9", 1),
+            ("1e1", "9", 1),
+            ("1E1", "9", 1),
+            ("1e+1", "9", 1),
+            ("1e-1", "0.2", -1),
+            ("010", "9", 1),
+            ("0010.5", "9", 1),
+            (".5", "0.4", 1),
+            ("-1", "-0.5", -1),
+            ("+2", "10", -1),
+            (" 5", "10", -1),
+            ("\t5", "10", -1),
+            ("\n\r\v\f5", "10", -1),
+            ("5 ", "10", -1),
+            ("5\t\n", "10", -1),
+            ("9.0", "1e1", -1),
+            ("1e1", "10", 0),
+            ("10.0", "010", 0),
+            # 20 digits overflow a long: both are doubles
+            ("99999999999999999999", "1e30", -1),
+            # 20 digits against a long: the overflow's sign decides
+            ("99999999999999999999", "5", 1),
+            ("-99999999999999999999", "5", -1),
+            ("-99999999999999999999", "-5", -1),
+            # both overflow to the same side: equal as numbers, so compared as bytes
+            ("-99999999999999999999", "-99999999999999999998", 1),
+            # the sign of an overflow is the first byte after the leading whitespace (20 and 19 digits)
+            (" -99999999999999999999", "5", -1),
+            ("\t-99999999999999999999", "-5", -1),
+            (" 99999999999999999999", "5", 1),
+            (" -9223372036854775809", "5", -1),
+            (" -9223372036854775809", "-5", -1),
+            ("\n-9223372036854775809", "-9223372036854775808", -1),
+            (" 9223372036854775808", "5", 1),
+            # 19 digits equal to -LONG_MIN: a long only if the first byte after the whitespace is "-"
+            (" -9223372036854775808", "-9223372036854775808", 0),
+            ("\t-9223372036854775808", "-9223372036854775809", 1),
+            # the largest long against a double
+            ("9223372036854775807", "9.3e18", -1),
+            # 19 digits from -LONG_MIN up are doubles that overflowed: above every long
+            ("9223372036854775808", "9223372036854775807", 1),
+            ("-9223372036854775809", "-9223372036854775808", -1),
+            ("-9223372036854775808", "-9223372036854775807", -1),
+            # -LONG_MIN with a leading zero is the same overflowed double: equal as numbers, so compared as bytes
+            ("9223372036854775808", "09223372036854775808", 1),
+            ("9223372036854775807", "09223372036854775807", 0),
+            ("-9223372036854775808", "-09223372036854775808", 0),
+            # both are INF (or -INF): equal as numbers, so compared as bytes
+            ("1e400", "1e999", -1),
+            ("-1e400", "-1e999", -1),
+            ("1e400", "1e400", 0),
+            # each whitespace byte of PHP before and after a number: the key is a number only because the byte is
+            # whitespace (as bytes, "\v10" < "9" and "10\v" < "9")
+            (" 10", "9", 1),
+            ("\t10", "9", 1),
+            ("\n10", "9", 1),
+            ("\r10", "9", 1),
+            ("\v10", "9", 1),
+            ("\f10", "9", 1),
+            ("10 ", "9", 1),
+            ("10\t", "9", 1),
+            ("10\n", "9", 1),
+            ("10\r", "9", 1),
+            ("10\v", "9", 1),
+            ("10\f", "9", 1),
+            # not numeric: compared as bytes, so not as numbers
+            ("5a", "10", 1),
+            ("1e", "9", -1),
+            ("1e+", "9", -1),
+            ("1.2.3", "9", -1),
+            ("0x1A", "9", -1),
+            ("", "0", -1),
+            ("a", "10", 1),
+            ("10", "9a", -1),
+            # a NUL byte, or whitespace inside the number, ends the number
+            ("1\x002", "9", -1),
+            ("1 2", "9", -1),
+            # both overflow the same way and are equal as doubles: compared as strings
+            ("99999999999999999999", "099999999999999999999", 1),
+            # UTF-8 byte order, not UTF-16 code unit order: U+1F600 (F0 9F 98 80) > U+FF01 (EF BC 81)
+            ("😀", "！", 1),
+            ("a😀", "a！", 1),
+            # a prefix is less
+            ("ab", "abc", -1),
+        );
+        foreach list<auto> c in (cases) {
+            assertEq(MagentoAuthTest::cmpStr(c[0], c[1], c[2]),
+                MagentoAuthTest::cmpStr(c[0], c[1], TypeScriptAppRestClient::phpSmartStrcmp(c[0], c[1])));
+            assertEq(MagentoAuthTest::cmpStr(c[1], c[0], -c[2]),
+                MagentoAuthTest::cmpStr(c[1], c[0], TypeScriptAppRestClient::phpSmartStrcmp(c[1], c[0])));
+        }
+
+        # the results of PHP 8.4.28, the PHP of the Magento 2.4.9 test instance (<=> of two strings and ksort() of an
+        # array with these keys); the same vectors are in ts/src/tests/magento-auth.test.ts
+        list<list<auto>> php_cmps = (
+            ("1e400", "1e999", -1),
+            ("-1e400", "-1e999", -1),
+            ("\v10", "9", 1),
+            ("10\v", "9", 1),
+            ("9223372036854775808", "09223372036854775808", 1),
+            ("09223372036854775808", "9223372036854775808", -1),
+            ("9223372036854775807", "09223372036854775807", 0),
+            ("\x0010", "9", -1),
+            ("-99999999999999999999", "5", -1),
+            ("5", "-99999999999999999999", 1),
+            ("-99999999999999999999", "-5", -1),
+            ("-5", "-99999999999999999999", 1),
+            ("99999999999999999999", "5", 1),
+            ("-99999999999999999999", "-99999999999999999998", 1),
+            (" -99999999999999999999", "5", -1),
+            ("5", " -99999999999999999999", 1),
+            ("\t-99999999999999999999", "-5", -1),
+            ("-5", "\t-99999999999999999999", 1),
+            (" -9223372036854775809", "5", -1),
+            ("5", " -9223372036854775809", 1),
+            (" -9223372036854775809", "-5", -1),
+            ("-5", " -9223372036854775809", 1),
+            ("\n-9223372036854775809", "-9223372036854775808", -1),
+            ("-9223372036854775808", "\n-9223372036854775809", 1),
+            (" 99999999999999999999", "5", 1),
+            (" 9223372036854775808", "5", 1),
+            (" -9223372036854775808", "-9223372036854775808", 0),
+            ("-9223372036854775808", " -9223372036854775808", 0),
+            ("\t-9223372036854775808", "-9223372036854775809", 1),
+            ("-9223372036854775809", "\t-9223372036854775808", -1),
+        );
+        foreach list<auto> c in (php_cmps) {
+            assertEq(MagentoAuthTest::cmpStr(c[0], c[1], c[2]),
+                MagentoAuthTest::cmpStr(c[0], c[1], TypeScriptAppRestClient::phpSmartStrcmp(c[0], c[1])),
+                "PHP 8.4.28");
+        }
+        assertEq(("-1e400", "9", "1e400", "1e999", "a"),
+            TypeScriptAppRestClient::phpKsortKeys(("1e999", "9", "1e400", "a", "-1e400")), "PHP 8.4.28");
+        assertEq(("9", "\v10", "\f10", " 10", "a"),
+            TypeScriptAppRestClient::phpKsortKeys(("\v10", "9", "\f10", "a", " 10")), "PHP 8.4.28");
+        assertEq(("09223372036854775808", "9223372036854775808", "1e30", "a"),
+            TypeScriptAppRestClient::phpKsortKeys(("9223372036854775808", "09223372036854775808", "1e30", "a")),
+            "PHP 8.4.28");
+        assertEq((" 5", "9", "9.0", "1e1", "010", "1e400", "5a", "a"),
+            TypeScriptAppRestClient::phpKsortKeys(("9", "1e1", "a", "010", " 5", "5a", "9.0", "1e400")),
+            "PHP 8.4.28");
+        assertEq(("-99999999999999999999", "-5", "5", "99999999999999999999", "a"),
+            TypeScriptAppRestClient::phpKsortKeys(("5", "-99999999999999999999", "-5", "99999999999999999999", "a")),
+            "PHP 8.4.28");
+        # keys that PHP keeps as strings
+        assertEq((" -99999999999999999999", "\t-9223372036854775809", "-5.0", " 5", " 99999999999999999999", "a"),
+            TypeScriptAppRestClient::phpKsortKeys((" 5", " -99999999999999999999", "-5.0",
+                "\t-9223372036854775809", "a", " 99999999999999999999")), "PHP 8.4.28");
+
+        # ksort() order; equal numbers keep their order (PHP 8 sorts are stable)
+        assertEq((" 5", "9", "1e1", "010", "a"), TypeScriptAppRestClient::phpKsortKeys(("9", "1e1", "a", "010", " 5")));
+        assertEq(("9", "10.0", "1e1", "010"), TypeScriptAppRestClient::phpKsortKeys(("10.0", "1e1", "010", "9")));
+        assertEq(("9", "010", "10.0", "1e1"), TypeScriptAppRestClient::phpKsortKeys(("010", "10.0", "1e1", "9")));
+        assertEq(("z", "！", "😀"), TypeScriptAppRestClient::phpKsortKeys(("😀", "！", "z")));
+        assertEq((), TypeScriptAppRestClient::phpKsortKeys(()));
+        assertEq(("x",), TypeScriptAppRestClient::phpKsortKeys(("x",)));
+
+        # "1e1" < "5a" < "9.0" (bytes) but "9.0" < "1e1" (numbers): a cycle, and the order depends on the algorithm.
+        # zend_sort_3(): every rotation of the cycle is left as it is, and the reversed cycle is rotated
+        assertEq(("5a", "9.0", "1e1"), TypeScriptAppRestClient::phpKsortKeys(("5a", "9.0", "1e1")));
+        assertEq(("1e1", "5a", "9.0"), TypeScriptAppRestClient::phpKsortKeys(("1e1", "5a", "9.0")));
+        assertEq(("9.0", "1e1", "5a"), TypeScriptAppRestClient::phpKsortKeys(("9.0", "1e1", "5a")));
+        assertEq(("1e1", "5a", "9.0"), TypeScriptAppRestClient::phpKsortKeys(("9.0", "5a", "1e1")));
+        # zend_sort_4(): "x" sorts after all three
+        assertEq(("1e1", "5a", "9.0", "x"), TypeScriptAppRestClient::phpKsortKeys(("9.0", "5a", "1e1", "x")));
+        # zend_sort_4(): "0" moves below "1e1" and "9.0" (numbers), then below "5a" (bytes)
+        assertEq(("0", "5a", "9.0", "1e1"), TypeScriptAppRestClient::phpKsortKeys(("5a", "9.0", "1e1", "0")));
+
+        # more than 16 transitive keys: any correct sort gives this order
+        list<string> seq_keys = map sprintf("%d.5", ($1 * 7) % 40), xrange(40);
+        assertEq((map sprintf("%d.5", $1), xrange(40)), TypeScriptAppRestClient::phpKsortKeys(seq_keys));
+
+        # generated keys sort as the TypeScript signer sorts them, through every path of zend_sort() (insertion sort,
+        # quick sort, and the median of 5 from 1024 keys)
+        int state = 2463534242;
+        string out = "";
+        foreach int size in ((3, 4, 5, 6, 10, 16, 17, 40, 200, 1100)) {
+            hash<string, bool> seen;
+            list<string> gen = ();
+            while (gen.size() < size) {
+                string k = MagentoAuthTest::makeKey(\state);
+                if (!seen{k}) {
+                    seen{k} = True;
+                    gen += k;
+                }
+            }
+            out += join("\n", TypeScriptAppRestClient::phpKsortKeys(gen)) + "\n\n";
+        }
+        assertEq("8b12f265ef4b5a606b329e1779a602829b52eff8705b8c73dc183d00a72bcd2e",
+            digest(CRYPTO_DIGEST_SHA256, out).toHex());
+
+        # signed in ksort() order: "9e0" < "1e1" < "011" as numbers, but "011" < "1e1" < "9e0" as bytes (no "." in
+        # the keys: parse_str() would add a key with "_")
+        assertRegex(MagentoAuthTest::expectedSignature("9e0=a&1e1=b&011=c"),
+            MagentoAuthTest::signQuery("1e1=b&011=c&9e0=a"));
+        # Magento's array: the header's OAuth parameters with oauth_signature last, then the query; "9e0" < "1e1" <
+        # "5a" < "9e0" is a cycle, and zend_insert_sort() of these 10 keys gives "1e1", "5a", "9e0" (without
+        # oauth_signature it would give "5a", "9e0", "1e1")
+        assertRegex(MagentoAuthTest::expectedSignature("1e1=3&5a=2&9e0=1"),
+            MagentoAuthTest::signQuery("9e0=1&5a=2&1e1=3"));
     }
 
     connBearerTest() {
