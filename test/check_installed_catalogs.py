@@ -96,7 +96,9 @@ def check(source, manifest, destdir=""):
             if relative not in expected:
                 problems.append(f"{module}: {target} is stale: the source tree has no catalog for it")
         # the installed modules directory: the directory that holds the installed <Module>/<Module>.qm or <Module>.qm
-        modules_dirs = sorted({path[:-len(module_file)] for path in installed if path.endswith(module_file)})
+        # (a flat module's /<Module>.qm must not match a split-dir module's /<Module>/<Module>.qm)
+        modules_dirs = sorted({path[:-len(module_file)] for path in installed if path.endswith(module_file)
+                               and (module_file != f"/{module}.qm" or not path.endswith(f"/{module}/{module}.qm"))})
         if not modules_dirs:
             problems.append(f"{module}: the install manifest does not list {module_file[1:]}")
         for modules_dir in modules_dirs:

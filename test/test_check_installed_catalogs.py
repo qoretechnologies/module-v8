@@ -110,6 +110,12 @@ class CheckInstalledCatalogsTest(unittest.TestCase):
         path = f"{self.prefix}/share/qore-modules/Flat.qm"
         self.staged(path).write_text("# Flat\n")
         entries.append(path)
+        # a split-dir Flat/Flat.qm elsewhere does not make <dir>/Flat a modules directory of the flat module
+        other = f"{self.prefix}/other/Flat/Flat.qm"
+        self.staged(other).parent.mkdir(parents=True)
+        self.staged(other).write_text("# Flat\n")
+        self.staged(f"{self.prefix}/other/Flat/Flat/i18n").mkdir(parents=True)
+        entries.append(other)
         self.manifest.write_text("\n".join(entries) + "\n")
         self.assertEqual([], self.check())
         # a flat module's leftovers, in both forms
