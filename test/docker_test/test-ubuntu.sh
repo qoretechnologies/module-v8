@@ -42,6 +42,11 @@ export NODE_LIB_DIR=/opt/nodejs/lib
 cmake .. -DCMAKE_BUILD_TYPE=debug -DCMAKE_INSTALL_PREFIX=${INSTALL_PREFIX}
 make -j${MAKE_JOBS}
 make install
+# the installed i18n catalogs are those of this checkout: all of them, with their content, none left over in the
+# catalog root, and no catalog directory beside the installed module sources (qore#8869)
+python3 -I "${MODULE_SRC_DIR}/test/test_check_installed_catalogs.py"
+python3 -I "${MODULE_SRC_DIR}/test/check_installed_catalogs.py" "${MODULE_SRC_DIR}" \
+    "${MODULE_SRC_DIR}/build/install_manifest.txt"
 
 # build the TypeScript dist from THIS branch so the tests run against the
 # matching catalogue.  The build must be self-contained: do not depend on a
