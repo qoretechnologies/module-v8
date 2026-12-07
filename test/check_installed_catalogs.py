@@ -3,7 +3,7 @@
 
 A user module's catalogs are installed only into the catalog root, as <root>/<domain>/<locale>/<Module>.json (Qore's
 QORE_INSTALL_USER_MODULE_CATALOGS()), and the runtime reads them only there.  After an install, for every module of
-this repository that ships catalogs (qlib/<Module>/i18n):
+this repository that ships catalogs (qlib/<Module>/i18n for a split-dir module, qlib/<Module>.i18n for a flat one):
 
 - every catalog of the source tree is installed, with the content of the source;
 - the catalog root holds no other catalog of the module (one that the source no longer ships is stale: the install
@@ -47,26 +47,40 @@ def check(source, manifest, destdir=""):
     """Returns the list of problems found; an empty list means the installed catalogs match the source tree."""
     installed = [line.strip() for line in manifest.read_text().splitlines() if line.strip()]
     problems = []
-    modules = sorted(path.parent.name for path in (source / "qlib").glob("*/i18n") if path.is_dir())
-    if not modules:
-        return [f"no module with catalogs below {source / 'qlib'}"]
-    for module in modules:
-        expected = source_catalogs(source / "qlib" / module / "i18n", module)
+    qlib = source / "qlib"
+    # {module: (catalog directory, installed module file below the module directory)}
+    modules = {}
+    for path in qlib.glob("*/i18n"):
+        if path.is_dir():
+            modules[path.parent.name] = (path, f"/{path.parent.name}/{path.parent.name}.qm")
+    for path in qlib.glob("*.i18n"):
+        if path.is_dir():
+            module = path.name[:-len(".i18n")]
+            if module in modules:
+                problems.append(f"{module}: the source tree has both {module}/i18n and {module}.i18n")
+                continue
+            modules[module] = (path, f"/{module}.qm")
+    if not modules and not problems:
+        return [f"no module with catalogs below {qlib}"]
+    for module, (catalog_dir, module_file) in sorted(modules.items()):
+        expected = source_catalogs(catalog_dir, module)
         if not expected:
             problems.append(f"{module}: the source tree has no catalogs")
             continue
-        # the catalog root: the prefix of a manifest entry that is an expected fragment
-        root = None
+        # the catalog root: the prefix of the manifest entries that are expected fragments, which must be one
+        roots = set()
         for path in installed:
             for relative in expected:
                 if path.endswith("/" + relative):
-                    root = path[:-len(relative) - 1]
-                    break
-            if root is not None:
-                break
-        if root is None:
+                    roots.add(path[:-len(relative) - 1])
+        if not roots:
             problems.append(f"{module}: the install manifest lists none of its {len(expected)} catalogs")
             continue
+        if len(roots) > 1:
+            problems.append(f"{module}: the install manifest lists its catalogs below more than one root: "
+                            + ", ".join(sorted(roots)))
+            continue
+        root = roots.pop()
         listed = set(installed)
         staged_root = Path(destdir + root)
         for relative, source_file in expected.items():
@@ -81,13 +95,14 @@ def check(source, manifest, destdir=""):
             relative = target.relative_to(staged_root).as_posix()
             if relative not in expected:
                 problems.append(f"{module}: {target} is stale: the source tree has no catalog for it")
-        # the installed module directory: the directory of the installed <Module>.qm
-        module_dirs = sorted({path[:-len(module) - 4] for path in installed if path.endswith(f"/{module}/{module}.qm")})
-        if not module_dirs:
-            problems.append(f"{module}: the install manifest does not list {module}/{module}.qm")
-        for module_dir in module_dirs:
-            staged = Path(destdir + module_dir)
-            for leftover in (staged / "i18n", staged.parent / f"{module}.i18n"):
+        # the installed modules directory: the directory that holds the installed <Module>/<Module>.qm or <Module>.qm
+        modules_dirs = sorted({path[:-len(module_file)] for path in installed if path.endswith(module_file)})
+        if not modules_dirs:
+            problems.append(f"{module}: the install manifest does not list {module_file[1:]}")
+        for modules_dir in modules_dirs:
+            staged = Path(destdir + modules_dir)
+            # the module may have changed its form: both forms of a leftover are checked
+            for leftover in (staged / module / "i18n", staged / f"{module}.i18n"):
                 if leftover.exists() or leftover.is_symlink():
                     problems.append(f"{module}: {leftover} is a catalog directory beside the installed sources")
         print(f"{module}: {len(expected)} catalogs checked below {staged_root}")

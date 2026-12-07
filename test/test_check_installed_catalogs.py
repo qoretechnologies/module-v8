@@ -96,6 +96,43 @@ class CheckInstalledCatalogsTest(unittest.TestCase):
             self.assertEqual(1, check_installed_catalogs.main(
                 ["--destdir", str(self.stage), str(self.source), str(self.manifest)]))
 
+    def test_flat_module(self):
+        flat = self.source / "qlib/Flat.i18n"
+        (flat / "fdom").mkdir(parents=True)
+        (flat / "fdom/en-US.json").write_text('{"x": "X"}\n')
+        (self.source / "qlib/Flat.qm").write_text("# Flat\n")
+        entries = self.manifest.read_text().splitlines()
+        for relative, source_file in check_installed_catalogs.source_catalogs(flat, "Flat").items():
+            path = f"{self.catalog_root}/{relative}"
+            self.staged(path).parent.mkdir(parents=True, exist_ok=True)
+            self.staged(path).write_bytes(source_file.read_bytes())
+            entries.append(path)
+        path = f"{self.prefix}/share/qore-modules/Flat.qm"
+        self.staged(path).write_text("# Flat\n")
+        entries.append(path)
+        self.manifest.write_text("\n".join(entries) + "\n")
+        self.assertEqual([], self.check())
+        # a flat module's leftovers, in both forms
+        for leftover in (f"{self.prefix}/share/qore-modules/Flat.i18n/fdom/en-US.json",
+                         f"{self.prefix}/share/qore-modules/Flat/i18n/fdom/en-US.json"):
+            self.staged(leftover).parent.mkdir(parents=True)
+            self.staged(leftover).write_text("{}\n")
+        self.staged(f"{self.catalog_root}/fdom/en-US/Flat.json").write_text("{}\n")
+        problems = self.check()
+        self.assertEqual(3, len(problems), problems)
+        self.assertEqual(2, sum("Flat: " in problem and "beside the installed sources" in problem
+                                for problem in problems), problems)
+        self.assertTrue(any("fdom/en-US/Flat.json differs from" in problem for problem in problems), problems)
+
+    def test_catalogs_below_two_roots(self):
+        other = "/opt/other/share/qore/i18n/dom/de/Mod.json"
+        self.staged(other).parent.mkdir(parents=True)
+        self.staged(other).write_text('{"a": "A de"}\n')
+        self.manifest.write_text(self.manifest.read_text() + other + "\n")
+        problems = self.check()
+        self.assertEqual(1, len(problems), problems)
+        self.assertIn("below more than one root", problems[0])
+
     def test_nothing_installed(self):
         self.manifest.write_text(f"{self.module_dir}/Mod.qm\n")
         problems = self.check()
