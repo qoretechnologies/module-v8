@@ -1131,6 +1131,252 @@ hash<auto> metadata = client.introspectOAuth2Token(
     }
 }
 
+#! Module-private helper for secret URL path masking and scrubbing (not part of the public API, qore#8630)
+class TypeScriptSecretUrlScrubber {
+    #! Replaces \a target in \a text at token/path boundaries
+    static string replaceAtBoundary(string text, string target, string replacement, bool require_left) {
+        if (!target.val() || !text.val()) {
+            return text;
+        }
+        int tlen = target.length();
+        int pos = text.find(target);
+        if (pos < 0) {
+            return text;
+        }
+        string out = "";
+        int cursor = 0;
+        int text_len = text.length();
+        while (pos >= 0) {
+            int end = pos + tlen;
+            bool left_ok = !require_left || pos == 0
+                || text[pos - 1] =~ /[\/\s"'=(,:]/;
+            bool right_ok = end == text_len
+                || text[end] =~ /[\/?#\s"'),;\]\.:>&]/;
+            if (left_ok && right_ok) {
+                out += text.substr(cursor, pos - cursor) + replacement;
+                cursor = end;
+                pos = text.find(target, end);
+            } else {
+                pos = text.find(target, pos + 1);
+            }
+        }
+        if (cursor == 0) {
+            return text;
+        }
+        return out + text.substr(cursor);
+    }
+
+    #! Replaces a single URL path segment \a seg in \a text only in path context (preceded by "/" but not "//")
+    static string replacePathSegment(string text, string seg, string replacement) {
+        if (!seg.val() || !text.val()) {
+            return text;
+        }
+        int slen = seg.length();
+        int pos = text.find(seg);
+        if (pos < 0) {
+            return text;
+        }
+        string out = "";
+        int cursor = 0;
+        int text_len = text.length();
+        while (pos >= 0) {
+            int end = pos + slen;
+            bool left_ok = pos > 0 && text[pos - 1] == "/" && (pos < 2 || text[pos - 2] != "/");
+            bool right_ok = end == text_len
+                || text[end] =~ /[\/?#\s"'),;\]:>&]/;
+            if (left_ok && right_ok) {
+                out += text.substr(cursor, pos - cursor) + replacement;
+                cursor = end;
+                pos = text.find(seg, end);
+            } else {
+                pos = text.find(seg, pos + 1);
+            }
+        }
+        if (cursor == 0) {
+            return text;
+        }
+        return out + text.substr(cursor);
+    }
+
+    #! Masks secret segments in a URL path (and any query string) according to \a secret_url_path
+    static string maskUrlPath(string path, auto secret_url_path) {
+        if (!secret_url_path || !path.val() || path == "/") {
+            return path;
+        }
+        int qpos = path.find("?");
+        int fpos = path.find("#");
+        int split_pos = qpos >= 0 && fpos >= 0 ? min(qpos, fpos) : (qpos >= 0 ? qpos : fpos);
+        string path_only = split_pos >= 0 ? path.substr(0, split_pos) : path;
+        bool has_query = qpos >= 0;
+
+        string masked_path;
+        if (path_only.val() && path_only != "/") {
+            if (secret_url_path.typeCode() == NT_STRING && secret_url_path.val()) {
+                try {
+                    *list<*string> groups = regex_extract(path_only, secret_url_path);
+                    if (groups) {
+                        masked_path = path_only;
+                        bool replaced = False;
+                        foreach *string g in (groups) {
+                            if (g.val()) {
+                                masked_path = replace(masked_path, g, "<masked>");
+                                replaced = True;
+                            }
+                        }
+                        if (!replaced) {
+                            masked_path = regex_subst(path_only, "(?:" + secret_url_path + ").*$", "<masked>");
+                        }
+                    } else if (regex(path_only, secret_url_path)) {
+                        # No capture group: mask from the start of the match to the end of the path so a secret
+                        # following a matched prefix is never left exposed
+                        masked_path = regex_subst(path_only, "(?:" + secret_url_path + ").*$", "<masked>");
+                    } else {
+                        # Fail closed when a declared secret path regex does not match the path shape
+                        masked_path = "/<masked>";
+                    }
+                    if (path_only[0] == "/" && (!masked_path.val() || masked_path[0] != "/")) {
+                        masked_path = "/" + masked_path;
+                    }
+                } catch () {
+                    # Fail closed on any regex compilation or PCRE execution error
+                    masked_path = "/<masked>";
+                }
+            } else {
+                masked_path = "/<masked>";
+            }
+        } else {
+            masked_path = path_only;
+        }
+        return masked_path + (has_query ? "?<masked>" : "");
+    }
+
+    #! Masks secret path segments (and any query string) in a URL string while preserving scheme and authority
+    static string maskSafeUrl(string url_str, auto secret_url_path) {
+        if (!secret_url_path || !url_str.val()) {
+            return url_str;
+        }
+        int scheme_end = url_str.find("://");
+        int auth_start = scheme_end >= 0 ? scheme_end + 3 : 0;
+        int slash_pos = url_str.find("/", auth_start);
+        int q_pos = url_str.find("?", auth_start);
+        int h_pos = url_str.find("#", auth_start);
+        int path_start = -1;
+        foreach int p in ((slash_pos, q_pos, h_pos)) {
+            if (p >= 0 && (path_start < 0 || p < path_start)) {
+                path_start = p;
+            }
+        }
+        if (path_start < 0) {
+            return url_str;
+        }
+        return url_str.substr(0, path_start)
+            + TypeScriptSecretUrlScrubber::maskUrlPath(url_str.substr(path_start), secret_url_path);
+    }
+
+    #! Scrubs raw secret URL path segments from \a text using \a raw_path and \a secret_url_path (idempotent)
+    static string scrubText(string text, *string raw_path, auto secret_url_path) {
+        if (!secret_url_path || !text.val()) {
+            return text;
+        }
+        if (!raw_path.val() || raw_path == "/") {
+            return text;
+        }
+        int qpos = raw_path.find("?");
+        string path_only = qpos >= 0 ? raw_path.substr(0, qpos) : raw_path;
+        *string raw_query = qpos >= 0 && qpos + 1 < raw_path.length() ? raw_path.substr(qpos + 1) : NOTHING;
+
+        # Normalize trailing slash on path_only so URLs with or without a trailing slash match both forms
+        string norm_path = path_only;
+        while (norm_path.length() > 1 && norm_path[norm_path.length() - 1] == "/") {
+            norm_path = norm_path.substr(0, norm_path.length() - 1);
+        }
+
+        if (norm_path.val() && norm_path != "/") {
+            bool scrubbed_by_groups = False;
+            if (secret_url_path.typeCode() == NT_STRING && secret_url_path.val()) {
+                try {
+                    *list<*string> groups = regex_extract(norm_path, secret_url_path);
+                    if (groups) {
+                        list<string> tokens = ();
+                        foreach *string g in (groups) {
+                            if (g.val() && g != "<masked>") {
+                                push tokens, g;
+                            }
+                        }
+                        if (tokens) {
+                            # Replace longest tokens first to avoid partial overlap
+                            tokens = sort(tokens, int sub (string a, string b) {
+                                return b.length() <=> a.length();
+                            });
+                            foreach string tok in (tokens) {
+                                text = TypeScriptSecretUrlScrubber::replaceAtBoundary(text, tok, "<masked>", True);
+                            }
+                            scrubbed_by_groups = True;
+                        }
+                    }
+                } catch () {
+                    # Fall through to whole-path masking on regex error
+                }
+            }
+            if (!scrubbed_by_groups) {
+                string masked_norm = TypeScriptSecretUrlScrubber::maskUrlPath(norm_path, secret_url_path);
+                while (masked_norm.length() > 1 && masked_norm[masked_norm.length() - 1] == "/") {
+                    masked_norm = masked_norm.substr(0, masked_norm.length() - 1);
+                }
+                text = TypeScriptSecretUrlScrubber::replaceAtBoundary(text, norm_path, masked_norm, False);
+                # Also handle a relative path starting directly with the secret path (no leading slash)
+                if (norm_path[0] == "/" && norm_path.length() > 1) {
+                    string no_lead = norm_path.substr(1);
+                    string masked_no_lead = masked_norm[0] == "/" ? masked_norm.substr(1) : masked_norm;
+                    int nlen = no_lead.length();
+                    if (text.length() >= nlen && text.substr(0, nlen) == no_lead
+                            && (text.length() == nlen || text[nlen] =~ /[\/?#]/)) {
+                        text = masked_no_lead + text.substr(nlen);
+                    }
+                }
+                # Also scrub individual non-trivial path segments (length >= 3) so sibling paths under the
+                # secret (e.g. redirects to /links/<SEC>/other) are masked for True and no-group regex apps
+                list<string> segs = ();
+                foreach string seg in (norm_path.split("/")) {
+                    if (seg.length() >= 3 && seg != "<masked>") {
+                        push segs, seg;
+                    }
+                }
+                if (segs) {
+                    segs = sort(segs, int sub (string a, string b) {
+                        return b.length() <=> a.length();
+                    });
+                    foreach string seg in (segs) {
+                        text = TypeScriptSecretUrlScrubber::replacePathSegment(text, seg, "<masked>");
+                    }
+                }
+            }
+        }
+        if (raw_query.val()) {
+            text = TypeScriptSecretUrlScrubber::replaceAtBoundary(text, "?" + raw_query, "?<masked>", False);
+        }
+        return text;
+    }
+
+    #! Recursively scrubs raw secret URL path segments from \a val using \a raw_path and \a secret_url_path
+    static auto scrubValue(auto val, *string raw_path, auto secret_url_path) {
+        if (!secret_url_path || !exists val) {
+            return val;
+        }
+        switch (val.typeCode()) {
+            case NT_STRING:
+                return TypeScriptSecretUrlScrubber::scrubText(val, raw_path, secret_url_path);
+            case NT_HASH:
+                return map {$1.key: TypeScriptSecretUrlScrubber::scrubValue($1.value, raw_path,
+                    secret_url_path)}, val.pairIterator();
+            case NT_LIST:
+                return map TypeScriptSecretUrlScrubber::scrubValue($1, raw_path, secret_url_path), val;
+            default:
+                return val;
+        }
+    }
+}
+
 #! Asynchronous REST client class for apps provided by the TypeScript API
 /** The client of the connection's ping (@ref TypeScriptAppRestConnection::getAsyncImpl()).  A monitored connection
     is pinged far more often than it is used otherwise, so this is the client that refreshes its token.
@@ -1156,7 +1402,9 @@ public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
     #! Creates the client
     /** @param opts the client's options, as @ref TypeScriptAppRestConnection::getConnectionOptions() returns them
         @param shared_mgr an optional connection manager to share, as for \c RestClientIo
-        @param app_name an optional app name used to check OAuth 1.0a opt-in and secret URL path masking
+        @param app_name an optional app name used to check OAuth 1.0a opt-in and secret URL path masking; omitting
+            \a app_name (2-argument construction) or naming an app without a \c secret_url_path rule leaves URL
+            paths unmasked
         @param conn an optional parent connection used to wire secret URL path masking
 
         @throw RESTCLIENTIO-ERROR if the \c url option is missing or invalid
@@ -1178,6 +1426,8 @@ public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
             auto sup = TypeScriptActionInterface::getSecretUrlPathForApp(app_name);
             if (sup) {
                 secret_url_path_saved = sup;
+                # Note: for a copyWithUrl() sibling, raw_url_path_saved comes from the copy's own opts.url; any
+                # parent-URL secret segment is still masked via the mask closure copied by RestClientIo::copyWithUrl()
                 if (opts.url.val()) {
                     try {
                         raw_url_path_saved = parse_url(opts.url).path;
@@ -1187,7 +1437,7 @@ public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
                 }
                 if (self.hasCallableMethod("setUrlPathMask")) {
                     call_object_method(self, "setUrlPathMask", string sub (string p) {
-                        return TypeScriptAppRestConnection::scrubSecretUrlTextWithSpec(p, raw_url_path_saved,
+                        return TypeScriptSecretUrlScrubber::scrubText(p, raw_url_path_saved,
                             secret_url_path_saved);
                     });
                 }
@@ -1201,6 +1451,22 @@ public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
             Class::getClass(self).newObject(opts, mgr, app_name_saved, conn));
     }
 
+    #! Scrubs secret URL path segments from an exception and returns {desc, arg}, or NOTHING if no masking applies
+    private:internal *hash<auto> scrubException(hash<ExceptionInfo> ex) {
+        if (conn && conn.hasSecretUrlPath()) {
+            return {
+                "desc": conn.scrubSecretUrlText(ex.desc),
+                "arg": conn.scrubSecretUrlValue(ex.arg),
+            };
+        }
+        if (secret_url_path_saved) {
+            return {
+                "desc": TypeScriptSecretUrlScrubber::scrubText(ex.desc, raw_url_path_saved, secret_url_path_saved),
+                "arg": TypeScriptSecretUrlScrubber::scrubValue(ex.arg, raw_url_path_saved, secret_url_path_saved),
+            };
+        }
+    }
+
     #! Scrubs secret URL path segments from exceptions raised during async requests
     private hash<RestClient::RestResponseInfo> restDoRequestIntern(string method, string path,
             auto body, *hash<auto> hdr, bool raw,
@@ -1210,15 +1476,26 @@ public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
             return RestClientIo::restDoRequestIntern(method, path, body, hdr, raw, request_timeout_ms,
                 max_response_bytes, request_context);
         } catch (hash<ExceptionInfo> ex) {
-            if (conn && conn.hasSecretUrlPath()) {
-                rethrow ex.err, conn.scrubSecretUrlText(ex.desc), conn.scrubSecretUrlValue(ex.arg);
+            *hash<auto> scrubbed = scrubException(ex);
+            if (scrubbed) {
+                rethrow ex.err, scrubbed.desc, scrubbed.arg;
             }
-            if (secret_url_path_saved) {
-                rethrow ex.err,
-                    TypeScriptAppRestConnection::scrubSecretUrlTextWithSpec(ex.desc, raw_url_path_saved,
-                        secret_url_path_saved),
-                    TypeScriptAppRestConnection::scrubSecretUrlValueWithSpec(ex.arg, raw_url_path_saved,
-                        secret_url_path_saved);
+            rethrow;
+        }
+    }
+
+    #! Scrubs secret URL path segments from exceptions raised when building responses (including RestFuture::get())
+    private hash<RestClient::RestResponseInfo> buildResponse(hash<auto> raw,
+            bool req_error_passthru, bool req_allow_any_response, string method,
+            string path, *hash<auto> request_headers, *data request_body,
+            *hash<RestClient::RestRequestContext> request_context) {
+        try {
+            return RestClientIo::buildResponse(raw, req_error_passthru, req_allow_any_response, method, path,
+                request_headers, request_body, request_context);
+        } catch (hash<ExceptionInfo> ex) {
+            *hash<auto> scrubbed = scrubException(ex);
+            if (scrubbed) {
+                rethrow ex.err, scrubbed.desc, scrubbed.arg;
             }
             rethrow;
         }
@@ -1389,160 +1666,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return boolean(secret_url_path);
     }
 
-    #! Replaces \a target in \a text only when bounded by URL/diagnostic delimiters
-    private:internal static string replaceAtBoundary(string text, string target, string replacement, bool require_left) {
-        if (!target.val() || !text.val()) {
-            return text;
-        }
-        int tlen = target.length();
-        int pos = text.find(target);
-        if (pos < 0) {
-            return text;
-        }
-        string out = "";
-        int cursor = 0;
-        int text_len = text.length();
-        while (pos >= 0) {
-            int end = pos + tlen;
-            bool left_ok = !require_left || pos == 0
-                || text[pos - 1] =~ /[\/\s"'=(,:]/;
-            bool right_ok = end == text_len
-                || text[end] =~ /[\/?#\s"'),;\]\.:>&]/;
-            if (left_ok && right_ok) {
-                out += text.substr(cursor, pos - cursor) + replacement;
-                cursor = end;
-                pos = text.find(target, end);
-            } else {
-                pos = text.find(target, pos + 1);
-            }
-        }
-        if (cursor == 0) {
-            return text;
-        }
-        return out + text.substr(cursor);
-    }
-
-    #! Replaces a single URL path segment \a seg in \a text only in path context (preceded by "/" but not "//")
-    #! and without treating "." as a right boundary, so host names and free text are never corrupted (qore#8630).
-    private:internal static string replacePathSegment(string text, string seg, string replacement) {
-        if (!seg.val() || !text.val()) {
-            return text;
-        }
-        int slen = seg.length();
-        int pos = text.find(seg);
-        if (pos < 0) {
-            return text;
-        }
-        string out = "";
-        int cursor = 0;
-        int text_len = text.length();
-        while (pos >= 0) {
-            int end = pos + slen;
-            bool left_ok = pos > 0 && text[pos - 1] == "/" && (pos < 2 || text[pos - 2] != "/");
-            bool right_ok = end == text_len
-                || text[end] =~ /[\/?#\s"'),;\]:>&]/;
-            if (left_ok && right_ok) {
-                out += text.substr(cursor, pos - cursor) + replacement;
-                cursor = end;
-                pos = text.find(seg, end);
-            } else {
-                pos = text.find(seg, pos + 1);
-            }
-        }
-        if (cursor == 0) {
-            return text;
-        }
-        return out + text.substr(cursor);
-    }
-
     #! Scrubs the connection's raw secret URL path segments from a diagnostic or error string (idempotent)
     string scrubSecretUrlText(string text) {
-        return TypeScriptAppRestConnection::scrubSecretUrlTextWithSpec(text, urlh.path, secret_url_path);
-    }
-
-    #! Scrubs raw secret URL path segments from \a text using \a raw_path and \a secret_url_path (idempotent)
-    static string scrubSecretUrlTextWithSpec(string text, *string raw_path, auto secret_url_path) {
-        if (!secret_url_path || !text.val()) {
-            return text;
-        }
-        if (!raw_path.val() || raw_path == "/") {
-            return text;
-        }
-        int qpos = raw_path.find("?");
-        string path_only = qpos >= 0 ? raw_path.substr(0, qpos) : raw_path;
-        *string raw_query = qpos >= 0 && qpos + 1 < raw_path.length() ? raw_path.substr(qpos + 1) : NOTHING;
-
-        # Normalize trailing slash on path_only so URLs with or without a trailing slash match both forms
-        string norm_path = path_only;
-        while (norm_path.length() > 1 && norm_path[norm_path.length() - 1] == "/") {
-            norm_path = norm_path.substr(0, norm_path.length() - 1);
-        }
-
-        if (norm_path.val() && norm_path != "/") {
-            bool scrubbed_by_groups = False;
-            if (secret_url_path.typeCode() == NT_STRING && secret_url_path.val()) {
-                try {
-                    *list<*string> groups = regex_extract(norm_path, secret_url_path);
-                    if (groups) {
-                        list<string> tokens = ();
-                        foreach *string g in (groups) {
-                            if (g.val() && g != "<masked>") {
-                                push tokens, g;
-                            }
-                        }
-                        if (tokens) {
-                            # Replace longest tokens first to avoid partial overlap
-                            tokens = sort(tokens, int sub (string a, string b) {
-                                return b.length() <=> a.length();
-                            });
-                            foreach string tok in (tokens) {
-                                text = TypeScriptAppRestConnection::replaceAtBoundary(text, tok, "<masked>", True);
-                            }
-                            scrubbed_by_groups = True;
-                        }
-                    }
-                } catch () {
-                    # Fall through to whole-path masking on regex error
-                }
-            }
-            if (!scrubbed_by_groups) {
-                string masked_norm = TypeScriptAppRestConnection::maskUrlPath(norm_path, secret_url_path);
-                while (masked_norm.length() > 1 && masked_norm[masked_norm.length() - 1] == "/") {
-                    masked_norm = masked_norm.substr(0, masked_norm.length() - 1);
-                }
-                text = TypeScriptAppRestConnection::replaceAtBoundary(text, norm_path, masked_norm, False);
-                # Also handle a relative path starting directly with the secret path (no leading slash)
-                if (norm_path[0] == "/" && norm_path.length() > 1) {
-                    string no_lead = norm_path.substr(1);
-                    string masked_no_lead = masked_norm[0] == "/" ? masked_norm.substr(1) : masked_norm;
-                    int nlen = no_lead.length();
-                    if (text.length() >= nlen && text.substr(0, nlen) == no_lead
-                            && (text.length() == nlen || text[nlen] =~ /[\/?#]/)) {
-                        text = masked_no_lead + text.substr(nlen);
-                    }
-                }
-                # Also scrub individual non-trivial path segments (length >= 3) so sibling paths under the
-                # secret (e.g. redirects to /links/<SEC>/other) are masked for True and no-group regex apps
-                list<string> segs = ();
-                foreach string seg in (norm_path.split("/")) {
-                    if (seg.length() >= 3 && seg != "<masked>") {
-                        push segs, seg;
-                    }
-                }
-                if (segs) {
-                    segs = sort(segs, int sub (string a, string b) {
-                        return b.length() <=> a.length();
-                    });
-                    foreach string seg in (segs) {
-                        text = TypeScriptAppRestConnection::replacePathSegment(text, seg, "<masked>");
-                    }
-                }
-            }
-        }
-        if (raw_query.val()) {
-            text = TypeScriptAppRestConnection::replaceAtBoundary(text, "?" + raw_query, "?<masked>", False);
-        }
-        return text;
+        return TypeScriptSecretUrlScrubber::scrubText(text, urlh.path, secret_url_path);
     }
 
     #! Scrubs a request-URI string when \a conn is a TypeScriptAppRestConnection with secret URL path masking
@@ -1556,26 +1682,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
     #! Recursively scrubs the connection's raw secret URL path from strings in a diagnostic value
     auto scrubSecretUrlValue(auto val) {
-        return TypeScriptAppRestConnection::scrubSecretUrlValueWithSpec(val, urlh.path, secret_url_path);
-    }
-
-    #! Recursively scrubs raw secret URL path segments from \a val using \a raw_path and \a secret_url_path
-    static auto scrubSecretUrlValueWithSpec(auto val, *string raw_path, auto secret_url_path) {
-        if (!secret_url_path || !exists val) {
-            return val;
-        }
-        switch (val.typeCode()) {
-            case NT_STRING:
-                return TypeScriptAppRestConnection::scrubSecretUrlTextWithSpec(val, raw_path, secret_url_path);
-            case NT_HASH:
-                return map {$1.key: TypeScriptAppRestConnection::scrubSecretUrlValueWithSpec($1.value, raw_path,
-                    secret_url_path)}, val.pairIterator();
-            case NT_LIST:
-                return map TypeScriptAppRestConnection::scrubSecretUrlValueWithSpec($1, raw_path, secret_url_path),
-                    val;
-            default:
-                return val;
-        }
+        return TypeScriptSecretUrlScrubber::scrubValue(val, urlh.path, secret_url_path);
     }
 
     #! Scrubs secret URL path segments from a PingInfo hash
@@ -1599,19 +1706,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return rv;
     }
 
-    #! Pings the connection and scrubs secret URL path segments from failed ping diagnostics
-    hash<PingInfo> ping(bool throw_exception) {
-        try {
-            return scrubPingInfo(RestConnection::ping(throw_exception));
-        } catch (hash<ExceptionInfo> ex) {
-            if (secret_url_path) {
-                rethrow ex.err, scrubSecretUrlText(ex.desc), scrubSecretUrlValue(ex.arg);
-            }
-            rethrow;
-        }
-    }
-
     #! Pings the connection with ping flags and scrubs secret URL path segments from failed ping diagnostics
+    /** Note: @ref ConnectionProvider::AbstractConnection::ping(bool) delegates to this overload.
+    */
     hash<PingInfo> ping(int ping_flags = 0) {
         try {
             return scrubPingInfo(RestConnection::ping(ping_flags));
@@ -1627,7 +1724,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     hash<ConnectionInfo> getInfo(*hash<auto> opts) {
         hash<ConnectionInfo> h = RestConnection::getInfo(opts);
         if (!opts.with_passwords && secret_url_path && h.url_hash && h.url_hash.path.val()) {
-            h.url_hash.path = TypeScriptAppRestConnection::maskUrlPath(h.url_hash.path, secret_url_path);
+            h.url_hash.path = TypeScriptSecretUrlScrubber::maskUrlPath(h.url_hash.path, secret_url_path);
         }
         return h;
     }
@@ -1635,90 +1732,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     #! Returns the safe URL for display, connection info, and ping results
     private string getShownUrl() {
         string shown = RestConnection::getShownUrl();
-        return secret_url_path ? TypeScriptAppRestConnection::maskSafeUrl(shown, secret_url_path) : shown;
-    }
-
-    #! Masks secret segments in a URL path (and any query string) according to \a secret_url_path
-    /** @param path the URL path (may include a \c ?query or \c #fragment suffix)
-        @param secret_url_path @ref True to mask the entire non-root path to \c "/<masked>", or a regex string
-        (capture groups are replaced with \c "<masked>"; without capture groups, everything from the start of the
-        match to the end of the path is replaced with \c "<masked>"; non-matching paths and regex errors fail
-        closed to \c "/<masked>")
-
-        @return the masked path
-    */
-    private:internal static string maskUrlPath(string path, auto secret_url_path) {
-        if (!secret_url_path || !path.val() || path == "/") {
-            return path;
-        }
-        int qpos = path.find("?");
-        int fpos = path.find("#");
-        int split_pos = qpos >= 0 && fpos >= 0 ? min(qpos, fpos) : (qpos >= 0 ? qpos : fpos);
-        string path_only = split_pos >= 0 ? path.substr(0, split_pos) : path;
-        bool has_query = qpos >= 0;
-
-        string masked_path;
-        if (path_only.val() && path_only != "/") {
-            if (secret_url_path.typeCode() == NT_STRING && secret_url_path.val()) {
-                try {
-                    *list<*string> groups = regex_extract(path_only, secret_url_path);
-                    if (groups) {
-                        masked_path = path_only;
-                        bool replaced = False;
-                        foreach *string g in (groups) {
-                            if (g.val()) {
-                                masked_path = replace(masked_path, g, "<masked>");
-                                replaced = True;
-                            }
-                        }
-                        if (!replaced) {
-                            masked_path = regex_subst(path_only, "(?:" + secret_url_path + ").*$", "<masked>");
-                        }
-                    } else if (regex(path_only, secret_url_path)) {
-                        # No capture group: mask from the start of the match to the end of the path so a secret
-                        # following a matched prefix is never left exposed
-                        masked_path = regex_subst(path_only, "(?:" + secret_url_path + ").*$", "<masked>");
-                    } else {
-                        # Fail closed when a declared secret path regex does not match the path shape
-                        masked_path = "/<masked>";
-                    }
-                    if (path_only[0] == "/" && (!masked_path.val() || masked_path[0] != "/")) {
-                        masked_path = "/" + masked_path;
-                    }
-                } catch () {
-                    # Fail closed on any regex compilation or PCRE execution error
-                    masked_path = "/<masked>";
-                }
-            } else {
-                masked_path = "/<masked>";
-            }
-        } else {
-            masked_path = path_only;
-        }
-        return masked_path + (has_query ? "?<masked>" : "");
-    }
-
-    #! Masks secret path segments (and any query string) in a URL string while preserving scheme and authority
-    private:internal static string maskSafeUrl(string url_str, auto secret_url_path) {
-        if (!secret_url_path || !url_str.val()) {
-            return url_str;
-        }
-        int scheme_end = url_str.find("://");
-        int auth_start = scheme_end >= 0 ? scheme_end + 3 : 0;
-        int slash_pos = url_str.find("/", auth_start);
-        int q_pos = url_str.find("?", auth_start);
-        int h_pos = url_str.find("#", auth_start);
-        int path_start = -1;
-        foreach int p in ((slash_pos, q_pos, h_pos)) {
-            if (p >= 0 && (path_start < 0 || p < path_start)) {
-                path_start = p;
-            }
-        }
-        if (path_start < 0) {
-            return url_str;
-        }
-        return url_str.substr(0, path_start)
-            + TypeScriptAppRestConnection::maskUrlPath(url_str.substr(path_start), secret_url_path);
+        return secret_url_path ? TypeScriptSecretUrlScrubber::maskSafeUrl(shown, secret_url_path) : shown;
     }
 
     #! returns a data provider object for this connection
@@ -1835,7 +1849,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         url_template_options = TypeScriptActionInterface::getUrlTemplateOptions(app);
         secret_url_path = TypeScriptActionInterface::getSecretUrlPathForApp(app);
         if (secret_url_path && safe_url.val()) {
-            safe_url = TypeScriptAppRestConnection::maskSafeUrl(safe_url, secret_url_path);
+            safe_url = TypeScriptSecretUrlScrubber::maskSafeUrl(safe_url, secret_url_path);
         }
         info = ConnectionSchemeCache::getSchemeEx(scheme);
     }
@@ -2050,7 +2064,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         config.opts = (config.opts ?? {}) + {"app": (url =~ x/^tsrest-(.+):\/\//)[0]};
         if (!exists config.opts.app) {
             throw "TYPESCRIPT-REST-CONNECTION-ERROR", sprintf("Cannot determine TypeScript REST app from URL %y",
-                TypeScriptAppRestConnection::maskSafeUrl(get_masked_url(url), True));
+                TypeScriptSecretUrlScrubber::maskSafeUrl(get_masked_url(url), True));
         }
         hash<auto> rv = config + TypeScriptActionInterface::getRestConfig(config.opts.app, config);
         if (*string opt = TypeScriptActionInterface::getUrlOptionForApp(config.opts.app)) {
