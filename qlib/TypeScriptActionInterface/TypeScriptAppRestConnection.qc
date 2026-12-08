@@ -1132,6 +1132,7 @@ hash<auto> metadata = client.introspectOAuth2Token(
 }
 
 #! Module-private helper for secret URL path masking and scrubbing (not part of the public API, qore#8630)
+#! Must stay non-public (not exported) so sandboxed code cannot call scrub/mask helpers directly (A-B1).
 class TypeScriptSecretUrlScrubber {
     #! Replaces \a target in \a text at token/path boundaries
     static string replaceAtBoundary(string text, string target, string replacement, bool require_left) {
