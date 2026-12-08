@@ -5,6 +5,9 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - fixed the Monday, Outlook and Teams app logos: Monday's logo was not a valid SVG image, and Outlook's and
+      Teams' logos were PNG images declared as SVG images, so none of them could be displayed; a test now checks that
+      every app's logo is what its MIME type declares
     - security fix: TypeScript apps whose connection URL carries a secret in the path (declared via
       \c rest_modifiers.secret_url_path or a sensitive \c url option without a fixed base URL) now mask secret
       path segments and query strings in connection information, \c safe_url / \c getSafeUrl(), ping results,
