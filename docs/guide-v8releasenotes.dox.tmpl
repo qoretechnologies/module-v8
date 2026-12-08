@@ -5,6 +5,9 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - fixed the Monday, Outlook and Teams app logos: Monday's logo was not a valid SVG image, and Outlook's and
+      Teams' logos were PNG images declared as SVG images, so none of them could be displayed; a test now checks that
+      every app's logo is what its MIME type declares
     - Odoo: optional fulfillment warehouse and company selection on \c create_sale_order (\c warehouse_id by ID,
       short code, or name with allowed values from \c stock.warehouse, plus \c company_id) and optional receiving
       warehouse, receipt operation type, and company selection on \c create_purchase_order (\c warehouse_id mapped
