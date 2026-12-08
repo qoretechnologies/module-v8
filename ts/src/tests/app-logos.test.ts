@@ -1,6 +1,6 @@
 import { ActionsCatalogue } from '../ActionsCatalogue';
 
-// Qorus serves each app's logo with its declared MIME type (an SVG as UTF-8 XML), so a logo that is not what it
+// A server that serves each app's logo with its declared MIME type (an SVG as UTF-8 XML), so a logo that is not what it
 // declares cannot be shown: Monday's base64 had one stray character, and Outlook's and Teams' logos were PNG images
 // declared as SVG
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
