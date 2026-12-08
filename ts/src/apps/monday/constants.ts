@@ -63,7 +63,7 @@ export const MONDAY_APP_LOGO =
   `RoIGQ9Im0yMTIuMTMgODUuODJjMTYuMTcuMDggMjkuMjYgMTIuOTMgMjkuMjMg` +
   `MjguNjkgMCAxNi0xMy40NCAyOC45LTI5Ljc2IDI4LjdzLTI5LjE4LTEyLjkxLT` +
   `I5LjE2LTI4Ljc0Yy4wMi0xNi4wNiAxMy4xNi0yOC43NSAyOS42OS0yOC42NXoi` +
-  `IGZpbGw9IiMwMGQ2NDciLz48L3N2Zz4`;
+  `IGZpbGw9IiMwMGQ2NDciLz48L3N2Zz4=`;
 
 export class MondayError extends Error {
   public errorCode?: string;

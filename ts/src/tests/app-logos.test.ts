@@ -17,8 +17,10 @@ export const logoProblem = (app: TLogoInfo): string | undefined => {
   if (typeof app.logo !== 'string' || !app.logo.length) {
     return 'no logo';
   }
-  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(app.logo) || app.logo.length % 4 === 1) {
-    return 'the logo is not base64';
+  // the Qore side decodes each logo with parse_base64_string(), which needs the '=' padding that Node's decoder
+  // tolerates the lack of
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(app.logo) || app.logo.length % 4 !== 0) {
+    return 'the logo is not padded base64';
   }
   const data = Buffer.from(app.logo, 'base64');
   switch (app.logo_mime_type) {
@@ -56,7 +58,13 @@ describe('App logos', () => {
     const ok = { name: 'a', logo: svg, logo_file_name: 'a.svg', logo_mime_type: 'image/svg+xml' };
     expect(logoProblem(ok)).toBeUndefined();
     expect(logoProblem({ ...ok, logo: undefined })).toBe('no logo');
-    expect(logoProblem({ ...ok, logo: 'not base64!' })).toBe('the logo is not base64');
+    expect(logoProblem({ ...ok, logo: 'not base64!' })).toBe('the logo is not padded base64');
+    // valid base64 without its '=' padding decodes in Node, but not in Qore
+    const padded = Buffer.from('<svg>x</svg>\n').toString('base64');
+    expect(padded.endsWith('==')).toBe(true);
+    expect(logoProblem({ ...ok, logo: padded })).toBeUndefined();
+    expect(logoProblem({ ...ok, logo: padded.slice(0, -1) })).toBe('the logo is not padded base64');
+    expect(logoProblem({ ...ok, logo: padded.slice(0, -2) })).toBe('the logo is not padded base64');
     // one stray character shifts every later byte: the text is no longer UTF-8
     const shifted = 'D' + Buffer.from('<svg>' + 'x'.repeat(30) + '</svg>').toString('base64');
     expect(logoProblem({ ...ok, logo: shifted.slice(0, shifted.length - (shifted.length % 4)) }))
