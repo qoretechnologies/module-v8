@@ -306,6 +306,8 @@ class HubspotOAuthTest inherits QUnit::Test {
     TypeScriptAppRestConnection connection(string token = "crm-token", hash<auto> extra = {}) {
         return new TypeScriptAppRestConnection("hubspot-fixture", "Local fixture", "tsrest-hubspot://unused", {}, {
             "token": token,
+            # the REST fixture's certificate is self-signed; Qore verifies TLS certificates by default (#8721)
+            "ssl_verify_cert": False,
             "oauth2_client_id": "fixture-client",
             "oauth2_client_secret": "fixture-secret",
             "oauth2_token_url": url + "/oauth/2026-03/token",
