@@ -2630,6 +2630,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                         # Compile the regex at registration so invalid patterns fail immediately
                         try {
                             if (regex("", sup)) {
+                                # only validating regex syntax; whether "" matches does not matter
                             }
                         } catch (hash<ExceptionInfo> ex) {
                             throw "TYPESCRIPT-CATALOGUE-PROTOCOL-ERROR", sprintf("app %y: invalid "

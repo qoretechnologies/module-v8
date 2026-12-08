@@ -1143,12 +1143,20 @@ public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
         *hash<auto> oauth1_opts;
         #! Custom token path (saved for auth error mapping)
         *string custom_token_path_saved;
+        #! Parent connection when constructed from TypeScriptAppRestConnection
+        *TypeScriptAppRestConnection conn;
+        #! App name (saved for copySelf() and secret URL path masking)
+        *string app_name_saved;
+        #! Secret URL path spec resolved from app_name when constructed without conn
+        auto secret_url_path_saved;
+        #! Raw URL path from opts.url when constructed without conn
+        *string raw_url_path_saved;
     }
 
     #! Creates the client
     /** @param opts the client's options, as @ref TypeScriptAppRestConnection::getConnectionOptions() returns them
         @param shared_mgr an optional connection manager to share, as for \c RestClientIo
-        @param app_name an optional app name used to check OAuth 1.0a opt-in
+        @param app_name an optional app name used to check OAuth 1.0a opt-in and secret URL path masking
         @param conn an optional parent connection used to wire secret URL path masking
 
         @throw RESTCLIENTIO-ERROR if the \c url option is missing or invalid
@@ -1160,10 +1168,59 @@ public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
                 : opts - TypeScriptAppRestClient::ExplicitOAuth1OptionKeys, shared_mgr) {
         oauth1_opts = TypeScriptAppRestClient::extractOAuth1Options(opts, app_name);
         custom_token_path_saved = opts.custom_token_path;
+        self.conn = conn;
+        app_name_saved = app_name;
         if (conn && conn.hasSecretUrlPath() && self.hasCallableMethod("setUrlPathMask")) {
             call_object_method(self, "setUrlPathMask", string sub (string p) {
                 return conn.scrubSecretUrlText(p);
             });
+        } else if (!conn && app_name.val()) {
+            auto sup = TypeScriptActionInterface::getSecretUrlPathForApp(app_name);
+            if (sup) {
+                secret_url_path_saved = sup;
+                if (opts.url.val()) {
+                    try {
+                        raw_url_path_saved = parse_url(opts.url).path;
+                    } catch () {
+                        # leave raw_url_path_saved unset if opts.url cannot be parsed
+                    }
+                }
+                if (self.hasCallableMethod("setUrlPathMask")) {
+                    call_object_method(self, "setUrlPathMask", string sub (string p) {
+                        return TypeScriptAppRestConnection::scrubSecretUrlTextWithSpec(p, raw_url_path_saved,
+                            secret_url_path_saved);
+                    });
+                }
+            }
+        }
+    }
+
+    #! Preserves app_name and conn on copies created by copyWithUrl()
+    private RestClient::AbstractRestClient copySelf(hash<auto> opts) {
+        return cast<RestClient::AbstractRestClient>(
+            Class::getClass(self).newObject(opts, mgr, app_name_saved, conn));
+    }
+
+    #! Scrubs secret URL path segments from exceptions raised during async requests
+    private hash<RestClient::RestResponseInfo> restDoRequestIntern(string method, string path,
+            auto body, *hash<auto> hdr, bool raw,
+            *timeout request_timeout_ms, *int max_response_bytes,
+            *hash<RestClient::RestRequestContext> request_context) {
+        try {
+            return RestClientIo::restDoRequestIntern(method, path, body, hdr, raw, request_timeout_ms,
+                max_response_bytes, request_context);
+        } catch (hash<ExceptionInfo> ex) {
+            if (conn && conn.hasSecretUrlPath()) {
+                rethrow ex.err, conn.scrubSecretUrlText(ex.desc), conn.scrubSecretUrlValue(ex.arg);
+            }
+            if (secret_url_path_saved) {
+                rethrow ex.err,
+                    TypeScriptAppRestConnection::scrubSecretUrlTextWithSpec(ex.desc, raw_url_path_saved,
+                        secret_url_path_saved),
+                    TypeScriptAppRestConnection::scrubSecretUrlValueWithSpec(ex.arg, raw_url_path_saved,
+                        secret_url_path_saved);
+            }
+            rethrow;
         }
     }
 
@@ -1400,10 +1457,14 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
     #! Scrubs the connection's raw secret URL path segments from a diagnostic or error string (idempotent)
     string scrubSecretUrlText(string text) {
+        return TypeScriptAppRestConnection::scrubSecretUrlTextWithSpec(text, urlh.path, secret_url_path);
+    }
+
+    #! Scrubs raw secret URL path segments from \a text using \a raw_path and \a secret_url_path (idempotent)
+    static string scrubSecretUrlTextWithSpec(string text, *string raw_path, auto secret_url_path) {
         if (!secret_url_path || !text.val()) {
             return text;
         }
-        *string raw_path = urlh.path;
         if (!raw_path.val() || raw_path == "/") {
             return text;
         }
@@ -1495,16 +1556,23 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
     #! Recursively scrubs the connection's raw secret URL path from strings in a diagnostic value
     auto scrubSecretUrlValue(auto val) {
+        return TypeScriptAppRestConnection::scrubSecretUrlValueWithSpec(val, urlh.path, secret_url_path);
+    }
+
+    #! Recursively scrubs raw secret URL path segments from \a val using \a raw_path and \a secret_url_path
+    static auto scrubSecretUrlValueWithSpec(auto val, *string raw_path, auto secret_url_path) {
         if (!secret_url_path || !exists val) {
             return val;
         }
         switch (val.typeCode()) {
             case NT_STRING:
-                return scrubSecretUrlText(val);
+                return TypeScriptAppRestConnection::scrubSecretUrlTextWithSpec(val, raw_path, secret_url_path);
             case NT_HASH:
-                return map {$1.key: scrubSecretUrlValue($1.value)}, val.pairIterator();
+                return map {$1.key: TypeScriptAppRestConnection::scrubSecretUrlValueWithSpec($1.value, raw_path,
+                    secret_url_path)}, val.pairIterator();
             case NT_LIST:
-                return map scrubSecretUrlValue($1), val;
+                return map TypeScriptAppRestConnection::scrubSecretUrlValueWithSpec($1, raw_path, secret_url_path),
+                    val;
             default:
                 return val;
         }
