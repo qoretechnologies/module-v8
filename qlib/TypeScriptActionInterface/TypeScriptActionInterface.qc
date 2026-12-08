@@ -375,6 +375,9 @@ public class TypeScriptActionInterface {
         #! Maps from app names to URL option names
         static hash<string, string> app_url_option_map = {};
 
+        #! Maps from app names to secret URL path masking configuration (True or regex string)
+        static hash<string, auto> app_secret_url_path_map = {};
+
         #! Maps from app names to the rules that fail a ping whose successful response reports an error
         static hash<string, list<hash<auto>>> app_ping_response_error_map = {};
 
@@ -664,6 +667,7 @@ TypeScriptActionInterface::setCallTimeout(1h);
         remove TsaiProcessState::app_conn_update_map{appname};
         remove app_conn_opt_map{appname};
         remove app_url_option_map{appname};
+        remove app_secret_url_path_map{appname};
         remove app_ping_response_error_map{appname};
         remove aws_app_map{appname};
         remove app_include_response_headers_map{appname};
@@ -2504,6 +2508,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             hash<auto> conn_update;
             hash<string, string> conn_opt_map;
             string url_from_option;
+            auto secret_url_path;
             *list<hash<auto>> ping_response_errors;
             *softlist<hash<UiMessageInfo>> messages;
             if (*hash<auto> rest_modifiers = remove app0.rest_modifiers) {
@@ -2614,6 +2619,31 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 if (rest_modifiers.url_from_option) {
                     url_from_option = rest_modifiers.url_from_option;
                 }
+                if (exists rest_modifiers.secret_url_path) {
+                    auto sup = rest_modifiers.secret_url_path;
+                    if (sup.typeCode() != NT_BOOLEAN
+                            && (sup.typeCode() != NT_STRING || !sup.val())) {
+                        throw "TYPESCRIPT-CATALOGUE-PROTOCOL-ERROR", sprintf("app %y: rest_modifiers.secret_url_path "
+                            "must be a boolean or non-empty regex string; got %y", app.name, sup.fullType());
+                    }
+                    if (sup.typeCode() == NT_STRING) {
+                        # Compile the regex at registration so invalid patterns fail immediately
+                        try {
+                            if (regex("", sup)) {
+                            }
+                        } catch (hash<ExceptionInfo> ex) {
+                            throw "TYPESCRIPT-CATALOGUE-PROTOCOL-ERROR", sprintf("app %y: invalid "
+                                "rest_modifiers.secret_url_path regex %y: %s: %s", app.name, sup, ex.err, ex.desc);
+                        }
+                    }
+                    if (sup) {
+                        secret_url_path = sup;
+                    }
+                } else if (!exists url && rest_modifiers.options.url.sensitive) {
+                    # An app with no fixed base URL whose "url" option is declared sensitive carries its secret
+                    # in the connection URL path itself (e.g. bearer connect links)
+                    secret_url_path = True;
+                }
                 if (exists rest_modifiers.ping_response_errors) {
                     ping_response_errors = TypeScriptActionInterface::getPingResponseErrorRules(app.name,
                         rest_modifiers.ping_response_errors);
@@ -2663,6 +2693,9 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             }
             if (url_from_option) {
                 app_url_option_map{appname} = url_from_option;
+            }
+            if (secret_url_path) {
+                app_secret_url_path_map{appname} = secret_url_path;
             }
             if (ping_response_errors) {
                 app_ping_response_error_map{appname} = ping_response_errors;
@@ -5395,6 +5428,22 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
 
     static *string getUrlOptionForApp(string app) {
         return app_url_option_map{app.lwr()};
+    }
+
+    #! Returns the secret URL path masking configuration for an app, or @ref nothing
+    /** Controls how @ref TypeScriptAppRestConnection masks secret segments in the connection URL path in
+        connection info, \c safe_url, \c getSafeUrl(), ping results, and error texts:
+        - @ref True (or automatically when an app has no fixed \c rest.url and its \c url option is marked
+          \c sensitive: \c True): the entire non-root path is replaced with \c "/<masked>" (and any query with
+          \c "?<masked>")
+        - a non-empty regex string: if the regex has capture group(s), each non-empty captured group is replaced
+          with \c "<masked>"; if the regex has no capture group, everything from the start of the match to the
+          end of the path is replaced with \c "<masked>"; if the regex does not match or raises a regex error,
+          masking fails closed to \c "/<masked>"
+        - @ref False: explicitly disables automatic masking
+    */
+    static auto getSecretUrlPathForApp(string app) {
+        return app_secret_url_path_map{app.lwr()};
     }
 
     #! Returns the rules that fail a ping of an app's connection whose successful response reports an error
