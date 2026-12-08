@@ -264,8 +264,6 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionDataProviderBase::processError": "works on its arguments",
             "TypeScriptActionDataProviderBase::stripNonSerializableData": "works on its arguments",
             "TypeScriptHubspotRestClient::getCmsScope": "works on its arguments",
-            "TypeScriptAppRestConnection::maskUrlPath": "works on its arguments: masks secret URL path segments in a "
-                "URL path (qoretechnologies/qore#8630)",
             "TypeScriptAppRestConnection::scrubRequestUri": "works on its arguments: scrubs secret URL path segments "
                 "from a request URI (qoretechnologies/qore#8630)",
             "TypeScriptAppRestClient::extractFormUrlEncodedBody": "works on its arguments: extracts form-urlencoded "
