@@ -80,6 +80,11 @@ public class TypeScriptAppRestClient inherits RestClient {
             # the header that carries the token is a credential, as it is for RestClient when it is given the option
             addSensitiveHeaders(token_header);
         }
+        if (conn.hasSecretUrlPath() && self.hasCallableMethod("setUrlPathMask")) {
+            call_object_method(self, "setUrlPathMask", string sub (string p) {
+                return conn.scrubSecretUrlText(p);
+            });
+        }
 
         if (!do_not_connect) {
             checkLogin();
@@ -1144,15 +1149,22 @@ public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
     /** @param opts the client's options, as @ref TypeScriptAppRestConnection::getConnectionOptions() returns them
         @param shared_mgr an optional connection manager to share, as for \c RestClientIo
         @param app_name an optional app name used to check OAuth 1.0a opt-in
+        @param conn an optional parent connection used to wire secret URL path masking
 
         @throw RESTCLIENTIO-ERROR if the \c url option is missing or invalid
     */
-    constructor(hash<auto> opts, *HttpClientIo::HttpClientConnectionManager shared_mgr, *string app_name)
+    constructor(hash<auto> opts, *HttpClientIo::HttpClientConnectionManager shared_mgr, *string app_name,
+            *TypeScriptAppRestConnection conn)
             : RestClientIo(TypeScriptAppRestClient::isOAuth1Enabled(opts, app_name)
                 ? opts - TypeScriptAppRestClient::OAuth1OptionKeys
                 : opts - TypeScriptAppRestClient::ExplicitOAuth1OptionKeys, shared_mgr) {
         oauth1_opts = TypeScriptAppRestClient::extractOAuth1Options(opts, app_name);
         custom_token_path_saved = opts.custom_token_path;
+        if (conn && conn.hasSecretUrlPath() && self.hasCallableMethod("setUrlPathMask")) {
+            call_object_method(self, "setUrlPathMask", string sub (string p) {
+                return conn.scrubSecretUrlText(p);
+            });
+        }
     }
 
     #! Adds OAuth 1.0a Authorization header when configured (standard requests)
@@ -1567,7 +1579,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
         @return the masked path
     */
-    static string maskUrlPath(string path, auto secret_url_path) {
+    private:internal static string maskUrlPath(string path, auto secret_url_path) {
         if (!secret_url_path || !path.val() || path == "/") {
             return path;
         }
@@ -1767,15 +1779,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         @return a @ref TypeScriptAppRestClient object
     */
     private TypeScriptAppRestClient getImpl(bool connect = True, *hash<auto> rtopts) {
-        TypeScriptAppRestClient client = app == "hubspot"
+        return app == "hubspot"
             ? new TypeScriptHubspotRestClient(self, getConnectionOptions(), !connect)
             : new TypeScriptAppRestClient(self, getConnectionOptions(), !connect);
-        if (secret_url_path && client.hasCallableMethod("setUrlPathMask")) {
-            call_object_method(client, "setUrlPathMask", string sub (string p) {
-                return scrubSecretUrlText(p);
-            });
-        }
-        return client;
     }
 
     #! Returns the asynchronous client of the connection, which its ping uses
@@ -1787,13 +1793,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         @since TypeScriptActionInterface 1.1
     */
     private object getAsyncImpl(bool connect = True, *hash<auto> rtopts) {
-        TypeScriptAppRestClientIo client(getConnectionOptions(rtopts), NOTHING, app);
-        if (secret_url_path && client.hasCallableMethod("setUrlPathMask")) {
-            call_object_method(client, "setUrlPathMask", string sub (string p) {
-                return scrubSecretUrlText(p);
-            });
-        }
-        return client;
+        return new TypeScriptAppRestClientIo(getConnectionOptions(rtopts), NOTHING, app, self);
     }
 
     #! Returns the ConnectionSchemeInfo hash for this object
