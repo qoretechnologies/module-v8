@@ -261,8 +261,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             *softlist<auto> args, *hash<auto> cache_opts, *bool use_cache) {
         on_error rethrow $1.err, sprintf("%s (context: %s)", $1.desc, api.label);
 
-        TSAI::debug("TypeScriptActionDataProviderBase::getAsyncValueArgs(): api: %y args: %y cache_opts: %y "
-            "use_cache: %y _ts_no_io: %y", api.label, LoggerUtil::getArgSummary(args), LoggerUtil::getArgSummary(cache_opts),
+        TSAI::debug("TypeScriptActionDataProviderBase::getAsyncValueArgs(): api: %y args: %y cache_opts keys: %y "
+            "use_cache: %y _ts_no_io: %y", api.label, LoggerUtil::getArgSummary(args), keys cache_opts,
             use_cache, _ts_no_io);
         # a tenant's call never uses the cache: its entries are shared by all callers
         if (_ts_no_io || _ts_tenant_calls || SandboxManager::isSandboxed() || (!cache_opts && !use_cache)) {
@@ -946,7 +946,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 hash<auto> info;
                 debug("Retrieving %sreference data with REST for data provider %y type %y: %s %s", rtype, getName(),
                     type, ref_rest.method, path);
-                on_error rethrow $1.err, sprintf("%s: info: %y", $1.desc, info{"request-uri", "response-uri"});
+                on_error rethrow $1.err, sprintf("%s: info: %y", $1.desc, {
+                    "request-uri": TypeScriptAppRestConnection::scrubRequestUri(conn, info."request-uri"),
+                    "response-uri": info."response-uri",
+                });
                 resp = rest.doRequest(ref_rest.method, path, ref_rest.body, \info, NOTHING, ref_rest.headers);
             } else {
                 string key = TypeScriptActionDataProviderBase::getKey("rest-" + type, action_opts + {
@@ -961,7 +964,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     hash<auto> info;
                     debug("Retrieving %sreference data with REST for data provider %y type %y: %s %s", rtype,
                         getName(), type, ref_rest.method, path);
-                    on_error rethrow $1.err, sprintf("%s: info: %y", $1.desc, info{"request-uri", "response-uri"});
+                    on_error rethrow $1.err, sprintf("%s: info: %y", $1.desc, {
+                        "request-uri": TypeScriptAppRestConnection::scrubRequestUri(conn, info."request-uri"),
+                        "response-uri": info."response-uri",
+                    });
                     entry.setValue(rest.doRequest(ref_rest.method, path, ref_rest.body, \info, NOTHING,
                         ref_rest.headers));
                 }

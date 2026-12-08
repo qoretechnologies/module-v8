@@ -221,6 +221,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionInterface::getUrlTemplateOptions": "a property of an app of the catalogue",
             "TypeScriptActionInterface::getPingResponseErrors": "a property of an app of the catalogue: the rules of "
                 "its ping (qoretechnologies/qore#8494)",
+            "TypeScriptActionInterface::getSecretUrlPathForApp": "a property of an app of the catalogue: its secret "
+                "URL path masking rule (qoretechnologies/qore#8630)",
             # pure functions of their arguments, tested directly (qoretechnologies/qore#8681)
             "TypeScriptAppRestClient::phpSmartStrcmp": "pure: compares its arguments as PHP 8 does",
             "TypeScriptAppRestClient::phpKsortKeys": "pure: orders its arguments as PHP 8 ksort() does",
@@ -262,6 +264,10 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionDataProviderBase::processError": "works on its arguments",
             "TypeScriptActionDataProviderBase::stripNonSerializableData": "works on its arguments",
             "TypeScriptHubspotRestClient::getCmsScope": "works on its arguments",
+            "TypeScriptAppRestConnection::maskUrlPath": "works on its arguments: masks secret URL path segments in a "
+                "URL path (qoretechnologies/qore#8630)",
+            "TypeScriptAppRestConnection::scrubRequestUri": "works on its arguments: scrubs secret URL path segments "
+                "from a request URI (qoretechnologies/qore#8630)",
             "TypeScriptAppRestClient::extractFormUrlEncodedBody": "works on its arguments: extracts form-urlencoded "
                 "body text (qoretechnologies/qore#8616)",
             "TypeScriptAppRestClient::isOAuth1Enabled": "works on its arguments: checks whether OAuth 1.0a signing "
@@ -397,8 +403,20 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptAppRestConnection::getDataProvider": "a copy of the app's provider for the caller's own "
                 "connection",
             "TypeScriptAppRestConnection::getType": "a constant of the connection",
+            "TypeScriptAppRestConnection::getInfo": "connection information of the caller's own connection; masks "
+                "secret URL path segments (qoretechnologies/qore#8630)",
+            "TypeScriptAppRestConnection::ping": "pings the caller's own connection; scrubs secret URL path segments "
+                "from ping diagnostics (qoretechnologies/qore#8630)",
+            "TypeScriptAppRestConnection::hasSecretUrlPath": "reports whether the caller's own connection masks "
+                "secret URL path segments (qoretechnologies/qore#8630)",
+            "TypeScriptAppRestConnection::scrubSecretUrlText": "scrubs secret URL path segments of the caller's own "
+                "connection from its argument (qoretechnologies/qore#8630)",
+            "TypeScriptAppRestConnection::scrubSecretUrlValue": "scrubs secret URL path segments of the caller's own "
+                "connection from its argument (qoretechnologies/qore#8630)",
             "TypeScriptAwsAppRestConnection::constructor": "the caller's own connection",
             "TypeScriptAppRestClient::constructor": "the caller's own client",
+            "TypeScriptAppRestClient::doRequest": "a request of the caller's own client; scrubs secret URL path "
+                "segments from error diagnostics (qoretechnologies/qore#8630)",
             "TypeScriptAppRestClient::getOAuth2Options": "the caller's own client",
             "TypeScriptAppRestClient::introspectOAuth2Token": "a request of the caller's own client",
             "TypeScriptAppRestClient::gotOAuth2LoginInfo": "a token answer for the caller's own client",
@@ -552,6 +570,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptAppRestConnection::getConnectionSchemeInfoImpl": RImpl,
             "TypeScriptAppRestConnection::getImpl": RImpl,
             "TypeScriptAppRestConnection::getPingPath": ROwnMethod,
+            "TypeScriptAppRestConnection::getShownUrl": RImpl,
             "TypeScriptAppRestConnection::getUrlOptionIntern": ROwnMethod,
             "TypeScriptAppRestConnection::makePostAuthCall": ROwnMethod,
             "TypeScriptAppRestConnection::processOAuth2TokenResponseImpl": RImpl,
