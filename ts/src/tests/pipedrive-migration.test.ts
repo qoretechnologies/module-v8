@@ -545,15 +545,84 @@ describe('Pipedrive API migration', () => {
     }
   });
 
-  it('accepts every reviewed Pipedrive revision, including the person name parts revision', () => {
+  it('accepts every reviewed Pipedrive revision, including the nullable response fields revision', () => {
     const fingerprints: string[] = appCompatibility.apps.pipedrive;
     expect(new Set(fingerprints).size).toBe(fingerprints.length);
-    expect(fingerprints.slice(-4)).toEqual([
+    expect(fingerprints.slice(-5)).toEqual([
       'b29d71d36f0cee57536aef6a19bff1010dc790bedfbca53fdf34682857b3204a',
       '730c22b78f883201baed647ce2b79792ee9d3956956184328d06a415005b3497',
       'd87ed2fa0e195bb54bb0139c11c78c9de8c6df3e5ca5085469fcbd6c4ba788ab',
       '8015bee003c4e155f676a374a0b9025de15cf633bb7d94bc8bc4014f80ca3c09',
+      '9b4969e36a9520377b6532e2fd246953fb1cf49e74b4a47f76ba297f014838c1',
     ]);
+  });
+
+  // The 2026-12-08 revision documents that optional fields of the activity, person and project responses can be null
+  // (as a person's birthday or a project's end date); requests, routes and the fields' types are unchanged.
+  it('keeps optional response fields of activities, persons and projects nullable without changing requests', () => {
+    const input = bundle();
+    const fields: Record<string, Record<string, any>> = {
+      activities: { subject: { type: 'string' }, due_date: { type: 'string', format: 'date' },
+        attendees: { type: 'array', items: { type: 'object', properties: { person_id: { type: 'integer' } } } } },
+      persons: { birthday: { type: 'string', format: 'date' }, org_id: { type: 'integer' } },
+      projects: { description: { type: 'string' }, end_date: { type: 'string', format: 'date' } },
+    };
+    const operations = Object.keys(fields).flatMap(entity =>
+      [[`/${entity}`, 'get'], [`/${entity}`, 'post'], [`/${entity}/{id}`, 'get'], [`/${entity}/{id}`, 'patch']]
+        .map(([route, method]) => ({ entity, route, method })));
+    const respond = (entity: string, nullable: boolean) => {
+      const properties = structuredClone(fields[entity]);
+      if (nullable) {
+        for (const field of Object.values(properties)) {
+          (field.items ? field.items.properties.person_id : field).nullable = true;
+        }
+      }
+      return { '200': { description: 'Synthetic response', content: { 'application/json': { schema: {
+        type: 'object', properties: { success: { type: 'boolean' }, data: { type: 'object', properties } },
+      } } } } };
+    };
+    for (const { entity, route, method } of operations) {
+      input.v2.paths[route][method].responses = respond(entity, false);
+      if (method !== 'get') {
+        input.v2.paths[route][method].requestBody = { content: { 'application/json': { schema: {
+          type: 'object', properties: { name: { type: 'string' } } } } } };
+      }
+    }
+    const previous = normalizeSchema('pipedrive', input);
+    for (const { entity, route, method } of operations) {
+      input.v2.paths[route][method].responses = respond(entity, true);
+    }
+    const original = structuredClone(input);
+    const doc = normalizeSchema('pipedrive', input);
+    expect(input).toEqual(original);
+    expect(Object.keys(doc.paths)).toEqual(Object.keys(previous.paths));
+    for (const { entity, route, method } of operations) {
+      const path = '/api/v2' + route;
+      const operation = doc.paths[path][method];
+      const data = operation.responses['200'].content['application/json'].schema.properties.data;
+      // optional: nothing becomes required, and each field keeps its type
+      expect(data.required).toBeUndefined();
+      for (const [name, field] of Object.entries<any>(fields[entity])) {
+        const normalized = data.properties[name];
+        expect(normalized.type).toBe(field.type);
+        expect(field.items ? normalized.items.properties.person_id.nullable : normalized.nullable).toBe(true);
+      }
+      expect(operation.requestBody).toEqual(previous.paths[path][method].requestBody);
+      expect(operation.security).toEqual(previous.paths[path][method].security);
+      expect(operation.operationId).toBe(previous.paths[path][method].operationId);
+    }
+    const reviewed = schemaCompatibilityDigest(doc);
+    expect(reviewed).not.toBe(schemaCompatibilityDigest(previous));
+    // a field that is no longer nullable, or that changes its type, is a further change
+    for (const change of [
+      (data: Record<string, any>) => { data.properties.birthday.nullable = false; },
+      (data: Record<string, any>) => { data.properties.org_id.type = 'string'; },
+    ]) {
+      const changed = structuredClone(doc);
+      change(changed.paths['/api/v2/persons/{id}'].get.responses['200'].content['application/json'].schema
+        .properties.data);
+      expect(schemaCompatibilityDigest(changed)).not.toBe(reviewed);
+    }
   });
 
   // The 2026-11-07 revision removes is_deleted from deal creation and documents that an update accepts only false.

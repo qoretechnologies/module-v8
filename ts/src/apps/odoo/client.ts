@@ -48,13 +48,19 @@ export interface IOdooClient {
   /** Returns records by ID, with the given fields (all fields when there are none) */
   read<T = any>(model: string, ids: number | number[], fields?: string[]): Promise<T[]>;
   /** Creates a record and returns its ID */
-  create(model: string, values: Record<string, unknown>): Promise<number>;
+  create(
+    model: string,
+    values: Record<string, unknown>,
+    context?: Record<string, unknown>
+  ): Promise<number>;
   /** Writes the same values to the given records */
   update(model: string, ids: number | number[], values: Record<string, unknown>): Promise<boolean>;
   /** Deletes the given records */
   delete(model: string, ids: number | number[]): Promise<boolean>;
   /** Returns the field definitions of a model, with the given attributes (all attributes when there are none) */
   getFields(model: string, attributes?: string[]): Promise<Record<string, any>>;
+  /** Returns Odoo's default field values for a new record of the given model */
+  defaultGet(model: string, fields: string[]): Promise<Record<string, any>>;
   /**
    * Calls a method of the given records, as a button of Odoo's forms does (as "action_confirm" of a sales order),
    * and returns its result
@@ -318,8 +324,15 @@ class OdooJson2Client implements IOdooClient {
     return this.call(model, 'read', { ids: getIds(ids), ...(fields.length ? { fields } : {}) });
   }
 
-  async create(model: string, values: Record<string, unknown>): Promise<number> {
-    const ids = await this.call(model, 'create', { vals_list: [values] });
+  async create(
+    model: string,
+    values: Record<string, unknown>,
+    context?: Record<string, unknown>
+  ): Promise<number> {
+    const ids = await this.call(model, 'create', {
+      vals_list: [values],
+      ...(context ? { context } : {}),
+    });
     const id = Array.isArray(ids) ? ids[0] : ids;
     if (typeof id !== 'number') {
       throw new OdooError(
@@ -344,6 +357,11 @@ class OdooJson2Client implements IOdooClient {
 
   async getFields(model: string, attributes: string[] = []): Promise<Record<string, any>> {
     return this.call(model, 'fields_get', attributes.length ? { attributes } : {});
+  }
+
+  async defaultGet(model: string, fields: string[]): Promise<Record<string, any>> {
+    // Odoo 19+ JSON-2 binds kwargs strictly by signature; BaseModel.default_get renamed `fields_list` to `fields` in 19.0
+    return this.call(model, 'default_get', { fields });
   }
 
   async callMethod(
@@ -433,8 +451,12 @@ class OdooJsonRpcClient implements IOdooClient {
     return this.execute(model, 'read', [getIds(ids)], fields.length ? { fields } : {});
   }
 
-  async create(model: string, values: Record<string, unknown>): Promise<number> {
-    const id = await this.execute(model, 'create', [values]);
+  async create(
+    model: string,
+    values: Record<string, unknown>,
+    context?: Record<string, unknown>
+  ): Promise<number> {
+    const id = await this.execute(model, 'create', [values], context ? { context } : {});
     const recordId = Array.isArray(id) ? id[0] : id;
     if (typeof recordId !== 'number') {
       throw new OdooError(
@@ -459,6 +481,10 @@ class OdooJsonRpcClient implements IOdooClient {
 
   async getFields(model: string, attributes: string[] = []): Promise<Record<string, any>> {
     return this.execute(model, 'fields_get', [], attributes.length ? { attributes } : {});
+  }
+
+  async defaultGet(model: string, fields: string[]): Promise<Record<string, any>> {
+    return this.execute(model, 'default_get', [fields], {});
   }
 
   async callMethod(

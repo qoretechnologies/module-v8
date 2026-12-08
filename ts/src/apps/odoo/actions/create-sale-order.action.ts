@@ -4,14 +4,22 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { ODOO_APP_NAME, OdooError } from '../constants';
 import { createOdooClient, getOdooConnection } from '../helpers/constants';
+import { getOdooCompanyAllowedValues } from '../helpers/get-company-allowed-values';
 import { getOdooPartnerAllowedValues } from '../helpers/get-partner-allowed-values';
-import { getOdooProductAllowedValues } from '../helpers/get-supply-chain-allowed-values';
+import {
+  getOdooProductAllowedValues,
+  getOdooWarehouseAllowedValues,
+} from '../helpers/get-supply-chain-allowed-values';
 import { getOdooActionError, getOdooDateTime } from '../helpers/records';
 import {
   getOdooId,
   getOdooQuantity,
   getOdooSaleOrder,
+  mapOdooOrderCreateError,
   ODOO_SALE_ORDER_TYPE,
+  resolveOdooCompanyId,
+  resolveOdooDefaultCompanyId,
+  resolveOdooWarehouse,
 } from '../helpers/supply-chain';
 import { confirmOdooSaleOrder } from './confirm-sale-order.action';
 
@@ -52,6 +60,18 @@ const options = {
       },
     },
     required: true,
+  },
+  company_id: {
+    type: 'integer',
+    required: false,
+    get_allowed_values: getOdooCompanyAllowedValues,
+    on_change: ['refetch'],
+  },
+  warehouse_id: {
+    type: 'any',
+    required: false,
+    get_allowed_values: getOdooWarehouseAllowedValues,
+    allowed_values_creatable: true,
   },
   client_order_ref: {
     type: 'string',
@@ -126,18 +146,44 @@ const createSaleOrder = QoreAppCreator.createLocalizedAction<typeof options>({
   options,
   api_function: async (obj, _opts, context) => {
     try {
+      const partnerId = getOdooId(obj?.partner_id, 'partner_id');
+      const orderLine = getOdooSaleOrderLines(obj?.lines as TLine[]);
+      const commitmentDate = obj?.commitment_date
+        ? getOdooDateTime(obj.commitment_date, 'commitment_date')
+        : undefined;
+      const client = await createOdooClient(getOdooConnection(context));
+      const hasCompany = obj?.company_id !== undefined && obj?.company_id !== null;
+      const hasWarehouse = obj?.warehouse_id !== undefined && obj?.warehouse_id !== null;
+      const companyId = hasCompany ? await resolveOdooCompanyId(client, obj.company_id) : undefined;
+      const effectiveCompanyId =
+        companyId ?? (hasWarehouse ? await resolveOdooDefaultCompanyId(client, 'sale.order') : undefined);
+      const companyScopeLabel = hasCompany ? 'the selected company' : "the user's default company";
+      const warehouse = hasWarehouse
+        ? await resolveOdooWarehouse(
+            client,
+            obj.warehouse_id,
+            effectiveCompanyId,
+            'warehouse_id',
+            companyScopeLabel
+          )
+        : undefined;
       const values = {
-        partner_id: getOdooId(obj?.partner_id, 'partner_id'),
-        order_line: getOdooSaleOrderLines(obj?.lines as TLine[]),
+        partner_id: partnerId,
+        order_line: orderLine,
+        ...(companyId !== undefined ? { company_id: companyId } : {}),
+        ...(warehouse !== undefined ? { warehouse_id: warehouse.id } : {}),
         ...(obj?.client_order_ref ? { client_order_ref: obj.client_order_ref } : {}),
         ...(obj?.origin ? { origin: obj.origin } : {}),
-        ...(obj?.commitment_date
-          ? { commitment_date: getOdooDateTime(obj.commitment_date, 'commitment_date') }
-          : {}),
+        ...(commitmentDate ? { commitment_date: commitmentDate } : {}),
         ...(obj?.note ? { note: obj.note } : {}),
       };
-      const client = await createOdooClient(getOdooConnection(context));
-      const id = await client.create('sale.order', values);
+      const createContext = companyId !== undefined ? { company_id: companyId } : undefined;
+      let id: number;
+      try {
+        id = await client.create('sale.order', values, createContext);
+      } catch (error) {
+        throw mapOdooOrderCreateError(error, { hasWarehouse, hasCompany });
+      }
       if (obj?.confirm) {
         try {
           return await confirmOdooSaleOrder(client, id);
