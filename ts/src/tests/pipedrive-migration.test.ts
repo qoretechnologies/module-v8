@@ -454,12 +454,32 @@ describe('Pipedrive API migration', () => {
           .toEqual(method === 'post' ? { type: 'integer', nullable: true } : probability);
       }
     }
+    // Since the 2026-12-09 revision an update also accepts null, which clears the probability, and both operations
+    // bound it to a percentage.
     for (const operation of ['create', 'update'] as const) {
-      expect(pipedriveRecordBody('deals', { probability: 0 }, operation)).toEqual({ probability: 0 });
-      expect(() => pipedriveRecordBody('deals', { probability: 4.5 }, operation)).toThrow(/integer/);
+      for (const probability of [0, 1, 99, 100, null]) {
+        expect(pipedriveRecordBody('deals', { probability }, operation)).toEqual({ probability });
+      }
+      for (const probability of [4.5, -1, 101, '50', true, NaN, Infinity, [50], {}]) {
+        expect(() => pipedriveRecordBody('deals', { probability }, operation))
+          .toThrow('Deal probability must be an integer from 0 to 100 or null');
+      }
+      expect(pipedriveRecordBody('deals', { title: 'Deal' }, operation)).toEqual({ title: 'Deal' });
     }
-    expect(pipedriveRecordBody('deals', { probability: null }, 'create')).toEqual({ probability: null });
-    expect(() => pipedriveRecordBody('deals', { probability: null }, 'update')).toThrow(/integer/);
+  });
+
+  it('validates every deal probability before creating or updating any record', async () => {
+    const post = jest.spyOn(QorusRequest, 'post').mockResolvedValue({ data: { data: { id: 1, title: 'A' } } });
+    await expect(createPipedriveRecords(ctx, { title: ['A', 'B'], probability: [50, 101] }, { table: 'deals' }))
+      .rejects.toThrow('Deal probability must be an integer from 0 to 100 or null');
+    expect(post).not.toHaveBeenCalled();
+    const patch = jest.spyOn(QorusRequest, 'patch').mockResolvedValue({ data: { data: { id: 1 } } });
+    await expect(updatePipedriveRecords(ctx, { probability: -1 }, undefined, { table: 'deals' }))
+      .rejects.toThrow('Deal probability must be an integer from 0 to 100 or null');
+    expect(patch).not.toHaveBeenCalled();
+    jest.spyOn(QorusRequest, 'get').mockResolvedValue(reply([{ id: 1 }]));
+    await updatePipedriveRecords(ctx, { probability: null }, undefined, { table: 'deals' });
+    expect(patch.mock.calls[0][0]).toMatchObject({ path: '/api/v2/deals/1', data: { probability: null } });
   });
 
   it('keeps the nullable create fields in the compatibility fingerprint', () => {
@@ -545,15 +565,15 @@ describe('Pipedrive API migration', () => {
     }
   });
 
-  it('accepts every reviewed Pipedrive revision, including the nullable response fields revision', () => {
+  it('accepts every reviewed Pipedrive revision, including the request constraints revision', () => {
     const fingerprints: string[] = appCompatibility.apps.pipedrive;
     expect(new Set(fingerprints).size).toBe(fingerprints.length);
     expect(fingerprints.slice(-5)).toEqual([
-      'b29d71d36f0cee57536aef6a19bff1010dc790bedfbca53fdf34682857b3204a',
       '730c22b78f883201baed647ce2b79792ee9d3956956184328d06a415005b3497',
       'd87ed2fa0e195bb54bb0139c11c78c9de8c6df3e5ca5085469fcbd6c4ba788ab',
       '8015bee003c4e155f676a374a0b9025de15cf633bb7d94bc8bc4014f80ca3c09',
       '9b4969e36a9520377b6532e2fd246953fb1cf49e74b4a47f76ba297f014838c1',
+      'b6e86650d1e355283772361c706719c9d65b102163666550f5a11b3f935056b3',
     ]);
   });
 
@@ -621,6 +641,102 @@ describe('Pipedrive API migration', () => {
       const changed = structuredClone(doc);
       change(changed.paths['/api/v2/persons/{id}'].get.responses['200'].content['application/json'].schema
         .properties.data);
+      expect(schemaCompatibilityDigest(changed)).not.toBe(reviewed);
+    }
+  });
+
+  // The 2026-12-09 revision documents the bounds that Pipedrive enforces on activity, deal and person writes (lengths,
+  // minimum ids, the time formats of an activity, the deal statuses and the probability percentage), lets optional
+  // activity and person fields and an update's deal probability be cleared with null, and lets a deal list or deal
+  // include next_activity_date; responses, routes, requiredness and types are unchanged.
+  it('keeps the documented request bounds and nullability of activity, deal and person writes', () => {
+    const input = bundle();
+    const writes: Record<string, Record<string, any>> = {
+      activities: {
+        subject: { type: 'string' }, note: { type: 'string' }, public_description: { type: 'string' },
+        due_time: { type: 'string' }, duration: { type: 'string' }, lead_id: { type: 'string', format: 'uuid' },
+        deal_id: { type: 'integer' }, owner_id: { type: 'integer' }, priority: { type: 'integer' },
+        busy: { type: 'boolean' }, attendees: { type: 'array', items: { type: 'object' } },
+      },
+      deals: { title: { type: 'string' }, lost_reason: { type: 'string' }, probability: { type: 'integer' },
+        status: { type: 'string' } },
+      persons: { name: { type: 'string' }, org_id: { type: 'integer' } },
+    };
+    const bounds: Record<string, Record<string, Record<string, any>>> = {
+      activities: {
+        subject: { minLength: 1, maxLength: 255, nullable: true }, note: { minLength: 1, maxLength: 100000, nullable: true },
+        public_description: { maxLength: 10000, nullable: true },
+        due_time: { pattern: '^(([01]?[0-9]|2[0-3]):[0-5][0-9])?$', nullable: true },
+        duration: { pattern: '^([0-9]{1,4}:[0-5][0-9])?$', nullable: true },
+        lead_id: { minLength: 36, maxLength: 36, nullable: true }, deal_id: { minimum: 1, nullable: true },
+        owner_id: { minimum: 1 }, priority: { minimum: 1, nullable: true }, busy: { nullable: true },
+        attendees: { nullable: true },
+      },
+      deals: { title: { minLength: 1, maxLength: 255 }, lost_reason: { maxLength: 255 },
+        probability: { minimum: 0, maximum: 100 }, status: { enum: ['open', 'won', 'lost'] } },
+      persons: { org_id: { minimum: 1, nullable: true } },
+    };
+    const include = (extra: string[]) => ({ name: 'include_fields', in: 'query', style: 'form', explode: false,
+      schema: { type: 'array', items: { type: 'string', enum: ['first_won_time', ...extra, 'source_lead_id'] } } });
+    const body = (properties: Record<string, any>) =>
+      ({ content: { 'application/json': { schema: { type: 'object', required: [], properties } } } });
+    const writeOperations = Object.keys(writes).flatMap(entity =>
+      [[`/${entity}`, 'post'], [`/${entity}/{id}`, 'patch']].map(([route, method]) => ({ entity, route, method })));
+    const revise = (reviewed: boolean) => {
+      for (const { entity, route, method } of writeOperations) {
+        const properties = structuredClone(writes[entity]);
+        if (reviewed) {
+          for (const [field, bound] of Object.entries(bounds[entity])) Object.assign(properties[field], bound);
+        }
+        // creation already accepted a null probability; an update now does too
+        if (entity === 'deals' && (method === 'post' || reviewed)) properties.probability.nullable = true;
+        input.v2.paths[route][method].requestBody = body(properties);
+      }
+      for (const route of ['/deals', '/deals/{id}']) {
+        input.v2.paths[route].get.parameters = [include(reviewed ? ['next_activity_date'] : [])];
+      }
+    };
+    revise(false);
+    const previous = normalizeSchema('pipedrive', input);
+    revise(true);
+    const original = structuredClone(input);
+    const doc = normalizeSchema('pipedrive', input);
+    expect(input).toEqual(original);
+    expect(Object.keys(doc.paths)).toEqual(Object.keys(previous.paths));
+    for (const { entity, route, method } of writeOperations) {
+      const path = '/api/v2' + route;
+      const schema = doc.paths[path][method].requestBody.content['application/json'].schema;
+      // nothing becomes required, each field keeps its type, and every bound reaches the request schema unchanged
+      expect(schema.required).toEqual([]);
+      for (const [field, written] of Object.entries<any>(writes[entity])) {
+        expect(schema.properties[field].type).toBe(written.type);
+        expect(schema.properties[field]).toMatchObject(bounds[entity][field] ?? {});
+      }
+      expect(schema.properties.probability?.nullable).toBe(entity === 'deals' ? true : undefined);
+      expect(doc.paths[path][method].responses).toEqual(previous.paths[path][method].responses);
+      expect(doc.paths[path][method].security).toEqual(previous.paths[path][method].security);
+      expect(doc.paths[path][method].operationId).toBe(previous.paths[path][method].operationId);
+    }
+    for (const route of ['/deals', '/deals/{id}']) {
+      expect(doc.paths['/api/v2' + route].get.parameters[0].schema.items.enum)
+        .toEqual(['first_won_time', 'next_activity_date', 'source_lead_id']);
+    }
+    const reviewed = schemaCompatibilityDigest(doc);
+    expect(reviewed).not.toBe(schemaCompatibilityDigest(previous));
+    // loosening or dropping any bound, or an update probability that may no longer be cleared, is a further change
+    const field = (changed: Record<string, any>, route: string, method: string, name: string) =>
+      changed.paths['/api/v2' + route][method].requestBody.content['application/json'].schema.properties[name];
+    for (const change of [
+      (changed: Record<string, any>) => { delete field(changed, '/activities', 'post', 'due_time').pattern; },
+      (changed: Record<string, any>) => { field(changed, '/activities/{id}', 'patch', 'subject').maxLength = 256; },
+      (changed: Record<string, any>) => { field(changed, '/deals/{id}', 'patch', 'probability').maximum = 1000; },
+      (changed: Record<string, any>) => { delete field(changed, '/deals/{id}', 'patch', 'probability').nullable; },
+      (changed: Record<string, any>) => { field(changed, '/deals', 'post', 'status').enum.push('deleted'); },
+      (changed: Record<string, any>) => { field(changed, '/persons', 'post', 'org_id').minimum = 0; },
+      (changed: Record<string, any>) => { changed.paths['/api/v2/deals'].get.parameters[0].schema.items.enum.pop(); },
+    ]) {
+      const changed = structuredClone(doc);
+      change(changed);
       expect(schemaCompatibilityDigest(changed)).not.toBe(reviewed);
     }
   });

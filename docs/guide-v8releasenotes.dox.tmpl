@@ -5,6 +5,14 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - Pipedrive: accepted the 2026-12-09 revision of the v2 API, which documents the bounds that Pipedrive enforces
+      on activity, deal and person writes; actions now refuse a request that breaks them before sending it (for
+      example an empty activity subject or deal title, an activity \c due_time that is not a time of day \c HH:MM or
+      a \c duration that is not hours and minutes \c H:MM, a deal \c status other than \c open, \c won or \c lost, or an ID below 1), optional activity
+      fields and a person's organization can be cleared with \c null, and deal lists and reads accept
+      \c next_activity_date in \c include_fields; deal record creates and updates now accept a \c probability from 0 to
+      100 or \c null, which clears the probability of an existing deal, and refuse any other value before writing
+      any record
     - fixed the Monday, Outlook and Teams app logos: Monday's logo was not a valid SVG image, and Outlook's and
       Teams' logos were PNG images declared as SVG images, so none of them could be displayed; a test now checks that
       every app's logo is what its MIME type declares
