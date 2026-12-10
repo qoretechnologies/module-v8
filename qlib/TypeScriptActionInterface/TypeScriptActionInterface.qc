@@ -5342,14 +5342,15 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
 
         A placeholder outside a host name, in a path or a query, is converted to a string and checked before and
         after substitution: values that are URLs or network-path references (including substitutions that turn a
-        relative URL into a network-path reference starting with \c // or an absolute URL), ASCII control
-        characters and \c # (anywhere outside a host), \c & (in a query), and \c ?, backslashes, and literal,
-        percent-encoded, or parameter-delimited dot-segment traversal (\c .., \c %2e%2e, \c .%2e, \c %2e.,
-        \c ..;) in a path are refused.
+        relative URL into a network-path reference starting with \c //, an absolute URL, or a hostless \c scheme:path
+        URI), ASCII control characters and \c # (anywhere outside a host), \c & (in a query), and \c ?, backslashes,
+        \c %00, and literal, percent-encoded, double-encoded, encoded-backslash, or parameter-delimited dot-segment
+        traversal (\c .., \c %2e%2e, \c .%2e, \c %2e., \c ..;, \c ..%5c, \c %252e%252e, \c ..%252f) in a path are
+        refused.
 
         @throw CONNECTION-OPTION-ERROR the value of a placeholder is not a scalar, is not a valid host name part
-        (in a host name), is a URL or turns a relative URL into a network-path or absolute URL, or contains
-        refused path, query, fragment, or control characters (outside a host name)
+        (in a host name), is a URL or turns a relative URL into a network-path, absolute, or scheme-prefixed URL, or
+        contains refused path, query, fragment, or control characters (outside a host name)
     */
     static string processUrl(string url, hash<auto> opts, hash<string, bool> url_template_options) {
         foreach string pat in (keys url_template_options) {
@@ -5398,14 +5399,17 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                         "delimiter", pat);
                 }
                 if (in_path && (val.find("?") >= 0 || val.find("\\") >= 0
-                        || val =~ /(?:\A|\/|%2[Ff])(?:\.|%2[Ee]){2}(?:\/|%2[Ff]|;|\z)/)) {
+                        || val =~ /%00/
+                        || val =~ /(?:\A|\/|%2[Ff]|%5[Cc]|%252[Ff]|%255[Cc])(?:\.|%2[Ee]|%252[Ee]){2}(?:\/|%2[Ff]|%5[Cc]|%252[Ff]|%255[Cc]|;|\z)/)) {
                     throw "CONNECTION-OPTION-ERROR", sprintf("connection option %y contains invalid path characters "
                         "or traversal", pat);
                 }
             }
             string new_url = replace(url, tag, val);
-            if (new_url =~ /\A\s*([A-Za-z][A-Za-z0-9+.-]*:)?\/\//
-                    && url !~ /\A\s*([A-Za-z][A-Za-z0-9+.-]*:)?\/\//) {
+            if ((new_url =~ /\A\s*(?:[A-Za-z][A-Za-z0-9+.-]*:)?\/\//
+                    && url !~ /\A\s*(?:[A-Za-z][A-Za-z0-9+.-]*:)?\/\//)
+                || (new_url =~ /\A\s*[A-Za-z][A-Za-z0-9+.-]*:/
+                    && url !~ /\A\s*[A-Za-z][A-Za-z0-9+.-]*:/)) {
                 throw "CONNECTION-OPTION-ERROR", sprintf("connection option %y has a value that is a URL; "
                     "the option is not a host name, so enter its value alone", pat);
             }
