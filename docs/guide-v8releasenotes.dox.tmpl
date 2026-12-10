@@ -145,8 +145,9 @@
       with fixed host text (such as <tt>https://{{shop}}.myshopify.com</tt>), an \c http:// value keeps
       \c https://.  Container option values (\c hash, \c list, \c object) are refused, and for an option in a path
       or a query, a value that is a URL (or a substitution that turns a relative URL into a network-path reference
-      starting with \c // or an absolute URL), ASCII control characters, \c #, \c & in a query, and \c ?,
-      backslashes, and literal, percent-encoded, or parameter-delimited \c .. traversal segments in a path are
+      starting with \c //, an absolute URL, or a hostless \c scheme:path URI), ASCII control characters, \c #, \c &
+      in a query, and \c ?, backslashes, \c %00, and literal, percent-encoded, double-encoded, encoded-backslash, or
+      parameter-delimited \c .. traversal segments in a path are
       refused with \c CONNECTION-OPTION-ERROR (where previously path and query values were substituted unchecked,
       allowing a URL value in DocuSign's \c account_id or BambooHR's ping path to send the request and its
       credentials elsewhere).  The Shopify Admin API client and the Zendesk, Freshdesk and Supabase requests that
