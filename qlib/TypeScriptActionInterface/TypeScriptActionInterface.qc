@@ -5325,19 +5325,31 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
 
         @return the URL with the placeholders replaced
 
+        Every option value must be a scalar; container values (\c hash, \c list, \c object) are refused.
+
         A placeholder in the host name of an absolute URL, as in \c https://{{shop}}.myshopify.com, is given the
         host name part that its value names: the value can be the part alone (\c mystore) or the complete host
         name (\c mystore.myshopify.com), with or without \c https:// and a trailing \c /.  The value must then be
         a host name part: letters, digits, \c - and \c ., with a port only when the placeholder ends the host
         name, so that a value cannot direct the connection or its OAuth2 authorization to another host.
 
-        A value with an \c http:// or \c https:// scheme in the host name of an \c http:// or \c https:// URL also
-        gives the URL its scheme; URLs with other schemes (such as \c tsrest-shopify://) are not rewritten and keep
-        their scheme.  A placeholder outside a host name, in a path or a query, is replaced by its string value as it
-        is, and a value that is a URL is refused there, as it would direct the request to the host that it names.
+        A value with an \c https:// scheme in the host name of an \c http:// or \c https:// URL gives the URL its
+        scheme; a value with an \c http:// scheme gives an \c https:// URL its scheme only when the placeholder
+        names the whole host (as in \c https://{{host}}/jsonrpc for a local or self-hosted server) — for templates
+        with fixed text around the placeholder (such as \c https://{{shop}}.myshopify.com), a value's \c http://
+        scheme is ignored so the template keeps \c https://.  URLs with other schemes (such as
+        \c tsrest-shopify://) are not rewritten and keep their scheme.
+
+        A placeholder outside a host name, in a path or a query, is converted to a string and checked before and
+        after substitution: values that are URLs or network-path references (including substitutions that turn a
+        relative URL into a network-path reference starting with \c // or an absolute URL), ASCII control
+        characters and \c # (anywhere outside a host), \c & (in a query), and \c ?, backslashes, and literal,
+        percent-encoded, or parameter-delimited dot-segment traversal (\c .., \c %2e%2e, \c .%2e, \c %2e.,
+        \c ..;) in a path are refused.
 
         @throw CONNECTION-OPTION-ERROR the value of a placeholder is not a scalar, is not a valid host name part
-        (in a host name), or is a URL or contains path/query/fragment injection characters (outside a host name)
+        (in a host name), is a URL or turns a relative URL into a network-path or absolute URL, or contains
+        refused path, query, fragment, or control characters (outside a host name)
     */
     static string processUrl(string url, hash<auto> opts, hash<string, bool> url_template_options) {
         foreach string pat in (keys url_template_options) {
@@ -5351,15 +5363,16 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             string tag = "{{" + pat + "}}";
             *string host = (url =~ x/\A[A-Za-z][A-Za-z0-9+.-]*:\/\/([^\/?#]*)/)[0];
             if (host && host.find(tag) >= 0) {
-                # a value with an http(s) scheme also gives an http(s) URL its scheme, as "http://" for a local
-                # server; regex_subst() below only matches "\A[Hh][Tt][Tt][Pp][Ss]?://", so non-http schemes keep
-                # their own scheme
+                # a value with an https:// scheme upgrades an http(s) URL; an http:// value sets the scheme only
+                # when the placeholder names the entire host (e.g. a local or self-hosted server), so templates
+                # with fixed host text (such as *.myshopify.com) keep https://.  regex_subst() only matches
+                # "\A[Hh][Tt][Tt][Pp][Ss]?://", so non-http schemes keep their own scheme
                 *string scheme = (opts{pat}.typeCode() == NT_STRING)
                     ? (opts{pat} =~ x/\A\s*([Hh][Tt][Tt][Pp][Ss]?):\/\//)[0]
                     : NOTHING;
                 url = replace(url, tag, TypeScriptActionInterface::getHostTemplateValue(pat, opts{pat}, host,
                     tag));
-                if (scheme) {
+                if (scheme && (scheme.lwr() == "https" || host == tag)) {
                     url = regex_subst(url, "\\A[Hh][Tt][Tt][Pp][Ss]?://", scheme.lwr() + "://");
                 }
                 continue;
@@ -5377,10 +5390,6 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                     throw "CONNECTION-OPTION-ERROR", sprintf("connection option %y contains invalid URL characters",
                         pat);
                 }
-                if (tag_pos == 1 && url[0] == "/" && val =~ /\A\//) {
-                    throw "CONNECTION-OPTION-ERROR", sprintf("connection option %y has a value that is a URL; "
-                        "the option is not a host name, so enter its value alone", pat);
-                }
                 int qpos = url.find("?");
                 bool in_path = qpos < 0 || tag_pos < qpos;
                 bool in_query = qpos >= 0 && url.find(tag, qpos + 1) >= 0;
@@ -5388,12 +5397,19 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                     throw "CONNECTION-OPTION-ERROR", sprintf("connection option %y contains an invalid query "
                         "delimiter", pat);
                 }
-                if (in_path && (val.find("?") >= 0 || val.find("\\") >= 0 || val =~ /(?:\A|\/)\.\.(?:\/|\z)/)) {
+                if (in_path && (val.find("?") >= 0 || val.find("\\") >= 0
+                        || val =~ /(?:\A|\/|%2[Ff])(?:\.|%2[Ee]){2}(?:\/|%2[Ff]|;|\z)/)) {
                     throw "CONNECTION-OPTION-ERROR", sprintf("connection option %y contains invalid path characters "
                         "or traversal", pat);
                 }
             }
-            url = replace(url, tag, val);
+            string new_url = replace(url, tag, val);
+            if (new_url =~ /\A\s*([A-Za-z][A-Za-z0-9+.-]*:)?\/\//
+                    && url !~ /\A\s*([A-Za-z][A-Za-z0-9+.-]*:)?\/\//) {
+                throw "CONNECTION-OPTION-ERROR", sprintf("connection option %y has a value that is a URL; "
+                    "the option is not a host name, so enter its value alone", pat);
+            }
+            url = new_url;
         }
         return url;
     }
