@@ -140,10 +140,16 @@
       a Shopify OAuth2 authorization link to <tt>mystore.myshopify.com.myshopify.com</tt> that never loaded.  A
       value that is not a host name, which could direct the connection and its OAuth2 authorization to another
       host, is refused with \c CONNECTION-OPTION-ERROR, naming the option and the expected forms.  A value with
-      \c http:// or \c https:// gives the URL its scheme, as for a local test server.  A value that is a URL is
-      refused for an option in a path or a query, where it replaced the host before it (DocuSign's
-      \c account_id) or was taken as the URL of a relative path (BambooHR's ping path), sending the request and its
-      credentials elsewhere.  The Shopify Admin API client and the Zendesk, Freshdesk and Supabase requests that
+      \c https:// gives an \c http:// or \c https:// URL its scheme, and a value with \c http:// gives the URL its
+      scheme only when the placeholder names the whole host (as for a local or self-hosted server); for templates
+      with fixed host text (such as <tt>https://{{shop}}.myshopify.com</tt>), an \c http:// value keeps
+      \c https://.  Container option values (\c hash, \c list, \c object) are refused, and for an option in a path
+      or a query, a value that is a URL (or a substitution that turns a relative URL into a network-path reference
+      starting with \c // or an absolute URL), ASCII control characters, \c #, \c & in a query, and \c ?,
+      backslashes, and literal, percent-encoded, or parameter-delimited \c .. traversal segments in a path are
+      refused with \c CONNECTION-OPTION-ERROR (where previously path and query values were substituted unchecked,
+      allowing a URL value in DocuSign's \c account_id or BambooHR's ping path to send the request and its
+      credentials elsewhere).  The Shopify Admin API client and the Zendesk, Freshdesk and Supabase requests that
       the apps build themselves accept the same forms and refuse other values
     - NetSuite: a company ID with a lowercase sandbox suffix (\c 1234567_sb1) gives the account ID
       \c 1234567-sb1, as an uppercase one did, instead of a host name with \c _

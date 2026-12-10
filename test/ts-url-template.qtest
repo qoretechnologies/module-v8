@@ -5,7 +5,8 @@
 # The URL template options of an app's connection (TypeScriptActionInterface::processUrl()): a value substituted
 # into a host name can be the host name part alone or the complete host name, with or without its scheme and a
 # trailing "/", and it must be a host name, so that it cannot direct the connection or its OAuth2 authorization to
-# another host.  Placeholders in paths and queries are substituted as before.
+# another host.  Placeholders in paths and queries are validated against URL, control-char, delimiter, and traversal
+# injection.
 %modern
 %requires qore >= 3.0
 %requires QUnit
@@ -43,6 +44,7 @@ class UrlTemplateTest inherits QUnit::Test {
         addTestCase("scheme and host boundary cases kill regex mutants", \schemeAndHostBoundaryTest());
         addTestCase("newline, Unicode caseless, int path, and secret-echo hardening", \hardeningTest());
         addTestCase("non-string values, container refusal, and path/query injection hardening", \nonStringAndPathInjectionTest());
+        addTestCase("composed URL cannot become a network-path reference", \composedUrlNetworkPathTest());
         addTestCase("the catalogue's Shopify URLs take the store's domain", \shopifyCatalogueTest());
         addTestCase("a value that is not a host name is refused with a worded error", \refusedTest());
         addTestCase("the text before a placeholder is removed from a complete host name", \prefixTest());
@@ -269,11 +271,18 @@ class UrlTemplateTest inherits QUnit::Test {
     }
 
     schemeTest() {
-        # as for a local test server; the host name is still checked
-        assertEq("http://kestrel-home.myshopify.com/admin/oauth/authorize",
+        # P2: for templates with fixed host text (SaaS domains), ignore http:// and keep https:// so credentials
+        # are never downgraded to cleartext; stored connections keep working
+        assertEq("https://kestrel-home.myshopify.com/admin/oauth/authorize",
             url(ShopifyAuth, "shop", "http://kestrel-home.myshopify.com"));
-        assertEq("http://kestrel-home.myshopify.com", url(ShopifyApi, "shop", "http://kestrel-home.myshopify.com//"));
+        assertEq("https://kestrel-home.myshopify.com", url(ShopifyApi, "shop", "http://kestrel-home.myshopify.com//"));
+        assertEq("https://kestrel-home.myshopify.com", url(ShopifyApi, "shop", "HTTP://kestrel-home.myshopify.com"));
+        assertEq("https://sqs.us-east-1.amazonaws.com",
+            url("https://sqs.{{region}}.amazonaws.com", "region", "http://sqs.us-east-1.amazonaws.com"));
+        # when the placeholder is the entire host (e.g. local or self-hosted server), http:// sets the scheme
         assertEq("http://127.0.0.1:8069/jsonrpc", url("https://{{host}}/jsonrpc", "host", "HTTP://127.0.0.1:8069/"));
+        assertEq("http://localhost:8069/jsonrpc", url("https://{{host}}/jsonrpc", "host", "http://localhost:8069/"));
+        # upgrading an http:// template to https:// is always allowed
         assertEq("https://kestrel-home.myshopify.com", url("http://{{shop}}.myshopify.com", "shop",
             "https://kestrel-home"));
         assertThrows("CONNECTION-OPTION-ERROR", \url(), (ShopifyAuth, "shop", "http://evil.example/x?"));
@@ -322,28 +331,60 @@ class UrlTemplateTest inherits QUnit::Test {
                 \url(), (ShopifyApi, "shop", bad_container));
         }
 
-        # P1: same-host path/query/fragment/control-char injection in path and query placeholders
+        # P1: same-host path/query/fragment/control-char injection in path and query placeholders, including
+        # percent-encoded and parameter-delimited dot-segment traversal
         foreach string bad_path in ("x?admin=1", "x#frag", "../admin", "a/../admin", "..", "a/..",
-            "a\\b", "x\r\nHost: evil.example", "x\n") {
+            "a\\b", "x\r\nHost: evil.example", "x\n",
+            "%2e%2e/admin", "%2E%2E/admin", ".%2e/admin", ".%2E/admin", "%2e./admin", "%2E./admin",
+            "..;/admin", "%2e%2e;/admin", "a/..;/admin", "%2e%2e%2fadmin", "%2E%2E%2Fadmin",
+            "a%2f..%2fadmin", "a%2F%2e%2e%2Fadmin", "%2e%2e", "a/%2e%2e") {
             assertThrows("CONNECTION-OPTION-ERROR", \url(),
                 ("https://api.example.com/accounts/{{id}}/items", "id", bad_path), bad_path);
             assertThrows("CONNECTION-OPTION-ERROR", \url(),
                 ("{{id}}/v1/meta/fields", "id", bad_path), bad_path);
         }
+        # Harmless path values containing dots, single %2e, or non-traversal parameters stay accepted
+        foreach string ok_path in ("a..b", "v1.2.3", "foo%2ebar", "foo/..bar", "x;k=v") {
+            assertEq("https://api.example.com/accounts/" + ok_path + "/items",
+                url("https://api.example.com/accounts/{{id}}/items", "id", ok_path), ok_path);
+        }
         foreach string bad_query in ("x&admin=1", "x#frag", "x\r\n", "x\n") {
             assertThrows("CONNECTION-OPTION-ERROR", \url(),
                 ("https://api.example.com/x?key={{token}}&v=1", "token", bad_query), bad_query);
         }
+        # Encoded traversal forms are harmless in a query value
+        assertEq("https://api.example.com/x?key=%2e%2e/admin&v=1",
+            url("https://api.example.com/x?key={{token}}&v=1", "token", "%2e%2e/admin"));
+        assertEq("https://api.example.com/x?key=..;/admin&v=1",
+            url("https://api.example.com/x?key={{token}}&v=1", "token", "..;/admin"));
+
         # Placeholder appearing in BOTH path and query must enforce both path and query checks
         string both_tmpl = "https://api.example.com/accounts/{{id}}?ref={{id}}";
         assertEq("https://api.example.com/accounts/123?ref=123", url(both_tmpl, "id", "123"));
         assertThrows("CONNECTION-OPTION-ERROR", \url(), (both_tmpl, "id", "123&admin=1"));
         assertThrows("CONNECTION-OPTION-ERROR", \url(), (both_tmpl, "id", "../admin"));
+        assertThrows("CONNECTION-OPTION-ERROR", \url(), (both_tmpl, "id", "%2e%2e/admin"));
+    }
 
-        # Relative template starting with /{{id}} must not allow leading '/' to form protocol-relative //host
+    composedUrlNetworkPathTest() {
+        # Composed-URL check: any substitution turning a relative URL into a network-path (//...) is refused
         assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
             \url(), ("/{{id}}/v1", "id", "/evil.example"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("{{id}}/v1/meta/fields", "id", "/"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("{{id}}/v1/meta/fields", "id", " /"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("/{{id}}/v1", "id", ""));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("/{{id}}/v1", "id", NOTHING));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("/{{id}}/v1", "id", NULL));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \TypeScriptActionInterface::processUrl(), ("/{{id}}/v1", {}, {"id": True}));
         assertEq("/acme/v1", url("/{{id}}/v1", "id", "acme"));
+        # An already-absolute URL with an empty path segment is not turned into a network-path reference
+        assertEq("https://api.example.com//v1", url("https://api.example.com/{{id}}/v1", "id", ""));
     }
 
     unchangedTest() {
