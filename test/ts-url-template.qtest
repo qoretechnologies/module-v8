@@ -22,10 +22,12 @@ class UrlTemplateTest inherits QUnit::Test {
         const ShopifyAuth = "https://{{shop}}.myshopify.com/admin/oauth/authorize";
         const ShopifyToken = "https://{{shop}}.myshopify.com/admin/oauth/access_token";
         const ShopifyApi = "https://{{shop}}.myshopify.com";
+        const ShopifyTsRest = "tsrest-shopify://{{shop}}.myshopify.com";
     }
 
     constructor() : Test("URL template options", "1.0") {
         addTestCase("a Shopify store is accepted as its name or its domain", \shopifyFormsTest());
+        addTestCase("non-http schemes apply the same host handling and keep their scheme", \nonHttpSchemeTest());
         addTestCase("the catalogue's Shopify URLs take the store's domain", \shopifyCatalogueTest());
         addTestCase("a value that is not a host name is refused with a worded error", \refusedTest());
         addTestCase("the text before a placeholder is removed from a complete host name", \prefixTest());
@@ -57,6 +59,46 @@ class UrlTemplateTest inherits QUnit::Test {
         assertEq("https://acme.odoo.com", url("https://{{subdomain}}.odoo.com", "subdomain", "acme.odoo.com"));
     }
 
+    nonHttpSchemeTest() {
+        # tsrest-shopify:// with short shop name, full host, http(s) URL, trailing slashes, whitespace, mixed case
+        foreach string value in ("kestrel-home", "kestrel-home.myshopify.com", "https://kestrel-home.myshopify.com",
+            "https://kestrel-home.myshopify.com/", "https://kestrel-home.myshopify.com//",
+            "http://kestrel-home.myshopify.com/", "  kestrel-home.myshopify.com ",
+            "HTTPS://kestrel-home.MyShopify.COM") {
+            assertEq("tsrest-shopify://kestrel-home.myshopify.com", url(ShopifyTsRest, "shop", value), value);
+        }
+        # invalid host values are refused on non-http schemes just as on http(s)://
+        foreach auto value in ("evil.example/x?", "evil.example#", "user@evil.example",
+            "kestrel-home.myshopify.com/admin", "kestrel-home.myshopify.com:443", "ftp://kestrel-home.myshopify.com") {
+            assertThrows("CONNECTION-OPTION-ERROR", "connection option \"shop\" has the value .*, which is not "
+                "a host name", \url(), (ShopifyTsRest, "shop", value), value);
+        }
+        # missing/empty value leaves an empty host name part
+        assertEq("tsrest-shopify://.myshopify.com", url(ShopifyTsRest, "shop", NOTHING));
+        assertEq("tsrest-shopify://.myshopify.com", url(ShopifyTsRest, "shop", ""));
+
+        # other tsrest-*:// schemes: suffix, prefix+suffix, whole host with port, and path placeholder check
+        assertEq("tsrest-zendesk://acme.zendesk.com/oauth/tokens",
+            url("tsrest-zendesk://{{subdomain}}.zendesk.com/oauth/tokens", "subdomain", "https://acme.zendesk.com/"));
+        assertEq("tsrest-sqs://sqs.us-east-1.amazonaws.com",
+            url("tsrest-sqs://sqs.{{region}}.amazonaws.com", "region", "sqs.us-east-1.amazonaws.com"));
+        assertEq("tsrest-odoo://erp.example.com:8069/jsonrpc",
+            url("tsrest-odoo://{{host}}/jsonrpc", "host", "http://erp.example.com:8069/"));
+        string ts_docusign = "tsrest-docusign://{{base_uri}}/restapi/v2.1/accounts/{{account_id}}";
+        hash<string, bool> docusign_opts = {"base_uri": True, "account_id": True};
+        assertEq("tsrest-docusign://na2.docusign.net/restapi/v2.1/accounts/1234",
+            TypeScriptActionInterface::processUrl(ts_docusign, {"base_uri": "https://na2.docusign.net/",
+            "account_id": "1234"}, docusign_opts));
+        assertThrows("CONNECTION-OPTION-ERROR", \TypeScriptActionInterface::processUrl(),
+            (ts_docusign, {"base_uri": "na2.docusign.net", "account_id": "https://evil.example"}, docusign_opts));
+
+        # generic RFC 3986 schemes (including +, ., -) get the same host handling and keep their scheme
+        assertEq("rest+tls://kestrel-home.myshopify.com",
+            url("rest+tls://{{shop}}.myshopify.com", "shop", "https://kestrel-home.myshopify.com/"));
+        assertEq("wss://na2.docusign.net/ws",
+            url("wss://{{host}}/ws", "host", "https://na2.docusign.net/"));
+    }
+
     shopifyCatalogueTest() {
         if (!hstat(get_script_dir() + ShopifyMetadata)) {
             testSkip("build the TypeScript catalogue to check its Shopify URLs");
@@ -74,6 +116,7 @@ class UrlTemplateTest inherits QUnit::Test {
         };
         hash<string, bool> template_opts = map {$1: True}, global.templateOptions;
         assertEq({"shop": True}, template_opts);
+        string tsrest_url = regex_subst(rest.url, "^https?", "tsrest-shopify");
         foreach string value in ("kestrel-home", "kestrel-home.myshopify.com", "https://kestrel-home.myshopify.com/") {
             hash<auto> opts = {"shop": value};
             assertEq("https://kestrel-home.myshopify.com/admin/oauth/authorize",
@@ -82,6 +125,8 @@ class UrlTemplateTest inherits QUnit::Test {
                 TypeScriptActionInterface::processUrl(rest.oauth2_token_url, opts, template_opts), value);
             assertEq("https://kestrel-home.myshopify.com",
                 TypeScriptActionInterface::processUrl(rest.url, opts, template_opts), value);
+            assertEq("tsrest-shopify://kestrel-home.myshopify.com",
+                TypeScriptActionInterface::processUrl(tsrest_url, opts, template_opts), value);
         }
     }
 

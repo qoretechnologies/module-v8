@@ -5331,9 +5331,10 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         a host name part: letters, digits, \c - and \c ., with a port only when the placeholder ends the host
         name, so that a value cannot direct the connection or its OAuth2 authorization to another host.
 
-        A value with a scheme in a host name also gives the URL its scheme.  A placeholder outside a host name, in
-        a path or a query, is replaced by its value as it is, and a value that is a URL is refused there, as it
-        would direct the request to the host that it names.
+        A value with an \c http:// or \c https:// scheme in the host name of an \c http:// or \c https:// URL also
+        gives the URL its scheme; URLs with other schemes (such as \c tsrest-shopify://) keep their scheme.  A
+        placeholder outside a host name, in a path or a query, is replaced by its value as it is, and a value that
+        is a URL is refused there, as it would direct the request to the host that it names.
 
         @throw CONNECTION-OPTION-ERROR the value of a placeholder in a host name is not a host name part, or the
         value of a placeholder outside a host name is a URL
@@ -5341,10 +5342,13 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
     static string processUrl(string url, hash<auto> opts, hash<string, bool> url_template_options) {
         foreach string pat in (keys url_template_options) {
             string tag = "{{" + pat + "}}";
-            *string host = (url =~ x/^https?:\/\/([^\/?#]*)/i)[0];
+            *list<*string> m = (url =~ x/^([a-z][a-z0-9+.-]*):\/\/([^\/?#]*)/i);
+            *string url_scheme = m[0];
+            *string host = m[1];
             if (host && host.find(tag) >= 0) {
-                # a value with a scheme also gives the URL its scheme, as "http://" for a local server
-                *string scheme = (opts{pat}.typeCode() == NT_STRING)
+                # a value with an http(s) scheme also gives an http(s) URL its scheme, as "http://" for a local
+                # server; custom connection schemes such as "tsrest-shopify://" keep their scheme
+                *string scheme = (url_scheme =~ /^https?$/i && opts{pat}.typeCode() == NT_STRING)
                     ? (opts{pat} =~ x/^\s*(https?):\/\//i)[0]
                     : NOTHING;
                 url = replace(url, tag, TypeScriptActionInterface::getHostTemplateValue(pat, opts{pat}, host,
