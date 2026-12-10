@@ -28,6 +28,8 @@ class UrlTemplateTest inherits QUnit::Test {
     constructor() : Test("URL template options", "1.0") {
         addTestCase("a Shopify store is accepted as its name or its domain", \shopifyFormsTest());
         addTestCase("non-http schemes apply the same host handling and keep their scheme", \nonHttpSchemeTest());
+        addTestCase("scheme and host boundary cases kill regex mutants", \schemeAndHostBoundaryTest());
+        addTestCase("newline, Unicode caseless, int path, and secret-echo hardening", \hardeningTest());
         addTestCase("the catalogue's Shopify URLs take the store's domain", \shopifyCatalogueTest());
         addTestCase("a value that is not a host name is refused with a worded error", \refusedTest());
         addTestCase("the text before a placeholder is removed from a complete host name", \prefixTest());
@@ -70,8 +72,8 @@ class UrlTemplateTest inherits QUnit::Test {
         # invalid host values are refused on non-http schemes just as on http(s)://
         foreach auto value in ("evil.example/x?", "evil.example#", "user@evil.example",
             "kestrel-home.myshopify.com/admin", "kestrel-home.myshopify.com:443", "ftp://kestrel-home.myshopify.com") {
-            assertThrows("CONNECTION-OPTION-ERROR", "connection option \"shop\" has the value .*, which is not "
-                "a host name", \url(), (ShopifyTsRest, "shop", value), value);
+            assertThrows("CONNECTION-OPTION-ERROR", "connection option \"shop\" is not a valid host name",
+                \url(), (ShopifyTsRest, "shop", value), value);
         }
         # missing/empty value leaves an empty host name part
         assertEq("tsrest-shopify://.myshopify.com", url(ShopifyTsRest, "shop", NOTHING));
@@ -97,6 +99,86 @@ class UrlTemplateTest inherits QUnit::Test {
             url("rest+tls://{{shop}}.myshopify.com", "shop", "https://kestrel-home.myshopify.com/"));
         assertEq("wss://na2.docusign.net/ws",
             url("wss://{{host}}/ws", "host", "https://na2.docusign.net/"));
+    }
+
+    schemeAndHostBoundaryTest() {
+        # M3: uppercase scheme in template must still get host handling
+        assertEq("TSREST-SHOPIFY://kestrel-home.myshopify.com",
+            url("TSREST-SHOPIFY://{{shop}}.myshopify.com", "shop", "https://kestrel-home.myshopify.com/"));
+        assertEq("HTTPS://kestrel-home.myshopify.com",
+            url("HTTPS://{{shop}}.myshopify.com", "shop", "kestrel-home.myshopify.com"));
+
+        # M5: ^ anchor — a URL-like substring in a query must NOT trigger host handling
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("/redirect?next=tsrest-shopify://{{shop}}.myshopify.com", "shop", "https://evil.example"));
+
+        # M8: host stops at '?' and '#' right after the host
+        assertEq("tsrest-x://kestrel-home.myshopify.com?q=1",
+            url("tsrest-x://{{host}}?q=1", "host", "https://kestrel-home.myshopify.com/"));
+        assertEq("tsrest-x://kestrel-home.myshopify.com#frag",
+            url("tsrest-x://{{host}}#frag", "host", "https://kestrel-home.myshopify.com/"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("tsrest-x://example.com?q={{param}}", "param", "https://evil.example"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("tsrest-x://example.com#{{frag}}", "frag", "https://evil.example"));
+
+        # M9: digit-first or '_' scheme is not a valid RFC 3986 scheme and must NOT get host handling
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("1abc://{{shop}}.myshopify.com", "shop", "https://evil.example"));
+        assertEq("1abc://kestrel-home.myshopify.com.myshopify.com",
+            url("1abc://{{shop}}.myshopify.com", "shop", "kestrel-home.myshopify.com"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("a_b://{{shop}}.myshopify.com", "shop", "https://evil.example"));
+
+        # M11: '.' in RFC 3986 scheme must get host handling
+        assertEq("rest.v1://kestrel-home.myshopify.com",
+            url("rest.v1://{{shop}}.myshopify.com", "shop", "https://kestrel-home.myshopify.com/"));
+    }
+
+    hardeningTest() {
+        # 4a: newline before suffix or trailing slash must be refused (\z instead of $)
+        foreach string template in (ShopifyApi, ShopifyTsRest) {
+            assertThrows("CONNECTION-OPTION-ERROR", "not a valid host name",
+                \url(), (template, "shop", "evil.example\n.myshopify.com"), template);
+        }
+        foreach string template in ("https://{{host}}/api", "tsrest-app://{{host}}/api") {
+            assertThrows("CONNECTION-OPTION-ERROR", "not a valid host name",
+                \url(), (template, "host", "evil.example\n/"), template);
+        }
+
+        # 4b: Unicode caseless characters (U+212A KELVIN SIGN, U+017F LATIN SMALL LETTER LONG S) must be refused
+        foreach string bad in ("e\u212avil.example", "e\u017fvil.example", "http\u017f://kestrel-home.myshopify.com") {
+            assertThrows("CONNECTION-OPTION-ERROR", "not a valid host name",
+                \url(), (ShopifyApi, "shop", bad), bad);
+            assertThrows("CONNECTION-OPTION-ERROR", "not a valid host name",
+                \url(), (ShopifyTsRest, "shop", bad), bad);
+        }
+
+        # 4c: integer values in path and query placeholders must be converted to string without RUNTIME-OVERLOAD-ERROR
+        assertEq("https://api.example.com/accounts/12345/items?page=7",
+            TypeScriptActionInterface::processUrl("https://api.example.com/accounts/{{account_id}}/items?page={{page}}",
+                {"account_id": 12345, "page": 7}, {"account_id": True, "page": True}));
+        assertEq("tsrest-app://api.example.com/v1/42",
+            url("tsrest-app://api.example.com/v1/{{id}}", "id", 42));
+
+        # 4d: error messages must NOT echo the raw option value (prevents leaking secrets mistyped into option fields)
+        string host_secret = "s3cr3t-host-token/evil?";
+        try {
+            url(ShopifyApi, "shop", host_secret);
+            fail("expected CONNECTION-OPTION-ERROR for invalid host");
+        } catch (hash<ExceptionInfo> ex) {
+            assertEq("CONNECTION-OPTION-ERROR", ex.err);
+            assertEq(-1, ex.desc.find(host_secret), "host error must not echo raw option value");
+        }
+
+        string path_secret = "https://user:s3cr3t-path-token@evil.example/x";
+        try {
+            url("https://api.example.com/accounts/{{account_id}}", "account_id", path_secret);
+            fail("expected CONNECTION-OPTION-ERROR for URL in path option");
+        } catch (hash<ExceptionInfo> ex) {
+            assertEq("CONNECTION-OPTION-ERROR", ex.err);
+            assertEq(-1, ex.desc.find(path_secret), "path URL error must not echo raw option value");
+        }
     }
 
     shopifyCatalogueTest() {
@@ -136,8 +218,8 @@ class UrlTemplateTest inherits QUnit::Test {
             "kestrel-home.myshopify.com/admin", "kestrel-home.myshopify.com:443", "-kestrel", "kestrel-",
             ".myshopify.com", "https://", "kestrel..home", "kestrel_home") {
             foreach string template in (ShopifyAuth, ShopifyToken, ShopifyApi) {
-                assertThrows("CONNECTION-OPTION-ERROR", "connection option \"shop\" has the value .*, which is not "
-                    "a host name; enter the name alone \\(for example \"mystore\"\\) or the complete host name "
+                assertThrows("CONNECTION-OPTION-ERROR", "connection option \"shop\" is not a valid host name; "
+                    "enter the name alone \\(for example \"mystore\"\\) or the complete host name "
                     "\\(for example \"mystore\\.myshopify\\.com\"\\)", \url(), (template, "shop", value));
             }
         }
@@ -186,7 +268,7 @@ class UrlTemplateTest inherits QUnit::Test {
         hash<string, bool> docusign_opts = {"base_uri": True, "account_id": True};
         foreach string value in ("https://evil.example", "http://evil.example/x", "//evil.example", " https://e.x",
             "ftp://evil.example") {
-            assertThrows("CONNECTION-OPTION-ERROR", "connection option \"account_id\" has the value .*, which is a "
+            assertThrows("CONNECTION-OPTION-ERROR", "connection option \"account_id\" has a value that is a "
                 "URL; the option is not a host name, so enter its value alone",
                 \TypeScriptActionInterface::processUrl(), (docusign, {"base_uri": "na2.docusign.net",
                 "account_id": value}, docusign_opts), value);

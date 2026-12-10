@@ -1385,6 +1385,29 @@ var obj = {
         assertEq("https://test.example.com/oauth2/auth", conn.getOAuth2Options().oauth2_auth_url);
         assertEq("https://{{subdomain}}.example.com/oauth2/auth", conn.orig_opts.oauth2_auth_url);
 
+        # qore#8870: caller-level checks through getRestConfig() and TypeScriptAppRestConnection::constructor()
+        # (full host / full URL normalizes cleanly and SSRF host injection is refused with CONNECTION-OPTION-ERROR)
+        foreach string sub_val in ("test.example.com", "https://test.example.com/") {
+            hash<auto> rc = TypeScriptActionInterface::getRestConfig("js-openapi-test",
+                <auto>{"opts": {"subdomain": sub_val, "token": "x"}});
+            assertEq("tsrest-js-openapi-test://test.example.com/api", rc.url, sub_val);
+            TypeScriptAppRestConnection c2({
+                "name": "test-full-host",
+                "url": "tsrest-js-openapi-test://",
+                "opts": {"subdomain": sub_val, "token": "x"},
+            });
+            assertEq("tsrest-js-openapi-test://test.example.com/api", c2.getUrl(), sub_val);
+        }
+        assertThrows("CONNECTION-OPTION-ERROR", \TypeScriptActionInterface::getRestConfig(),
+            ("js-openapi-test", <auto>{"opts": {"subdomain": "evil.example/x?", "token": "x"}}));
+        assertThrows("CONNECTION-OPTION-ERROR", sub () {
+            new TypeScriptAppRestConnection({
+                "name": "test-ssrf",
+                "url": "tsrest-js-openapi-test://",
+                "opts": {"subdomain": "evil.example/x?", "token": "x"},
+            });
+        });
+
         *hash<string, bool> fh = conn.getFeatures();
         {
             on_error printf("fh: %y\n", fh);
