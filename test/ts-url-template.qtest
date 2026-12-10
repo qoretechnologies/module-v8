@@ -27,6 +27,15 @@ class UrlToStringHelper {
     }
 }
 
+class PingPathConnection inherits TypeScriptAppRestConnection {
+    constructor(hash<auto> config, *hash<auto> attr) : TypeScriptAppRestConnection(config, attr) {
+    }
+
+    *string testGetPingPath() {
+        return getPingPath();
+    }
+}
+
 class UrlTemplateTest inherits QUnit::Test {
     private {
         #! the compiled connection metadata of the catalogue's Shopify app
@@ -45,6 +54,8 @@ class UrlTemplateTest inherits QUnit::Test {
         addTestCase("newline, Unicode caseless, int path, and secret-echo hardening", \hardeningTest());
         addTestCase("non-string values, container refusal, and path/query injection hardening", \nonStringAndPathInjectionTest());
         addTestCase("composed URL cannot become a network-path reference", \composedUrlNetworkPathTest());
+        addTestCase("TypeScriptAppRestConnection::getPingPath() validates relative ping_path templates",
+            \getPingPathRelativeTemplateTest());
         addTestCase("the catalogue's Shopify URLs take the store's domain", \shopifyCatalogueTest());
         addTestCase("a value that is not a host name is refused with a worded error", \refusedTest());
         addTestCase("the text before a placeholder is removed from a complete host name", \prefixTest());
@@ -403,6 +414,18 @@ class UrlTemplateTest inherits QUnit::Test {
             \url(), ("{{id}}/v1/meta/fields", "id", "evil.example:80"));
         assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
             \url(), ("{{id}}/v1/meta/fields", "id", " http:evil.example"));
+        # Scheme-only value before a template slash (produces scheme:/...) and scheme:/ in a bare placeholder
+        # (kills mutant H5 narrowing the hostless-scheme clause to scheme:[^/])
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("{{id}}/v1/meta/fields", "id", "https:"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("{{id}}/v1/meta/fields", "id", "http:"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("{{id}}/v1/meta/fields", "id", "abc:"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("{{id}}", "id", "https:/"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("{{id}}", "id", "evil:/"));
         # A hostless scheme:path template still cannot be promoted to an authority URL (scheme://...)
         assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
             \url(), ("https:/{{id}}/v1", "id", "/evil.example"));
@@ -412,6 +435,70 @@ class UrlTemplateTest inherits QUnit::Test {
         assertEq("/acme/v1", url("/{{id}}/v1", "id", "acme"));
         # An already-absolute URL with an empty path segment is not turned into a network-path reference
         assertEq("https://api.example.com//v1", url("https://api.example.com/{{id}}/v1", "id", ""));
+    }
+
+    getPingPathRelativeTemplateTest() {
+        # Caller-level test through TypeScriptAppRestConnection::getPingPath() with a relative ping_path template
+        DataProvider::checkStaticInit();
+        string app = "PingPathUrlTemplate_" + get_random_string(8);
+        JavaScriptProgramPool pool("var exports = {};", "ping-path-test.js", sub (JavaScriptProgram pgm) {});
+        TypeScriptActionInterface::registerApp({
+            "name": app,
+            "display_name": "Ping path template fixture",
+            "short_desc": "Ping path template fixture",
+            "desc": "Local fixture for TypeScriptAppRestConnection::getPingPath() URL template validation.",
+            "groups": ("Other",),
+            "logo": make_base64_string(<00>),
+            "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml",
+            "dynamic": True,
+            "rest": {
+                "url": "https://api.example.com",
+                "data": "json",
+                "ping_path": "{{company_domain}}/v1/meta/fields",
+                "ping_method": "GET",
+            },
+            "rest_modifiers": {
+                "url_template_options": ("company_domain",),
+                "options": {
+                    "company_domain": {
+                        "display_name": "Company Domain",
+                        "short_desc": "Company domain",
+                        "desc": "Company domain",
+                        "type": "string",
+                    },
+                },
+            },
+        }, pool);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        DataProviderActionCatalog::getAppEx(app);
+
+        string scheme_url = "tsrest-" + app.lwr() + "://api.example.com";
+        PingPathConnection ok_conn({
+            "name": "ping-ok",
+            "url": scheme_url,
+            "opts": {"company_domain": "acme"},
+        });
+        assertEq("acme/v1/meta/fields", ok_conn.testGetPingPath());
+
+        foreach string bad in ("https:/", "https:", "https:evil.example") {
+            PingPathConnection bad_conn({
+                "name": "ping-bad-url",
+                "url": scheme_url,
+                "opts": {"company_domain": bad},
+            });
+            assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL", \bad_conn.testGetPingPath(), NOTHING,
+                sprintf("getPingPath() refuses URL-like %y", bad));
+        }
+        foreach string bad in ("..%5cadmin", "%252e%252e/x", "a%00") {
+            PingPathConnection bad_conn({
+                "name": "ping-bad-path",
+                "url": scheme_url,
+                "opts": {"company_domain": bad},
+            });
+            assertThrows("CONNECTION-OPTION-ERROR", \bad_conn.testGetPingPath(), NOTHING,
+                sprintf("getPingPath() refuses path-injection %y", bad));
+        }
     }
 
     unchangedTest() {
