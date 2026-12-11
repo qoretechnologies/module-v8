@@ -32,6 +32,14 @@
     system-policy barrier (\c SandboxManager::createSystemPolicyCall()).  A host must never allow uncontrolled APIs to
     code that it does not trust, as such code can then reach anything in the process.
 
+    A sandbox that allows uncontrolled APIs but still restricts the file system, the network or external processes
+    (a new \c SandboxManager restricts the file system and the network by default) also refuses the module to the code
+    that it governs, with \c INVALID-FUNCTION-ACCESS: Node.js does its own file, network and process I/O, so the module
+    cannot enforce these policies, and it declares that it enforces none of them.  A host that trusts code with
+    JavaScript therefore opens the file system and the network for it
+    (\c SandboxManager::setFilesystemDefaultPolicy() and \c SandboxManager::setNetworkDefaultPolicy()), and does not
+    restrict its external processes.
+
     @subsection v8restricted Restricted Programs
 
     A program created with the option \c restricted
