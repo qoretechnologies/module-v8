@@ -20,6 +20,91 @@
 
 #include "QC_SandboxCapture.h"
 
+#include <string>
+
+// the deepest nesting that copyPlainData() walks (qoretechnologies/qore#9266): a deeper value is refused, rather than
+// walked with the C++ stack
+static constexpr int QORE_V8_PLAIN_DATA_MAX_DEPTH = 1000;
+
+// Returns a copy of a plain value, rebuilding every hash and list; for a value that is not plain data, returns
+// NOTHING with bad set to its type and path set to where it is (built from the value outwards).  The raw values of
+// the containers are read, so a reference or a weak or opaque reference is seen as itself, not as its target.
+static QoreValue qore_v8_copy_plain(const QoreValue v, std::string& path, std::string& bad, int depth,
+        ExceptionSink* xsink) {
+    if (v.isOpaque()) {
+        bad = "opaque reference";
+        return QoreValue();
+    }
+    switch (v.getType()) {
+        case NT_NOTHING:
+            return QoreValue();
+        case NT_NULL:
+        case NT_BOOLEAN:
+        case NT_INT:
+        case NT_FLOAT:
+        case NT_NUMBER:
+        case NT_STRING:
+        case NT_DATE:
+        case NT_BINARY:
+            // immutable while shared: a change of a shared value copies it first
+            return v.refSelf();
+        case NT_HASH: {
+            if (depth >= QORE_V8_PLAIN_DATA_MAX_DEPTH) {
+                bad = "hash nested too deeply";
+                return QoreValue();
+            }
+            ReferenceHolder<QoreHashNode> rv(new QoreHashNode(autoTypeInfo), xsink);
+            ConstHashIterator i(v.get<const QoreHashNode>());
+            while (i.next()) {
+                ValueHolder c(qore_v8_copy_plain(i.get(), path, bad, depth + 1, xsink), xsink);
+                if (*xsink) {
+                    return QoreValue();
+                }
+                if (!bad.empty()) {
+                    path.insert(0, std::string(".") + i.getKey());
+                    return QoreValue();
+                }
+                if (rv->setKeyValue(i.getKey(), c.release(), xsink)) {
+                    return QoreValue();
+                }
+            }
+            return rv.release();
+        }
+        case NT_LIST: {
+            if (depth >= QORE_V8_PLAIN_DATA_MAX_DEPTH) {
+                bad = "list nested too deeply";
+                return QoreValue();
+            }
+            ReferenceHolder<QoreListNode> rv(new QoreListNode(autoTypeInfo), xsink);
+            ConstListIterator i(v.get<const QoreListNode>());
+            while (i.next()) {
+                ValueHolder c(qore_v8_copy_plain(i.getValue(), path, bad, depth + 1, xsink), xsink);
+                if (*xsink) {
+                    return QoreValue();
+                }
+                if (!bad.empty()) {
+                    path.insert(0, "[" + std::to_string(i.index()) + "]");
+                    return QoreValue();
+                }
+                if (rv->push(c.release(), xsink)) {
+                    return QoreValue();
+                }
+            }
+            return rv.release();
+        }
+        case NT_REFERENCE:
+            // its type name has the type of its lvalue, which can name a class
+            bad = "reference";
+            return QoreValue();
+        default:
+            break;
+    }
+    // the generic name of the type: "object", "closure", "call reference", "weak hash reference", ...; never a class
+    // name
+    bad = v.getTypeName();
+    return QoreValue();
+}
+
 //! The sandbox that governs the code that creates the object, to govern work done for that code later
 /** Module code that does work for its caller on a path where the caller's sandbox does not govern it by itself (for
     example the network requests that a restricted JavaScript program makes through its host bridge, which run in a
@@ -74,6 +159,48 @@ static bool SandboxCapture::hasIsolationDomains() [flags=CONSTANT] {
 #else
     return false;
 #endif
+}
+
+//! Returns a copy of a value that is plain data, for code that passes a caller's value across a trust boundary
+/** Plain data is \c NOTHING, \c NULL, booleans, integers, floats, numbers, strings, dates and binaries, and hashes
+    and lists of plain data, at any depth (hashdecl hashes and typed lists too, which are copied as
+    <tt>hash<auto></tt> and <tt>list<auto></tt>).  Any other value is not plain data: an object, a closure, a call
+    reference, and also an lvalue reference (<tt>\\var</tt>), a weak reference (\c :=) or an opaque reference (\c \@=)
+    held by a hash or a list, which the containers' own iterators would read through to their targets; a value nested
+    more than 1000 levels deep is not either.
+
+    Every hash and list is rebuilt, so the copy shares no container and no alias with \a value: a later change of the
+    caller's variables, from any thread, cannot change it (qoretechnologies/qore#9266).  No code of the value runs.
+
+    @param value the value; a reference given for it is read once, when the call is made
+
+    @return a hash: \c ok (@ref True if \a value is plain data) and \c value (the copy), or, if it is not, \c ok
+    (@ref False), \c path (where the first value that is not plain data is, relative to \a value: \c .key for a key of
+    a hash and \c [n] for an element of a list, or an empty string for \a value itself) and \c type (its type, a
+    generic name such as \c "object" or \c "closure", never a class name)
+
+    @since v8 2.2
+*/
+static hash<auto> SandboxCapture::copyPlainData(auto value) [flags=RET_VALUE_ONLY] {
+    std::string path;
+    std::string bad;
+    ValueHolder copy(qore_v8_copy_plain(value, path, bad, 0, xsink), xsink);
+    if (*xsink) {
+        return QoreValue();
+    }
+    ReferenceHolder<QoreHashNode> rv(new QoreHashNode(autoTypeInfo), xsink);
+    if (!bad.empty()) {
+        rv->setKeyValue("ok", false, xsink);
+        rv->setKeyValue("path", new QoreStringNode(path), xsink);
+        rv->setKeyValue("type", new QoreStringNode(bad), xsink);
+    } else {
+        rv->setKeyValue("ok", true, xsink);
+        rv->setKeyValue("value", copy.release(), xsink);
+    }
+    if (*xsink) {
+        return QoreValue();
+    }
+    return rv.release();
 }
 
 //! Calls the given code under the captured sandbox and returns its result

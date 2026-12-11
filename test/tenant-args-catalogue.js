@@ -1,0 +1,159 @@
+// Copyright (C) 2026 Qore Technologies, s.r.o.
+// SPDX-License-Identifier: MIT
+//
+// A catalogue for tenant-plain-data-args.qtest (qoretechnologies/qore#9266): every function of the app walks all of
+// the values that it is given, calls every function that it finds and the readFile() method of every object that
+// has one; a Qore object, closure or call reference of the caller that reached the program would be called here
+
+// the URL that every build of a tenant's program requests while the catalogue registers its apps; the test sets it in
+// its copy of the catalogue, and its server changes the caller's variables of the TOCTOU row while the build waits
+// for the response, at a fixed point of the call: after the call entered, before the call reaches the program
+const buildHookUrl = "%BUILD_HOOK_URL%";
+
+// calls every callable found in v; the results are collected in out
+const walk = (v, out, depth) => {
+    if (depth > 16 || v === null || v === undefined) {
+        return;
+    }
+    if (typeof v === 'function') {
+        try {
+            out.push(v());
+        } catch (e) {
+            out.push({"threw": String((e && e.message) || e)});
+        }
+        return;
+    }
+    if (typeof v !== 'object') {
+        return;
+    }
+    if (typeof v.readFile === 'function') {
+        try {
+            out.push(v.readFile());
+        } catch (e) {
+            out.push({"threw": String((e && e.message) || e)});
+        }
+        return;
+    }
+    for (const k of Object.keys(v)) {
+        walk(v[k], out, depth + 1);
+    }
+};
+
+const walkAll = (...args) => {
+    const out = [];
+    for (const a of args) {
+        walk(a, out, 0);
+    }
+    return out;
+};
+
+const logo = {
+    "groups": ["Other"],
+    "logo": "PHN2Zy8+",
+    "logo_file_name": "test.svg",
+    "logo_mime_type": "image/svg+xml",
+};
+
+const opt = (name, type) => ({"type": type, "display_name": name, "short_desc": name, "desc": name});
+
+exports.actionsCatalogue = {
+    registerAppActions: function(api) {
+        // the bridge's request is made before fetch() returns (not in the catalogue of the unrestricted pool, which
+        // has no URL)
+        if (buildHookUrl.startsWith("http")) {
+            fetch(buildHookUrl).catch(() => {});
+        }
+        api.registerApp({"name": "tenant-args", "display_name": "Tenant Args", "short_desc": "Tenant args",
+            "desc": "Tenant args", ...logo});
+        const action = (name, fn, extra) => Object.assign({"app": "tenant-args", "action": name,
+            "display_name": name, "short_desc": name, "desc": name, "action_code": 2, "api_function": fn}, extra);
+        // calls everything callable in its arguments
+        api.registerAction(action("walk", async (obj, opts, ctx) => ({"calls": walkAll(obj, opts, ctx)})));
+        // returns its arguments: plain data round-trips
+        api.registerAction(action("echo", async (obj, opts, ctx) => ({"req": obj, "opts": opts,
+            "ctx_opts": ctx ? ctx.opts : null, "conn_opts": ctx ? ctx.conn_opts : null})));
+
+        // event sources: the event function walks its context (the options) and its checkpoint; the runner's own
+        // functions (emit, isStopped, checkpoint) are given to it and still work
+        api.registerAction({"app": "tenant-args", "action": "walk-events", "display_name": "walk-events",
+            "short_desc": "walk-events", "desc": "walk-events", "action_code": 1,
+            "event_info": {"desc": "walk-events", "type": {"type": "hash", "fields": {}}},
+            "event_function": async (ctx, emit, isStopped, checkpoint) => {
+                const cp = checkpoint.get();
+                emit({"calls": walkAll(ctx, cp), "opts": ctx ? ctx.opts : null, "checkpoint": cp});
+                checkpoint.set({"seen": true});
+                while (!isStopped()) {
+                    await new Promise((r) => setTimeout(r, 10));
+                }
+            },
+        });
+
+        // a record-based app: every record function walks its arguments; the table keeps the records in a global of
+        // the tenant's program
+        const items = () => (globalThis.__argItems = globalThis.__argItems || []);
+        api.registerApp({
+            "name": "tenant-args-records", "display_name": "Tenant Args Records", "short_desc": "Tenant args records",
+            "desc": "Tenant args records", ...logo,
+            "get_table_list": async (ctx) => ["items"],
+            "get_record_type": async (ctx, table) => ({
+                "type": "hash",
+                "fields": {
+                    "id": {"type": "int", "display_name": "ID", "short_desc": "ID", "desc": "ID", "example_value": 1,
+                        "required": true},
+                    "name": {"type": "*string", "display_name": "Name", "short_desc": "Name", "desc": "Name",
+                        "example_value": "a", "required": false},
+                    "calls": {"type": "*list", "display_name": "Calls", "short_desc": "Calls", "desc": "Calls",
+                        "required": false},
+                },
+            }),
+            "search_records": async (ctx, where, opts) => {
+                const calls = walkAll(ctx, where, opts);
+                let done = false;
+                return (ctx2, block_size) => {
+                    if (done) {
+                        return;
+                    }
+                    done = true;
+                    const found = items();
+                    return {"id": found.map((r) => r.id), "name": found.map((r) => r.name),
+                        "calls": found.map(() => calls)};
+                };
+            },
+            "create_records": async (ctx, recs, opts) => {
+                const calls = walkAll(ctx, recs, opts);
+                for (let i = 0; i < recs.id.length; ++i) {
+                    items().push({"id": recs.id[i], "name": recs.name ? recs.name[i] : null});
+                }
+                globalThis.__argCalls = calls;
+            },
+            "update_records": async (ctx, set, where, opts) => {
+                globalThis.__argCalls = walkAll(ctx, set, where, opts);
+                return items().length;
+            },
+            "upsert_records": async (ctx, recs, opts) => {
+                globalThis.__argCalls = walkAll(ctx, recs, opts);
+                return recs.id.map(() => 'inserted');
+            },
+            "delete_records": async (ctx, where, opts) => {
+                globalThis.__argCalls = walkAll(ctx, where, opts);
+                const n = items().length;
+                globalThis.__argItems = [];
+                return n;
+            },
+        });
+        // the calls that the last record function made (create, update, upsert and delete return no calls)
+        api.registerAction(action("record-calls", async () => ({"calls": globalThis.__argCalls || []}),
+            {"app": "tenant-args-records"}));
+
+        // an app with a connection: the data provider's calls of sandboxed code (dispatch()) and the host's calls for
+        // a tenant's connection (dispatchTrusted())
+        api.registerApp({"name": "tenant-args-conn", "display_name": "Tenant Args Connection",
+            "short_desc": "Tenant args connection", "desc": "Tenant args connection", ...logo,
+            "rest": {"data": "json", "url": "tsrest-tenant-args-conn://conn.example.com"}});
+        api.registerAction({"app": "tenant-args-conn", "action": "walk", "display_name": "walk",
+            "short_desc": "walk", "desc": "walk", "action_code": 2,
+            "options": {"data": opt("data", "hash"), "any": opt("any", "any")},
+            "api_function": async (obj, opts, ctx) => ({"calls": walkAll(obj, opts, ctx), "req": obj}),
+        });
+    },
+};
