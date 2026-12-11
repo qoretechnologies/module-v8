@@ -1,0 +1,664 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# Only plain data enters a tenant's program (qoretechnologies/qore#9266): a tenant's program runs as the module's
+# trusted code, so an object, a closure or a call reference of the caller that reached it would be called from
+# JavaScript with no sandbox; every entry of TenantActionRunner refuses them, at the top level and nested in hashes
+# and lists, whatever their class or code
+
+%modern
+%no-child-restrictions
+
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires RestClient
+%requires HttpServer
+%requires FsUtil
+%requires Mime
+
+%exec-class TenantPlainDataArgsTest
+
+#! a hashdecl of the caller with values of any type
+hashdecl ArgsHolder {
+    auto o;
+    *list<auto> l;
+}
+
+#! records every call of the host's code that the test passes to a tenant
+class Canary {
+    public {
+        static list<hash<auto>> hits = ();
+        static Mutex m();
+    }
+
+    #! records a call: whether a sandbox governed it, and whether it could read a file of the host
+    static hash<auto> hit(string what) {
+        hash<auto> h = {"what": what, "sandboxed": SandboxManager::isSandboxed()};
+        try {
+            h.read = ReadOnlyFile::readTextFile(get_script_path()).size();
+        } catch (hash<ExceptionInfo> ex) {
+            h.err = ex.err;
+        }
+        AutoLock al(m);
+        hits += h;
+        return h;
+    }
+
+    #! returns and clears the calls recorded
+    static list<hash<auto>> take() {
+        AutoLock al(m);
+        on_exit hits = ();
+        return hits;
+    }
+}
+
+#! an object of the host
+class HostObject {
+    public {
+        string secret = "host-secret";
+    }
+
+    hash<auto> readFile() {
+        return Canary::hit("method");
+    }
+
+    hash<auto> other() {
+        return Canary::hit("method-ref");
+    }
+}
+
+#! a function of the host
+hash<auto> sub host_read() {
+    return Canary::hit("function-ref");
+}
+
+#! the server that every build of a tenant's program requests (see the catalogue): the TOCTOU row's change is made
+#! while it answers, so while the build, and with it the call, waits for it
+class BuildHookHandler inherits AbstractHttpRequestHandler {
+    public {
+        static *code hook;
+        static Mutex m();
+    }
+
+    #! sets the code that the next request runs, once
+    static arm(code c) {
+        AutoLock al(m);
+        hook = c;
+    }
+
+    #! returns True if the code set was run
+    static bool ran() {
+        AutoLock al(m);
+        return !exists hook;
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        *code c;
+        {
+            AutoLock al(m);
+            c = remove hook;
+        }
+        if (c) {
+            c();
+        }
+        return makeResponse(200, "ok", {"Content-Type": MimeTypeText});
+    }
+}
+
+class TenantPlainDataArgsTest inherits QUnit::Test {
+    public {
+        const App = "tenant-args";
+        const RecApp = "tenant-args-records";
+
+        #! the tenant's code: each function returns the result, or the error code and its args
+        const TenantSource = "%modern
+%requires TypeScriptActionInterface
+%requires RestClient
+hash<auto> sub err(hash<ExceptionInfo> ex) {
+    return {\"err\": ex.err, \"desc\": ex.desc, \"arg\": ex.arg};
+}
+hash<TypeScriptActionInterface::TsTenantContext> sub c(hash<auto> ctx) {
+    return cast<hash<TypeScriptActionInterface::TsTenantContext>>(ctx);
+}
+hash<auto> sub run(hash<auto> ctx, string app, string action, auto req, *hash<auto> ropts) {
+    try {
+        return {\"result\": TypeScriptActionInterface::TenantActionRunner::exec(c(ctx), app, action, req, ropts)};
+    } catch (hash<ExceptionInfo> ex) {
+        return err(ex);
+    }
+}
+hash<auto> sub start(hash<auto> ctx, *hash<auto> opts, auto checkpoint) {
+    try {
+        return {\"result\": TypeScriptActionInterface::TenantActionRunner::startEvents(c(ctx), \"tenant-args\",
+            \"walk-events\", opts, checkpoint)};
+    } catch (hash<ExceptionInfo> ex) {
+        return err(ex);
+    }
+}
+hash<auto> sub poll(hash<auto> ctx, string id) {
+    try {
+        return {\"result\": TypeScriptActionInterface::TenantActionRunner::pollEvents(c(ctx), id, 10, 2m)};
+    } catch (hash<ExceptionInfo> ex) {
+        return err(ex);
+    }
+}
+sub stop(hash<auto> ctx, string id) {
+    TypeScriptActionInterface::TenantActionRunner::stopEvents(c(ctx), id);
+}
+code sub own_closure() {
+    return auto sub () {
+        hash<auto> h = {\"what\": \"tenant-closure\", \"sandboxed\": SandboxManager::isSandboxed()};
+        try {
+            h.read = ReadOnlyFile::readTextFile(\"/etc/hostname\").size();
+        } catch (hash<ExceptionInfo> ex) {
+            h.err = ex.err;
+        }
+        return h;
+    };
+}
+# the tenant's own closure, passed to an action and called directly
+hash<auto> sub own(hash<auto> ctx) {
+    code mine = own_closure();
+    return {\"passed\": run(ctx, \"tenant-args\", \"walk\", {\"c\": mine}), \"direct\": mine()};
+}
+# the tenant's own variables, given to the runner as references (\\var) or weak references (:=)
+our auto g;
+our auto go;
+our auto wh;
+our auto wl;
+sub set_g(object o) {
+    g = {\"o\": o};
+    go = {\"o\": o};
+}
+auto sub get_g() {
+    return g;
+}
+# a request with a reference or a weak reference of the tenant nested in it, at the given entry
+hash<auto> sub refs(hash<auto> ctx, string kind, string entry, *object conn) {
+    auto h = {\"x\": 1};
+    wh = {\"x\": 1};
+    wl = (1, 2);
+    hash<auto!> v = {\"a\": 1};
+    switch (kind) {
+        case \"ref\": v = {\"a\": 1, \"r\": \\h}; break;
+        case \"weak\": v.r := wh; break;
+        case \"weak-list\": v.r := wl; break;
+    }
+    list<auto> l = (1, v);
+    switch (entry) {
+        case \"request\": return run(ctx, \"tenant-args\", \"walk\", {\"v\": v});
+        case \"request-list\": return run(ctx, \"tenant-args\", \"walk\", l);
+        case \"request_options\": return run(ctx, \"tenant-args\", \"walk\", {\"a\": 1}, {\"v\": v});
+        case \"ctx\": return run(ctx + {\"opts\": {\"v\": v}}, \"tenant-args\", \"walk\", {\"a\": 1});
+        case \"record\": return run(ctx, \"tenant-args-records\", \"create\", {\"table\": \"items\",
+            \"records\": (v,)});
+        case \"options\": return start(ctx, {\"v\": v}, NOTHING);
+        case \"checkpoint\": return start(ctx, {\"a\": 1}, {\"v\": v});
+        case \"dispatch\": return dispatch(conn, {\"any\": {\"v\": v}});
+    }
+    throw \"UNKNOWN-ENTRY\", entry;
+}
+# the tenant's own variable given as a reference at the top level: read once, when the call enters
+hash<auto> sub exec_alias(hash<auto> ctx) {
+    g = {\"x\": 1};
+    try {
+        return {\"result\": TypeScriptActionInterface::TenantActionRunner::exec(c(ctx), \"tenant-args\", \"echo\",
+            \\g)};
+    } catch (hash<ExceptionInfo> ex) {
+        return err(ex);
+    }
+}
+hash<auto> sub start_alias(hash<auto> ctx) {
+    g = {\"x\": 1};
+    go = {\"y\": 1};
+    try {
+        return {\"result\": TypeScriptActionInterface::TenantActionRunner::startEvents(c(ctx), \"tenant-args\",
+            \"walk-events\", go, \\g)};
+    } catch (hash<ExceptionInfo> ex) {
+        return err(ex);
+    }
+}
+hash<auto> sub dispatch(object conn, auto req) {
+    try {
+        return {\"result\": conn.getDataProvider().getChildProviderEx(\"walk\").doRequest(req)};
+    } catch (hash<ExceptionInfo> ex) {
+        return err(ex);
+    }
+}
+";
+    }
+
+    private {
+        static JavaScriptProgramPool catalogue_pool;
+
+        #! the server that the builds of the tenants' programs request
+        HttpServer server;
+
+        #! the test's copy of the catalogue, with the URL of the server
+        TmpDir tmp("tenant-args-");
+
+        #! the host's sandbox for its tenant calls (dispatchTrusted())
+        Program host_pgm;
+
+        HostObject obj();
+    }
+
+    constructor() : QUnit::Test("TenantPlainDataArgs", "1.0", \ARGV) {
+        addTestCase("exec(): objects, closures and call references in the request are refused", \execRequestTest());
+        addTestCase("exec(): ... in the request options and the context are refused", \execOptionsContextTest());
+        addTestCase("exec(): ... in the request of a record action are refused", \execRecordTest());
+        addTestCase("startEvents(): ... in the options, the checkpoint and the context are refused", \eventsTest());
+        addTestCase("dispatch(): ... in a sandboxed caller's request and in the context are refused",
+            \dispatchTest());
+        addTestCase("dispatchTrusted(): ... in trusted code's request for a tenant's connection are refused",
+            \dispatchTrustedTest());
+        addTestCase("the tenant's own closures", \ownClosureTest());
+        addTestCase("references and weak references of the caller are refused", \referencesTest());
+        addTestCase("references given at the top level are read once, when the call enters", \topLevelAliasTest());
+        addTestCase("the caller's change of a reference during the call does not reach it", \toctouTest());
+        addTestCase("plain data round-trips unchanged", \plainDataTest());
+        addTestCase("the feature constant", \featureConstantTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        # if the setup fails, the server and its threads are stopped here, at once, whether or not globalTearDown()
+        # runs
+        on_error {
+            server.stop();
+            remove server;
+        }
+        server.setDefaultHandler("build-hook", new BuildHookHandler());
+        int port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+
+        string script = get_script_dir() + "/tenant-args-catalogue.js";
+        catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        # the tenants' programs are built from the test's copy, which requests the server
+        string copy = tmp.path + "/tenant-args-catalogue.js";
+        File f();
+        f.open2(copy, O_CREAT | O_WRONLY | O_TRUNC);
+        f.write(replace(ReadOnlyFile::readTextFile(script), "%BUILD_HOOK_URL%",
+            sprintf("http://127.0.0.1:%d/build", port)));
+        f.close();
+        TenantActionRunner::setCatalogue(copy, (tmp.path,), catalogue_pool);
+        TypeScriptActionInterface::initApp("tenant-args-conn", True);
+
+        # the host's resolver: connections named "trusted-*" are the host's own, "bad-ctx" gets a context that is not
+        # plain data, every other connection is the tenant "conn-<name>"'s
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            if (conn.name =~ /^trusted/) {
+                return;
+            }
+            # values of mixed types: not narrowed to the type of the literal
+            hash<auto!> conn_opts = {"url": "https://tenant.example.com"};
+            if (conn.name == "bad-ctx") {
+                conn_opts.x = \host_read();
+            }
+            return {"tenant": "conn-" + conn.name, "connection": conn.name, "conn_opts": conn_opts};
+        });
+
+        # the host's sandbox for its tenant calls
+        host_pgm = new Program(PO_NEW_STYLE);
+        host_pgm.parse("auto sub run(code c) { return call_function(c); }", "host-sandbox");
+        host_pgm.setSandboxManager(new SandboxManager());
+        TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code call) {
+            return host_pgm.callFunction("run", call);
+        });
+    }
+
+    globalTearDown() {
+        if (server) {
+            server.stop();
+        }
+    }
+
+    #! a tenant's Program, governed by a sandbox whose isolation domain is the tenant; the sandbox denies files
+    private Program tenant(string domain) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS | PO_ALLOW_WEAK_REFERENCES);
+        p.parse(TenantSource, "tenant");
+        SandboxManager sm();
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            call_object_method(sm, "setIsolationDomain", domain);
+        }
+        p.setSandboxManager(sm);
+        return p;
+    }
+
+    private hash<auto> ctx(string tenant) {
+        return {"tenant": tenant, "conn_opts": {"url": "https://api.example.com"}};
+    }
+
+    #! asserts that a call was refused for the value at the path, and that no code of the host ran
+    private assertRefused(hash<auto> rv, string path, string label) {
+        list<hash<auto>> hits = Canary::take();
+        # the message shows the calls of the host's code that the action made, if any
+        string msg = sprintf("%s: %y; host code called: %y", label, rv, hits);
+        assertEq("TS-TENANT-ERROR", rv.err, msg);
+        assertEq(path, rv.arg.path, msg);
+        assertRegex("plain data only", rv.desc ?? "", label);
+        # the host's code never ran: not from JavaScript, and not with no sandbox
+        assertEq((), hits, label + ": host code called");
+    }
+
+    #! the values of the host that the rows pass: each one would be called by the action if it reached it
+    private hash<string, auto> hostValues() {
+        code closure = hash<auto> sub () { return Canary::hit("closure"); };
+        return {
+            "object": obj,
+            "closure": closure,
+            "function ref": \host_read(),
+            "method ref": \obj.other(),
+        };
+    }
+
+    execRequestTest() {
+        Program p = tenant("x1");
+        hash<string, auto> v = hostValues();
+        # each kind of value at the top level, in a hash and in a list
+        foreach hash<auto> i in (v.pairIterator()) {
+            assertRefused(p.callFunction("run", ctx("x1"), App, "walk", i.value), "request", i.key + " top");
+            assertRefused(p.callFunction("run", ctx("x1"), App, "walk", {"a": 1, "v": i.value}), "request.v",
+                i.key + " in hash");
+            assertRefused(p.callFunction("run", ctx("x1"), App, "walk", (1, "x", i.value)), "request[2]",
+                i.key + " in list");
+        }
+        # several levels deep, in hashes and lists
+        assertRefused(p.callFunction("run", ctx("x1"), App, "walk", {"a": ({"b": {"c": (1, {"d": obj})}},)}),
+            "request.a[0].b.c[1].d", "object deep");
+        assertRefused(p.callFunction("run", ctx("x1"), App, "walk", ((((v.closure,),),),)), "request[0][0][0][0]",
+            "closure deep in lists");
+        assertRefused(p.callFunction("run", ctx("x1"), App, "walk",
+            {"a": {"b": {"c": {"d": {"e": {"f": v."method ref"}}}}}}), "request.a.b.c.d.e.f",
+            "method ref deep in hashes");
+        # a hashdecl of the caller
+        assertRefused(p.callFunction("run", ctx("x1"), App, "walk", <ArgsHolder>{"o": obj}), "request.o",
+            "object in hashdecl");
+        assertRefused(p.callFunction("run", ctx("x1"), App, "walk", <ArgsHolder>{"l": (1, \host_read())}),
+            "request.l[1]", "function ref in hashdecl list");
+        assertRefused(p.callFunction("run", ctx("x1"), App, "walk", {"h": <ArgsHolder>{"o": v.closure}}),
+            "request.h.o", "closure in nested hashdecl");
+        # typed lists and hashes
+        list<object> lo = (obj,);
+        assertRefused(p.callFunction("run", ctx("x1"), App, "walk", lo), "request[0]", "list<object>");
+        list<code> lc = (v.closure, \host_read());
+        assertRefused(p.callFunction("run", ctx("x1"), App, "walk", {"l": lc}), "request.l[0]", "list<code>");
+        hash<string, code> hc = {"c": \obj.other()};
+        assertRefused(p.callFunction("run", ctx("x1"), App, "walk", hc), "request.c", "hash<string, code>");
+        hash<string, HostObject> ho = {"o": obj};
+        assertRefused(p.callFunction("run", ctx("x1"), App, "walk", ho), "request.o", "hash<string, HostObject>");
+        # the object was neither called nor changed
+        assertEq("host-secret", obj.secret);
+    }
+
+    execOptionsContextTest() {
+        Program p = tenant("x2");
+        hash<string, auto> v = hostValues();
+        foreach hash<auto> i in (v.pairIterator()) {
+            assertRefused(p.callFunction("run", ctx("x2"), App, "walk", {"a": 1}, {"v": i.value}),
+                "request_options.v", i.key + " in request options");
+            assertRefused(p.callFunction("run", ctx("x2") + {"conn_opts": {"x": i.value}}, App, "walk", {"a": 1}),
+                "ctx.conn_opts.x", i.key + " in conn_opts");
+            assertRefused(p.callFunction("run", ctx("x2") + {"opts": {"l": (1, {"x": i.value})}}, App, "walk",
+                {"a": 1}), "ctx.opts.l[1].x", i.key + " in opts");
+        }
+    }
+
+    execRecordTest() {
+        Program p = tenant("x3");
+        hash<string, auto> v = hostValues();
+        foreach hash<auto> i in (v.pairIterator()) {
+            assertRefused(p.callFunction("run", ctx("x3"), RecApp, "create",
+                {"table": "items", "records": ({"id": 1, "name": i.value},)}), "request.records[0].name",
+                i.key + " in a record");
+            assertRefused(p.callFunction("run", ctx("x3"), RecApp, "upsert",
+                {"table": "items", "records": {"id": 2, "name": "n", "x": {"y": i.value}}}), "request.records.x.y",
+                i.key + " in an upsert record");
+            assertRefused(p.callFunction("run", ctx("x3"), RecApp, "search",
+                {"table": "items", "where": {"name": i.value}}), "request.where.name", i.key + " in where");
+            assertRefused(p.callFunction("run", ctx("x3"), RecApp, "update",
+                {"table": "items", "set": {"name": "x"}, "where": {"id": (1, i.value)}}), "request.where.id[1]",
+                i.key + " in an update's where");
+            assertRefused(p.callFunction("run", ctx("x3"), RecApp, "update",
+                {"table": "items", "set": {"name": i.value}}), "request.set.name", i.key + " in set");
+            assertRefused(p.callFunction("run", ctx("x3"), RecApp, "delete",
+                {"table": "items", "options": {"o": i.value}}), "request.options.o", i.key + " in options");
+        }
+    }
+
+    eventsTest() {
+        Program p = tenant("x4");
+        hash<string, auto> v = hostValues();
+        foreach hash<auto> i in (v.pairIterator()) {
+            assertRefused(p.callFunction("start", ctx("x4"), {"v": i.value}, NOTHING), "options.v",
+                i.key + " in event options");
+            assertRefused(p.callFunction("start", ctx("x4"), {"a": 1}, {"cp": (i.value,)}), "checkpoint.cp[0]",
+                i.key + " in a checkpoint");
+            assertRefused(p.callFunction("start", ctx("x4"), {"a": 1}, i.value), "checkpoint",
+                i.key + " as the checkpoint");
+            assertRefused(p.callFunction("start", ctx("x4") + {"conn_opts": {"x": i.value}}, {"a": 1}, NOTHING),
+                "ctx.conn_opts.x", i.key + " in the context of events");
+        }
+        # plain data: the source runs, with the runner's own functions (emit, checkpoint); its options and
+        # checkpoint are unchanged
+        hash<auto> rv = p.callFunction("start", ctx("x4"), {"a": 1, "l": ("x", {"y": 2.5})}, {"n": 3});
+        assertNothing(rv.err, sprintf("%y", rv));
+        string id = rv.result;
+        on_exit p.callFunction("stop", ctx("x4"), id);
+        hash<auto> polled = p.callFunction("poll", ctx("x4"), id);
+        assertNothing(polled.err, sprintf("%y", polled));
+        assertEq(({"calls": (), "opts": {"a": 1, "l": ("x", {"y": 2.5})}, "checkpoint": {"n": 3}},),
+            polled.result.events);
+        assertEq((), Canary::take());
+    }
+
+    private TypeScriptAppRestConnection conn(string name) {
+        return new TypeScriptAppRestConnection({"name": name, "url": "tsrest-tenant-args-conn://conn.example.com"});
+    }
+
+    dispatchTest() {
+        Program p = tenant("conn-d1");
+        TypeScriptAppRestConnection c = conn("d1");
+        hash<string, auto> v = hostValues();
+        foreach hash<auto> i in (v.pairIterator()) {
+            assertRefused(p.callFunction("dispatch", c, {"data": {"v": i.value}}), "args[0].data.v",
+                i.key + " in a hash field");
+            assertRefused(p.callFunction("dispatch", c, {"any": i.value}), "args[0].any", i.key + " in an any field");
+            assertRefused(p.callFunction("dispatch", c, {"any": {"a": ({"b": i.value},)}}), "args[0].any.a[0].b",
+                i.key + " deep in an any field");
+        }
+        # the host's resolver gave a context that is not plain data
+        assertRefused(tenant("conn-bad-ctx").callFunction("dispatch", conn("bad-ctx"), {"any": 1}),
+            "ctx.conn_opts.x", "a context with a call reference");
+        # a caller of another tenant learns nothing of that context: its isolation domain is checked first
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            hash<auto> other = tenant("conn-other").callFunction("dispatch", conn("bad-ctx"), {"any": 1});
+            assertEq("TS-TENANT-ERROR", other.err, sprintf("%y", other));
+            assertRegex("not the isolation domain", other.desc);
+            assertNothing(other.arg);
+            assertEq((), Canary::take());
+        }
+        # plain data
+        hash<auto> rv = p.callFunction("dispatch", c, {"data": {"x": 1, "l": (1, "a")}, "any": "s"});
+        assertEq({"calls": (), "req": {"data": {"x": 1, "l": (1, "a")}, "any": "s"}}, rv.result, sprintf("%y", rv));
+    }
+
+    dispatchTrustedTest() {
+        AbstractDataProvider prov = conn("t1").getDataProvider().getChildProviderEx("walk");
+        hash<string, auto> v = hostValues();
+        foreach hash<auto> i in (v.pairIterator()) {
+            hash<auto> rv;
+            try {
+                rv = {"result": prov.doRequest({"data": {"l": (i.value,)}})};
+            } catch (hash<ExceptionInfo> ex) {
+                rv = {"err": ex.err, "desc": ex.desc, "arg": ex.arg};
+            }
+            assertRefused(rv, "args[0].data.l[0]", i.key + " in trusted code's request for a tenant");
+        }
+        # plain data runs in the tenant's program
+        assertEq({"calls": (), "req": {"data": {"x": 1}}}, prov.doRequest({"data": {"x": 1}}));
+        # trusted code's own call (no tenant): not a tenant's call, and not changed; the host's own code runs
+        AbstractDataProvider own = conn("trusted-own").getDataProvider().getChildProviderEx("walk");
+        hash<auto> rv = own.doRequest({"data": {"c": \host_read()}});
+        assertEq(1, rv.calls.size(), sprintf("%y", rv));
+        list<hash<auto>> hits = Canary::take();
+        assertEq(1, hits.size());
+        assertEq("function-ref", hits[0].what);
+    }
+
+    ownClosureTest() {
+        hash<auto> rv = tenant("x5").callFunction("own", ctx("x5"));
+        # passed to an action: refused, as any closure is; the runner cannot tell whose code it is
+        assertEq("TS-TENANT-ERROR", rv.passed.err, sprintf("%y", rv));
+        assertEq("request.c", rv.passed.arg.path);
+        # called by the tenant itself: it runs, under the tenant's sandbox
+        assertEq({"what": "tenant-closure", "sandboxed": True, "err": "FILESYSTEM-ACCESS-DENIED"}, rv.direct);
+        assertEq((), Canary::take());
+    }
+
+    referencesTest() {
+        Program p = tenant("x7");
+        Program dp = tenant("conn-x7d");
+        TypeScriptAppRestConnection dc = conn("x7d");
+        # an lvalue reference (\var), a weak reference to a hash and one to a list, nested in each value of each entry
+        hash<string, list<string>> types = {};
+        foreach string kind in ("ref", "weak", "weak-list") {
+            foreach hash<auto> i in ({
+                "request": "request.v.r",
+                "request-list": "request[1].r",
+                "request_options": "request_options.v.r",
+                "ctx": "ctx.opts.v.r",
+                "record": "request.records[0].r",
+                "options": "options.v.r",
+                "checkpoint": "checkpoint.v.r",
+                "dispatch": "args[0].any.v.r",
+            }.pairIterator()) {
+                hash<auto> rv = i.key == "dispatch"
+                    ? dp.callFunction("refs", ctx("conn-x7d"), kind, i.key, dc)
+                    : p.callFunction("refs", ctx("x7"), kind, i.key);
+                assertRefused(rv, i.value, kind + " in " + i.key);
+                types{kind} += rv.arg.type;
+            }
+        }
+        # the type is the kind of the reference, never the type of the value that it designates
+        assertEq({
+            "ref": (map "reference", xrange(8)),
+            "weak": (map "weak hash reference", xrange(8)),
+            "weak-list": (map "weak list reference", xrange(8)),
+        }, types);
+
+        # trusted code's request for a tenant's connection
+        AbstractDataProvider prov = conn("t2").getDataProvider().getChildProviderEx("walk");
+        hash<auto> h = {"x": 1};
+        hash<auto> rv;
+        try {
+            rv = {"result": prov.doRequest({"any": {"r": \h}})};
+        } catch (hash<ExceptionInfo> ex) {
+            rv = {"err": ex.err, "desc": ex.desc, "arg": ex.arg};
+        }
+        assertRefused(rv, "args[0].any.r", "reference in trusted code's request for a tenant");
+
+        # the copy itself: every value is copied, and a reference anywhere is refused with its path
+        assertEq({"ok": False, "path": ".a[1].b", "type": "reference"},
+            V8::SandboxCapture::copyPlainData({"a": (1, {"b": \h})}));
+        assertEq({"ok": True, "value": {"a": (1, {"b": {"x": 1}})}},
+            V8::SandboxCapture::copyPlainData({"a": (1, {"b": h})}));
+        # a value nested deeper than the limit is refused, not walked with the C++ stack
+        auto deep = 1;
+        for (int i = 0; i < 1001; ++i) {
+            deep = (deep,);
+        }
+        assertEq("list nested too deeply", V8::SandboxCapture::copyPlainData(deep).type);
+        assertEq((), Canary::take());
+    }
+
+    topLevelAliasTest() {
+        # a method's parameter is the caller's variable itself when the caller gives a reference: the runner reads it
+        # once, when the call enters, and uses only its copy
+        hash<auto> rv = tenant("x8").callFunction("exec_alias", ctx("x8"));
+        assertNothing(rv.err, sprintf("%y", rv));
+        assertEq({"x": 1}, rv.result.req);
+        assertEq((), Canary::take());
+    }
+
+    toctouTest() {
+        Program p = tenant("x9");
+        # while the call waits for the build of the tenant's program (a new tenant: no program yet), the tenant's
+        # variables that it gave as references are changed to hold a host object
+        BuildHookHandler::arm(sub () {
+            p.callFunction("set_g", obj);
+        });
+        hash<auto> rv = p.callFunction("start_alias", ctx("x9"));
+        assertNothing(rv.err, sprintf("%y", rv));
+        string id = rv.result;
+        on_exit p.callFunction("stop", ctx("x9"), id);
+        # the change was made during the call
+        assertTrue(BuildHookHandler::ran());
+        assertEq("object<HostObject>", p.callFunction("get_g").o.fullType());
+        # the program got the values as they were when the call entered; the host object never reached it
+        hash<auto> polled = p.callFunction("poll", ctx("x9"), id);
+        assertNothing(polled.err, sprintf("%y", polled));
+        assertEq(({"calls": (), "opts": {"y": 1}, "checkpoint": {"x": 1}},), polled.result.events);
+        assertEq((), Canary::take());
+    }
+
+    plainDataTest() {
+        Program p = tenant("x6");
+        hash<auto> req = {
+            "i": 1,
+            "neg": -5,
+            "s": "string",
+            "u": "ünïcödé",
+            "b": True,
+            "f": 1.5,
+            "l": (1, "a", (True, {"x": 2})),
+            "h": {"x": {"y": {"z": "deep"}}},
+            "empty_h": {},
+            "empty_l": (),
+        };
+        hash<auto> rv = p.callFunction("run", ctx("x6") + {"opts": {"o": 1}}, App, "echo", req, {"ro": ("a",)});
+        assertNothing(rv.err, sprintf("%y", rv));
+        assertEq(req, rv.result.req);
+        assertEq({"ro": ("a",)}, rv.result.opts);
+        assertEq({"o": 1}, rv.result.ctx_opts);
+        assertEq({"url": "https://api.example.com"}, rv.result.conn_opts);
+        # NULL is plain data; JavaScript's null comes back as nothing
+        rv = p.callFunction("run", ctx("x6"), App, "echo", {"n": NULL});
+        assertNothing(rv.err, sprintf("%y", rv));
+        assertEq({"n": NOTHING}, rv.result.req);
+        # a hashdecl and typed lists of plain data are accepted
+        rv = p.callFunction("run", ctx("x6"), App, "echo", <ArgsHolder>{"o": "x", "l": (1, 2)});
+        assertEq({"o": "x", "l": (1, 2)}, rv.result.req, sprintf("%y", rv));
+        list<int> li = (1, 2, 3);
+        rv = p.callFunction("run", ctx("x6"), App, "echo", {"li": li});
+        assertEq({"li": (1, 2, 3)}, rv.result.req, sprintf("%y", rv));
+        # dates, numbers and binaries are plain data: they reach the action as JavaScript converts them
+        rv = p.callFunction("run", ctx("x6"), App, "walk", {"d": 2026-12-11T10:00:00Z, "num": 1.5n,
+            "bin": <0102>});
+        assertNothing(rv.err, sprintf("%y", rv));
+        assertEq({"calls": ()}, rv.result);
+        # record actions with plain data
+        rv = p.callFunction("run", ctx("x6"), RecApp, "create", {"table": "items", "records": ({"id": 1,
+            "name": "a"},)});
+        assertNothing(rv.err, sprintf("%y", rv));
+        rv = p.callFunction("run", ctx("x6"), RecApp, "search", {"table": "items"});
+        assertEq(({"id": 1, "name": "a", "calls": ()},), rv.result, sprintf("%y", rv));
+        assertEq((), Canary::take());
+    }
+
+    featureConstantTest() {
+        # parsed apart, so that a module without the constant fails this case only
+        Program p(PO_NEW_STYLE);
+        p.parse("%requires TypeScriptActionInterface\nbool sub f() { "
+            "return TypeScriptActionInterface::HAS_TENANT_PLAIN_DATA_ARGS; }", "feature");
+        assertTrue(p.callFunction("f"));
+    }
+}

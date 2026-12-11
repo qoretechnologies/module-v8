@@ -60,7 +60,7 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 "hash<auto> pgm = call_function(build, app);": "the trusted build of the compatibility probe",
                 "hash<auto> h = parse_json(scanner.getGlobal().getProperty(\"qoreTenantScan\").callAsFunctionArgs(NOTHING,":
                     "the probe's own scanner of the app's sources, which runs no code of the app",
-                "TenantEventSource src = call_function(events_call, ctx.tenant, info.app, pgm, lim.max_queued_events,":
+                "TenantEventSource src = call_function(events_call, c.tenant, info.app, pgm, lim.max_queued_events,":
                     "the trusted start of an event source",
                 "call_function(stop_call, src);": "the trusted stop of an event source",
                 "JavaScriptObject catalogue = pgm.getGlobal().exports.actionsCatalogue;": "the load of a tenant's program",
