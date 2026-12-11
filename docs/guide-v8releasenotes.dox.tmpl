@@ -5,6 +5,10 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - Pipedrive: accepted the 2026-12-11 revision of the API, which keeps leads that were converted to a deal: the
+      lead list action has a \c converted option that also returns them (they are still not returned by default),
+      lead results give the deal a lead was converted to in \c deal_id, and activity results give the user who last
+      updated the activity in \c update_user_id; both fields are optional and can be \c null
     - Pipedrive: accepted the 2026-12-09 revision of the v2 API, which documents the bounds that Pipedrive enforces
       on activity, deal and person writes; actions now refuse a request that breaks them before sending it (for
       example an empty activity subject or deal title, an activity \c due_time that is not a time of day \c HH:MM or

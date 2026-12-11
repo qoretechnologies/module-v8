@@ -565,15 +565,15 @@ describe('Pipedrive API migration', () => {
     }
   });
 
-  it('accepts every reviewed Pipedrive revision, including the request constraints revision', () => {
+  it('accepts every reviewed Pipedrive revision, including the converted leads revision', () => {
     const fingerprints: string[] = appCompatibility.apps.pipedrive;
     expect(new Set(fingerprints).size).toBe(fingerprints.length);
     expect(fingerprints.slice(-5)).toEqual([
-      '730c22b78f883201baed647ce2b79792ee9d3956956184328d06a415005b3497',
       'd87ed2fa0e195bb54bb0139c11c78c9de8c6df3e5ca5085469fcbd6c4ba788ab',
       '8015bee003c4e155f676a374a0b9025de15cf633bb7d94bc8bc4014f80ca3c09',
       '9b4969e36a9520377b6532e2fd246953fb1cf49e74b4a47f76ba297f014838c1',
       'b6e86650d1e355283772361c706719c9d65b102163666550f5a11b3f935056b3',
+      'f1fad2cb12ca9037172ea7ee9f1db26ad17cc811fef06d352329a2435c90c3b8',
     ]);
   });
 
@@ -739,6 +739,80 @@ describe('Pipedrive API migration', () => {
       change(changed);
       expect(schemaCompatibilityDigest(changed)).not.toBe(reviewed);
     }
+  });
+
+  // The 2026-12-11 revision keeps a lead that was converted to a deal: a lead's responses give the deal in deal_id, and
+  // listing leads returns converted leads only with converted=true, so the default listing is unchanged. Activity
+  // responses also give the user who last updated the activity. Both fields are optional and nullable, and requests,
+  // routes and the other fields are unchanged.
+  it('keeps the optional deal of a converted lead and the optional updating user of an activity', async () => {
+    const input = bundle();
+    const sort = { in: 'query', name: 'sort', schema: { type: 'string' } };
+    const converted = { in: 'query', name: 'converted', schema: { type: 'boolean', default: false } };
+    const added: Record<string, [string, Record<string, any>]> = {
+      leads: ['v1', { type: 'integer', nullable: true }],
+      activities: ['v2', { type: 'integer', nullable: true }],
+    };
+    const fieldName = (entity: string) => entity === 'leads' ? 'deal_id' : 'update_user_id';
+    const operations = Object.keys(added).flatMap(entity =>
+      [[`/${entity}`, 'get'], [`/${entity}`, 'post'], [`/${entity}/{id}`, 'get'], [`/${entity}/{id}`, 'patch']]
+        .map(([route, method]) => ({ entity, route, method, version: added[entity][0] })));
+    const revise = (reviewed: boolean) => {
+      for (const { entity, route, method, version } of operations) {
+        const properties: Record<string, any> = { id: { type: entity === 'leads' ? 'string' : 'integer' } };
+        if (reviewed) properties[fieldName(entity)] = structuredClone(added[entity][1]);
+        const data = route === `/${entity}` && method === 'get' ? { type: 'array', items: { type: 'object', properties } }
+          : { type: 'object', properties };
+        input[version].paths[route][method].responses = { '200': { description: 'Synthetic response', content: {
+          'application/json': { schema: { type: 'object', properties: { success: { type: 'boolean' }, data } } } } } };
+      }
+      input.v1.paths['/leads'].get.parameters = reviewed ? [converted, sort] : [sort];
+    };
+    revise(false);
+    const previous = normalizeSchema('pipedrive', input);
+    revise(true);
+    const original = structuredClone(input);
+    const doc = normalizeSchema('pipedrive', input);
+    expect(input).toEqual(original);
+    expect(Object.keys(doc.paths)).toEqual(Object.keys(previous.paths));
+    for (const { entity, route, method, version } of operations) {
+      const path = (version === 'v1' ? '/v1' : '/api/v2') + route;
+      const recordOf = (document: Record<string, any>) => {
+        const data = document.paths[path][method].responses['200'].content['application/json'].schema.properties.data;
+        return data.items ?? data;
+      };
+      const record = recordOf(doc);
+      // optional and nullable, and the record's other fields are unchanged
+      expect(record.required).toBeUndefined();
+      expect(record.properties[fieldName(entity)]).toEqual(added[entity][1]);
+      const { [fieldName(entity)]: _added, ...others } = record.properties;
+      expect(others).toEqual(recordOf(previous).properties);
+      expect(doc.paths[path][method].requestBody).toEqual(previous.paths[path][method].requestBody);
+      expect(doc.paths[path][method].security).toEqual(previous.paths[path][method].security);
+      expect(doc.paths[path][method].operationId).toBe(previous.paths[path][method].operationId);
+    }
+    expect(doc.paths['/v1/leads'].get.parameters).toEqual([converted, sort]);
+    const reviewed = schemaCompatibilityDigest(doc);
+    expect(reviewed).not.toBe(schemaCompatibilityDigest(previous));
+    // returning converted leads by default, a required or non-nullable field, or another type is a further change
+    const lead = (changed: Record<string, any>) =>
+      changed.paths['/v1/leads/{id}'].get.responses['200'].content['application/json'].schema.properties.data;
+    for (const change of [
+      (changed: Record<string, any>) => { changed.paths['/v1/leads'].get.parameters[0].schema.default = true; },
+      (changed: Record<string, any>) => { lead(changed).required = ['deal_id']; },
+      (changed: Record<string, any>) => { delete lead(changed).properties.deal_id.nullable; },
+      (changed: Record<string, any>) => { lead(changed).properties.deal_id.type = 'string'; },
+    ]) {
+      const changed = structuredClone(doc);
+      change(changed);
+      expect(schemaCompatibilityDigest(changed)).not.toBe(reviewed);
+    }
+    // a lead record search keeps the default listing, without converted leads
+    const get = jest.spyOn(QorusRequest, 'get').mockResolvedValue(reply([]));
+    const iterator = await searchPipedriveRecords(ctx, undefined, { table: 'leads' });
+    expect(await iterator(ctx, 1)).toBeNull();
+    expect(get.mock.calls[0][0].path).toBe('/v1/leads');
+    expect(Object.hasOwn(get.mock.calls[0][0].params ?? {}, 'converted')).toBe(false);
   });
 
   // The 2026-11-07 revision removes is_deleted from deal creation and documents that an update accepts only false.
