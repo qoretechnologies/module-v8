@@ -144,8 +144,8 @@ class AppInitializationTest inherits QUnit::Test {
     }
 
     private actionFailureTest() {
-        string app = "ActionFailure_" + get_random_string(8);
-        string later = "AfterActionFailure_" + get_random_string(8);
+        string app = "ActionFailure-" + get_random_string(8);
+        string later = "AfterActionFailure-" + get_random_string(8);
         on_exit {
             TypeScriptActionInterface::deregisterDynamicApp(app);
             TypeScriptActionInterface::deregisterDynamicApp(later);
@@ -200,7 +200,7 @@ class AppInitializationTest inherits QUnit::Test {
         hash<auto> app = pool.getProgram().getGlobal().exports.app.toData();
         string name = app.name;
         app = appInfo(name) + app;
-        string later = "AfterHubspot_" + get_random_string(8);
+        string later = "AfterHubspot-" + get_random_string(8);
         on_exit {
             TypeScriptActionInterface::deregisterDynamicApp(name);
             TypeScriptActionInterface::deregisterDynamicApp(later);

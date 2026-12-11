@@ -1866,7 +1866,7 @@ var obj = {
                 });
             });
 
-        string app = "TypeScriptVersion_" + get_random_string(8);
+        string app = "TypeScriptVersion-" + get_random_string(8);
         JavaScriptProgramPool pool("", "version-test.js",
             sub (JavaScriptProgram pgm) {});
         hash<auto> app_info = {
@@ -2009,7 +2009,7 @@ var obj = {
     */
     private inventoryContractSkewTest() {
         # a current action script publishes each complete identity batch before registering its app
-        string current_app = "TypeScriptCurrentBundle_" + get_random_string(8);
+        string current_app = "TypeScriptCurrentBundle-" + get_random_string(8);
         string current_path = "current-bundle-" + get_random_string(8) + ".js";
         {
             JavaScriptProgramPool current_pool = contractPool(current_path, True, (current_app,));
@@ -2028,8 +2028,8 @@ var obj = {
         }
 
         # an action script built before registerDiscoveryInventory() existed publishes no batch at all
-        string legacy_app = "TypeScriptLegacyBundle_" + get_random_string(8);
-        string legacy_other_app = "TypeScriptLegacyOther_" + get_random_string(8);
+        string legacy_app = "TypeScriptLegacyBundle-" + get_random_string(8);
+        string legacy_other_app = "TypeScriptLegacyOther-" + get_random_string(8);
         string legacy_path = "legacy-bundle-" + get_random_string(8) + ".js";
         {
             JavaScriptProgramPool legacy_pool = contractPool(legacy_path, False,
@@ -2052,7 +2052,7 @@ var obj = {
 
     #! Missing schemas preserve real connection/OAuth2 metadata and can recover in the same JS pool
     private schemaConnectionRetryTest(string error = "APP-SCHEMAS-UNAVAILABLE") {
-        string app = "SchemaRetry_" + get_random_string(8);
+        string app = "SchemaRetry-" + get_random_string(8);
         string source = sprintf("var exports = {}; var ready = false; var app = %s;
 app.rest = {url: 'https://example.invalid', data: 'json', oauth2_auth_url: 'https://example.invalid/auth'};
 app.swagger_options = {parse_flags: -128};
@@ -2096,7 +2096,7 @@ var action = {app: app.name, action: 'get-pet', display_name: 'Get Pet',
 
     #! An actual initialization exception retains the pending app and is retried without re-registration
     private failedAppRetryTest() {
-        string app = "AppRetry_" + get_random_string(8);
+        string app = "AppRetry-" + get_random_string(8);
         JavaScriptProgramPool pool(sprintf("var exports = {}; var ready = false; var app = %s;
 app.schema_metadata = () => ready ? {} : {
   initialization_error: {err: 'RESOURCE-NOT-CONFIGURED', desc: 'Install the resource'}
@@ -2118,7 +2118,7 @@ app.schema_metadata = () => ready ? {} : {
     }
 
     private existingAppRetryTest() {
-        string app = "ExistingRetry_" + get_random_string(8);
+        string app = "ExistingRetry-" + get_random_string(8);
         JavaScriptProgramPool pool("", "existing-retry.js", sub (JavaScriptProgram pgm) {});
         object root = TypeScriptActionInterface::getRoot();
         root.registerChild(app.lwr(), TypeScriptActionInterface::getAppDataProvider("js-test"));
@@ -2136,7 +2136,7 @@ app.schema_metadata = () => ready ? {} : {
     }
 
     private deferredActionRetryTest() {
-        string app = "DeferredRetry_" + get_random_string(8);
+        string app = "DeferredRetry-" + get_random_string(8);
         JavaScriptProgramPool pool("var exports = {}; var app = " + appSource(app) + ";",
             "deferred-retry.js", sub (JavaScriptProgram pgm) {
                 TypeScriptActionInterface::registerApp(pgm.getGlobal().app);
@@ -2160,7 +2160,7 @@ app.schema_metadata = () => ready ? {} : {
     }
 
     private appMetadataProtocolTest() {
-        string app = "MetadataProtocol_" + get_random_string(8);
+        string app = "MetadataProtocol-" + get_random_string(8);
         JavaScriptProgramPool pool(sprintf("var exports = {}; var app = %s;
 app.future_metadata = true;", appSource(app)), "metadata-protocol.js", sub (JavaScriptProgram pgm) {
             TypeScriptActionInterface::registerApp(pgm.getGlobal().app);
@@ -2175,7 +2175,7 @@ app.future_metadata = true;", appSource(app)), "metadata-protocol.js", sub (Java
     }
 
     private optionalResourceFailureTest() {
-        string app = "TypeScriptResource_" + get_random_string(8);
+        string app = "TypeScriptResource-" + get_random_string(8);
         JavaScriptProgramPool pool("", "resource-test.js", sub (JavaScriptProgram pgm) {});
         hash<auto> info = {
             "name": app, "display_name": app,
@@ -2220,7 +2220,7 @@ app.future_metadata = true;", appSource(app)), "metadata-protocol.js", sub (Java
         t = TypeScriptActionInterface::getType("test", {"type": "hash"}, True, {"type": "int"});
         assertEq("*int", cast<HashDataType>(t).getDefaultOtherFieldType().getName());
 
-        string app = "OptionDefinitions_" + get_random_string(8);
+        string app = "OptionDefinitions-" + get_random_string(8);
         JavaScriptProgramPool pool("", "option-definitions.js", sub (JavaScriptProgram pgm) {});
         TypeScriptActionInterface::registerApp({
             "name": app,
@@ -2274,7 +2274,7 @@ app.future_metadata = true;", appSource(app)), "metadata-protocol.js", sub (Java
     }
 
     private schemaOptionAdditionsTest() {
-        string app = "SchemaOptions_" + get_random_string(8);
+        string app = "SchemaOptions-" + get_random_string(8);
         JavaScriptProgramPool pool("", "schema-options.js", sub (JavaScriptProgram pgm) {});
         TypeScriptActionInterface::registerApp({
             "name": app,
@@ -2360,7 +2360,7 @@ var obj = {
         3.11)
     */
     private validationRegexDescOptionTest() {
-        string app = "RegexDescOption_" + get_random_string(8);
+        string app = "RegexDescOption-" + get_random_string(8);
         on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
         JavaScriptProgramPool pool = registerJavaScriptApp(app, "{}", "{
     'action': 'set-language',
@@ -2411,7 +2411,7 @@ var obj = {
 
     #! A field of a hash option type describes its validation pattern in its attributes
     private validationRegexDescFieldTest() {
-        string app = "RegexDescField_" + get_random_string(8);
+        string app = "RegexDescField-" + get_random_string(8);
         on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
         JavaScriptProgramPool pool = registerJavaScriptApp(app, "{}", "{
     'action': 'set-address',
@@ -2449,7 +2449,7 @@ var obj = {
 
     #! override_options set the description of a schema option's pattern and of an option that they add
     private validationRegexDescOverrideTest() {
-        string app = "RegexDescOverride_" + get_random_string(8);
+        string app = "RegexDescOverride-" + get_random_string(8);
         on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
         chdir(get_script_dir());
         JavaScriptProgramPool pool = registerJavaScriptApp(app, sprintf("{
@@ -2483,7 +2483,7 @@ var obj = {
     }
 
     private eagerRegistrationFailureTest() {
-        string app = "TypeScriptFailure_" + get_random_string(8);
+        string app = "TypeScriptFailure-" + get_random_string(8);
         JavaScriptProgramPool pool("", "failure-test.js", sub (JavaScriptProgram pgm) {});
         TypeScriptActionInterface::registerApp({
             "name": app,

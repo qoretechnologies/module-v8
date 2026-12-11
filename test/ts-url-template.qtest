@@ -440,7 +440,7 @@ class UrlTemplateTest inherits QUnit::Test {
     getPingPathRelativeTemplateTest() {
         # Caller-level test through TypeScriptAppRestConnection::getPingPath() with a relative ping_path template
         DataProvider::checkStaticInit();
-        string app = "PingPathUrlTemplate_" + get_random_string(8);
+        string app = "PingPathUrlTemplate-" + get_random_string(8);
         JavaScriptProgramPool pool("var exports = {};", "ping-path-test.js", sub (JavaScriptProgram pgm) {});
         TypeScriptActionInterface::registerApp({
             "name": app,
