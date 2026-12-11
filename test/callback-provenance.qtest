@@ -11,7 +11,8 @@
 
 class ProvenanceTest inherits QUnit::Test {
     constructor() : QUnit::Test("v8 callback provenance", "1.0", \ARGV) {
-        addTestCase("a returned foreign callback retains its creation policy", \testProvenance());
+        addTestCase("a sandbox that restricts the file system refuses the runtime", \testProvenance());
+        addTestCase("a returned foreign callback retains its creation policy", \testOpenSandboxProvenance());
         set_return_value(main());
     }
 
@@ -36,10 +37,39 @@ class ProvenanceTest inherits QUnit::Test {
         # refuses the runtime to its code, also when it allows uncontrolled APIs: no callback can be created under that
         # policy (qore#7832 step 1)
         assertThrows("INVALID-FUNCTION-ACCESS", \sandbox.callFunction(), ("make", runtime, reader));
+    }
+
+    #! a callback created under a sandbox runs under it when trusted code calls it, also on a reused worker thread
+    /** The sandbox opens the file system and the network, which the v8 runtime requires (qore#7832 step 1), so the
+        provenance of the callback is observed with SandboxManager::isSandboxed(), which reports the sandbox of the
+        objects and callbacks whose code runs
+    */
+    testOpenSandboxProvenance() {
+        code reader = bool sub () { return SandboxManager::isSandboxed(); };
+        JavaScriptProgram runtime("function make(reader) { return () => reader(); }", "provenance.js");
+        Program sandbox(PO_NEW_STYLE);
+        sandbox.parse("code sub make(object runtime, code reader) { return runtime.getGlobal().make(reader).toData(); }", "foreign-callback-factory");
+        SandboxManager sm();
+        sm.setUncontrolledApiPolicy(True);
+        sm.setFilesystemDefaultPolicy(True);
+        sm.setNetworkDefaultPolicy(True);
+        sandbox.setSandboxManager(sm);
+        code trusted = runtime.getGlobal().make(reader).toData();
+        code restricted = sandbox.callFunction("make", runtime, reader);
+        assertFalse(trusted(), "the trusted callback runs without a sandbox");
+        assertTrue(restricted(), "the callback created in the sandbox runs under it");
+        # a builtin that calls the callback directly, not through the generic call path, which applies the callback's
+        # creation context itself (the module's QoreSandboxProvenanceHelper in QoreV8CallReference::execValue())
+        assertTrue(CancellationScope::run(NOTHING, NOTHING, restricted),
+            "the callback created in the sandbox runs under it when a builtin calls it directly");
+        assertFalse(CancellationScope::run(NOTHING, NOTHING, trusted),
+            "the trusted callback runs without a sandbox when a builtin calls it directly");
         Queue results();
         ThreadPool pool(1);
         on_exit pool.stopWait();
+        pool.submit(sub () { results.push(restricted()); });
+        assertTrue(results.get(10s), "a worker runs the callback created in the sandbox under it");
         pool.submit(sub () { results.push(trusted()); });
-        assertEq("allowed", results.get(10s), "a worker runs the trusted callback");
+        assertFalse(results.get(10s), "worker reuse restores the previous context");
     }
 }
