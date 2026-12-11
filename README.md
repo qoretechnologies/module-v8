@@ -10,6 +10,27 @@ TypeScript execution uses Node's built-in compiler where available, or the
 `typescript` package (`node-typescript` on Debian/Ubuntu). The separately built
 `ts/` app catalogue is optional; see `debian/README.source` for package scope.
 
+## Local builds and tests
+
+Where Node.js has no built-in TypeScript type stripping (Node.js 22, for
+example), the module loads the `typescript` package, and a local build must be
+able to find it, or the TypeScript programs and tests fail with
+`QORE_TYPESCRIPT_UNAVAILABLE`. A local CMake build loads the package by the name
+`typescript` (the CMake option `QORE_TYPESCRIPT_MODULE`), which the embedded
+Node.js does not resolve to a system package by itself. Either configure the
+build with the absolute path of the compiler, as the Debian package does:
+
+```bash
+cmake -DQORE_TYPESCRIPT_MODULE=/usr/share/nodejs/typescript/lib/typescript.js ..
+```
+
+or give the directory of the package in `NODE_PATH` when running the module and
+its tests, for example where TypeScript comes from Debian's `node-typescript`:
+
+```bash
+NODE_PATH=/usr/share/nodejs qore --enable-debug test/sandbox-uncontrolled-api.qtest -v
+```
+
 ## CI verification after merges
 
 For pushes to `develop`, the `tree-already-tested` preflight checks whether the
