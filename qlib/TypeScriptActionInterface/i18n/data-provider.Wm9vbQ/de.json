@@ -28,7 +28,7 @@
           "message": "Führen Sie einen benutzerdefinierten HTTP- / REST-API-Aufruf an **Zoom** unter Verwendung der Authentifizierung der konfigurierten Verbindung durch.\n\nGeben Sie die HTTP-Methode, den URI-Pfad (relativ zur API-Basis-URL der Verbindung), optionale Abfrageparameter, Header und den Anfragetext an. Die Antwort wird als Hash zurückgegeben, der den Statuscode, die Antwortheader und den Antworttext enthält.\n\nVerwenden Sie diese Aktion für Endpunkte, die in dieser App noch nicht als erstklassige Aktionen bereitgestellt werden."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
+          "source": "HTTP method",
           "message": "HTTP-Methode"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
@@ -136,7 +136,7 @@
           "message": "HTTP `TRACE`"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
+          "source": "URI path",
           "message": "URI-Pfad"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
@@ -148,7 +148,7 @@
           "message": "Der URI-Pfad relativ zur API-Basis-URL der Verbindung. Kann `{name}`-Platzhalter enthalten, die aus `path_vars` ersetzt werden. Beispiel: `/users/{id}/comments`."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
+          "source": "Body type",
           "message": "Body-Typ"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
@@ -156,7 +156,7 @@
           "message": "Wie der Body serialisiert wird und welcher Content-Type gesendet wird"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
           "message": "Wählt den Body-Serialisierungsmodus und den entsprechenden Header `Content-Type` aus. Das Ändern dieses Feldes passt den Editor `body` an – die Auswahl von JSON zeigt einen JSON-Editor an, die Auswahl von Multipart Form zeigt eine Dateiauswahl an usw."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
@@ -196,7 +196,7 @@
           "message": "Serialisieren Sie einen Hash von Formularfeldern als `application/x-www-form-urlencoded`. Der Body muss ein Hash sein, dessen Werte Skalare sind (Strings/Zahlen/Booleans)."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
+          "source": "Multipart form",
           "message": "Multipart-Formular"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
@@ -232,7 +232,7 @@
           "message": "Senden Sie den Body als YAML. Wenn der Body ein Hash ist, wird er zu YAML serialisiert; wenn er ein String ist, wird er wörtlich gesendet. Setzt `Content-Type: application/x-yaml`."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
+          "source": "Plain text",
           "message": "Klartext"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
@@ -244,7 +244,7 @@
           "message": "Senden Sie den Body als Klartext. Der Body muss ein String sein. Setzt `Content-Type: text/plain`."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
+          "source": "Raw binary",
           "message": "Rohbinärdaten"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
@@ -268,7 +268,7 @@
           "message": "Der Anfragen-Body. Der effektive Typ hängt von `body_type` ab: JSON/form/YAML erwarten einen Hash, XML/Text erwarten einen String, Multipart erwartet eine Dateistruktur, Binary erwartet Rohbytes."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
+          "source": "Path variables",
           "message": "Pfadvariablen"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
@@ -280,7 +280,7 @@
           "message": "Hash von Werten, die in `{name}`-Platzhalter im URI-Pfad eingesetzt werden. Beispiel: Bei `path = /users/{id}` und `path_vars = {id: 123}` sendet das Framework `/users/123`. Werte werden URL-codiert."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
+          "source": "Query arguments",
           "message": "Abfrageargumente"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
@@ -292,7 +292,7 @@
           "message": "Hash von Abfragezeichenfolgen-Parametern, die an den URI-Pfad angehängt werden sollen. Werte werden URL-codiert; Listenwerte werden mit `,` zusammengefügt."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
+          "source": "Custom headers",
           "message": "Benutzerdefinierte Header"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
@@ -304,7 +304,7 @@
           "message": "Hash benutzerdefinierter Header, die der Anfrage hinzugefügt werden. Diese überschreiben alle von `body_type` festgelegten Standard-Header (z. B. überschreibt die Angabe von `Content-Type` hier den Standard für den Body-Typ)."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
+          "source": "Expected status codes",
           "message": "Erwartete Statuscodes"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
@@ -316,7 +316,7 @@
           "message": "Optionale Liste von HTTP-Statuscodes, die als Erfolg behandelt werden. Wenn festgelegt und der Antwortstatus nicht in dieser Liste enthalten ist, löst die Aktion `REST-STATUS-ERROR` aus. Wenn nicht festgelegt, gilt das Standardverhalten des REST-Clients (typischerweise: 2xx ist Erfolg, Nicht-2xx löst eine Exception aus)."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
+          "source": "Return errors as data",
           "message": "Fehler als Daten zurückgeben"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
@@ -328,7 +328,7 @@
           "message": "Wenn `True`, werden Nicht-2xx-HTTP-Antworten als normaler Antwort-Hash (mit dem tatsächlichen Statuscode) zurückgegeben, anstatt `REST-RESPONSE-ERROR` auszulösen. Nützlich für die Behandlung von 4xx/5xx als Daten – z. B. zum Überprüfen, ob eine Ressource existiert. Überschreibt die Einstellung `error_passthru` der Verbindung nur für diesen Aufruf."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
+          "source": "Include debug info",
           "message": "Debug-Informationen einschließen"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
@@ -340,7 +340,7 @@
           "message": "Wenn `True`, enthält der Antwort-Hash einen Sub-Hash `debug`, der die Anfragemethode/URL/Header (mit unkenntlich gemachten sensiblen Werten), Anfrage- und Antwortgrößen sowie die Verarbeitungsdauer enthält. Nützlich bei der Untersuchung langsamer oder fehlschlagender Aufrufe. Standardmäßig deaktiviert, um Antworten schlank zu halten."
         },
         "app.Wm9vbQ.action.bWVldGluZ0RlbGV0ZQ.display_name": {
-          "source": "Delete a Meeting",
+          "source": "Delete a meeting",
           "message": "Meeting löschen"
         },
         "app.Wm9vbQ.action.bWVldGluZ0RlbGV0ZQ.short_desc": {
@@ -352,7 +352,7 @@
           "message": "Ein Meeting löschen.\n\n**Voraussetzungen**:\n* Bei wiederkehrenden Meetings ist `occurrence_id` erforderlich, um ein bestimmtes Vorkommen zu löschen. Wird er nicht angegeben, wird die gesamte wiederkehrende Serie gelöscht.\n\n**[Bereiche](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:admin`,`meeting:write`\n\n**[Granulare Bereiche](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:delete:meeting`,`meeting:delete:meeting:admin`\n\n**[Rate-Limit-Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.bWVldGluZw.display_name": {
-          "source": "Get a Meeting",
+          "source": "Get a meeting",
           "message": "Meeting abrufen"
         },
         "app.Wm9vbQ.action.bWVldGluZw.short_desc": {
@@ -364,7 +364,7 @@
           "message": "Ruft die Details des angegebenen Meetings ab.\n\n**Voraussetzungen**:\n* Der Host-Benutzer muss über eine Zoom Meetings Basic-Lizenz oder höher verfügen.\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read`,`meeting:read:admin`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:meeting`,`meeting:read:meeting:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.bWVldGluZ1VwZGF0ZQ.display_name": {
-          "source": "Update a Meeting",
+          "source": "Update a meeting",
           "message": "Meeting aktualisieren"
         },
         "app.Wm9vbQ.action.bWVldGluZ1VwZGF0ZQ.short_desc": {
@@ -376,7 +376,7 @@
           "message": "Meeting-Details aktualisieren.\n\n**Voraussetzungen**\n* Der Wert `start_time` muss ein Datum in der Zukunft sein. Wenn der Wert weggelassen wird oder ein Datum in der Vergangenheit liegt, ignoriert die API diesen Wert und aktualisiert keine wiederkehrenden Meetings.\n* Das Objekt `recurrence` ist nur erforderlich, wenn die gesamte Serie eines wiederkehrenden Meetings mit `type=8` aktualisiert wird.\n* Diese API hat ein Rate-Limit von **100 Anfragen pro Tag**. Sie können ein Meeting innerhalb eines Zeitraums von 24 Stunden maximal 100 Mal aktualisieren.\n\n**[Bereiche](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write`,`meeting:write:admin`\n\n**[Granulare Bereiche](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:update:meeting:admin`,`meeting:update:meeting`\n\n**[Rate-Limit-Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.R2V0YW1lZXRpbmdzdW1tYXJ5.display_name": {
-          "source": "Get a Meeting Summary",
+          "source": "Get a meeting summary",
           "message": "Meeting-Zusammenfassung abrufen"
         },
         "app.Wm9vbQ.action.R2V0YW1lZXRpbmdzdW1tYXJ5.short_desc": {
@@ -388,7 +388,7 @@
           "message": "Informationen über eine Meeting-Zusammenfassung anzeigen.\n\n**Voraussetzungen**\n* Der Host-Benutzertyp muss über einen Pro- oder höheren Tarif verfügen.\n* Aktivieren Sie die Funktion **Meeting Summary with AI Companion** im Konto des Hosts.\n* Für E2ee-Meetings ist die Zusammenfassungsfunktion nicht aktiviert.\n\n**[Bereiche](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting_summary:read`,`meeting_summary:read:admin`\n\n**[Granulare Bereiche](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:summary`,`meeting:read:summary:admin`\n\n**[Rate-Limit-Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nRGVsZXRl.display_name": {
-          "source": "Delete Meeting or Webinar Recordings",
+          "source": "Delete meeting or webinar recordings",
           "message": "Meeting- oder Webinar-Aufzeichnungen löschen"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nRGVsZXRl.short_desc": {
@@ -400,7 +400,7 @@
           "message": "Löscht alle Aufzeichnungsdateien eines Meetings oder Webinars.  \n\n**Voraussetzungen**:\n* Cloud Recording sollte im Konto des Benutzers aktiviert sein.  \n \n\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `recording:write:admin`,`recording:write`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `cloud_recording:delete:meeting_recording`,`cloud_recording:delete:meeting_recording:admin`,`cloud_recording:delete:meeting_recording:master`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nR2V0.display_name": {
-          "source": "Get Meeting Recordings",
+          "source": "Get meeting recordings",
           "message": "Meeting-Aufzeichnungen abrufen"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nR2V0.short_desc": {
@@ -412,7 +412,7 @@
           "message": "Gibt alle [Aufzeichnungen](https:-support.zoom.com-hc-en-article?id=zm_kb&sysparm_article=KB0062627#h_7420acb5-1897-4061-87b4-5b76e99c03b4) eines Meetings zurück. Verwenden Sie die in der Antwort aufgeführte Eigenschaft `download_url`, um die Aufzeichnungsdateien herunterzuladen. Um auf eine passwortgeschützte Cloud-Aufzeichnung zuzugreifen, senden Sie das `download_access_token` oder das [OAuth-Zugriffstoken](-docs-integrations-oauth-) des Benutzers als Bearer-Token im Authorization-Header. Zum Beispiel: \n\n `curl -H 'Authorization: Bearer <ACCESS_TOKEN>' https:-base-domain-rec-archive-download-xyz` \n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `recording:read`,`phone_recording:read:admin`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `cloud_recording:read:list_recording_files:admin`,`cloud_recording:read:list_recording_files`,`cloud_recording:read:list_recording_files:master`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.bWVldGluZ1JlZ2lzdHJhbnRz.display_name": {
-          "source": "List Meeting Registrants",
+          "source": "List meeting registrants",
           "message": "Meeting-Registrierte auflisten"
         },
         "app.Wm9vbQ.action.bWVldGluZ1JlZ2lzdHJhbnRz.short_desc": {
@@ -424,7 +424,7 @@
           "message": "Listet Benutzer auf, die sich für ein Meeting registriert haben. Ein Host oder ein Benutzer mit Administratorberechtigung kann eine [Registrierung für ein Zoom-Meeting](https:-support.zoom.us-hc-en-us-articles-211579443-Registration-for-Meetings) verlangen.\n\n**Voraussetzungen**:\n* Der Benutzertyp des Hosts muss einen **Pro**- oder höheren Tarif haben.\n* Die Registrierung muss für das Meeting aktiviert sein.\n\n**[Bereiche](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:admin`,`meeting:read`\n\n**[Granulare Bereiche](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:list_registrants`,`meeting:read:list_registrants:admin`\n\n**[Rate-Limit-Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.bWVldGluZ1JlZ2lzdHJhbnRDcmVhdGU.display_name": {
-          "source": "Add a Meeting Registrant",
+          "source": "Add a meeting registrant",
           "message": "Meeting-Registrierten hinzufügen"
         },
         "app.Wm9vbQ.action.bWVldGluZ1JlZ2lzdHJhbnRDcmVhdGU.short_desc": {
@@ -436,7 +436,7 @@
           "message": "Erstellen und übermitteln Sie die Registrierung eines Benutzers für ein Meeting. Weitere Informationen zum Festlegen der Anforderungen für diese Felder finden Sie unter [Webinar-Registrierung anpassen](https:-support.zoom.us-hc-en-us-articles-202835649-Customizing-webinar-registration). Beachten Sie, dass die Höchstgrenze bei 4.999 Registrierten pro Meeting liegt und Benutzer einen Fehler erhalten, wenn die Kapazität des Meetings erreicht ist. \n\n **Voraussetzungen:** \n* Der Host muss vom Benutzertyp **Licensed** (Lizenziert) sein.\n\n**[Bereiche](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:admin`,`meeting:write`\n\n**[Granulare Bereiche](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:registrant`,`meeting:write:registrant:admin`\n\n**[Rate-Limit-Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.cGFzdE1lZXRpbmdQYXJ0aWNpcGFudHM.display_name": {
-          "source": "Get Past Meeting Participants",
+          "source": "Get past meeting participants",
           "message": "Teilnehmer vergangener Meetings abrufen"
         },
         "app.Wm9vbQ.action.cGFzdE1lZXRpbmdQYXJ0aWNpcGFudHM.short_desc": {
@@ -448,7 +448,7 @@
           "message": "Ruft Informationen über Teilnehmer eines vergangenen Meetings ab. Beachten Sie, dass die API keine Ergebnisse zurückgibt, wenn sich nur ein Teilnehmer in einem Meeting befindet.  \n   \n \n**Voraussetzungen:**  \n \n* Kostenpflichtiges Konto mit einem Pro- oder höherwertigen Plan.\n\n  \n    \n   **Hinweis**: Bitte kodieren Sie Ihre UUID doppelt, wenn Sie diese API verwenden und die UUID mit einem '-' beginnt oder ein '-' enthält.\n\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:admin`,`meeting:read`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:list_past_participants`,`meeting:read:list_past_participants:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.bGlzdFdlYmluYXJQYXJ0aWNpcGFudHM.display_name": {
-          "source": "List Webinar Participants",
+          "source": "List webinar participants",
           "message": "Webinar-Teilnehmer auflisten"
         },
         "app.Wm9vbQ.action.bGlzdFdlYmluYXJQYXJ0aWNpcGFudHM.short_desc": {
@@ -460,7 +460,7 @@
           "message": "Rufen Sie eine Liste aller Teilnehmer ab, die an einem in der Vergangenheit veranstalteten Webinar teilgenommen haben. \n\n**Voraussetzungen:** \n* Ein Pro- oder höherer Tarif mit einem Webinar-Add-on.\n\n**[Bereiche](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:admin`,`webinar:read`\n\n**[Granulare Bereiche](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:list_past_participants:admin`,`webinar:read:list_past_participants`\n\n**[Rate-Limit-Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.bWVldGluZ3M.display_name": {
-          "source": "List Meetings",
+          "source": "List meetings",
           "message": "Meetings auflisten"
         },
         "app.Wm9vbQ.action.bWVldGluZ3M.short_desc": {
@@ -472,7 +472,7 @@
           "message": "Geplante Meetings eines Meeting-Host-Benutzers auflisten. Übergeben Sie bei Apps auf Benutzerebene [den Wert `me`](-docs-api-rest-using-zoom-apis-#the-me-keyword) anstelle des Parameters `userId`.\n\n**Voraussetzungen:**\n* Diese API unterstützt **nur** geplante Meetings. Diese API gibt keine Informationen über Sofort-Meetings zurück.\n* Diese API gibt nur [nicht abgelaufene Meetings](https:-support.zoom.us-hc-en-us-articles-201362373-Meeting-ID#h_c73f9b08-c1c0-4a1a-b538-e01ebb98e844) eines Benutzers zurück.\n* Wenn `type` auf `upcoming`, `upcoming_meetings` oder `previous_meetings` festgelegt ist, werden Meeting-Daten von maximal 6 Monaten zurückgegeben. \n\n**[Bereiche](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:admin`,`meeting:read`\n\n**[Granulare Bereiche](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:list_meetings`,`meeting:read:list_meetings:admin`\n\n**[Rate-Limit-Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.bWVldGluZ0NyZWF0ZQ.display_name": {
-          "source": "Create a Meeting",
+          "source": "Create a meeting",
           "message": "Meeting erstellen"
         },
         "app.Wm9vbQ.action.bWVldGluZ0NyZWF0ZQ.short_desc": {
@@ -484,7 +484,7 @@
           "message": "[Meeting erstellen](https:-support.zoom.us-hc-en-us-articles-201362413-Scheduling-meetings) für einen Benutzer. Übergeben Sie bei Apps auf Benutzerebene [den Wert `me`](-docs-api-rest-using-zoom-apis-#the-me-keyword) anstelle des Parameters `userId`.\n\n**Voraussetzungen:**\n* Der Wert `start_url` eines Meetings ist die URL, die ein Host oder ein alternativer Host verwenden kann, um ein Meeting zu starten. Die Ablaufzeit des Werts `start_url` beträgt für alle regulären Benutzer **zwei Stunden**.\n* Für `custCreate`-Meeting-Hosts – Benutzer, die mit dem Parameter `custCreate` über die API [**Create users**](-docs-api-users-#tag-users-POST-users) erstellt wurden – beträgt die Ablaufzeit des Parameters `start_url` **90 Tage** ab der Generierung von `start_url`.\n* Aus Sicherheitsgründen wird empfohlen, zum programmgesteuerten Abrufen des aktualisierten Werts `start_url` nach Ablauf die API [**Get a meeting**](-docs-api-meetings-#tag-meetings-GET-meetings-meetingId) aufzurufen. Beachten Sie den Wert `start_url` in der Antwort.\n* **100 Anfragen pro Tag**. Das Rate-Limit wird auf die `userId` des **Meeting-Hosts** angewendet, die zum Ausführen der Anfrage verwendet wurde.\n\n**[Bereiche](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:admin`,`meeting:write`\n\n**[Granulare Bereiche](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:meeting`,`meeting:write:meeting:admin`\n\n**[Rate-Limit-Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nc0xpc3Q.display_name": {
-          "source": "List All Recordings",
+          "source": "List all recordings",
           "message": "Alle Aufzeichnungen auflisten"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nc0xpc3Q.short_desc": {
@@ -496,7 +496,7 @@
           "message": "Listet alle [Cloud-Aufzeichnungen](https:-support.zoom.us-hc-en-us-articles-203741855-Cloud-Recording) für einen Benutzer auf.  \n\nÜbergeben Sie bei Apps auf Benutzerebene den [`me`-Wert](https:-developers.zoom.us-docs-api-rest-using-zoom-apis-#the-me-keyword) anstelle des Parameters `userId`. Um auf eine passwortgeschützte Cloud-Aufzeichnung eines Benutzers zuzugreifen, senden Sie das [OAuth-Zugriffstoken](https:-developers.zoom.us-docs-integrations-oauth-) des Benutzers als Bearer-Token im Authorization-Header.  \n\nBeispiel:  `curl -H \"Authorization: Bearer <ACCESS_TOKEN>\" https:-base-domain-rec-archive-download-xyz`  \n\n**Voraussetzungen:**  \n* Erfordert einen Pro- oder höherwertigen Plan.  \n* Cloud Recording muss im Konto des Benutzers aktiviert sein.\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `recording:read:admin`,`recording:read`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `cloud_recording:read:list_user_recordings`,`cloud_recording:read:list_user_recordings:master`,`cloud_recording:read:list_user_recordings:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.d2ViaW5hcnM.display_name": {
-          "source": "List Webinars",
+          "source": "List webinars",
           "message": "Webinare auflisten"
         },
         "app.Wm9vbQ.action.d2ViaW5hcnM.short_desc": {
@@ -508,7 +508,7 @@
           "message": "Listet alle Webinare auf, die von oder im Namen eines Webinar-Hosts geplant wurden. Übergeben Sie bei Apps auf Benutzerebene [den Wert `me`](https:-developers.zoom.us-docs-api-rest-using-zoom-apis-#the-me-keyword) anstelle des Parameters `userId`. \n\n Zoom-Benutzer mit einem [Webinar-Plan](https:-zoom.us-webinar) haben Zugriff auf das Erstellen und Verwalten von Webinaren. Webinare ermöglichen es einem Host, ein Zoom-Meeting an bis zu 10.000 Teilnehmer zu übertragen. \n\n**Hinweis** Diese API gibt nur [nicht abgelaufene Webinare](https:-support.zoom.us-hc-en-us-articles-201362373-Meeting-ID#h_c73f9b08-c1c0-4a1a-b538-e01ebb98e844) eines Benutzers zurück. \n\n **Voraussetzungen** \n* Ein Pro- oder höherwertiger Plan mit dem Webinar-Add-on.\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:admin`,`webinar:read`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:list_webinars`,`webinar:read:list_webinars:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.d2ViaW5hckNyZWF0ZQ.display_name": {
-          "source": "Create a Webinar",
+          "source": "Create a webinar",
           "message": "Webinar erstellen"
         },
         "app.Wm9vbQ.action.d2ViaW5hckNyZWF0ZQ.short_desc": {
@@ -520,7 +520,7 @@
           "message": "Plant ein Webinar für einen Benutzer, der ein Webinar-Host ist. Übergeben Sie bei Apps auf Benutzerebene [den Wert `me`](https:-developers.zoom.us-docs-api-rest-using-zoom-apis-#the-me-keyword) anstelle des Parameters `userId`. \n\n Webinare ermöglichen es einem Host, ein Zoom-Meeting an bis zu 10.000 Teilnehmer zu übertragen. \n\n**Ratenbegrenzung:**\nBis zu maximal **100 Anfragen pro Tag**. Die Ratenbegrenzung gilt für die `userId` des **Webinar-Hosts**, der für die Anfrage verwendet wird. \n\n**Voraussetzungen:** \n* Ein Pro- oder höherwertiger Plan mit einem [Webinar-Plan](https:-zoom.us-webinar)-Add-on.\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write`,`webinar:write:admin`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write:webinar`,`webinar:write:webinar:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.d2ViaW5hckRlbGV0ZQ.display_name": {
-          "source": "Delete a Webinar",
+          "source": "Delete a webinar",
           "message": "Webinar löschen"
         },
         "app.Wm9vbQ.action.d2ViaW5hckRlbGV0ZQ.short_desc": {
@@ -532,7 +532,7 @@
           "message": "Löscht ein Webinar. \n\n\n**Voraussetzungen:**  \n \n* Pro- oder höherwertiger Plan mit dem Webinar-Add-on.\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write:admin`,`webinar:write`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:delete:webinar`,`webinar:delete:webinar:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.d2ViaW5hcg.display_name": {
-          "source": "Get a Webinar",
+          "source": "Get a webinar",
           "message": "Webinar abrufen"
         },
         "app.Wm9vbQ.action.d2ViaW5hcg.short_desc": {
@@ -544,7 +544,7 @@
           "message": "Ruft Details für ein geplantes Zoom-Webinar ab.\n  \n   \n \n**Voraussetzungen:**\n* Pro- oder höherwertiger Plan mit einem Webinar-Add-on.\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:admin`,`webinar:read`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:webinar`,`webinar:read:webinar:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.d2ViaW5hclVwZGF0ZQ.display_name": {
-          "source": "Update a Webinar",
+          "source": "Update a webinar",
           "message": "Webinar aktualisieren"
         },
         "app.Wm9vbQ.action.d2ViaW5hclVwZGF0ZQ.short_desc": {
@@ -556,7 +556,7 @@
           "message": "Aktualisiert ein geplantes Webinar. \n\n**100 Anfragen pro Tag**. Die Ratenbegrenzung gilt für die `userId` des **Webinar-Hosts**, der für die Anfrage verwendet wird. \n\n**Voraussetzungen** \n* Ein Pro- oder höherwertiger Plan mit einem Webinar-Add-on.\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write`,`webinar:write:admin`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:update:webinar`,`webinar:update:webinar:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.d2ViaW5hclJlZ2lzdHJhbnRz.display_name": {
-          "source": "List Webinar Registrants",
+          "source": "List webinar registrants",
           "message": "Webinar-Registrierte auflisten"
         },
         "app.Wm9vbQ.action.d2ViaW5hclJlZ2lzdHJhbnRz.short_desc": {
@@ -568,7 +568,7 @@
           "message": "Listet alle Benutzer auf, die sich für ein bestimmtes Webinar registriert haben. Zoom-Benutzer mit einem [Webinar-Plan](https:-zoom.us-webinar) haben Zugriff auf das Erstellen und Verwalten von Webinaren. Die Webinar-Funktion ermöglicht es einem Host, ein Zoom-Meeting an bis zu 10.000 Teilnehmer zu übertragen. Das Planen eines [Webinars mit Registrierung](https:-support.zoom.us-hc-en-us-articles-204619915-Scheduling-a-Webinar-with-Registration) erfordert, dass Ihre Registrierten ein kurzes Formular ausfüllen, bevor sie den Link zum Beitritt zum Webinar erhalten.  \n\n\n**Voraussetzungen**\n* Pro- oder höherwertiger Plan mit einem Webinar-Add-on.  \n \n\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:admin`,`webinar:read`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:list_registrants`,`webinar:read:list_registrants:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.d2ViaW5hclJlZ2lzdHJhbnRDcmVhdGU.display_name": {
-          "source": "Add a Webinar Registrant",
+          "source": "Add a webinar registrant",
           "message": "Webinar-Registrierten hinzufügen"
         },
         "app.Wm9vbQ.action.d2ViaW5hclJlZ2lzdHJhbnRDcmVhdGU.short_desc": {
@@ -580,7 +580,7 @@
           "message": "Erstellt und übermittelt die Registrierung eines Benutzers für ein Webinar. Zoom-Benutzer mit einem [Webinar-Plan](https:-zoom.us-webinar) haben Zugriff auf das Erstellen und Verwalten von Webinaren. Webinare ermöglichen es Hosts, ein Zoom-Meeting an bis zu 10.000 Teilnehmer zu übertragen. Das Planen eines [Webinars mit Registrierung](https:-support.zoom.us-hc-en-us-articles-204619915-Scheduling-a-Webinar-with-Registration) erfordert, dass Ihre Registrierten ein kurzes Formular ausfüllen, bevor sie den Link zum Beitritt zum Webinar erhalten. \n\n**Voraussetzungen:** \n* Ein Pro- oder höherwertiger Plan mit dem Webinar-Add-on.\n\n**[Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write:admin`,`webinar:write`\n\n**[Granular Scopes](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write:registrant`,`webinar:write:registrant:admin`\n\n**[Rate Limit Label](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.display_name": {
-          "source": "New Meeting",
+          "source": "New meeting",
           "message": "Neue Besprechung"
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.short_desc": {
@@ -592,7 +592,7 @@
           "message": "Überwacht Zoom-Meetings und löst aus, wenn Meetings basierend auf dem ausgewählten Ereignistyp erstellt, gestartet (live) oder beendet (vergangene Meetings) werden. Gibt Meeting-Details einschließlich Thema, Dauer, Beitritts-URL und Meeting-Typ zurück."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.option.bWVldGluZ19ldmVudF90eXBl.display_name": {
-          "source": "Meeting Event Type",
+          "source": "Meeting event type",
           "message": "Meeting-Ereignistyp"
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.option.bWVldGluZ19ldmVudF90eXBl.short_desc": {
@@ -616,7 +616,7 @@
           "message": "Löst aus, wenn ein Meeting gestartet wird"
         },
         "app.Wm9vbQ.action.bmV3X3dlYmluYXI.display_name": {
-          "source": "New Webinar",
+          "source": "New webinar",
           "message": "Neues Webinar"
         },
         "app.Wm9vbQ.action.bmV3X3dlYmluYXI.short_desc": {
@@ -628,7 +628,7 @@
           "message": "Überwacht Zoom-Webinare und löst aus, wenn neue Webinare erstellt werden. Gibt Webinar-Details einschließlich Thema, Dauer, Beitritts-URL, Registrierungs-URL und Webinar-Typ zurück."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmdfc3VtbWFyeQ.display_name": {
-          "source": "New Meeting Summary",
+          "source": "New meeting summary",
           "message": "Neue Meeting-Zusammenfassung"
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmdfc3VtbWFyeQ.short_desc": {

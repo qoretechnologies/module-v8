@@ -1,7 +1,6 @@
 import { TCustomConnOptions, TQoreGetAllowedValuesFunction } from '@qoretechnologies/ts-toolkit';
-import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { OdooError } from '../constants';
-import { createOdooClient } from './constants';
+import { createOdooClient, getOdooConnection } from './constants';
 
 const modelFieldsAttributes = ['type', 'readonly', 'required', 'string', 'relation'];
 
@@ -17,18 +16,10 @@ const createOdooModelFieldsAllowedValuesFunction = (
   model: string
 ): TQoreGetAllowedValuesFunction<TCustomConnOptions, string> => {
   return async (context) => {
-    const { subdomain, username, password } = getQoreContextRequiredValues({
-      context,
-      connectionFields: ['subdomain', 'username', 'password'],
-      ErrorClass: OdooError,
-    });
+    const connection = getOdooConnection(context);
 
     try {
-      const client = await createOdooClient({
-        subdomain,
-        username,
-        password,
-      });
+      const client = await createOdooClient(connection);
 
       const fields: Record<string, TOdooModelField> = await client.getFields(
         model,

@@ -84,6 +84,12 @@ export function pipedriveRecordBody(table: string, record: Record<string, unknow
   pipedriveTablePath(table);
   const { custom_fields, ...body } = record;
   if (table === 'deals') {
+    // A percentage; null (accepted by both creation and, since the 2026-12-09 revision, updates) clears it.
+    const probability = body.probability;
+    if (probability !== undefined && probability !== null
+        && !(Number.isInteger(probability) && (probability as number) >= 0 && (probability as number) <= 100)) {
+      throw new PipedriveError('Deal probability must be an integer from 0 to 100 or null');
+    }
     pipedriveDealDeletion(body, operation);
   }
   const custom: Record<string, unknown> = {};

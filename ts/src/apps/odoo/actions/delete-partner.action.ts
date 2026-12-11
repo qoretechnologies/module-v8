@@ -6,7 +6,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ODOO_APP_NAME, OdooError } from '../constants';
-import { createOdooClient } from '../helpers/constants';
+import { createOdooClient, getOdooConnection } from '../helpers/constants';
 import { getOdooPartnerAllowedValues } from '../helpers/get-partner-allowed-values';
 
 const options = {
@@ -23,19 +23,15 @@ const deletePartner = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { subdomain, username, password, partner_id } = getQoreContextRequiredValues({
+    const { partner_id } = getQoreContextRequiredValues({
       context: { ...context, opts: obj },
       optionFields: ['partner_id'],
-      connectionFields: ['subdomain', 'username', 'password'],
       ErrorClass: OdooError,
     });
+    const connection = getOdooConnection(context);
 
     try {
-      const client = await createOdooClient({
-        subdomain,
-        username,
-        password,
-      });
+      const client = await createOdooClient(connection);
 
       const result = await client.delete('res.partner', partner_id);
 

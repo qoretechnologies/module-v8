@@ -28,7 +28,7 @@
           "message": "Esegui una chiamata API HTTP / REST personalizzata a **Freshdesk** utilizzando l'autenticazione della connessione configurata.\n\nSpecifica il metodo HTTP, il percorso URI (relativo all'URL di base dell'API della connessione), i parametri di query opzionali, le intestazioni e il corpo della richiesta. La risposta viene restituita come hash contenente il codice di stato, le intestazioni di risposta e il corpo della risposta.\n\nUtilizza questa azione per gli endpoint che non sono ancora esposti come azioni di prim'ordine in questa app."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
+          "source": "HTTP method",
           "message": "Metodo HTTP"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
@@ -136,7 +136,7 @@
           "message": "HTTP `TRACE`"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
+          "source": "URI path",
           "message": "Percorso URI"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
@@ -148,7 +148,7 @@
           "message": "Il percorso URI relativo all'URL di base dell'API della connessione. Può contenere segnaposto `{name}` che vengono sostituiti da `path_vars`. Esempio: `/users/{id}/comments`."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
+          "source": "Body type",
           "message": "Tipo di corpo"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
@@ -156,7 +156,7 @@
           "message": "Come viene serializzato il corpo e quale Content-Type viene inviato"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
           "message": "Seleziona la modalità di serializzazione del corpo e la corrispondente intestazione `Content-Type`. La modifica di questo campo riorganizza l'editor `body`: selezionando JSON viene mostrato un editor JSON, selezionando Modulo Multipart viene mostrato un selettore di file e così via."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
@@ -196,7 +196,7 @@
           "message": "Serializza un hash di campi modulo come `application/x-www-form-urlencoded`. Il corpo deve essere un hash i cui valori sono scalari (stringhe/numeri/booleani)."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
+          "source": "Multipart form",
           "message": "Modulo Multipart"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
@@ -232,7 +232,7 @@
           "message": "Invia il corpo come YAML. Se il corpo è un hash viene serializzato in YAML; se è una stringa viene inviato testualmente. Imposta `Content-Type: application/x-yaml`."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
+          "source": "Plain text",
           "message": "Testo normale"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
@@ -244,7 +244,7 @@
           "message": "Invia il corpo come testo semplice. Il corpo deve essere una stringa. Imposta `Content-Type: text/plain`."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
+          "source": "Raw binary",
           "message": "Binario grezzo"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
@@ -268,7 +268,7 @@
           "message": "Il corpo della richiesta. Il tipo effettivo dipende da `body_type`: JSON/form/YAML richiedono un hash, XML/testo richiedono una stringa, multipart richiede una struttura di file, binario richiede byte grezzi."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
+          "source": "Path variables",
           "message": "Variabili del percorso"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
@@ -280,7 +280,7 @@
           "message": "Hash dei valori sostituiti nei segnaposto `{name}` nel percorso URI. Esempio: con `path = /users/{id}` e `path_vars = {id: 123}` il framework invia `/users/123`. I valori sono codificati in URL."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
+          "source": "Query arguments",
           "message": "Argomenti della query"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
@@ -292,7 +292,7 @@
           "message": "Hash dei parametri della stringa di query da aggiungere al percorso URI. I valori sono codificati in URL; i valori dell'elenco sono uniti con `,`."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
+          "source": "Custom headers",
           "message": "Intestazioni personalizzate"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
@@ -304,7 +304,7 @@
           "message": "Hash di intestazioni personalizzate aggiunte alla richiesta. Queste sovrascrivono qualsiasi intestazione predefinita impostata da `body_type` (ad es. fornire `Content-Type` qui ha la precedenza sul valore predefinito del tipo di corpo)."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
+          "source": "Expected status codes",
           "message": "Codici di stato previsti"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
@@ -316,7 +316,7 @@
           "message": "Elenco opzionale di codici di stato HTTP trattati come successo. Se impostato e lo stato della risposta non è in questo elenco, l'azione genera `REST-STATUS-ERROR`. Quando non è impostato, si applica il comportamento predefinito del client REST (in genere: 2xx è successo, non-2xx genera un'eccezione)."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
+          "source": "Return errors as data",
           "message": "Restituisci errori come dati"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
@@ -328,7 +328,7 @@
           "message": "Se `True`, le risposte HTTP diverse da 2xx ritornano come normale hash di risposta (con il codice di stato effettivo) invece di sollevare `REST-RESPONSE-ERROR`. Utile per gestire 4xx/5xx come dati, ad es. per verificare se una risorsa esiste. Sovrascrive l'impostazione `error_passthru` della connessione solo per questa chiamata."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
+          "source": "Include debug info",
           "message": "Includi informazioni di debug"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
@@ -460,11 +460,11 @@
           "message": "Il nome della tabella"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfZ2V0.display_name": {
-          "source": "List All Tickets",
+          "source": "List all tickets",
           "message": "Elenca tutti i ticket"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfZ2V0.short_desc": {
-          "source": "List All Tickets",
+          "source": "List all tickets",
           "message": "Elenca tutti i ticket"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfZ2V0.desc": {
@@ -580,11 +580,11 @@
           "message": "Il numero di oggetti restituiti per pagina."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfcG9zdA.display_name": {
-          "source": "Create a Ticket",
+          "source": "Create a ticket",
           "message": "Crea un ticket"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfcG9zdA.short_desc": {
-          "source": "Create a Ticket",
+          "source": "Create a ticket",
           "message": "Crea un ticket"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfcG9zdA.desc": {
@@ -592,11 +592,11 @@
           "message": "Crea un nuovo ticket."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZGVsZXRl.display_name": {
-          "source": "Delete a Ticket",
+          "source": "Delete a ticket",
           "message": "Elimina un ticket"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZGVsZXRl.short_desc": {
-          "source": "Delete a Ticket",
+          "source": "Delete a ticket",
           "message": "Elimina un ticket"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZGVsZXRl.desc": {
@@ -604,11 +604,11 @@
           "message": "Elimina il ticket specificato dall'ID ticket. Tieni presente che questa azione è irreversibile."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZ2V0.display_name": {
-          "source": "View a Ticket",
+          "source": "View a ticket",
           "message": "Visualizza un ticket"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZ2V0.short_desc": {
-          "source": "View a Ticket",
+          "source": "View a ticket",
           "message": "Visualizza un ticket"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZ2V0.desc": {
@@ -616,11 +616,11 @@
           "message": "Recupera il ticket per l'ID fornito.\nNota:\n  1. Il numero massimo di richieste API all'ora è 1000. Una volta raggiunto questo limite, qualsiasi ulteriore richiesta verrà rifiutata con una risposta 429.\n  2. I ticket eliminati non verranno restituiti.\n  3. Per visualizzare un ticket eliminato, utilizza il filtro `deleted`.\n"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfcHV0.display_name": {
-          "source": "Update a Ticket",
+          "source": "Update a ticket",
           "message": "Aggiorna un ticket"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfcHV0.short_desc": {
-          "source": "Update a Ticket",
+          "source": "Update a ticket",
           "message": "Aggiorna un ticket"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfcHV0.desc": {
@@ -628,11 +628,11 @@
           "message": "Aggiorna attributi specifici di un ticket. Nota: a differenza dei normali ticket, l'oggetto e la descrizione dei ticket in uscita non possono essere aggiornati."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9kZWxldGU.display_name": {
-          "source": "Delete Summary",
+          "source": "Delete summary",
           "message": "Elimina riepilogo"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9kZWxldGU.short_desc": {
-          "source": "Delete Summary",
+          "source": "Delete summary",
           "message": "Elimina riepilogo"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9kZWxldGU.desc": {
@@ -640,11 +640,11 @@
           "message": "Elimina il riepilogo di un ticket."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9nZXQ.display_name": {
-          "source": "View Summary",
+          "source": "View summary",
           "message": "Visualizza riepilogo"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9nZXQ.short_desc": {
-          "source": "View Summary",
+          "source": "View summary",
           "message": "Visualizza riepilogo"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9nZXQ.desc": {
@@ -652,11 +652,11 @@
           "message": "Recupera il riepilogo di un ticket."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9wdXQ.display_name": {
-          "source": "Update Summary",
+          "source": "Update summary",
           "message": "Aggiorna riepilogo"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9wdXQ.short_desc": {
-          "source": "Update Summary",
+          "source": "Update summary",
           "message": "Aggiorna riepilogo"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9wdXQ.desc": {
@@ -664,11 +664,11 @@
           "message": "Aggiorna il riepilogo di un ticket."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19nZXQ.display_name": {
-          "source": "List All Agents",
+          "source": "List all agents",
           "message": "Elenca tutti gli agenti"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19nZXQ.short_desc": {
-          "source": "List All Agents",
+          "source": "List all agents",
           "message": "Elenca tutti gli agenti"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19nZXQ.desc": {
@@ -724,11 +724,11 @@
           "message": "Filtra gli agenti per stato (fulltime/occasional)."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19wb3N0.display_name": {
-          "source": "Create an Agent",
+          "source": "Create an agent",
           "message": "Crea un agente"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19wb3N0.short_desc": {
-          "source": "Create an Agent",
+          "source": "Create an agent",
           "message": "Crea un agente"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19wb3N0.desc": {
@@ -736,11 +736,11 @@
           "message": "Crea un nuovo agente."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19idWxrX3Bvc3Q.display_name": {
-          "source": "Create Multiple Agents",
+          "source": "Create multiple agents",
           "message": "Crea più agenti"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19idWxrX3Bvc3Q.short_desc": {
-          "source": "Create Multiple Agents",
+          "source": "Create multiple agents",
           "message": "Crea più agenti"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19idWxrX3Bvc3Q.desc": {
@@ -748,11 +748,11 @@
           "message": "Crea più agenti contemporaneamente."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19tZV9nZXQ.display_name": {
-          "source": "Currently Authenticated Agent",
+          "source": "Currently authenticated agent",
           "message": "Agente attualmente autenticato"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19tZV9nZXQ.short_desc": {
-          "source": "Currently Authenticated Agent",
+          "source": "Currently authenticated agent",
           "message": "Agente attualmente autenticato"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19tZV9nZXQ.desc": {
@@ -760,11 +760,11 @@
           "message": "Recupera i dettagli dell'agente attualmente autenticato."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9kZWxldGU.display_name": {
-          "source": "Delete an Agent",
+          "source": "Delete an agent",
           "message": "Elimina un agente"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9kZWxldGU.short_desc": {
-          "source": "Delete an Agent",
+          "source": "Delete an agent",
           "message": "Elimina un agente"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9kZWxldGU.desc": {
@@ -772,11 +772,11 @@
           "message": "Elimina un agente esistente. Nota: l'eliminazione di un agente lo retrocederà a contatto."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9wdXQ.display_name": {
-          "source": "Update an Agent",
+          "source": "Update an agent",
           "message": "Aggiorna un agente"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9wdXQ.short_desc": {
-          "source": "Update an Agent",
+          "source": "Update an agent",
           "message": "Aggiorna un agente"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9wdXQ.desc": {
@@ -784,11 +784,11 @@
           "message": "Aggiorna un agente esistente. Nota: il nome dell'agente, il telefono, il numero di cellulare e la qualifica non possono essere aggiornati tramite l'API. Possono essere aggiornati da Neo Admin Center."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2dldA.display_name": {
-          "source": "List All Contacts",
+          "source": "List all contacts",
           "message": "Elenca tutti i contatti"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2dldA.short_desc": {
-          "source": "List All Contacts",
+          "source": "List all contacts",
           "message": "Elenca tutti i contatti"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2dldA.desc": {
@@ -880,11 +880,11 @@
           "message": "Filtra i contatti in base al timestamp di aggiornamento."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX3Bvc3Q.display_name": {
-          "source": "Create a Contact",
+          "source": "Create a contact",
           "message": "Crea un contatto"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX3Bvc3Q.short_desc": {
-          "source": "Create a Contact",
+          "source": "Create a contact",
           "message": "Crea un contatto"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX3Bvc3Q.desc": {
@@ -892,11 +892,11 @@
           "message": "Crea un nuovo contatto in Freshdesk."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2RlbGV0ZQ.display_name": {
-          "source": "Soft Delete a Contact",
+          "source": "Soft delete a contact",
           "message": "Esegui soft delete di un contatto"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2RlbGV0ZQ.short_desc": {
-          "source": "Soft Delete a Contact",
+          "source": "Soft delete a contact",
           "message": "Esegui soft delete di un contatto"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2RlbGV0ZQ.desc": {
@@ -904,11 +904,11 @@
           "message": "Esegui un soft delete di un contatto. Il contatto verrà contrassegnato come eliminato."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2dldA.display_name": {
-          "source": "View Contact",
+          "source": "View contact",
           "message": "Visualizza contatto"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2dldA.short_desc": {
-          "source": "View Contact",
+          "source": "View contact",
           "message": "Visualizza contatto"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2dldA.desc": {
@@ -916,11 +916,11 @@
           "message": "Recupera un elenco di contatti in base ai filtri specificati."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX3B1dA.display_name": {
-          "source": "Update a Contact",
+          "source": "Update a contact",
           "message": "Aggiorna un contatto"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX3B1dA.short_desc": {
-          "source": "Update a Contact",
+          "source": "Update a contact",
           "message": "Aggiorna un contatto"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX3B1dA.desc": {
@@ -928,11 +928,11 @@
           "message": "Aggiorna un contatto esistente in Freshdesk."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2hhcmRfZGVsZXRlX2RlbGV0ZQ.display_name": {
-          "source": "Permanently Delete a Contact",
+          "source": "Permanently delete a contact",
           "message": "Elimina definitivamente un contatto"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2hhcmRfZGVsZXRlX2RlbGV0ZQ.short_desc": {
-          "source": "Permanently Delete a Contact",
+          "source": "Permanently delete a contact",
           "message": "Elimina definitivamente un contatto"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2hhcmRfZGVsZXRlX2RlbGV0ZQ.desc": {
@@ -940,11 +940,11 @@
           "message": "Elimina definitivamente un contatto per rimuoverlo completamente dal portale. Può essere utilizzato per la conformità GDPR."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19nZXQ.display_name": {
-          "source": "List All Companies",
+          "source": "List all companies",
           "message": "Elenca tutte le aziende"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19nZXQ.short_desc": {
-          "source": "List All Companies",
+          "source": "List all companies",
           "message": "Elenca tutte le aziende"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19nZXQ.desc": {
@@ -976,11 +976,11 @@
           "message": "Numero di pagina per recuperare i risultati."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19wb3N0.display_name": {
-          "source": "Create a Company",
+          "source": "Create a company",
           "message": "Crea un'azienda"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19wb3N0.short_desc": {
-          "source": "Create a Company",
+          "source": "Create a company",
           "message": "Crea un'azienda"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19wb3N0.desc": {
@@ -988,11 +988,11 @@
           "message": "Crea una nuova azienda."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9kZWxldGU.display_name": {
-          "source": "Delete a Company",
+          "source": "Delete a company",
           "message": "Elimina un'azienda"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9kZWxldGU.short_desc": {
-          "source": "Delete a Company",
+          "source": "Delete a company",
           "message": "Elimina un'azienda"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9kZWxldGU.desc": {
@@ -1000,11 +1000,11 @@
           "message": "Elimina un'azienda specifica. \nNota: \n1. L'eliminazione di un'azienda non elimina i contatti a essa associati. Tuttavia, l'associazione verrà rimossa.\n2. Una volta eliminata, un'azienda non può essere ripristinata.\n"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9nZXQ.display_name": {
-          "source": "View a Company",
+          "source": "View a company",
           "message": "Visualizza un'azienda"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9nZXQ.short_desc": {
-          "source": "View a Company",
+          "source": "View a company",
           "message": "Visualizza un'azienda"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9nZXQ.desc": {
@@ -1012,11 +1012,11 @@
           "message": "Visualizza i dettagli di un'azienda specifica."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9wdXQ.display_name": {
-          "source": "Update a Company",
+          "source": "Update a company",
           "message": "Aggiorna un'azienda"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9wdXQ.short_desc": {
-          "source": "Update a Company",
+          "source": "Update a company",
           "message": "Aggiorna un'azienda"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9wdXQ.desc": {
@@ -1024,7 +1024,7 @@
           "message": "Aggiorna i dettagli di un'azienda specifica."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfZ2V0.display_name": {
-          "source": "Get All Custom Object Schemas",
+          "source": "Get all custom object schemas",
           "message": "Ottieni tutti gli schemi di oggetti personalizzati"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfZ2V0.short_desc": {
@@ -1036,7 +1036,7 @@
           "message": "Api v2 custom objects schemas get"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfaWRfZmllbGRzX2dldA.display_name": {
-          "source": "List Custom Object Fields",
+          "source": "List custom object fields",
           "message": "Elenca i campi dell'oggetto personalizzato"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfaWRfZmllbGRzX2dldA.short_desc": {
@@ -1048,7 +1048,7 @@
           "message": "Api v2 custom objects schemas id fields get"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9kZWxldGU.display_name": {
-          "source": "Delete a Record",
+          "source": "Delete a record",
           "message": "Elimina un record"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9kZWxldGU.short_desc": {
@@ -1060,7 +1060,7 @@
           "message": "Api v2 custom objects schemas schema id records id delete"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9nZXQ.display_name": {
-          "source": "Get a Record",
+          "source": "Get a record",
           "message": "Ottieni un record"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9nZXQ.short_desc": {
@@ -1072,7 +1072,7 @@
           "message": "Api v2 custom objects schemas schema id records id get"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9wdXQ.display_name": {
-          "source": "Update a Record",
+          "source": "Update a record",
           "message": "Aggiorna un record"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9wdXQ.short_desc": {
@@ -1084,7 +1084,7 @@
           "message": "Api v2 custom objects schemas schema id records id put"
         },
         "app.RnJlc2hkZXNr.action.bmV3X2NvbnRhY3RfdHJpZ2dlcg.display_name": {
-          "source": "New Contact",
+          "source": "New contact",
           "message": "Nuovo contatto"
         },
         "app.RnJlc2hkZXNr.action.bmV3X2NvbnRhY3RfdHJpZ2dlcg.short_desc": {
@@ -1096,7 +1096,7 @@
           "message": "Si attiva ogni volta che un nuovo contatto viene aggiunto alla tua istanza Freshdesk. Acquisisce dettagli come nome, email, telefono ed eventuali campi personalizzati associati al contatto."
         },
         "app.RnJlc2hkZXNr.action.dXBkYXRlZF9jb250YWN0X3RyaWdnZXI.display_name": {
-          "source": "Updated Contact",
+          "source": "Updated contact",
           "message": "Contatto aggiornato"
         },
         "app.RnJlc2hkZXNr.action.dXBkYXRlZF9jb250YWN0X3RyaWdnZXI.short_desc": {
@@ -1108,7 +1108,7 @@
           "message": "Si attiva ogni volta che i dettagli di un contatto esistente vengono aggiornati nella tua istanza Freshdesk. Ad esempio modifiche a nome, numero di telefono, email o campi personalizzati."
         },
         "app.RnJlc2hkZXNr.action.dXBkYXRlZF90aWNrZXRfdHJpZ2dlcg.display_name": {
-          "source": "Updated Ticket",
+          "source": "Updated ticket",
           "message": "Ticket aggiornato"
         },
         "app.RnJlc2hkZXNr.action.dXBkYXRlZF90aWNrZXRfdHJpZ2dlcg.short_desc": {
@@ -1120,7 +1120,7 @@
           "message": "Si attiva ogni volta che un ticket esistente viene aggiornato con nuovi dettagli nella tua istanza Freshdesk. Ad esempio modifiche a oggetto, priorità, stato o agente assegnato."
         },
         "app.RnJlc2hkZXNr.action.bmV3X3RpY2tldF90cmlnZ2Vy.display_name": {
-          "source": "New Ticket",
+          "source": "New ticket",
           "message": "Nuovo ticket"
         },
         "app.RnJlc2hkZXNr.action.bmV3X3RpY2tldF90cmlnZ2Vy.short_desc": {
@@ -1132,7 +1132,7 @@
           "message": "Si attiva ogni volta che un nuovo ticket viene creato nella tua istanza Freshdesk. Puoi acquisire dettagli come oggetto, descrizione, priorità e altro, e utilizzare questi dati in azioni o notifiche successive."
         },
         "app.RnJlc2hkZXNr.action.bmV3X3RpY2tldF90cmlnZ2Vy.option.dGlja2V0U3RhdHVz.display_name": {
-          "source": "Ticket Status Filter",
+          "source": "Ticket status filter",
           "message": "Filtro stato ticket"
         },
         "app.RnJlc2hkZXNr.action.bmV3X3RpY2tldF90cmlnZ2Vy.option.dGlja2V0U3RhdHVz.short_desc": {
@@ -1144,7 +1144,7 @@
           "message": "Limita o filtra il trigger per attivarsi solo per i ticket corrispondenti a un determinato stato (ad es. Open, Pending, Resolved, ecc.)."
         },
         "app.RnJlc2hkZXNr.action.bmV3X3RpY2tldF90cmlnZ2Vy.option.dGlja2V0UHJpb3JpdHk.display_name": {
-          "source": "Ticket Priority Filter",
+          "source": "Ticket priority filter",
           "message": "Filtro priorità ticket"
         },
         "app.RnJlc2hkZXNr.action.bmV3X3RpY2tldF90cmlnZ2Vy.option.dGlja2V0UHJpb3JpdHk.short_desc": {

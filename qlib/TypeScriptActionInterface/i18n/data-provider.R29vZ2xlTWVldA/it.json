@@ -28,7 +28,7 @@
           "message": "Esegui una chiamata API REST / HTTP personalizzata a **Google Meet** utilizzando l'autenticazione della connessione configurata.\n\nSpecifica il metodo HTTP, il percorso URI (relativo all'URL di base dell'API della connessione), parametri di query opzionali, intestazioni e corpo della richiesta. La risposta viene restituita sotto forma di hash contenente il codice di stato, le intestazioni di risposta e il corpo della risposta.\n\nUsa questa azione per gli endpoint che non sono ancora esposti come azioni di prim'ordine in questa app."
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
+          "source": "HTTP method",
           "message": "Metodo HTTP"
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
@@ -136,7 +136,7 @@
           "message": "HTTP `TRACE`"
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
+          "source": "URI path",
           "message": "Percorso URI"
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
@@ -148,7 +148,7 @@
           "message": "Il percorso URI relativo all'URL di base dell'API della connessione. Può contenere segnaposto `{name}` che vengono sostituiti da `path_vars`. Esempio: `/users/{id}/comments`."
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
+          "source": "Body type",
           "message": "Tipo di corpo"
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
@@ -156,7 +156,7 @@
           "message": "Come viene serializzato il corpo e quale Content-Type viene inviato"
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
           "message": "Seleziona la modalità di serializzazione del corpo e la corrispondente intestazione `Content-Type`. La modifica di questo campo riorganizza l'editor `body`: selezionando JSON viene mostrato un editor JSON, selezionando Modulo Multipart viene mostrato un selettore di file e così via."
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
@@ -196,7 +196,7 @@
           "message": "Serializza un hash di campi modulo come `application/x-www-form-urlencoded`. Il corpo deve essere un hash i cui valori sono scalari (stringhe/numeri/booleani)."
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
+          "source": "Multipart form",
           "message": "Modulo Multipart"
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
@@ -232,7 +232,7 @@
           "message": "Invia il corpo come YAML. Se il corpo è un hash viene serializzato in YAML; se è una stringa viene inviato testualmente. Imposta `Content-Type: application/x-yaml`."
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
+          "source": "Plain text",
           "message": "Testo normale"
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
@@ -244,7 +244,7 @@
           "message": "Invia il corpo come testo semplice. Il corpo deve essere una stringa. Imposta `Content-Type: text/plain`."
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
+          "source": "Raw binary",
           "message": "Binario grezzo"
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
@@ -268,7 +268,7 @@
           "message": "Il corpo della richiesta. Il tipo effettivo dipende da `body_type`: JSON/form/YAML richiedono un hash, XML/testo richiedono una stringa, multipart richiede una struttura di file, binario richiede byte grezzi."
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
+          "source": "Path variables",
           "message": "Variabili del percorso"
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
@@ -280,7 +280,7 @@
           "message": "Hash dei valori sostituiti nei segnaposto `{name}` nel percorso URI. Esempio: con `path = /users/{id}` e `path_vars = {id: 123}` il framework invia `/users/123`. I valori sono codificati in URL."
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
+          "source": "Query arguments",
           "message": "Argomenti della query"
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
@@ -292,7 +292,7 @@
           "message": "Hash dei parametri della stringa di query da aggiungere al percorso URI. I valori sono codificati in URL; i valori dell'elenco sono uniti con `,`."
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
+          "source": "Custom headers",
           "message": "Intestazioni personalizzate"
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
@@ -304,7 +304,7 @@
           "message": "Hash di intestazioni personalizzate aggiunte alla richiesta. Queste sovrascrivono qualsiasi intestazione predefinita impostata da `body_type` (ad es. fornire `Content-Type` qui ha la precedenza sul valore predefinito del tipo di corpo)."
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
+          "source": "Expected status codes",
           "message": "Codici di stato previsti"
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
@@ -316,7 +316,7 @@
           "message": "Elenco opzionale di codici di stato HTTP trattati come successo. Se impostato e lo stato della risposta non è in questo elenco, l'azione genera `REST-STATUS-ERROR`. Quando non è impostato, si applica il comportamento predefinito del client REST (in genere: 2xx è successo, non-2xx genera un'eccezione)."
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
+          "source": "Return errors as data",
           "message": "Restituisci errori come dati"
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
@@ -328,7 +328,7 @@
           "message": "Se `True`, le risposte HTTP diverse da 2xx ritornano come normale hash di risposta (con il codice di stato effettivo) invece di sollevare `REST-RESPONSE-ERROR`. Utile per gestire 4xx/5xx come dati, ad es. per verificare se una risorsa esiste. Sovrascrive l'impostazione `error_passthru` della connessione solo per questa chiamata."
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
+          "source": "Include debug info",
           "message": "Includi informazioni di debug"
         },
         "app.R29vZ2xlTWVldA.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
@@ -340,7 +340,7 @@
           "message": "Se `True`, l'hash della risposta include un sotto-hash `debug` contenente il metodo/URL/intestazioni della richiesta (con i valori sensibili oscurati), le dimensioni della richiesta e della risposta e la durata di andata e ritorno. Utile quando si indagano chiamate lente o con errori. Disattivato per impostazione predefinita per mantenere le risposte snelle."
         },
         "app.R29vZ2xlTWVldA.action.Z2V0X2NvbmZlcmVuY2VfcGFydGljaXBhbnRz.display_name": {
-          "source": "Get Conference Participants",
+          "source": "Get conference participants",
           "message": "Ottieni partecipanti conferenza"
         },
         "app.R29vZ2xlTWVldA.action.Z2V0X2NvbmZlcmVuY2VfcGFydGljaXBhbnRz.short_desc": {
@@ -376,7 +376,7 @@
           "message": "Termine di ricerca facoltativo per filtrare i partecipanti per nome o altri attributi. Verranno restituiti solo i partecipanti corrispondenti al termine di ricerca."
         },
         "app.R29vZ2xlTWVldA.action.Z2V0X2NvbmZlcmVuY2VfcGFydGljaXBhbnRz.option.aW5jbHVkZV90aW1lX3NwZW50.display_name": {
-          "source": "Include Time Spent",
+          "source": "Include time spent",
           "message": "Includi tempo trascorso"
         },
         "app.R29vZ2xlTWVldA.action.Z2V0X2NvbmZlcmVuY2VfcGFydGljaXBhbnRz.option.aW5jbHVkZV90aW1lX3NwZW50.short_desc": {
@@ -388,7 +388,7 @@
           "message": "Se abilitato, include informazioni sul tempo trascorso da ciascun partecipante nella conferenza. Il valore predefinito è true."
         },
         "app.R29vZ2xlTWVldA.action.Z2V0X2NvbmZlcmVuY2VfcmVjb3JkaW5ncw.display_name": {
-          "source": "Get Conference Recordings",
+          "source": "Get conference recordings",
           "message": "Ottieni registrazioni conferenza"
         },
         "app.R29vZ2xlTWVldA.action.Z2V0X2NvbmZlcmVuY2VfcmVjb3JkaW5ncw.short_desc": {
@@ -412,7 +412,7 @@
           "message": "L'identificatore o il codice riunione della conferenza Google Meet per cui recuperare le informazioni sulla registrazione. Può essere un ID conferenza o un codice riunione nel formato XXX-XXXX-XXX."
         },
         "app.R29vZ2xlTWVldA.action.Z2V0X2NvbmZlcmVuY2VfdHJhbnNjcmlwdA.display_name": {
-          "source": "Get Conference Transcript",
+          "source": "Get conference transcript",
           "message": "Ottieni trascrizione conferenza"
         },
         "app.R29vZ2xlTWVldA.action.Z2V0X2NvbmZlcmVuY2VfdHJhbnNjcmlwdA.short_desc": {
@@ -448,7 +448,7 @@
           "message": "L'identificatore della trascrizione specifica da recuperare dalla conferenza Google Meet."
         },
         "app.R29vZ2xlTWVldA.action.bGlzdF9jb25mZXJlbmNlcw.display_name": {
-          "source": "List Conferences",
+          "source": "List conferences",
           "message": "Elenca conferenze"
         },
         "app.R29vZ2xlTWVldA.action.bGlzdF9jb25mZXJlbmNlcw.short_desc": {
@@ -472,7 +472,7 @@
           "message": "Il numero massimo di record di conferenze da restituire in una singola risposta. Il valore predefinito è 100."
         },
         "app.R29vZ2xlTWVldA.action.bGlzdF9jb25mZXJlbmNlcw.option.bmV4dFBhZ2VUb2tlbg.display_name": {
-          "source": "Next Page Token",
+          "source": "Next page token",
           "message": "Token pagina successiva"
         },
         "app.R29vZ2xlTWVldA.action.bGlzdF9jb25mZXJlbmNlcw.option.bmV4dFBhZ2VUb2tlbg.short_desc": {
@@ -484,7 +484,7 @@
           "message": "Un token da una risposta precedente che consente di recuperare la pagina successiva di risultati. Lasciare vuoto per la prima richiesta."
         },
         "app.R29vZ2xlTWVldA.action.bGlzdF9jb25mZXJlbmNlcw.option.bWVldGluZ19jb2Rl.display_name": {
-          "source": "Meeting Code",
+          "source": "Meeting code",
           "message": "Codice riunione"
         },
         "app.R29vZ2xlTWVldA.action.bGlzdF9jb25mZXJlbmNlcw.option.bWVldGluZ19jb2Rl.short_desc": {
@@ -496,7 +496,7 @@
           "message": "Filtra i risultati per includere solo le conferenze con il codice riunione specificato."
         },
         "app.R29vZ2xlTWVldA.action.bGlzdF9jb25mZXJlbmNlcw.option.c3RhcnRfdGltZQ.display_name": {
-          "source": "Start Time",
+          "source": "Start time",
           "message": "Ora di inizio"
         },
         "app.R29vZ2xlTWVldA.action.bGlzdF9jb25mZXJlbmNlcw.option.c3RhcnRfdGltZQ.short_desc": {
@@ -508,7 +508,7 @@
           "message": "Filtra i risultati per includere solo le conferenze iniziate a partire dalla data e dall'ora specificate."
         },
         "app.R29vZ2xlTWVldA.action.bGlzdF9jb25mZXJlbmNlcw.option.ZW5kX3RpbWU.display_name": {
-          "source": "End Time",
+          "source": "End time",
           "message": "Ora di fine"
         },
         "app.R29vZ2xlTWVldA.action.bGlzdF9jb25mZXJlbmNlcw.option.ZW5kX3RpbWU.short_desc": {
@@ -520,7 +520,7 @@
           "message": "Filtra i risultati per includere solo le conferenze terminate entro o prima della data e dell'ora specificate."
         },
         "app.R29vZ2xlTWVldA.action.bGlzdF9jb25mZXJlbmNlcw.option.c3BhY2VfbmFtZQ.display_name": {
-          "source": "Space Name",
+          "source": "Space name",
           "message": "Nome spazio"
         },
         "app.R29vZ2xlTWVldA.action.bGlzdF9jb25mZXJlbmNlcw.option.c3BhY2VfbmFtZQ.short_desc": {
@@ -532,7 +532,7 @@
           "message": "Filtra i risultati per includere solo le conferenze associate al nome dello spazio specificato."
         },
         "app.R29vZ2xlTWVldA.action.Z2V0X2NvbmZlcmVuY2U.display_name": {
-          "source": "Get Conference",
+          "source": "Get conference",
           "message": "Ottieni conferenza"
         },
         "app.R29vZ2xlTWVldA.action.Z2V0X2NvbmZlcmVuY2U.short_desc": {
@@ -556,7 +556,7 @@
           "message": "L'ID conferenza o il codice riunione della conferenza Google Meet di cui recuperare le informazioni dettagliate."
         },
         "app.R29vZ2xlTWVldA.action.Y29uZmVyZW5jZV9lbmRlZA.display_name": {
-          "source": "Conference Ended",
+          "source": "Conference ended",
           "message": "Conferenza terminata"
         },
         "app.R29vZ2xlTWVldA.action.Y29uZmVyZW5jZV9lbmRlZA.short_desc": {
@@ -568,7 +568,7 @@
           "message": "Monitora le conferenze di Google Meet e si attiva quando una conferenza è terminata. Restituisce dettagli sulla conferenza completata inclusi nome, ora di inizio, ora di fine, ora di scadenza e informazioni sullo spazio."
         },
         "app.R29vZ2xlTWVldA.action.cmVjb3JkaW5nX2NyZWF0ZWQ.display_name": {
-          "source": "Recording Created",
+          "source": "Recording created",
           "message": "Registrazione creata"
         },
         "app.R29vZ2xlTWVldA.action.cmVjb3JkaW5nX2NyZWF0ZWQ.short_desc": {
@@ -592,7 +592,7 @@
           "message": "L'identificatore o il codice riunione della conferenza Google Meet da monitorare per nuove registrazioni. Può essere un ID conferenza o un codice riunione nel formato XXX-XXXX-XXX."
         },
         "app.R29vZ2xlTWVldA.action.dHJhbnNjcmlwdF9jcmVhdGVk.display_name": {
-          "source": "Transcript Created",
+          "source": "Transcript created",
           "message": "Trascrizione creata"
         },
         "app.R29vZ2xlTWVldA.action.dHJhbnNjcmlwdF9jcmVhdGVk.short_desc": {

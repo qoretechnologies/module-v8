@@ -28,7 +28,7 @@
           "message": "Effectuez un appel API HTTP / REST personnalisé à **Google Forms** en utilisant l'authentification de la connexion configurée.\n\nSpécifiez la méthode HTTP, le chemin d'accès URI (relatif à l'URL de base de l'API de la connexion), les paramètres de requête facultatifs, les en-têtes et le corps de la requête. La réponse est renvoyée sous forme de hachage contenant le code de statut, les en-têtes de réponse et le corps de la réponse.\n\nUtilisez cette action pour les points de terminaison qui ne sont pas encore exposés comme des actions de premier ordre sur cette application."
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
+          "source": "HTTP method",
           "message": "Méthode HTTP"
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
@@ -136,7 +136,7 @@
           "message": "HTTP `TRACE`"
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
+          "source": "URI path",
           "message": "Chemin URI"
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
@@ -148,7 +148,7 @@
           "message": "Le chemin URI relatif à l'URL de base de l'API de la connexion. Peut contenir des espaces réservés `{name}` remplacés à partir de `path_vars`. Exemple : `/users/{id}/comments`."
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
+          "source": "Body type",
           "message": "Type de corps"
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
@@ -156,7 +156,7 @@
           "message": "Comment le corps est sérialisé et quel Content-Type est envoyé"
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
           "message": "Sélectionne le mode de sérialisation du corps et l'en-tête `Content-Type` correspondant. La modification de ce champ remanie l'éditeur `body` - sélectionner JSON affiche un éditeur JSON, sélectionner Formulaire multipart affiche un sélecteur de fichier, et ainsi de suite."
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
@@ -196,7 +196,7 @@
           "message": "Sérialiser un hash de champs de formulaire sous forme de `application/x-www-form-urlencoded`. Le corps doit être un hash dont les valeurs sont des scalaires (chaînes/nombres/booléens)."
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
+          "source": "Multipart form",
           "message": "Formulaire multipart"
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
@@ -232,7 +232,7 @@
           "message": "Envoyer le corps en YAML. Si le corps est un hash, il est sérialisé en YAML ; s'il s'agit d'une chaîne, il est envoyé tel quel. Définit `Content-Type: application/x-yaml`."
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
+          "source": "Plain text",
           "message": "Texte brut"
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
@@ -244,7 +244,7 @@
           "message": "Envoyer le corps en texte brut. Le corps doit être une chaîne. Définit `Content-Type: text/plain`."
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
+          "source": "Raw binary",
           "message": "Binaire brut"
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
@@ -268,7 +268,7 @@
           "message": "Le corps de la requête. Le type effectif dépend de `body_type` : JSON/form/YAML attendent un hash, XML/texte attendent une chaîne, multipart attend une structure de fichier, binaire attend des octets bruts."
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
+          "source": "Path variables",
           "message": "Variables de chemin"
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
@@ -280,7 +280,7 @@
           "message": "Hachage des valeurs substituées dans les espaces réservés `{name}` dans le chemin URI. Exemple : avec `path = /users/{id}` et `path_vars = {id: 123}`, le framework envoie `/users/123`. Les valeurs sont encodées en URL."
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
+          "source": "Query arguments",
           "message": "Arguments de la requête"
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
@@ -292,7 +292,7 @@
           "message": "Hachage des paramètres de chaîne de requête à ajouter au chemin URI. Les valeurs sont encodées en URL ; les valeurs de liste sont jointes avec `,`."
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
+          "source": "Custom headers",
           "message": "En-têtes personnalisés"
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
@@ -304,7 +304,7 @@
           "message": "Hash d'en-têtes personnalisés ajoutés à la requête. Ils remplacent tous les en-têtes par défaut définis par `body_type` (par ex. fournir `Content-Type` ici prévaut sur la valeur par défaut du type de corps)."
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
+          "source": "Expected status codes",
           "message": "Codes d'état attendus"
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
@@ -316,7 +316,7 @@
           "message": "Liste optionnelle de codes d'état HTTP traités comme des succès. Si elle est définie et que le statut de la réponse n'est pas dans cette liste, l'action lève `REST-STATUS-ERROR`. Lorsqu'elle n'est pas définie, le comportement par défaut du client REST s'applique (généralement : 2xx est un succès, non-2xx lève une exception)."
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
+          "source": "Return errors as data",
           "message": "Retourner les erreurs sous forme de données"
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
@@ -328,7 +328,7 @@
           "message": "Si `True`, les réponses HTTP non-2xx sont retournées sous la forme du hash de réponse normal (avec le code d'état réel) au lieu de lever `REST-RESPONSE-ERROR`. Utile pour traiter les codes 4xx/5xx comme des données - par ex. vérifier si une ressource existe. Remplace le paramètre `error_passthru` de la connexion pour cet appel uniquement."
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
+          "source": "Include debug info",
           "message": "Inclure les informations de débogage"
         },
         "app.R29vZ2xlRm9ybXM.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
@@ -340,7 +340,7 @@
           "message": "Si `True`, le hash de réponse inclut un sous-hash `debug` contenant la méthode/URL/en-têtes de la requête (avec les valeurs sensibles masquées), les tailles de requête et de réponse, et la durée d'aller-retour. Utile lors de l'investigation d'appels lents ou en échec. Désactivé par défaut pour conserver des réponses légères."
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.display_name": {
-          "source": "Create Form",
+          "source": "Create form",
           "message": "Créer un formulaire"
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.short_desc": {
@@ -376,7 +376,7 @@
           "message": "Une description optionnelle qui apparaît sous le titre du formulaire pour fournir du contexte supplémentaire."
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.ZG9jdW1lbnRfdGl0bGU.display_name": {
-          "source": "Document Title",
+          "source": "Document title",
           "message": "Titre du document"
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.ZG9jdW1lbnRfdGl0bGU.short_desc": {
@@ -388,7 +388,7 @@
           "message": "Le titre du document qui apparaît dans l'onglet du navigateur. S'il n'est pas spécifié, le titre du formulaire sera utilisé."
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.c2V0dGluZ3M.display_name": {
-          "source": "Form Settings",
+          "source": "Form settings",
           "message": "Paramètres du formulaire"
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.c2V0dGluZ3M.short_desc": {
@@ -400,7 +400,7 @@
           "message": "Configurer des paramètres de formulaire supplémentaires tels que la collecte d'e-mails et le mode questionnaire."
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.c2V0dGluZ3M.field.ZW1haWxfY29sbGVjdGlvbg.display_name": {
-          "source": "Email Collection",
+          "source": "Email collection",
           "message": "Collecte d'e-mails"
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.c2V0dGluZ3M.field.ZW1haWxfY29sbGVjdGlvbg.short_desc": {
@@ -436,7 +436,7 @@
           "message": "Le formulaire collecte les adresses e-mail à l'aide d'un champ que le répondant remplit dans le formulaire."
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.c2V0dGluZ3M.field.aXNfcXVpeg.display_name": {
-          "source": "Quiz Mode",
+          "source": "Quiz mode",
           "message": "Mode quiz"
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.c2V0dGluZ3M.field.aXNfcXVpeg.short_desc": {
@@ -460,7 +460,7 @@
           "message": "Liste des questions à ajouter au formulaire. Chaque question peut avoir des types et des propriétés différents."
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.cXVlc3Rpb25z.field.Y2hvaWNlcw.display_name": {
-          "source": "Answer Choices",
+          "source": "Answer choices",
           "message": "Choix de réponse"
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.cXVlc3Rpb25z.field.Y2hvaWNlcw.short_desc": {
@@ -472,7 +472,7 @@
           "message": "Pour les questions à choix multiple, cases à cocher et listes déroulantes, ce sont les options que les répondants peuvent sélectionner."
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.cXVlc3Rpb25z.field.Y29ycmVjdF9hbnN3ZXI.display_name": {
-          "source": "Correct Answer",
+          "source": "Correct answer",
           "message": "Bonne réponse"
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.cXVlc3Rpb25z.field.Y29ycmVjdF9hbnN3ZXI.short_desc": {
@@ -496,7 +496,7 @@
           "message": "Pour les questions de quiz, les commentaires à afficher aux répondants après leur réponse."
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.cXVlc3Rpb25z.field.aGVscF90ZXh0.display_name": {
-          "source": "Help Text",
+          "source": "Help text",
           "message": "Texte d'aide"
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.cXVlc3Rpb25z.field.aGVscF90ZXh0.short_desc": {
@@ -532,7 +532,7 @@
           "message": "Lorsqu'activé, les répondants doivent répondre à cette question pour soumettre le formulaire."
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.cXVlc3Rpb25z.field.c2NhbGVfbWF4.display_name": {
-          "source": "Scale Maximum",
+          "source": "Scale maximum",
           "message": "Valeur maximale de l'échelle"
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.cXVlc3Rpb25z.field.c2NhbGVfbWF4.short_desc": {
@@ -544,7 +544,7 @@
           "message": "Pour les questions à échelle, la valeur maximale de l'échelle. Doit être comprise entre 0 et 10."
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.cXVlc3Rpb25z.field.c2NhbGVfbWF4X2xhYmVs.display_name": {
-          "source": "Scale Maximum Label",
+          "source": "Scale maximum label",
           "message": "Libellé de la valeur maximale"
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.cXVlc3Rpb25z.field.c2NhbGVfbWF4X2xhYmVs.short_desc": {
@@ -556,7 +556,7 @@
           "message": "Libellé facultatif pour décrire la valeur maximale d'une question d'échelle."
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.cXVlc3Rpb25z.field.c2NhbGVfbWlu.display_name": {
-          "source": "Scale Minimum",
+          "source": "Scale minimum",
           "message": "Valeur minimale de l'échelle"
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.cXVlc3Rpb25z.field.c2NhbGVfbWlu.short_desc": {
@@ -568,7 +568,7 @@
           "message": "Pour les questions à échelle, la valeur minimale de l'échelle. Doit être comprise entre 0 et 10."
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.cXVlc3Rpb25z.field.c2NhbGVfbWluX2xhYmVs.display_name": {
-          "source": "Scale Minimum Label",
+          "source": "Scale minimum label",
           "message": "Libellé de la valeur minimale"
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.cXVlc3Rpb25z.field.c2NhbGVfbWluX2xhYmVs.short_desc": {
@@ -580,7 +580,7 @@
           "message": "Libellé facultatif pour décrire la valeur minimale d'une question d'échelle."
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.cXVlc3Rpb25z.field.c2h1ZmZsZV9jaG9pY2Vz.display_name": {
-          "source": "Shuffle Choices",
+          "source": "Shuffle choices",
           "message": "Mélanger les choix"
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.cXVlc3Rpb25z.field.c2h1ZmZsZV9jaG9pY2Vz.short_desc": {
@@ -592,7 +592,7 @@
           "message": "Lorsqu'activé, l'ordre des choix de réponse est aléatoire pour chaque répondant."
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.cXVlc3Rpb25z.field.dGl0bGU.display_name": {
-          "source": "Question Title",
+          "source": "Question title",
           "message": "Titre de la question"
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.cXVlc3Rpb25z.field.dGl0bGU.short_desc": {
@@ -604,7 +604,7 @@
           "message": "Le texte principal de la question affiché aux répondants."
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.cXVlc3Rpb25z.field.dHlwZQ.display_name": {
-          "source": "Question Type",
+          "source": "Question type",
           "message": "Type de question"
         },
         "app.R29vZ2xlRm9ybXM.action.Y3JlYXRlX2Zvcm0.option.cXVlc3Rpb25z.field.dHlwZQ.short_desc": {
@@ -648,7 +648,7 @@
           "message": "Time"
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm0.display_name": {
-          "source": "Get Form",
+          "source": "Get form",
           "message": "Obtenir le formulaire"
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm0.short_desc": {
@@ -672,7 +672,7 @@
           "message": "L'identifiant unique du formulaire Google Forms à récupérer."
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm0.option.aW5jbHVkZV9xdWVzdGlvbnM.display_name": {
-          "source": "Include Questions",
+          "source": "Include questions",
           "message": "Inclure les questions"
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm0.option.aW5jbHVkZV9xdWVzdGlvbnM.short_desc": {
@@ -684,7 +684,7 @@
           "message": "Lorsqu'elle est activée, renvoie la liste complète des questions du formulaire avec leurs propriétés."
         },
         "app.R29vZ2xlRm9ybXM.action.c2VhcmNoX2Zvcm1z.display_name": {
-          "source": "Search Forms",
+          "source": "Search forms",
           "message": "Rechercher des formulaires"
         },
         "app.R29vZ2xlRm9ybXM.action.c2VhcmNoX2Zvcm1z.short_desc": {
@@ -696,7 +696,7 @@
           "message": "Recherchez des formulaires Google Forms dans votre Google Drive avec des options pour filtrer par nom de fichier, spécifier le type de recherche et paginer les résultats."
         },
         "app.R29vZ2xlRm9ybXM.action.c2VhcmNoX2Zvcm1z.option.ZmlsZW5hbWU.display_name": {
-          "source": "Form Name",
+          "source": "Form name",
           "message": "Nom du formulaire"
         },
         "app.R29vZ2xlRm9ybXM.action.c2VhcmNoX2Zvcm1z.option.ZmlsZW5hbWU.short_desc": {
@@ -708,7 +708,7 @@
           "message": "Le nom ou une partie du nom des formulaires Google Forms à rechercher. Laissez vide pour récupérer tous les formulaires."
         },
         "app.R29vZ2xlRm9ybXM.action.c2VhcmNoX2Zvcm1z.option.c2VhcmNoX3R5cGU.display_name": {
-          "source": "Search Type",
+          "source": "Search type",
           "message": "Type de recherche"
         },
         "app.R29vZ2xlRm9ybXM.action.c2VhcmNoX2Zvcm1z.option.c2VhcmNoX3R5cGU.short_desc": {
@@ -740,7 +740,7 @@
           "message": "Le nombre maximal de formulaires à renvoyer dans une seule requête. La valeur maximale est 1000."
         },
         "app.R29vZ2xlRm9ybXM.action.c2VhcmNoX2Zvcm1z.option.cGFnZV90b2tlbg.display_name": {
-          "source": "Page Token",
+          "source": "Page token",
           "message": "Jeton de page"
         },
         "app.R29vZ2xlRm9ybXM.action.c2VhcmNoX2Zvcm1z.option.cGFnZV90b2tlbg.short_desc": {
@@ -752,7 +752,7 @@
           "message": "Un jeton renvoyé lors d'une recherche précédente pour continuer la pagination. Utilisez le next_page_token d'une réponse précédente."
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2Vz.display_name": {
-          "source": "Get Form Responses",
+          "source": "Get form responses",
           "message": "Obtenir les réponses au formulaire"
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2Vz.short_desc": {
@@ -788,7 +788,7 @@
           "message": "Le nombre maximal de réponses à renvoyer par requête. La valeur par défaut est 50, le maximum est 1000."
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2Vz.option.cGFnZV90b2tlbg.display_name": {
-          "source": "Page Token",
+          "source": "Page token",
           "message": "Jeton de page"
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2Vz.option.cGFnZV90b2tlbg.short_desc": {
@@ -800,7 +800,7 @@
           "message": "Un jeton pour récupérer la page de résultats suivante. Utilisé pour la pagination à travers de grands ensembles de réponses."
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2Vz.option.cmVzcG9uZGVudF9lbWFpbA.display_name": {
-          "source": "Respondent Email",
+          "source": "Respondent email",
           "message": "E-mail du répondant"
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2Vz.option.cmVzcG9uZGVudF9lbWFpbA.short_desc": {
@@ -812,7 +812,7 @@
           "message": "Filtrer les réponses pour inclure uniquement celles des répondants dont l'e-mail contient cette valeur."
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2Vz.option.ZmlsdGVyX2Fuc3dlcnM.display_name": {
-          "source": "Filter Answers",
+          "source": "Filter answers",
           "message": "Filtrer les réponses"
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2Vz.option.ZmlsdGVyX2Fuc3dlcnM.short_desc": {
@@ -824,7 +824,7 @@
           "message": "Filtrer les réponses en fonction des réponses à des questions spécifiques. Chaque filtre spécifie un ID de question, un type de filtre et une valeur attendue."
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2Vz.option.ZmlsdGVyX2Fuc3dlcnM.field.ZmlsdGVyX3R5cGU.display_name": {
-          "source": "Filter Type",
+          "source": "Filter type",
           "message": "Type de filtre"
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2Vz.option.ZmlsdGVyX2Fuc3dlcnM.field.ZmlsdGVyX3R5cGU.short_desc": {
@@ -856,7 +856,7 @@
           "message": "L'identifiant unique de la question à utiliser pour filtrer les réponses."
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2Vz.option.ZmlsdGVyX2Fuc3dlcnM.field.dmFsdWU.display_name": {
-          "source": "Filter Value",
+          "source": "Filter value",
           "message": "Valeur du filtre"
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2Vz.option.ZmlsdGVyX2Fuc3dlcnM.field.dmFsdWU.short_desc": {
@@ -868,7 +868,7 @@
           "message": "La valeur à correspondre avec les réponses à la question."
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2Vz.option.aW5jbHVkZV9xdWVzdGlvbnM.display_name": {
-          "source": "Include Questions",
+          "source": "Include questions",
           "message": "Inclure les questions"
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2Vz.option.aW5jbHVkZV9xdWVzdGlvbnM.short_desc": {
@@ -880,7 +880,7 @@
           "message": "Indique s'il faut inclure les questions et les métadonnées du formulaire dans la réponse. La valeur par défaut est false."
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2Vz.option.aW5jbHVkZV9hbnN3ZXJz.display_name": {
-          "source": "Include Answers",
+          "source": "Include answers",
           "message": "Inclure les réponses"
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2Vz.option.aW5jbHVkZV9hbnN3ZXJz.short_desc": {
@@ -892,7 +892,7 @@
           "message": "Indique s'il faut inclure les données de réponse détaillées pour chaque réponse. La valeur par défaut est true."
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2U.display_name": {
-          "source": "Get Form Response",
+          "source": "Get form response",
           "message": "Obtenir la réponse au formulaire"
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2U.short_desc": {
@@ -928,7 +928,7 @@
           "message": "L'identifiant unique de la réponse au formulaire à récupérer."
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2U.option.aW5jbHVkZV9xdWVzdGlvbnM.display_name": {
-          "source": "Include Questions",
+          "source": "Include questions",
           "message": "Inclure les questions"
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2U.option.aW5jbHVkZV9xdWVzdGlvbnM.short_desc": {
@@ -940,7 +940,7 @@
           "message": "Indique s'il faut inclure les questions et les métadonnées du formulaire dans la réponse. La valeur par défaut est false."
         },
         "app.R29vZ2xlRm9ybXM.action.bmV3X2Zvcm1fcmVzcG9uc2U.display_name": {
-          "source": "New Form Response",
+          "source": "New form response",
           "message": "Nouvelle réponse au formulaire"
         },
         "app.R29vZ2xlRm9ybXM.action.bmV3X2Zvcm1fcmVzcG9uc2U.short_desc": {
@@ -964,7 +964,7 @@
           "message": "L'identifiant unique du formulaire Google Forms à surveiller pour les nouvelles réponses."
         },
         "app.R29vZ2xlRm9ybXM.action.bmV3X2Zvcm1fcmVzcG9uc2U.option.aW5jbHVkZV9xdWVzdGlvbnM.display_name": {
-          "source": "Include Questions",
+          "source": "Include questions",
           "message": "Inclure les questions"
         },
         "app.R29vZ2xlRm9ybXM.action.bmV3X2Zvcm1fcmVzcG9uc2U.option.aW5jbHVkZV9xdWVzdGlvbnM.short_desc": {
@@ -976,7 +976,7 @@
           "message": "Indique s'il faut inclure les questions et les métadonnées du formulaire dans chaque événement déclenché. La valeur par défaut est false."
         },
         "app.R29vZ2xlRm9ybXM.action.bmV3X2Zvcm1fcmVzcG9uc2U.option.aW5jbHVkZV9hbnN3ZXJz.display_name": {
-          "source": "Include Answers",
+          "source": "Include answers",
           "message": "Inclure les réponses"
         },
         "app.R29vZ2xlRm9ybXM.action.bmV3X2Zvcm1fcmVzcG9uc2U.option.aW5jbHVkZV9hbnN3ZXJz.short_desc": {

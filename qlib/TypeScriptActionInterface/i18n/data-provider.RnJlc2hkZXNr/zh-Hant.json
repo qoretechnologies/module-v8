@@ -28,7 +28,7 @@
           "message": "使用已設定連線的驗證向 **Freshdesk** 發出自訂 HTTP / REST API 呼叫。\n\n指定 HTTP 方法、URI 路徑（相對於連線的 API 基本 URL）、選用查詢參數、標頭和請求內文。回應會以包含狀態碼、回應標頭和回應內文的雜湊形式傳回。\n\n此動作適用於尚未在此應用程式上作為一級動作公開的端點。"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
+          "source": "HTTP method",
           "message": "HTTP 方法"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
@@ -136,7 +136,7 @@
           "message": "HTTP `TRACE`"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
+          "source": "URI path",
           "message": "URI 路徑"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
@@ -148,7 +148,7 @@
           "message": "相於連線 API 基底 URL 的 URI 路徑。可能包含從 `path_vars` 替換的 `{name}` 預留位置。範例：`/users/{id}/comments`。"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
+          "source": "Body type",
           "message": "主體類型"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
@@ -156,7 +156,7 @@
           "message": "主體如何序列化以及傳送何種 Content-Type"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
           "message": "選擇主體序列化模式及對應的 `Content-Type` 標頭。變更此欄位會重新配置 `body` 編輯器 — 選擇 JSON 會顯示 JSON 編輯器，選擇 Multipart 表單會顯示檔案選擇器，依此類推。"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
@@ -196,7 +196,7 @@
           "message": "將表單欄位的雜湊序列化為 `application/x-www-form-urlencoded`。主體必須是值為純量（字串/數字/布林值）的雜湊。"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
+          "source": "Multipart form",
           "message": "Multipart 表單"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
@@ -232,7 +232,7 @@
           "message": "將主體作為 YAML 傳送。若主體為雜湊，則會序列化為 YAML；若為字串，則原樣傳送。設定 `Content-Type: application/x-yaml`。"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
+          "source": "Plain text",
           "message": "純文字"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
@@ -244,7 +244,7 @@
           "message": "將主體作為純文字傳送。主體必須是字串。設定 `Content-Type: text/plain`。"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
+          "source": "Raw binary",
           "message": "原始二進位"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
@@ -268,7 +268,7 @@
           "message": "請求主體。有效類型取決於 `body_type`：JSON/form/YAML 期望雜湊，XML/text 期望字串，multipart 期望檔案結構，binary 期望原始位元組。"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
+          "source": "Path variables",
           "message": "路徑變數"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
@@ -280,7 +280,7 @@
           "message": "代入 URI 路徑中 `{name}` 預留位置的值 Hash。範例：使用 `path = /users/{id}` 與 `path_vars = {id: 123}`，框架會傳送 `/users/123`。值均經過 URL 編碼。"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
+          "source": "Query arguments",
           "message": "查詢引數"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
@@ -292,7 +292,7 @@
           "message": "要附加至 URI 路徑的查詢字串參數 Hash。值均經過 URL 編碼；清單值會以 `,` 連接。"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
+          "source": "Custom headers",
           "message": "自訂標頭"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
@@ -304,7 +304,7 @@
           "message": "新增至請求的自訂標頭雜湊。這些標頭會覆蓋由 `body_type` 設定的任何預設標頭（例如，在此處提供 `Content-Type` 會優先於主體類型的預設值）。"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
+          "source": "Expected status codes",
           "message": "預期的狀態碼"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
@@ -316,7 +316,7 @@
           "message": "視為成功的 HTTP 狀態碼選擇性清單。若有設定且回應狀態不在此清單中，該動作會拋出 `REST-STATUS-ERROR`。若未設定，則套用 REST 用戶端的預設行為（通常：2xx 為成功，非 2xx 則拋出例外）。"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
+          "source": "Return errors as data",
           "message": "將錯誤作為資料傳回"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
@@ -328,7 +328,7 @@
           "message": "若為 `True`，非 2xx HTTP 回應會作為正常的相應雜湊傳回（帶有實際狀態碼），而非引發 `REST-RESPONSE-ERROR`。有助於將 4xx/5xx 作為資料處理 — 例如檢查資源是否存在。僅針對本次呼叫覆蓋連線的 `error_passthru` 設定。"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
+          "source": "Include debug info",
           "message": "包含除錯資訊"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
@@ -460,11 +460,11 @@
           "message": "表格名稱"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfZ2V0.display_name": {
-          "source": "List All Tickets",
+          "source": "List all tickets",
           "message": "列出所有工單"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfZ2V0.short_desc": {
-          "source": "List All Tickets",
+          "source": "List all tickets",
           "message": "列出所有工單"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfZ2V0.desc": {
@@ -580,11 +580,11 @@
           "message": "每頁傳回的物件數量。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfcG9zdA.display_name": {
-          "source": "Create a Ticket",
+          "source": "Create a ticket",
           "message": "建立工單"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfcG9zdA.short_desc": {
-          "source": "Create a Ticket",
+          "source": "Create a ticket",
           "message": "建立工單"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfcG9zdA.desc": {
@@ -592,11 +592,11 @@
           "message": "建立新工單。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZGVsZXRl.display_name": {
-          "source": "Delete a Ticket",
+          "source": "Delete a ticket",
           "message": "刪除工單"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZGVsZXRl.short_desc": {
-          "source": "Delete a Ticket",
+          "source": "Delete a ticket",
           "message": "刪除工單"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZGVsZXRl.desc": {
@@ -604,11 +604,11 @@
           "message": "刪除由工單 ID 指定的工單。請注意，此操作無法復原。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZ2V0.display_name": {
-          "source": "View a Ticket",
+          "source": "View a ticket",
           "message": "檢視工單"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZ2V0.short_desc": {
-          "source": "View a Ticket",
+          "source": "View a ticket",
           "message": "檢視工單"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZ2V0.desc": {
@@ -616,11 +616,11 @@
           "message": "擷取指定 ID 的工單。\n附註：\n  1. 每小時 API 請求上限為 1000 次。一旦達到此限制，後續任何請求都將被拒絕並傳回 429 回應。\n  2. 已刪除的工單將不會傳回。\n  3. 若要檢視已刪除的工單，請使用 `deleted` 篩選條件。\n"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfcHV0.display_name": {
-          "source": "Update a Ticket",
+          "source": "Update a ticket",
           "message": "更新工單"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfcHV0.short_desc": {
-          "source": "Update a Ticket",
+          "source": "Update a ticket",
           "message": "更新工單"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfcHV0.desc": {
@@ -628,11 +628,11 @@
           "message": "更新工單的特定屬性。附註：與一般工單不同，外發工單的主旨和說明無法更新。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9kZWxldGU.display_name": {
-          "source": "Delete Summary",
+          "source": "Delete summary",
           "message": "刪除摘要"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9kZWxldGU.short_desc": {
-          "source": "Delete Summary",
+          "source": "Delete summary",
           "message": "刪除摘要"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9kZWxldGU.desc": {
@@ -640,11 +640,11 @@
           "message": "刪除工單的摘要。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9nZXQ.display_name": {
-          "source": "View Summary",
+          "source": "View summary",
           "message": "檢視摘要"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9nZXQ.short_desc": {
-          "source": "View Summary",
+          "source": "View summary",
           "message": "檢視摘要"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9nZXQ.desc": {
@@ -652,11 +652,11 @@
           "message": "擷取工單的摘要。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9wdXQ.display_name": {
-          "source": "Update Summary",
+          "source": "Update summary",
           "message": "更新摘要"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9wdXQ.short_desc": {
-          "source": "Update Summary",
+          "source": "Update summary",
           "message": "更新摘要"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9wdXQ.desc": {
@@ -664,11 +664,11 @@
           "message": "更新工單的摘要。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19nZXQ.display_name": {
-          "source": "List All Agents",
+          "source": "List all agents",
           "message": "列出所有專員"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19nZXQ.short_desc": {
-          "source": "List All Agents",
+          "source": "List all agents",
           "message": "列出所有專員"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19nZXQ.desc": {
@@ -724,11 +724,11 @@
           "message": "依狀態（全職/臨時）篩選專員。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19wb3N0.display_name": {
-          "source": "Create an Agent",
+          "source": "Create an agent",
           "message": "建立專員"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19wb3N0.short_desc": {
-          "source": "Create an Agent",
+          "source": "Create an agent",
           "message": "建立專員"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19wb3N0.desc": {
@@ -736,11 +736,11 @@
           "message": "建立新專員。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19idWxrX3Bvc3Q.display_name": {
-          "source": "Create Multiple Agents",
+          "source": "Create multiple agents",
           "message": "建立多名專員"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19idWxrX3Bvc3Q.short_desc": {
-          "source": "Create Multiple Agents",
+          "source": "Create multiple agents",
           "message": "建立多名專員"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19idWxrX3Bvc3Q.desc": {
@@ -748,11 +748,11 @@
           "message": "一次建立多名專員。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19tZV9nZXQ.display_name": {
-          "source": "Currently Authenticated Agent",
+          "source": "Currently authenticated agent",
           "message": "目前已驗證的專員"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19tZV9nZXQ.short_desc": {
-          "source": "Currently Authenticated Agent",
+          "source": "Currently authenticated agent",
           "message": "目前已驗證的專員"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19tZV9nZXQ.desc": {
@@ -760,11 +760,11 @@
           "message": "擷取目前已驗證專員的詳細資訊。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9kZWxldGU.display_name": {
-          "source": "Delete an Agent",
+          "source": "Delete an agent",
           "message": "刪除專員"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9kZWxldGU.short_desc": {
-          "source": "Delete an Agent",
+          "source": "Delete an agent",
           "message": "刪除專員"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9kZWxldGU.desc": {
@@ -772,11 +772,11 @@
           "message": "刪除現有專員。注意：刪除專員會將該專員降級為聯絡人。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9wdXQ.display_name": {
-          "source": "Update an Agent",
+          "source": "Update an agent",
           "message": "更新專員"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9wdXQ.short_desc": {
-          "source": "Update an Agent",
+          "source": "Update an agent",
           "message": "更新專員"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9wdXQ.desc": {
@@ -784,11 +784,11 @@
           "message": "更新現有專員。注意：無法透過 API 更新專員的姓名、電話、行動電話號碼及職稱。可從 Neo 管理中心進行更新。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2dldA.display_name": {
-          "source": "List All Contacts",
+          "source": "List all contacts",
           "message": "列出所有聯絡人"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2dldA.short_desc": {
-          "source": "List All Contacts",
+          "source": "List all contacts",
           "message": "列出所有聯絡人"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2dldA.desc": {
@@ -880,11 +880,11 @@
           "message": "依更新時間戳記篩選聯絡人。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX3Bvc3Q.display_name": {
-          "source": "Create a Contact",
+          "source": "Create a contact",
           "message": "建立聯絡人"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX3Bvc3Q.short_desc": {
-          "source": "Create a Contact",
+          "source": "Create a contact",
           "message": "建立聯絡人"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX3Bvc3Q.desc": {
@@ -892,11 +892,11 @@
           "message": "在 Freshdesk 中建立新聯絡人。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2RlbGV0ZQ.display_name": {
-          "source": "Soft Delete a Contact",
+          "source": "Soft delete a contact",
           "message": "軟刪除聯絡人"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2RlbGV0ZQ.short_desc": {
-          "source": "Soft Delete a Contact",
+          "source": "Soft delete a contact",
           "message": "軟刪除聯絡人"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2RlbGV0ZQ.desc": {
@@ -904,11 +904,11 @@
           "message": "軟刪除聯絡人。該聯絡人將被標記為已刪除。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2dldA.display_name": {
-          "source": "View Contact",
+          "source": "View contact",
           "message": "檢視聯絡人"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2dldA.short_desc": {
-          "source": "View Contact",
+          "source": "View contact",
           "message": "檢視聯絡人"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2dldA.desc": {
@@ -916,11 +916,11 @@
           "message": "根據指定的篩選條件擷取聯絡人清單。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX3B1dA.display_name": {
-          "source": "Update a Contact",
+          "source": "Update a contact",
           "message": "更新聯絡人"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX3B1dA.short_desc": {
-          "source": "Update a Contact",
+          "source": "Update a contact",
           "message": "更新聯絡人"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX3B1dA.desc": {
@@ -928,11 +928,11 @@
           "message": "更新 Freshdesk 中的現有聯絡人。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2hhcmRfZGVsZXRlX2RlbGV0ZQ.display_name": {
-          "source": "Permanently Delete a Contact",
+          "source": "Permanently delete a contact",
           "message": "永久刪除聯絡人"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2hhcmRfZGVsZXRlX2RlbGV0ZQ.short_desc": {
-          "source": "Permanently Delete a Contact",
+          "source": "Permanently delete a contact",
           "message": "永久刪除聯絡人"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2hhcmRfZGVsZXRlX2RlbGV0ZQ.desc": {
@@ -940,11 +940,11 @@
           "message": "硬刪除聯絡人以將其從入口網站徹底移除。可用於符合 GDPR 規範。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19nZXQ.display_name": {
-          "source": "List All Companies",
+          "source": "List all companies",
           "message": "列出所有公司"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19nZXQ.short_desc": {
-          "source": "List All Companies",
+          "source": "List all companies",
           "message": "列出所有公司"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19nZXQ.desc": {
@@ -976,11 +976,11 @@
           "message": "用於擷取結果的頁碼。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19wb3N0.display_name": {
-          "source": "Create a Company",
+          "source": "Create a company",
           "message": "建立公司"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19wb3N0.short_desc": {
-          "source": "Create a Company",
+          "source": "Create a company",
           "message": "建立公司"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19wb3N0.desc": {
@@ -988,11 +988,11 @@
           "message": "建立新公司。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9kZWxldGU.display_name": {
-          "source": "Delete a Company",
+          "source": "Delete a company",
           "message": "刪除公司"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9kZWxldGU.short_desc": {
-          "source": "Delete a Company",
+          "source": "Delete a company",
           "message": "刪除公司"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9kZWxldGU.desc": {
@@ -1000,11 +1000,11 @@
           "message": "刪除特定公司。\n注意：\n1. 刪除公司不會刪除與其關聯的聯絡人，但會移除關聯。\n2. 公司一旦刪除即無法還原。\n"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9nZXQ.display_name": {
-          "source": "View a Company",
+          "source": "View a company",
           "message": "檢視公司"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9nZXQ.short_desc": {
-          "source": "View a Company",
+          "source": "View a company",
           "message": "檢視公司"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9nZXQ.desc": {
@@ -1012,11 +1012,11 @@
           "message": "檢視特定公司的詳細資訊。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9wdXQ.display_name": {
-          "source": "Update a Company",
+          "source": "Update a company",
           "message": "更新公司"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9wdXQ.short_desc": {
-          "source": "Update a Company",
+          "source": "Update a company",
           "message": "更新公司"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9wdXQ.desc": {
@@ -1024,7 +1024,7 @@
           "message": "更新特定公司的詳細資訊。"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfZ2V0.display_name": {
-          "source": "Get All Custom Object Schemas",
+          "source": "Get all custom object schemas",
           "message": "取得所有自訂物件結構描述"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfZ2V0.short_desc": {
@@ -1036,7 +1036,7 @@
           "message": "Api v2 custom objects schemas get"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfaWRfZmllbGRzX2dldA.display_name": {
-          "source": "List Custom Object Fields",
+          "source": "List custom object fields",
           "message": "列出自訂物件欄位"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfaWRfZmllbGRzX2dldA.short_desc": {
@@ -1048,7 +1048,7 @@
           "message": "Api v2 custom objects schemas id fields get"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9kZWxldGU.display_name": {
-          "source": "Delete a Record",
+          "source": "Delete a record",
           "message": "刪除記錄"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9kZWxldGU.short_desc": {
@@ -1060,7 +1060,7 @@
           "message": "Api v2 custom objects schemas schema id records id delete"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9nZXQ.display_name": {
-          "source": "Get a Record",
+          "source": "Get a record",
           "message": "取得記錄"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9nZXQ.short_desc": {
@@ -1072,7 +1072,7 @@
           "message": "Api v2 custom objects schemas schema id records id get"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9wdXQ.display_name": {
-          "source": "Update a Record",
+          "source": "Update a record",
           "message": "更新記錄"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9wdXQ.short_desc": {
@@ -1084,7 +1084,7 @@
           "message": "Api v2 custom objects schemas schema id records id put"
         },
         "app.RnJlc2hkZXNr.action.bmV3X2NvbnRhY3RfdHJpZ2dlcg.display_name": {
-          "source": "New Contact",
+          "source": "New contact",
           "message": "新聯絡人"
         },
         "app.RnJlc2hkZXNr.action.bmV3X2NvbnRhY3RfdHJpZ2dlcg.short_desc": {
@@ -1096,7 +1096,7 @@
           "message": "每當有新聯絡人新增至您的 Freshdesk 執行個體時觸發。擷取詳細資料，例如姓名、電子郵件、電話以及與該聯絡人相關聯的任何自訂欄位。"
         },
         "app.RnJlc2hkZXNr.action.dXBkYXRlZF9jb250YWN0X3RyaWdnZXI.display_name": {
-          "source": "Updated Contact",
+          "source": "Updated contact",
           "message": "已更新聯絡人"
         },
         "app.RnJlc2hkZXNr.action.dXBkYXRlZF9jb250YWN0X3RyaWdnZXI.short_desc": {
@@ -1108,7 +1108,7 @@
           "message": "每當您的 Freshdesk 執行個體中的現有聯絡人詳細資訊更新（例如姓名、電話號碼、電子郵件或自訂欄位發生變更）時觸發。"
         },
         "app.RnJlc2hkZXNr.action.dXBkYXRlZF90aWNrZXRfdHJpZ2dlcg.display_name": {
-          "source": "Updated Ticket",
+          "source": "Updated ticket",
           "message": "已更新工單"
         },
         "app.RnJlc2hkZXNr.action.dXBkYXRlZF90aWNrZXRfdHJpZ2dlcg.short_desc": {
@@ -1120,7 +1120,7 @@
           "message": "每當您的 Freshdesk 執行個體中的現有工單更新了新詳細資訊（例如主旨、優先順序、狀態或指派的專員發生變更）時觸發。"
         },
         "app.RnJlc2hkZXNr.action.bmV3X3RpY2tldF90cmlnZ2Vy.display_name": {
-          "source": "New Ticket",
+          "source": "New ticket",
           "message": "新工單"
         },
         "app.RnJlc2hkZXNr.action.bmV3X3RpY2tldF90cmlnZ2Vy.short_desc": {
@@ -1132,7 +1132,7 @@
           "message": "每當在您的 Freshdesk 執行個體中建立新工單時觸發。您可以擷取主旨、說明、優先順序等詳細資料，並在後續動作或通知中使用這些資料。"
         },
         "app.RnJlc2hkZXNr.action.bmV3X3RpY2tldF90cmlnZ2Vy.option.dGlja2V0U3RhdHVz.display_name": {
-          "source": "Ticket Status Filter",
+          "source": "Ticket status filter",
           "message": "工單狀態篩選器"
         },
         "app.RnJlc2hkZXNr.action.bmV3X3RpY2tldF90cmlnZ2Vy.option.dGlja2V0U3RhdHVz.short_desc": {
@@ -1144,7 +1144,7 @@
           "message": "限制或篩選觸發器，僅針對符合特定狀態（例如 Open、Pending、Resolved 等）的工單觸發。"
         },
         "app.RnJlc2hkZXNr.action.bmV3X3RpY2tldF90cmlnZ2Vy.option.dGlja2V0UHJpb3JpdHk.display_name": {
-          "source": "Ticket Priority Filter",
+          "source": "Ticket priority filter",
           "message": "工單優先順序篩選器"
         },
         "app.RnJlc2hkZXNr.action.bmV3X3RpY2tldF90cmlnZ2Vy.option.dGlja2V0UHJpb3JpdHk.short_desc": {

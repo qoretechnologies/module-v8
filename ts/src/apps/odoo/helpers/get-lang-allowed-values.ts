@@ -3,9 +3,7 @@ import {
   TCustomConnOptions,
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
-import { getQoreContextRequiredValues } from '../../../global/helpers';
-import { OdooError } from '../constants';
-import { fetchOdooAllowedValues } from './constants';
+import { fetchOdooAllowedValues, getOdooConnection } from './constants';
 
 const OdooLangFields = ['id', 'display_name', 'code'] as const;
 
@@ -23,16 +21,10 @@ export const getOdooLangIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
   string
 > = async (context) => {
-  const { subdomain, username, password } = getQoreContextRequiredValues({
-    context,
-    connectionFields: ['subdomain', 'username', 'password'],
-    ErrorClass: OdooError,
-  });
+  const connection = getOdooConnection(context);
 
   return await fetchOdooAllowedValues<TOdooLang>({
-    subdomain,
-    username,
-    password,
+    ...connection,
     model: 'res.lang',
     fields: [...OdooLangFields],
     mapItemToAllowedValue: mapOdooLangToAllowedValue,

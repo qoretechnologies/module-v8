@@ -1,18 +1,18 @@
 {
   "copyright": "Copyright 2026 Qore Technologies, s.r.o.",
   "license": "MIT",
-  "reviewed": "2026-11-25",
+  "reviewed": "2026-12-11",
   "apps": {
     "pipedrive": {
-      "sha256": "139038f2c285ed938c58c0e0fbeb6880bfc590357c750eee68a340ee6fb0b1da",
+      "sha256": "afd9ac9a8dee533046749f59675fb25397134e8c20d7aee50cda8c29a23c6966",
       "sources": {
         "v1": {
           "url": "https://developers.pipedrive.com/docs/api/v1/openapi.json",
-          "sha256": "b5d1fe5b2d916a81d1956d570a61a9eff8a113a4ef62223f0048ac5c0c71af4c"
+          "sha256": "97ebd98302e7bc2e01e2a6c0425d40c3654d9fee69db25f07b5b41c9c190f7c4"
         },
         "v2": {
           "url": "https://developers.pipedrive.com/docs/api/v2/openapi.json",
-          "sha256": "152e8d1b5c5e53440209f8f932b2018c542cd9bf3fa45df20b0095c8af3d6747"
+          "sha256": "b06ec29b1cda0bb449c7316dd63d3f9ffcee4076f8125d1dba01f4de669b8200"
         }
       }
     },
@@ -30,19 +30,19 @@
     "sources": {
       "companies": {
         "url": "https://api.hubspot.com/public/api/spec/v2/specs/release/22149/version/3",
-        "sha256": "146606c194d291639f0d3ee80c5f4a659d4fa356037380d6b23bb7130701279a"
+        "sha256": "936f99a1f43b5bcbfcc20532743bda7332834e401e6c3c8291286430efeb0bd8"
       },
       "contacts": {
         "url": "https://api.hubspot.com/public/api/spec/v2/specs/release/22150/version/3",
-        "sha256": "7938236c652684e7b55917162258503167a3f26c2aa9ea5983ac8c237dd7cf33"
+        "sha256": "d82941cd918c1e86afe2d90482b46cb3a2442f46cdc96010ae8fa4e2aafaff38"
       },
       "custom-objects": {
         "url": "https://api.hubspot.com/public/api/spec/v2/specs/release/22154/version/3",
-        "sha256": "67810082dbac1463e23c7441910a64e358cbf2185b4f5b41e3d9775265538515"
+        "sha256": "044b7c240b69eedfdf9cfd105924dc9bc952826f81d8b01a544091377a4fa820"
       },
       "deals": {
         "url": "https://api.hubspot.com/public/api/spec/v2/specs/release/25196/version/3",
-        "sha256": "c594f8df0e2bed1cbaf6c69c3cf0b9c7bbf20f69422d25ea46c7fb4969a3e678"
+        "sha256": "6b760cea0b3739a7b85f5abed9770795bb436cc74920688f5f733a283aeaebc0"
       },
       "forms": {
         "url": "https://api.hubspot.com/public/api/spec/v2/specs/release/22204/version/3",
@@ -50,7 +50,7 @@
       },
       "leads": {
         "url": "https://api.hubspot.com/public/api/spec/v2/specs/release/22165/version/3",
-        "sha256": "1968c727f55b4e86fe891edc942c999a896e75ac4516cbad41332714f855a267"
+        "sha256": "7ca33a751cc2e77cfcb44d2d27b3b33a6a105c9178e63da13d323c3cb2777614"
       },
       "lists": {
         "url": "https://api.hubspot.com/public/api/spec/v2/specs/release/26235/version/3",
@@ -58,15 +58,15 @@
       },
       "products": {
         "url": "https://api.hubspot.com/public/api/spec/v2/specs/release/22179/version/3",
-        "sha256": "dc5534b21f385c58267e557d841b73888fca38477c65d1cbfbcf6df29891d632"
+        "sha256": "1de1ba117e0ae0000aac9dbfc763b6e06694f9eb452d716150320ff4c3d96b60"
       },
       "tickets": {
         "url": "https://api.hubspot.com/public/api/spec/v2/specs/release/22189/version/3",
-        "sha256": "4ca7c684b6db273782e4622db4eea9fdb9205ecacda6d177ddc5aca815e2c114"
+        "sha256": "1f27de66b7c46b6157f654d8653952451077dae3cfd0ae0d087316e2eb3b4949"
       },
       "users": {
         "url": "https://api.hubspot.com/public/api/spec/v2/specs/release/22192/version/3",
-        "sha256": "0dc435de0798895f98b4a9b5260012769f0d8e116d9897e85c15cf6e8d073ce7"
+        "sha256": "9bd4619153059ff1672074fb0c793c9dfc46b86d4f9a8bcc2be7dc8030047d41"
       }
     }
   }

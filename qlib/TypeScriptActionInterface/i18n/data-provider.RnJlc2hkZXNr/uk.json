@@ -28,7 +28,7 @@
           "message": "Виконати користувацький виклик HTTP / REST API до **Freshdesk**, використовуючи автентифікацію налаштованого підключення.\n\nВкажіть HTTP-метод, шлях URI (відносно базової URL-адреси API підключення), необов'язкові параметри запиту, заголовки та тіло запиту. Відповідь повертається у вигляді хешу, що містить код стану, заголовки відповіді та тіло відповіді.\n\nВикористовуйте цю дію для ендпоінтів, які ще не представлені як окремі дії в цьому додатку."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
+          "source": "HTTP method",
           "message": "Метод HTTP"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
@@ -136,7 +136,7 @@
           "message": "HTTP `TRACE`"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
+          "source": "URI path",
           "message": "Шлях URI"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
@@ -148,7 +148,7 @@
           "message": "Шлях URI відносно базового URL API з'єднання. Може містити заповнювачі `{name}`, які замінюються з `path_vars`. Приклад: `/users/{id}/comments`."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
+          "source": "Body type",
           "message": "Тип тіла"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
@@ -156,7 +156,7 @@
           "message": "Як серіалізується тіло та який Content-Type надсилається"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
           "message": "Вибирає режим серіалізації тіла та відповідний заголовок `Content-Type`. Зміна цього поля змінює вигляд редактора `body` — вибір JSON відкриває редактор JSON, вибір Multipart Form відкриває вибір файлу тощо."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
@@ -196,7 +196,7 @@
           "message": "Серіалізувати хеш полів форми як `application/x-www-form-urlencoded`. Тіло має бути хешем, значеннями якого є скаляри (рядки/числа/булеві значення)."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
+          "source": "Multipart form",
           "message": "Форма Multipart"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
@@ -232,7 +232,7 @@
           "message": "Надіслати тіло як YAML. Якщо тіло є хешем, воно серіалізується в YAML; якщо це рядок, воно надсилається без змін. Установлює `Content-Type: application/x-yaml`."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
+          "source": "Plain text",
           "message": "Простий текст"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
@@ -244,7 +244,7 @@
           "message": "Надіслати тіло як простий текст. Тіло має бути рядком. Установлює `Content-Type: text/plain`."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
+          "source": "Raw binary",
           "message": "Необроблені бінарні дані"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
@@ -268,7 +268,7 @@
           "message": "Тіло запиту. Ефективний тип залежить від `body_type`: JSON/form/YAML очікують хеш, XML/text очікують рядок, multipart очікує структуру файлу, binary очікує необроблені байти."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
+          "source": "Path variables",
           "message": "Змінні шляху"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
@@ -280,7 +280,7 @@
           "message": "Хеш значень, що підставляються замість заповнювачів `{name}` у шляху URI. Приклад: із `path = /users/{id}` та `path_vars = {id: 123}` фреймворк надсилає `/users/123`. Значення кодуються у форматі URL."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
+          "source": "Query arguments",
           "message": "Аргументи запиту"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
@@ -292,7 +292,7 @@
           "message": "Хеш параметрів рядка запиту для додавання до шляху URI. Значення кодуються у форматі URL; значення списку об'єднуються за допомогою `,`."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
+          "source": "Custom headers",
           "message": "Користувацькі заголовки"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
@@ -304,7 +304,7 @@
           "message": "Хеш користувацьких заголовків, доданих до запиту. Вони перевизначають будь-які заголовки за замовчуванням, встановлені `body_type` (наприклад, передання `Content-Type` тут має перевагу над замовчуваним значенням для типу тіла)."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
+          "source": "Expected status codes",
           "message": "Очікувані коди стану"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
@@ -316,7 +316,7 @@
           "message": "Необов'язковий список кодів стану HTTP, які вважаються успішними. Якщо задано і код стану відповіді відсутній у цьому списку, дія генерує `REST-STATUS-ERROR`. Якщо не задано, застосовується поведінка REST-клієнта за замовчуванням (зазвичай: 2xx — успіх, не-2xx генерує помилку)."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
+          "source": "Return errors as data",
           "message": "Повертати помилки як дані"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
@@ -328,7 +328,7 @@
           "message": "Якщо `True`, HTTP-відповіді з кодом, відмінним від 2xx, повертаються як звичайний хеш відповіді (з фактичним кодом стану) замість генерації `REST-RESPONSE-ERROR`. Корисно для обробки 4xx/5xx як даних — наприклад, перевірки існування ресурсу. Перевизначає налаштування `error_passthru` з'єднання лише для цього виклику."
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
+          "source": "Include debug info",
           "message": "Включати зневаджувальну інформацію"
         },
         "app.RnJlc2hkZXNr.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
@@ -460,11 +460,11 @@
           "message": "Назва таблиці"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfZ2V0.display_name": {
-          "source": "List All Tickets",
+          "source": "List all tickets",
           "message": "Список усіх тікетів"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfZ2V0.short_desc": {
-          "source": "List All Tickets",
+          "source": "List all tickets",
           "message": "Список усіх тікетів"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfZ2V0.desc": {
@@ -580,11 +580,11 @@
           "message": "Кількість об'єктів, що повертаються на сторінку."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfcG9zdA.display_name": {
-          "source": "Create a Ticket",
+          "source": "Create a ticket",
           "message": "Створити тікет"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfcG9zdA.short_desc": {
-          "source": "Create a Ticket",
+          "source": "Create a ticket",
           "message": "Створити тікет"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfcG9zdA.desc": {
@@ -592,11 +592,11 @@
           "message": "Створити новий тікет."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZGVsZXRl.display_name": {
-          "source": "Delete a Ticket",
+          "source": "Delete a ticket",
           "message": "Видалити тікет"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZGVsZXRl.short_desc": {
-          "source": "Delete a Ticket",
+          "source": "Delete a ticket",
           "message": "Видалити тікет"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZGVsZXRl.desc": {
@@ -604,11 +604,11 @@
           "message": "Видаляє тікет, указаний за ID тікета. Зверніть увагу, що цю дію не можна скасувати."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZ2V0.display_name": {
-          "source": "View a Ticket",
+          "source": "View a ticket",
           "message": "Переглянути тікет"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZ2V0.short_desc": {
-          "source": "View a Ticket",
+          "source": "View a ticket",
           "message": "Переглянути тікет"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfZ2V0.desc": {
@@ -616,11 +616,11 @@
           "message": "Отримує тікет за вказаним ID.\nПримітка:\n  1. Максимальна кількість API-запитів на годину становить 1000. Після досягнення цього ліміту подальші запити будуть відхилені з відповіддю 429.\n  2. Видалені тікети повертатися не будуть.\n  3. Щоб переглянути видалений тікет, використовуйте фільтр `deleted`.\n"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfcHV0.display_name": {
-          "source": "Update a Ticket",
+          "source": "Update a ticket",
           "message": "Оновити тікет"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfcHV0.short_desc": {
-          "source": "Update a Ticket",
+          "source": "Update a ticket",
           "message": "Оновити тікет"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfcHV0.desc": {
@@ -628,11 +628,11 @@
           "message": "Оновити певні атрибути тікета. Примітка: на відміну від звичайних тікетів, тему та опис вихідних тікетів оновити не можна."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9kZWxldGU.display_name": {
-          "source": "Delete Summary",
+          "source": "Delete summary",
           "message": "Видалити зведення"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9kZWxldGU.short_desc": {
-          "source": "Delete Summary",
+          "source": "Delete summary",
           "message": "Видалити зведення"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9kZWxldGU.desc": {
@@ -640,11 +640,11 @@
           "message": "Видалити зведення тікета."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9nZXQ.display_name": {
-          "source": "View Summary",
+          "source": "View summary",
           "message": "Переглянути зведення"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9nZXQ.short_desc": {
-          "source": "View Summary",
+          "source": "View summary",
           "message": "Переглянути зведення"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9nZXQ.desc": {
@@ -652,11 +652,11 @@
           "message": "Отримати зведення тікета."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9wdXQ.display_name": {
-          "source": "Update Summary",
+          "source": "Update summary",
           "message": "Оновити зведення"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9wdXQ.short_desc": {
-          "source": "Update Summary",
+          "source": "Update summary",
           "message": "Оновити зведення"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX3RpY2tldHNfaWRfc3VtbWFyeV9wdXQ.desc": {
@@ -664,11 +664,11 @@
           "message": "Оновити зведення тікета."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19nZXQ.display_name": {
-          "source": "List All Agents",
+          "source": "List all agents",
           "message": "Список усіх агентів"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19nZXQ.short_desc": {
-          "source": "List All Agents",
+          "source": "List all agents",
           "message": "Список усіх агентів"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19nZXQ.desc": {
@@ -724,11 +724,11 @@
           "message": "Фільтрувати агентів за станом (fulltime/occasional)."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19wb3N0.display_name": {
-          "source": "Create an Agent",
+          "source": "Create an agent",
           "message": "Створити агента"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19wb3N0.short_desc": {
-          "source": "Create an Agent",
+          "source": "Create an agent",
           "message": "Створити агента"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19wb3N0.desc": {
@@ -736,11 +736,11 @@
           "message": "Створити нового агента."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19idWxrX3Bvc3Q.display_name": {
-          "source": "Create Multiple Agents",
+          "source": "Create multiple agents",
           "message": "Створити кількох агентів"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19idWxrX3Bvc3Q.short_desc": {
-          "source": "Create Multiple Agents",
+          "source": "Create multiple agents",
           "message": "Створити кількох агентів"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19idWxrX3Bvc3Q.desc": {
@@ -748,11 +748,11 @@
           "message": "Створити кілька агентів одночасно."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19tZV9nZXQ.display_name": {
-          "source": "Currently Authenticated Agent",
+          "source": "Currently authenticated agent",
           "message": "Поточний автентифікований агент"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19tZV9nZXQ.short_desc": {
-          "source": "Currently Authenticated Agent",
+          "source": "Currently authenticated agent",
           "message": "Поточний автентифікований агент"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19tZV9nZXQ.desc": {
@@ -760,11 +760,11 @@
           "message": "Отримати відомості про поточного автентифікованого агента."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9kZWxldGU.display_name": {
-          "source": "Delete an Agent",
+          "source": "Delete an agent",
           "message": "Видалити агента"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9kZWxldGU.short_desc": {
-          "source": "Delete an Agent",
+          "source": "Delete an agent",
           "message": "Видалити агента"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9kZWxldGU.desc": {
@@ -772,11 +772,11 @@
           "message": "Видалити наявного агента. Примітка: видалення агента понизить його статус до контакту."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9wdXQ.display_name": {
-          "source": "Update an Agent",
+          "source": "Update an agent",
           "message": "Оновити агента"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9wdXQ.short_desc": {
-          "source": "Update an Agent",
+          "source": "Update an agent",
           "message": "Оновити агента"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2FnZW50c19pZF9wdXQ.desc": {
@@ -784,11 +784,11 @@
           "message": "Оновити наявного агента. Примітка: ім'я, телефон, номер мобільного та посаду агента не можна оновити за допомогою API. Їх можна оновити в Neo Admin Center."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2dldA.display_name": {
-          "source": "List All Contacts",
+          "source": "List all contacts",
           "message": "Список усіх контактів"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2dldA.short_desc": {
-          "source": "List All Contacts",
+          "source": "List all contacts",
           "message": "Список усіх контактів"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2dldA.desc": {
@@ -880,11 +880,11 @@
           "message": "Фільтрувати контакти за міткою часу оновлення."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX3Bvc3Q.display_name": {
-          "source": "Create a Contact",
+          "source": "Create a contact",
           "message": "Створити контакт"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX3Bvc3Q.short_desc": {
-          "source": "Create a Contact",
+          "source": "Create a contact",
           "message": "Створити контакт"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX3Bvc3Q.desc": {
@@ -892,11 +892,11 @@
           "message": "Створити новий контакт у Freshdesk."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2RlbGV0ZQ.display_name": {
-          "source": "Soft Delete a Contact",
+          "source": "Soft delete a contact",
           "message": "М'яко видалити контакт"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2RlbGV0ZQ.short_desc": {
-          "source": "Soft Delete a Contact",
+          "source": "Soft delete a contact",
           "message": "М'яко видалити контакт"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2RlbGV0ZQ.desc": {
@@ -904,11 +904,11 @@
           "message": "М'яко видалити контакт. Контакт буде позначено як видалений."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2dldA.display_name": {
-          "source": "View Contact",
+          "source": "View contact",
           "message": "Переглянути контакт"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2dldA.short_desc": {
-          "source": "View Contact",
+          "source": "View contact",
           "message": "Переглянути контакт"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2dldA.desc": {
@@ -916,11 +916,11 @@
           "message": "Отримати список контактів на основі вказаних фільтрів."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX3B1dA.display_name": {
-          "source": "Update a Contact",
+          "source": "Update a contact",
           "message": "Оновити контакт"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX3B1dA.short_desc": {
-          "source": "Update a Contact",
+          "source": "Update a contact",
           "message": "Оновити контакт"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX3B1dA.desc": {
@@ -928,11 +928,11 @@
           "message": "Оновити наявний контакт у Freshdesk."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2hhcmRfZGVsZXRlX2RlbGV0ZQ.display_name": {
-          "source": "Permanently Delete a Contact",
+          "source": "Permanently delete a contact",
           "message": "Остаточно видалити контакт"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2hhcmRfZGVsZXRlX2RlbGV0ZQ.short_desc": {
-          "source": "Permanently Delete a Contact",
+          "source": "Permanently delete a contact",
           "message": "Остаточно видалити контакт"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbnRhY3RzX2lkX2hhcmRfZGVsZXRlX2RlbGV0ZQ.desc": {
@@ -940,11 +940,11 @@
           "message": "Остаточно видалити контакт, щоб повністю вилучити його з порталу. Може використовуватися для відповідності вимогам GDPR."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19nZXQ.display_name": {
-          "source": "List All Companies",
+          "source": "List all companies",
           "message": "Список усіх компаній"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19nZXQ.short_desc": {
-          "source": "List All Companies",
+          "source": "List all companies",
           "message": "Список усіх компаній"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19nZXQ.desc": {
@@ -976,11 +976,11 @@
           "message": "Номер сторінки для отримання результатів."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19wb3N0.display_name": {
-          "source": "Create a Company",
+          "source": "Create a company",
           "message": "Створити компанію"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19wb3N0.short_desc": {
-          "source": "Create a Company",
+          "source": "Create a company",
           "message": "Створити компанію"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19wb3N0.desc": {
@@ -988,11 +988,11 @@
           "message": "Створити нову компанію."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9kZWxldGU.display_name": {
-          "source": "Delete a Company",
+          "source": "Delete a company",
           "message": "Видалити компанію"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9kZWxldGU.short_desc": {
-          "source": "Delete a Company",
+          "source": "Delete a company",
           "message": "Видалити компанію"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9kZWxldGU.desc": {
@@ -1000,11 +1000,11 @@
           "message": "Видалити певну компанію. \nПримітка: \n1. Видалення компанії не видаляє пов'язані з нею контакти. Однак зв'язок буде видалено.\n2. Після видалення компанію неможливо відновити.\n"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9nZXQ.display_name": {
-          "source": "View a Company",
+          "source": "View a company",
           "message": "Переглянути компанію"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9nZXQ.short_desc": {
-          "source": "View a Company",
+          "source": "View a company",
           "message": "Переглянути компанію"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9nZXQ.desc": {
@@ -1012,11 +1012,11 @@
           "message": "Переглянути відомості про певну компанію."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9wdXQ.display_name": {
-          "source": "Update a Company",
+          "source": "Update a company",
           "message": "Оновити компанію"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9wdXQ.short_desc": {
-          "source": "Update a Company",
+          "source": "Update a company",
           "message": "Оновити компанію"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2NvbXBhbmllc19pZF9wdXQ.desc": {
@@ -1024,7 +1024,7 @@
           "message": "Оновити відомості про певну компанію."
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfZ2V0.display_name": {
-          "source": "Get All Custom Object Schemas",
+          "source": "Get all custom object schemas",
           "message": "Отримати всі схеми настроюваних об'єктів"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfZ2V0.short_desc": {
@@ -1036,7 +1036,7 @@
           "message": "Api v2 custom objects schemas get"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfaWRfZmllbGRzX2dldA.display_name": {
-          "source": "List Custom Object Fields",
+          "source": "List custom object fields",
           "message": "Список полів настроюваного об'єкта"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfaWRfZmllbGRzX2dldA.short_desc": {
@@ -1048,7 +1048,7 @@
           "message": "Api v2 custom objects schemas id fields get"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9kZWxldGU.display_name": {
-          "source": "Delete a Record",
+          "source": "Delete a record",
           "message": "Видалити запис"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9kZWxldGU.short_desc": {
@@ -1060,7 +1060,7 @@
           "message": "Api v2 custom objects schemas schema id records id delete"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9nZXQ.display_name": {
-          "source": "Get a Record",
+          "source": "Get a record",
           "message": "Отримати запис"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9nZXQ.short_desc": {
@@ -1072,7 +1072,7 @@
           "message": "Api v2 custom objects schemas schema id records id get"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9wdXQ.display_name": {
-          "source": "Update a Record",
+          "source": "Update a record",
           "message": "Оновити запис"
         },
         "app.RnJlc2hkZXNr.action.YXBpX3YyX2N1c3RvbV9vYmplY3RzX3NjaGVtYXNfc2NoZW1hSWRfcmVjb3Jkc19pZF9wdXQ.short_desc": {
@@ -1084,7 +1084,7 @@
           "message": "Api v2 custom objects schemas schema id records id put"
         },
         "app.RnJlc2hkZXNr.action.bmV3X2NvbnRhY3RfdHJpZ2dlcg.display_name": {
-          "source": "New Contact",
+          "source": "New contact",
           "message": "Новий контакт"
         },
         "app.RnJlc2hkZXNr.action.bmV3X2NvbnRhY3RfdHJpZ2dlcg.short_desc": {
@@ -1096,7 +1096,7 @@
           "message": "Спрацьовує щоразу, коли до вашого екземпляра Freshdesk додається новий контакт. Отримуйте такі дані, як ім'я, електронна пошта, телефон та будь-які користувацькі поля, пов'язані з контактом."
         },
         "app.RnJlc2hkZXNr.action.dXBkYXRlZF9jb250YWN0X3RyaWdnZXI.display_name": {
-          "source": "Updated Contact",
+          "source": "Updated contact",
           "message": "Оновлений контакт"
         },
         "app.RnJlc2hkZXNr.action.dXBkYXRlZF9jb250YWN0X3RyaWdnZXI.short_desc": {
@@ -1108,7 +1108,7 @@
           "message": "Спрацьовує щоразу, коли оновлюються дані наявного контакту у вашому інстансі Freshdesk. Наприклад, зміни в імені, номері телефону, адресі електронної пошти або настроюваних полях."
         },
         "app.RnJlc2hkZXNr.action.dXBkYXRlZF90aWNrZXRfdHJpZ2dlcg.display_name": {
-          "source": "Updated Ticket",
+          "source": "Updated ticket",
           "message": "Оновлений тікет"
         },
         "app.RnJlc2hkZXNr.action.dXBkYXRlZF90aWNrZXRfdHJpZ2dlcg.short_desc": {
@@ -1120,7 +1120,7 @@
           "message": "Спрацьовує щоразу, коли наявний тікет оновлюється новими деталями у вашому інстансі Freshdesk. Наприклад, зміна теми, пріоритету, статусу або призначеного агента."
         },
         "app.RnJlc2hkZXNr.action.bmV3X3RpY2tldF90cmlnZ2Vy.display_name": {
-          "source": "New Ticket",
+          "source": "New ticket",
           "message": "Новий тікет"
         },
         "app.RnJlc2hkZXNr.action.bmV3X3RpY2tldF90cmlnZ2Vy.short_desc": {
@@ -1132,7 +1132,7 @@
           "message": "Спрацьовує щоразу, коли у вашому екземплярі Freshdesk створюється новий тікет. Ви можете отримувати такі дані, як тема, опис, пріоритет тощо, та використовувати їх у подальших діях або сповіщеннях."
         },
         "app.RnJlc2hkZXNr.action.bmV3X3RpY2tldF90cmlnZ2Vy.option.dGlja2V0U3RhdHVz.display_name": {
-          "source": "Ticket Status Filter",
+          "source": "Ticket status filter",
           "message": "Фільтр статусу тікета"
         },
         "app.RnJlc2hkZXNr.action.bmV3X3RpY2tldF90cmlnZ2Vy.option.dGlja2V0U3RhdHVz.short_desc": {
@@ -1144,7 +1144,7 @@
           "message": "Обмежити або відфільтрувати тригер, щоб він спрацьовував лише для тікетів із певним статусом (наприклад, Open, Pending, Resolved тощо)."
         },
         "app.RnJlc2hkZXNr.action.bmV3X3RpY2tldF90cmlnZ2Vy.option.dGlja2V0UHJpb3JpdHk.display_name": {
-          "source": "Ticket Priority Filter",
+          "source": "Ticket priority filter",
           "message": "Фільтр пріоритету тікета"
         },
         "app.RnJlc2hkZXNr.action.bmV3X3RpY2tldF90cmlnZ2Vy.option.dGlja2V0UHJpb3JpdHk.short_desc": {

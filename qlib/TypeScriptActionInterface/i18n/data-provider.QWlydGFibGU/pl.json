@@ -28,7 +28,7 @@
           "message": "Wykonaj niestandardowe wywołanie HTTP / REST API do aplikacji **Airtable** przy użyciu uwierzytelniania skonfigurowanego połączenia.\n\nOkreśl metodę HTTP, ścieżkę URI (względną wobec podstawowego adresu URL API połączenia), opcjonalne parametry zapytania, nagłówki i treść żądania. Odpowiedź jest zwracana jako hash zawierający kod stanu, nagłówki odpowiedzi i treść odpowiedzi.\n\nUżyj tej akcji dla punktów końcowych, które nie są jeszcze udostępnione jako bezpośrednie akcje w tej aplikacji."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
+          "source": "HTTP method",
           "message": "Metoda HTTP"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
@@ -136,7 +136,7 @@
           "message": "HTTP `TRACE`"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
+          "source": "URI path",
           "message": "Ścieżka URI"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
@@ -148,7 +148,7 @@
           "message": "Ścieżka URI względna wobec bazowego URL API połączenia. Może zawierać symbole zastępcze `{name}`, które zostaną zastąpione z `path_vars`. Przykład: `/users/{id}/comments`."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
+          "source": "Body type",
           "message": "Typ ciała"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
@@ -156,7 +156,7 @@
           "message": "Sposób serializacji ciała i wysyłany Content-Type"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
           "message": "Wybiera tryb serializacji ciała i odpowiadający mu nagłówek `Content-Type`. Zmiana tego pola zmienia edytor `body` - wybór JSON udostępnia edytor JSON, wybór Multipart Form udostępnia okno wyboru pliku i tak dalej."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
@@ -196,7 +196,7 @@
           "message": "Serializuj hasz pól formularza jako `application/x-www-form-urlencoded`. Ciało musi być haszem, którego wartości są skalarami (ciągi znaków/liczby/wartości logiczne)."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
+          "source": "Multipart form",
           "message": "Formularz Multipart"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
@@ -232,7 +232,7 @@
           "message": "Wyślij ciało jako YAML. Jeśli ciało jest haszem, jest serializowane do YAML; jeśli jest ciągiem znaków, jest wysyłane bez zmian. Ustawia `Content-Type: application/x-yaml`."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
+          "source": "Plain text",
           "message": "Czysty tekst"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
@@ -244,7 +244,7 @@
           "message": "Wyślij ciało jako zwykły tekst. Ciało musi być ciągiem znaków. Ustawia `Content-Type: text/plain`."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
+          "source": "Raw binary",
           "message": "Surowe dane binarne"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
@@ -268,7 +268,7 @@
           "message": "Ciało żądania. Rzeczywisty typ zależy od `body_type`: JSON/form/YAML oczekują hasza, XML/text oczekują ciągu znaków, multipart oczekuje struktury pliku, binary oczekuje surowych bajtów."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
+          "source": "Path variables",
           "message": "Zmienne ścieżki"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
@@ -280,7 +280,7 @@
           "message": "Hash wartości podstawianych w miejsce symboli zastępczych `{name}` w ścieżce URI. Przykład: dla `path = /users/{id}` i `path_vars = {id: 123}` framework wysyła `/users/123`. Wartości są kodowane w formacie URL."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
+          "source": "Query arguments",
           "message": "Argumenty zapytania"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
@@ -292,7 +292,7 @@
           "message": "Hash parametrów zapytania do dołączenia do ścieżki URI. Wartości są kodowane w formacie URL; wartości list są łączone za pomocą `,`."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
+          "source": "Custom headers",
           "message": "Niestandardowe nagłówki"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
@@ -304,7 +304,7 @@
           "message": "Hasz niestandardowych nagłówków dodawanych do żądania. Nadpisują one wszelkie domyślne nagłówki ustawione przez `body_type` (np. podanie tutaj `Content-Type` zastępuje domyślną wartość dla typu ciała)."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
+          "source": "Expected status codes",
           "message": "Oczekiwane kody stanu"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
@@ -316,7 +316,7 @@
           "message": "Opcjonalna lista kodów stanu HTTP traktowanych jako sukces. Jeśli ustawiono, a kod stanu odpowiedzi nie znajduje się na tej liście, akcja zgłasza `REST-STATUS-ERROR`. Gdy pole nie jest ustawione, stosowane jest domyślne zachowanie klienta REST (zwykle: 2xx to sukces, inne niż 2xx zgłaszają błąd)."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
+          "source": "Return errors as data",
           "message": "Zwracaj błędy jako dane"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
@@ -328,7 +328,7 @@
           "message": "Jeśli `True`, odpowiedzi HTTP inne niż 2xx są zwracane jako zwykły hasz odpowiedzi (z rzeczywistym kodem stanu) zamiast zgłaszania `REST-RESPONSE-ERROR`. Przydatne do obsługi 4xx/5xx jako danych - np. do sprawdzania, czy zasób istnieje. Nadpisuje ustawienie połączenia `error_passthru` tylko dla tego wywołania."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
+          "source": "Include debug info",
           "message": "Dołącz informacje diagnostyczne"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
@@ -460,7 +460,7 @@
           "message": "Nazwa tabeli"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.display_name": {
-          "source": "List Records",
+          "source": "List records",
           "message": "Lista rekordów"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.short_desc": {
@@ -508,7 +508,7 @@
           "message": "Wybierz pola, które mają zostać uwzględnione w odpowiedzi. Jeśli nie podano, zostaną zwrócone wszystkie pola"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.cGFnZV9zaXpl.display_name": {
-          "source": "Page Size",
+          "source": "Page size",
           "message": "Rozmiar strony"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.cGFnZV9zaXpl.short_desc": {
@@ -2272,7 +2272,7 @@
           "message": "Pacific/Wallis"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.dXNlcl9sb2NhbGU.display_name": {
-          "source": "User Locale",
+          "source": "User locale",
           "message": "Ustawienia regionalne użytkownika"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.dXNlcl9sb2NhbGU.short_desc": {
@@ -2296,7 +2296,7 @@
           "message": "Skonfiguruj sposób sortowania zwracanych rekordów"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.c29ydA.field.ZGlyZWN0aW9u.display_name": {
-          "source": "Sort Direction",
+          "source": "Sort direction",
           "message": "Kierunek sortowania"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.c29ydA.field.ZGlyZWN0aW9u.short_desc": {
@@ -2316,7 +2316,7 @@
           "message": "Malejąco"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.c29ydA.field.ZmllbGQ.display_name": {
-          "source": "Sort Field",
+          "source": "Sort field",
           "message": "Pole sortowania"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.c29ydA.field.ZmllbGQ.short_desc": {
@@ -2328,7 +2328,7 @@
           "message": "Wybierz pole do użycia w sortowaniu rekordów"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.Y2VsbF9mb3JtYXQ.display_name": {
-          "source": "Cell Format",
+          "source": "Cell format",
           "message": "Format komórki"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.Y2VsbF9mb3JtYXQ.short_desc": {
@@ -2360,7 +2360,7 @@
           "message": "Skonfiguruj kryteria filtrowania, aby ograniczyć zwracane rekordy"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.ZmlsdGVy.field.ZmllbGQ.display_name": {
-          "source": "Filter Field",
+          "source": "Filter field",
           "message": "Pole filtra"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.ZmlsdGVy.field.ZmllbGQ.short_desc": {
@@ -2372,7 +2372,7 @@
           "message": "Wybierz pole do użycia w filtrowaniu rekordów"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.ZmlsdGVy.field.Zm9ybXVsYQ.display_name": {
-          "source": "Filter Formula",
+          "source": "Filter formula",
           "message": "Wzór filtra"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.ZmlsdGVy.field.Zm9ybXVsYQ.short_desc": {
@@ -2384,7 +2384,7 @@
           "message": "Niestandardowy wzór Airtable do filtrowania rekordów"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.ZmlsdGVy.field.dHlwZQ.display_name": {
-          "source": "Filter Type",
+          "source": "Filter type",
           "message": "Typ filtra"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.ZmlsdGVy.field.dHlwZQ.short_desc": {
@@ -2404,7 +2404,7 @@
           "message": "Równe"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.ZmlsdGVy.field.dmFsdWU.display_name": {
-          "source": "Filter Value",
+          "source": "Filter value",
           "message": "Wartość filtra"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.ZmlsdGVy.field.dmFsdWU.short_desc": {
@@ -2416,7 +2416,7 @@
           "message": "Wartość do porównania podczas filtrowania rekordów"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.cmV0dXJuX2ZpZWxkc19ieV9maWVsZF9pZA.display_name": {
-          "source": "Return Fields by Field ID",
+          "source": "Return fields by field ID",
           "message": "Zwracaj pola według ID pola"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.cmV0dXJuX2ZpZWxkc19ieV9maWVsZF9pZA.short_desc": {
@@ -2440,7 +2440,7 @@
           "message": "Wybierz określony widok z tabeli, aby zastosować jego filtrowanie i sortowanie"
         },
         "app.QWlydGFibGU.action.Z2V0X3JlY29yZA.display_name": {
-          "source": "Get Record",
+          "source": "Get record",
           "message": "Pobierz rekord"
         },
         "app.QWlydGFibGU.action.Z2V0X3JlY29yZA.short_desc": {
@@ -2488,7 +2488,7 @@
           "message": "Wybierz lub wprowadź identyfikator konkretnego rekordu, który chcesz pobrać"
         },
         "app.QWlydGFibGU.action.Y3JlYXRlX3JlY29yZA.display_name": {
-          "source": "Create Record",
+          "source": "Create record",
           "message": "Utwórz rekord"
         },
         "app.QWlydGFibGU.action.Y3JlYXRlX3JlY29yZA.short_desc": {
@@ -2524,7 +2524,7 @@
           "message": "Wybierz określoną tabelę w bazie, w której zostanie utworzony rekord"
         },
         "app.QWlydGFibGU.action.ZGVsZXRlX3JlY29yZA.display_name": {
-          "source": "Delete Record",
+          "source": "Delete record",
           "message": "Usuń rekord"
         },
         "app.QWlydGFibGU.action.ZGVsZXRlX3JlY29yZA.short_desc": {
@@ -2572,7 +2572,7 @@
           "message": "Wybierz lub wprowadź identyfikator konkretnego rekordu, który chcesz usunąć"
         },
         "app.QWlydGFibGU.action.bGlzdF9iYXNlcw.display_name": {
-          "source": "List Bases",
+          "source": "List bases",
           "message": "Lista baz danych"
         },
         "app.QWlydGFibGU.action.bGlzdF9iYXNlcw.short_desc": {
@@ -2596,7 +2596,7 @@
           "message": "Użyj przesunięcia (offset) z poprzedniej odpowiedzi, aby pobrać następną stronę baz danych"
         },
         "app.QWlydGFibGU.action.bGlzdF90YWJsZXM.display_name": {
-          "source": "List Tables",
+          "source": "List tables",
           "message": "Lista tabel"
         },
         "app.QWlydGFibGU.action.bGlzdF90YWJsZXM.short_desc": {
@@ -2620,7 +2620,7 @@
           "message": "Wybierz bazę danych Airtable, dla której chcesz wyświetlić listę wszystkich dostępnych tabel"
         },
         "app.QWlydGFibGU.action.bmV3X3JlY29yZA.display_name": {
-          "source": "New Record",
+          "source": "New record",
           "message": "Nowy rekord"
         },
         "app.QWlydGFibGU.action.bmV3X3JlY29yZA.short_desc": {
@@ -2668,7 +2668,7 @@
           "message": "Wybierz określony widok z tabeli, aby monitorować tylko rekordy spełniające kryteria filtrowania i sortowania widoku"
         },
         "app.QWlydGFibGU.action.dXBkYXRlZF9yZWNvcmQ.display_name": {
-          "source": "Updated Record",
+          "source": "Updated record",
           "message": "Zaktualizowany rekord"
         },
         "app.QWlydGFibGU.action.dXBkYXRlZF9yZWNvcmQ.short_desc": {

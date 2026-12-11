@@ -4,6 +4,7 @@ import {
   TQoreOptions,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { slackBlocksOption, validateSlackMessageBlocks } from '../helpers/message-blocks';
 import { slackClient } from '../client';
 import { SLACK_APP_NAME, SlackError } from '../constants';
 import { getSlackChannelsAllowedValues, processMessageTimestamp } from '../helpers';
@@ -26,10 +27,7 @@ const options = {
     type: 'string',
     required: true,
   },
-  blocks: {
-    type: 'any',
-    required: false,
-  },
+  blocks: slackBlocksOption,
 } satisfies TQoreOptions;
 
 const UpdateMessage = QoreAppCreator.createLocalizedAction<typeof options>({
@@ -52,6 +50,7 @@ const UpdateMessage = QoreAppCreator.createLocalizedAction<typeof options>({
     }
 
     const blocks = obj?.blocks;
+    validateSlackMessageBlocks(blocks, text);
 
     try {
       const body: Record<string, any> = {

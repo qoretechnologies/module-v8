@@ -28,7 +28,7 @@
           "message": "Зробити довільний виклик HTTP / REST API до **HubSpot**, використовуючи автентифікацію налаштованого підключення.\n\nВкажіть метод HTTP, шлях URI (відносно базового URL API підключення), необов'язкові параметри запиту, заголовки та тіло запиту. Відповідь повертається у вигляді хешу, що містить код стану, заголовки відповіді та тіло відповіді.\n\nВикористовуйте цю дію для кінцевих точок, які ще не представлені як першокласні дії в цьому додатку."
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
+          "source": "HTTP method",
           "message": "Метод HTTP"
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
@@ -136,7 +136,7 @@
           "message": "HTTP `TRACE`"
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
+          "source": "URI path",
           "message": "Шлях URI"
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
@@ -148,7 +148,7 @@
           "message": "Шлях URI відносно базового URL API з'єднання. Може містити заповнювачі `{name}`, які замінюються з `path_vars`. Приклад: `/users/{id}/comments`."
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
+          "source": "Body type",
           "message": "Тип тіла"
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
@@ -156,7 +156,7 @@
           "message": "Як серіалізується тіло та який Content-Type надсилається"
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
           "message": "Вибирає режим серіалізації тіла та відповідний заголовок `Content-Type`. Зміна цього поля змінює вигляд редактора `body` — вибір JSON відкриває редактор JSON, вибір Multipart Form відкриває вибір файлу тощо."
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
@@ -196,7 +196,7 @@
           "message": "Серіалізувати хеш полів форми як `application/x-www-form-urlencoded`. Тіло має бути хешем, значеннями якого є скаляри (рядки/числа/булеві значення)."
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
+          "source": "Multipart form",
           "message": "Форма Multipart"
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
@@ -232,7 +232,7 @@
           "message": "Надіслати тіло як YAML. Якщо тіло є хешем, воно серіалізується в YAML; якщо це рядок, воно надсилається без змін. Установлює `Content-Type: application/x-yaml`."
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
+          "source": "Plain text",
           "message": "Простий текст"
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
@@ -244,7 +244,7 @@
           "message": "Надіслати тіло як простий текст. Тіло має бути рядком. Установлює `Content-Type: text/plain`."
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
+          "source": "Raw binary",
           "message": "Необроблені бінарні дані"
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
@@ -268,7 +268,7 @@
           "message": "Тіло запиту. Ефективний тип залежить від `body_type`: JSON/form/YAML очікують хеш, XML/text очікують рядок, multipart очікує структуру файлу, binary очікує необроблені байти."
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
+          "source": "Path variables",
           "message": "Змінні шляху"
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
@@ -280,7 +280,7 @@
           "message": "Хеш значень, що підставляються замість заповнювачів `{name}` у шляху URI. Приклад: із `path = /users/{id}` та `path_vars = {id: 123}` фреймворк надсилає `/users/123`. Значення кодуються у форматі URL."
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
+          "source": "Query arguments",
           "message": "Аргументи запиту"
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
@@ -292,7 +292,7 @@
           "message": "Хеш параметрів рядка запиту для додавання до шляху URI. Значення кодуються у форматі URL; значення списку об'єднуються за допомогою `,`."
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
+          "source": "Custom headers",
           "message": "Користувацькі заголовки"
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
@@ -304,7 +304,7 @@
           "message": "Хеш користувацьких заголовків, доданих до запиту. Вони перевизначають будь-які заголовки за замовчуванням, встановлені `body_type` (наприклад, передання `Content-Type` тут має перевагу над замовчуваним значенням для типу тіла)."
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
+          "source": "Expected status codes",
           "message": "Очікувані коди стану"
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
@@ -316,7 +316,7 @@
           "message": "Необов'язковий список кодів стану HTTP, які вважаються успішними. Якщо задано і код стану відповіді відсутній у цьому списку, дія генерує `REST-STATUS-ERROR`. Якщо не задано, застосовується поведінка REST-клієнта за замовчуванням (зазвичай: 2xx — успіх, не-2xx генерує помилку)."
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
+          "source": "Return errors as data",
           "message": "Повертати помилки як дані"
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
@@ -328,7 +328,7 @@
           "message": "Якщо `True`, HTTP-відповіді з кодом, відмінним від 2xx, повертаються як звичайний хеш відповіді (з фактичним кодом стану) замість генерації `REST-RESPONSE-ERROR`. Корисно для обробки 4xx/5xx як даних — наприклад, перевірки існування ресурсу. Перевизначає налаштування `error_passthru` з'єднання лише для цього виклику."
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
+          "source": "Include debug info",
           "message": "Включати зневаджувальну інформацію"
         },
         "app.SHVic3BvdA.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
@@ -484,7 +484,7 @@
           "message": "Назва таблиці"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbXBhbmllc19nZXRQYWdl.display_name": {
-          "source": "Retrieve Companies",
+          "source": "Retrieve companies",
           "message": "Отримати компанії"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbXBhbmllc19nZXRQYWdl.short_desc": {
@@ -496,7 +496,7 @@
           "message": "Отримати всі компанії, використовуючи параметри запиту для контролю поверненої інформації."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXNfY3JlYXRl.display_name": {
-          "source": "Create a Company",
+          "source": "Create a company",
           "message": "Створити компанію"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXNfY3JlYXRl.short_desc": {
@@ -508,7 +508,7 @@
           "message": "Створити одну компанію. Додайте об'єкт `properties`, щоб визначити [значення властивостей](https:-developers.hubspot.com-docs-guides-api-crm-properties) для компанії, разом із масивом `associations` для визначення [зв'язків](https:-developers.hubspot.com-docs-guides-api-crm-associations-associations-v4) з іншими записами CRM."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXMtYmF0Y2gtdXBzZXJ0X3Vwc2VydA.display_name": {
-          "source": "Create or Update Companies",
+          "source": "Create or update companies",
           "message": "Створити або оновити компанії"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXMtYmF0Y2gtdXBzZXJ0X3Vwc2VydA.short_desc": {
@@ -520,7 +520,7 @@
           "message": "Створити або оновити компанії, ідентифіковані за унікальним значенням властивості, указаним у параметрі запиту `idProperty`. Параметр запиту `idProperty` посилається на властивість, значення якої є унікальними для об'єкта."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXMtc2VhcmNoX2RvU2VhcmNo.display_name": {
-          "source": "Search for Companies",
+          "source": "Search for companies",
           "message": "Пошук компаній"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb21wYW5pZXMtc2VhcmNoX2RvU2VhcmNo.short_desc": {
@@ -532,7 +532,7 @@
           "message": "Пошук компаній за допомогою фільтрації за властивостями, пошуку через зв'язки та сортування результатів. Дізнайтеся більше про [CRM search](https:-developers.hubspot.com-docs-guides-api-crm-search#make-a-search-request)."
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWNvbXBhbmllcy1jb21wYW55SWRfYXJjaGl2ZQ.display_name": {
-          "source": "Archive a Company",
+          "source": "Archive a company",
           "message": "Архівувати компанію"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWNvbXBhbmllcy1jb21wYW55SWRfYXJjaGl2ZQ.short_desc": {
@@ -544,7 +544,7 @@
           "message": "Видалити компанію за ID. Видалені компанії можна відновити протягом 90 днів після видалення. Дізнайтеся більше про [відновлення записів](https:-knowledge.hubspot.com-records-restore-deleted-records)."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbXBhbmllcy1jb21wYW55SWRfZ2V0QnlJZA.display_name": {
-          "source": "Retrieve a Company",
+          "source": "Retrieve a company",
           "message": "Отримати компанію"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbXBhbmllcy1jb21wYW55SWRfZ2V0QnlJZA.short_desc": {
@@ -556,7 +556,7 @@
           "message": "Отримати компанію за її ID (`companyId`) або за унікальною властивістю (`idProperty`). Ви можете вказати, що саме повертати, за допомогою параметра запиту `properties`."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtY29tcGFuaWVzLWNvbXBhbnlJZF91cGRhdGU.display_name": {
-          "source": "Update a Company",
+          "source": "Update a company",
           "message": "Оновити компанію"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtY29tcGFuaWVzLWNvbXBhbnlJZF91cGRhdGU.short_desc": {
@@ -568,7 +568,7 @@
           "message": "Оновити компанію за ID (`companyId`) або унікальним значенням властивості (`idProperty`). Надані значення властивостей буде перезаписано. Властивості, доступні лише для читання, та неіснуючі властивості призведуть до помилки. Значення властивостей можна очистити, передавши порожній рядок."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbnRhY3Rz.display_name": {
-          "source": "List Contacts",
+          "source": "List contacts",
           "message": "Список контактів"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbnRhY3Rz.short_desc": {
@@ -580,7 +580,7 @@
           "message": "Прочитати сторінку контактів. Керуйте тим, що повертається, за допомогою параметра запиту `properties`."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb250YWN0cw.display_name": {
-          "source": "Create Contact",
+          "source": "Create contact",
           "message": "Створити контакт"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb250YWN0cw.short_desc": {
@@ -592,7 +592,7 @@
           "message": "Створити контакт із зазначеними властивостями та повернути копію об'єкта, включно з ID. Надано документацію та приклади для створення стандартних контактів."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb250YWN0cy1zZWFyY2g.display_name": {
-          "source": "Search Contacts",
+          "source": "Search contacts",
           "message": "Пошук контактів"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1jb250YWN0cy1zZWFyY2g.short_desc": {
@@ -604,7 +604,7 @@
           "message": "Пошук контактів за певними критеріями"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWNvbnRhY3RzLWNvbnRhY3RJZA.display_name": {
-          "source": "Delete Contact",
+          "source": "Delete contact",
           "message": "Видалити контакт"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWNvbnRhY3RzLWNvbnRhY3RJZA.short_desc": {
@@ -616,7 +616,7 @@
           "message": "Перемістити об'єкт, ідентифікований за `contactId`, у кошик."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbnRhY3RzLWNvbnRhY3RJZA.display_name": {
-          "source": "Retrieve Contact",
+          "source": "Retrieve contact",
           "message": "Отримати контакт"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWNvbnRhY3RzLWNvbnRhY3RJZA.short_desc": {
@@ -628,7 +628,7 @@
           "message": "Прочитати об'єкт, ідентифікований за `contactId`. За замовчуванням `contactId` посилається на внутрішній ID об'єкта, або за вибором на будь-яке унікальне значення властивості, вказане в параметрі запиту `idProperty`. Керуйте тим, що повертається, за допомогою параметра запиту `properties`."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtY29udGFjdHMtY29udGFjdElk.display_name": {
-          "source": "Update Contact",
+          "source": "Update contact",
           "message": "Оновити контакт"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtY29udGFjdHMtY29udGFjdElk.short_desc": {
@@ -640,7 +640,7 @@
           "message": "Виконати часткове оновлення об'єкта, ідентифікованого за `contactId`. За замовчуванням `contactId` посилається на внутрішній ID об'єкта або за бажанням на будь-яке унікальне значення властивості, указане в параметрі запиту `idProperty`. Надані значення властивостей буде перезаписано. Властивості, доступні лише для читання, та неіснуючі властивості ігноруватимуться. Значення властивостей можна очистити, передавши порожній рядок."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLW9iamVjdFR5cGVfZ2V0UGFnZQ.display_name": {
-          "source": "List Custom Objects",
+          "source": "List custom objects",
           "message": "Список користувацьких об'єктів"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLW9iamVjdFR5cGVfZ2V0UGFnZQ.short_desc": {
@@ -652,7 +652,7 @@
           "message": "Прочитати сторінку об'єктів. Керуйте тим, що повертається, за допомогою параметра запиту `properties`."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlX2NyZWF0ZQ.display_name": {
-          "source": "Create Custom Object",
+          "source": "Create custom object",
           "message": "Створити кастомний об'єкт"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlX2NyZWF0ZQ.short_desc": {
@@ -664,7 +664,7 @@
           "message": "Створити об'єкт CRM із зазначеними властивостями та повернути копію об'єкта, включно з ID. Надано документацію та приклади для створення стандартних об'єктів."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlLWJhdGNoLXVwc2VydA.display_name": {
-          "source": "Create or Update Custom Objects",
+          "source": "Create or update custom objects",
           "message": "Створити або оновити кастомні об'єкти"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlLWJhdGNoLXVwc2VydA.short_desc": {
@@ -676,7 +676,7 @@
           "message": "Post-crm-v3-objects-object type-batch-upsert"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlLXNlYXJjaF9kb1NlYXJjaA.display_name": {
-          "source": "Search Custom Objects",
+          "source": "Search custom objects",
           "message": "Пошук кастомних об'єктів"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1vYmplY3RUeXBlLXNlYXJjaF9kb1NlYXJjaA.short_desc": {
@@ -688,7 +688,7 @@
           "message": "Пошук кастомних об'єктів за певними критеріями"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLW9iamVjdFR5cGUtb2JqZWN0SWRfYXJjaGl2ZQ.display_name": {
-          "source": "Delete Custom Object",
+          "source": "Delete custom object",
           "message": "Видалити користувацький об'єкт"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLW9iamVjdFR5cGUtb2JqZWN0SWRfYXJjaGl2ZQ.short_desc": {
@@ -700,7 +700,7 @@
           "message": "Перемістити об'єкт, ідентифікований за `objectId`, у кошик."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLW9iamVjdFR5cGUtb2JqZWN0SWRfZ2V0QnlJZA.display_name": {
-          "source": "Retrieve Custom Object",
+          "source": "Retrieve custom object",
           "message": "Отримати користувацький об'єкт"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLW9iamVjdFR5cGUtb2JqZWN0SWRfZ2V0QnlJZA.short_desc": {
@@ -712,7 +712,7 @@
           "message": "Прочитати об'єкт, ідентифікований за `objectId`. За замовчуванням `objectId` посилається на внутрішній ID об'єкта, або за вибором на будь-яке унікальне значення властивості, вказане в параметрі запиту `idProperty`. Керуйте тим, що повертається, за допомогою параметра запиту `properties`."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtb2JqZWN0VHlwZS1vYmplY3RJZF91cGRhdGU.display_name": {
-          "source": "Update Custom Object",
+          "source": "Update custom object",
           "message": "Оновити власний об'єкт"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtb2JqZWN0VHlwZS1vYmplY3RJZF91cGRhdGU.short_desc": {
@@ -724,7 +724,7 @@
           "message": "Виконати часткове оновлення об'єкта, ідентифікованого за допомогою `objectId`. `objectId` за замовчуванням посилається на внутрішній ID об'єкта або, за бажанням, на будь-яке унікальне значення властивості, як указано в параметрі запиту `idProperty`. Надані значення властивостей буде перезаписано. Властивості, доступні лише для читання, та неіснуючі властивості буде проігноровано. Значення властивостей можна очистити, передавши порожній рядок."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWRlYWxzX2dldFBhZ2U.display_name": {
-          "source": "List Deals",
+          "source": "List deals",
           "message": "Список угод"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWRlYWxzX2dldFBhZ2U.short_desc": {
@@ -736,7 +736,7 @@
           "message": "Прочитати сторінку угод. Керуйте тим, що повертається, за допомогою параметра запиту `properties`."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFsc19jcmVhdGU.display_name": {
-          "source": "Create Deal",
+          "source": "Create deal",
           "message": "Створити угоду"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFsc19jcmVhdGU.short_desc": {
@@ -748,7 +748,7 @@
           "message": "Створити угоду із зазначеними властивостями та повернути копію об'єкта, включно з ID. Надано документацію та приклади для створення стандартних угод."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFscy1iYXRjaC11cHNlcnRfdXBzZXJ0.display_name": {
-          "source": "Create or Update Deals",
+          "source": "Create or update deals",
           "message": "Створити або оновити угоди"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFscy1iYXRjaC11cHNlcnRfdXBzZXJ0.short_desc": {
@@ -760,7 +760,7 @@
           "message": "Post-crm-v3-objects-deals-batch-upsert upsert"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFscy1zZWFyY2hfZG9TZWFyY2g.display_name": {
-          "source": "Search Deals",
+          "source": "Search deals",
           "message": "Пошук угод"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1kZWFscy1zZWFyY2hfZG9TZWFyY2g.short_desc": {
@@ -772,7 +772,7 @@
           "message": "Пошук угод за певними критеріями"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWRlYWxzLWRlYWxJZF9hcmNoaXZl.display_name": {
-          "source": "Delete a Deal",
+          "source": "Delete a deal",
           "message": "Видалити угоду"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWRlYWxzLWRlYWxJZF9hcmNoaXZl.short_desc": {
@@ -784,7 +784,7 @@
           "message": "Перемістити об'єкт, ідентифікований за `dealId`, у кошик."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWRlYWxzLWRlYWxJZF9nZXRCeUlk.display_name": {
-          "source": "Retrieve Deal",
+          "source": "Retrieve deal",
           "message": "Отримати угоду"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWRlYWxzLWRlYWxJZF9nZXRCeUlk.short_desc": {
@@ -796,7 +796,7 @@
           "message": "Прочитати об'єкт, ідентифікований за `dealId`. За замовчуванням `dealId` посилається на внутрішній ID об'єкта, або за вибором на будь-яке унікальне значення властивості, вказане в параметрі запиту `idProperty`. Керуйте тим, що повертається, за допомогою параметра запиту `properties`."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtZGVhbHMtZGVhbElkX3VwZGF0ZQ.display_name": {
-          "source": "Update Deal",
+          "source": "Update deal",
           "message": "Оновити угоду"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtZGVhbHMtZGVhbElkX3VwZGF0ZQ.short_desc": {
@@ -808,7 +808,7 @@
           "message": "Виконати часткове оновлення об'єкта, ідентифікованого за допомогою `dealId`. `dealId` за замовчуванням посилається на внутрішній ID об'єкта або, за бажанням, на будь-яке унікальне значення властивості, як указано в параметрі запиту `idProperty`. Надані значення властивостей буде перезаписано. Властивості, доступні лише для читання, та неіснуючі властивості буде проігноровано. Значення властивостей можна очистити, передавши порожній рядок."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWxlYWRzX2dldFBhZ2U.display_name": {
-          "source": "List Leads",
+          "source": "List leads",
           "message": "Список лідів"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWxlYWRzX2dldFBhZ2U.short_desc": {
@@ -820,7 +820,7 @@
           "message": "Прочитати сторінку лідів. Керуйте тим, що повертається, за допомогою параметра запиту `properties`."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkc19jcmVhdGU.display_name": {
-          "source": "Create Lead",
+          "source": "Create lead",
           "message": "Створити лід"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkc19jcmVhdGU.short_desc": {
@@ -832,7 +832,7 @@
           "message": "Створити ліда із зазначеними властивостями та повернути копію об'єкта, включно з ID. Надано документацію та приклади для створення стандартних лідів."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkcy1iYXRjaC11cHNlcnRfdXBzZXJ0.display_name": {
-          "source": "Create or Update Leads",
+          "source": "Create or update leads",
           "message": "Створити або оновити лідів"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkcy1iYXRjaC11cHNlcnRfdXBzZXJ0.short_desc": {
@@ -844,7 +844,7 @@
           "message": "Створити або оновити записи, ідентифіковані за `leadsId` або за бажанням за унікальним значенням властивості, указаним у параметрі запиту `idProperty`. За замовчуванням `leadsId` посилається на внутрішній ID об'єкта, а параметр запиту `idProperty` посилається на властивість, значення якої є унікальними для об'єкта."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkcy1zZWFyY2hfZG9TZWFyY2g.display_name": {
-          "source": "Search Leads",
+          "source": "Search leads",
           "message": "Пошук лідів"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1sZWFkcy1zZWFyY2hfZG9TZWFyY2g.short_desc": {
@@ -856,7 +856,7 @@
           "message": "Пошук лідів за певними критеріями"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWxlYWRzLWxlYWRzSWRfYXJjaGl2ZQ.display_name": {
-          "source": "Delete Lead",
+          "source": "Delete lead",
           "message": "Видалити лід"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLWxlYWRzLWxlYWRzSWRfYXJjaGl2ZQ.short_desc": {
@@ -868,7 +868,7 @@
           "message": "Перемістити об'єкт, ідентифікований за `leadsId`, у кошик."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWxlYWRzLWxlYWRzSWRfZ2V0QnlJZA.display_name": {
-          "source": "Retrieve Lead",
+          "source": "Retrieve lead",
           "message": "Отримати лід"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLWxlYWRzLWxlYWRzSWRfZ2V0QnlJZA.short_desc": {
@@ -880,7 +880,7 @@
           "message": "Прочитати об'єкт, ідентифікований за `leadsId`. За замовчуванням `leadsId` посилається на внутрішній ID об'єкта, або за вибором на будь-яке унікальне значення властивості, вказане в параметрі запиту `idProperty`. Керуйте тим, що повертається, за допомогою параметра запиту `properties`."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtbGVhZHMtbGVhZHNJZF91cGRhdGU.display_name": {
-          "source": "Update Lead",
+          "source": "Update lead",
           "message": "Оновити лід"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtbGVhZHMtbGVhZHNJZF91cGRhdGU.short_desc": {
@@ -892,7 +892,7 @@
           "message": "Виконати часткове оновлення об'єкта, ідентифікованого за допомогою `leadsId`, або, за бажанням, унікального значення властивості, як указано в параметрі запиту `idProperty`. `leadsId` за замовчуванням посилається на внутрішній ID об'єкта, а параметр запиту `idProperty` посилається на властивість, значення якої є унікальними для об'єкта. Надані значення властивостей буде перезаписано. Властивості, доступні лише для читання, та неіснуючі властивості призведуть до помилки. Значення властивостей можна очистити, передавши порожній рядок."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXByb2R1Y3RzX2dldFBhZ2U.display_name": {
-          "source": "List Products",
+          "source": "List products",
           "message": "Список продуктів"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXByb2R1Y3RzX2dldFBhZ2U.short_desc": {
@@ -904,7 +904,7 @@
           "message": "Зчитати сторінку продуктів. Керуйте тим, що повертається, за допомогою параметра запиту `properties`."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0c19jcmVhdGU.display_name": {
-          "source": "Create Product",
+          "source": "Create product",
           "message": "Створити товар"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0c19jcmVhdGU.short_desc": {
@@ -916,7 +916,7 @@
           "message": "Створити товар із зазначеними властивостями та повернути копію об'єкта, включно з ID. Надано документацію та приклади для створення стандартних товарів."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0cy1iYXRjaC11cHNlcnRfdXBzZXJ0.display_name": {
-          "source": "Create or Update Products",
+          "source": "Create or update products",
           "message": "Створити або оновити товари"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0cy1iYXRjaC11cHNlcnRfdXBzZXJ0.short_desc": {
@@ -928,7 +928,7 @@
           "message": "Створити або оновити записи, ідентифіковані за унікальним значенням властивості, указаним у параметрі запиту `idProperty`. Параметр запиту `idProperty` посилається на властивість, значення якої є унікальними для об'єкта."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0cy1zZWFyY2hfZG9TZWFyY2g.display_name": {
-          "source": "Search Products",
+          "source": "Search products",
           "message": "Пошук товарів"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy1wcm9kdWN0cy1zZWFyY2hfZG9TZWFyY2g.short_desc": {
@@ -940,7 +940,7 @@
           "message": "Пошук товарів за певними критеріями"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLXByb2R1Y3RzLXByb2R1Y3RJZF9hcmNoaXZl.display_name": {
-          "source": "Delete Product",
+          "source": "Delete product",
           "message": "Видалити товар"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLXByb2R1Y3RzLXByb2R1Y3RJZF9hcmNoaXZl.short_desc": {
@@ -952,7 +952,7 @@
           "message": "Перемістити об'єкт, ідентифікований за `productId`, у кошик."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXByb2R1Y3RzLXByb2R1Y3RJZF9nZXRCeUlk.display_name": {
-          "source": "Retrieve Product",
+          "source": "Retrieve product",
           "message": "Отримати продукт"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXByb2R1Y3RzLXByb2R1Y3RJZF9nZXRCeUlk.short_desc": {
@@ -964,7 +964,7 @@
           "message": "Прочитати об'єкт, ідентифікований за `productId`. За замовчуванням `productId` посилається на внутрішній ID об'єкта, або за вибором на будь-яке унікальне значення властивості, вказане в параметрі запиту `idProperty`. Керуйте тим, що повертається, за допомогою параметра запиту `properties`."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtcHJvZHVjdHMtcHJvZHVjdElkX3VwZGF0ZQ.display_name": {
-          "source": "Update Product",
+          "source": "Update product",
           "message": "Оновити продукт"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtcHJvZHVjdHMtcHJvZHVjdElkX3VwZGF0ZQ.short_desc": {
@@ -976,7 +976,7 @@
           "message": "Виконати часткове оновлення об'єкта, ідентифікованого за допомогою `productId`. `productId` за замовчуванням посилається на внутрішній ID об'єкта або, за бажанням, на будь-яке унікальне значення властивості, як указано в параметрі запиту `idProperty`. Надані значення властивостей буде перезаписано. Властивості, доступні лише для читання, та неіснуючі властивості призведуть до помилки. Значення властивостей можна очистити, передавши порожній рядок."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXRpY2tldHNfZ2V0UGFnZQ.display_name": {
-          "source": "List Tickets",
+          "source": "List tickets",
           "message": "Список тікетів"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXRpY2tldHNfZ2V0UGFnZQ.short_desc": {
@@ -988,7 +988,7 @@
           "message": "Зчитати сторінку тікетів. Керуйте тим, що повертається, за допомогою параметра запиту `properties`."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzX2NyZWF0ZQ.display_name": {
-          "source": "Create Ticket",
+          "source": "Create ticket",
           "message": "Створити тікет"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzX2NyZWF0ZQ.short_desc": {
@@ -1000,7 +1000,7 @@
           "message": "Створити тікет із зазначеними властивостями та повернути копію об'єкта, включно з ID. Надано документацію та приклади для створення стандартних тікетів."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzLWJhdGNoLXVwc2VydF91cHNlcnQ.display_name": {
-          "source": "Create or Update Tickets",
+          "source": "Create or update tickets",
           "message": "Створити або оновити тікети"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzLWJhdGNoLXVwc2VydF91cHNlcnQ.short_desc": {
@@ -1012,7 +1012,7 @@
           "message": "Post-crm-v3-objects-tickets-batch-upsert upsert"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzLXNlYXJjaF9kb1NlYXJjaA.display_name": {
-          "source": "Search Tickets",
+          "source": "Search tickets",
           "message": "Пошук тікетів"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy10aWNrZXRzLXNlYXJjaF9kb1NlYXJjaA.short_desc": {
@@ -1024,7 +1024,7 @@
           "message": "Пошук тікетів за певними критеріями"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLXRpY2tldHMtdGlja2V0SWRfYXJjaGl2ZQ.display_name": {
-          "source": "Delete Ticket",
+          "source": "Delete ticket",
           "message": "Видалити тікет"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlLWNybS12My1vYmplY3RzLXRpY2tldHMtdGlja2V0SWRfYXJjaGl2ZQ.short_desc": {
@@ -1036,7 +1036,7 @@
           "message": "Перемістити об'єкт, ідентифікований за `ticketId`, у кошик."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXRpY2tldHMtdGlja2V0SWRfZ2V0QnlJZA.display_name": {
-          "source": "Retrieve Ticket",
+          "source": "Retrieve ticket",
           "message": "Отримати тікет"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXRpY2tldHMtdGlja2V0SWRfZ2V0QnlJZA.short_desc": {
@@ -1048,7 +1048,7 @@
           "message": "Зчитати об'єкт, ідентифікований за `ticketId`. За замовчуванням `ticketId` посилається на внутрішній ID об'єкта, або за бажанням на будь-яке унікальне значення властивості, визначене параметром запиту `idProperty`. Керуйте тим, що повертається, за допомогою параметра запиту `properties`."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtdGlja2V0cy10aWNrZXRJZF91cGRhdGU.display_name": {
-          "source": "Update Ticket",
+          "source": "Update ticket",
           "message": "Оновити тікет"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtdGlja2V0cy10aWNrZXRJZF91cGRhdGU.short_desc": {
@@ -1060,7 +1060,7 @@
           "message": "Виконати часткове оновлення об'єкта, ідентифікованого за допомогою `ticketId`. `ticketId` за замовчуванням посилається на внутрішній ID об'єкта або, за бажанням, на будь-яке унікальне значення властивості, як указано в параметрі запиту `idProperty`. Надані значення властивостей буде перезаписано. Властивості, доступні лише для читання, та неіснуючі властивості буде проігноровано. Значення властивостей можна очистити, передавши порожній рядок."
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXVzZXJz.display_name": {
-          "source": "List Users",
+          "source": "List users",
           "message": "Список користувачів"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXVzZXJz.short_desc": {
@@ -1072,7 +1072,7 @@
           "message": "Зчитати сторінку користувачів. Керуйте тим, що повертається, за допомогою параметра запиту `properties`."
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy11c2Vycy1iYXRjaC11cHNlcnQ.display_name": {
-          "source": "Create or Update Users",
+          "source": "Create or update users",
           "message": "Створити або оновити користувачів"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy11c2Vycy1iYXRjaC11cHNlcnQ.short_desc": {
@@ -1084,7 +1084,7 @@
           "message": "Post-crm-v3-objects-users-batch-upsert"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy11c2Vycy1zZWFyY2g.display_name": {
-          "source": "Search Users",
+          "source": "Search users",
           "message": "Пошук користувачів"
         },
         "app.SHVic3BvdA.action.cG9zdC1jcm0tdjMtb2JqZWN0cy11c2Vycy1zZWFyY2g.short_desc": {
@@ -1096,7 +1096,7 @@
           "message": "Пошук користувачів за певними критеріями"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXVzZXJzLXVzZXJJZA.display_name": {
-          "source": "Retrieve User",
+          "source": "Retrieve user",
           "message": "Отримати користувача"
         },
         "app.SHVic3BvdA.action.Z2V0LWNybS12My1vYmplY3RzLXVzZXJzLXVzZXJJZA.short_desc": {
@@ -1108,7 +1108,7 @@
           "message": "Зчитати об'єкт, ідентифікований за `userId`. За замовчуванням `userId` посилається на внутрішній ID об'єкта, або за бажанням на будь-яке унікальне значення властивості, визначене параметром запиту `idProperty`. Керуйте тим, що повертається, за допомогою параметра запиту `properties`."
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtdXNlcnMtdXNlcklk.display_name": {
-          "source": "Update User",
+          "source": "Update user",
           "message": "Оновити користувача"
         },
         "app.SHVic3BvdA.action.cGF0Y2gtY3JtLXYzLW9iamVjdHMtdXNlcnMtdXNlcklk.short_desc": {
@@ -1120,7 +1120,7 @@
           "message": "Виконати часткове оновлення об'єкта, ідентифікованого за допомогою `userId`. `userId` за замовчуванням посилається на внутрішній ID об'єкта або, за бажанням, на будь-яке унікальне значення властивості, як указано в параметрі запиту `idProperty`. Надані значення властивостей буде перезаписано. Властивості, доступні лише для читання, та неіснуючі властивості буде проігноровано. Значення властивостей можна очистити, передавши порожній рядок."
         },
         "app.SHVic3BvdA.action.Y3JlYXRlX2xpc3Q.display_name": {
-          "source": "Create List",
+          "source": "Create list",
           "message": "Створити список"
         },
         "app.SHVic3BvdA.action.Y3JlYXRlX2xpc3Q.short_desc": {
@@ -1132,7 +1132,7 @@
           "message": "Створює новий список у HubSpot CRM із зазначеною конфігурацією та властивостями."
         },
         "app.SHVic3BvdA.action.c2VhcmNoX2xpc3Rz.display_name": {
-          "source": "Search Lists",
+          "source": "Search lists",
           "message": "Шукати списки"
         },
         "app.SHVic3BvdA.action.c2VhcmNoX2xpc3Rz.short_desc": {
@@ -1144,7 +1144,7 @@
           "message": "Пошук та отримання списків HubSpot на основі вказаних критеріїв і фільтрів."
         },
         "app.SHVic3BvdA.action.ZGVsZXRlX2xpc3Q.display_name": {
-          "source": "Delete List",
+          "source": "Delete list",
           "message": "Видалити список"
         },
         "app.SHVic3BvdA.action.ZGVsZXRlX2xpc3Q.short_desc": {
@@ -1156,7 +1156,7 @@
           "message": "Назавжди видаляє вказаний список із HubSpot CRM за його ID."
         },
         "app.SHVic3BvdA.action.Z2V0X2xpc3Q.display_name": {
-          "source": "Get List",
+          "source": "Get list",
           "message": "Отримати список"
         },
         "app.SHVic3BvdA.action.Z2V0X2xpc3Q.short_desc": {
@@ -1168,7 +1168,7 @@
           "message": "Отримує детальну інформацію про певний список HubSpot за допомогою його унікального ідентифікатора."
         },
         "app.SHVic3BvdA.action.YWRkX21lbWJlcnNoaXBz.display_name": {
-          "source": "Add List Records",
+          "source": "Add list records",
           "message": "Додати записи до списку"
         },
         "app.SHVic3BvdA.action.YWRkX21lbWJlcnNoaXBz.short_desc": {
@@ -1180,7 +1180,7 @@
           "message": "Додає вказані записи як учасників до наявного списку HubSpot."
         },
         "app.SHVic3BvdA.action.YWRkX21lbWJlcnNfZnJvbV9zb3VyY2VfbGlzdA.display_name": {
-          "source": "Add Records from Another List",
+          "source": "Add records from another list",
           "message": "Додати записи з іншого списку"
         },
         "app.SHVic3BvdA.action.YWRkX21lbWJlcnNfZnJvbV9zb3VyY2VfbGlzdA.short_desc": {
@@ -1192,7 +1192,7 @@
           "message": "Додає всіх учасників із вихідного списку HubSpot до цільового списку, фактично копіюючи членство."
         },
         "app.SHVic3BvdA.action.cmVtb3ZlX21lbWJlcnNfZnJvbV9saXN0.display_name": {
-          "source": "Remove List Records",
+          "source": "Remove list records",
           "message": "Видалити записи зі списку"
         },
         "app.SHVic3BvdA.action.cmVtb3ZlX21lbWJlcnNfZnJvbV9saXN0.short_desc": {
@@ -1204,7 +1204,7 @@
           "message": "Видаляє вказані записи з наявного членства в списку HubSpot."
         },
         "app.SHVic3BvdA.action.Z2V0X2Zvcm1z.display_name": {
-          "source": "List Forms",
+          "source": "List forms",
           "message": "Список форм"
         },
         "app.SHVic3BvdA.action.Z2V0X2Zvcm1z.short_desc": {
@@ -1216,7 +1216,7 @@
           "message": "Повертає список визначень маркетингових форм у вашому обліковому записі HubSpot, за бажанням відфільтрованих за типом форми (вбудована HubSpot, captured, спливаючий потік або коментар до блогу) та статусом архівування."
         },
         "app.SHVic3BvdA.action.Y3JlYXRlX2Zvcm0.display_name": {
-          "source": "Create Form",
+          "source": "Create form",
           "message": "Створити форму"
         },
         "app.SHVic3BvdA.action.Y3JlYXRlX2Zvcm0.short_desc": {
@@ -3896,7 +3896,7 @@
           "message": "Обов’язковий текст про приватність і обробку даних, який пояснює права користувачів та захист їхніх даних."
         },
         "app.SHVic3BvdA.action.Y3JlYXRlX2Zvcm0.option.bGVnYWxDb25zZW50T3B0aW9ucw.union.TGVnYWxDb25zZW50T3B0aW9uc0xlZ2l0aW1hdGVJbnRlcmVzdCM4YTNjOTdjZDBmOWMzNzA5OWU4NGNhZmEyZDcxMWUzYTQ5ZmY2ZDBjZWMzOWY0M2YyYTY4YzNkMzA5MGQ1MmNj.field.c3Vic2NyaXB0aW9uVHlwZUlkcw.display_name": {
-          "source": "Subscription type ids",
+          "source": "Subscription type IDs",
           "message": "ID типів підписки"
         },
         "app.SHVic3BvdA.action.Y3JlYXRlX2Zvcm0.option.bGVnYWxDb25zZW50T3B0aW9ucw.union.TGVnYWxDb25zZW50T3B0aW9uc0xlZ2l0aW1hdGVJbnRlcmVzdCM4YTNjOTdjZDBmOWMzNzA5OWU4NGNhZmEyZDcxMWUzYTQ5ZmY2ZDBjZWMzOWY0M2YyYTY4YzNkMzA5MGQ1MmNj.field.dHlwZQ.display_name": {
@@ -4096,7 +4096,7 @@
           "message": "Час оновлення"
         },
         "app.SHVic3BvdA.action.YXJjaGl2ZV9mb3Jt.display_name": {
-          "source": "Archive Form",
+          "source": "Archive form",
           "message": "Архівувати форму"
         },
         "app.SHVic3BvdA.action.YXJjaGl2ZV9mb3Jt.short_desc": {
@@ -4108,7 +4108,7 @@
           "message": "Архівує визначення форми HubSpot. Нові відправлення більше не прийматимуться; визначення буде остаточно видалено через три місяці після архівування."
         },
         "app.SHVic3BvdA.action.Z2V0X2Zvcm0.display_name": {
-          "source": "Get Form",
+          "source": "Get form",
           "message": "Отримати форму"
         },
         "app.SHVic3BvdA.action.Z2V0X2Zvcm0.short_desc": {
@@ -4120,7 +4120,7 @@
           "message": "Повертає повне визначення форми для вказаного ID форми, включно з усіма групами полів, конфігурацією, параметрами відображення та налаштуваннями юридичної згоди."
         },
         "app.SHVic3BvdA.action.dXBkYXRlX2Zvcm0.display_name": {
-          "source": "Update Form",
+          "source": "Update form",
           "message": "Оновити форму"
         },
         "app.SHVic3BvdA.action.dXBkYXRlX2Zvcm0.short_desc": {
@@ -4132,7 +4132,7 @@
           "message": "Оновлює один або кілька компонентів визначення форми HubSpot, не впливаючи на решту конфігурації."
         },
         "app.SHVic3BvdA.action.cmVwbGFjZV9mb3Jt.display_name": {
-          "source": "Replace Form",
+          "source": "Replace form",
           "message": "Замінити форму"
         },
         "app.SHVic3BvdA.action.cmVwbGFjZV9mb3Jt.short_desc": {
@@ -4144,7 +4144,7 @@
           "message": "Замінює всі поля визначення форми HubSpot наданими даними. Усі невключені властивості буде скинуто до значень за замовчуванням."
         },
         "app.SHVic3BvdA.action.Z2V0X2xpc3RfcmVjb3Jkcw.display_name": {
-          "source": "Get List Records",
+          "source": "Get list records",
           "message": "Отримати записи списку"
         },
         "app.SHVic3BvdA.action.Z2V0X2xpc3RfcmVjb3Jkcw.short_desc": {
@@ -4216,7 +4216,7 @@
           "message": "Певні властивості, які слід включити у відповідь для кожного запису. Якщо не вказано, повертатимуться властивості за замовчуванням."
         },
         "app.SHVic3BvdA.action.Z2V0X2Zvcm1fc3VibWlzc2lvbnM.display_name": {
-          "source": "Get Form Submissions",
+          "source": "Get form submissions",
           "message": "Отримати відповіді форми"
         },
         "app.SHVic3BvdA.action.Z2V0X2Zvcm1fc3VibWlzc2lvbnM.short_desc": {
@@ -4240,7 +4240,7 @@
           "message": "Унікальний ідентифікатор (GUID) форми HubSpot, відповіді якої потрібно зчитати."
         },
         "app.SHVic3BvdA.action.Z2V0X2Zvcm1fc3VibWlzc2lvbnM.option.bGltaXQ.display_name": {
-          "source": "Page Size",
+          "source": "Page size",
           "message": "Розмір сторінки"
         },
         "app.SHVic3BvdA.action.Z2V0X2Zvcm1fc3VibWlzc2lvbnM.option.bGltaXQ.short_desc": {
@@ -4252,7 +4252,7 @@
           "message": "Кількість відповідей для отримання за один запит. HubSpot обмежує максимум 50; дія автоматично виконує пагінацію, доки не буде досягнуто `Max Results` або не закінчаться сторінки."
         },
         "app.SHVic3BvdA.action.Z2V0X2Zvcm1fc3VibWlzc2lvbnM.option.bWF4UmVzdWx0cw.display_name": {
-          "source": "Max Results",
+          "source": "Max results",
           "message": "Макс. результатів"
         },
         "app.SHVic3BvdA.action.Z2V0X2Zvcm1fc3VibWlzc2lvbnM.option.bWF4UmVzdWx0cw.short_desc": {
@@ -4288,7 +4288,7 @@
           "message": "Необов'язкова мітка часу у форматі ISO 8601. Дія припиняє пагінацію, коли натрапляє на відповідь, старішу за це значення. Застосовується на стороні клієнта, оскільки застаріла кінцева точка не підтримує фільтрацію на стороні сервера."
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.display_name": {
-          "source": "Submit Form",
+          "source": "Submit form",
           "message": "Надіслати форму"
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.short_desc": {
@@ -4324,7 +4324,7 @@
           "message": "Список полів форми для надсилання. Кожен запис повинен містити внутрішнє `name` (відповідає полю у визначенні форми) та `value` для надсилання. `objectTypeId` є необов'язковим і за замовчуванням встановлюється на об'єкт контакту (`0-1`)."
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.ZmllbGRz.field.bmFtZQ.display_name": {
-          "source": "Field Name",
+          "source": "Field name",
           "message": "Назва поля"
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.ZmllbGRz.field.bmFtZQ.short_desc": {
@@ -4336,7 +4336,7 @@
           "message": "Внутрішній назва поля форми, як визначено на формі HubSpot (наприклад, `email`, `firstname`)."
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.ZmllbGRz.field.b2JqZWN0VHlwZUlk.display_name": {
-          "source": "Object Type ID",
+          "source": "Object type ID",
           "message": "ID типу об’єкта"
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.ZmllbGRz.field.b2JqZWN0VHlwZUlk.short_desc": {
@@ -4348,7 +4348,7 @@
           "message": "Необов’язковий ідентифікатор типу об’єкта HubSpot, до якого належить поле. За замовчуванням — об’єкт контактів (`0-1`); явно встановлюється для полів, що належать іншому типу об’єкта."
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.ZmllbGRz.field.dmFsdWU.display_name": {
-          "source": "Field Value",
+          "source": "Field value",
           "message": "Значення поля"
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.ZmllbGRz.field.dmFsdWU.short_desc": {
@@ -4360,7 +4360,7 @@
           "message": "Значення, яке потрібно надіслати для цього поля. Має бути рядком."
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.Y29udGV4dA.display_name": {
-          "source": "Submission Context",
+          "source": "Submission context",
           "message": "Контекст надсилання"
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.Y29udGV4dA.short_desc": {
@@ -4372,7 +4372,7 @@
           "message": "Необов'язковий контекст надсилання, включаючи файл cookie відстеження користувачів HubSpot (`hutk`), IP-адресу, URI/назву/ID сторінки, ID кампанії Salesforce та ключ GoToWebinar."
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.Y29udGV4dA.field.Z29Ub1dlYmluYXJXZWJpbmFyS2V5.display_name": {
-          "source": "GoToWebinar Webinar Key",
+          "source": "GoToWebinar webinar key",
           "message": "Ключ вебінару GoToWebinar"
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.Y29udGV4dA.field.Z29Ub1dlYmluYXJXZWJpbmFyS2V5.short_desc": {
@@ -4384,7 +4384,7 @@
           "message": "Ключ GoToWebinar. Використовується, коли ця заявка — реєстрація на вебінар; HubSpot зареєструє контакт на відповідний подію GoToWebinar."
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.Y29udGV4dA.field.aHV0aw.display_name": {
-          "source": "HubSpot User Token (hutk)",
+          "source": "HubSpot user token (hutk)",
           "message": "Токен користувача HubSpot (hutk)"
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.Y29udGV4dA.field.aHV0aw.short_desc": {
@@ -4396,7 +4396,7 @@
           "message": "Значення `hubspotutk` cookie, встановлене скриптом відстеження HubSpot у браузері відвідувача. Використовується для зв’язку надсилання з існуючим відвідувачем."
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.Y29udGV4dA.field.aXBBZGRyZXNz.display_name": {
-          "source": "IP Address",
+          "source": "IP address",
           "message": "IP-адреса"
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.Y29udGV4dA.field.aXBBZGRyZXNz.short_desc": {
@@ -4420,7 +4420,7 @@
           "message": "ID сторінки HubSpot, де була надіслана форма (тільки коли форма надсилається зі сторінки, що розміщена на HubSpot)."
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.Y29udGV4dA.field.cGFnZU5hbWU.display_name": {
-          "source": "Page Name",
+          "source": "Page name",
           "message": "Назва сторінки"
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.Y29udGV4dA.field.cGFnZU5hbWU.short_desc": {
@@ -4444,7 +4444,7 @@
           "message": "Повна URL-адреса сторінки, з якої було надіслано форму."
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.Y29udGV4dA.field.c2ZkY0NhbXBhaWduSWQ.display_name": {
-          "source": "Salesforce Campaign ID",
+          "source": "Salesforce campaign ID",
           "message": "ID кампанії Salesforce"
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.Y29udGV4dA.field.c2ZkY0NhbXBhaWduSWQ.short_desc": {
@@ -4456,7 +4456,7 @@
           "message": "ID кампанії Salesforce. Використовується, коли обліковий запис HubSpot пов’язаний з організацією Salesforce, щоб асоціювати цю заявку з кампанією."
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.bGVnYWxDb25zZW50T3B0aW9ucw.display_name": {
-          "source": "Legal Consent Options",
+          "source": "Legal consent options",
           "message": "Параметри юридичної згоди"
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.bGVnYWxDb25zZW50T3B0aW9ucw.short_desc": {
@@ -4468,7 +4468,7 @@
           "message": "Необов'язкове корисне навантаження згоди GDPR, що передається до HubSpot. Зверніться до документації HubSpot щодо точної структури `consent` або `legitimateInterest`, необхідної для вашої форми."
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.c3VibWl0dGVkQXQ.display_name": {
-          "source": "Submitted At",
+          "source": "Submitted at",
           "message": "Час надсилання"
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.c3VibWl0dGVkQXQ.short_desc": {
@@ -4480,7 +4480,7 @@
           "message": "Необов'язкова мітка часу ISO 8601 для запису як часу надсилання. За замовчуванням використовується час отримання запиту HubSpot."
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.c2tpcFZhbGlkYXRpb24.display_name": {
-          "source": "Skip Validation",
+          "source": "Skip validation",
           "message": "Пропустити перевірку"
         },
         "app.SHVic3BvdA.action.c3VibWl0X2Zvcm0.option.c2tpcFZhbGlkYXRpb24.short_desc": {
@@ -4492,7 +4492,7 @@
           "message": "Якщо має значення true, HubSpot прийме відправлені дані, навіть якщо деякі значення полів не пройдуть перевірку. Використовуйте з обережністю."
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9jb21wYW55X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.display_name": {
-          "source": "Company Created or Updated",
+          "source": "Company created or updated",
           "message": "Компанію створено або оновлено"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9jb21wYW55X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.short_desc": {
@@ -4504,7 +4504,7 @@
           "message": "Цей тригер активується щоразу, коли запис компанії створюється або змінюється в HubSpot, дозволяючи автоматизувати робочі процеси на основі змін даних компанії."
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9jb21wYW55X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWN0aXZhdGlvbkNyaXRlcmlh.display_name": {
-          "source": "Activation Criteria",
+          "source": "Activation criteria",
           "message": "Критерії активації"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9jb21wYW55X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWN0aXZhdGlvbkNyaXRlcmlh.short_desc": {
@@ -4532,7 +4532,7 @@
           "message": "Спрацьовує під час оновлення наявного об'єкта"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9jb21wYW55X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWRkaXRpb25hbFByb3BlcnRpZXM.display_name": {
-          "source": "Additional Properties",
+          "source": "Additional properties",
           "message": "Додаткові властивості"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9jb21wYW55X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWRkaXRpb25hbFByb3BlcnRpZXM.short_desc": {
@@ -4544,7 +4544,7 @@
           "message": "Виберіть додаткові властивості для додавання до повернутих даних об'єкта"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9jb250YWN0X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.display_name": {
-          "source": "Contact Created or Updated",
+          "source": "Contact created or updated",
           "message": "Контакт створено або оновлено"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9jb250YWN0X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.short_desc": {
@@ -4556,7 +4556,7 @@
           "message": "Активуйте робочі процеси щоразу, коли новий контакт створюється або наявний контакт оновлюється в HubSpot. Ідеально підходить для ефективного керування інформацією про клієнтів."
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9jb250YWN0X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWN0aXZhdGlvbkNyaXRlcmlh.display_name": {
-          "source": "Activation Criteria",
+          "source": "Activation criteria",
           "message": "Критерії активації"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9jb250YWN0X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWN0aXZhdGlvbkNyaXRlcmlh.short_desc": {
@@ -4584,7 +4584,7 @@
           "message": "Спрацьовує під час оновлення наявного об'єкта"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9jb250YWN0X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWRkaXRpb25hbFByb3BlcnRpZXM.display_name": {
-          "source": "Additional Properties",
+          "source": "Additional properties",
           "message": "Додаткові властивості"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9jb250YWN0X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWRkaXRpb25hbFByb3BlcnRpZXM.short_desc": {
@@ -4596,7 +4596,7 @@
           "message": "Виберіть додаткові властивості для додавання до повернутих даних об'єкта"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9jdXN0b21fb2JqZWN0X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.display_name": {
-          "source": "Custom Object Created or Updated",
+          "source": "Custom object created or updated",
           "message": "Настроюваний об'єкт створено або оновлено"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9jdXN0b21fb2JqZWN0X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.short_desc": {
@@ -4608,7 +4608,7 @@
           "message": "Використовуйте цей тригер для фіксації змін у настроюваних об'єктах у HubSpot, гарантуючи, що оновлення настроюваних структур даних обробляються негайно для автоматизації чи інтеграції."
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9jdXN0b21fb2JqZWN0X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWN0aXZhdGlvbkNyaXRlcmlh.display_name": {
-          "source": "Activation Criteria",
+          "source": "Activation criteria",
           "message": "Критерії активації"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9jdXN0b21fb2JqZWN0X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWN0aXZhdGlvbkNyaXRlcmlh.short_desc": {
@@ -4648,7 +4648,7 @@
           "message": "Виберіть настроюваний об'єкт, який потрібно відстежувати на наявність нових або оновлених записів."
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9jdXN0b21fb2JqZWN0X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWRkaXRpb25hbFByb3BlcnRpZXM.display_name": {
-          "source": "Additional Properties",
+          "source": "Additional properties",
           "message": "Додаткові властивості"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9jdXN0b21fb2JqZWN0X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWRkaXRpb25hbFByb3BlcnRpZXM.short_desc": {
@@ -4660,7 +4660,7 @@
           "message": "Виберіть додаткові властивості для додавання до повернутих даних об'єкта"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9kZWFsX2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.display_name": {
-          "source": "Deal Created or Updated",
+          "source": "Deal created or updated",
           "message": "Угоду створено або оновлено"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9kZWFsX2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.short_desc": {
@@ -4672,7 +4672,7 @@
           "message": "Цей тригер спрацьовує під час створення або змінення угоди в HubSpot, дозволяючи відстежувати потенційні продажі та інтегрувати їх із робочими процесами автоматизації воронки продажів."
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9kZWFsX2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWN0aXZhdGlvbkNyaXRlcmlh.display_name": {
-          "source": "Activation Criteria",
+          "source": "Activation criteria",
           "message": "Критерії активації"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9kZWFsX2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWN0aXZhdGlvbkNyaXRlcmlh.short_desc": {
@@ -4700,7 +4700,7 @@
           "message": "Спрацьовує під час оновлення наявного об'єкта"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9kZWFsX2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWRkaXRpb25hbFByb3BlcnRpZXM.display_name": {
-          "source": "Additional Properties",
+          "source": "Additional properties",
           "message": "Додаткові властивості"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9kZWFsX2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWRkaXRpb25hbFByb3BlcnRpZXM.short_desc": {
@@ -4712,7 +4712,7 @@
           "message": "Виберіть додаткові властивості для додавання до повернутих даних об'єкта"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9sZWFkX2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.display_name": {
-          "source": "Lead Created or Updated",
+          "source": "Lead created or updated",
           "message": "Лід створено або оновлено"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9sZWFkX2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.short_desc": {
@@ -4724,7 +4724,7 @@
           "message": "Відстежуйте нові ліди та оновлення наявних лідів у HubSpot за допомогою цього тригера, забезпечуючи ефективне керування лідами та процеси подальшої взаємодії."
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9sZWFkX2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWN0aXZhdGlvbkNyaXRlcmlh.display_name": {
-          "source": "Activation Criteria",
+          "source": "Activation criteria",
           "message": "Критерії активації"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9sZWFkX2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWN0aXZhdGlvbkNyaXRlcmlh.short_desc": {
@@ -4752,7 +4752,7 @@
           "message": "Спрацьовує під час оновлення наявного об'єкта"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9sZWFkX2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWRkaXRpb25hbFByb3BlcnRpZXM.display_name": {
-          "source": "Additional Properties",
+          "source": "Additional properties",
           "message": "Додаткові властивості"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9sZWFkX2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWRkaXRpb25hbFByb3BlcnRpZXM.short_desc": {
@@ -4764,7 +4764,7 @@
           "message": "Виберіть додаткові властивості для додавання до повернутих даних об'єкта"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9wcm9kdWN0X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.display_name": {
-          "source": "Product Created or Updated",
+          "source": "Product created or updated",
           "message": "Товар створено або оновлено"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9wcm9kdWN0X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.short_desc": {
@@ -4776,7 +4776,7 @@
           "message": "Цей тригер сповіщає вас про будь-які нові або оновлені товари у вашому обліковому записі HubSpot, забезпечуючи синхронізацію даних про товари з вашими робочими процесами та зовнішніми системами."
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9wcm9kdWN0X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWN0aXZhdGlvbkNyaXRlcmlh.display_name": {
-          "source": "Activation Criteria",
+          "source": "Activation criteria",
           "message": "Критерії активації"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9wcm9kdWN0X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWN0aXZhdGlvbkNyaXRlcmlh.short_desc": {
@@ -4804,7 +4804,7 @@
           "message": "Спрацьовує під час оновлення наявного об'єкта"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9wcm9kdWN0X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWRkaXRpb25hbFByb3BlcnRpZXM.display_name": {
-          "source": "Additional Properties",
+          "source": "Additional properties",
           "message": "Додаткові властивості"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9wcm9kdWN0X2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWRkaXRpb25hbFByb3BlcnRpZXM.short_desc": {
@@ -4816,7 +4816,7 @@
           "message": "Виберіть додаткові властивості для додавання до повернутих даних об'єкта"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF90aWNrZXRfY3JlYXRlZF9vcl91cGRhdGVkX3RyaWdnZXI.display_name": {
-          "source": "Ticket Created or Updated",
+          "source": "Ticket created or updated",
           "message": "Тікет створено або оновлено"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF90aWNrZXRfY3JlYXRlZF9vcl91cGRhdGVkX3RyaWdnZXI.short_desc": {
@@ -4828,7 +4828,7 @@
           "message": "Автоматично запускає робочі процеси під час створення або оновлення тікета підтримки в HubSpot; ідеально підходить для керування операціями підтримки клієнтів і оптимізації вирішення проблем."
         },
         "app.SHVic3BvdA.action.aHVic3BvdF90aWNrZXRfY3JlYXRlZF9vcl91cGRhdGVkX3RyaWdnZXI.option.YWN0aXZhdGlvbkNyaXRlcmlh.display_name": {
-          "source": "Activation Criteria",
+          "source": "Activation criteria",
           "message": "Критерії активації"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF90aWNrZXRfY3JlYXRlZF9vcl91cGRhdGVkX3RyaWdnZXI.option.YWN0aXZhdGlvbkNyaXRlcmlh.short_desc": {
@@ -4856,7 +4856,7 @@
           "message": "Спрацьовує під час оновлення наявного об'єкта"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF90aWNrZXRfY3JlYXRlZF9vcl91cGRhdGVkX3RyaWdnZXI.option.YWRkaXRpb25hbFByb3BlcnRpZXM.display_name": {
-          "source": "Additional Properties",
+          "source": "Additional properties",
           "message": "Додаткові властивості"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF90aWNrZXRfY3JlYXRlZF9vcl91cGRhdGVkX3RyaWdnZXI.option.YWRkaXRpb25hbFByb3BlcnRpZXM.short_desc": {
@@ -4868,7 +4868,7 @@
           "message": "Виберіть додаткові властивості для додавання до повернутих даних об'єкта"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF91c2VyX2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.display_name": {
-          "source": "User Created or Updated",
+          "source": "User created or updated",
           "message": "Користувача створено або оновлено"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF91c2VyX2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.short_desc": {
@@ -4880,7 +4880,7 @@
           "message": "Цей тригер спрацьовує під час створення або оновлення користувача в HubSpot, допомагаючи відстежувати облікові записи користувачів і підтримувати актуальний контроль доступу для вашої команди."
         },
         "app.SHVic3BvdA.action.aHVic3BvdF91c2VyX2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWN0aXZhdGlvbkNyaXRlcmlh.display_name": {
-          "source": "Activation Criteria",
+          "source": "Activation criteria",
           "message": "Критерії активації"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF91c2VyX2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWN0aXZhdGlvbkNyaXRlcmlh.short_desc": {
@@ -4908,7 +4908,7 @@
           "message": "Спрацьовує під час оновлення наявного об'єкта"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF91c2VyX2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWRkaXRpb25hbFByb3BlcnRpZXM.display_name": {
-          "source": "Additional Properties",
+          "source": "Additional properties",
           "message": "Додаткові властивості"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF91c2VyX2NyZWF0ZWRfb3JfdXBkYXRlZF90cmlnZ2Vy.option.YWRkaXRpb25hbFByb3BlcnRpZXM.short_desc": {
@@ -4920,7 +4920,7 @@
           "message": "Виберіть додаткові властивості для додавання до повернутих даних об'єкта"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9mb3JtX3N1Ym1pdHRlZF90cmlnZ2Vy.display_name": {
-          "source": "Form Submitted",
+          "source": "Form submitted",
           "message": "Форму надіслано"
         },
         "app.SHVic3BvdA.action.aHVic3BvdF9mb3JtX3N1Ym1pdHRlZF90cmlnZ2Vy.short_desc": {

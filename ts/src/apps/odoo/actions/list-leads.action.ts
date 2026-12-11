@@ -1,28 +1,37 @@
+// Copyright 2026 Qore Technologies, s.r.o.
+// SPDX-License-Identifier: MIT
+
 import {
   EQoreAppActionCode,
   QoreAppCreator,
   TQoreOptions,
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
-import { getQoreContextRequiredValues } from '../../../global/helpers';
-import { ODOO_APP_NAME, OdooError } from '../constants';
-import { createOdooClient } from '../helpers/constants';
+import { ODOO_APP_NAME } from '../constants';
+import { createOdooClient, getOdooConnection } from '../helpers/constants';
+import {
+  buildOdooFilterDomain,
+  buildOdooOrder,
+  getOdooListPaging,
+  ODOO_FETCH_ALL_OPTION,
+  ODOO_FILTER_OPERATOR_ALLOWED_VALUES,
+  ODOO_INCLUDE_ARCHIVED_OPTION,
+} from '../helpers/filters';
 import { getOdooLeadFieldsAllowedValues } from '../helpers/get-fields-allowed-values';
 import { mapOdooFieldsToQoreType } from '../helpers/map-odoo-field-type-to-qore-type';
+import {
+  getOdooActionError,
+  getOdooFieldDefinitions,
+  searchOdooRawPaged,
+} from '../helpers/records';
+import { ODOO_PAGING_OPTIONS } from '../helpers/supply-chain';
 
 const defaultLeadFields = ['id', 'name', 'email_from', 'contact_name', 'partner_name'];
 
 const options = {
-  limit: {
-    type: 'integer',
-    default_value: 10,
-    required: false,
-  },
-  offset: {
-    type: 'integer',
-    default_value: 0,
-    required: false,
-  },
+  ...ODOO_PAGING_OPTIONS,
+  fetch_all: ODOO_FETCH_ALL_OPTION,
+  include_archived: ODOO_INCLUDE_ARCHIVED_OPTION,
   fields: {
     type: {
       type: 'list',
@@ -69,13 +78,10 @@ const options = {
           searchType: {
             type: 'string',
             required: true,
-            allowed_values: [
-              { value: '=', display_name: 'Equals' },
-              { value: 'like', display_name: 'Contains' },
-            ],
+            allowed_values: ODOO_FILTER_OPERATOR_ALLOWED_VALUES,
             default_value: '=',
           },
-          value: { type: 'string', required: true },
+          value: { type: 'any', required: true },
         },
       },
     },
@@ -88,62 +94,53 @@ const listLeads = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { subdomain, username, password } = getQoreContextRequiredValues({
-      context: { ...context, opts: obj },
-      connectionFields: ['subdomain', 'username', 'password'],
-      ErrorClass: OdooError,
-    });
-
-    const fields = obj?.fields || defaultLeadFields;
-    const sort = obj?.sort;
-    const filter = obj?.filter || [];
-    const limit = obj?.limit || 10;
-    const offset = obj?.offset || 0;
-
     try {
-      const client = await createOdooClient({
-        subdomain,
-        username,
-        password,
-      });
+      const connection = getOdooConnection(context);
+      const { limit, offset } = getOdooListPaging(obj);
+      const fetchAll = Boolean(obj?.fetch_all);
+      const includeArchived = Boolean(obj?.include_archived);
+      const baseFields = obj?.fields || defaultLeadFields;
+      const sort = obj?.sort;
+      const filter = obj?.filter || [];
 
-      let domain: Array<string[]> = [];
-      let order: string | undefined;
+      const client = await createOdooClient(connection);
 
-      if (filter?.length > 0) {
-        domain = filter.map(({ field, value, searchType }) => [field, searchType, value]);
+      const domain = await buildOdooFilterDomain(client, 'crm.lead', filter);
+
+      let requestedFields = [...baseFields];
+      if (includeArchived && !requestedFields.includes('active')) {
+        const definitions = await getOdooFieldDefinitions(client, 'crm.lead');
+        if (Object.hasOwn(definitions, 'active')) {
+          requestedFields = [...requestedFields, 'active'];
+        }
       }
 
-      if (sort?.field) {
-        order = `${sort.field} ${sort.direction || 'asc'}`;
-      }
+      const order = await buildOdooOrder(client, 'crm.lead', sort);
 
-      const result = await client.searchRead('crm.lead', domain, fields, {
+      return await searchOdooRawPaged(client, 'crm.lead', domain, requestedFields, {
         limit,
         offset,
-        ...(order && { order }),
+        fetchAll,
+        ...(order ? { order } : {}),
+        ...(includeArchived ? { context: { active_test: false } } : {}),
       });
-
-      return result;
     } catch (error) {
-      throw new OdooError(`Failed to list leads: ${error}`);
+      throw getOdooActionError('list leads', error);
     }
   },
   get_dynamic_response_type: async (context) => {
-    const { subdomain, username, password } = getQoreContextRequiredValues({
-      context,
-      connectionFields: ['subdomain', 'username', 'password'],
-      ErrorClass: OdooError,
-    });
+    const connection = getOdooConnection(context);
 
-    const fields = context?.opts?.fields || defaultLeadFields;
+    const baseFields = context?.opts?.fields || defaultLeadFields;
+    const fields =
+      context?.opts?.include_archived && !baseFields.includes('active')
+        ? [...baseFields, 'active']
+        : baseFields;
 
     const qoreType = await mapOdooFieldsToQoreType({
       model: 'crm.lead',
       fields,
-      subdomain,
-      username,
-      password,
+      ...connection,
     });
 
     return {

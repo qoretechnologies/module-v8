@@ -1,13 +1,17 @@
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
-import { getQoreContextRequiredValues } from '../../../global/helpers';
-import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
-import { ODOO_APP_NAME, OdooError } from '../constants';
+import {
+  IUpdatedItemsCursor,
+  pollUpdatedItemsForTrigger,
+} from '../../../global/helpers/event-triggers';
+import { ODOO_APP_NAME } from '../constants';
 import { fetchLatestOdooLeadsForTriggers } from '../helpers/fetch-latest-leads';
 import { getOdooCompanyAllowedValues } from '../helpers/get-company-allowed-values';
 import { getOdooStageIdAllowedValues } from '../helpers/get-stage-allowed-values';
 import { getOdooLeadTagAllowedValues } from '../helpers/get-tag-allowed-values';
 import { getOdooTeamIdAllowedValues } from '../helpers/get-team-allowed-values';
 import { getOdooUserIdAllowedValues } from '../helpers/get-user-allowed-values';
+import { getOdooConnection } from '../helpers/constants';
+import { ODOO_FETCH_ALL_MAX_RECORDS, ODOO_TRIGGER_OVERLAP_MS } from '../helpers/records';
 
 const OdooUpdatedLeadTrigger = QoreAppCreator.createLocalizedTrigger({
   app: ODOO_APP_NAME,
@@ -54,19 +58,13 @@ const OdooUpdatedLeadTrigger = QoreAppCreator.createLocalizedTrigger({
     },
   },
   event_function: async (context, update, should_stop) => {
-    const { subdomain, username, password } = getQoreContextRequiredValues({
-      context,
-      connectionFields: ['subdomain', 'username', 'password'],
-      ErrorClass: OdooError,
-    });
+    const connection = getOdooConnection(context);
 
     const { company_id, team_id, user_id, stage_id, lead_type, tag_ids } = context?.opts || {};
 
-    const getItems = () => {
+    const getItems = (cursor?: IUpdatedItemsCursor) => {
       return fetchLatestOdooLeadsForTriggers({
-        subdomain,
-        username,
-        password,
+        ...connection,
         company_id,
         team_id,
         user_id,
@@ -74,28 +72,33 @@ const OdooUpdatedLeadTrigger = QoreAppCreator.createLocalizedTrigger({
         lead_type,
         tag_ids,
         type: 'updated_lead',
+        sinceMs: cursor?.sinceMs,
+        lastId: cursor?.lastId,
+        seenEditsInWindow: cursor?.seenEditsInWindow,
+        evictedCursor: cursor?.evictedCursor,
+        seedOverlap: cursor === undefined,
       });
     };
 
-    await pollCreatedItemsForTrigger({
+    // each change of a lead, by its write_date, rather than each lead once (accepted trade-off:
+    // because Odoo's write_date has 1-second resolution, a second edit to the same lead within
+    // the same second is not delivered as a separate event)
+    await pollUpdatedItemsForTrigger({
       trigger_name: 'odoo_updated_lead',
       uniqueField: 'id',
+      updatedDateField: 'write_date',
+      retainWindowMs: ODOO_TRIGGER_OVERLAP_MS,
+      maxRetainedItems: ODOO_FETCH_ALL_MAX_RECORDS,
       getItems,
       update,
       should_stop,
     });
   },
   get_example_event_data: async (context) => {
-    const { subdomain, username, password } = getQoreContextRequiredValues({
-      context,
-      connectionFields: ['subdomain', 'username', 'password'],
-      ErrorClass: OdooError,
-    });
+    const connection = getOdooConnection(context);
 
     const leads = await fetchLatestOdooLeadsForTriggers({
-      subdomain,
-      username,
-      password,
+      ...connection,
       type: 'updated_lead',
     });
 

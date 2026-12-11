@@ -26,6 +26,30 @@
 public namespace TypeScriptActionInterface {
 #! Generic REST client class for apps provided by the TypeScript API
 public class TypeScriptAppRestClient inherits RestClient {
+    public {
+        #! Explicit oauth1_* option names always stripped before constructing RestClient/RestClientIo
+        const ExplicitOAuth1OptionKeys = (
+            "oauth1_consumer_key",
+            "oauth1_consumer_secret",
+            "oauth1_access_token",
+            "oauth1_access_token_secret",
+            "oauth1_signature_method",
+        );
+
+        #! App-declared OAuth 1.0a option names stripped only for apps that opt into OAuth 1.0a signing
+        const OAuth1OptionKeys = ExplicitOAuth1OptionKeys + (
+            "consumer_key",
+            "consumer_secret",
+            "access_token",
+            "access_token_secret",
+        );
+
+        #! Apps that opt into Magento-compatible OAuth 1.0a signing from app-declared credential options
+        const OAuth1Apps = {
+            "magento": True,
+        };
+    }
+
     private {
         TypeScriptAppRestConnection conn;
 
@@ -37,18 +61,29 @@ public class TypeScriptAppRestClient inherits RestClient {
     private:internal {
         *hash<AsyncCallInfo> post_auth;
         *hash<AsyncCallInfo> post_auth_code;
+        #! OAuth 1.0a signing credentials when configured by an app's post-auth hook
+        *hash<auto> oauth1_opts;
+        #! Custom token path (saved for auth error mapping)
+        *string custom_token_path_saved;
     }
 
     #! calls the base class HTTPClient constructor and optionally connects to the REST server
     constructor(TypeScriptAppRestConnection conn, hash<auto> opts, *softbool do_not_connect)
-            : RestClient(TypeScriptAppRestClient::getRestClientOptions(opts), True) {
+            : RestClient(TypeScriptAppRestClient::getRestClientOptions(opts, conn.getAppName()), True) {
         self.conn := conn;
         post_auth = TsaiProcessState::getPostAuthCall(conn.getAppName());
         post_auth_code = TsaiProcessState::getPostAuthCodeCall(conn.getAppName());
+        oauth1_opts = TypeScriptAppRestClient::extractOAuth1Options(opts, conn.getAppName());
+        custom_token_path_saved = opts.custom_token_path;
         if (TypeScriptAppRestClient::hasOAuth2TokenHeader(opts)) {
             token_header = opts.token_api_key_header;
             # the header that carries the token is a credential, as it is for RestClient when it is given the option
             addSensitiveHeaders(token_header);
+        }
+        if (conn.hasSecretUrlPath() && self.hasCallableMethod("setUrlPathMask")) {
+            call_object_method(self, "setUrlPathMask", string sub (string p) {
+                return conn.scrubSecretUrlText(p);
+            });
         }
 
         if (!do_not_connect) {
@@ -57,7 +92,7 @@ public class TypeScriptAppRestClient inherits RestClient {
         }
     }
 
-    #! Sends the client's token in the token header of an OAuth2 connection
+    #! Signs requests with OAuth 1.0a or sends the client's token in the token header of an OAuth2 connection
     /** Called for a request when it is sent, also when it is sent again after a refresh or a refusal, so the
         header has the token the client holds at that moment (see getRestClientOptions()).  \c RestClient signs a
         polling or a streaming request once: if such a request makes the refresh, it still carries the header of
@@ -68,6 +103,806 @@ public class TypeScriptAppRestClient inherits RestClient {
     private signRequest(string method, *string path, *data body, reference<hash<auto>> hdr) {
         if (token_header && (*string token = getToken())) {
             hdr{token_header} = token;
+        }
+        if (oauth1_opts) {
+            *string form_body = TypeScriptAppRestClient::extractFormUrlEncodedBody(body, hdr);
+            hdr.Authorization = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+                method, getURL(), path, oauth1_opts, NOTHING, NOTHING, form_body);
+        }
+    }
+
+    #! Maps Magento admin 2FA refusal on custom token acquisition to an actionable error message
+    private hash<auto> customGetTokenIntern(*reference<hash<auto>> info, *bool refresh) {
+        try {
+            return RestClient::customGetTokenIntern(\info, refresh);
+        } catch (hash<ExceptionInfo> ex) {
+            TypeScriptAppRestClient::rethrowMappedCustomTokenError(ex, custom_token_path_saved);
+            rethrow;
+        }
+    }
+
+    #! Returns the body string when Content-Type is application/x-www-form-urlencoded, otherwise NOTHING
+    static *string extractFormUrlEncodedBody(*data body, *hash<auto> hdr) {
+        if (!body.val() || !hdr) {
+            return NOTHING;
+        }
+        *string ct;
+        foreach hash<auto> i in (hdr.pairIterator()) {
+            if (i.key.lwr() == "content-type" && i.value.typeCode() == NT_STRING) {
+                ct = i.value;
+                break;
+            }
+        }
+        if (ct.val() && ct =~ /^application\/x-www-form-urlencoded\b/i) {
+            return body.typeCode() == NT_BINARY ? body.toString("UTF-8") : string(body);
+        }
+        return NOTHING;
+    }
+
+    #! Returns @ref True when OAuth 1.0a signing is explicitly enabled for this app or option set
+    static bool isOAuth1Enabled(hash<auto> opts, *string app) {
+        if (opts.oauth1_consumer_key.val()) {
+            return True;
+        }
+        *string app_name = app ?? (opts.app.typeCode() == NT_STRING ? opts.app : NOTHING);
+        return app_name.val() && OAuth1Apps{app_name.lwr()} ? True : False;
+    }
+
+    #! Returns OAuth 1.0a options when OAuth 1.0a signing is enabled for the app and all four credentials are present
+    static *hash<auto> extractOAuth1Options(hash<auto> opts, *string app) {
+        if (!TypeScriptAppRestClient::isOAuth1Enabled(opts, app)) {
+            return NOTHING;
+        }
+        *string ck = opts.oauth1_consumer_key.val() ? string(opts.oauth1_consumer_key)
+            : (opts.consumer_key.val() ? string(opts.consumer_key) : NOTHING);
+        *string cs = opts.oauth1_consumer_secret.val() ? string(opts.oauth1_consumer_secret)
+            : (opts.consumer_secret.val() ? string(opts.consumer_secret) : NOTHING);
+        *string at = opts.oauth1_access_token.val() ? string(opts.oauth1_access_token)
+            : (opts.access_token.val() ? string(opts.access_token) : NOTHING);
+        *string ats = opts.oauth1_access_token_secret.val() ? string(opts.oauth1_access_token_secret)
+            : (opts.access_token_secret.val() ? string(opts.access_token_secret) : NOTHING);
+        if (ck.val() && cs.val() && at.val() && ats.val()) {
+            return {
+                "consumer_key": ck,
+                "consumer_secret": cs,
+                "access_token": at,
+                "access_token_secret": ats,
+                "signature_method": opts.oauth1_signature_method.val()
+                    ? string(opts.oauth1_signature_method)
+                    : "HMAC-SHA256",
+            };
+        }
+        return NOTHING;
+    }
+
+    #! Percent-encodes a string according to RFC 5849 Section 3.6 / RFC 3986 unreserved characters
+    /** @param str the UTF-8 string to encode
+        @return percent-encoded string with uppercase hexadecimal escapes
+    */
+    static string rfc5849PercentEncode(string str) {
+        binary b = str.toBinary();
+        string out = "";
+        int len = b.size();
+        for (int i = 0; i < len; ++i) {
+            int c = b[i];
+            if ((c >= 0x41 && c <= 0x5A)       # A-Z
+                || (c >= 0x61 && c <= 0x7A)    # a-z
+                || (c >= 0x30 && c <= 0x39)    # 0-9
+                || c == 0x2D || c == 0x2E || c == 0x5F || c == 0x7E) { # - . _ ~
+                out += chr(c);
+            } else {
+                out += sprintf("%%%02X", c);
+            }
+        }
+        return out;
+    }
+
+    #! Normalizes a key using PHP parse_str() top-level key rules (after NUL truncation): strips leading
+    #! ASCII spaces and translates '.', ' ', and '[' to '_'.
+    private:internal static string normalizePhpKey(string k) {
+        k =~ s/^ +//;
+        k =~ s/[ .\[]/_/g;
+        return k;
+    }
+
+    #! Compares two strings as PHP 8 \c ksort() compares string keys (SORT_REGULAR, \c zendi_smart_strcmp())
+    /** Two numeric strings (as PHP's \c is_numeric_string_ex() accepts them: optional leading and trailing
+        whitespace, sign, digits, decimal point and exponent, ex: \c "1e1", \c "010", \c " 9.5") compare as numbers,
+        any other pair by its bytes; ported from PHP 8.4 (Zend/zend_operators.c) for Magento's OAuth 1.0a signature
+        order (qore#8681)
+
+        @param s1 the first string
+        @param s2 the second string
+        @return -1, 0 or 1 as \a s1 is less than, equal to or greater than \a s2
+
+        @note the comparison is not transitive for a mix of numeric and other strings (ex: \c "9.0" < \c "1e1" as
+        numbers, but \c "1e1" < \c "5a" < \c "9.0" as bytes)
+    */
+    static int phpSmartStrcmp(string s1, string s2) {
+        *hash<auto> n1 = TypeScriptAppRestClient::phpNumericString(s1);
+        *hash<auto> n2 = n1 ? TypeScriptAppRestClient::phpNumericString(s2) : NOTHING;
+        if (n1 && n2) {
+            float d1 = n1.dval;
+            float d2 = n2.dval;
+            # integers that both overflowed to the same side and are equal as doubles are compared as strings
+            if (!(n1.oflow && n1.oflow == n2.oflow && d1 - d2 == 0.0)) {
+                if (n1.is_double || n2.is_double) {
+                    if (!n1.is_double) {
+                        if (n2.oflow) {
+                            return -n2.oflow;
+                        }
+                        return TypeScriptAppRestClient::phpNormalizeCompare(float(n1.lval) - d2);
+                    }
+                    if (!n2.is_double) {
+                        if (n1.oflow) {
+                            return n1.oflow;
+                        }
+                        return TypeScriptAppRestClient::phpNormalizeCompare(d1 - float(n2.lval));
+                    }
+                    if (!(d1 == d2 && d1.infp())) {
+                        return TypeScriptAppRestClient::phpNormalizeCompare(d1 - d2);
+                    }
+                } else {
+                    return n1.lval <=> n2.lval;
+                }
+            }
+        }
+        return TypeScriptAppRestClient::phpBinaryStrcmp(s1, s2);
+    }
+
+    #! Returns keys in the order of PHP 8 \c ksort() (SORT_REGULAR) of an array with these string keys in this order
+    /** Keys that compare equal (phpSmartStrcmp()) keep their order, as PHP 8 sorts are stable; the sort algorithm is
+        a port of PHP 8.4's \c zend_sort() (Zend/zend_sort.c), as the order of keys whose comparison is not transitive
+        depends on it (qore#8681)
+
+        @param key_list the keys in the order of the array
+        @return the keys in the order that \c ksort() gives them
+    */
+    static list<string> phpKsortKeys(list<string> key_list) {
+        list<int> order = range(key_list.size());
+        TypeScriptAppRestClient::zendSort(key_list, \order, 0, order.size());
+        return map key_list[$1], order;
+    }
+
+    #! ZEND_NORMALIZE_BOOL()
+    private:internal static int phpNormalizeCompare(float n) {
+        return n > 0.0 ? 1 : (n < 0.0 ? -1 : 0);
+    }
+
+    #! zend_binary_strcmp(): byte order, then length
+    private:internal static int phpBinaryStrcmp(string s1, string s2) {
+        binary b1 = s1.toBinary();
+        binary b2 = s2.toBinary();
+        int len = b1.size() < b2.size() ? b1.size() : b2.size();
+        for (int i = 0; i < len; ++i) {
+            if (b1[i] != b2[i]) {
+                return b1[i] < b2[i] ? -1 : 1;
+            }
+        }
+        return b1.size() <=> b2.size();
+    }
+
+    #! is \a c an ASCII digit
+    private:internal static bool phpIsDigit(*int c) {
+        return exists c && c >= 0x30 && c <= 0x39;
+    }
+
+    #! is \a c whitespace for PHP's numeric strings: ' ', '\\t', '\\n', '\\r', '\\v', '\\f'
+    private:internal static bool phpIsNumericSpace(*int c) {
+        return exists c && (c == 0x20 || c == 0x09 || c == 0x0a || c == 0x0d || c == 0x0b || c == 0x0c);
+    }
+
+    #! zend_strtod() of the ASCII string \a s from \a start: the longest prefix [+-]digits[.digits][e[+-]digits]
+    /** @param end set to the offset after the number (\a start if there is none)
+    */
+    private:internal static float phpStrtod(binary b, string s, int start, reference<int> end) {
+        int p = start;
+        if (b[p] == 0x2d || b[p] == 0x2b) {
+            ++p;
+        }
+        int mantissa_digits = 0;
+        while (TypeScriptAppRestClient::phpIsDigit(b[p])) {
+            ++p;
+            ++mantissa_digits;
+        }
+        if (b[p] == 0x2e) {
+            ++p;
+            while (TypeScriptAppRestClient::phpIsDigit(b[p])) {
+                ++p;
+                ++mantissa_digits;
+            }
+        }
+        if (!mantissa_digits) {
+            end = start;
+            return 0.0;
+        }
+        if (b[p] == 0x65 || b[p] == 0x45) {
+            int e = p + 1;
+            if (b[e] == 0x2d || b[e] == 0x2b) {
+                ++e;
+            }
+            if (TypeScriptAppRestClient::phpIsDigit(b[e])) {
+                while (TypeScriptAppRestClient::phpIsDigit(b[e])) {
+                    ++e;
+                }
+                p = e;
+            }
+        }
+        end = p;
+        # the text is ASCII digits, signs, '.' and 'e' only: strtod() rounds it as zend_strtod() does
+        return float(s.substr(start, p - start));
+    }
+
+    #! _is_numeric_string_ex() with a dval and allow_errors = false
+    /** @return NOTHING if \a s is not numeric, otherwise a hash: \c is_double, \c lval (int), \c dval (float) and
+        \c oflow (-1, 0, 1: an integer that overflowed a 64-bit long)
+    */
+    private:internal static *hash<auto> phpNumericString(string s) {
+        binary b = s.toBinary();
+        int length = b.size();
+        if (!length) {
+            return NOTHING;
+        }
+        # a numeric string has only ASCII characters other than NUL, so offsets in s and b are the same below
+        for (int i = 0; i < length; ++i) {
+            if (!b[i] || b[i] >= 0x80) {
+                return NOTHING;
+            }
+        }
+        # is_numeric_string_ex(): a first char above '9' is not numeric
+        if (b[0] > 0x39) {
+            return NOTHING;
+        }
+        int str = 0;
+        while (TypeScriptAppRestClient::phpIsNumericSpace(b[str])) {
+            ++str;
+        }
+        int ptr = str;
+        bool neg;
+        if (b[ptr] == 0x2d) {
+            neg = True;
+            ++ptr;
+        } else if (b[ptr] == 0x2b) {
+            ++ptr;
+        }
+        bool is_double;
+        int oflow = 0;
+        int digits = 0;
+        # MAX_LENGTH_OF_LONG of a 64-bit long
+        int max_length_of_long = 20;
+        if (TypeScriptAppRestClient::phpIsDigit(b[ptr])) {
+            while (b[ptr] == 0x30) {
+                ++ptr;
+            }
+            for (; digits < max_length_of_long; ++digits, ++ptr) {
+                if (TypeScriptAppRestClient::phpIsDigit(b[ptr])) {
+                    continue;
+                }
+                if (b[ptr] == 0x2e) {
+                    is_double = True;
+                } else if (b[ptr] == 0x65 || b[ptr] == 0x45) {
+                    int e = ptr + 1;
+                    if (b[e] == 0x2d || b[e] == 0x2b) {
+                        ptr = e++;
+                    }
+                    if (TypeScriptAppRestClient::phpIsDigit(b[e])) {
+                        is_double = True;
+                    }
+                }
+                break;
+            }
+            if (!is_double && digits >= max_length_of_long) {
+                oflow = b[str] == 0x2d ? -1 : 1;
+                is_double = True;
+            }
+        } else if (b[ptr] == 0x2e && TypeScriptAppRestClient::phpIsDigit(b[ptr + 1])) {
+            is_double = True;
+        } else {
+            return NOTHING;
+        }
+        float dval = 0.0;
+        if (is_double) {
+            dval = TypeScriptAppRestClient::phpStrtod(b, s, str, \ptr);
+        }
+        if (ptr != length) {
+            int endptr = ptr;
+            while (TypeScriptAppRestClient::phpIsNumericSpace(b[endptr])) {
+                ++endptr;
+            }
+            if (endptr != length) {
+                return NOTHING;
+            }
+        }
+        if (!is_double) {
+            if (digits == max_length_of_long - 1) {
+                # strcmp(&ptr[-digits], long_min_digits): the digits and any trailing whitespace after them
+                int cmp = TypeScriptAppRestClient::phpBinaryStrcmp(s.substr(ptr - digits), "9223372036854775808");
+                if (!(cmp < 0 || (cmp == 0 && b[str] == 0x2d))) {
+                    int end;
+                    return {
+                        "is_double": True,
+                        "lval": 0,
+                        "dval": TypeScriptAppRestClient::phpStrtod(b, s, str, \end),
+                        "oflow": b[str] == 0x2d ? -1 : 1,
+                    };
+                }
+            }
+            # with the sign, so that -9223372036854775808 does not overflow
+            int lval = digits ? int((neg ? "-" : "") + s.substr(ptr - digits, digits)) : 0;
+            return {"is_double": False, "lval": lval, "dval": 0.0, "oflow": 0};
+        }
+        return {"is_double": True, "lval": 0, "dval": dval, "oflow": oflow};
+    }
+
+    #! php_array_key_compare_unstable_i() and the stable fallback on the position in the array
+    private:internal static int phpKsortCompare(list<string> key_list, int a, int b) {
+        int rv = TypeScriptAppRestClient::phpSmartStrcmp(key_list[a], key_list[b]);
+        return rv ? rv : (a > b ? 1 : -1);
+    }
+
+    #! swaps two elements of \a order
+    private:internal static zendSwap(reference<list<int>> order, int a, int b) {
+        int t = order[a];
+        order[a] = order[b];
+        order[b] = t;
+    }
+
+    #! zend_sort_3()
+    private:internal static zendSort3(list<string> key_list, reference<list<int>> order, int a, int b, int c) {
+        if (!(TypeScriptAppRestClient::phpKsortCompare(key_list, order[a], order[b]) > 0)) {
+            if (!(TypeScriptAppRestClient::phpKsortCompare(key_list, order[b], order[c]) > 0)) {
+                return;
+            }
+            TypeScriptAppRestClient::zendSwap(\order, b, c);
+            if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[a], order[b]) > 0) {
+                TypeScriptAppRestClient::zendSwap(\order, a, b);
+            }
+            return;
+        }
+        if (!(TypeScriptAppRestClient::phpKsortCompare(key_list, order[c], order[b]) > 0)) {
+            TypeScriptAppRestClient::zendSwap(\order, a, c);
+            return;
+        }
+        TypeScriptAppRestClient::zendSwap(\order, a, b);
+        if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[b], order[c]) > 0) {
+            TypeScriptAppRestClient::zendSwap(\order, b, c);
+        }
+    }
+
+    #! zend_sort_4()
+    private:internal static zendSort4(list<string> key_list, reference<list<int>> order, int a, int b, int c, int d) {
+        TypeScriptAppRestClient::zendSort3(key_list, \order, a, b, c);
+        if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[c], order[d]) > 0) {
+            TypeScriptAppRestClient::zendSwap(\order, c, d);
+            if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[b], order[c]) > 0) {
+                TypeScriptAppRestClient::zendSwap(\order, b, c);
+                if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[a], order[b]) > 0) {
+                    TypeScriptAppRestClient::zendSwap(\order, a, b);
+                }
+            }
+        }
+    }
+
+    #! zend_sort_5()
+    private:internal static zendSort5(list<string> key_list, reference<list<int>> order, int a, int b, int c, int d, int e) {
+        TypeScriptAppRestClient::zendSort4(key_list, \order, a, b, c, d);
+        if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[d], order[e]) > 0) {
+            TypeScriptAppRestClient::zendSwap(\order, d, e);
+            if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[c], order[d]) > 0) {
+                TypeScriptAppRestClient::zendSwap(\order, c, d);
+                if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[b], order[c]) > 0) {
+                    TypeScriptAppRestClient::zendSwap(\order, b, c);
+                    if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[a], order[b]) > 0) {
+                        TypeScriptAppRestClient::zendSwap(\order, a, b);
+                    }
+                }
+            }
+        }
+    }
+
+    #! zend_insert_sort() of the \a nmemb elements of \a order from \a start
+    private:internal static zendInsertSort(list<string> key_list, reference<list<int>> order, int start, int nmemb) {
+        switch (nmemb) {
+            case 0:
+            case 1:
+                return;
+            case 2:
+                if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[start], order[start + 1]) > 0) {
+                    TypeScriptAppRestClient::zendSwap(\order, start, start + 1);
+                }
+                return;
+            case 3:
+                TypeScriptAppRestClient::zendSort3(key_list, \order, start, start + 1, start + 2);
+                return;
+            case 4:
+                TypeScriptAppRestClient::zendSort4(key_list, \order, start, start + 1, start + 2, start + 3);
+                return;
+            case 5:
+                TypeScriptAppRestClient::zendSort5(key_list, \order, start, start + 1, start + 2, start + 3, start + 4);
+                return;
+        }
+        int end = start + nmemb;
+        int sentry = start + 6;
+        for (int i = start + 1; i < sentry; ++i) {
+            int j = i - 1;
+            if (!(TypeScriptAppRestClient::phpKsortCompare(key_list, order[j], order[i]) > 0)) {
+                continue;
+            }
+            while (j != start) {
+                --j;
+                if (!(TypeScriptAppRestClient::phpKsortCompare(key_list, order[j], order[i]) > 0)) {
+                    ++j;
+                    break;
+                }
+            }
+            for (int k = i; k > j; --k) {
+                TypeScriptAppRestClient::zendSwap(\order, k, k - 1);
+            }
+        }
+        for (int i = sentry; i < end; ++i) {
+            int j = i - 1;
+            if (!(TypeScriptAppRestClient::phpKsortCompare(key_list, order[j], order[i]) > 0)) {
+                continue;
+            }
+            while (True) {
+                j -= 2;
+                if (!(TypeScriptAppRestClient::phpKsortCompare(key_list, order[j], order[i]) > 0)) {
+                    ++j;
+                    if (!(TypeScriptAppRestClient::phpKsortCompare(key_list, order[j], order[i]) > 0)) {
+                        ++j;
+                    }
+                    break;
+                }
+                if (j == start) {
+                    break;
+                }
+                if (j == start + 1) {
+                    --j;
+                    if (TypeScriptAppRestClient::phpKsortCompare(key_list, order[i], order[j]) > 0) {
+                        ++j;
+                    }
+                    break;
+                }
+            }
+            for (int k = i; k > j; --k) {
+                TypeScriptAppRestClient::zendSwap(\order, k, k - 1);
+            }
+        }
+    }
+
+    #! zend_sort() (a hybrid insertion sort and quick sort) of the \a nmemb elements of \a order from \a base
+    private:internal static zendSort(list<string> key_list, reference<list<int>> order, int base, int nmemb) {
+        while (True) {
+            if (nmemb <= 16) {
+                TypeScriptAppRestClient::zendInsertSort(key_list, \order, base, nmemb);
+                return;
+            }
+            int start = base;
+            int end = start + nmemb;
+            int offset = nmemb >> 1;
+            int pivot = start + offset;
+            if (nmemb >> 10) {
+                int delta = offset >> 1;
+                TypeScriptAppRestClient::zendSort5(key_list, \order, start, start + delta, pivot, pivot + delta, end - 1);
+            } else {
+                TypeScriptAppRestClient::zendSort3(key_list, \order, start, pivot, end - 1);
+            }
+            TypeScriptAppRestClient::zendSwap(\order, start + 1, pivot);
+            pivot = start + 1;
+            int i = pivot + 1;
+            int j = end - 1;
+            # the partition loop of zend_sort(); "break" is its "goto done"
+            while (True) {
+                bool done;
+                while (TypeScriptAppRestClient::phpKsortCompare(key_list, order[pivot], order[i]) > 0) {
+                    ++i;
+                    if (i == j) {
+                        done = True;
+                        break;
+                    }
+                }
+                if (done) {
+                    break;
+                }
+                --j;
+                if (j == i) {
+                    break;
+                }
+                while (TypeScriptAppRestClient::phpKsortCompare(key_list, order[j], order[pivot]) > 0) {
+                    --j;
+                    if (j == i) {
+                        done = True;
+                        break;
+                    }
+                }
+                if (done) {
+                    break;
+                }
+                TypeScriptAppRestClient::zendSwap(\order, i, j);
+                ++i;
+                if (i == j) {
+                    break;
+                }
+            }
+            TypeScriptAppRestClient::zendSwap(\order, pivot, i - 1);
+            if (i - 1 - start < end - i) {
+                TypeScriptAppRestClient::zendSort(key_list, \order, start, i - start - 1);
+                base = i;
+                nmemb = end - i;
+            } else {
+                TypeScriptAppRestClient::zendSort(key_list, \order, i, end - i);
+                nmemb = i - start - 1;
+            }
+        }
+    }
+
+    #! Builds an OAuth 1.0a Authorization header value compatible with Magento 2.4.9's verifier
+    /** Implements OAuth 1.0a HMAC signing matching \c Magento\\Framework\\Oauth\\Helper\\Request::_processRequest()
+        and \c Magento\\Framework\\Oauth\\Helper\\Signature\\Hmac::normalizeParameters().
+
+        Intentional deviations from strict RFC 5849 Section 3.4.1.3.2 to match Magento 2.4.9:
+        - Duplicate parameter keys keep only the last value (Magento merges into a PHP associative array).
+        - Parameters are sorted by raw, decoded key as PHP 8 \c ksort() sorts them (phpKsortKeys(): two numeric
+          strings, ex: \c 1e1, \c 010, \c 9.5, compare as numbers, any other pair by bytes) before percent-encoding,
+          so array indexes >= 10 (e.g. \c filter_groups[10] vs \c filter_groups[1]) and numeric-string keys match
+          Magento's verifier; Magento sorts with the header's \c oauth_signature in the array, which this does too,
+          and leaves it out of the signature base string (qore#8681).
+        - \c application/x-www-form-urlencoded request bodies (when \a form_body is given) are merged before query
+          string parameters, ignoring any \c oauth_* body keys.
+
+        @param method HTTP method (e.g. \c "GET", \c "POST")
+        @param base_url base server URL
+        @param path request path (may include query string or be a full URL)
+        @param oauth1_opts hash with \c consumer_key, \c consumer_secret, \c access_token, \c access_token_secret,
+            and optional \c signature_method (default \c "HMAC-SHA256")
+        @param timestamp optional fixed epoch seconds string (for deterministic tests)
+        @param nonce optional fixed nonce string (for deterministic tests)
+        @param form_body optional \c application/x-www-form-urlencoded request body string
+        @return formatted \c "OAuth ..." Authorization header value
+    */
+    static string buildOAuth1AuthorizationHeader(string method, string base_url, *string path,
+            hash<auto> oauth1_opts, *string timestamp, *string nonce, *string form_body) {
+        if (!oauth1_opts.consumer_key.val() || !oauth1_opts.consumer_secret.val()
+                || !oauth1_opts.access_token.val() || !oauth1_opts.access_token_secret.val()) {
+            throw "OAUTH1-ERROR", "missing required OAuth 1.0a credentials (consumer_key, consumer_secret, "
+                "access_token, access_token_secret)";
+        }
+        string full_url;
+        if (path.val() && path =~ /^https?:\/\//i) {
+            full_url = path;
+        } else {
+            string trimmed_base = regex_subst(base_url, "/+$", "");
+            if (!path.val()) {
+                full_url = trimmed_base + "/";
+            } else if (path[0] == "/") {
+                # strip any path component from base_url when path is absolute
+                hash<UrlInfo> bu = parse_url(trimmed_base);
+                string scheme = (bu.protocol ?? "https").lwr();
+                string host = (bu.host ?? "").lwr();
+                string port_part = bu.port && !((scheme == "http" && bu.port == 80)
+                    || (scheme == "https" && bu.port == 443))
+                    ? ":" + string(bu.port)
+                    : "";
+                full_url = sprintf("%s://%s%s%s", scheme, host, port_part, path);
+            } else {
+                full_url = trimmed_base + "/" + path;
+            }
+        }
+
+        # Separate query string from normalized base URL
+        string query_str = "";
+        string url_no_frag = regex_subst(full_url, "#.*$", "");
+        int qpos = index(url_no_frag, "?");
+        string url_without_query = qpos >= 0 ? substr(url_no_frag, 0, qpos) : url_no_frag;
+        if (qpos >= 0) {
+            query_str = substr(url_no_frag, qpos + 1);
+        }
+
+        hash<UrlInfo> u = parse_url(url_without_query);
+        string scheme = (u.protocol ?? "https").lwr();
+        string host = (u.host ?? "").lwr();
+        string port_part = u.port && !((scheme == "http" && u.port == 80)
+            || (scheme == "https" && u.port == 443))
+            ? ":" + string(u.port)
+            : "";
+        string norm_path = u.path.val() ? u.path : "/";
+        string norm_url = sprintf("%s://%s%s%s", scheme, host, port_part, norm_path);
+
+        string ts = timestamp.val() ? timestamp : string(get_epoch_seconds(now_utc()));
+        string nc = nonce.val() ? nonce : get_random_bytes(16).toHex();
+        string sig_method = oauth1_opts.signature_method ?? "HMAC-SHA256";
+
+        list<list<string>> oauth_params = (
+            ("oauth_consumer_key", oauth1_opts.consumer_key),
+            ("oauth_nonce", nc),
+            ("oauth_signature_method", sig_method),
+            ("oauth_timestamp", ts),
+            ("oauth_token", oauth1_opts.access_token),
+            ("oauth_version", "1.0"),
+        );
+
+        # Associative map (last-value-wins) matching Magento\Framework\Oauth\Helper\Request::_processRequest().
+        # Keyed by rfc5849PercentEncode(k) -> (raw_k, v) so raw decoded keys containing NUL bytes ('%00')
+        # can be stored without triggering Qore's HASH-KEY-ERROR while preserving exact raw-key sorting (qore#8677).
+        hash<string, list<string>> params;
+        foreach list<string> kv in (oauth_params) {
+            params{TypeScriptAppRestClient::rfc5849PercentEncode(kv[0])} = kv;
+        }
+        # Magento's array has the header's oauth_signature after the other OAuth parameters while it is sorted; it
+        # takes part in the sort, which matters for keys whose comparison is not transitive (qore#8681)
+        params.oauth_signature = ("oauth_signature", "");
+        if (form_body.val()) {
+            # Match Magento's removeNestedArrays(parse_str($body)) + unanchored _isProtocolParameter filter
+            foreach string part in (form_body.split("&")) {
+                if (!part.val()) {
+                    continue;
+                }
+                int eq = index(part, "=");
+                string raw_k = eq >= 0 ? substr(part, 0, eq) : part;
+                string raw_v = eq >= 0 ? substr(part, eq + 1) : "";
+                # In application/x-www-form-urlencoded, '+' represents space
+                raw_k =~ s/\+/ /g;
+                raw_v =~ s/\+/ /g;
+                string k = decode_url(raw_k);
+                string v = decode_url(raw_v);
+                # PHP parse_str() (php_register_variable_ex) treats the key name as a C-string and truncates
+                # at the first NUL byte before checking for '['/']' or translating '.', ' ', '[' to '_' (qore#8677).
+                int nul = index(k, chr(0));
+                if (nul >= 0) {
+                    k = substr(k, 0, nul);
+                }
+                int lb = index(k, "[");
+                if (lb >= 0 && index(k, "]", lb + 1) > lb) {
+                    # Bracketed key turns the PHP base key into an array, overwriting any earlier
+                    # scalar at that base key; Hmac::isValidValue() then drops the array entry (qore#8668).
+                    string base_key = TypeScriptAppRestClient::normalizePhpKey(substr(k, 0, lb));
+                    if (base_key.val() && base_key !~ /oauth_[a-z_-]+/) {
+                        remove params{TypeScriptAppRestClient::rfc5849PercentEncode(base_key)};
+                    }
+                    continue;
+                }
+                k = TypeScriptAppRestClient::normalizePhpKey(k);
+                if (k.val() && k !~ /oauth_[a-z_-]+/) {
+                    params{TypeScriptAppRestClient::rfc5849PercentEncode(k)} = (k, v);
+                }
+            }
+        }
+        if (query_str.val()) {
+            # Pass 1: Magento\Framework\Oauth\Helper\Request::_extractQueryStringParams() uses
+            # explode('&') + explode('=') keeping only parts with count == 2 whose raw key is not a
+            # protocol parameter (!_isProtocolParameter(), unanchored /oauth_[a-z_-]+/), then
+            # rawurldecode() (preserving literal '+' characters, '.' and NUL bytes in keys).
+            foreach string part in (query_str.split("&")) {
+                if (!part.val()) {
+                    continue;
+                }
+                # Use index()/rindex() rather than split("=") because Qore's split() drops a trailing empty element
+                # (PHP explode() keeps it, so "?a[0]=" has 2 elements and "?a[0]=b=" has 3).
+                int eq = index(part, "=");
+                if (eq >= 0 && eq == rindex(part, "=") && substr(part, 0, eq) !~ /oauth_[a-z_-]+/) {
+                    string dk = decode_url(substr(part, 0, eq));
+                    string dv = decode_url(substr(part, eq + 1));
+                    params{TypeScriptAppRestClient::rfc5849PercentEncode(dk)} = (dk, dv);
+                }
+            }
+            # Pass 2: Magento\Framework\Oauth\Helper\Signature\Hmac::sign() merges removeNestedArrays(parse_str($query)):
+            # - NUL bytes truncate the key name before bracket/normalization handling (PHP C-string parse_str)
+            # - bracketed keys (e.g. a[0]=x+y) become nested arrays and are dropped, leaving Pass 1's literal '+'
+            # - simple keys decode '+' as space and translate '.', ' ', '[' to '_' (adding e.g. q_x beside q.x)
+            foreach string part in (query_str.split("&")) {
+                if (!part.val()) {
+                    continue;
+                }
+                int eq = index(part, "=");
+                string raw_k = eq >= 0 ? substr(part, 0, eq) : part;
+                string raw_v = eq >= 0 ? substr(part, eq + 1) : "";
+                raw_k =~ s/\+/ /g;
+                raw_v =~ s/\+/ /g;
+                string k = decode_url(raw_k);
+                string v = decode_url(raw_v);
+                int nul = index(k, chr(0));
+                if (nul >= 0) {
+                    k = substr(k, 0, nul);
+                }
+                int lb = index(k, "[");
+                if (lb >= 0 && index(k, "]", lb + 1) > lb) {
+                    # Bracketed key turns the PHP base key into an array, overwriting any earlier
+                    # scalar at that base key (from Pass 1, form body, or earlier in Pass 2);
+                    # Hmac::removeNestedArrays() / isValidValue() then drops the array entry (qore#8668).
+                    string base_key = TypeScriptAppRestClient::normalizePhpKey(substr(k, 0, lb));
+                    if (base_key.val()) {
+                        remove params{TypeScriptAppRestClient::rfc5849PercentEncode(base_key)};
+                    }
+                    continue;
+                }
+                k = TypeScriptAppRestClient::normalizePhpKey(k);
+                if (k.val()) {
+                    params{TypeScriptAppRestClient::rfc5849PercentEncode(k)} = (k, v);
+                }
+            }
+        }
+
+        # Sort by raw decoded key as PHP 8 ksort() sorts the keys (qore#8681), then leave out oauth_signature as
+        # Hmac::normalizeParameters() does
+        list<string> sorted_keys = TypeScriptAppRestClient::phpKsortKeys(map $1[0], params.values());
+        list<list<string>> sorted_entries = map params{TypeScriptAppRestClient::rfc5849PercentEncode($1)},
+            sorted_keys, $1 != "oauth_signature";
+        string param_str = join("&", (
+            map TypeScriptAppRestClient::rfc5849PercentEncode($1[0]) + "="
+                + TypeScriptAppRestClient::rfc5849PercentEncode($1[1]),
+            sorted_entries
+        ));
+
+        string base_string = method.upr() + "&"
+            + TypeScriptAppRestClient::rfc5849PercentEncode(norm_url) + "&"
+            + TypeScriptAppRestClient::rfc5849PercentEncode(param_str);
+
+        string signing_key = TypeScriptAppRestClient::rfc5849PercentEncode(oauth1_opts.consumer_secret) + "&"
+            + TypeScriptAppRestClient::rfc5849PercentEncode(oauth1_opts.access_token_secret);
+
+        string digest = sig_method == "HMAC-SHA1" ? CRYPTO_DIGEST_SHA1 : CRYPTO_DIGEST_SHA256;
+        string signature = hmac(digest, base_string, signing_key).toBase64();
+
+        list<list<string>> header_params = oauth_params + (("oauth_signature", signature),);
+        return "OAuth " + join(", ", (
+            map sprintf("%s=\"%s\"",
+                TypeScriptAppRestClient::rfc5849PercentEncode($1[0]),
+                TypeScriptAppRestClient::rfc5849PercentEncode($1[1])),
+            header_params
+        ));
+    }
+
+    #! Rethrows a clearer error when Magento's admin token endpoint refuses login, preserving Magento's message
+    static rethrowMappedCustomTokenError(hash<ExceptionInfo> ex, *string token_path) {
+        string desc = ex.desc ?? "";
+        bool is_magento_admin_token = (token_path.val() && token_path =~ /\/integration\/admin\/token$/i)
+            || desc =~ /\/integration\/admin\/token\b/i;
+        if (!is_magento_admin_token) {
+            return;
+        }
+        *string server_msg;
+        *int status_code;
+        if (ex.arg.typeCode() == NT_HASH) {
+            if (ex.arg.status_code.typeCode() == NT_INT) {
+                status_code = ex.arg.status_code;
+            }
+            if (ex.arg.deserialized_body.typeCode() == NT_HASH
+                    && ex.arg.deserialized_body.message.typeCode() == NT_STRING
+                    && ex.arg.deserialized_body.message.val()) {
+                server_msg = ex.arg.deserialized_body.message;
+            } else if (ex.arg.body.typeCode() == NT_HASH
+                    && ex.arg.body.message.typeCode() == NT_STRING
+                    && ex.arg.body.message.val()) {
+                server_msg = ex.arg.body.message;
+            } else if (ex.arg.body.typeCode() == NT_STRING && ex.arg.body.val()) {
+                string raw_body = trim(ex.arg.body);
+                if (raw_body =~ /^\{/) {
+                    try {
+                        auto parsed = parse_json(raw_body);
+                        if (parsed.typeCode() == NT_HASH && parsed.message.typeCode() == NT_STRING
+                                && parsed.message.val()) {
+                            server_msg = parsed.message;
+                        }
+                    } catch () {
+                        # keep raw body below
+                    }
+                }
+                if (!server_msg.val()) {
+                    server_msg = raw_body;
+                }
+            }
+        }
+        string detail = server_msg ?? desc;
+        if (detail =~ /two[- ]factor|2fa|\btfa\b|\/V1\/tfa\//i) {
+            throw ex.err, sprintf("Magento refused admin username/password login because Two-Factor "
+                "Authentication (2FA) is enabled on this store (%s). Configure an integration access token "
+                "(access_token) or OAuth 1.0a credentials (consumer_key, consumer_secret, access_token, "
+                "access_token_secret) from Magento Admin > System > Integrations instead.", detail), ex.arg;
+        }
+        if (server_msg.val() && exists status_code
+                && (status_code == 400 || status_code == 401 || status_code == 403)) {
+            throw ex.err, sprintf("Magento refused admin username/password login (HTTP %d: %s)",
+                status_code, server_msg), ex.arg;
         }
     }
 
@@ -83,8 +918,11 @@ public class TypeScriptAppRestClient inherits RestClient {
         and signRequest() sends it in the header as well.  \c RestClientIo, the client of the connection's ping,
         does both by itself.
     */
-    private static hash<auto> getRestClientOptions(hash<auto> opts) {
-        return TypeScriptAppRestClient::hasOAuth2TokenHeader(opts) ? opts - "token_api_key_header" : opts;
+    private static hash<auto> getRestClientOptions(hash<auto> opts, *string app) {
+        hash<auto> rv = TypeScriptAppRestClient::isOAuth1Enabled(opts, app)
+            ? opts - OAuth1OptionKeys
+            : opts - ExplicitOAuth1OptionKeys;
+        return TypeScriptAppRestClient::hasOAuth2TokenHeader(rv) ? rv - "token_api_key_header" : rv;
     }
 
     #! Called when OAuth2 login information has been received
@@ -110,6 +948,21 @@ public class TypeScriptAppRestClient inherits RestClient {
     */
     hash<auto> getOAuth2Options() {
         return conn.getOAuth2Options();
+    }
+
+    #! Scrubs secret URL path segments from any exception raised during a REST request
+    hash<auto> doRequest(string m, string path, auto body, *reference<hash<auto>> info, softbool decode_errors = True,
+            *hash<auto> hdr, *softbool assume_content_type, *code signer, *bool no_auth_retry,
+            *int max_response_bytes) {
+        try {
+            return RestClient::doRequest(m, path, body, \info, decode_errors, hdr, assume_content_type, signer,
+                no_auth_retry, max_response_bytes);
+        } catch (hash<ExceptionInfo> ex) {
+            if (conn && conn.hasSecretUrlPath()) {
+                rethrow ex.err, conn.scrubSecretUrlText(ex.desc), conn.scrubSecretUrlValue(ex.arg);
+            }
+            rethrow;
+        }
     }
 
     #! Reads OAuth2 token metadata without authenticating or updating this client's token state
@@ -222,17 +1075,29 @@ hash<auto> metadata = client.introspectOAuth2Token(
             conn.name, conn.getAppName(), keys h, keys rv, post_auth, refresh);
         # do not call "post_auth" when refreshing
         if (post_auth && !refresh) {
-            rv += makePostAuthCall(post_auth, h, rv);
+            rv += makePostAuthCall(post_auth, h, rv, refresh);
         }
         # always call "post_auth_code" if it exists
         if (post_auth_code) {
-            rv += makePostAuthCall(post_auth_code, h, rv);
+            rv += makePostAuthCall(post_auth_code, h, rv, refresh);
         }
         LoggerWrapper::debug("Connection %y app %y post-auth options: %y", conn.name, conn.getAppName(), keys rv);
         return rv;
     }
 
-    private *hash<auto> makePostAuthCall(hash<AsyncCallInfo> call, hash<auto> h, *hash<auto> new_opts) {
+    #! Calls an app's post-auth function after a login and returns the options it adds
+    /** @param call the function
+        @param h the login answer
+        @param new_opts the options taken from the answer
+        @param refresh @ref True if the login refreshed the token: the connection then has the function's options
+        from its first login, so a failure is logged and the options are kept; it is not raised, as the client would
+        then drop the new token, and with it a refresh token that the provider has replaced
+
+        @throw CONNECTION-OPTION-ERROR the function refused an option after a first login
+        @throw TYPESCRIPT-POST-AUTH-ERROR the function failed otherwise after a first login
+    */
+    private *hash<auto> makePostAuthCall(hash<AsyncCallInfo> call, hash<auto> h, *hash<auto> new_opts,
+            *bool refresh) {
         *hash<auto> rv;
         try {
             rv = TypeScriptActionDataProviderBase::getAsyncValueArgs(self, call, {
@@ -249,6 +1114,9 @@ hash<auto> metadata = client.introspectOAuth2Token(
         } catch (hash<ExceptionInfo> ex) {
             LoggerWrapper::error("Error executing %s for connection %y: %s: %s (new_opts: %y)", call.label, conn.name,
                 ex.err, ex.desc, keys new_opts);
+            if (!refresh) {
+                TypeScriptAppRestConnection::raisePostAuthError(conn.getAppName(), call.label, ex);
+            }
         }
 
         hash<auto> config = {
@@ -263,6 +1131,253 @@ hash<auto> metadata = client.introspectOAuth2Token(
     }
 }
 
+#! Module-private helper for secret URL path masking and scrubbing (not part of the public API, qore#8630)
+#! Must stay non-public (not exported) so sandboxed code cannot call scrub/mask helpers directly (A-B1).
+class TypeScriptSecretUrlScrubber {
+    #! Replaces \a target in \a text at token/path boundaries
+    static string replaceAtBoundary(string text, string target, string replacement, bool require_left) {
+        if (!target.val() || !text.val()) {
+            return text;
+        }
+        int tlen = target.length();
+        int pos = text.find(target);
+        if (pos < 0) {
+            return text;
+        }
+        string out = "";
+        int cursor = 0;
+        int text_len = text.length();
+        while (pos >= 0) {
+            int end = pos + tlen;
+            bool left_ok = !require_left || pos == 0
+                || text[pos - 1] =~ /[\/\s"'=(,:]/;
+            bool right_ok = end == text_len
+                || text[end] =~ /[\/?#\s"'),;\]\.:>&]/;
+            if (left_ok && right_ok) {
+                out += text.substr(cursor, pos - cursor) + replacement;
+                cursor = end;
+                pos = text.find(target, end);
+            } else {
+                pos = text.find(target, pos + 1);
+            }
+        }
+        if (cursor == 0) {
+            return text;
+        }
+        return out + text.substr(cursor);
+    }
+
+    #! Replaces a single URL path segment \a seg in \a text only in path context (preceded by "/" but not "//")
+    static string replacePathSegment(string text, string seg, string replacement) {
+        if (!seg.val() || !text.val()) {
+            return text;
+        }
+        int slen = seg.length();
+        int pos = text.find(seg);
+        if (pos < 0) {
+            return text;
+        }
+        string out = "";
+        int cursor = 0;
+        int text_len = text.length();
+        while (pos >= 0) {
+            int end = pos + slen;
+            bool left_ok = pos > 0 && text[pos - 1] == "/" && (pos < 2 || text[pos - 2] != "/");
+            bool right_ok = end == text_len
+                || text[end] =~ /[\/?#\s"'),;\]:>&]/;
+            if (left_ok && right_ok) {
+                out += text.substr(cursor, pos - cursor) + replacement;
+                cursor = end;
+                pos = text.find(seg, end);
+            } else {
+                pos = text.find(seg, pos + 1);
+            }
+        }
+        if (cursor == 0) {
+            return text;
+        }
+        return out + text.substr(cursor);
+    }
+
+    #! Masks secret segments in a URL path (and any query string) according to \a secret_url_path
+    static string maskUrlPath(string path, auto secret_url_path) {
+        if (!secret_url_path || !path.val() || path == "/") {
+            return path;
+        }
+        int qpos = path.find("?");
+        int fpos = path.find("#");
+        int split_pos = qpos >= 0 && fpos >= 0 ? min(qpos, fpos) : (qpos >= 0 ? qpos : fpos);
+        string path_only = split_pos >= 0 ? path.substr(0, split_pos) : path;
+        bool has_query = qpos >= 0;
+
+        string masked_path;
+        if (path_only.val() && path_only != "/") {
+            if (secret_url_path.typeCode() == NT_STRING && secret_url_path.val()) {
+                try {
+                    *list<*string> groups = regex_extract(path_only, secret_url_path);
+                    if (groups) {
+                        masked_path = path_only;
+                        bool replaced = False;
+                        foreach *string g in (groups) {
+                            if (g.val()) {
+                                masked_path = replace(masked_path, g, "<masked>");
+                                replaced = True;
+                            }
+                        }
+                        if (!replaced) {
+                            masked_path = regex_subst(path_only, "(?:" + secret_url_path + ").*$", "<masked>");
+                        }
+                    } else if (regex(path_only, secret_url_path)) {
+                        # No capture group: mask from the start of the match to the end of the path so a secret
+                        # following a matched prefix is never left exposed
+                        masked_path = regex_subst(path_only, "(?:" + secret_url_path + ").*$", "<masked>");
+                    } else {
+                        # Fail closed when a declared secret path regex does not match the path shape
+                        masked_path = "/<masked>";
+                    }
+                    if (path_only[0] == "/" && (!masked_path.val() || masked_path[0] != "/")) {
+                        masked_path = "/" + masked_path;
+                    }
+                } catch () {
+                    # Fail closed on any regex compilation or PCRE execution error
+                    masked_path = "/<masked>";
+                }
+            } else {
+                masked_path = "/<masked>";
+            }
+        } else {
+            masked_path = path_only;
+        }
+        return masked_path + (has_query ? "?<masked>" : "");
+    }
+
+    #! Masks secret path segments (and any query string) in a URL string while preserving scheme and authority
+    static string maskSafeUrl(string url_str, auto secret_url_path) {
+        if (!secret_url_path || !url_str.val()) {
+            return url_str;
+        }
+        int scheme_end = url_str.find("://");
+        int auth_start = scheme_end >= 0 ? scheme_end + 3 : 0;
+        int slash_pos = url_str.find("/", auth_start);
+        int q_pos = url_str.find("?", auth_start);
+        int h_pos = url_str.find("#", auth_start);
+        int path_start = -1;
+        foreach int p in ((slash_pos, q_pos, h_pos)) {
+            if (p >= 0 && (path_start < 0 || p < path_start)) {
+                path_start = p;
+            }
+        }
+        if (path_start < 0) {
+            return url_str;
+        }
+        return url_str.substr(0, path_start)
+            + TypeScriptSecretUrlScrubber::maskUrlPath(url_str.substr(path_start), secret_url_path);
+    }
+
+    #! Scrubs raw secret URL path segments from \a text using \a raw_path and \a secret_url_path (idempotent)
+    static string scrubText(string text, *string raw_path, auto secret_url_path) {
+        if (!secret_url_path || !text.val()) {
+            return text;
+        }
+        if (!raw_path.val() || raw_path == "/") {
+            return text;
+        }
+        int qpos = raw_path.find("?");
+        string path_only = qpos >= 0 ? raw_path.substr(0, qpos) : raw_path;
+        *string raw_query = qpos >= 0 && qpos + 1 < raw_path.length() ? raw_path.substr(qpos + 1) : NOTHING;
+
+        # Normalize trailing slash on path_only so URLs with or without a trailing slash match both forms
+        string norm_path = path_only;
+        while (norm_path.length() > 1 && norm_path[norm_path.length() - 1] == "/") {
+            norm_path = norm_path.substr(0, norm_path.length() - 1);
+        }
+
+        if (norm_path.val() && norm_path != "/") {
+            bool scrubbed_by_groups = False;
+            if (secret_url_path.typeCode() == NT_STRING && secret_url_path.val()) {
+                try {
+                    *list<*string> groups = regex_extract(norm_path, secret_url_path);
+                    if (groups) {
+                        list<string> tokens = ();
+                        foreach *string g in (groups) {
+                            if (g.val() && g != "<masked>") {
+                                push tokens, g;
+                            }
+                        }
+                        if (tokens) {
+                            # Replace longest tokens first to avoid partial overlap
+                            tokens = sort(tokens, int sub (string a, string b) {
+                                return b.length() <=> a.length();
+                            });
+                            foreach string tok in (tokens) {
+                                text = TypeScriptSecretUrlScrubber::replaceAtBoundary(text, tok, "<masked>", True);
+                            }
+                            scrubbed_by_groups = True;
+                        }
+                    }
+                } catch () {
+                    # Fall through to whole-path masking on regex error
+                }
+            }
+            if (!scrubbed_by_groups) {
+                string masked_norm = TypeScriptSecretUrlScrubber::maskUrlPath(norm_path, secret_url_path);
+                while (masked_norm.length() > 1 && masked_norm[masked_norm.length() - 1] == "/") {
+                    masked_norm = masked_norm.substr(0, masked_norm.length() - 1);
+                }
+                text = TypeScriptSecretUrlScrubber::replaceAtBoundary(text, norm_path, masked_norm, False);
+                # Also handle a relative path starting directly with the secret path (no leading slash)
+                if (norm_path[0] == "/" && norm_path.length() > 1) {
+                    string no_lead = norm_path.substr(1);
+                    string masked_no_lead = masked_norm[0] == "/" ? masked_norm.substr(1) : masked_norm;
+                    int nlen = no_lead.length();
+                    if (text.length() >= nlen && text.substr(0, nlen) == no_lead
+                            && (text.length() == nlen || text[nlen] =~ /[\/?#]/)) {
+                        text = masked_no_lead + text.substr(nlen);
+                    }
+                }
+                # Also scrub individual non-trivial path segments (length >= 3) so sibling paths under the
+                # secret (e.g. redirects to /links/<SEC>/other) are masked for True and no-group regex apps
+                list<string> segs = ();
+                foreach string seg in (norm_path.split("/")) {
+                    if (seg.length() >= 3 && seg != "<masked>") {
+                        push segs, seg;
+                    }
+                }
+                if (segs) {
+                    segs = sort(segs, int sub (string a, string b) {
+                        return b.length() <=> a.length();
+                    });
+                    foreach string seg in (segs) {
+                        text = TypeScriptSecretUrlScrubber::replacePathSegment(text, seg, "<masked>");
+                    }
+                }
+            }
+        }
+        if (raw_query.val()) {
+            text = TypeScriptSecretUrlScrubber::replaceAtBoundary(text, "?" + raw_query, "?<masked>", False);
+        }
+        return text;
+    }
+
+    #! Recursively scrubs raw secret URL path segments from \a val using \a raw_path and \a secret_url_path
+    static auto scrubValue(auto val, *string raw_path, auto secret_url_path) {
+        if (!secret_url_path || !exists val) {
+            return val;
+        }
+        switch (val.typeCode()) {
+            case NT_STRING:
+                return TypeScriptSecretUrlScrubber::scrubText(val, raw_path, secret_url_path);
+            case NT_HASH:
+                return map {$1.key: TypeScriptSecretUrlScrubber::scrubValue($1.value, raw_path,
+                    secret_url_path)}, val.pairIterator();
+            case NT_LIST:
+                return map TypeScriptSecretUrlScrubber::scrubValue($1, raw_path, secret_url_path), val;
+            default:
+                return val;
+        }
+    }
+}
+
 #! Asynchronous REST client class for apps provided by the TypeScript API
 /** The client of the connection's ping (@ref TypeScriptAppRestConnection::getAsyncImpl()).  A monitored connection
     is pinged far more often than it is used otherwise, so this is the client that refreshes its token.
@@ -270,14 +1385,155 @@ hash<auto> metadata = client.introspectOAuth2Token(
     @since TypeScriptActionInterface 1.1
 */
 public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
+    private:internal {
+        #! OAuth 1.0a signing credentials when configured by an app's post-auth hook
+        *hash<auto> oauth1_opts;
+        #! Custom token path (saved for auth error mapping)
+        *string custom_token_path_saved;
+        #! Parent connection when constructed from TypeScriptAppRestConnection
+        *TypeScriptAppRestConnection conn;
+        #! App name (saved for copySelf() and secret URL path masking)
+        *string app_name_saved;
+        #! Secret URL path spec resolved from app_name when constructed without conn
+        auto secret_url_path_saved;
+        #! Raw URL path from opts.url when constructed without conn
+        *string raw_url_path_saved;
+    }
+
     #! Creates the client
     /** @param opts the client's options, as @ref TypeScriptAppRestConnection::getConnectionOptions() returns them
         @param shared_mgr an optional connection manager to share, as for \c RestClientIo
+        @param app_name an optional app name used to check OAuth 1.0a opt-in and secret URL path masking; omitting
+            \a app_name (2-argument construction) or naming an app without a \c secret_url_path rule leaves URL
+            paths unmasked
+        @param conn an optional parent connection used to wire secret URL path masking
 
         @throw RESTCLIENTIO-ERROR if the \c url option is missing or invalid
     */
-    constructor(hash<auto> opts, *HttpClientIo::HttpClientConnectionManager shared_mgr)
-            : RestClientIo(opts, shared_mgr) {
+    constructor(hash<auto> opts, *HttpClientIo::HttpClientConnectionManager shared_mgr, *string app_name,
+            *TypeScriptAppRestConnection conn)
+            : RestClientIo(TypeScriptAppRestClient::isOAuth1Enabled(opts, app_name)
+                ? opts - TypeScriptAppRestClient::OAuth1OptionKeys
+                : opts - TypeScriptAppRestClient::ExplicitOAuth1OptionKeys, shared_mgr) {
+        oauth1_opts = TypeScriptAppRestClient::extractOAuth1Options(opts, app_name);
+        custom_token_path_saved = opts.custom_token_path;
+        self.conn = conn;
+        app_name_saved = app_name;
+        if (conn && conn.hasSecretUrlPath() && self.hasCallableMethod("setUrlPathMask")) {
+            call_object_method(self, "setUrlPathMask", string sub (string p) {
+                return conn.scrubSecretUrlText(p);
+            });
+        } else if (!conn && app_name.val()) {
+            auto sup = TypeScriptActionInterface::getSecretUrlPathForApp(app_name);
+            if (sup) {
+                secret_url_path_saved = sup;
+                # Note: for a copyWithUrl() sibling, raw_url_path_saved comes from the copy's own opts.url; any
+                # parent-URL secret segment is still masked via the mask closure copied by RestClientIo::copyWithUrl()
+                if (opts.url.val()) {
+                    try {
+                        raw_url_path_saved = parse_url(opts.url).path;
+                    } catch () {
+                        # leave raw_url_path_saved unset if opts.url cannot be parsed
+                    }
+                }
+                if (self.hasCallableMethod("setUrlPathMask")) {
+                    call_object_method(self, "setUrlPathMask", string sub (string p) {
+                        return TypeScriptSecretUrlScrubber::scrubText(p, raw_url_path_saved,
+                            secret_url_path_saved);
+                    });
+                }
+            }
+        }
+    }
+
+    #! Preserves app_name and conn on copies created by copyWithUrl()
+    private RestClient::AbstractRestClient copySelf(hash<auto> opts) {
+        return cast<RestClient::AbstractRestClient>(
+            Class::getClass(self).newObject(opts, mgr, app_name_saved, conn));
+    }
+
+    #! Scrubs secret URL path segments from an exception and returns {desc, arg}, or NOTHING if no masking applies
+    private:internal *hash<auto> scrubException(hash<ExceptionInfo> ex) {
+        if (conn && conn.hasSecretUrlPath()) {
+            return {
+                "desc": conn.scrubSecretUrlText(ex.desc),
+                "arg": conn.scrubSecretUrlValue(ex.arg),
+            };
+        }
+        if (secret_url_path_saved) {
+            return {
+                "desc": TypeScriptSecretUrlScrubber::scrubText(ex.desc, raw_url_path_saved, secret_url_path_saved),
+                "arg": TypeScriptSecretUrlScrubber::scrubValue(ex.arg, raw_url_path_saved, secret_url_path_saved),
+            };
+        }
+    }
+
+    #! Scrubs secret URL path segments from exceptions raised during async requests
+    private hash<RestClient::RestResponseInfo> restDoRequestIntern(string method, string path,
+            auto body, *hash<auto> hdr, bool raw,
+            *timeout request_timeout_ms, *int max_response_bytes,
+            *hash<RestClient::RestRequestContext> request_context) {
+        try {
+            return RestClientIo::restDoRequestIntern(method, path, body, hdr, raw, request_timeout_ms,
+                max_response_bytes, request_context);
+        } catch (hash<ExceptionInfo> ex) {
+            *hash<auto> scrubbed = scrubException(ex);
+            if (scrubbed) {
+                rethrow ex.err, scrubbed.desc, scrubbed.arg;
+            }
+            rethrow;
+        }
+    }
+
+    #! Scrubs secret URL path segments from exceptions raised when building responses (including RestFuture::get())
+    private hash<RestClient::RestResponseInfo> buildResponse(hash<auto> raw,
+            bool req_error_passthru, bool req_allow_any_response, string method,
+            string path, *hash<auto> request_headers, *data request_body,
+            *hash<RestClient::RestRequestContext> request_context) {
+        try {
+            return RestClientIo::buildResponse(raw, req_error_passthru, req_allow_any_response, method, path,
+                request_headers, request_body, request_context);
+        } catch (hash<ExceptionInfo> ex) {
+            *hash<auto> scrubbed = scrubException(ex);
+            if (scrubbed) {
+                rethrow ex.err, scrubbed.desc, scrubbed.arg;
+            }
+            rethrow;
+        }
+    }
+
+    #! Adds OAuth 1.0a Authorization header when configured (standard requests)
+    private hash<auto> prepareRequest(string method, reference<string> path, auto body,
+            reference<*hash<auto>> hdr, *hash<RestClient::RestRequestContext> request_context) {
+        hash<auto> rv = RestClientIo::prepareRequest(method, \path, body, \hdr, request_context);
+        signOAuth1IfNeeded(method, path, rv.serialized_body, \hdr);
+        return rv;
+    }
+
+    #! Adds OAuth 1.0a Authorization header when configured (raw requests)
+    private hash<auto> prepareRawRequest(string method, reference<string> path, *data body,
+            reference<*hash<auto>> hdr, *hash<RestClient::RestRequestContext> request_context) {
+        hash<auto> rv = RestClientIo::prepareRawRequest(method, \path, body, \hdr, request_context);
+        signOAuth1IfNeeded(method, path, body, \hdr);
+        return rv;
+    }
+
+    private:internal signOAuth1IfNeeded(string method, string path, *data body, reference<*hash<auto>> hdr) {
+        if (oauth1_opts) {
+            *string form_body = TypeScriptAppRestClient::extractFormUrlEncodedBody(body, hdr);
+            hdr.authorization = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+                method, getUrl(), path, oauth1_opts, NOTHING, NOTHING, form_body);
+        }
+    }
+
+    #! Maps Magento admin 2FA refusal on custom token acquisition to an actionable error message
+    private hash<auto> customGetTokenIntern() {
+        try {
+            return RestClientIo::customGetTokenIntern();
+        } catch (hash<ExceptionInfo> ex) {
+            TypeScriptAppRestClient::rethrowMappedCustomTokenError(ex, custom_token_path_saved);
+            rethrow;
+        }
     }
 
     #! Called when a token answer has been received
@@ -324,6 +1580,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     private:internal {
         *hash<AsyncCallInfo> post_auth;
         *hash<AsyncCallInfo> post_auth_code;
+        auto secret_url_path;
     }
 
     #! Creates the object
@@ -405,6 +1662,80 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return scheme;
     }
 
+    #! Returns @ref True if this connection's app masks secret URL path segments
+    bool hasSecretUrlPath() {
+        return boolean(secret_url_path);
+    }
+
+    #! Scrubs the connection's raw secret URL path segments from a diagnostic or error string (idempotent)
+    string scrubSecretUrlText(string text) {
+        return TypeScriptSecretUrlScrubber::scrubText(text, urlh.path, secret_url_path);
+    }
+
+    #! Scrubs a request-URI string when \a conn is a TypeScriptAppRestConnection with secret URL path masking
+    static *string scrubRequestUri(auto conn, *string uri) {
+        if (uri.val() && conn instanceof TypeScriptAppRestConnection
+                && cast<TypeScriptAppRestConnection>(conn).hasSecretUrlPath()) {
+            return cast<TypeScriptAppRestConnection>(conn).scrubSecretUrlText(uri);
+        }
+        return uri;
+    }
+
+    #! Recursively scrubs the connection's raw secret URL path from strings in a diagnostic value
+    auto scrubSecretUrlValue(auto val) {
+        return TypeScriptSecretUrlScrubber::scrubValue(val, urlh.path, secret_url_path);
+    }
+
+    #! Scrubs secret URL path segments from a PingInfo hash
+    private:internal hash<PingInfo> scrubPingInfo(hash<PingInfo> rv) {
+        if (secret_url_path) {
+            if (rv.info.val()) {
+                rv.info = scrubSecretUrlText(rv.info);
+            }
+            if (rv.ex) {
+                if (rv.ex.desc.val()) {
+                    rv.ex.desc = scrubSecretUrlText(rv.ex.desc);
+                }
+                if (exists rv.ex.arg) {
+                    rv.ex.arg = scrubSecretUrlValue(rv.ex.arg);
+                }
+            }
+            if (rv.ping_info) {
+                rv.ping_info = scrubSecretUrlValue(rv.ping_info);
+            }
+        }
+        return rv;
+    }
+
+    #! Pings the connection with ping flags and scrubs secret URL path segments from failed ping diagnostics
+    /** Note: @ref ConnectionProvider::AbstractConnection::ping(bool) delegates to this overload.
+    */
+    hash<PingInfo> ping(int ping_flags = 0) {
+        try {
+            return scrubPingInfo(RestConnection::ping(ping_flags));
+        } catch (hash<ExceptionInfo> ex) {
+            if (secret_url_path) {
+                rethrow ex.err, scrubSecretUrlText(ex.desc), scrubSecretUrlValue(ex.arg);
+            }
+            rethrow;
+        }
+    }
+
+    #! Returns connection info with secret URL path segments masked unless \c with_passwords is @ref True
+    hash<ConnectionInfo> getInfo(*hash<auto> opts) {
+        hash<ConnectionInfo> h = RestConnection::getInfo(opts);
+        if (!opts.with_passwords && secret_url_path && h.url_hash && h.url_hash.path.val()) {
+            h.url_hash.path = TypeScriptSecretUrlScrubber::maskUrlPath(h.url_hash.path, secret_url_path);
+        }
+        return h;
+    }
+
+    #! Returns the safe URL for display, connection info, and ping results
+    private string getShownUrl() {
+        string shown = RestConnection::getShownUrl();
+        return secret_url_path ? TypeScriptSecretUrlScrubber::maskSafeUrl(shown, secret_url_path) : shown;
+    }
+
     #! returns a data provider object for this connection
     /** @param constructor_options any additional constructor options for the data provider
 
@@ -481,6 +1812,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         } catch (hash<ExceptionInfo> ex) {
             LoggerWrapper::error("Error executing %s for connection %y: %s: %s (new_opts: %y)", call.label, name,
                 ex.err, ex.desc, keys new_opts);
+            # the token that was just authorized cannot be used without the function's options
+            TypeScriptAppRestConnection::raisePostAuthError(app, call.label, ex);
         }
     }
 
@@ -515,6 +1848,10 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         self.app = app;
         appname = TypeScriptActionInterface::getCamelCaseAppName(app);
         url_template_options = TypeScriptActionInterface::getUrlTemplateOptions(app);
+        secret_url_path = TypeScriptActionInterface::getSecretUrlPathForApp(app);
+        if (secret_url_path && safe_url.val()) {
+            safe_url = TypeScriptSecretUrlScrubber::maskSafeUrl(safe_url, secret_url_path);
+        }
         info = ConnectionSchemeCache::getSchemeEx(scheme);
     }
 
@@ -525,10 +1862,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         @return a @ref TypeScriptAppRestClient object
     */
     private TypeScriptAppRestClient getImpl(bool connect = True, *hash<auto> rtopts) {
-        if (app == "hubspot") {
-            return new TypeScriptHubspotRestClient(self, getConnectionOptions(), !connect);
-        }
-        return new TypeScriptAppRestClient(self, getConnectionOptions(), !connect);
+        return app == "hubspot"
+            ? new TypeScriptHubspotRestClient(self, getConnectionOptions(), !connect)
+            : new TypeScriptAppRestClient(self, getConnectionOptions(), !connect);
     }
 
     #! Returns the asynchronous client of the connection, which its ping uses
@@ -540,7 +1876,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         @since TypeScriptActionInterface 1.1
     */
     private object getAsyncImpl(bool connect = True, *hash<auto> rtopts) {
-        return new TypeScriptAppRestClientIo(getConnectionOptions(rtopts));
+        return new TypeScriptAppRestClientIo(getConnectionOptions(rtopts), NOTHING, app, self);
     }
 
     #! Returns the ConnectionSchemeInfo hash for this object
@@ -575,17 +1911,161 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return url;
     }
 
+    #! Raises the error that a post-auth function of an app reported, for the user
+    /** An app's \c set_options_post_auth or \c set_options_post_auth_code function derives connection options
+        (its URL, headers, ping) from the connection's own; when it fails, the connection cannot work as configured.
+        Its error is raised with the function's own message, naming the app, rather than logged: a connection that
+        went on without the function's options failed later with an error that did not name the cause
+        (qoretechnologies/qore#8493).
+
+        A function that refuses an option throws an error whose \c err property is \c "CONNECTION-OPTION-ERROR"
+        (the TypeScript \c ConnectionOptionError); it is raised as \c CONNECTION-OPTION-ERROR.  A function whose
+        lookup is optional handles that lookup's failure itself.
+
+        The original exception is not passed on: the error of a JavaScript HTTP client can hold the request with its
+        credentials.
+
+        @param app the app name
+        @param label the function's description
+        @param ex the function's exception
+
+        @throw CONNECTION-OPTION-ERROR the function refused an option
+        @throw TYPESCRIPT-POST-AUTH-ERROR the function failed otherwise
+
+        @since %TypeScriptActionInterface 1.1
+    */
+    static raisePostAuthError(string app, string label, hash<ExceptionInfo> ex) {
+        *string display_name = ConnectionSchemeCache::getScheme("tsrest-" + app.lwr()).display_name;
+        bool option_error = ex.err == "CONNECTION-OPTION-ERROR"
+            || (ex.arg.typeCode() == NT_HASH && ex.arg.err === "CONNECTION-OPTION-ERROR");
+        string message;
+        if (ex.arg.typeCode() == NT_HASH && ex.arg.message.typeCode() == NT_STRING && ex.arg.message.val()) {
+            # the message of a rejected promise's error
+            message = ex.arg.message;
+        } else {
+            message = ex.desc;
+            # the call adds the function's description, which the error's arg gives
+            string suffix = sprintf(" (context: %s)", label);
+            if (message.size() > suffix.size() && message.substr(-suffix.size()) == suffix) {
+                message = message.substr(0, -suffix.size());
+            }
+            # the first line only, without the stack that the description of a rejected promise's error adds: it
+            # names the files of the app's bundle
+            message = (message =~ x/^([^\n]*)/)[0] ?? message;
+            message =~ s/ detail: .*$//;
+            if (ex.err == "JAVASCRIPT-EXCEPTION") {
+                # a JavaScript exception's description starts with the error's class name ("TypeError: ...")
+                message =~ s/^[A-Za-z0-9_$]*(Error|Exception): //;
+            }
+        }
+        throw option_error ? "CONNECTION-OPTION-ERROR" : "TYPESCRIPT-POST-AUTH-ERROR",
+            sprintf("%s: %s", display_name ?? app, message), {
+                "app": app,
+                "function": label,
+                "cause": ex.err,
+            };
+    }
+
+    #! Validates the body of a successful ping response with the app's \c ping_response_errors rules
+    /** Some APIs report a refused login in the body of an HTTP 2xx response (Odoo's JSON-RPC login answers a wrong
+        password with \c "result": \c false), so the ping succeeded and the error appeared only when the connection
+        was used (qoretechnologies/qore#8494).  An app declares the rules that recognize such a response in its
+        \c ping_response_errors REST modifier (see TypeScriptActionInterface::getPingResponseErrors()); the first
+        rule that matches fails the ping with its message.
+
+        The rules are data: a monitored connection is pinged on an I/O thread, where the app's JavaScript cannot be
+        called.
+
+        @param body the response body, deserialized, or a string that is parsed as JSON; other bodies are accepted
+
+        @throw REST-PING-ERROR a rule matched the body; the description names the app and gives the rule's message
+        and the text at its \c message_path, if any
+
+        @since %TypeScriptActionInterface 1.1
+    */
+    validatePingResponse(auto body) {
+        RestConnection::validatePingResponse(body);
+        *list<hash<auto>> rules = TypeScriptActionInterface::getPingResponseErrors(app);
+        if (!rules) {
+            return;
+        }
+        if (body.typeCode() == NT_STRING) {
+            try {
+                body = parse_json(body);
+            } catch (hash<ExceptionInfo> ex) {
+                # not a JSON document: the rules address a structured body
+                return;
+            }
+        }
+        if (body.typeCode() != NT_HASH && body.typeCode() != NT_LIST) {
+            return;
+        }
+        foreach hash<auto> rule in (rules) {
+            auto value = TypeScriptAppRestConnection::getBodyValue(body, rule.path);
+            if (!exists value || value === NULL) {
+                continue;
+            }
+            if (rule.hasKey("value") && !TypeScriptAppRestConnection::sameValue(value, rule.value)) {
+                continue;
+            }
+            string message = rule.message;
+            if (rule.message_path) {
+                auto detail = TypeScriptAppRestConnection::getBodyValue(body, rule.message_path);
+                # the service's text on one line: Odoo's ends with a newline
+                if (detail.typeCode() == NT_STRING && (detail = trim(regex_subst(detail, "\\s+", " ", RE_Global)))
+                    && detail != message) {
+                    message += ": " + detail;
+                }
+            }
+            throw "REST-PING-ERROR", sprintf("%s: %s", info.display_name ?? appname, message);
+        }
+    }
+
+    #! Returns the value at a dot-separated path in a response body; a numeric part indexes a list
+    private:internal static auto getBodyValue(auto body, string path) {
+        foreach string part in (path.split(".")) {
+            switch (body.typeCode()) {
+                case NT_HASH:
+                    body = body{part};
+                    break;
+                case NT_LIST:
+                    if (part !~ /^[0-9]+$/) {
+                        return;
+                    }
+                    body = body[part.toInt()];
+                    break;
+                default:
+                    return;
+            }
+        }
+        return body;
+    }
+
+    #! Returns @ref True if a response value is a rule's value: numbers by value, other types only the same type
+    private:internal static bool sameValue(auto value, auto expected) {
+        softlist<int> numeric = (NT_INT, NT_FLOAT, NT_NUMBER);
+        if (inlist(value.typeCode(), numeric) && inlist(expected.typeCode(), numeric)) {
+            return value == expected;
+        }
+        return value.typeCode() == expected.typeCode() && value == expected;
+    }
+
     #! Returns options for @ref TypeScriptAppRestConnection::constructor()
     static private hash<auto> getConfig(hash<auto> config) {
+        # a copy that holds any value: the caller's hash keeps its own value type, and a configuration without
+        # options, as {"name": "x", "url": "tsrest-app://"}, is a hash<string, string> that cannot take the options
+        # below
+        hash<auto!> wide_config = config;
+        config = wide_config;
+        hash<auto> orig_config = config;
         *string url = config.url;
         if (!url.val()) {
             throw "TYPESCRIPT-REST-CONNECTION-ERROR", "Cannot determine TypeScript REST app; missing URL";
         }
-        # Merge instead of inserting into a potentially narrower caller-owned hash type.
         config.opts = (config.opts ?? {}) + {"app": (url =~ x/^tsrest-(.+):\/\//)[0]};
         if (!exists config.opts.app) {
             throw "TYPESCRIPT-REST-CONNECTION-ERROR", sprintf("Cannot determine TypeScript REST app from URL %y",
-                url);
+                TypeScriptSecretUrlScrubber::maskSafeUrl(get_masked_url(url), True));
         }
         hash<auto> rv = config + TypeScriptActionInterface::getRestConfig(config.opts.app, config);
         if (*string opt = TypeScriptActionInterface::getUrlOptionForApp(config.opts.app)) {
@@ -607,61 +2087,82 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         # For non-OAuth2 connections, call post-auth hooks during construction
         # (for OAuth2 connections, these are called via checkLogin() -> getUpdateOptionsAfterLogin())
         *string grant_type = rv.opts.oauth2_grant_type;
-        if (!grant_type.val() || grant_type == "none") {
+        if ((!grant_type.val() || grant_type == "none") && !_tsrc_probe) {
             string appname = config.opts.app;
-            string conn_scheme = "tsrest-" + appname.lwr() + "://";
-            if (*hash<AsyncCallInfo> post_auth = TsaiProcessState::getPostAuthCall(appname)) {
-                try {
-                    *hash<auto> new_opts = TypeScriptActionDataProviderBase::getAsyncValueArgs(NOTHING, post_auth, {
-                        "conn_name": config.name,
-                        "conn_opts": {
-                            "url": rv.url,
-                        } + rv.opts,
-                    });
-                    if (new_opts) {
-                        rv.opts += new_opts;
-                        if (new_opts.url.val()) {
-                            if (new_opts.url =~ /^https?:\/\//) {
-                                rv.url = regex_subst(new_opts.url, "^https?://", conn_scheme);
-                            } else {
-                                rv.url = new_opts.url;
-                            }
-                        }
+            *hash<AsyncCallInfo> post_auth = TsaiProcessState::getPostAuthCall(appname);
+            *hash<AsyncCallInfo> post_auth_code = TsaiProcessState::getPostAuthCodeCall(appname);
+            if (post_auth || post_auth_code) {
+                # a sandboxed caller's call is made for the connection that the host's resolver gives the tenant
+                # context of; a trusted caller's call needs none
+                *TypeScriptAppRestConnection probe = SandboxManager::isSandboxed()
+                    ? TypeScriptAppRestConnection::getProbe(orig_config)
+                    : NOTHING;
+                foreach *hash<AsyncCallInfo> call in ((post_auth, post_auth_code)) {
+                    if (call) {
+                        TypeScriptAppRestConnection::applyPostAuthCall(probe, call, \rv,
+                            "tsrest-" + appname.lwr() + "://");
                     }
-                } catch (hash<ExceptionInfo> ex) {
-                    TSAI::error("Error executing post-auth for non-OAuth2 app %y: %s: %s",
-                        appname, ex.err, ex.desc);
-                }
-            }
-            if (*hash<AsyncCallInfo> post_auth_code = TsaiProcessState::getPostAuthCodeCall(appname)) {
-                try {
-                    *hash<auto> new_opts = TypeScriptActionDataProviderBase::getAsyncValueArgs(NOTHING,
-                            post_auth_code, {
-                        "conn_name": config.name,
-                        "conn_opts": {
-                            "url": rv.url,
-                        } + rv.opts,
-                    });
-                    if (new_opts) {
-                        rv.opts += new_opts;
-                        if (new_opts.url.val()) {
-                            if (new_opts.url =~ /^https?:\/\//) {
-                                rv.url = regex_subst(new_opts.url, "^https?://", conn_scheme);
-                            } else {
-                                rv.url = new_opts.url;
-                            }
-                        }
-                    }
-                } catch (hash<ExceptionInfo> ex) {
-                    TSAI::error("Error executing post-auth-code for non-OAuth2 app %y: %s: %s",
-                        appname, ex.err, ex.desc);
                 }
             }
         }
 
         return rv;
     }
+
+    #! Returns the connection that a sandboxed caller's post-auth call is made for while a connection is created
+    /** The function runs before the connection exists, and the call of sandboxed code is made for a connection: the
+        host's tenant resolver gives the call's tenant context from it (TenantActionRunner::dispatch()).  Without one,
+        the call was refused, which was only logged: a tenant's connection went on without the function's options
+        (qoretechnologies/qore#8493).
+
+        The probe is a connection with the same configuration, created without calling the post-auth functions.
+
+        @param config the configuration of the connection being created
+    */
+    private:internal static TypeScriptAppRestConnection getProbe(hash<auto> config) {
+        _tsrc_probe = True;
+        on_exit remove _tsrc_probe;
+        return new TypeScriptAppRestConnection(config);
+    }
+
+    #! Calls an app's post-auth function for a connection being created and adds the options it returns
+    /** @param probe the connection that a sandboxed caller's call is made for (getProbe())
+        @param call the function
+        @param rv the connection's configuration, updated with the function's options
+        @param conn_scheme the scheme of the app's connections, which replaces the scheme of a returned HTTP URL
+
+        @throw CONNECTION-OPTION-ERROR the function refused an option
+        @throw TYPESCRIPT-POST-AUTH-ERROR the function failed otherwise
+    */
+    private:internal static applyPostAuthCall(*TypeScriptAppRestConnection probe, hash<AsyncCallInfo> call,
+            reference<hash<auto>> rv, string conn_scheme) {
+        *hash<auto> new_opts;
+        try {
+            new_opts = TypeScriptActionDataProviderBase::getAsyncValueArgs(probe, call, {
+                "conn_name": rv.name,
+                "conn_opts": {
+                    "url": rv.url,
+                } + rv.opts,
+            });
+        } catch (hash<ExceptionInfo> ex) {
+            TypeScriptAppRestConnection::raisePostAuthError(rv.opts.app, call.label, ex);
+        }
+        if (!new_opts) {
+            return;
+        }
+        rv.opts += new_opts;
+        if (new_opts.url.val()) {
+            if (new_opts.url =~ /^https?:\/\//) {
+                rv.url = regex_subst(new_opts.url, "^https?://", conn_scheme);
+            } else {
+                rv.url = new_opts.url;
+            }
+        }
+    }
 }
+
+#! Set while the probe of a connection is created (TypeScriptAppRestConnection::getProbe())
+thread_local *bool _tsrc_probe;
 
 #! Generic REST client class for apps provided by the TypeScript API
 public class TypeScriptAwsAppRestClient inherits TypeScriptAppRestClient {
@@ -871,7 +2372,7 @@ public class TypeScriptAwsAppRestConnection inherits TypeScriptAppRestConnection
             "TypeScriptActionInterface", "TypeScriptAwsAppRestConnection", "en", <ConnectionSchemeInfo>{
             "options": TypeScriptAppRestConnection::ConnectionScheme.options - ("username", "password") + {
                 "region": <ConnectionOptionInfo>{
-                    "display_name": "AWS Region",
+                    "display_name": "AWS region",
                     "short_desc": "The AWS region to use",
                     "type": "string",
                     "desc": "The AWS region to use",
@@ -919,13 +2420,13 @@ public class TypeScriptAwsAppRestConnection inherits TypeScriptAppRestConnection
                     "allowed_values_creatable": True,
                 },
                 "service": <ConnectionOptionInfo>{
-                    "display_name": "AWS Service",
+                    "display_name": "AWS service",
                     "short_desc": "The AWS service to use",
                     "type": "string",
                     "desc": "The AWS service to use",
                 },
                 "access_key_id": <ConnectionOptionInfo>{
-                    "display_name": "AWS Access Key ID",
+                    "display_name": "AWS access key ID",
                     "short_desc": "The AWS Access Key ID",
                     "type": "string",
                     "desc": "This should be a severely restricted key that only has access to the specific resources "
@@ -934,7 +2435,7 @@ public class TypeScriptAwsAppRestConnection inherits TypeScriptAppRestConnection
                     "sensitive": True,
                 },
                 "secret_access_key": <ConnectionOptionInfo>{
-                    "display_name": "AWS Secret Access Key",
+                    "display_name": "AWS secret access key",
                     "short_desc": "The AWS Secret Access Key",
                     "type": "string",
                     "desc": "The AWS Secret Access Key",

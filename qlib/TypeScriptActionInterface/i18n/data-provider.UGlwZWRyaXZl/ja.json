@@ -28,7 +28,7 @@
           "message": "設定済みの接続の認証を使用して、**Pipedrive** へのカスタムHTTP / REST API呼び出しを実行します。\n\nHTTPメソッド、URIパス（接続のAPIベースURLに対する相対パス）、任意のクエリパラメータ、ヘッダー、リクエスト本文を指定します。レスポンスは、ステータスコード、レスポンスヘッダー、レスポンス本文を含むハッシュとして返されます。\n\nこのアプリでファーストクラスのアクションとしてまだ公開されていないエンドポイントに対してこのアクションを使用します。"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
+          "source": "HTTP method",
           "message": "HTTPメソッド"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
@@ -136,7 +136,7 @@
           "message": "HTTP `TRACE`"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
+          "source": "URI path",
           "message": "URIパス"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
@@ -148,7 +148,7 @@
           "message": "接続のAPIベースURLに対する相対URIパス。`path_vars`から置換される`{name}`プレースホルダーを含めることができます。例: `/users/{id}/comments`。"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
+          "source": "Body type",
           "message": "ボディタイプ"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
@@ -156,7 +156,7 @@
           "message": "ボディのシリアライズ方法および送信されるContent-Type"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
           "message": "ボディのシリアライズモードと対応する`Content-Type`ヘッダーを選択します。このフィールドを変更すると`body`エディターの形状が変わります。JSONを選択するとJSONエディターが表示され、マルチパートフォームを選択するとファイルピッカーが表示される、などです。"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
@@ -196,7 +196,7 @@
           "message": "フォームフィールドのハッシュを`application/x-www-form-urlencoded`としてシリアライズします。ボディは値がスカラー（文字列/数値/ブール値）のハッシュである必要があります。"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
+          "source": "Multipart form",
           "message": "マルチパートフォーム"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
@@ -232,7 +232,7 @@
           "message": "ボディをYAMLとして送信します。ボディがハッシュの場合はYAMLにシリアライズされ、文字列の場合はそのまま送信されます。`Content-Type: application/x-yaml`を設定します。"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
+          "source": "Plain text",
           "message": "プレーンテキスト"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
@@ -244,7 +244,7 @@
           "message": "ボディをプレーンテキストとして送信します。ボディは文字列である必要があります。`Content-Type: text/plain`を設定します。"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
+          "source": "Raw binary",
           "message": "生バイナリ"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
@@ -268,7 +268,7 @@
           "message": "リクエストボディ。有効な型は`body_type`に依存します。JSON/form/YAMLはハッシュを期待し、XML/textは文字列を期待し、multipartはファイル構造を期待し、binaryは生バイトを期待します。"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
+          "source": "Path variables",
           "message": "パス変数"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
@@ -280,7 +280,7 @@
           "message": "URIパス内の `{name}` プレースホルダーに置換される値のハッシュ。例: `path = /users/{id}` と `path_vars = {id: 123}` を指定すると、フレームワークは `/users/123` を送信します。値はURLエンコードされます。"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
+          "source": "Query arguments",
           "message": "クエリ引数"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
@@ -292,7 +292,7 @@
           "message": "URIパスに追加するクエリ文字列パラメータのハッシュ。値はURLエンコードされます。リスト値は `,` で結合されます。"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
+          "source": "Custom headers",
           "message": "カスタムヘッダー"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
@@ -304,7 +304,7 @@
           "message": "リクエストに追加されるカスタムヘッダーのハッシュ。これらは`body_type`によって設定されたデフォルトヘッダーをオーバーライドします（例：ここで`Content-Type`を指定すると、ボディタイプのデフォルトより優先されます）。"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
+          "source": "Expected status codes",
           "message": "期待されるステータスコード"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
@@ -316,7 +316,7 @@
           "message": "成功として扱われるHTTPステータスコードのオプションリスト。設定されていてレスポンスステータスがこのリストに含まれない場合、アクションは`REST-STATUS-ERROR`をスローします。未設定の場合、RESTクライアントのデフォルト動作が適用されます（通常：2xxは成功、2xx以外はスロー）。"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
+          "source": "Return errors as data",
           "message": "エラーをデータとして返す"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
@@ -328,7 +328,7 @@
           "message": "`True`の場合、2xx以外のHTTPレスポンスは`REST-RESPONSE-ERROR`を発生させる代わりに（実際のステータスコードを含む）通常のレスポンスハッシュとして返されます。リソースが存在するかどうかの確認など、4xx/5xxをデータとして処理する場合に便利です。この呼び出しに限り、接続の`error_passthru`設定をオーバーライドします。"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
+          "source": "Include debug info",
           "message": "デバッグ情報を含める"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
@@ -460,7 +460,7 @@
           "message": "テーブル名"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdGllcw.display_name": {
-          "source": "Get All Activities Assigned to a Particular User",
+          "source": "Get all activities assigned to a particular user",
           "message": "特定のユーザーに割り当てられたすべてのアクティビティの取得"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdGllcw.short_desc": {
@@ -472,7 +472,7 @@
           "message": "特定のユーザーに割り当てられているすべてのアクティビティを返します。"
         },
         "app.UGlwZWRyaXZl.action.YWRkQWN0aXZpdHk.display_name": {
-          "source": "Add an Activity",
+          "source": "Add an activity",
           "message": "アクティビティの追加"
         },
         "app.UGlwZWRyaXZl.action.YWRkQWN0aXZpdHk.short_desc": {
@@ -484,7 +484,7 @@
           "message": "新しいアクティビティを追加します。レスポンスの `additional_data` に `more_activities_scheduled_in_context` プロパティが含まれ、（指定されたデータに応じて）同じ案件、人物、または組織で予定されている未完了のアクティビティが他にもあるかどうかを示します。詳細については、<a href=\"https:-pipedrive.readme.io-docs-adding-an-activity\" target=\"_blank\" rel=\"noopener noreferrer\">アクティビティの追加<-a>に関するチュートリアルを参照してください。<br -> <br -> ***2024年9月30日以降、アクティビティの所有者がアクティブなカレンダー同期を行っている場合にのみ、アクティビティの参加者は更新を受け取ります***"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlQWN0aXZpdHk.display_name": {
-          "source": "Delete an Activity",
+          "source": "Delete an activity",
           "message": "アクティビティを削除"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlQWN0aXZpdHk.short_desc": {
@@ -496,7 +496,7 @@
           "message": "アクティビティに削除済みマークを付けます。30日後にアクティビティは完全に削除されます。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdHk.display_name": {
-          "source": "Get Details of an Activity",
+          "source": "Get details of an activity",
           "message": "アクティビティの詳細の取得"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdHk.short_desc": {
@@ -508,7 +508,7 @@
           "message": "特定のアクティビティの詳細を返します。"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlQWN0aXZpdHk.display_name": {
-          "source": "Update an Activity",
+          "source": "Update an activity",
           "message": "アクティビティを更新"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlQWN0aXZpdHk.short_desc": {
@@ -520,7 +520,7 @@
           "message": "アクティビティを更新します。レスポンスの `additional_data` には、同じ取引、人物、または組織で予定されている未完了のアクティビティが他にあるかどうかを示す `more_activities_scheduled_in_context` プロパティが含まれます（指定されたデータによって異なります）。<br -> <br -> ***2024年9月30日より、アクティビティの所有者がカレンダー同期を有効にしている場合にのみ、アクティビティの参加者に更新が通知されます***"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbHM.display_name": {
-          "source": "Get All Deals",
+          "source": "Get all deals",
           "message": "すべての案件の取得"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbHM.short_desc": {
@@ -532,7 +532,7 @@
           "message": "すべての案件を返します。詳細については、<a href=\"https:-pipedrive.readme.io-docs-getting-all-deals\" target=\"_blank\" rel=\"noopener noreferrer\">すべての案件の取得<-a>に関するチュートリアルを参照してください。"
         },
         "app.UGlwZWRyaXZl.action.YWRkRGVhbA.display_name": {
-          "source": "Add a Deal",
+          "source": "Add a deal",
           "message": "案件の追加"
         },
         "app.UGlwZWRyaXZl.action.YWRkRGVhbA.short_desc": {
@@ -544,7 +544,7 @@
           "message": "新しい案件を追加します。Pipedrive API経由で作成されたすべての案件は、`origin` が `API` に設定されます。ここには記載されていない追加のカスタムフィールドをリクエストとともに指定できることに注意してください。これらのカスタムフィールドは各Pipedriveアカウントごとに異なり、キーとして長いハッシュで識別できます。どのカスタムフィールドが存在するかを確認するには、dealFieldsを取得して `key` の値を探してください。詳細については、<a href=\"https:-pipedrive.readme.io-docs-creating-a-deal\" target=\"_blank\" rel=\"noopener noreferrer\">案件の追加<-a>に関するチュートリアルを参照してください。"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlRGVhbA.display_name": {
-          "source": "Delete a Deal",
+          "source": "Delete a deal",
           "message": "取引を削除"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlRGVhbA.short_desc": {
@@ -556,7 +556,7 @@
           "message": "取引に削除済みマークを付けます。30日後に取引は完全に削除されます。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbA.display_name": {
-          "source": "Get Details of a Deal",
+          "source": "Get details of a deal",
           "message": "案件の詳細の取得"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbA.short_desc": {
@@ -568,7 +568,7 @@
           "message": "特定の案件の詳細を返します。すべての案件を要求した際には存在しない追加のフィールド（案件の経過期間やパイプラインステージの滞在期間など）も返されることに注意してください。また、結果データではカスタムフィールドが長いハッシュとして表示されることにも注意してください。これらのハッシュは、dealFieldsの `key` の値にマッピングできます。詳細については、<a href=\"https:-pipedrive.readme.io-docs-getting-details-of-a-deal\" target=\"_blank\" rel=\"noopener noreferrer\">案件の詳細取得<-a>に関するチュートリアルを参照してください。"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlRGVhbA.display_name": {
-          "source": "Update a Deal",
+          "source": "Update a deal",
           "message": "取引を更新"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlRGVhbA.short_desc": {
@@ -580,7 +580,7 @@
           "message": "取引のプロパティを更新します。詳細については、<a href=\"https:-pipedrive.readme.io-docs-updating-a-deal\" target=\"_blank\" rel=\"noopener noreferrer\">取引の更新チュートリアル<-a>を参照してください。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZHM.display_name": {
-          "source": "Get All Leads",
+          "source": "Get all leads",
           "message": "すべてのリードの取得"
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZHM.short_desc": {
@@ -592,7 +592,7 @@
           "message": "複数のリードを返します。リードは作成日時順（古い順）にソートされます。ページネーションは `limit` および `start` クエリパラメータを使用して制御できます。リードにカスタムフィールドが含まれている場合、フィールドの値は `Deals` エンドポイントと同じ形式でレスポンスに含まれます。リードにカスタムフィールドの値が設定されていない場合、レスポンスには表示されません。リードには独立したカスタムフィールドのセットはなく、案件からカスタムフィールドの構造を継承することに注意してください。\n"
         },
         "app.UGlwZWRyaXZl.action.YWRkTGVhZA.display_name": {
-          "source": "Add a Lead",
+          "source": "Add a lead",
           "message": "リードの追加"
         },
         "app.UGlwZWRyaXZl.action.YWRkTGVhZA.short_desc": {
@@ -604,7 +604,7 @@
           "message": "リードを作成します。リードは常に人物または組織、あるいはその両方にリンクされている必要があります。Pipedrive API経由で作成されたすべてのリードは、リードのソースとオリジンが `API` に設定されます。<a href=\"https:-pipedrive.readme.io-docs-adding-a-lead\" target=\"_blank\" rel=\"noopener noreferrer\">リードの追加<-a>に関するチュートリアルを参照してください。リードにカスタムフィールドが含まれている場合、フィールドの値は `Deals` エンドポイントと同じ形式でレスポンスに含まれます。リードにカスタムフィールドの値が設定されていない場合、レスポンスには表示されません。リードには独立したカスタムフィールドのセットはなく、案件からカスタムフィールドの構造を継承することに注意してください。<a href=\"https:-pipedrive.readme.io-docs-updating-custom-field-value\" target=\"_blank\" rel=\"noopener noreferrer\">カスタムフィールド値の更新チュートリアル<-a>に記載されている例を参照してください。"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTGVhZA.display_name": {
-          "source": "Delete a Lead",
+          "source": "Delete a lead",
           "message": "リードを削除"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTGVhZA.short_desc": {
@@ -616,7 +616,7 @@
           "message": "特定のリードを削除します。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZA.display_name": {
-          "source": "Get One Lead",
+          "source": "Get one lead",
           "message": "リード1件の取得"
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZA.short_desc": {
@@ -628,7 +628,7 @@
           "message": "特定のリードの詳細を返します。リードにカスタムフィールドが含まれている場合、フィールドの値は `Deals` エンドポイントと同じ形式でレスポンスに含まれます。リードにカスタムフィールドの値が設定されていない場合、レスポンスには表示されません。リードには独立したカスタムフィールドのセットはなく、案件からカスタムフィールドの構造を継承することに注意してください。"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTGVhZA.display_name": {
-          "source": "Update a Lead",
+          "source": "Update a lead",
           "message": "リードを更新"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTGVhZA.short_desc": {
@@ -640,7 +640,7 @@
           "message": "リードの1つ以上のプロパティを更新します。リクエストに含まれているプロパティのみが更新されます。プロパティの設定を解除するには `null` を送信します（`value`、`person_id`、`organization_id` などに適用可能）。リードにカスタムフィールドが含まれている場合、フィールドの値は `Deals` エンドポイントと同じ形式でレスポンスに含まれます。リードにカスタムフィールドの値が設定されていない場合は、レスポンスに表示されません。リードには個別のカスタムフィールドのセットはなく、取引からカスタムフィールドの構造を継承することにご注意ください。<a href=\"https:-pipedrive.readme.io-docs-updating-custom-field-value\" target=\"_blank\" rel=\"noopener noreferrer\">カスタムフィールド値の更新チュートリアル<-a>に記載されている例を参照してください。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZXM.display_name": {
-          "source": "Get All Notes",
+          "source": "Get all notes",
           "message": "すべてのメモの取得"
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZXM.short_desc": {
@@ -652,7 +652,7 @@
           "message": "すべてのメモを返します。"
         },
         "app.UGlwZWRyaXZl.action.YWRkTm90ZQ.display_name": {
-          "source": "Add a Note",
+          "source": "Add a note",
           "message": "メモの追加"
         },
         "app.UGlwZWRyaXZl.action.YWRkTm90ZQ.short_desc": {
@@ -664,7 +664,7 @@
           "message": "新しいメモを追加します。"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTm90ZQ.display_name": {
-          "source": "Delete a Note",
+          "source": "Delete a note",
           "message": "メモを削除"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTm90ZQ.short_desc": {
@@ -676,7 +676,7 @@
           "message": "特定のメモを削除します。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZQ.display_name": {
-          "source": "Get One Note",
+          "source": "Get one note",
           "message": "メモ1件の取得"
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZQ.short_desc": {
@@ -688,7 +688,7 @@
           "message": "特定のメモに関する詳細を返します。"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTm90ZQ.display_name": {
-          "source": "Update a Note",
+          "source": "Update a note",
           "message": "メモを更新"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTm90ZQ.short_desc": {
@@ -700,7 +700,7 @@
           "message": "メモを更新します。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9ucw.display_name": {
-          "source": "Get All Organizations",
+          "source": "Get all organizations",
           "message": "すべての組織の取得"
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9ucw.short_desc": {
@@ -712,7 +712,7 @@
           "message": "すべての組織を返します。"
         },
         "app.UGlwZWRyaXZl.action.YWRkT3JnYW5pemF0aW9u.display_name": {
-          "source": "Add an Organization",
+          "source": "Add an organization",
           "message": "組織の追加"
         },
         "app.UGlwZWRyaXZl.action.YWRkT3JnYW5pemF0aW9u.short_desc": {
@@ -724,7 +724,7 @@
           "message": "新しい組織を追加します。ここには記載されていない追加のカスタムフィールドをリクエストとともに指定できることに注意してください。これらのカスタムフィールドは各Pipedriveアカウントごとに異なり、キーとして長いハッシュで識別できます。どのカスタムフィールドが存在するかを確認するには、organizationFieldsを取得して `key` の値を探してください。詳細については、<a href=\"https:-pipedrive.readme.io-docs-adding-an-organization\" target=\"_blank\" rel=\"noopener noreferrer\">組織の追加<-a>に関するチュートリアルを参照してください。"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Delete an Organization",
+          "source": "Delete an organization",
           "message": "組織を削除"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlT3JnYW5pemF0aW9u.short_desc": {
@@ -736,7 +736,7 @@
           "message": "組織に削除済みマークを付けます。30日後に組織は完全に削除されます。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9u.display_name": {
-          "source": "Get Details of an Organization",
+          "source": "Get details of an organization",
           "message": "組織の詳細の取得"
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9u.short_desc": {
@@ -748,7 +748,7 @@
           "message": "組織の詳細を返します。すべての組織を要求した際には存在しない追加のフィールドも返されることに注意してください。また、結果データではカスタムフィールドが長いハッシュとして表示されることにも注意してください。これらのハッシュは、organizationFieldsの `key` の値にマッピングできます。"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Update an Organization",
+          "source": "Update an organization",
           "message": "組織を更新"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlT3JnYW5pemF0aW9u.short_desc": {
@@ -760,7 +760,7 @@
           "message": "組織のプロパティを更新します。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29ucw.display_name": {
-          "source": "Get All Persons",
+          "source": "Get all persons",
           "message": "すべての人物の取得"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29ucw.short_desc": {
@@ -772,7 +772,7 @@
           "message": "すべての人物を返します。"
         },
         "app.UGlwZWRyaXZl.action.YWRkUGVyc29u.display_name": {
-          "source": "Add a Person",
+          "source": "Add a person",
           "message": "人物の追加"
         },
         "app.UGlwZWRyaXZl.action.YWRkUGVyc29u.short_desc": {
@@ -784,7 +784,7 @@
           "message": "新しい人物を追加します。ここには記載されていない追加のカスタムフィールドをリクエストとともに指定できることに注意してください。これらのカスタムフィールドは各Pipedriveアカウントごとに異なり、キーとして長いハッシュで識別できます。どのカスタムフィールドが存在するかを確認するには、personFieldsを取得して `key` の値を探してください。<br>企業が[Campaigns製品](https:-pipedrive.readme.io-docs-campaigns-in-pipedrive-api)を使用している場合、このエンドポイントは `data.marketing_status` フィールドも受け入れ、返します。"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUGVyc29u.display_name": {
-          "source": "Delete a Person",
+          "source": "Delete a person",
           "message": "人物を削除"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUGVyc29u.short_desc": {
@@ -796,7 +796,7 @@
           "message": "人物に削除済みマークを付けます。30日後に人物は完全に削除されます。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29u.display_name": {
-          "source": "Get Details of a Person",
+          "source": "Get details of a person",
           "message": "人物の詳細の取得"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29u.short_desc": {
@@ -808,7 +808,7 @@
           "message": "人物の詳細を返します。すべての人物を要求した際には存在しない追加のフィールドも返されることに注意してください。また、結果データではカスタムフィールドが長いハッシュとして表示されることにも注意してください。これらのハッシュは、personFieldsの `key` の値にマッピングできます。<br>企業が[Campaigns製品](https:-pipedrive.readme.io-docs-campaigns-in-pipedrive-api)を使用している場合、このエンドポイントは `data.marketing_status` フィールドも返します。"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUGVyc29u.display_name": {
-          "source": "Update a Person",
+          "source": "Update a person",
           "message": "人物を更新"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUGVyc29u.short_desc": {
@@ -820,7 +820,7 @@
           "message": "人物のプロパティを更新します。詳細については、<a href=\"https:-pipedrive.readme.io-docs-updating-a-person\" target=\"_blank\" rel=\"noopener noreferrer\">人物の更新チュートリアル<-a>を参照してください。<br>企業が[Campaigns製品](https:-pipedrive.readme.io-docs-campaigns-in-pipedrive-api)を使用している場合、このエンドポイントは `data.marketing_status` フィールドも受け入れ、返します。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdHM.display_name": {
-          "source": "Get All Projects",
+          "source": "Get all projects",
           "message": "すべてのプロジェクトを取得"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdHM.short_desc": {
@@ -832,7 +832,7 @@
           "message": "すべてのプロジェクトを返します。これはカーソルベースのページネーションを使用するエンドポイントです。詳細については、<a href=\"https:-pipedrive.readme.io-docs-core-api-concepts-pagination\" target=\"_blank\" rel=\"noopener noreferrer\">ページネーション<-a>に関するドキュメントを参照してください。"
         },
         "app.UGlwZWRyaXZl.action.YWRkUHJvamVjdA.display_name": {
-          "source": "Add a Project",
+          "source": "Add a project",
           "message": "プロジェクトの追加"
         },
         "app.UGlwZWRyaXZl.action.YWRkUHJvamVjdA.short_desc": {
@@ -844,7 +844,7 @@
           "message": "新しいプロジェクトを追加します。ここには記載されていない追加のカスタムフィールドをリクエストとともに指定できることに注意してください。これらのカスタムフィールドは各Pipedriveアカウントごとに異なり、キーとして長いハッシュで識別できます。"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUHJvamVjdA.display_name": {
-          "source": "Delete a Project",
+          "source": "Delete a project",
           "message": "プロジェクトの削除"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUHJvamVjdA.short_desc": {
@@ -856,7 +856,7 @@
           "message": "プロジェクトに削除済みマークを付けます。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdA.display_name": {
-          "source": "Get Details of a Project",
+          "source": "Get details of a project",
           "message": "プロジェクトの詳細の取得"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdA.short_desc": {
@@ -868,7 +868,7 @@
           "message": "特定のプロジェクトの詳細を返します。また、結果データではカスタムフィールドが長いハッシュとして表示されることにも注意してください。これらのハッシュは、プロジェクトフィールドの `key` の値にマッピングできます。"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUHJvamVjdA.display_name": {
-          "source": "Update a Project",
+          "source": "Update a project",
           "message": "プロジェクトを更新"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUHJvamVjdA.short_desc": {
@@ -880,7 +880,7 @@
           "message": "プロジェクトを更新します。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFza3M.display_name": {
-          "source": "Get All Tasks",
+          "source": "Get all tasks",
           "message": "すべてのタスクを取得"
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFza3M.short_desc": {
@@ -892,7 +892,7 @@
           "message": "すべてのタスクを返します。これはカーソルベースのページネーションを使用するエンドポイントです。詳細については、<a href=\"https:-pipedrive.readme.io-docs-core-api-concepts-pagination\" target=\"_blank\" rel=\"noopener noreferrer\">ページネーション<-a>に関するドキュメントを参照してください。"
         },
         "app.UGlwZWRyaXZl.action.YWRkVGFzaw.display_name": {
-          "source": "Add a Task",
+          "source": "Add a task",
           "message": "タスクの追加"
         },
         "app.UGlwZWRyaXZl.action.YWRkVGFzaw.short_desc": {
@@ -904,7 +904,7 @@
           "message": "新しいタスクを追加します。"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlVGFzaw.display_name": {
-          "source": "Delete a Task",
+          "source": "Delete a task",
           "message": "タスクの削除"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlVGFzaw.short_desc": {
@@ -916,7 +916,7 @@
           "message": "タスクに削除済みマークを付けます。タスクにサブタスクがある場合、それらも削除されます。"
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFzaw.display_name": {
-          "source": "Get Details of a Task",
+          "source": "Get details of a task",
           "message": "タスクの詳細を取得"
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFzaw.short_desc": {
@@ -928,7 +928,7 @@
           "message": "特定のタスクの詳細を返します。"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlVGFzaw.display_name": {
-          "source": "Update a Task",
+          "source": "Update a task",
           "message": "タスクを更新"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlVGFzaw.short_desc": {
@@ -940,7 +940,7 @@
           "message": "タスクを更新します。"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX2FjdGl2aXR5X3RyaWdnZXI.display_name": {
-          "source": "Activity Action",
+          "source": "Activity action",
           "message": "アクティビティのアクション"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX2FjdGl2aXR5X3RyaWdnZXI.short_desc": {
@@ -996,7 +996,7 @@
           "message": "アクティビティが作成、変更、または削除されたときにトリガーされます"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX2RlYWxfdHJpZ2dlcg.display_name": {
-          "source": "Deal Action",
+          "source": "Deal action",
           "message": "取引のアクション"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX2RlYWxfdHJpZ2dlcg.short_desc": {
@@ -1052,7 +1052,7 @@
           "message": "アクティビティが作成、変更、または削除されたときにトリガーされます"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX2xlYWRfdHJpZ2dlcg.display_name": {
-          "source": "Lead Action",
+          "source": "Lead action",
           "message": "リードのアクション"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX2xlYWRfdHJpZ2dlcg.short_desc": {
@@ -1108,7 +1108,7 @@
           "message": "アクティビティが作成、変更、または削除されたときにトリガーされます"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX25vdGVfdHJpZ2dlcg.display_name": {
-          "source": "Note Action",
+          "source": "Note action",
           "message": "メモのアクション"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX25vdGVfdHJpZ2dlcg.short_desc": {
@@ -1164,7 +1164,7 @@
           "message": "アクティビティが作成、変更、または削除されたときにトリガーされます"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX29yZ2FuaXphdGlvbl90cmlnZ2Vy.display_name": {
-          "source": "Organization Action",
+          "source": "Organization action",
           "message": "組織のアクション"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX29yZ2FuaXphdGlvbl90cmlnZ2Vy.short_desc": {
@@ -1220,7 +1220,7 @@
           "message": "アクティビティが作成、変更、または削除されたときにトリガーされます"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX3BlcnNvbl90cmlnZ2Vy.display_name": {
-          "source": "Person Action",
+          "source": "Person action",
           "message": "人物のアクション"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX3BlcnNvbl90cmlnZ2Vy.short_desc": {
@@ -1276,7 +1276,7 @@
           "message": "アクティビティが作成、変更、または削除されたときにトリガーされます"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX3VzZXJfdHJpZ2dlcg.display_name": {
-          "source": "User Action",
+          "source": "User action",
           "message": "ユーザーのアクション"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX3VzZXJfdHJpZ2dlcg.short_desc": {

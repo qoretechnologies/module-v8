@@ -28,7 +28,7 @@
           "message": "設定された接続の認証情報を使用して、**Trello** へのカスタム HTTP / REST API 呼び出しを実行します。\n\nHTTP メソッド、URI パス (接続の API ベース URL からの相対パス)、オプションのクエリパラメータ、ヘッダー、リクエストボディを指定します。応答はステータスコード、レスポンスヘッダー、レスポンスボディを含むハッシュとして返されます。\n\nこのアプリでファーストクラスのアクションとしてまだ公開されていないエンドポイントに対してこのアクションを使用します。"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
+          "source": "HTTP method",
           "message": "HTTPメソッド"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
@@ -136,7 +136,7 @@
           "message": "HTTP `TRACE`"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
+          "source": "URI path",
           "message": "URIパス"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
@@ -148,7 +148,7 @@
           "message": "接続のAPIベースURLに対する相対URIパス。`path_vars`から置換される`{name}`プレースホルダーを含めることができます。例: `/users/{id}/comments`。"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
+          "source": "Body type",
           "message": "ボディタイプ"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
@@ -156,7 +156,7 @@
           "message": "ボディのシリアライズ方法および送信されるContent-Type"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
           "message": "ボディのシリアライズモードと対応する`Content-Type`ヘッダーを選択します。このフィールドを変更すると`body`エディターの形状が変わります。JSONを選択するとJSONエディターが表示され、マルチパートフォームを選択するとファイルピッカーが表示される、などです。"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
@@ -196,7 +196,7 @@
           "message": "フォームフィールドのハッシュを`application/x-www-form-urlencoded`としてシリアライズします。ボディは値がスカラー（文字列/数値/ブール値）のハッシュである必要があります。"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
+          "source": "Multipart form",
           "message": "マルチパートフォーム"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
@@ -232,7 +232,7 @@
           "message": "ボディをYAMLとして送信します。ボディがハッシュの場合はYAMLにシリアライズされ、文字列の場合はそのまま送信されます。`Content-Type: application/x-yaml`を設定します。"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
+          "source": "Plain text",
           "message": "プレーンテキスト"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
@@ -244,7 +244,7 @@
           "message": "ボディをプレーンテキストとして送信します。ボディは文字列である必要があります。`Content-Type: text/plain`を設定します。"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
+          "source": "Raw binary",
           "message": "生バイナリ"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
@@ -268,7 +268,7 @@
           "message": "リクエストボディ。有効な型は`body_type`に依存します。JSON/form/YAMLはハッシュを期待し、XML/textは文字列を期待し、multipartはファイル構造を期待し、binaryは生バイトを期待します。"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
+          "source": "Path variables",
           "message": "パス変数"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
@@ -280,7 +280,7 @@
           "message": "URIパス内の `{name}` プレースホルダーに置換される値のハッシュ。例: `path = /users/{id}` と `path_vars = {id: 123}` を指定すると、フレームワークは `/users/123` を送信します。値はURLエンコードされます。"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
+          "source": "Query arguments",
           "message": "クエリ引数"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
@@ -292,7 +292,7 @@
           "message": "URIパスに追加するクエリ文字列パラメータのハッシュ。値はURLエンコードされます。リスト値は `,` で結合されます。"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
+          "source": "Custom headers",
           "message": "カスタムヘッダー"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
@@ -304,7 +304,7 @@
           "message": "リクエストに追加されるカスタムヘッダーのハッシュ。これらは`body_type`によって設定されたデフォルトヘッダーをオーバーライドします（例：ここで`Content-Type`を指定すると、ボディタイプのデフォルトより優先されます）。"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
+          "source": "Expected status codes",
           "message": "期待されるステータスコード"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
@@ -316,7 +316,7 @@
           "message": "成功として扱われるHTTPステータスコードのオプションリスト。設定されていてレスポンスステータスがこのリストに含まれない場合、アクションは`REST-STATUS-ERROR`をスローします。未設定の場合、RESTクライアントのデフォルト動作が適用されます（通常：2xxは成功、2xx以外はスロー）。"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
+          "source": "Return errors as data",
           "message": "エラーをデータとして返す"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
@@ -328,7 +328,7 @@
           "message": "`True`の場合、2xx以外のHTTPレスポンスは`REST-RESPONSE-ERROR`を発生させる代わりに（実際のステータスコードを含む）通常のレスポンスハッシュとして返されます。リソースが存在するかどうかの確認など、4xx/5xxをデータとして処理する場合に便利です。この呼び出しに限り、接続の`error_passthru`設定をオーバーライドします。"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
+          "source": "Include debug info",
           "message": "デバッグ情報を含める"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
@@ -460,11 +460,11 @@
           "message": "テーブル名"
         },
         "app.VHJlbGxv.action.cG9zdC1ib2FyZHM.display_name": {
-          "source": "Create a Board",
+          "source": "Create a board",
           "message": "ボードの作成"
         },
         "app.VHJlbGxv.action.cG9zdC1ib2FyZHM.short_desc": {
-          "source": "Create a Board",
+          "source": "Create a board",
           "message": "ボードの作成"
         },
         "app.VHJlbGxv.action.cG9zdC1ib2FyZHM.desc": {
@@ -472,11 +472,11 @@
           "message": "新しいボードを作成します。"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWJvYXJkcy1pZA.display_name": {
-          "source": "Delete a Board",
+          "source": "Delete a board",
           "message": "ボードの削除"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWJvYXJkcy1pZA.short_desc": {
-          "source": "Delete a Board",
+          "source": "Delete a board",
           "message": "ボードの削除"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWJvYXJkcy1pZA.desc": {
@@ -484,11 +484,11 @@
           "message": "ボードを削除します。"
         },
         "app.VHJlbGxv.action.Z2V0LWJvYXJkcy1pZA.display_name": {
-          "source": "Get a Board",
+          "source": "Get a board",
           "message": "ボードの取得"
         },
         "app.VHJlbGxv.action.Z2V0LWJvYXJkcy1pZA.short_desc": {
-          "source": "Get a Board",
+          "source": "Get a board",
           "message": "ボードの取得"
         },
         "app.VHJlbGxv.action.Z2V0LWJvYXJkcy1pZA.desc": {
@@ -496,11 +496,11 @@
           "message": "単一のボードをリクエストします。"
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZA.display_name": {
-          "source": "Update a Board",
+          "source": "Update a board",
           "message": "ボードを更新"
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZA.short_desc": {
-          "source": "Update a Board",
+          "source": "Update a board",
           "message": "ボードを更新"
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZA.desc": {
@@ -508,11 +508,11 @@
           "message": "IDで既存のボードを更新"
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZC1tZW1iZXJzLWlkbWVtYmVy.display_name": {
-          "source": "Add a Member to a Board",
+          "source": "Add a member to a board",
           "message": "ボードにメンバーを追加"
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZC1tZW1iZXJzLWlkbWVtYmVy.short_desc": {
-          "source": "Add a Member to a Board",
+          "source": "Add a member to a board",
           "message": "ボードにメンバーを追加"
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZC1tZW1iZXJzLWlkbWVtYmVy.desc": {
@@ -520,11 +520,11 @@
           "message": "ボードにメンバーを追加します。"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcw.display_name": {
-          "source": "Create a New Card",
+          "source": "Create a new card",
           "message": "新しいカードの作成"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcw.short_desc": {
-          "source": "Create a new Card",
+          "source": "Create a new card",
           "message": "新しいカードを作成"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcw.desc": {
@@ -532,11 +532,11 @@
           "message": "新しいカードを作成します。クエリパラメータを JSON リクエストボディに置き換えることもできます。"
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlk.display_name": {
-          "source": "Update a Card",
+          "source": "Update a card",
           "message": "カードを更新"
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlk.short_desc": {
-          "source": "Update a Card",
+          "source": "Update a card",
           "message": "カードを更新"
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlk.desc": {
@@ -544,11 +544,11 @@
           "message": "カードを更新します。クエリパラメータの代わりにJSONリクエストボディを使用することもできます。"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1hY3Rpb25zLWNvbW1lbnRz.display_name": {
-          "source": "Add a New Comment to a Card",
+          "source": "Add a new comment to a card",
           "message": "カードへの新しいコメントの追加"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1hY3Rpb25zLWNvbW1lbnRz.short_desc": {
-          "source": "Add a new comment to a Card",
+          "source": "Add a new comment to a card",
           "message": "カードに新しいコメントを追加"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1hY3Rpb25zLWNvbW1lbnRz.desc": {
@@ -556,11 +556,11 @@
           "message": "カードに新しいコメントを追加します"
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlkLWNoZWNraXRlbS1pZGNoZWNraXRlbQ.display_name": {
-          "source": "Update a Checkitem on a Card",
+          "source": "Update a checkitem on a card",
           "message": "カードのチェックアイテムを更新"
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlkLWNoZWNraXRlbS1pZGNoZWNraXRlbQ.short_desc": {
-          "source": "Update a checkItem on a Card",
+          "source": "Update a checkitem on a card",
           "message": "カードのチェックアイテムを更新"
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlkLWNoZWNraXRlbS1pZGNoZWNraXRlbQ.desc": {
@@ -568,11 +568,11 @@
           "message": "カードのチェックリスト内のアイテムを更新します。"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZGxhYmVscw.display_name": {
-          "source": "Add a Label to a Card",
+          "source": "Add a label to a card",
           "message": "カードにラベルを追加"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZGxhYmVscw.short_desc": {
-          "source": "Add a Label to a Card",
+          "source": "Add a label to a card",
           "message": "カードにラベルを追加"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZGxhYmVscw.desc": {
@@ -580,11 +580,11 @@
           "message": "カードにラベルを追加"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZG1lbWJlcnM.display_name": {
-          "source": "Add a Member to a Card",
+          "source": "Add a member to a card",
           "message": "カードにメンバーを追加"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZG1lbWJlcnM.short_desc": {
-          "source": "Add a Member to a Card",
+          "source": "Add a member to a card",
           "message": "カードにメンバーを追加"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZG1lbWJlcnM.desc": {
@@ -592,11 +592,11 @@
           "message": "カードにメンバーを追加"
         },
         "app.VHJlbGxv.action.Z2V0LWNoZWNrbGlzdHMtaWQtY2hlY2tpdGVtcw.display_name": {
-          "source": "Get Checkitems on a Checklist",
+          "source": "Get checkitems on a checklist",
           "message": "チェックリストのチェックアイテムの取得"
         },
         "app.VHJlbGxv.action.Z2V0LWNoZWNrbGlzdHMtaWQtY2hlY2tpdGVtcw.short_desc": {
-          "source": "Get Checkitems on a Checklist",
+          "source": "Get checkitems on a checklist",
           "message": "チェックリストのチェックアイテムの取得"
         },
         "app.VHJlbGxv.action.Z2V0LWNoZWNrbGlzdHMtaWQtY2hlY2tpdGVtcw.desc": {
@@ -604,11 +604,11 @@
           "message": "Get-checklists-id-checkitems"
         },
         "app.VHJlbGxv.action.cG9zdC1jaGVja2xpc3RzLWlkLWNoZWNraXRlbXM.display_name": {
-          "source": "Create Checkitem on Checklist",
+          "source": "Create checkitem on checklist",
           "message": "チェックリストにチェックアイテムを作成"
         },
         "app.VHJlbGxv.action.cG9zdC1jaGVja2xpc3RzLWlkLWNoZWNraXRlbXM.short_desc": {
-          "source": "Create Checkitem on Checklist",
+          "source": "Create checkitem on checklist",
           "message": "チェックリストにチェックアイテムを作成"
         },
         "app.VHJlbGxv.action.cG9zdC1jaGVja2xpc3RzLWlkLWNoZWNraXRlbXM.desc": {
@@ -616,11 +616,11 @@
           "message": "Post-checklists-id-checkitems"
         },
         "app.VHJlbGxv.action.cG9zdC1sYWJlbHM.display_name": {
-          "source": "Create a Label",
+          "source": "Create a label",
           "message": "ラベルを作成"
         },
         "app.VHJlbGxv.action.cG9zdC1sYWJlbHM.short_desc": {
-          "source": "Create a Label",
+          "source": "Create a label",
           "message": "ラベルを作成"
         },
         "app.VHJlbGxv.action.cG9zdC1sYWJlbHM.desc": {
@@ -628,11 +628,11 @@
           "message": "ボードに新しいラベルを作成します。"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWxhYmVscy1pZA.display_name": {
-          "source": "Delete a Label",
+          "source": "Delete a label",
           "message": "ラベルの削除"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWxhYmVscy1pZA.short_desc": {
-          "source": "Delete a Label",
+          "source": "Delete a label",
           "message": "ラベルの削除"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWxhYmVscy1pZA.desc": {
@@ -640,11 +640,11 @@
           "message": "ID でラベルを削除します。"
         },
         "app.VHJlbGxv.action.Z2V0LWxhYmVscy1pZA.display_name": {
-          "source": "Get a Label",
+          "source": "Get a label",
           "message": "ラベルの取得"
         },
         "app.VHJlbGxv.action.Z2V0LWxhYmVscy1pZA.short_desc": {
-          "source": "Get a Label",
+          "source": "Get a label",
           "message": "ラベルの取得"
         },
         "app.VHJlbGxv.action.Z2V0LWxhYmVscy1pZA.desc": {
@@ -652,11 +652,11 @@
           "message": "単一のラベルに関する情報を取得します。"
         },
         "app.VHJlbGxv.action.cHV0LWxhYmVscy1pZA.display_name": {
-          "source": "Update a Label",
+          "source": "Update a label",
           "message": "ラベルを更新"
         },
         "app.VHJlbGxv.action.cHV0LWxhYmVscy1pZA.short_desc": {
-          "source": "Update a Label",
+          "source": "Update a label",
           "message": "ラベルを更新"
         },
         "app.VHJlbGxv.action.cHV0LWxhYmVscy1pZA.desc": {
@@ -664,11 +664,11 @@
           "message": "IDでラベルを更新します。"
         },
         "app.VHJlbGxv.action.cG9zdC1saXN0cw.display_name": {
-          "source": "Create a New List",
+          "source": "Create a new list",
           "message": "新しいリストを作成"
         },
         "app.VHJlbGxv.action.cG9zdC1saXN0cw.short_desc": {
-          "source": "Create a new List",
+          "source": "Create a new list",
           "message": "新しいリストを作成"
         },
         "app.VHJlbGxv.action.cG9zdC1saXN0cw.desc": {
@@ -676,11 +676,11 @@
           "message": "ボードに新しいリストを作成"
         },
         "app.VHJlbGxv.action.Z2V0LWxpc3RzLWlk.display_name": {
-          "source": "Get a List",
+          "source": "Get a list",
           "message": "リストの取得"
         },
         "app.VHJlbGxv.action.Z2V0LWxpc3RzLWlk.short_desc": {
-          "source": "Get a List",
+          "source": "Get a list",
           "message": "リストの取得"
         },
         "app.VHJlbGxv.action.Z2V0LWxpc3RzLWlk.desc": {
@@ -688,11 +688,11 @@
           "message": "リストに関する情報を取得します"
         },
         "app.VHJlbGxv.action.cHV0LWxpc3RzLWlk.display_name": {
-          "source": "Update a List",
+          "source": "Update a list",
           "message": "リストを更新"
         },
         "app.VHJlbGxv.action.cHV0LWxpc3RzLWlk.short_desc": {
-          "source": "Update a List",
+          "source": "Update a list",
           "message": "リストを更新"
         },
         "app.VHJlbGxv.action.cHV0LWxpc3RzLWlk.desc": {
@@ -700,11 +700,11 @@
           "message": "リストのプロパティを更新"
         },
         "app.VHJlbGxv.action.Z2V0LW1lbWJlcnMtaWQ.display_name": {
-          "source": "Get a Member",
+          "source": "Get a member",
           "message": "メンバーの取得"
         },
         "app.VHJlbGxv.action.Z2V0LW1lbWJlcnMtaWQ.short_desc": {
-          "source": "Get a Member",
+          "source": "Get a member",
           "message": "メンバーの取得"
         },
         "app.VHJlbGxv.action.Z2V0LW1lbWJlcnMtaWQ.desc": {
@@ -712,11 +712,11 @@
           "message": "メンバーを取得します"
         },
         "app.VHJlbGxv.action.cHV0LW1lbWJlcnMtaWQ.display_name": {
-          "source": "Update a Member",
+          "source": "Update a member",
           "message": "メンバーを更新"
         },
         "app.VHJlbGxv.action.cHV0LW1lbWJlcnMtaWQ.short_desc": {
-          "source": "Update a Member",
+          "source": "Update a member",
           "message": "メンバーを更新"
         },
         "app.VHJlbGxv.action.cHV0LW1lbWJlcnMtaWQ.desc": {
@@ -724,11 +724,11 @@
           "message": "メンバーを更新"
         },
         "app.VHJlbGxv.action.cG9zdC1vcmdhbml6YXRpb25z.display_name": {
-          "source": "Create a New Organization",
+          "source": "Create a new organization",
           "message": "新しい組織を作成"
         },
         "app.VHJlbGxv.action.cG9zdC1vcmdhbml6YXRpb25z.short_desc": {
-          "source": "Create a new Organization",
+          "source": "Create a new organization",
           "message": "新しい組織を作成"
         },
         "app.VHJlbGxv.action.cG9zdC1vcmdhbml6YXRpb25z.desc": {
@@ -784,11 +784,11 @@
           "message": "`http://`または`https://`で始まるURL"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQ.display_name": {
-          "source": "Delete an Organization",
+          "source": "Delete an organization",
           "message": "組織を削除"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQ.short_desc": {
-          "source": "Delete an Organization",
+          "source": "Delete an organization",
           "message": "組織を削除"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQ.desc": {
@@ -796,11 +796,11 @@
           "message": "組織を削除"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQ.display_name": {
-          "source": "Get an Organization",
+          "source": "Get an organization",
           "message": "組織の取得"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQ.short_desc": {
-          "source": "Get an Organization",
+          "source": "Get an organization",
           "message": "組織の取得"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQ.desc": {
@@ -808,11 +808,11 @@
           "message": "Get-organizations-id"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQ.display_name": {
-          "source": "Update an Organization",
+          "source": "Update an organization",
           "message": "組織を更新"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQ.short_desc": {
-          "source": "Update an Organization",
+          "source": "Update an organization",
           "message": "組織を更新"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQ.desc": {
@@ -820,11 +820,11 @@
           "message": "組織を更新します"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtYm9hcmRz.display_name": {
-          "source": "Get Boards in an Organization",
+          "source": "Get boards in an organization",
           "message": "組織内のボードの取得"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtYm9hcmRz.short_desc": {
-          "source": "Get Boards in an Organization",
+          "source": "Get boards in an organization",
           "message": "組織内のボードの取得"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtYm9hcmRz.desc": {
@@ -832,11 +832,11 @@
           "message": "ワークスペース内のボードを一覧表示します"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.display_name": {
-          "source": "Get the Members of an Organization",
+          "source": "Get the members of an organization",
           "message": "組織のメンバーの取得"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.short_desc": {
-          "source": "Get the Members of an Organization",
+          "source": "Get the members of an organization",
           "message": "組織のメンバーの取得"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.desc": {
@@ -844,11 +844,11 @@
           "message": "ワークスペース内のメンバーを一覧表示します"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.display_name": {
-          "source": "Update an Organization's Members",
+          "source": "Update an organization's members",
           "message": "組織のメンバーを更新"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.short_desc": {
-          "source": "Update an Organization's Members",
+          "source": "Update an organization's members",
           "message": "組織のメンバーを更新"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.desc": {
@@ -856,11 +856,11 @@
           "message": "Put-organizations-id-members"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.display_name": {
-          "source": "Remove a Member from an Organization",
+          "source": "Remove a member from an organization",
           "message": "組織からメンバーを削除"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.short_desc": {
-          "source": "Remove a Member from an Organization",
+          "source": "Remove a member from an organization",
           "message": "組織からメンバーを削除"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.desc": {
@@ -868,11 +868,11 @@
           "message": "ワークスペースからメンバーを削除します"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycy1pZG1lbWJlcg.display_name": {
-          "source": "Update a Member of an Organization",
+          "source": "Update a member of an organization",
           "message": "組織のメンバーを更新"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycy1pZG1lbWJlcg.short_desc": {
-          "source": "Update a Member of an Organization",
+          "source": "Update a member of an organization",
           "message": "組織のメンバーを更新"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycy1pZG1lbWJlcg.desc": {
@@ -880,11 +880,11 @@
           "message": "ワークスペースにメンバーを追加するか、メンバータイプを更新します。"
         },
         "app.VHJlbGxv.action.Z2V0LXNlYXJjaC1tZW1iZXJz.display_name": {
-          "source": "Search for Members",
+          "source": "Search for members",
           "message": "メンバーの検索"
         },
         "app.VHJlbGxv.action.Z2V0LXNlYXJjaC1tZW1iZXJz.short_desc": {
-          "source": "Search for Members",
+          "source": "Search for members",
           "message": "メンバーの検索"
         },
         "app.VHJlbGxv.action.Z2V0LXNlYXJjaC1tZW1iZXJz.desc": {
@@ -892,7 +892,7 @@
           "message": "Trello メンバーを検索します。"
         },
         "app.VHJlbGxv.action.Y2FyZC1kdWU.display_name": {
-          "source": "Card Due",
+          "source": "Card due",
           "message": "カード期日超過"
         },
         "app.VHJlbGxv.action.Y2FyZC1kdWU.short_desc": {
@@ -948,7 +948,7 @@
           "message": "期限切れカードを監視する特定のリストを選択します。Source が「list」に設定されている場合のみ必要です。"
         },
         "app.VHJlbGxv.action.Y2FyZC1kdWU.option.aW5jbHVkZUR1ZUNvbXBsZXRl.display_name": {
-          "source": "Include Completed Cards",
+          "source": "Include completed cards",
           "message": "完了したカードを含める"
         },
         "app.VHJlbGxv.action.Y2FyZC1kdWU.option.aW5jbHVkZUR1ZUNvbXBsZXRl.short_desc": {
@@ -960,7 +960,7 @@
           "message": "有効にすると、完了としてマークされている期限切れカードもトリガーの対象に含まれます。デフォルトでは、未完了の期限切れカードのみが含まれます。"
         },
         "app.VHJlbGxv.action.bmV3LWJvYXJk.display_name": {
-          "source": "New Board",
+          "source": "New board",
           "message": "新規ボード"
         },
         "app.VHJlbGxv.action.bmV3LWJvYXJk.short_desc": {
@@ -972,7 +972,7 @@
           "message": "このトリガーは、新しい Trello ボードが作成されたか、認証されたユーザーと共有されたときに起動します。"
         },
         "app.VHJlbGxv.action.bmV3LWNhcmQ.display_name": {
-          "source": "New Card",
+          "source": "New card",
           "message": "新規カード"
         },
         "app.VHJlbGxv.action.bmV3LWNhcmQ.short_desc": {
@@ -1028,7 +1028,7 @@
           "message": "新しいカードを監視する特定のリストを選択します。Source が「list」に設定されている場合のみ必須です。"
         },
         "app.VHJlbGxv.action.bmV3LWxhYmVs.display_name": {
-          "source": "New Label",
+          "source": "New label",
           "message": "新規ラベル"
         },
         "app.VHJlbGxv.action.bmV3LWxhYmVs.short_desc": {
@@ -1052,7 +1052,7 @@
           "message": "新しいラベルの作成を監視する Trello ボードを選択します。"
         },
         "app.VHJlbGxv.action.bmV3LWxpc3Q.display_name": {
-          "source": "New List",
+          "source": "New list",
           "message": "新しいリスト"
         },
         "app.VHJlbGxv.action.bmV3LWxpc3Q.short_desc": {
@@ -1076,7 +1076,7 @@
           "message": "新しいリストの作成を監視する Trello ボードを選択します。"
         },
         "app.VHJlbGxv.action.bmV3LWxpc3Q.option.aW5jbHVkZUFyY2hpdmVkTGlzdHM.display_name": {
-          "source": "Include Archived Lists",
+          "source": "Include archived lists",
           "message": "アーカイブされたリストを含める"
         },
         "app.VHJlbGxv.action.bmV3LWxpc3Q.option.aW5jbHVkZUFyY2hpdmVkTGlzdHM.short_desc": {
@@ -1088,7 +1088,7 @@
           "message": "有効にすると、トリガーはアーカイブされた新しいリストも含めます。デフォルトでは、オープンなリストのみが含まれます。"
         },
         "app.VHJlbGxv.action.bmV3LW1lbWJlcg.display_name": {
-          "source": "New Member",
+          "source": "New member",
           "message": "新規メンバー"
         },
         "app.VHJlbGxv.action.bmV3LW1lbWJlcg.short_desc": {

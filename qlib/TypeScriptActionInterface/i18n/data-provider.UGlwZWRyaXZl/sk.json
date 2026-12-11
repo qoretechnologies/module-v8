@@ -28,7 +28,7 @@
           "message": "Vykonajte vlastné volanie HTTP / REST API do **Pipedrive** pomocou autentifikácie nakonfigurovaného pripojenia.\n\nZadajte metódu HTTP, cestu URI (relatívnu k základnej adrese URL rozhrania API daného pripojenia), voliteľné parametre dotazu, hlavičky a telo požiadavky. Odpoveď sa vráti ako hash obsahujúci stavový kód, hlavičky odpovede a telo odpovede.\n\nTúto akciu použite pre koncové body, ktoré v tejto aplikácii zatiaľ nie sú k dispozícii ako plnohodnotné akcie."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
+          "source": "HTTP method",
           "message": "Metóda HTTP"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
@@ -136,7 +136,7 @@
           "message": "HTTP `TRACE`"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
+          "source": "URI path",
           "message": "Cesta URI"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
@@ -148,7 +148,7 @@
           "message": "Cesta URI relatívna k základnej adrese URL API spojenia. Môže obsahovať žolíky `{name}`, ktoré sú nahradené z `path_vars`. Príklad: `/users/{id}/comments`."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
+          "source": "Body type",
           "message": "Typ tela"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
@@ -156,7 +156,7 @@
           "message": "Ako sa telo serializuje a aký Content-Type sa odosiela"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
           "message": "Vyberie režim serializácie tela a zodpovedajúcu hlavičku `Content-Type`. Zmena tohto poľa zmení editor `body` - výber JSON zobrazí editor JSON, výber Multipart Form zobrazí výber súborov a podobne."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
@@ -196,7 +196,7 @@
           "message": "Serializovať hash polí formulára ako `application/x-www-form-urlencoded`. Telo musí byť hash, ktorého hodnoty sú skaláre (reťazce/čísla/booleovské hodnoty)."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
+          "source": "Multipart form",
           "message": "Multipart formulár"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
@@ -232,7 +232,7 @@
           "message": "Odoslať telo ako YAML. Ak je telo hash, serializuje sa do YAML; ak je to reťazec, odosiela sa doslovne. Nastavuje `Content-Type: application/x-yaml`."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
+          "source": "Plain text",
           "message": "Čistý text"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
@@ -244,7 +244,7 @@
           "message": "Odoslať telo ako čistý text. Telo musí byť reťazec. Nastavuje `Content-Type: text/plain`."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
+          "source": "Raw binary",
           "message": "Surové binárne dáta"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
@@ -268,7 +268,7 @@
           "message": "Telo požiadavky. Efektívny typ závisí od `body_type`: JSON/formulár/YAML očakávajú hash, XML/text očakávajú reťazec, multipart očakáva štruktúru súboru, binárny typ očakáva neopracované bajty."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
+          "source": "Path variables",
           "message": "Premenné cesty"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
@@ -280,7 +280,7 @@
           "message": "Hash hodnôt nahradených do zastupiteľných objektov `{name}` v ceste URI. Príklad: s `path = /users/{id}` a `path_vars = {id: 123}` rozhranie odosiela `/users/123`. Hodnoty sú zakódované v URL."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
+          "source": "Query arguments",
           "message": "Argumenty dopytu"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
@@ -292,7 +292,7 @@
           "message": "Hash parametrov reťazca dopytu na pripojenie k ceste URI. Hodnoty sú zakódované v URL; hodnoty zoznamu sú spojené pomocou `,`."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
+          "source": "Custom headers",
           "message": "Vlastné hlavičky"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
@@ -304,7 +304,7 @@
           "message": "Hash vlastných hlavičiek pridaných k požiadavke. Tie prepíšu akékoľvek predvolené hlavičky nastavené pomocou `body_type` (napr. zadanie `Content-Type` na tomto mieste má prednosť pred predvolenou hodnotou typu tela)."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
+          "source": "Expected status codes",
           "message": "Očakávané stavové kódy"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
@@ -316,7 +316,7 @@
           "message": "Voliteľný zoznam stavových kódov HTTP považovaných za úspech. Ak je nastavený a stav odpovede nie je v tomto zozname, akcia vyvolá `REST-STATUS-ERROR`. Ak nie je nastavený, uplatní sa predvolené správanie klienta REST (zvyčajne: 2xx je úspech, iné ako 2xx vyvolá výnimku)."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
+          "source": "Return errors as data",
           "message": "Vrátiť chyby ako dáta"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
@@ -328,7 +328,7 @@
           "message": "Ak je `True`, odpovede HTTP iné ako 2xx sa vrátia ako normálny hash odpovede (s reálnym stavovým kódom) namiesto vyvolania `REST-RESPONSE-ERROR`. Užitočné na spracovanie 4xx/5xx ako dát – napr. kontrola, či zdroj existuje. Prepíše nastavenie `error_passthru` spojenia len pre toto volanie."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
+          "source": "Include debug info",
           "message": "Zahrnúť ladiace informácie"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
@@ -460,7 +460,7 @@
           "message": "Názov tabuľky"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdGllcw.display_name": {
-          "source": "Get All Activities Assigned to a Particular User",
+          "source": "Get all activities assigned to a particular user",
           "message": "Získať všetky aktivity priradené konkrétnemu používateľovi"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdGllcw.short_desc": {
@@ -472,7 +472,7 @@
           "message": "Vráti všetky aktivity priradené konkrétnemu používateľovi."
         },
         "app.UGlwZWRyaXZl.action.YWRkQWN0aXZpdHk.display_name": {
-          "source": "Add an Activity",
+          "source": "Add an activity",
           "message": "Pridať aktivitu"
         },
         "app.UGlwZWRyaXZl.action.YWRkQWN0aXZpdHk.short_desc": {
@@ -484,7 +484,7 @@
           "message": "Pridá novú aktivitu. Zahŕňa vlastnosť `more_activities_scheduled_in_context` v odpovedi `additional_data`, ktorá indikuje, či sú naplánované ďalšie nedokončené aktivity s rovnakým obchodom, osobou alebo organizáciou (v závislosti od poskytnutých údajov). Ďalšie informácie nájdete v návode na <a href=\"https:-pipedrive.readme.io-docs-adding-an-activity\" target=\"_blank\" rel=\"noopener noreferrer\">pridanie aktivity<-a>. <br -> <br -> ***Od 30. 09. 2024 budú účastníci aktivity dostávať aktualizácie iba vtedy, ak má vlastník aktivity aktívnu synchronizáciu kalendára***"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlQWN0aXZpdHk.display_name": {
-          "source": "Delete an Activity",
+          "source": "Delete an activity",
           "message": "Odstrániť aktivitu"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlQWN0aXZpdHk.short_desc": {
@@ -496,7 +496,7 @@
           "message": "Označí aktivitu ako odstránenú. Po 30 dňoch bude aktivita natrvalo odstránená."
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdHk.display_name": {
-          "source": "Get Details of an Activity",
+          "source": "Get details of an activity",
           "message": "Získať podrobnosti o aktivite"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdHk.short_desc": {
@@ -508,7 +508,7 @@
           "message": "Vráti podrobnosti o konkrétnej aktivite."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlQWN0aXZpdHk.display_name": {
-          "source": "Update an Activity",
+          "source": "Update an activity",
           "message": "Aktualizovať aktivitu"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlQWN0aXZpdHk.short_desc": {
@@ -520,7 +520,7 @@
           "message": "Aktualizuje aktivitu. Zahŕňa vlastnosť `more_activities_scheduled_in_context` v `additional_data` odpovede, ktorá udáva, či sú naplánované ďalšie nedokončené aktivity s rovnakým obchodom, osobou alebo organizáciou (v závislosti od poskytnutých údajov). <br -> <br -> ***Od 30.09.2024 budú účastníci aktivity dostávať aktualizácie iba vtedy, ak má vlastník aktivity aktívnu synchronizáciu kalendára***"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbHM.display_name": {
-          "source": "Get All Deals",
+          "source": "Get all deals",
           "message": "Získať všetky obchody"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbHM.short_desc": {
@@ -532,7 +532,7 @@
           "message": "Vráti všetky obchody. Ďalšie informácie nájdete v návode na <a href=\"https:-pipedrive.readme.io-docs-getting-all-deals\" target=\"_blank\" rel=\"noopener noreferrer\">získanie všetkých obchodov<-a>."
         },
         "app.UGlwZWRyaXZl.action.YWRkRGVhbA.display_name": {
-          "source": "Add a Deal",
+          "source": "Add a deal",
           "message": "Pridať obchod"
         },
         "app.UGlwZWRyaXZl.action.YWRkRGVhbA.short_desc": {
@@ -544,7 +544,7 @@
           "message": "Pridá nový obchod. Všetky obchody vytvorené cez Pipedrive API budú mať `origin` nastavený na `API`. Upozorňujeme, že spolu s požiadavkou môžete zadať ďalšie vlastné polia, ktoré tu nie sú popísané. Tieto vlastné polia sú pre každý účet Pipedrive odlišné a dajú sa rozpoznať podľa dlhých hashov ako kľúčov. Ak chcete zistiť, ktoré vlastné polia existujú, načítajte dealFields a vyhľadajte hodnoty `key`. Ďalšie informácie nájdete v návode na <a href=\"https:-pipedrive.readme.io-docs-creating-a-deal\" target=\"_blank\" rel=\"noopener noreferrer\">pridanie obchodu<-a>."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlRGVhbA.display_name": {
-          "source": "Delete a Deal",
+          "source": "Delete a deal",
           "message": "Odstrániť obchod"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlRGVhbA.short_desc": {
@@ -556,7 +556,7 @@
           "message": "Označí obchod ako odstránený. Po 30 dňoch bude obchod natrvalo odstránený."
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbA.display_name": {
-          "source": "Get Details of a Deal",
+          "source": "Get details of a deal",
           "message": "Získať podrobnosti o obchode"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbA.short_desc": {
@@ -568,7 +568,7 @@
           "message": "Vráti podrobnosti o konkrétnom obchode. Upozorňujeme, že sa tým vrátia aj niektoré ďalšie polia, ktoré nie sú prítomné pri vyžiadaní všetkých obchodov – ako napríklad vek obchodu a zotrvanie vo fázach pipeline. Upozorňujeme tiež, že vlastné polia sa vo výsledných údajoch zobrazujú ako dlhé hashe. Tieto hashe možno namapovať na hodnotu `key` z dealFields. Ďalšie informácie nájdete v návode na <a href=\"https:-pipedrive.readme.io-docs-getting-details-of-a-deal\" target=\"_blank\" rel=\"noopener noreferrer\">získanie podrobností o obchode<-a>."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlRGVhbA.display_name": {
-          "source": "Update a Deal",
+          "source": "Update a deal",
           "message": "Aktualizovať obchod"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlRGVhbA.short_desc": {
@@ -580,7 +580,7 @@
           "message": "Aktualizuje vlastnosti obchodu. Ďalšie informácie nájdete v návode na <a href=\"https:-pipedrive.readme.io-docs-updating-a-deal\" target=\"_blank\" rel=\"noopener noreferrer\">aktualizáciu obchodu<-a>."
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZHM.display_name": {
-          "source": "Get All Leads",
+          "source": "Get all leads",
           "message": "Získať všetky leady"
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZHM.short_desc": {
@@ -592,7 +592,7 @@
           "message": "Vráti viacero leadov. Leady sú zoradené podľa času ich vytvorenia od najstarších po najnovšie. Stránkovanie možno riadiť pomocou parametrov dopytu `limit` a `start`. Ak lead obsahuje vlastné polia, hodnoty polí budú zahrnuté v odpovedi v rovnakom formáte ako pri koncových bodoch `Deals`. Ak hodnota vlastného poľa nebola pre lead nastavená, v odpovedi sa nezobrazí. Upozorňujeme, že leady nemajú samostatnú sadu vlastných polí, ale dedia štruktúru vlastných polí z obchodov.\n"
         },
         "app.UGlwZWRyaXZl.action.YWRkTGVhZA.display_name": {
-          "source": "Add a Lead",
+          "source": "Add a lead",
           "message": "Pridať lead"
         },
         "app.UGlwZWRyaXZl.action.YWRkTGVhZA.short_desc": {
@@ -604,7 +604,7 @@
           "message": "Vytvorí lead. Lead musí byť vždy prepojený s osobou alebo organizáciou, prípadne s oboma. Všetky leady vytvorené cez Pipedrive API budú mať zdroj a pôvod leadu nastavený na `API`. Tu je návod na <a href=\"https:-pipedrive.readme.io-docs-adding-a-lead\" target=\"_blank\" rel=\"noopener noreferrer\">pridanie leadu<-a>. Ak lead obsahuje vlastné polia, hodnoty polí budú zahrnuté v odpovedi v rovnakom formáte ako pri koncových bodoch `Deals`. Ak hodnota vlastného poľa nebola pre lead nastavená, v odpovedi sa nezobrazí. Upozorňujeme, že leady nemajú samostatnú sadu vlastných polí, ale dedia štruktúru vlastných polí z obchodov. Pozrite si príklad uvedený v návode na <a href=\"https:-pipedrive.readme.io-docs-updating-custom-field-value\" target=\"_blank\" rel=\"noopener noreferrer\">aktualizáciu hodnôt vlastných polí<-a>."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTGVhZA.display_name": {
-          "source": "Delete a Lead",
+          "source": "Delete a lead",
           "message": "Odstrániť potenciálneho zákazníka"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTGVhZA.short_desc": {
@@ -616,7 +616,7 @@
           "message": "Odstráni konkrétneho potenciálneho zákazníka."
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZA.display_name": {
-          "source": "Get One Lead",
+          "source": "Get one lead",
           "message": "Získať jeden lead"
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZA.short_desc": {
@@ -628,7 +628,7 @@
           "message": "Vráti podrobnosti o konkrétnom leade. Ak lead obsahuje vlastné polia, hodnoty polí budú zahrnuté v odpovedi v rovnakom formáte ako pri koncových bodoch `Deals`. Ak hodnota vlastného poľa nebola pre lead nastavená, v odpovedi sa nezobrazí. Upozorňujeme, že leady nemajú samostatnú sadu vlastných polí, ale dedia štruktúru vlastných polí z obchodov."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTGVhZA.display_name": {
-          "source": "Update a Lead",
+          "source": "Update a lead",
           "message": "Aktualizovať lead"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTGVhZA.short_desc": {
@@ -640,7 +640,7 @@
           "message": "Aktualizuje jednu alebo viac vlastností potenciálneho zákazníka (lead). Aktualizované budú iba vlastnosti zahrnuté v požiadavke. Ak chcete zrušiť nastavenie vlastnosti, odošlite `null` (platí napríklad pre `value`, `person_id` alebo `organization_id`). Ak lead obsahuje vlastné polia, hodnoty týchto polí budú zahrnuté v odpovedi v rovnakom formáte ako pri koncových bodoch `Deals`. Ak hodnota vlastného poľa nebola pre lead nastavená, v odpovedi sa nezobrazí. Upozorňujeme, že leady nemajú samostatnú sadu vlastných polí, ale namiesto toho dedia štruktúru vlastných polí z obchodov (deals). Pozrite si príklad uvedený v návode <a href=\"https:-pipedrive.readme.io-docs-updating-custom-field-value\" target=\"_blank\" rel=\"noopener noreferrer\">updating custom fields’ values tutorial<-a>."
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZXM.display_name": {
-          "source": "Get All Notes",
+          "source": "Get all notes",
           "message": "Získať všetky poznámky"
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZXM.short_desc": {
@@ -652,7 +652,7 @@
           "message": "Vráti všetky poznámky."
         },
         "app.UGlwZWRyaXZl.action.YWRkTm90ZQ.display_name": {
-          "source": "Add a Note",
+          "source": "Add a note",
           "message": "Pridať poznámku"
         },
         "app.UGlwZWRyaXZl.action.YWRkTm90ZQ.short_desc": {
@@ -664,7 +664,7 @@
           "message": "Pridá novú poznámku."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTm90ZQ.display_name": {
-          "source": "Delete a Note",
+          "source": "Delete a note",
           "message": "Odstrániť poznámku"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTm90ZQ.short_desc": {
@@ -676,7 +676,7 @@
           "message": "Odstráni konkrétnu poznámku."
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZQ.display_name": {
-          "source": "Get One Note",
+          "source": "Get one note",
           "message": "Získať jednu poznámku"
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZQ.short_desc": {
@@ -688,7 +688,7 @@
           "message": "Vráti podrobnosti o konkrétnej poznámke."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTm90ZQ.display_name": {
-          "source": "Update a Note",
+          "source": "Update a note",
           "message": "Aktualizovať poznámku"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTm90ZQ.short_desc": {
@@ -700,7 +700,7 @@
           "message": "Aktualizuje poznámku."
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9ucw.display_name": {
-          "source": "Get All Organizations",
+          "source": "Get all organizations",
           "message": "Získať všetky organizácie"
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9ucw.short_desc": {
@@ -712,7 +712,7 @@
           "message": "Vráti všetky organizácie."
         },
         "app.UGlwZWRyaXZl.action.YWRkT3JnYW5pemF0aW9u.display_name": {
-          "source": "Add an Organization",
+          "source": "Add an organization",
           "message": "Pridať organizáciu"
         },
         "app.UGlwZWRyaXZl.action.YWRkT3JnYW5pemF0aW9u.short_desc": {
@@ -724,7 +724,7 @@
           "message": "Pridá novú organizáciu. Upozorňujeme, že spolu s požiadavkou môžete zadať ďalšie vlastné polia, ktoré tu nie sú popísané. Tieto vlastné polia sú pre každý účet Pipedrive odlišné a dajú sa rozpoznať podľa dlhých hashov ako kľúčov. Ak chcete zistiť, ktoré vlastné polia existujú, načítajte organizationFields a vyhľadajte hodnoty `key`. Ďalšie informácie nájdete v návode na <a href=\"https:-pipedrive.readme.io-docs-adding-an-organization\" target=\"_blank\" rel=\"noopener noreferrer\">pridanie organizácie<-a>."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Delete an Organization",
+          "source": "Delete an organization",
           "message": "Odstrániť organizáciu"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlT3JnYW5pemF0aW9u.short_desc": {
@@ -736,7 +736,7 @@
           "message": "Označí organizáciu ako odstránenú. Po 30 dňoch bude organizácia natrvalo odstránená."
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9u.display_name": {
-          "source": "Get Details of an Organization",
+          "source": "Get details of an organization",
           "message": "Získať podrobnosti o organizácii"
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9u.short_desc": {
@@ -748,7 +748,7 @@
           "message": "Vráti podrobnosti o organizácii. Upozorňujeme, že sa tým vrátia aj niektoré ďalšie polia, ktoré nie sú prítomné pri vyžiadaní všetkých organizácií. Upozorňujeme tiež, že vlastné polia sa vo výsledných údajoch zobrazujú ako dlhé hashe. Tieto hashe možno namapovať na hodnotu `key` z organizationFields."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Update an Organization",
+          "source": "Update an organization",
           "message": "Aktualizovať organizáciu"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlT3JnYW5pemF0aW9u.short_desc": {
@@ -760,7 +760,7 @@
           "message": "Aktualizuje vlastnosti organizácie."
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29ucw.display_name": {
-          "source": "Get All Persons",
+          "source": "Get all persons",
           "message": "Získať všetky osoby"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29ucw.short_desc": {
@@ -772,7 +772,7 @@
           "message": "Vráti všetky osoby."
         },
         "app.UGlwZWRyaXZl.action.YWRkUGVyc29u.display_name": {
-          "source": "Add a Person",
+          "source": "Add a person",
           "message": "Pridať osobu"
         },
         "app.UGlwZWRyaXZl.action.YWRkUGVyc29u.short_desc": {
@@ -784,7 +784,7 @@
           "message": "Pridá novú osobu. Upozorňujeme, že spolu s požiadavkou môžete zadať ďalšie vlastné polia, ktoré tu nie sú popísané. Tieto vlastné polia sú pre každý účet Pipedrive odlišné a dajú sa rozpoznať podľa dlhých hashov ako kľúčov. Ak chcete zistiť, ktoré vlastné polia existujú, načítajte personFields a vyhľadajte hodnoty `key`.<br>Ak spoločnosť používa [Campaigns product](https:-pipedrive.readme.io-docs-campaigns-in-pipedrive-api), tento koncový bod bude tiež prijímať a vracať pole `data.marketing_status`."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUGVyc29u.display_name": {
-          "source": "Delete a Person",
+          "source": "Delete a person",
           "message": "Odstrániť osobu"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUGVyc29u.short_desc": {
@@ -796,7 +796,7 @@
           "message": "Označí osobu ako odstránenú. Po 30 dňoch bude osoba natrvalo odstránená."
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29u.display_name": {
-          "source": "Get Details of a Person",
+          "source": "Get details of a person",
           "message": "Získať podrobnosti o osobe"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29u.short_desc": {
@@ -808,7 +808,7 @@
           "message": "Vráti podrobnosti o osobe. Upozorňujeme, že sa tým vrátia aj niektoré ďalšie polia, ktoré nie sú prítomné pri vyžiadaní všetkých osôb. Upozorňujeme tiež, že vlastné polia sa vo výsledných údajoch zobrazujú ako dlhé hashe. Tieto hashe možno namapovať na hodnotu `key` z personFields.<br>Ak spoločnosť používa [Campaigns product](https:-pipedrive.readme.io-docs-campaigns-in-pipedrive-api), tento koncový bod vráti aj pole `data.marketing_status`."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUGVyc29u.display_name": {
-          "source": "Update a Person",
+          "source": "Update a person",
           "message": "Aktualizovať osobu"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUGVyc29u.short_desc": {
@@ -820,7 +820,7 @@
           "message": "Aktualizuje vlastnosti osoby. Ďalšie informácie nájdete v návode <a href=\"https:-pipedrive.readme.io-docs-updating-a-person\" target=\"_blank\" rel=\"noopener noreferrer\">updating a person<-a>.<br>Ak spoločnosť používa [Campaigns product](https:-pipedrive.readme.io-docs-campaigns-in-pipedrive-api), tento koncový bod bude tiež prijímať a vracať pole `data.marketing_status`."
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdHM.display_name": {
-          "source": "Get All Projects",
+          "source": "Get all projects",
           "message": "Získať všetky projekty"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdHM.short_desc": {
@@ -832,7 +832,7 @@
           "message": "Vráti všetky projekty. Ide o koncový bod so stránkovaním pomocou kurzora. Ďalšie informácie nájdete v našej dokumentácii o <a href=\"https:-pipedrive.readme.io-docs-core-api-concepts-pagination\" target=\"_blank\" rel=\"noopener noreferrer\">stránkovaní<-a>."
         },
         "app.UGlwZWRyaXZl.action.YWRkUHJvamVjdA.display_name": {
-          "source": "Add a Project",
+          "source": "Add a project",
           "message": "Pridať projekt"
         },
         "app.UGlwZWRyaXZl.action.YWRkUHJvamVjdA.short_desc": {
@@ -844,7 +844,7 @@
           "message": "Pridá nový projekt. Upozorňujeme, že spolu s požiadavkou môžete zadať ďalšie vlastné polia, ktoré tu nie sú popísané. Tieto vlastné polia sú pre každý účet Pipedrive odlišné a dajú sa rozpoznať podľa dlhých hashov ako kľúčov."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUHJvamVjdA.display_name": {
-          "source": "Delete a Project",
+          "source": "Delete a project",
           "message": "Odstrániť projekt"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUHJvamVjdA.short_desc": {
@@ -856,7 +856,7 @@
           "message": "Označí projekt ako odstránený."
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdA.display_name": {
-          "source": "Get Details of a Project",
+          "source": "Get details of a project",
           "message": "Získať podrobnosti o projekte"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdA.short_desc": {
@@ -868,7 +868,7 @@
           "message": "Vráti podrobnosti o konkrétnom projekte. Upozorňujeme tiež, že vlastné polia sa vo výsledných údajoch zobrazujú ako dlhé hashe. Tieto hashe možno namapovať na hodnotu `key` polí projektu."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUHJvamVjdA.display_name": {
-          "source": "Update a Project",
+          "source": "Update a project",
           "message": "Aktualizovať projekt"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUHJvamVjdA.short_desc": {
@@ -880,7 +880,7 @@
           "message": "Aktualizuje projekt."
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFza3M.display_name": {
-          "source": "Get All Tasks",
+          "source": "Get all tasks",
           "message": "Získať všetky úlohy"
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFza3M.short_desc": {
@@ -892,7 +892,7 @@
           "message": "Vráti všetky úlohy. Ide o koncový bod so stránkovaním pomocou kurzora. Ďalšie informácie nájdete v našej dokumentácii o <a href=\"https:-pipedrive.readme.io-docs-core-api-concepts-pagination\" target=\"_blank\" rel=\"noopener noreferrer\">stránkovaní<-a>."
         },
         "app.UGlwZWRyaXZl.action.YWRkVGFzaw.display_name": {
-          "source": "Add a Task",
+          "source": "Add a task",
           "message": "Pridať úlohu"
         },
         "app.UGlwZWRyaXZl.action.YWRkVGFzaw.short_desc": {
@@ -904,7 +904,7 @@
           "message": "Pridá novú úlohu."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlVGFzaw.display_name": {
-          "source": "Delete a Task",
+          "source": "Delete a task",
           "message": "Odstrániť úlohu"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlVGFzaw.short_desc": {
@@ -916,7 +916,7 @@
           "message": "Označí úlohu ako odstránenú. Ak má úloha podúlohy, odstránia sa aj tie."
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFzaw.display_name": {
-          "source": "Get Details of a Task",
+          "source": "Get details of a task",
           "message": "Získať podrobnosti o úlohe"
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFzaw.short_desc": {
@@ -928,7 +928,7 @@
           "message": "Vráti podrobnosti o konkrétnej úlohe."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlVGFzaw.display_name": {
-          "source": "Update a Task",
+          "source": "Update a task",
           "message": "Aktualizovať úlohu"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlVGFzaw.short_desc": {
@@ -940,7 +940,7 @@
           "message": "Aktualizuje úlohu."
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX2FjdGl2aXR5X3RyaWdnZXI.display_name": {
-          "source": "Activity Action",
+          "source": "Activity action",
           "message": "Akcia aktivity"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX2FjdGl2aXR5X3RyaWdnZXI.short_desc": {
@@ -996,7 +996,7 @@
           "message": "Spustí sa pri vytvorení, zmene alebo odstránení akejkoľvek aktivity"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX2RlYWxfdHJpZ2dlcg.display_name": {
-          "source": "Deal Action",
+          "source": "Deal action",
           "message": "Akcia obchodu"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX2RlYWxfdHJpZ2dlcg.short_desc": {
@@ -1052,7 +1052,7 @@
           "message": "Spustí sa pri vytvorení, zmene alebo odstránení akejkoľvek aktivity"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX2xlYWRfdHJpZ2dlcg.display_name": {
-          "source": "Lead Action",
+          "source": "Lead action",
           "message": "Akcia potenciálneho zákazníka"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX2xlYWRfdHJpZ2dlcg.short_desc": {
@@ -1108,7 +1108,7 @@
           "message": "Spustí sa pri vytvorení, zmene alebo odstránení akejkoľvek aktivity"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX25vdGVfdHJpZ2dlcg.display_name": {
-          "source": "Note Action",
+          "source": "Note action",
           "message": "Akcia poznámky"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX25vdGVfdHJpZ2dlcg.short_desc": {
@@ -1164,7 +1164,7 @@
           "message": "Spustí sa pri vytvorení, zmene alebo odstránení akejkoľvek aktivity"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX29yZ2FuaXphdGlvbl90cmlnZ2Vy.display_name": {
-          "source": "Organization Action",
+          "source": "Organization action",
           "message": "Akcia organizácie"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX29yZ2FuaXphdGlvbl90cmlnZ2Vy.short_desc": {
@@ -1220,7 +1220,7 @@
           "message": "Spustí sa pri vytvorení, zmene alebo odstránení akejkoľvek aktivity"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX3BlcnNvbl90cmlnZ2Vy.display_name": {
-          "source": "Person Action",
+          "source": "Person action",
           "message": "Akcia osoby"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX3BlcnNvbl90cmlnZ2Vy.short_desc": {
@@ -1276,7 +1276,7 @@
           "message": "Spustí sa pri vytvorení, zmene alebo odstránení akejkoľvek aktivity"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX3VzZXJfdHJpZ2dlcg.display_name": {
-          "source": "User Action",
+          "source": "User action",
           "message": "Akcia používateľa"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX3VzZXJfdHJpZ2dlcg.short_desc": {

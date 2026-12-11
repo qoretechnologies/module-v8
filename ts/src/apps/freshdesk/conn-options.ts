@@ -11,7 +11,7 @@ export const FRESHDESK_CONN_OPTIONS = {
     type: 'string',
   },
   apiKey: {
-    display_name: 'API Key',
+    display_name: 'API key',
     short_desc: 'Your Freshdesk account API key',
     desc:
       `To get your API key:\n\n` +
@@ -21,11 +21,13 @@ export const FRESHDESK_CONN_OPTIONS = {
       `- Press View Api Key\n\n` +
       `- Copy your API key`,
     type: 'string',
+    sensitive: true,
   },
   url: {
     type: 'string',
   },
   token: {
     type: 'string',
+    sensitive: true,
   },
 } satisfies TCustomConnOptions;

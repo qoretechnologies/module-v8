@@ -5,9 +5,10 @@ export const SERENITY_APP_NAME = 'Serenity';
 export const SERENITY_CONN_OPTIONS = {
   token: {
     type: 'string',
-    display_name: 'API Key',
+    display_name: 'API key',
     short_desc: 'Your Serenity AI Hub API Key',
     desc: 'To get your API Key, please visit Serenity AI Hub developer tools',
+    sensitive: true,
   },
 } satisfies TCustomConnOptions;
 

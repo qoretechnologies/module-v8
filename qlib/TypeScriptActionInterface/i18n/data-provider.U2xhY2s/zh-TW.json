@@ -28,7 +28,7 @@
           "message": "使用已設定連線的驗證向 **Slack** 進行自訂 HTTP / REST API 呼叫。\n\n指定 HTTP 方法、URI 路徑（相對於連線的 API 基底 URL）、選擇性查詢參數、標頭和請求主體。傳回的回應為包含狀態碼、回應標頭和回應主體的雜湊。\n\n對於尚未在此應用程式上公開為第一級動作的端點，請使用此動作。"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
+          "source": "HTTP method",
           "message": "HTTP 方法"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
@@ -136,7 +136,7 @@
           "message": "HTTP `TRACE`"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
+          "source": "URI path",
           "message": "URI 路徑"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
@@ -148,7 +148,7 @@
           "message": "相於連線 API 基本 URL 的 URI 路徑。可能包含從 `path_vars` 替換的 `{name}` 預留位置。範例：`/users/{id}/comments`。"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
+          "source": "Body type",
           "message": "主體類型"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
@@ -156,7 +156,7 @@
           "message": "主體如何序列化以及傳送何種 Content-Type"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
           "message": "選擇主體序列化模式與相應的 `Content-Type` 標頭。變更此欄位會重塑 `body` 編輯器 - 選擇 JSON 會顯示 JSON 編輯器，選擇 Multipart Form 會顯示檔案選擇器，依此類推。"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
@@ -196,7 +196,7 @@
           "message": "將表單欄位的雜湊序列化為 `application/x-www-form-urlencoded`。主體必須是值為純量 (字串/數字/布林值) 的雜湊。"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
+          "source": "Multipart form",
           "message": "Multipart 表單"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
@@ -232,7 +232,7 @@
           "message": "將主體作為 YAML 傳送。若主體為雜湊，則會序列化為 YAML；若為字串，則原樣傳送。設定 `Content-Type: application/x-yaml`。"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
+          "source": "Plain text",
           "message": "純文字"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
@@ -244,7 +244,7 @@
           "message": "將主體作為純文字傳送。主體必須是字串。設定 `Content-Type: text/plain`。"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
+          "source": "Raw binary",
           "message": "原始二進位"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
@@ -268,7 +268,7 @@
           "message": "請求主體。有效類型取決於 `body_type`：JSON/表單/YAML 預期為雜湊，XML/文字預期為字串，multipart 預期為檔案結構，二進位預期為原始位元組。"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
+          "source": "Path variables",
           "message": "路徑變數"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
@@ -280,7 +280,7 @@
           "message": "替換至 URI 路徑中 `{name}` 預留位置的值 Hash。範例：使用 `path = /users/{id}` 與 `path_vars = {id: 123}` 時，框架會傳送 `/users/123`。數值均經過 URL 編碼。"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
+          "source": "Query arguments",
           "message": "查詢引數"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
@@ -292,7 +292,7 @@
           "message": "要附加至 URI 路徑的查詢字串參數 Hash。數值均經過 URL 編碼；清單值會使用 `,` 連接。"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
+          "source": "Custom headers",
           "message": "自訂標頭"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
@@ -304,7 +304,7 @@
           "message": "新增至請求的自訂標頭雜湊。這些會覆寫由 `body_type` 設定的任何預設標頭 (例如：在此處提供 `Content-Type` 會優先於主體類型的預設值)。"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
+          "source": "Expected status codes",
           "message": "預期的狀態碼"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
@@ -316,7 +316,7 @@
           "message": "視為成功的選擇性 HTTP 狀態碼清單。若已設定且回應狀態不在此清單中，該動作將拋出 `REST-STATUS-ERROR`。未設定時，套用 REST 用戶端的預設行為 (通常：2xx 代表成功，非 2xx 拋出例外)。"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
+          "source": "Return errors as data",
           "message": "將錯誤作為資料返回"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
@@ -328,7 +328,7 @@
           "message": "若為 `True`，非 2xx 的 HTTP 回應將作為正常的回應雜湊 (包含實際狀態碼) 返回，而不是引發 `REST-RESPONSE-ERROR`。適用於將 4xx/5xx 作為資料處理 - 例如檢查資源是否存在。僅針對本次呼叫覆寫連線的 `error_passthru` 設定。"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
+          "source": "Include debug info",
           "message": "包含除錯資訊"
         },
         "app.U2xhY2s.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
@@ -340,7 +340,7 @@
           "message": "若為 `True`，回應雜湊包含一個 `debug` 子雜湊，其中包含請求方法/URL/標頭 (敏感值已遮蔽)、請求與回應大小以及來回時間。在調查過慢或失敗的呼叫時很有用。預設關閉以維持回應精簡。"
         },
         "app.U2xhY2s.action.YWRkX3JlYWN0aW9u.display_name": {
-          "source": "Add Reaction",
+          "source": "Add reaction",
           "message": "新增回應"
         },
         "app.U2xhY2s.action.YWRkX3JlYWN0aW9u.short_desc": {
@@ -364,7 +364,7 @@
           "message": "選擇訊息所在的頻道。"
         },
         "app.U2xhY2s.action.YWRkX3JlYWN0aW9u.option.dGltZXN0YW1w.display_name": {
-          "source": "Message Timestamp",
+          "source": "Message timestamp",
           "message": "訊息時間戳記"
         },
         "app.U2xhY2s.action.YWRkX3JlYWN0aW9u.option.dGltZXN0YW1w.short_desc": {
@@ -388,7 +388,7 @@
           "message": "不含冒號的表情符號名稱（例如 \"thumbsup\"、\"fire\"、\"smile\"）。"
         },
         "app.U2xhY2s.action.YXJjaGl2ZV9jaGFubmVs.display_name": {
-          "source": "Archive Channel",
+          "source": "Archive channel",
           "message": "封存頻道"
         },
         "app.U2xhY2s.action.YXJjaGl2ZV9jaGFubmVs.short_desc": {
@@ -412,7 +412,7 @@
           "message": "選擇您想要封存的頻道。"
         },
         "app.U2xhY2s.action.Y3JlYXRlX2NoYW5uZWw.display_name": {
-          "source": "Create Channel",
+          "source": "Create channel",
           "message": "建立頻道"
         },
         "app.U2xhY2s.action.Y3JlYXRlX2NoYW5uZWw.short_desc": {
@@ -424,7 +424,7 @@
           "message": "在您的 Slack 工作區中建立新的公開或私人頻道。"
         },
         "app.U2xhY2s.action.Y3JlYXRlX2NoYW5uZWw.option.Y2hhbm5lbE5hbWU.display_name": {
-          "source": "Channel Name",
+          "source": "Channel name",
           "message": "頻道名稱"
         },
         "app.U2xhY2s.action.Y3JlYXRlX2NoYW5uZWw.option.Y2hhbm5lbE5hbWU.short_desc": {
@@ -436,7 +436,7 @@
           "message": "新頻道的名稱。必須是唯一的，且遵循 Slack 命名規則（小寫，無空格）。"
         },
         "app.U2xhY2s.action.Y3JlYXRlX2NoYW5uZWw.option.aXNQcml2YXRl.display_name": {
-          "source": "Private Channel",
+          "source": "Private channel",
           "message": "私人頻道"
         },
         "app.U2xhY2s.action.Y3JlYXRlX2NoYW5uZWw.option.aXNQcml2YXRl.short_desc": {
@@ -448,7 +448,7 @@
           "message": "若啟用，將建立私人頻道而非公開頻道。"
         },
         "app.U2xhY2s.action.ZGVsZXRlX21lc3NhZ2U.display_name": {
-          "source": "Delete Message",
+          "source": "Delete message",
           "message": "刪除訊息"
         },
         "app.U2xhY2s.action.ZGVsZXRlX21lc3NhZ2U.short_desc": {
@@ -472,7 +472,7 @@
           "message": "選擇發布訊息的頻道。"
         },
         "app.U2xhY2s.action.ZGVsZXRlX21lc3NhZ2U.option.dGltZXN0YW1w.display_name": {
-          "source": "Message Timestamp",
+          "source": "Message timestamp",
           "message": "訊息時間戳記"
         },
         "app.U2xhY2s.action.ZGVsZXRlX21lc3NhZ2U.option.dGltZXN0YW1w.short_desc": {
@@ -484,7 +484,7 @@
           "message": "您想要刪除之訊息的時間戳記 (ts)。您也可以貼上 Slack 訊息連結。"
         },
         "app.U2xhY2s.action.ZmluZF91c2VyX2J5X2VtYWls.display_name": {
-          "source": "Find User by Email",
+          "source": "Find user by email",
           "message": "依電子郵件尋找使用者"
         },
         "app.U2xhY2s.action.ZmluZF91c2VyX2J5X2VtYWls.short_desc": {
@@ -508,7 +508,7 @@
           "message": "您想要尋找之使用者的電子郵件地址。"
         },
         "app.U2xhY2s.action.Z2V0X2NoYW5uZWxfaGlzdG9yeQ.display_name": {
-          "source": "Get Channel History",
+          "source": "Get channel history",
           "message": "取得頻道歷史紀錄"
         },
         "app.U2xhY2s.action.Z2V0X2NoYW5uZWxfaGlzdG9yeQ.short_desc": {
@@ -532,7 +532,7 @@
           "message": "選擇要擷取訊息的頻道。"
         },
         "app.U2xhY2s.action.Z2V0X2NoYW5uZWxfaGlzdG9yeQ.option.b2xkZXN0.display_name": {
-          "source": "Oldest Timestamp",
+          "source": "Oldest timestamp",
           "message": "最舊時間戳記"
         },
         "app.U2xhY2s.action.Z2V0X2NoYW5uZWxfaGlzdG9yeQ.option.b2xkZXN0.short_desc": {
@@ -544,7 +544,7 @@
           "message": "Unix 時間戳記。僅會包含此時間之後的訊息。"
         },
         "app.U2xhY2s.action.Z2V0X2NoYW5uZWxfaGlzdG9yeQ.option.bGF0ZXN0.display_name": {
-          "source": "Latest Timestamp",
+          "source": "Latest timestamp",
           "message": "最新時間戳記"
         },
         "app.U2xhY2s.action.Z2V0X2NoYW5uZWxfaGlzdG9yeQ.option.bGF0ZXN0.short_desc": {
@@ -568,7 +568,7 @@
           "message": "在結果中包含具有最舊或最新時間戳記的訊息。"
         },
         "app.U2xhY2s.action.Z2V0X2NoYW5uZWxfaGlzdG9yeQ.option.aW5jbHVkZUFsbE1ldGFkYXRh.display_name": {
-          "source": "Include All Metadata",
+          "source": "Include all metadata",
           "message": "包含所有中繼資料"
         },
         "app.U2xhY2s.action.Z2V0X2NoYW5uZWxfaGlzdG9yeQ.option.aW5jbHVkZUFsbE1ldGFkYXRh.short_desc": {
@@ -592,7 +592,7 @@
           "message": "要取得的訊息最大數量。預設為 200。"
         },
         "app.U2xhY2s.action.Z2V0X3VzZXJfaW5mbw.display_name": {
-          "source": "Get User Info",
+          "source": "Get user info",
           "message": "取得使用者資訊"
         },
         "app.U2xhY2s.action.Z2V0X3VzZXJfaW5mbw.short_desc": {
@@ -616,7 +616,7 @@
           "message": "選擇您要取得其資訊的使用者。"
         },
         "app.U2xhY2s.action.bGlzdF9jaGFubmVscw.display_name": {
-          "source": "List Channels",
+          "source": "List channels",
           "message": "列出頻道"
         },
         "app.U2xhY2s.action.bGlzdF9jaGFubmVscw.short_desc": {
@@ -628,7 +628,7 @@
           "message": "取得 Slack 工作區中的頻道清單。您可以依頻道類型以及是否包含已封存頻道進行篩選。"
         },
         "app.U2xhY2s.action.bGlzdF9jaGFubmVscw.option.dHlwZXM.display_name": {
-          "source": "Channel Types",
+          "source": "Channel types",
           "message": "頻道類型"
         },
         "app.U2xhY2s.action.bGlzdF9jaGFubmVscw.option.dHlwZXM.short_desc": {
@@ -640,7 +640,7 @@
           "message": "以逗號分隔的頻道類型清單。選項：public_channel、private_channel、mpim、im。預設為 public_channel,private_channel。"
         },
         "app.U2xhY2s.action.bGlzdF9jaGFubmVscw.option.ZXhjbHVkZUFyY2hpdmVk.display_name": {
-          "source": "Exclude Archived",
+          "source": "Exclude archived",
           "message": "排除已封存"
         },
         "app.U2xhY2s.action.bGlzdF9jaGFubmVscw.option.ZXhjbHVkZUFyY2hpdmVk.short_desc": {
@@ -664,7 +664,7 @@
           "message": "要取得的頻道最大數量。預設為 200。"
         },
         "app.U2xhY2s.action.bGlzdF91c2Vycw.display_name": {
-          "source": "List Users",
+          "source": "List users",
           "message": "列出使用者"
         },
         "app.U2xhY2s.action.bGlzdF91c2Vycw.short_desc": {
@@ -688,7 +688,7 @@
           "message": "要取得的使用者最大數量。預設為 200。"
         },
         "app.U2xhY2s.action.cGluX21lc3NhZ2U.display_name": {
-          "source": "Pin Message",
+          "source": "Pin message",
           "message": "釘選訊息"
         },
         "app.U2xhY2s.action.cGluX21lc3NhZ2U.short_desc": {
@@ -712,7 +712,7 @@
           "message": "選擇訊息所在的頻道。"
         },
         "app.U2xhY2s.action.cGluX21lc3NhZ2U.option.dGltZXN0YW1w.display_name": {
-          "source": "Message Timestamp",
+          "source": "Message timestamp",
           "message": "訊息時間戳記"
         },
         "app.U2xhY2s.action.cGluX21lc3NhZ2U.option.dGltZXN0YW1w.short_desc": {
@@ -724,7 +724,7 @@
           "message": "您要釘選之訊息的時間戳記 (ts)。您也可以貼上 Slack 訊息連結。"
         },
         "app.U2xhY2s.action.cmVxdWVzdF9hY3Rpb25fZG0.display_name": {
-          "source": "Send Action Message to User",
+          "source": "Send action message to user",
           "message": "傳送動作訊息給使用者"
         },
         "app.U2xhY2s.action.cmVxdWVzdF9hY3Rpb25fZG0.short_desc": {
@@ -748,7 +748,7 @@
           "message": "選擇要接收操作訊息的使用者。"
         },
         "app.U2xhY2s.action.cmVxdWVzdF9hY3Rpb25fZG0.option.dGV4dA.display_name": {
-          "source": "Message Text",
+          "source": "Message text",
           "message": "訊息文字"
         },
         "app.U2xhY2s.action.cmVxdWVzdF9hY3Rpb25fZG0.option.dGV4dA.short_desc": {
@@ -760,7 +760,7 @@
           "message": "顯示在操作按鈕上方的文字內容。"
         },
         "app.U2xhY2s.action.cmVxdWVzdF9hY3Rpb25fZG0.option.YWN0aW9ucw.display_name": {
-          "source": "Action Buttons",
+          "source": "Action buttons",
           "message": "操作按鈕"
         },
         "app.U2xhY2s.action.cmVxdWVzdF9hY3Rpb25fZG0.option.YWN0aW9ucw.short_desc": {
@@ -772,7 +772,7 @@
           "message": "定義包含標題與 URL 的操作按鈕。"
         },
         "app.U2xhY2s.action.cmVxdWVzdF9hY3Rpb25fZG0.option.YWN0aW9ucw.field.dGl0bGU.display_name": {
-          "source": "Button Title",
+          "source": "Button title",
           "message": "按鈕標題"
         },
         "app.U2xhY2s.action.cmVxdWVzdF9hY3Rpb25fZG0.option.YWN0aW9ucw.field.dGl0bGU.short_desc": {
@@ -796,7 +796,7 @@
           "message": "按鈕點擊時將開啟的 URL"
         },
         "app.U2xhY2s.action.cmVxdWVzdF9hY3Rpb25fZG0.option.dXNlcm5hbWU.display_name": {
-          "source": "Bot Username",
+          "source": "Bot username",
           "message": "Bot 使用者名稱"
         },
         "app.U2xhY2s.action.cmVxdWVzdF9hY3Rpb25fZG0.option.dXNlcm5hbWU.short_desc": {
@@ -820,7 +820,7 @@
           "message": "覆蓋預設的 Bot 圖示。"
         },
         "app.U2xhY2s.action.cmVxdWVzdF9hY3Rpb25fbWVzc2FnZQ.display_name": {
-          "source": "Send Action Message to Channel",
+          "source": "Send action message to channel",
           "message": "傳送動作訊息至頻道"
         },
         "app.U2xhY2s.action.cmVxdWVzdF9hY3Rpb25fbWVzc2FnZQ.short_desc": {
@@ -844,7 +844,7 @@
           "message": "選擇要張貼操作訊息的頻道。"
         },
         "app.U2xhY2s.action.cmVxdWVzdF9hY3Rpb25fbWVzc2FnZQ.option.dGV4dA.display_name": {
-          "source": "Message Text",
+          "source": "Message text",
           "message": "訊息文字"
         },
         "app.U2xhY2s.action.cmVxdWVzdF9hY3Rpb25fbWVzc2FnZQ.option.dGV4dA.short_desc": {
@@ -856,7 +856,7 @@
           "message": "顯示在操作按鈕上方的文字內容。"
         },
         "app.U2xhY2s.action.cmVxdWVzdF9hY3Rpb25fbWVzc2FnZQ.option.YWN0aW9ucw.display_name": {
-          "source": "Action Buttons",
+          "source": "Action buttons",
           "message": "操作按鈕"
         },
         "app.U2xhY2s.action.cmVxdWVzdF9hY3Rpb25fbWVzc2FnZQ.option.YWN0aW9ucw.short_desc": {
@@ -868,7 +868,7 @@
           "message": "定義包含標題與 URL 的操作按鈕。點擊時，每個按鈕都會連結至特定的 URL。"
         },
         "app.U2xhY2s.action.cmVxdWVzdF9hY3Rpb25fbWVzc2FnZQ.option.YWN0aW9ucw.field.dGl0bGU.display_name": {
-          "source": "Button Title",
+          "source": "Button title",
           "message": "按鈕標題"
         },
         "app.U2xhY2s.action.cmVxdWVzdF9hY3Rpb25fbWVzc2FnZQ.option.YWN0aW9ucw.field.dGl0bGU.short_desc": {
@@ -892,7 +892,7 @@
           "message": "按鈕點擊時將開啟的 URL"
         },
         "app.U2xhY2s.action.cmVxdWVzdF9hY3Rpb25fbWVzc2FnZQ.option.dXNlcm5hbWU.display_name": {
-          "source": "Bot Username",
+          "source": "Bot username",
           "message": "Bot 使用者名稱"
         },
         "app.U2xhY2s.action.cmVxdWVzdF9hY3Rpb25fbWVzc2FnZQ.option.dXNlcm5hbWU.short_desc": {
@@ -916,7 +916,7 @@
           "message": "覆蓋預設的 Bot 圖示。"
         },
         "app.U2xhY2s.action.c2VhcmNoX21lc3NhZ2Vz.display_name": {
-          "source": "Search Messages",
+          "source": "Search messages",
           "message": "搜尋訊息"
         },
         "app.U2xhY2s.action.c2VhcmNoX21lc3NhZ2Vz.short_desc": {
@@ -928,7 +928,7 @@
           "message": "在您的 Slack 工作區中搜尋符合查詢的訊息。需要使用者權杖驗證。"
         },
         "app.U2xhY2s.action.c2VhcmNoX21lc3NhZ2Vz.option.cXVlcnk.display_name": {
-          "source": "Search Query",
+          "source": "Search query",
           "message": "搜尋查詢"
         },
         "app.U2xhY2s.action.c2VhcmNoX21lc3NhZ2Vz.option.cXVlcnk.short_desc": {
@@ -952,7 +952,7 @@
           "message": "每頁傳回的結果數量。預設值為 100。"
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.display_name": {
-          "source": "Send Direct Message",
+          "source": "Send direct message",
           "message": "發送私人訊息"
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.short_desc": {
@@ -976,7 +976,7 @@
           "message": "選擇應接收私人訊息的使用者。"
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dGV4dA.display_name": {
-          "source": "Message Text",
+          "source": "Message text",
           "message": "訊息文字"
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dGV4dA.short_desc": {
@@ -988,7 +988,7 @@
           "message": "您私人訊息的主要文字內容。"
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dXNlcm5hbWU.display_name": {
-          "source": "Bot Username",
+          "source": "Bot username",
           "message": "Bot 使用者名稱"
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dXNlcm5hbWU.short_desc": {
@@ -1016,15 +1016,39 @@
           "message": "區塊"
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.YmxvY2tz.short_desc": {
-          "source": "Block Kit blocks for rich content",
-          "message": "用於豐富內容的 Block Kit 區塊"
+          "source": "Up to 50 structured Slack message blocks",
+          "message": "每則 Slack 訊息最多 50 個結構化區塊"
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.YmxvY2tz.desc": {
-          "source": "Add Block Kit blocks for rich, interactive content.",
-          "message": "新增 Block Kit 區塊以提供豐富的互動式內容。"
+          "source": "Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers.",
+          "message": "提供 Block Kit 物件清單。系統會檢查常見區塊的結構與限制，並保留其他區塊類型和欄位。請為通知及螢幕閱讀器提供替代文字。"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX2xpbmtz.display_name": {
+          "source": "Preview links",
+          "message": "預覽連結"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX2xpbmtz.short_desc": {
+          "source": "Expand text links",
+          "message": "展開文字連結"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX2xpbmtz.desc": {
+          "source": "Enable or disable Slack previews for text links. Omit to use the Slack default.",
+          "message": "啟用或停用 Slack 的文字連結預覽。省略時使用 Slack 的預設值。"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX21lZGlh.display_name": {
+          "source": "Preview media",
+          "message": "預覽媒體"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX21lZGlh.short_desc": {
+          "source": "Expand media links",
+          "message": "展開媒體連結"
+        },
+        "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.option.dW5mdXJsX21lZGlh.desc": {
+          "source": "Enable or disable Slack previews for media links. Omit to use the Slack default.",
+          "message": "啟用或停用 Slack 的媒體連結預覽。省略時使用 Slack 的預設值。"
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.display_name": {
-          "source": "Send Message to Channel",
+          "source": "Send message to channel",
           "message": "發送訊息至頻道"
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.short_desc": {
@@ -1048,7 +1072,7 @@
           "message": "選擇您要張貼訊息的頻道。請確保 Bot 為該頻道的成員。"
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dGV4dA.display_name": {
-          "source": "Message Text",
+          "source": "Message text",
           "message": "訊息文字"
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dGV4dA.short_desc": {
@@ -1060,7 +1084,7 @@
           "message": "您訊息的主要文字內容。支援 Slack Markdown 格式。"
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dXNlcm5hbWU.display_name": {
-          "source": "Bot Username",
+          "source": "Bot username",
           "message": "Bot 使用者名稱"
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dXNlcm5hbWU.short_desc": {
@@ -1084,7 +1108,7 @@
           "message": "使用自訂圖片 URL 覆寫預設的 Bot 圖示。"
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dGhyZWFkVHM.display_name": {
-          "source": "Thread Timestamp",
+          "source": "Thread timestamp",
           "message": "討論串時間戳記"
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dGhyZWFkVHM.short_desc": {
@@ -1100,15 +1124,39 @@
           "message": "區塊"
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.YmxvY2tz.short_desc": {
-          "source": "Block Kit blocks for rich content",
-          "message": "用於豐富內容的 Block Kit 區塊"
+          "source": "Up to 50 structured Slack message blocks",
+          "message": "每則 Slack 訊息最多 50 個結構化區塊"
         },
         "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.YmxvY2tz.desc": {
-          "source": "Add Block Kit blocks for rich, interactive content. See https://api.slack.com/block-kit for specs.",
-          "message": "新增 Block Kit 區塊以提供豐富的互動內容。規格請參閱 https://api.slack.com/block-kit。"
+          "source": "Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers.",
+          "message": "提供 Block Kit 物件清單。系統會檢查常見區塊的結構與限制，並保留其他區塊類型和欄位。請為通知及螢幕閱讀器提供替代文字。"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX2xpbmtz.display_name": {
+          "source": "Preview links",
+          "message": "預覽連結"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX2xpbmtz.short_desc": {
+          "source": "Expand text links",
+          "message": "展開文字連結"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX2xpbmtz.desc": {
+          "source": "Enable or disable Slack previews for text links. Omit to use the Slack default.",
+          "message": "啟用或停用 Slack 的文字連結預覽。省略時使用 Slack 的預設值。"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX21lZGlh.display_name": {
+          "source": "Preview media",
+          "message": "預覽媒體"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX21lZGlh.short_desc": {
+          "source": "Expand media links",
+          "message": "展開媒體連結"
+        },
+        "app.U2xhY2s.action.c2VuZF9tZXNzYWdl.option.dW5mdXJsX21lZGlh.desc": {
+          "source": "Enable or disable Slack previews for media links. Omit to use the Slack default.",
+          "message": "啟用或停用 Slack 的媒體連結預覽。省略時使用 Slack 的預設值。"
         },
         "app.U2xhY2s.action.dW5hcmNoaXZlX2NoYW5uZWw.display_name": {
-          "source": "Unarchive Channel",
+          "source": "Unarchive channel",
           "message": "解除封存頻道"
         },
         "app.U2xhY2s.action.dW5hcmNoaXZlX2NoYW5uZWw.short_desc": {
@@ -1132,7 +1180,7 @@
           "message": "選擇您要取消封存的已封存頻道。"
         },
         "app.U2xhY2s.action.dW5waW5fbWVzc2FnZQ.display_name": {
-          "source": "Unpin Message",
+          "source": "Unpin message",
           "message": "取消釘選訊息"
         },
         "app.U2xhY2s.action.dW5waW5fbWVzc2FnZQ.short_desc": {
@@ -1156,7 +1204,7 @@
           "message": "選擇釘選訊息所在的頻道。"
         },
         "app.U2xhY2s.action.dW5waW5fbWVzc2FnZQ.option.dGltZXN0YW1w.display_name": {
-          "source": "Message Timestamp",
+          "source": "Message timestamp",
           "message": "訊息時間戳記"
         },
         "app.U2xhY2s.action.dW5waW5fbWVzc2FnZQ.option.dGltZXN0YW1w.short_desc": {
@@ -1168,7 +1216,7 @@
           "message": "要取消釘選的訊息時間戳記 (ts)。您也可以貼上 Slack 訊息連結。"
         },
         "app.U2xhY2s.action.dXBkYXRlX21lc3NhZ2U.display_name": {
-          "source": "Update Message",
+          "source": "Update message",
           "message": "更新訊息"
         },
         "app.U2xhY2s.action.dXBkYXRlX21lc3NhZ2U.short_desc": {
@@ -1192,7 +1240,7 @@
           "message": "選擇發布訊息的頻道。"
         },
         "app.U2xhY2s.action.dXBkYXRlX21lc3NhZ2U.option.dGltZXN0YW1w.display_name": {
-          "source": "Message Timestamp",
+          "source": "Message timestamp",
           "message": "訊息時間戳記"
         },
         "app.U2xhY2s.action.dXBkYXRlX21lc3NhZ2U.option.dGltZXN0YW1w.short_desc": {
@@ -1204,7 +1252,7 @@
           "message": "要更新的訊息時間戳記 (ts)。您也可以貼上 Slack 訊息連結。"
         },
         "app.U2xhY2s.action.dXBkYXRlX21lc3NhZ2U.option.dGV4dA.display_name": {
-          "source": "New Text",
+          "source": "New text",
           "message": "新文字"
         },
         "app.U2xhY2s.action.dXBkYXRlX21lc3NhZ2U.option.dGV4dA.short_desc": {
@@ -1220,15 +1268,15 @@
           "message": "區塊"
         },
         "app.U2xhY2s.action.dXBkYXRlX21lc3NhZ2U.option.YmxvY2tz.short_desc": {
-          "source": "Updated Block Kit blocks",
-          "message": "已更新的 Block Kit 區塊"
+          "source": "Up to 50 structured Slack message blocks",
+          "message": "每則 Slack 訊息最多 50 個結構化區塊"
         },
         "app.U2xhY2s.action.dXBkYXRlX21lc3NhZ2U.option.YmxvY2tz.desc": {
-          "source": "New Block Kit blocks for the message.",
-          "message": "訊息的新 Block Kit 區塊。"
+          "source": "Supply a list of Block Kit objects. Common block shapes and limits are checked. Additional block types and fields are preserved. Provide fallback text for notifications and screen readers.",
+          "message": "提供 Block Kit 物件清單。系統會檢查常見區塊的結構與限制，並保留其他區塊類型和欄位。請為通知及螢幕閱讀器提供替代文字。"
         },
         "app.U2xhY2s.action.dXBkYXRlX3Byb2ZpbGU.display_name": {
-          "source": "Update Profile",
+          "source": "Update profile",
           "message": "更新個人檔案"
         },
         "app.U2xhY2s.action.dXBkYXRlX3Byb2ZpbGU.short_desc": {
@@ -1240,7 +1288,7 @@
           "message": "更新基本的個人檔案欄位，例如姓名或職稱。需要使用者權杖驗證。"
         },
         "app.U2xhY2s.action.dXBkYXRlX3Byb2ZpbGU.option.Zmlyc3ROYW1l.display_name": {
-          "source": "First Name",
+          "source": "First name",
           "message": "名字"
         },
         "app.U2xhY2s.action.dXBkYXRlX3Byb2ZpbGU.option.Zmlyc3ROYW1l.short_desc": {
@@ -1252,7 +1300,7 @@
           "message": "要在個人資料中設定的名字。"
         },
         "app.U2xhY2s.action.dXBkYXRlX3Byb2ZpbGU.option.bGFzdE5hbWU.display_name": {
-          "source": "Last Name",
+          "source": "Last name",
           "message": "姓氏"
         },
         "app.U2xhY2s.action.dXBkYXRlX3Byb2ZpbGU.option.bGFzdE5hbWU.short_desc": {
@@ -1288,7 +1336,7 @@
           "message": "要更新的使用者 ID。只有付費團隊的管理員才能更新其他使用者。"
         },
         "app.U2xhY2s.action.dXBsb2FkX2ZpbGU.display_name": {
-          "source": "Upload File",
+          "source": "Upload file",
           "message": "上傳檔案"
         },
         "app.U2xhY2s.action.dXBsb2FkX2ZpbGU.short_desc": {
@@ -1324,7 +1372,7 @@
           "message": "要上傳至 Slack 頻道的檔案。"
         },
         "app.U2xhY2s.action.dXBsb2FkX2ZpbGU.option.ZmlsZQ.field.Y29udGVudA.display_name": {
-          "source": "File Data",
+          "source": "File data",
           "message": "檔案資料"
         },
         "app.U2xhY2s.action.dXBsb2FkX2ZpbGU.option.ZmlsZQ.field.Y29udGVudA.short_desc": {
@@ -1336,7 +1384,7 @@
           "message": "Base64 編碼的檔案資料或原始資料"
         },
         "app.U2xhY2s.action.dXBsb2FkX2ZpbGU.option.ZmlsZQ.field.bWltZV90eXBl.display_name": {
-          "source": "MIME Type",
+          "source": "MIME type",
           "message": "MIME 類型"
         },
         "app.U2xhY2s.action.dXBsb2FkX2ZpbGU.option.ZmlsZQ.field.bWltZV90eXBl.short_desc": {
@@ -1456,7 +1504,7 @@
           "message": "上傳時使用的檔案名稱。"
         },
         "app.U2xhY2s.action.dXBsb2FkX2ZpbGU.option.Y29tbWVudA.display_name": {
-          "source": "Initial Comment",
+          "source": "Initial comment",
           "message": "初始註解"
         },
         "app.U2xhY2s.action.dXBsb2FkX2ZpbGU.option.Y29tbWVudA.short_desc": {
@@ -1468,7 +1516,7 @@
           "message": "分享檔案時包含的選填註解。"
         },
         "app.U2xhY2s.action.YXBwX21lbnRpb24.display_name": {
-          "source": "App Mention",
+          "source": "App mention",
           "message": "應用程式提及"
         },
         "app.U2xhY2s.action.YXBwX21lbnRpb24.short_desc": {
@@ -1492,7 +1540,7 @@
           "message": "選擇要監控機器人提及的頻道。請確保機器人是該頻道的成員。"
         },
         "app.U2xhY2s.action.Y2hhbm5lbF9jcmVhdGVk.display_name": {
-          "source": "Channel Created",
+          "source": "Channel created",
           "message": "頻道已建立"
         },
         "app.U2xhY2s.action.Y2hhbm5lbF9jcmVhdGVk.short_desc": {
@@ -1504,7 +1552,7 @@
           "message": "每當工作區中建立新的公開或私人頻道時，即可觸發此觸發器。"
         },
         "app.U2xhY2s.action.bmV3X21lc3NhZ2U.display_name": {
-          "source": "New Message",
+          "source": "New message",
           "message": "新訊息"
         },
         "app.U2xhY2s.action.bmV3X21lc3NhZ2U.short_desc": {
@@ -1528,7 +1576,7 @@
           "message": "選擇要監視新訊息的頻道。請確保 Bot 為該頻道的成員。"
         },
         "app.U2xhY2s.action.bmV3X3JlYWN0aW9u.display_name": {
-          "source": "New Reaction",
+          "source": "New reaction",
           "message": "新表情回應"
         },
         "app.U2xhY2s.action.bmV3X3JlYWN0aW9u.short_desc": {

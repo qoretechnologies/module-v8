@@ -28,7 +28,7 @@
           "message": "Виконати довільний виклик HTTP / REST API до **Zendesk**, використовуючи автентифікацію налаштованого підключення.\n\nВкажіть метод HTTP, шлях URI (відносно базового URL API підключення), необов'язкові параметри запиту, заголовки та тіло запиту. Відповідь повертається у вигляді хешу, що містить код статусу, заголовки відповіді та тіло відповіді.\n\nВикористовуйте цю дію для кінцевих точок, які ще не реалізовані як окремі дії в цьому застосунку."
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
+          "source": "HTTP method",
           "message": "Метод HTTP"
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
@@ -136,7 +136,7 @@
           "message": "HTTP `TRACE`"
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
+          "source": "URI path",
           "message": "Шлях URI"
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
@@ -148,7 +148,7 @@
           "message": "Шлях URI відносно базового URL API з'єднання. Може містити заповнювачі `{name}`, які замінюються з `path_vars`. Приклад: `/users/{id}/comments`."
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
+          "source": "Body type",
           "message": "Тип тіла"
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
@@ -156,7 +156,7 @@
           "message": "Як серіалізується тіло та який Content-Type надсилається"
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
           "message": "Вибирає режим серіалізації тіла та відповідний заголовок `Content-Type`. Зміна цього поля змінює вигляд редактора `body` — вибір JSON відкриває редактор JSON, вибір Multipart Form відкриває вибір файлу тощо."
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
@@ -196,7 +196,7 @@
           "message": "Серіалізувати хеш полів форми як `application/x-www-form-urlencoded`. Тіло має бути хешем, значеннями якого є скаляри (рядки/числа/булеві значення)."
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
+          "source": "Multipart form",
           "message": "Форма Multipart"
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
@@ -232,7 +232,7 @@
           "message": "Надіслати тіло як YAML. Якщо тіло є хешем, воно серіалізується в YAML; якщо це рядок, воно надсилається без змін. Установлює `Content-Type: application/x-yaml`."
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
+          "source": "Plain text",
           "message": "Простий текст"
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
@@ -244,7 +244,7 @@
           "message": "Надіслати тіло як простий текст. Тіло має бути рядком. Установлює `Content-Type: text/plain`."
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
+          "source": "Raw binary",
           "message": "Необроблені бінарні дані"
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
@@ -268,7 +268,7 @@
           "message": "Тіло запиту. Ефективний тип залежить від `body_type`: JSON/form/YAML очікують хеш, XML/text очікують рядок, multipart очікує структуру файлу, binary очікує необроблені байти."
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
+          "source": "Path variables",
           "message": "Змінні шляху"
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
@@ -280,7 +280,7 @@
           "message": "Хеш значень, що підставляються замість заповнювачів `{name}` у шляху URI. Приклад: із `path = /users/{id}` та `path_vars = {id: 123}` фреймворк надсилає `/users/123`. Значення кодуються у форматі URL."
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
+          "source": "Query arguments",
           "message": "Аргументи запиту"
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
@@ -292,7 +292,7 @@
           "message": "Хеш параметрів рядка запиту для додавання до шляху URI. Значення кодуються у форматі URL; значення списку об'єднуються за допомогою `,`."
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
+          "source": "Custom headers",
           "message": "Користувацькі заголовки"
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
@@ -304,7 +304,7 @@
           "message": "Хеш користувацьких заголовків, доданих до запиту. Вони перевизначають будь-які заголовки за замовчуванням, встановлені `body_type` (наприклад, передання `Content-Type` тут має перевагу над замовчуваним значенням для типу тіла)."
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
+          "source": "Expected status codes",
           "message": "Очікувані коди стану"
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
@@ -316,7 +316,7 @@
           "message": "Необов'язковий список кодів стану HTTP, які вважаються успішними. Якщо задано і код стану відповіді відсутній у цьому списку, дія генерує `REST-STATUS-ERROR`. Якщо не задано, застосовується поведінка REST-клієнта за замовчуванням (зазвичай: 2xx — успіх, не-2xx генерує помилку)."
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
+          "source": "Return errors as data",
           "message": "Повертати помилки як дані"
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
@@ -328,7 +328,7 @@
           "message": "Якщо `True`, HTTP-відповіді з кодом, відмінним від 2xx, повертаються як звичайний хеш відповіді (з фактичним кодом стану) замість генерації `REST-RESPONSE-ERROR`. Корисно для обробки 4xx/5xx як даних — наприклад, перевірки існування ресурсу. Перевизначає налаштування `error_passthru` з'єднання лише для цього виклику."
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
+          "source": "Include debug info",
           "message": "Включати зневаджувальну інформацію"
         },
         "app.WmVuZGVzaw.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
@@ -460,11 +460,11 @@
           "message": "Назва таблиці"
         },
         "app.WmVuZGVzaw.action.U2hvd0FjY291bnRTZXR0aW5ncw.display_name": {
-          "source": "Show Settings",
+          "source": "Show settings",
           "message": "Показати налаштування"
         },
         "app.WmVuZGVzaw.action.U2hvd0FjY291bnRTZXR0aW5ncw.short_desc": {
-          "source": "Show Settings",
+          "source": "Show settings",
           "message": "Показати налаштування"
         },
         "app.WmVuZGVzaw.action.U2hvd0FjY291bnRTZXR0aW5ncw.desc": {
@@ -472,11 +472,11 @@
           "message": "Показує налаштування, доступні для облікового запису.\n\n#### Дозволено для\n\n* Агентів\n"
         },
         "app.WmVuZGVzaw.action.U2hvd0F0dGFjaG1lbnQ.display_name": {
-          "source": "Show Attachment",
+          "source": "Show attachment",
           "message": "Показати вкладення"
         },
         "app.WmVuZGVzaw.action.U2hvd0F0dGFjaG1lbnQ.short_desc": {
-          "source": "Show Attachment",
+          "source": "Show attachment",
           "message": "Показати вкладення"
         },
         "app.WmVuZGVzaw.action.U2hvd0F0dGFjaG1lbnQ.desc": {
@@ -496,11 +496,11 @@
           "message": "Змінна шляху URI \"attachment_id\""
         },
         "app.WmVuZGVzaw.action.TGlzdEdyb3Vwcw.display_name": {
-          "source": "List Groups",
+          "source": "List groups",
           "message": "Отримати список груп"
         },
         "app.WmVuZGVzaw.action.TGlzdEdyb3Vwcw.short_desc": {
-          "source": "List Groups",
+          "source": "List groups",
           "message": "Отримати список груп"
         },
         "app.WmVuZGVzaw.action.TGlzdEdyb3Vwcw.desc": {
@@ -520,11 +520,11 @@
           "message": "Чи виключати видалені сутності"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlR3JvdXA.display_name": {
-          "source": "Create Group",
+          "source": "Create group",
           "message": "Створити групу"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlR3JvdXA.short_desc": {
-          "source": "Create Group",
+          "source": "Create group",
           "message": "Створити групу"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlR3JvdXA.desc": {
@@ -532,11 +532,11 @@
           "message": "#### Дозволено для\n\n* Адміністратори\n* Агенти, призначені на спеціальну роль із дозволами на керування групами (лише Enterprise)\n"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlR3JvdXA.display_name": {
-          "source": "Delete Group",
+          "source": "Delete group",
           "message": "Видалити групу"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlR3JvdXA.short_desc": {
-          "source": "Delete Group",
+          "source": "Delete group",
           "message": "Видалити групу"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlR3JvdXA.desc": {
@@ -544,11 +544,11 @@
           "message": "#### Дозволено для\n\n* Адміністратори\n* Агенти, призначені на спеціальну роль із дозволами на керування групами (лише Enterprise)\n"
         },
         "app.WmVuZGVzaw.action.U2hvd0dyb3VwQnlJZA.display_name": {
-          "source": "Show Group",
+          "source": "Show group",
           "message": "Показати групу"
         },
         "app.WmVuZGVzaw.action.U2hvd0dyb3VwQnlJZA.short_desc": {
-          "source": "Show Group",
+          "source": "Show group",
           "message": "Показати групу"
         },
         "app.WmVuZGVzaw.action.U2hvd0dyb3VwQnlJZA.desc": {
@@ -556,11 +556,11 @@
           "message": "#### Дозволено для\n\n* Адміністраторів\n* Агентів\n"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlR3JvdXA.display_name": {
-          "source": "Update Group",
+          "source": "Update group",
           "message": "Оновити групу"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlR3JvdXA.short_desc": {
-          "source": "Update Group",
+          "source": "Update group",
           "message": "Оновити групу"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlR3JvdXA.desc": {
@@ -568,11 +568,11 @@
           "message": "#### Дозволено для\n\n* Адміністраторів\n"
         },
         "app.WmVuZGVzaw.action.TGlzdE9yZ2FuaXphdGlvbnM.display_name": {
-          "source": "List Organizations",
+          "source": "List organizations",
           "message": "Отримати список організацій"
         },
         "app.WmVuZGVzaw.action.TGlzdE9yZ2FuaXphdGlvbnM.short_desc": {
-          "source": "List Organizations",
+          "source": "List organizations",
           "message": "Отримати список організацій"
         },
         "app.WmVuZGVzaw.action.TGlzdE9yZ2FuaXphdGlvbnM.desc": {
@@ -580,11 +580,11 @@
           "message": "#### Пагінація\n\n* Курсорна пагінація (рекомендовано)\n* Пагінація зі зміщенням\n\nДив. [Pagination](-api-reference-introduction-pagination-).\n\nПовертає щонайбільше 100 записів на сторінку.\n\n#### Дозволено для\n\n* Агентів, з певними обмеженнями\n\nЯкщо агент має настроювану роль, яка обмежує його доступ лише користувачами його власної організації, повертається помилка 403 Forbidden. Див. [Creating custom agent roles](https:-support.zendesk.com-hc-en-us-articles-203662026-Creating-custom-roles-and-assigning-agents#topic_cxn_hig_bd) у довідці Zendesk.\n"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Create Organization",
+          "source": "Create organization",
           "message": "Створити організацію"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlT3JnYW5pemF0aW9u.short_desc": {
-          "source": "Create Organization",
+          "source": "Create organization",
           "message": "Створити організацію"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlT3JnYW5pemF0aW9u.desc": {
@@ -592,11 +592,11 @@
           "message": "Ви повинні надати унікальне значення `name` для кожної організації. Зазвичай\nсистема не дозволяє створювати записи з однаковими назвами.\nОднак може виникнути стан гонитви (race condition), якщо виконати два або більше однакових\nPOST-запитів майже одночасно, що призведе до створення записів з однаковими\nназвами організацій.\n\n#### Дозволено для\n\n* Адміністратори\n* Агенти, призначені на спеціальну роль із дозволами на керування організаціями (лише Enterprise)\n"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Delete Organization",
+          "source": "Delete organization",
           "message": "Видалити організацію"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlT3JnYW5pemF0aW9u.short_desc": {
-          "source": "Delete Organization",
+          "source": "Delete organization",
           "message": "Видалити організацію"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlT3JnYW5pemF0aW9u.desc": {
@@ -604,11 +604,11 @@
           "message": "#### Дозволено для\n\n* Адміністратори\n* Агенти, призначені на спеціальну роль із дозволами на керування організаціями (лише Enterprise)\n"
         },
         "app.WmVuZGVzaw.action.U2hvd09yZ2FuaXphdGlvbg.display_name": {
-          "source": "Show Organization",
+          "source": "Show organization",
           "message": "Показати організацію"
         },
         "app.WmVuZGVzaw.action.U2hvd09yZ2FuaXphdGlvbg.short_desc": {
-          "source": "Show Organization",
+          "source": "Show organization",
           "message": "Показати організацію"
         },
         "app.WmVuZGVzaw.action.U2hvd09yZ2FuaXphdGlvbg.desc": {
@@ -616,11 +616,11 @@
           "message": "#### Дозволено для\n\n* Адміністраторів\n* Агентів\n"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Update Organization",
+          "source": "Update organization",
           "message": "Оновити організацію"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlT3JnYW5pemF0aW9u.short_desc": {
-          "source": "Update Organization",
+          "source": "Update organization",
           "message": "Оновити організацію"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlT3JnYW5pemF0aW9u.desc": {
@@ -628,11 +628,11 @@
           "message": "#### Дозволено для\n\n* Адміністраторів\n* Агентів\n\nАгенти без обмежень прав можуть оновлювати лише \"notes\" в організаціях.\n\n**Примітка:** Оновлення властивості `domain_names` організації перезаписує всі наявні значення `domain_names`. Щоб запобігти цьому, передайте у запиті повний список `domain_names` для організації.\n\n#### Приклад запиту\n\n```js\n\n  \"organization\": \n    \"notes\": \"Something interesting\"\n  \n\n```\n"
         },
         "app.WmVuZGVzaw.action.TGlzdFNlYXJjaFJlc3VsdHM.display_name": {
-          "source": "List Search Results",
+          "source": "List search results",
           "message": "Отримати список результатів пошуку"
         },
         "app.WmVuZGVzaw.action.TGlzdFNlYXJjaFJlc3VsdHM.short_desc": {
-          "source": "List Search Results",
+          "source": "List search results",
           "message": "Отримати список результатів пошуку"
         },
         "app.WmVuZGVzaw.action.TGlzdFNlYXJjaFJlc3VsdHM.desc": {
@@ -640,11 +640,11 @@
           "message": "Повертає результати пошуку. Синтаксис параметра `query` див. у розділі [Query basics](#query-basics).\n\nВикористовуйте символ амперсанда (&), щоб додати параметри `sort_by` або `sort_order` до URL.\n\nПриклади див. у [Searching with Zendesk API](-documentation-ticketing-using-the-zendesk-api-searching-with-the-zendesk-api).\n\n#### Дозволено для\n\n* Агентів\n\n#### Пагінація\n\n* Лише пагінація зі зміщенням\n\nПагінація зі зміщенням під час переходу між сторінками може призводити до появи дублікатів результатів. Ви також можете використовувати кінцеву точку \n[Export Search Results](-api-reference-ticketing-ticket-management-search-#export-search-results), яка \nвикористовує курсорну пагінацію і не повертає дублікатів результатів. Докладнішу інформацію див. у \n[Using cursor pagination](-api-reference-introduction-pagination-#using-cursor-pagination).\n\n\n#### Формат помилок JSON\n\nПомилки представлені у вигляді JSON-об'єктів із такими ключами:\n\n| Назва                  | Тип                 | Коментар\n| - | -| -\n| error                 | string               | Тип помилки. Приклади: \"unavailable\", \"invalid\"\n| description           | string               |\n\n##### Приклад помилки\n```js\n\n  \"error\": \"unavailable\",\n  \"description\": \"Sorry, we could not complete your search query. Please try again in a moment.\"\n\n```\n"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldE1ldHJpY3M.display_name": {
-          "source": "List Ticket Metrics",
+          "source": "List ticket metrics",
           "message": "Отримати список метрик тікетів"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldE1ldHJpY3M.short_desc": {
-          "source": "List Ticket Metrics",
+          "source": "List ticket metrics",
           "message": "Отримати список метрик тікетів"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldE1ldHJpY3M.desc": {
@@ -652,11 +652,11 @@
           "message": "Повертає список тікетів разом із їхніми метриками.\n\nТікети впорядковано хронологічно за датою створення, від найновіших до найстаріших.\nОстанній тікет у списку може не бути абсолютно найстарішим тікетом у вашому обліковому записі\nчерез архівацію тікетів.\n\nАрхівовані тікети не включаються до відповіді. Див.\n[About archived tickets](https:-support.zendesk.com-hc-en-us-articles-203657756) у\nдовідці Zendesk.\n\n#### Пагінація\n\n- Курсорна пагінація (рекомендовано)\n- Пагінація зі зміщенням\n\nДив. [Pagination](-api-reference-introduction-pagination-).\n\nПовертає щонайбільше 100 записів на сторінку.\n\n\n#### Дозволено для\n\n* Агентів\n"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldE1ldHJpY3M.display_name": {
-          "source": "Show Ticket Metrics",
+          "source": "Show ticket metrics",
           "message": "Показати метрики тікета"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldE1ldHJpY3M.short_desc": {
-          "source": "Show Ticket Metrics",
+          "source": "Show ticket metrics",
           "message": "Показати метрики тікета"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldE1ldHJpY3M.desc": {
@@ -664,11 +664,11 @@
           "message": "Повертає конкретну метрику або метрики конкретного тікета.\n\n#### Пагінація\n\n- Курсорна пагінація (рекомендовано)\n- Пагінація зі зміщенням\n\nДив. [Pagination](-api-reference-introduction-pagination-).\n\nПовертає щонайбільше 100 записів на сторінку.\n\n#### Дозволено для\n\n* Агентів\n"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldHM.display_name": {
-          "source": "List Tickets",
+          "source": "List tickets",
           "message": "Список тікетів"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldHM.short_desc": {
-          "source": "List Tickets",
+          "source": "List tickets",
           "message": "Список тікетів"
         },
         "app.WmVuZGVzaw.action.TGlzdFRpY2tldHM.desc": {
@@ -688,11 +688,11 @@
           "message": "Повертає список тікетів за зовнішнім ідентифікатором. Зовнішні ідентифікатори не обов'язково мають бути унікальними для кожного тікета. Внаслідок цього запит може повернути кілька тікетів з однаковим зовнішнім ідентифікатором."
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVGlja2V0.display_name": {
-          "source": "Create Ticket",
+          "source": "Create ticket",
           "message": "Створити тікет"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVGlja2V0.short_desc": {
-          "source": "Create Ticket",
+          "source": "Create ticket",
           "message": "Створити тікет"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVGlja2V0.desc": {
@@ -700,11 +700,11 @@
           "message": "Створити тікет"
         },
         "app.WmVuZGVzaw.action.Q291bnRUaWNrZXRz.display_name": {
-          "source": "Count Tickets",
+          "source": "Count tickets",
           "message": "Підрахувати тікети"
         },
         "app.WmVuZGVzaw.action.Q291bnRUaWNrZXRz.short_desc": {
-          "source": "Count Tickets",
+          "source": "Count tickets",
           "message": "Підрахувати тікети"
         },
         "app.WmVuZGVzaw.action.Q291bnRUaWNrZXRz.desc": {
@@ -712,11 +712,11 @@
           "message": "Повертає приблизну кількість тікетів в обліковому записі. Якщо кількість перевищує 100 000, вона оновлюється кожні 24 години.\n\n`ccd` містить список тікетів, у копії яких зазначено вказаного користувача.\n\nВластивість `count[refreshed_at]` — це мітка часу, яка вказує, коли кількість оновлювалася востаннє.\n\n**Примітка**: коли кількість перевищує 100 000, `count[refreshed_at]` іноді може мати значення null.\nЦе вказує на те, що підрахунок оновлюється у фоновому режимі, а `count[value]` обмежено 100 000 до завершення оновлення.\n\n#### Дозволено для\n* Агенти"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVGlja2V0.display_name": {
-          "source": "Delete Ticket",
+          "source": "Delete ticket",
           "message": "Видалити тікет"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVGlja2V0.short_desc": {
-          "source": "Delete Ticket",
+          "source": "Delete ticket",
           "message": "Видалити тікет"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVGlja2V0.desc": {
@@ -724,11 +724,11 @@
           "message": "#### Дозволено для\n\n* Адміністратори\n* Агенти з дозволом на видалення тікетів\n\nПрава агента на видалення налаштовуються в Support. Див.\n[Видалення тікетів](https:-support.zendesk.com-hc-en-us-articles-203690936)\nу довідковому центрі Support.\n\n#### Ліміт частоти видалення тікетів\n\nЗа допомогою цієї кінцевої точки можна видаляти 400 тікетів щохвилини.\nМеханізм обмеження частоти запитів діє відповідно до опису в розділі\n[Ліміти частоти запитів](-api-reference-introduction-rate-limits-) у вступі до API.\nZendesk рекомендує дотримуватися значень заголовка Retry-After.\nЩоб видалити багато тікетів, ви можете скористатися [Масовим видаленням тікетів](-api-reference-ticketing-tickets-tickets-#bulk-delete-tickets)."
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldA.display_name": {
-          "source": "Show Ticket",
+          "source": "Show ticket",
           "message": "Показати тікет"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldA.short_desc": {
-          "source": "Show Ticket",
+          "source": "Show ticket",
           "message": "Показати тікет"
         },
         "app.WmVuZGVzaw.action.U2hvd1RpY2tldA.desc": {
@@ -736,11 +736,11 @@
           "message": "Повертає низку властивостей тікета, але без коментарів до нього. Щоб отримати коментарі, скористайтеся [List Comments](-api-reference-ticketing-tickets-ticket_comments-#list-comments)\n\n#### Дозволено для\n* Агентів"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVGlja2V0.display_name": {
-          "source": "Update Ticket",
+          "source": "Update ticket",
           "message": "Оновити тікет"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVGlja2V0.short_desc": {
-          "source": "Update Ticket",
+          "source": "Update ticket",
           "message": "Оновити тікет"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVGlja2V0.desc": {
@@ -748,11 +748,11 @@
           "message": "Оновити тікет"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXBsb2Fk.display_name": {
-          "source": "Delete Upload",
+          "source": "Delete upload",
           "message": "Видалити завантаження"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXBsb2Fk.short_desc": {
-          "source": "Delete Upload",
+          "source": "Delete upload",
           "message": "Видалити завантаження"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXBsb2Fk.desc": {
@@ -772,11 +772,11 @@
           "message": "Змінна шляху URI \"token\""
         },
         "app.WmVuZGVzaw.action.TGlzdFVzZXJz.display_name": {
-          "source": "List Users",
+          "source": "List users",
           "message": "Список користувачів"
         },
         "app.WmVuZGVzaw.action.TGlzdFVzZXJz.short_desc": {
-          "source": "List Users",
+          "source": "List users",
           "message": "Список користувачів"
         },
         "app.WmVuZGVzaw.action.TGlzdFVzZXJz.desc": {
@@ -784,11 +784,11 @@
           "message": "#### Пагінація\n\n* Курсорна пагінація (рекомендовано)\n* Пагінація зі зміщенням\n\nДив. [Pagination](-api-reference-introduction-pagination-).\n\nПовертає щонайбільше 100 записів на сторінку.\n\n#### Дозволено для\n\n* Адміністраторів, агентів та агентів з обмеженими правами (Light Agents)\n"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVXNlcg.display_name": {
-          "source": "Create User",
+          "source": "Create user",
           "message": "Створити користувача"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVXNlcg.short_desc": {
-          "source": "Create User",
+          "source": "Create user",
           "message": "Створити користувача"
         },
         "app.WmVuZGVzaw.action.Q3JlYXRlVXNlcg.desc": {
@@ -796,11 +796,11 @@
           "message": "Створити користувача"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXNlcg.display_name": {
-          "source": "Delete User",
+          "source": "Delete user",
           "message": "Видалити користувача"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXNlcg.short_desc": {
-          "source": "Delete User",
+          "source": "Delete user",
           "message": "Видалити користувача"
         },
         "app.WmVuZGVzaw.action.RGVsZXRlVXNlcg.desc": {
@@ -808,11 +808,11 @@
           "message": "Видаляє користувача та пов'язані записи з облікового запису.\n\n**Попередження**:\n\n* Видалених користувачів неможливо відновити.\n* Як агенти, так і адміністратори можуть м'яко видаляти користувачів в інтерфейсі агента в Zendesk Support. Агенти з відповідними правами можуть видаляти кінцевих користувачів, тоді як адміністратори можуть видаляти всіх користувачів, крім власника облікового запису.\n\nДля відповідності вимогам GDPR потрібен додатковий крок. Див. [Permanently Delete User](-api-reference-ticketing-users-users-#permanently-delete-user).\n\n#### Дозволено для\n\n* Адміністраторів та [агентів із настроюваними ролями з дозволом](https:-support.zendesk.com-hc-en-us-articles-4408882153882#topic_cxn_hig_bd) на керування кінцевими користувачами або членами команди\n"
         },
         "app.WmVuZGVzaw.action.U2hvd1VzZXI.display_name": {
-          "source": "Show User",
+          "source": "Show user",
           "message": "Показати користувача"
         },
         "app.WmVuZGVzaw.action.U2hvd1VzZXI.short_desc": {
-          "source": "Show User",
+          "source": "Show user",
           "message": "Показати користувача"
         },
         "app.WmVuZGVzaw.action.U2hvd1VzZXI.desc": {
@@ -820,11 +820,11 @@
           "message": "#### Дозволено для\n\n* Агентів\n"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVXNlcg.display_name": {
-          "source": "Update User",
+          "source": "Update user",
           "message": "Оновити користувача"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVXNlcg.short_desc": {
-          "source": "Update User",
+          "source": "Update user",
           "message": "Оновити користувача"
         },
         "app.WmVuZGVzaw.action.VXBkYXRlVXNlcg.desc": {
@@ -832,7 +832,7 @@
           "message": "Оновити користувача"
         },
         "app.WmVuZGVzaw.action.bmV3X3VzZXI.display_name": {
-          "source": "New User",
+          "source": "New user",
           "message": "Новий користувач"
         },
         "app.WmVuZGVzaw.action.bmV3X3VzZXI.short_desc": {
@@ -844,7 +844,7 @@
           "message": "Спрацьовує при створенні нового користувача"
         },
         "app.WmVuZGVzaw.action.bmV3X29yZ2FuaXphdGlvbg.display_name": {
-          "source": "New Organization",
+          "source": "New organization",
           "message": "Нова організація"
         },
         "app.WmVuZGVzaw.action.bmV3X29yZ2FuaXphdGlvbg.short_desc": {
@@ -856,7 +856,7 @@
           "message": "Спрацьовує, коли створюється нова організація"
         },
         "app.WmVuZGVzaw.action.bmV3X3RpY2tldA.display_name": {
-          "source": "New Ticket",
+          "source": "New ticket",
           "message": "Новий тікет"
         },
         "app.WmVuZGVzaw.action.bmV3X3RpY2tldA.short_desc": {
@@ -868,7 +868,7 @@
           "message": "Спрацьовує при створенні нового тікета"
         },
         "app.WmVuZGVzaw.action.bmV3X2N1c3RvbV9vYmplY3RfcmVjb3Jk.display_name": {
-          "source": "New Custom Object Record",
+          "source": "New custom object record",
           "message": "Новий запис настроюваного об'єкта"
         },
         "app.WmVuZGVzaw.action.bmV3X2N1c3RvbV9vYmplY3RfcmVjb3Jk.short_desc": {
@@ -880,7 +880,7 @@
           "message": "Спрацьовує при створенні нового запису настроюваного об'єкта в Zendesk"
         },
         "app.WmVuZGVzaw.action.bmV3X2N1c3RvbV9vYmplY3RfcmVjb3Jk.option.Y3VzdG9tX29iamVjdA.display_name": {
-          "source": "Custom Object",
+          "source": "Custom object",
           "message": "Настроюваний об'єкт"
         },
         "app.WmVuZGVzaw.action.bmV3X2N1c3RvbV9vYmplY3RfcmVjb3Jk.option.Y3VzdG9tX29iamVjdA.short_desc": {

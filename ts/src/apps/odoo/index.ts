@@ -1,16 +1,10 @@
-import {
-  TQoreAppActionFunctionContext,
-  TQoreAppWithActions,
-  TQoreMappedOptions,
-} from '@qoretechnologies/ts-toolkit';
-import {
-  getQoreContextRequiredValues,
-  mapActionsToApp,
-  mapTriggersToApp,
-} from '../../global/helpers';
+import { TQoreAppActionFunctionContext, TQoreAppWithActions } from '@qoretechnologies/ts-toolkit';
+import { mapActionsToApp, mapTriggersToApp } from '../../global/helpers';
 import L from '../../i18n/i18n-node';
 import { Locales } from '../../i18n/i18n-types';
-import { ODOO_APP_LOGO, ODOO_APP_NAME, ODOO_CONN_OPTIONS, OdooError } from './constants';
+import { ODOO_APP_LOGO, ODOO_APP_NAME, ODOO_CONN_OPTIONS } from './constants';
+import { getOdooConnectionOptions } from './connection-options';
+import { getOdooConnection } from './helpers/constants';
 import * as ODOO_ACTIONS from './actions';
 import * as ODOO_TRIGGERS from './triggers';
 
@@ -46,39 +40,29 @@ export default (locale: Locales) =>
     },
     rest_modifiers: {
       options: ODOO_CONN_OPTIONS,
-      required_options: 'subdomain,username,password',
       url_template_options: ['subdomain'],
+      // the JSON-RPC login (the connection test without an API key) answers with HTTP 200: an error of the server,
+      // such as a database that does not exist, in "error", and a refused user name or password as "result": false;
+      // the JSON-2 test with an API key fails with its HTTP status (qore#8494)
+      ping_response_errors: [
+        { path: 'error', message: 'Odoo returned an error', message_path: 'error.data.message' },
+        {
+          path: 'result',
+          value: false,
+          message:
+            'Odoo refused the user name or password; check the "username", "password" and "database" options',
+        },
+      ],
       set_options_post_auth: (
         context: Omit<TQoreAppActionFunctionContext<typeof ODOO_CONN_OPTIONS>, 'opts'>
-      ): TQoreMappedOptions<typeof ODOO_CONN_OPTIONS> => {
-        const { subdomain, username, password } = getQoreContextRequiredValues({
-          context,
-          connectionFields: ['subdomain', 'username', 'password'],
-          ErrorClass: OdooError,
-        });
-
-        let formattedSubdomain = subdomain.trim().toLowerCase();
-
-        if (subdomain.includes('.odoo.com')) {
-          formattedSubdomain = subdomain.split('.')[0];
-        }
-
-        return {
-          url: `https://${formattedSubdomain}.odoo.com`,
-          username,
-          password,
-          subdomain,
-          ping_body: {
-            jsonrpc: '2.0',
-            method: 'call',
-            params: {
-              service: 'common',
-              method: 'login',
-              args: [formattedSubdomain, username, password],
-            },
-            id: 1,
-          },
-        };
+      ) => {
+        const headers = context?.conn_opts?.headers;
+        return getOdooConnectionOptions(
+          getOdooConnection(context),
+          headers && typeof headers === 'object' && !Array.isArray(headers)
+            ? (headers as Record<string, string>)
+            : undefined
+        );
       },
     },
   }) satisfies TQoreAppWithActions;

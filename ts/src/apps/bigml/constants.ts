@@ -13,13 +13,14 @@ export const BIG_ML_APP_LOGO =
 
 export const BIG_ML_CONN_OPTIONS = {
   token: {
-    display_name: 'API Key',
+    display_name: 'API key',
     short_desc: 'Your BigML account API key',
     desc:
       `To get your API key:\n` +
       `- Go to https://bigml.com/account/apikey\n` +
       `- Copy your API key\n`,
     type: 'string',
+    sensitive: true,
   },
   username: {
     display_name: 'Username',

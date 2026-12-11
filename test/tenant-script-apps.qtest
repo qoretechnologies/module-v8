@@ -5,6 +5,7 @@
 %modern
 %no-child-restrictions
 
+%requires FsUtil
 %requires QUnit
 %requires json
 
@@ -23,9 +24,19 @@ class TenantScriptAppsTest inherits QUnit::Test {
 
     scriptAppsTest() {
         string dir = get_script_dir();
+        TmpDir tmp();
+        string build_script = tmp.path + "/catalogue.js";
+        {
+            File f();
+            f.open2(build_script, O_CREAT | O_WRONLY, 0600);
+            f.write(replace(File::readTextFile(dir + "/tenant-scan-error/catalogue.js"),
+                "tenant-scan-error", "tenant-build-error"));
+        }
+        setenv("QORE_TEST_BUILD_ERROR_CATALOGUE", build_script);
+        on_exit unsetenv("QORE_TEST_BUILD_ERROR_CATALOGUE");
         # the child inherits the environment, with the script and no master catalogue
         setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", dir + "/tenant-catalogue.js:" + dir + "/tenant-vm-catalogue.js:" + dir
-            + "/tenant-graph/catalogue.js");
+            + "/tenant-graph/catalogue.js:" + dir + "/tenant-scan-error/catalogue.js:" + build_script);
         unsetenv("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT");
         on_exit unsetenv("QORE_TYPESCRIPT_ACTION_SCRIPTS");
         # the interpreter: this one, unless this test runs as an executable that qcc compiled
@@ -48,11 +59,61 @@ class TenantScriptAppsTest inherits QUnit::Test {
         assertEq(False, rv.probe."tenant-test".available);
         assertEq("child_process", rv.probe."tenant-test".builtin);
         assertEq(("child_process", "fs", "vm"), rv.probe."tenant-test".runtime_builtins);
+        assertEq(False, rv.probe."tenant-scan-error".available, sprintf("%y", rv.probe));
+        assertTrue(rv.probe."tenant-scan-error".error =~ /\(2:14\).*malformed\.cjs/, sprintf("%y", rv.probe));
+        assertEq(False, rv.probe."tenant-build-error".available);
+        assertTrue(rv.probe."tenant-build-error".error =~ /planned load failure/);
+        foreach string app in ("tenant-scan-error", "tenant-build-error") {
+            assertEq(False, rv.info_available{app}, app);
+            assertEq("TS-TENANT-APP-UNSUPPORTED", rv.refusal{app}.err, app);
+            assertEq({"app": app}, rv.refusal{app}.arg, app);
+            assertEq("TS-TENANT-APP-UNSUPPORTED", rv.event_refusal{app}.err, rv.event_refusal{app}.desc);
+            assertEq({"app": app}, rv.event_refusal{app}.arg, app);
+        }
         # actions that are files of their own: only the action whose package requires fs lazily is unavailable; the
         # package that requires fs at its top is reported only
         hash<auto> g = rv.probe."tenant-graph";
         assertEq(True, g.available, sprintf("%y", g));
-        assertEq({"lazy": {"builtin": "fs", "package": "lazy-dep"}}, g.unavailable_actions);
+        # also the action whose package makes a dynamic import() in a function, and the action whose package's entry
+        # is declared only with "exports" in its package.json (qoretechnologies/qore#6932)
+        assertEq({
+            "lazy": {"builtin": "fs", "package": "lazy-dep"},
+            "import": {"builtin": "import()", "package": "import-dep"},
+            "exports": {"builtin": "child_process", "package": "exports-dep"},
+            # a dynamic import() with comments before its "(", and one in an arrow function without braces
+            "comment": {"builtin": "import()", "package": "comment-dep"},
+            "arrow": {"builtin": "import()", "package": "arrow-dep"},
+            # a dynamic import() in a function followed by a separate block (no declaration of a method)
+            "block": {"builtin": "import()", "package": "block-dep"},
+            # a require() in the initializer of an instance field, and in a function with a function in a default
+            # argument
+            "field": {"builtin": "fs", "package": "field-dep"},
+            "defaultfn": {"builtin": "fs", "package": "defaultfn-dep"},
+            # an instance field named "static"
+            "staticname": {"builtin": "fs", "package": "staticname-dep"},
+        }, g.unavailable_actions, sprintf("%y", g));
+        # the arrow function ends with its line: the require() of the next line is at the top of the module, as are
+        # the require() in the other arm of a conditional expression, in an object literal, in a block, and in a static
+        # field and a computed property name there
+        assertEq((("package": "arrow-dep", "builtin": "fs", "lazy": False),
+            ("package": "arrow-dep", "builtin": "import()", "lazy": True),
+            ("package": "object-dep", "builtin": "fs", "lazy": False),
+            ("package": "staticfield-dep", "builtin": "fs", "lazy": False),
+            ("package": "staticop-dep", "builtin": "fs", "lazy": False),
+            ("package": "ternary-dep", "builtin": "fs", "lazy": False),
+            ("package": "topblock-dep", "builtin": "fs", "lazy": False)),
+            sort(g.builtin_sources.actions.arrow, int sub (hash<auto> a, hash<auto> b) {
+                return (a.package + "/" + a.builtin) <=> (b.package + "/" + b.builtin);
+            }));
+        # A dependency in a template in a default parameter also runs at invocation.
+        assertEq((("package": "defaultfn-dep", "builtin": "fs", "lazy": True),
+            ("package": "defaultfn-dep", "builtin": "tls", "lazy": True),
+            ("package": "defaultfn-dep", "builtin": "vm", "lazy": True)),
+            sort(g.builtin_sources.actions.defaultfn, int sub (hash<auto> a, hash<auto> b) {
+                return a.builtin <=> b.builtin;
+            }));
+        # A method named import, a property call, and a regexp literal leave the action available.
+        assertEq((), g.builtin_sources.actions.method, sprintf("%y", g.builtin_sources.actions));
         assertEq((("package": "top-dep", "builtin": "fs", "lazy": False),), g.builtin_sources.actions.plain);
         assertEq({"plain": "top-dep"}, rv.graph_plain_before.result, sprintf("%y", rv.graph_plain_before));
         assertEq({"plain": "top-dep"}, rv.graph_plain.result, sprintf("%y", rv.graph_plain));

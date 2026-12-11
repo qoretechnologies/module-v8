@@ -28,7 +28,7 @@
           "message": "Realice una llamada personalizada a la API HTTP / REST a **Pipedrive** utilizando la autenticación de la conexión configurada.\n\nEspecifique el método HTTP, la ruta URI (relativa a la URL base de la API de la conexión), parámetros de consulta opcionales, encabezados y el cuerpo de la solicitud. La respuesta se devuelve como un hash que contiene el código de estado, los encabezados de respuesta y el cuerpo de la respuesta.\n\nUtilice esta acción para los extremos que aún no están expuestos como acciones de primer nivel en esta aplicación."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
+          "source": "HTTP method",
           "message": "Método HTTP"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
@@ -136,7 +136,7 @@
           "message": "HTTP `TRACE`"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
+          "source": "URI path",
           "message": "Ruta URI"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
@@ -148,7 +148,7 @@
           "message": "La ruta URI relativa a la URL base de la API de la conexión. Puede contener marcadores de posición `{name}` que se reemplazan desde `path_vars`. Ejemplo: `/users/{id}/comments`."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
+          "source": "Body type",
           "message": "Tipo de cuerpo"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
@@ -156,7 +156,7 @@
           "message": "Cómo se serializa el cuerpo y qué Content-Type se envía"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
           "message": "Selecciona el modo de serialización del cuerpo y el encabezado `Content-Type` correspondiente. Cambiar este campo modifica la forma del editor `body`: seleccionar JSON expone un editor JSON, seleccionar Formulario multipart expone un selector de archivos, y así sucesivamente."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
@@ -196,7 +196,7 @@
           "message": "Serializa un hash de campos de formulario como `application/x-www-form-urlencoded`. El cuerpo debe ser un hash cuyos valores sean escalares (cadenas/números/booleanos)."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
+          "source": "Multipart form",
           "message": "Formulario multipart"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
@@ -232,7 +232,7 @@
           "message": "Envía el cuerpo como YAML. Si el cuerpo es un hash, se serializa a YAML; si es una cadena, se envía textualmente. Establece `Content-Type: application/x-yaml`."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
+          "source": "Plain text",
           "message": "Texto plano"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
@@ -244,7 +244,7 @@
           "message": "Envía el cuerpo como texto plano. El cuerpo debe ser una cadena. Establece `Content-Type: text/plain`."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
+          "source": "Raw binary",
           "message": "Binario sin procesar"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
@@ -268,7 +268,7 @@
           "message": "El cuerpo de la solicitud. El tipo efectivo depende de `body_type`: JSON/formulario/YAML esperan un hash, XML/texto esperan una cadena, multipart espera una estructura de archivo y binario espera bytes sin procesar."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
+          "source": "Path variables",
           "message": "Variables de ruta"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
@@ -280,7 +280,7 @@
           "message": "Hash de valores sustituidos en los marcadores de posición `{name}` en la ruta URI. Ejemplo: con `path = /users/{id}` y `path_vars = {id: 123}`, el framework envía `/users/123`. Los valores están codificados en URL."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
+          "source": "Query arguments",
           "message": "Argumentos de consulta"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
@@ -292,7 +292,7 @@
           "message": "Hash de parámetros de cadena de consulta para adjuntar a la ruta URI. Los valores están codificados en URL; los valores de lista se unen con `,`."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
+          "source": "Custom headers",
           "message": "Encabezados personalizados"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
@@ -304,7 +304,7 @@
           "message": "Hash de encabezados personalizados agregados a la solicitud. Estos anulan cualquier encabezado predeterminado establecido por `body_type` (por ejemplo, proporcionar `Content-Type` aquí prevalece sobre el valor predeterminado según el tipo de cuerpo)."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
+          "source": "Expected status codes",
           "message": "Códigos de estado esperados"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
@@ -316,7 +316,7 @@
           "message": "Lista opcional de códigos de estado HTTP tratados como éxito. Si se establece y el estado de la respuesta no está en esta lista, la acción lanza `REST-STATUS-ERROR`. Cuando no se establece, se aplica el comportamiento predeterminado del cliente REST (típicamente: 2xx es éxito, no 2xx lanza una excepción)."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
+          "source": "Return errors as data",
           "message": "Devolver errores como datos"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
@@ -328,7 +328,7 @@
           "message": "Si es `True`, las respuestas HTTP que no sean 2xx se devuelven como el hash de respuesta normal (con el código de estado real) en lugar de generar `REST-RESPONSE-ERROR`. Útil para manejar 4xx/5xx como datos, por ejemplo, para comprobar si un recurso existe. Anula la configuración `error_passthru` de la conexión solo para esta llamada."
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
+          "source": "Include debug info",
           "message": "Incluir información de depuración"
         },
         "app.UGlwZWRyaXZl.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
@@ -460,7 +460,7 @@
           "message": "El nombre de la tabla"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdGllcw.display_name": {
-          "source": "Get All Activities Assigned to a Particular User",
+          "source": "Get all activities assigned to a particular user",
           "message": "Obtener todas las actividades asignadas a un usuario en particular"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdGllcw.short_desc": {
@@ -472,7 +472,7 @@
           "message": "Devuelve todas las actividades asignadas a un usuario en particular."
         },
         "app.UGlwZWRyaXZl.action.YWRkQWN0aXZpdHk.display_name": {
-          "source": "Add an Activity",
+          "source": "Add an activity",
           "message": "Añadir una actividad"
         },
         "app.UGlwZWRyaXZl.action.YWRkQWN0aXZpdHk.short_desc": {
@@ -484,7 +484,7 @@
           "message": "Añade una nueva actividad. Incluye la propiedad `more_activities_scheduled_in_context` en `additional_data` de la respuesta que indica si hay más actividades pendientes programadas con el mismo trato, persona u organización (según los datos proporcionados). Para obtener más información, consulte el tutorial sobre <a href=\"https:-pipedrive.readme.io-docs-adding-an-activity\" target=\"_blank\" rel=\"noopener noreferrer\">cómo añadir una actividad<-a>. <br -> <br -> ***A partir del 30.09.2024, los asistentes a la actividad recibirán actualizaciones solo si el propietario de la actividad tiene una sincronización de calendario activa***"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlQWN0aXZpdHk.display_name": {
-          "source": "Delete an Activity",
+          "source": "Delete an activity",
           "message": "Eliminar una actividad"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlQWN0aXZpdHk.short_desc": {
@@ -496,7 +496,7 @@
           "message": "Marca una actividad como eliminada. Después de 30 días, la actividad se eliminará de forma permanente."
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdHk.display_name": {
-          "source": "Get Details of an Activity",
+          "source": "Get details of an activity",
           "message": "Obtener detalles de una actividad"
         },
         "app.UGlwZWRyaXZl.action.Z2V0QWN0aXZpdHk.short_desc": {
@@ -508,7 +508,7 @@
           "message": "Devuelve los detalles de una actividad específica."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlQWN0aXZpdHk.display_name": {
-          "source": "Update an Activity",
+          "source": "Update an activity",
           "message": "Actualizar una actividad"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlQWN0aXZpdHk.short_desc": {
@@ -520,7 +520,7 @@
           "message": "Actualiza una actividad. Incluye la propiedad `more_activities_scheduled_in_context` en `additional_data` de la respuesta, que indica si hay más actividades pendientes programadas con el mismo trato, persona u organización (según los datos proporcionados). <br -> <br -> ***A partir del 30.09.2024, los asistentes a la actividad recibirán actualizaciones solo si el propietario de la actividad tiene activa la sincronización de calendario***"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbHM.display_name": {
-          "source": "Get All Deals",
+          "source": "Get all deals",
           "message": "Obtener todos los tratos"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbHM.short_desc": {
@@ -532,7 +532,7 @@
           "message": "Devuelve todos los tratos. Para obtener más información, consulta el tutorial para <a href=\"https:-pipedrive.readme.io-docs-getting-all-deals\" target=\"_blank\" rel=\"noopener noreferrer\">obtener todos los tratos<-a>."
         },
         "app.UGlwZWRyaXZl.action.YWRkRGVhbA.display_name": {
-          "source": "Add a Deal",
+          "source": "Add a deal",
           "message": "Añadir un trato"
         },
         "app.UGlwZWRyaXZl.action.YWRkRGVhbA.short_desc": {
@@ -544,7 +544,7 @@
           "message": "Añade un nuevo trato. Todos los tratos creados a través de la API de Pipedrive tendrán un `origin` establecido en `API`. Ten en cuenta que puedes proporcionar campos personalizados adicionales junto con la solicitud que no se describen aquí. Estos campos personalizados son diferentes para cada cuenta de Pipedrive y se pueden reconocer por hashes largos como claves. Para determinar qué campos personalizados existen, obtén los dealFields y busca los valores de `key`. Para obtener más información, consulta el tutorial para <a href=\"https:-pipedrive.readme.io-docs-creating-a-deal\" target=\"_blank\" rel=\"noopener noreferrer\">añadir un trato<-a>."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlRGVhbA.display_name": {
-          "source": "Delete a Deal",
+          "source": "Delete a deal",
           "message": "Eliminar un negocio"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlRGVhbA.short_desc": {
@@ -556,7 +556,7 @@
           "message": "Marca un trato como eliminado. Después de 30 días, el trato se eliminará de forma permanente."
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbA.display_name": {
-          "source": "Get Details of a Deal",
+          "source": "Get details of a deal",
           "message": "Obtener detalles de un trato"
         },
         "app.UGlwZWRyaXZl.action.Z2V0RGVhbA.short_desc": {
@@ -568,7 +568,7 @@
           "message": "Devuelve los detalles de un trato específico. Ten en cuenta que esto también devuelve algunos campos adicionales que no están presentes al solicitar todos los tratos, como la antigüedad del trato y la permanencia en las etapas del embudo. También ten en cuenta que los campos personalizados aparecen como hashes largos en los datos resultantes. Estos hashes se pueden asignar con respecto al valor de `key` de dealFields. Para obtener más información, consulta el tutorial para <a href=\"https:-pipedrive.readme.io-docs-getting-details-of-a-deal\" target=\"_blank\" rel=\"noopener noreferrer\">obtener detalles de un trato<-a>."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlRGVhbA.display_name": {
-          "source": "Update a Deal",
+          "source": "Update a deal",
           "message": "Actualizar un trato"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlRGVhbA.short_desc": {
@@ -580,7 +580,7 @@
           "message": "Actualiza las propiedades de un trato. Para obtener más información, consulte el tutorial sobre <a href=\"https:-pipedrive.readme.io-docs-updating-a-deal\" target=\"_blank\" rel=\"noopener noreferrer\">actualización de un trato<-a>."
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZHM.display_name": {
-          "source": "Get All Leads",
+          "source": "Get all leads",
           "message": "Obtener todos los leads"
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZHM.short_desc": {
@@ -592,7 +592,7 @@
           "message": "Devuelve múltiples leads. Los leads se ordenan por el momento en que se crearon, del más antiguo al más nuevo. La paginación se puede controlar mediante los parámetros de consulta `limit` y `start`. Si un lead contiene campos personalizados, los valores de los campos se incluirán en la respuesta en el mismo formato que con los endpoints de `Deals`. Si no se ha establecido el valor de un campo personalizado para el lead, no aparecerá en la respuesta. Ten en cuenta que los leads no tienen un conjunto independiente de campos personalizados, sino que heredan la estructura de campos personalizados de los tratos.\n"
         },
         "app.UGlwZWRyaXZl.action.YWRkTGVhZA.display_name": {
-          "source": "Add a Lead",
+          "source": "Add a lead",
           "message": "Añadir un lead"
         },
         "app.UGlwZWRyaXZl.action.YWRkTGVhZA.short_desc": {
@@ -604,7 +604,7 @@
           "message": "Crea un lead. Un lead siempre debe estar vinculado a una persona, a una organización o a ambas. Todos los leads creados a través de la API de Pipedrive tendrán una fuente y un origen de lead establecidos en `API`. Aquí tienes el tutorial para <a href=\"https:-pipedrive.readme.io-docs-adding-a-lead\" target=\"_blank\" rel=\"noopener noreferrer\">añadir un lead<-a>. Si un lead contiene campos personalizados, los valores de los campos se incluirán en la respuesta en el mismo formato que con los endpoints de `Deals`. Si no se ha establecido el valor de un campo personalizado para el lead, no aparecerá en la respuesta. Ten en cuenta que los leads no tienen un conjunto independiente de campos personalizados, sino que heredan la estructura de campos personalizados de los tratos. Consulta un ejemplo en el <a href=\"https:-pipedrive.readme.io-docs-updating-custom-field-value\" target=\"_blank\" rel=\"noopener noreferrer\">tutorial para actualizar valores de campos personalizados<-a>."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTGVhZA.display_name": {
-          "source": "Delete a Lead",
+          "source": "Delete a lead",
           "message": "Eliminar un lead"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTGVhZA.short_desc": {
@@ -616,7 +616,7 @@
           "message": "Elimina un lead específico."
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZA.display_name": {
-          "source": "Get One Lead",
+          "source": "Get one lead",
           "message": "Obtener un lead"
         },
         "app.UGlwZWRyaXZl.action.Z2V0TGVhZA.short_desc": {
@@ -628,7 +628,7 @@
           "message": "Devuelve los detalles de un lead específico. Si un lead contiene campos personalizados, los valores de los campos se incluirán en la respuesta en el mismo formato que con los endpoints de `Deals`. Si no se ha establecido el valor de un campo personalizado para el lead, no aparecerá en la respuesta. Ten en cuenta que los leads no tienen un conjunto independiente de campos personalizados, sino que heredan la estructura de campos personalizados de los tratos."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTGVhZA.display_name": {
-          "source": "Update a Lead",
+          "source": "Update a lead",
           "message": "Actualizar un cliente potencial"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTGVhZA.short_desc": {
@@ -640,7 +640,7 @@
           "message": "Actualiza una o más propiedades de un cliente potencial. Solo se actualizarán las propiedades incluidas en la solicitud. Envíe `null` para anular una propiedad (aplicable, por ejemplo, para `value`, `person_id` o `organization_id`). Si un cliente potencial contiene campos personalizados, los valores de los campos se incluirán en la respuesta en el mismo formato que con los endpoints `Deals`. Si no se ha establecido el valor de un campo personalizado para el cliente potencial, no aparecerá en la respuesta. Tenga en cuenta que los clientes potenciales no tienen un conjunto independiente de campos personalizados, sino que heredan la estructura de campos personalizados de los tratos. Vea un ejemplo en el <a href=\"https:-pipedrive.readme.io-docs-updating-custom-field-value\" target=\"_blank\" rel=\"noopener noreferrer\">tutorial para actualizar valores de campos personalizados<-a>."
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZXM.display_name": {
-          "source": "Get All Notes",
+          "source": "Get all notes",
           "message": "Obtener todas las notas"
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZXM.short_desc": {
@@ -652,7 +652,7 @@
           "message": "Devuelve todas las notas."
         },
         "app.UGlwZWRyaXZl.action.YWRkTm90ZQ.display_name": {
-          "source": "Add a Note",
+          "source": "Add a note",
           "message": "Añadir una nota"
         },
         "app.UGlwZWRyaXZl.action.YWRkTm90ZQ.short_desc": {
@@ -664,7 +664,7 @@
           "message": "Añade una nueva nota."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTm90ZQ.display_name": {
-          "source": "Delete a Note",
+          "source": "Delete a note",
           "message": "Eliminar una nota"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlTm90ZQ.short_desc": {
@@ -676,7 +676,7 @@
           "message": "Elimina una nota específica."
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZQ.display_name": {
-          "source": "Get One Note",
+          "source": "Get one note",
           "message": "Obtener una nota"
         },
         "app.UGlwZWRyaXZl.action.Z2V0Tm90ZQ.short_desc": {
@@ -688,7 +688,7 @@
           "message": "Devuelve detalles sobre una nota específica."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTm90ZQ.display_name": {
-          "source": "Update a Note",
+          "source": "Update a note",
           "message": "Actualizar una nota"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlTm90ZQ.short_desc": {
@@ -700,7 +700,7 @@
           "message": "Actualiza una nota."
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9ucw.display_name": {
-          "source": "Get All Organizations",
+          "source": "Get all organizations",
           "message": "Obtener todas las organizaciones"
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9ucw.short_desc": {
@@ -712,7 +712,7 @@
           "message": "Devuelve todas las organizaciones."
         },
         "app.UGlwZWRyaXZl.action.YWRkT3JnYW5pemF0aW9u.display_name": {
-          "source": "Add an Organization",
+          "source": "Add an organization",
           "message": "Añadir una organización"
         },
         "app.UGlwZWRyaXZl.action.YWRkT3JnYW5pemF0aW9u.short_desc": {
@@ -724,7 +724,7 @@
           "message": "Añade una nueva organización. Ten en cuenta que puedes proporcionar campos personalizados adicionales junto con la solicitud que no se describen aquí. Estos campos personalizados son diferentes para cada cuenta de Pipedrive y se pueden reconocer por hashes largos como claves. Para determinar qué campos personalizados existen, obtén los organizationFields y busca los valores de `key`. Para obtener más información, consulta el tutorial para <a href=\"https:-pipedrive.readme.io-docs-adding-an-organization\" target=\"_blank\" rel=\"noopener noreferrer\">añadir una organización<-a>."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Delete an Organization",
+          "source": "Delete an organization",
           "message": "Eliminar una organización"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlT3JnYW5pemF0aW9u.short_desc": {
@@ -736,7 +736,7 @@
           "message": "Marca una organización como eliminada. Después de 30 días, la organización se eliminará de forma permanente."
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9u.display_name": {
-          "source": "Get Details of an Organization",
+          "source": "Get details of an organization",
           "message": "Obtener detalles de una organización"
         },
         "app.UGlwZWRyaXZl.action.Z2V0T3JnYW5pemF0aW9u.short_desc": {
@@ -748,7 +748,7 @@
           "message": "Devuelve los detalles de una organización. Ten en cuenta que esto también devuelve algunos campos adicionales que no están presentes al solicitar todas las organizaciones. También ten en cuenta que los campos personalizados aparecen como hashes largos en los datos resultantes. Estos hashes se pueden asignar con respecto al valor de `key` de organizationFields."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlT3JnYW5pemF0aW9u.display_name": {
-          "source": "Update an Organization",
+          "source": "Update an organization",
           "message": "Actualizar una organización"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlT3JnYW5pemF0aW9u.short_desc": {
@@ -760,7 +760,7 @@
           "message": "Actualiza las propiedades de una organización."
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29ucw.display_name": {
-          "source": "Get All Persons",
+          "source": "Get all persons",
           "message": "Obtener todas las personas"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29ucw.short_desc": {
@@ -772,7 +772,7 @@
           "message": "Devuelve todas las personas."
         },
         "app.UGlwZWRyaXZl.action.YWRkUGVyc29u.display_name": {
-          "source": "Add a Person",
+          "source": "Add a person",
           "message": "Añadir una persona"
         },
         "app.UGlwZWRyaXZl.action.YWRkUGVyc29u.short_desc": {
@@ -784,7 +784,7 @@
           "message": "Añade una nueva persona. Ten en cuenta que puedes proporcionar campos personalizados adicionales junto con la solicitud que no se describen aquí. Estos campos personalizados son diferentes para cada cuenta de Pipedrive y se pueden reconocer por hashes largos como claves. Para determinar qué campos personalizados existen, obtén los personFields y busca los valores de `key`.<br>Si una empresa utiliza el [Campaigns product](https:-pipedrive.readme.io-docs-campaigns-in-pipedrive-api), este endpoint también aceptará y devolverá el campo `data.marketing_status`."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUGVyc29u.display_name": {
-          "source": "Delete a Person",
+          "source": "Delete a person",
           "message": "Eliminar una persona"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUGVyc29u.short_desc": {
@@ -796,7 +796,7 @@
           "message": "Marca una persona como eliminada. Después de 30 días, la persona se eliminará de forma permanente."
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29u.display_name": {
-          "source": "Get Details of a Person",
+          "source": "Get details of a person",
           "message": "Obtener detalles de una persona"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UGVyc29u.short_desc": {
@@ -808,7 +808,7 @@
           "message": "Devuelve los detalles de una persona. Ten en cuenta que esto también devuelve algunos campos adicionales que no están presentes al solicitar todas las personas. También ten en cuenta que los campos personalizados aparecen como hashes largos en los datos resultantes. Estos hashes se pueden asignar con respecto al valor de `key` de personFields.<br>Si una empresa utiliza el [Campaigns product](https:-pipedrive.readme.io-docs-campaigns-in-pipedrive-api), este endpoint también devolverá el campo `data.marketing_status`."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUGVyc29u.display_name": {
-          "source": "Update a Person",
+          "source": "Update a person",
           "message": "Actualizar una persona"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUGVyc29u.short_desc": {
@@ -820,7 +820,7 @@
           "message": "Actualiza las propiedades de una persona. Para obtener más información, consulte el tutorial sobre <a href=\"https:-pipedrive.readme.io-docs-updating-a-person\" target=\"_blank\" rel=\"noopener noreferrer\">cómo actualizar una persona<-a>.<br>Si una empresa utiliza el [producto Campaigns](https:-pipedrive.readme.io-docs-campaigns-in-pipedrive-api), este endpoint también aceptará y devolverá el campo `data.marketing_status`."
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdHM.display_name": {
-          "source": "Get All Projects",
+          "source": "Get all projects",
           "message": "Obtener todos los proyectos"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdHM.short_desc": {
@@ -832,7 +832,7 @@
           "message": "Devuelve todos los proyectos. Este es un endpoint con paginación por cursor. Para obtener más información, consulta nuestra documentación sobre <a href=\"https:-pipedrive.readme.io-docs-core-api-concepts-pagination\" target=\"_blank\" rel=\"noopener noreferrer\">paginación<-a>."
         },
         "app.UGlwZWRyaXZl.action.YWRkUHJvamVjdA.display_name": {
-          "source": "Add a Project",
+          "source": "Add a project",
           "message": "Añadir un proyecto"
         },
         "app.UGlwZWRyaXZl.action.YWRkUHJvamVjdA.short_desc": {
@@ -844,7 +844,7 @@
           "message": "Añade un nuevo proyecto. Ten en cuenta que puedes proporcionar campos personalizados adicionales junto con la solicitud que no se describen aquí. Estos campos personalizados son diferentes para cada cuenta de Pipedrive y se pueden reconocer por hashes largos como claves."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUHJvamVjdA.display_name": {
-          "source": "Delete a Project",
+          "source": "Delete a project",
           "message": "Eliminar un proyecto"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlUHJvamVjdA.short_desc": {
@@ -856,7 +856,7 @@
           "message": "Marca un proyecto como eliminado."
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdA.display_name": {
-          "source": "Get Details of a Project",
+          "source": "Get details of a project",
           "message": "Obtener detalles de un proyecto"
         },
         "app.UGlwZWRyaXZl.action.Z2V0UHJvamVjdA.short_desc": {
@@ -868,7 +868,7 @@
           "message": "Devuelve los detalles de un proyecto específico. También ten en cuenta que los campos personalizados aparecen como hashes largos en los datos resultantes. Estos hashes se pueden asignar con respecto al valor de `key` de los campos de proyecto."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUHJvamVjdA.display_name": {
-          "source": "Update a Project",
+          "source": "Update a project",
           "message": "Actualizar un proyecto"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlUHJvamVjdA.short_desc": {
@@ -880,7 +880,7 @@
           "message": "Actualiza un proyecto."
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFza3M.display_name": {
-          "source": "Get All Tasks",
+          "source": "Get all tasks",
           "message": "Obtener todas las tareas"
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFza3M.short_desc": {
@@ -892,7 +892,7 @@
           "message": "Devuelve todas las tareas. Este es un extremo con paginación basada en cursor. Para obtener más información, consulte nuestra documentación sobre <a href=\"https:-pipedrive.readme.io-docs-core-api-concepts-pagination\" target=\"_blank\" rel=\"noopener noreferrer\">paginación<-a>."
         },
         "app.UGlwZWRyaXZl.action.YWRkVGFzaw.display_name": {
-          "source": "Add a Task",
+          "source": "Add a task",
           "message": "Añadir una tarea"
         },
         "app.UGlwZWRyaXZl.action.YWRkVGFzaw.short_desc": {
@@ -904,7 +904,7 @@
           "message": "Añade una nueva tarea."
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlVGFzaw.display_name": {
-          "source": "Delete a Task",
+          "source": "Delete a task",
           "message": "Eliminar una tarea"
         },
         "app.UGlwZWRyaXZl.action.ZGVsZXRlVGFzaw.short_desc": {
@@ -916,7 +916,7 @@
           "message": "Marca una tarea como eliminada. Si la tarea tiene subtareas, estas también se eliminarán."
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFzaw.display_name": {
-          "source": "Get Details of a Task",
+          "source": "Get details of a task",
           "message": "Obtener detalles de una tarea"
         },
         "app.UGlwZWRyaXZl.action.Z2V0VGFzaw.short_desc": {
@@ -928,7 +928,7 @@
           "message": "Devuelve los detalles de una tarea específica."
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlVGFzaw.display_name": {
-          "source": "Update a Task",
+          "source": "Update a task",
           "message": "Actualizar una tarea"
         },
         "app.UGlwZWRyaXZl.action.dXBkYXRlVGFzaw.short_desc": {
@@ -940,7 +940,7 @@
           "message": "Actualiza una tarea."
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX2FjdGl2aXR5X3RyaWdnZXI.display_name": {
-          "source": "Activity Action",
+          "source": "Activity action",
           "message": "Acción en actividad"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX2FjdGl2aXR5X3RyaWdnZXI.short_desc": {
@@ -996,7 +996,7 @@
           "message": "Se activa cuando se crea, modifica o elimina cualquier actividad"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX2RlYWxfdHJpZ2dlcg.display_name": {
-          "source": "Deal Action",
+          "source": "Deal action",
           "message": "Acción en trato"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX2RlYWxfdHJpZ2dlcg.short_desc": {
@@ -1052,7 +1052,7 @@
           "message": "Se activa cuando se crea, modifica o elimina cualquier actividad"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX2xlYWRfdHJpZ2dlcg.display_name": {
-          "source": "Lead Action",
+          "source": "Lead action",
           "message": "Acción en lead"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX2xlYWRfdHJpZ2dlcg.short_desc": {
@@ -1108,7 +1108,7 @@
           "message": "Se activa cuando se crea, modifica o elimina cualquier actividad"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX25vdGVfdHJpZ2dlcg.display_name": {
-          "source": "Note Action",
+          "source": "Note action",
           "message": "Acción en nota"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX25vdGVfdHJpZ2dlcg.short_desc": {
@@ -1164,7 +1164,7 @@
           "message": "Se activa cuando se crea, modifica o elimina cualquier actividad"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX29yZ2FuaXphdGlvbl90cmlnZ2Vy.display_name": {
-          "source": "Organization Action",
+          "source": "Organization action",
           "message": "Acción en organización"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX29yZ2FuaXphdGlvbl90cmlnZ2Vy.short_desc": {
@@ -1220,7 +1220,7 @@
           "message": "Se activa cuando se crea, modifica o elimina cualquier actividad"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX3BlcnNvbl90cmlnZ2Vy.display_name": {
-          "source": "Person Action",
+          "source": "Person action",
           "message": "Acción en persona"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX3BlcnNvbl90cmlnZ2Vy.short_desc": {
@@ -1276,7 +1276,7 @@
           "message": "Se activa cuando se crea, modifica o elimina cualquier actividad"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX3VzZXJfdHJpZ2dlcg.display_name": {
-          "source": "User Action",
+          "source": "User action",
           "message": "Acción en usuario"
         },
         "app.UGlwZWRyaXZl.action.cGlwZWRyaXZlX3VzZXJfdHJpZ2dlcg.short_desc": {

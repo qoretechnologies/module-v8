@@ -3,9 +3,8 @@ import {
   TCustomConnOptions,
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
-import { getQoreContextRequiredValues } from '../../../global/helpers';
-import { OdooError } from '../constants';
-import { fetchOdooAllowedValues } from './constants';
+import { getOdooEndpoint } from '../client';
+import { fetchOdooAllowedValues, getOdooConnection } from './constants';
 
 const OdooCountryFields = ['id', 'display_name', 'code', 'image_url'] as const;
 
@@ -14,30 +13,24 @@ type TOdooCountry = { id: number } & {
 };
 
 const mapOdooCountryToAllowedValue =
-  (subdomain: string) =>
+  (serverUrl: string) =>
   (country: TOdooCountry): IQoreAllowedValue<number> => ({
     value: country.id,
     display_name: country.display_name,
     desc: `Code: ${country.code}\n`,
-    ...(country.image_url && { image: `https://${subdomain}.odoo.com${country.image_url}` }),
+    ...(country.image_url && { image: `${serverUrl}${country.image_url}` }),
   });
 
 export const getOdooCountryIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
   number
 > = async (context) => {
-  const { subdomain, username, password } = getQoreContextRequiredValues({
-    context,
-    connectionFields: ['subdomain', 'username', 'password'],
-    ErrorClass: OdooError,
-  });
+  const connection = getOdooConnection(context);
 
   return await fetchOdooAllowedValues<TOdooCountry>({
-    subdomain,
-    username,
-    password,
+    ...connection,
     model: 'res.country',
     fields: [...OdooCountryFields],
-    mapItemToAllowedValue: mapOdooCountryToAllowedValue(subdomain),
+    mapItemToAllowedValue: mapOdooCountryToAllowedValue(getOdooEndpoint(connection).url),
   });
 };

@@ -4,14 +4,61 @@
 const assert = require('node:assert/strict');
 const { createRequire } = require('node:module');
 const { createHash, createPublicKey, verify } = require('node:crypto');
+const { EventEmitter } = require('node:events');
 const { Readable, Writable } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
+const { runInNewContext } = require('node:vm');
 const path = require('node:path');
+
+/** Headers that follow-redirects sends with the request that follows a redirect to location. Its documented
+ *  custom-protocol wrapper runs over an in-memory transport: nothing is resolved, connected or sent. */
+function redirectedHeaders(followRedirects, location, options) {
+  const sent = [];
+  const transport = {
+    request(requestOptions, onResponse) {
+      const request = new EventEmitter();
+      request.destroy = () => request;
+      request.end = () => {
+        sent.push({ ...requestOptions.headers });
+        const redirect = sent.length === 1;
+        setImmediate(onResponse, { statusCode: redirect ? 302 : 204, headers: redirect ? { location } : {}, destroy() {} });
+      };
+      return request;
+    },
+  };
+  return new Promise((resolve, reject) => {
+    const request = followRedirects.wrap({ http: transport }).http.request(
+      { hostname: 'origin.invalid', path: '/', ...options }, () => resolve(sent[1]));
+    request.on('error', reject);
+    request.end();
+  });
+}
+
+/** The cmd.exe metacharacters in text that are outside double quotes; cmd.exe toggles quoting at every quote. */
+function unquotedMetaChars(text) {
+  let quoted = false;
+  return [...text].filter(char => {
+    if (char === '"') {
+      quoted = !quoted;
+    }
+    return !quoted && '&|<>^()'.includes(char);
+  }).join('');
+}
+
+/** A Handlebars AST for {{#missing}}{{/missing}} whose block program has the given blockParams, if any. */
+function templateAst(blockParams) {
+  const loc = { start: { line: 1, column: 0 } };
+  const strip = { open: false, close: false };
+  const program = { type: 'Program', body: [], loc, ...(blockParams === undefined ? {} : { blockParams }) };
+  return { type: 'Program', loc, body: [{ type: 'BlockStatement', params: [], program, loc,
+    path: { type: 'PathExpression', data: false, depth: 0, parts: ['missing'], original: 'missing', loc },
+    openStrip: strip, inverseStrip: strip, closeStrip: strip }] };
+}
 
 /** Exercise security fixes through the production SDK dependency paths, offline. */
 async function verifyDependencies(root, includeBuildDependencies = false) {
   const fromRoot = createRequire(path.resolve(root, 'package.json'));
-  for (const consumer of ['@cypress/request', 'odoo-await', 'quickbooks-node-promise', 'google-ads-api']) {
+  for (const consumer of ['@cypress/request', 'quickbooks-node-promise', 'google-ads-api']) {
     const fromConsumer = createRequire(fromRoot.resolve(consumer));
     const uuid = fromConsumer('uuid');
     assert.equal(uuid.version(uuid.v4()), 4, consumer);
@@ -71,6 +118,40 @@ async function verifyDependencies(root, includeBuildDependencies = false) {
     y: Buffer.from(pub.getY().toArray('be', 66)).toString('base64url') };
   assert.ok(verify('sha512', message, createPublicKey({ key: jwk, format: 'jwk' }), Buffer.from(signature.toDER())));
   assert.ok(!verify('sha512', Buffer.from('modified'), createPublicKey({ key: jwk, format: 'jwk' }), Buffer.from(signature.toDER())));
+
+  // follow-redirects, as axios resolves it: a cross-origin redirect drops credentials however the caller passes them.
+  const followRedirects = createRequire(fromRoot.resolve('axios'))('follow-redirects');
+  const credentials = { Authorization: 'Bearer token', Cookie: 'session=token', 'Proxy-Authorization': 'Basic token' };
+  assert.deepEqual(await redirectedHeaders(followRedirects, 'http://origin.invalid/next', { headers: { ...credentials } }),
+    credentials);
+  const elsewhere = 'http://redirect.invalid/';
+  assert.deepEqual(await redirectedHeaders(followRedirects, elsewhere, { headers: { ...credentials, 'X-Other': 'kept' } }),
+    { 'X-Other': 'kept' });
+  for (const [advisory, options, expected] of [
+    ['GHSA-q3jh-wrc6-jgq8', { headers: [...Object.entries(credentials).flat(), 'X-Other', 'kept'] }, { 'X-Other': 'kept' }],
+    ['GHSA-8r9p-f939-6h3c', { sensitiveHeaders: ['X-Api^Key', 'X-Token|Secret', "!#$%&'*+-.^_`|~token"],
+      headers: { 'X-Api^Key': 'token', 'X-Token|Secret': 'token', "!#$%&'*+-.^_`|~token": 'token', 'X-Token': 'kept' } },
+    { 'X-Token': 'kept' }],
+    ['GHSA-mrwp-f3q8-3g9p', { sensitiveHeaders: runInNewContext("['X-Api-Key']"),
+      headers: { 'X-Api-Key': 'token', 'X-Other': 'kept' } }, { 'X-Other': 'kept' }],
+  ]) {
+    assert.deepEqual(await redirectedHeaders(followRedirects, elsewhere, options), expected, advisory);
+  }
+
+  // cross-spawn, as google-auth-library resolves it through gaxios, rimraf, glob and foreground-child: the arguments of
+  // a batch file stay inside double quotes for cmd.exe, which parses them twice, and line breaks, which cmd.exe cannot
+  // escape, are refused. Only Windows runs commands through cmd.exe, so the escaping is checked directly.
+  let spawnRequire = fromRoot;
+  for (const consumer of ['google-auth-library', 'gaxios', 'rimraf', 'glob', 'foreground-child']) {
+    spawnRequire = createRequire(spawnRequire.resolve(consumer));
+  }
+  const cmdEscape = spawnRequire('cross-spawn/lib/util/escape');
+  assert.equal(typeof cmdEscape.batchArgument, 'function', 'GHSA-ghv9-86vm-4v8m');
+  assert.equal(cmdEscape.batchArgument('two words'), '"two words"');
+  assert.equal(unquotedMetaChars(cmdEscape.batchArgument('" & calc & "')), '', 'GHSA-ghv9-86vm-4v8m');
+  for (const escapeFor of [cmdEscape.command, cmdEscape.argument, cmdEscape.batchCommand, cmdEscape.batchArgument]) {
+    assert.throws(() => escapeFor('first\r\nsecond'), { name: 'TypeError', message: /line breaks/ }, 'GHSA-ghv9-86vm-4v8m');
+  }
   if (includeBuildDependencies) {
     const braces = fromRoot('braces');
     assert.deepEqual(braces.expand('file-{a,b}.txt'), ['file-a.txt', 'file-b.txt']);
@@ -114,9 +195,33 @@ async function verifyDependencies(root, includeBuildDependencies = false) {
     assert.equal(copied.values[1], 'text');
     copied.values[0] = 2;
     assert.equal(input.values[0], 1);
+
+    // Handlebars, as ts-jest resolves it: a template cannot reach the Function constructor, a supplied AST cannot
+    // inject code, and precompiled source can be inlined in a script element.
+    const handlebars = createRequire(fromRoot.resolve('ts-jest'))('handlebars').create();
+    handlebars.registerHelper('isFunction', value => String(value === Function));
+    assert.equal(handlebars.compile('{{lookup person "name"}}')({ person: { name: 'Qore' } }), 'Qore');
+    assert.equal(handlebars.compile('{{isFunction (lookup (lookup fn "__proto__") "constructor")}}')(
+      { fn() {} }, { allowProtoMethodsByDefault: true }), 'false', 'GHSA-p8wg-vrv2-v86f');
+    for (const blockParams of [undefined, ['item']]) {
+      assert.equal(handlebars.compile(templateAst(blockParams))({}), '');
+    }
+    const marker = 'qoreHandlebarsInjection';
+    try {
+      const injected = () => templateAst({ length: `(globalThis.${marker} = 0)` });
+      assert.throws(() => handlebars.compile(injected())({}), handlebars.Exception, 'GHSA-8r5x-fm3f-whwj');
+      assert.throws(() => handlebars.precompile(injected()), handlebars.Exception, 'GHSA-8r5x-fm3f-whwj');
+      assert.equal(marker in globalThis, false, 'GHSA-8r5x-fm3f-whwj');
+    } finally {
+      delete globalThis[marker];
+    }
+    const inline = 'text</script><script>code</script>';
+    assert.equal(handlebars.compile(inline)(), inline);
+    assert.doesNotMatch(handlebars.precompile(inline), /<\/script/i, 'GHSA-xw65-4hp5-5hc7');
   }
-  return { uuid: 'PASS', stream_json: 'PASS', elliptic: 'PASS',
-    ...(includeBuildDependencies ? { braces: 'PASS', http_cache_semantics: 'PASS', structured_clone: 'PASS' } : {}) };
+  return { uuid: 'PASS', stream_json: 'PASS', elliptic: 'PASS', follow_redirects: 'PASS', cross_spawn: 'PASS',
+    ...(includeBuildDependencies ? { braces: 'PASS', http_cache_semantics: 'PASS', structured_clone: 'PASS',
+      handlebars: 'PASS' } : {}) };
 }
 module.exports = verifyDependencies;
 if (require.main === module) {

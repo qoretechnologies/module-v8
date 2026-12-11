@@ -28,7 +28,7 @@
           "message": "設定されたコネクションの認証を使用して、**Asana** へのカスタム HTTP / REST API 呼び出しを行います。\n\nHTTP メソッド、URI パス（コネクションの API ベース URL からの相対パス）、オプションのクエリパラメータ、ヘッダー、およびリクエストボディを指定します。レスポンスは、ステータスコード、レスポンスヘッダー、およびレスポンスボディを含むハッシュとして返されます。\n\nこのアプリでファーストクラスのアクションとしてまだ公開されていないエンドポイントに対して、このアクションを使用します。"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
+          "source": "HTTP method",
           "message": "HTTPメソッド"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
@@ -136,7 +136,7 @@
           "message": "HTTP `TRACE`"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
+          "source": "URI path",
           "message": "URIパス"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
@@ -148,7 +148,7 @@
           "message": "接続のAPIベースURLに対する相対URIパス。`path_vars`から置換される`{name}`プレースホルダーを含めることができます。例: `/users/{id}/comments`。"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
+          "source": "Body type",
           "message": "ボディタイプ"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
@@ -156,7 +156,7 @@
           "message": "ボディのシリアライズ方法および送信されるContent-Type"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
           "message": "ボディのシリアライズモードと対応する`Content-Type`ヘッダーを選択します。このフィールドを変更すると`body`エディターの形状が変わります。JSONを選択するとJSONエディターが表示され、マルチパートフォームを選択するとファイルピッカーが表示される、などです。"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
@@ -196,7 +196,7 @@
           "message": "フォームフィールドのハッシュを`application/x-www-form-urlencoded`としてシリアライズします。ボディは値がスカラー（文字列/数値/ブール値）のハッシュである必要があります。"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
+          "source": "Multipart form",
           "message": "マルチパートフォーム"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
@@ -232,7 +232,7 @@
           "message": "ボディをYAMLとして送信します。ボディがハッシュの場合はYAMLにシリアライズされ、文字列の場合はそのまま送信されます。`Content-Type: application/x-yaml`を設定します。"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
+          "source": "Plain text",
           "message": "プレーンテキスト"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
@@ -244,7 +244,7 @@
           "message": "ボディをプレーンテキストとして送信します。ボディは文字列である必要があります。`Content-Type: text/plain`を設定します。"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
+          "source": "Raw binary",
           "message": "生バイナリ"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
@@ -268,7 +268,7 @@
           "message": "リクエストボディ。有効な型は`body_type`に依存します。JSON/form/YAMLはハッシュを期待し、XML/textは文字列を期待し、multipartはファイル構造を期待し、binaryは生バイトを期待します。"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
+          "source": "Path variables",
           "message": "パス変数"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
@@ -280,7 +280,7 @@
           "message": "URIパス内の `{name}` プレースホルダーに置換される値のハッシュ。例: `path = /users/{id}` と `path_vars = {id: 123}` を指定すると、フレームワークは `/users/123` を送信します。値はURLエンコードされます。"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
+          "source": "Query arguments",
           "message": "クエリ引数"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
@@ -292,7 +292,7 @@
           "message": "URIパスに追加するクエリ文字列パラメータのハッシュ。値はURLエンコードされます。リスト値は `,` で結合されます。"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
+          "source": "Custom headers",
           "message": "カスタムヘッダー"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
@@ -304,7 +304,7 @@
           "message": "リクエストに追加されるカスタムヘッダーのハッシュ。これらは`body_type`によって設定されたデフォルトヘッダーをオーバーライドします（例：ここで`Content-Type`を指定すると、ボディタイプのデフォルトより優先されます）。"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
+          "source": "Expected status codes",
           "message": "期待されるステータスコード"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
@@ -316,7 +316,7 @@
           "message": "成功として扱われるHTTPステータスコードのオプションリスト。設定されていてレスポンスステータスがこのリストに含まれない場合、アクションは`REST-STATUS-ERROR`をスローします。未設定の場合、RESTクライアントのデフォルト動作が適用されます（通常：2xxは成功、2xx以外はスロー）。"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
+          "source": "Return errors as data",
           "message": "エラーをデータとして返す"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
@@ -328,7 +328,7 @@
           "message": "`True`の場合、2xx以外のHTTPレスポンスは`REST-RESPONSE-ERROR`を発生させる代わりに（実際のステータスコードを含む）通常のレスポンスハッシュとして返されます。リソースが存在するかどうかの確認など、4xx/5xxをデータとして処理する場合に便利です。この呼び出しに限り、接続の`error_passthru`設定をオーバーライドします。"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
+          "source": "Include debug info",
           "message": "デバッグ情報を含める"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
@@ -460,7 +460,7 @@
           "message": "テーブル名"
         },
         "app.QXNhbmE.action.Z2V0RXZlbnRz.display_name": {
-          "source": "Get Events on a Resource",
+          "source": "Get events on a resource",
           "message": "リソースのイベントを取得"
         },
         "app.QXNhbmE.action.Z2V0RXZlbnRz.short_desc": {
@@ -472,7 +472,7 @@
           "message": "同期トークンが作成されて以降に発生したすべてのイベントの完全なレコードを返します。\n\nリクエストのデータにリソース ID を含める代わりに、エンドポイント `-[path_to_resource]-events` への `GET` リクエストを行うことができます。\n\nAsana は単一の同期トークンを 100 件のイベントに制限しています。特定のリソースに対して 100 件を超えるイベントが存在する場合、応答に `has_more: true` が返され、取得するイベントがさらに存在することが示されます。\n\n*注意: 返されるリソースはイベントをトリガーしたリソースになります。これはイベントがリクエストされたリソースとは異なる場合があります。たとえば、プロジェクトへのサブスクリプションには、そのプロジェクトに含まれるタスクのイベントが含まれます。*"
         },
         "app.QXNhbmE.action.Z2V0R29hbHM.display_name": {
-          "source": "Get Goals",
+          "source": "Get goals",
           "message": "目標一覧の取得"
         },
         "app.QXNhbmE.action.Z2V0R29hbHM.short_desc": {
@@ -484,7 +484,7 @@
           "message": "コンパクトな目標レコードを返します。"
         },
         "app.QXNhbmE.action.Y3JlYXRlR29hbA.display_name": {
-          "source": "Create a Goal",
+          "source": "Create a goal",
           "message": "目標の作成"
         },
         "app.QXNhbmE.action.Y3JlYXRlR29hbA.short_desc": {
@@ -496,7 +496,7 @@
           "message": "ワークスペースまたはチームに新しい目標を作成します。\n\n新規作成された目標の完全なレコードを返します。"
         },
         "app.QXNhbmE.action.ZGVsZXRlR29hbA.display_name": {
-          "source": "Delete a Goal",
+          "source": "Delete a goal",
           "message": "目標の削除"
         },
         "app.QXNhbmE.action.ZGVsZXRlR29hbA.short_desc": {
@@ -532,7 +532,7 @@
           "message": "「pretty」出力を提供します。\n応答を「pretty」形式で提供します。JSON の場合、読みやすくするために適切な改行とインデントが行われます。これには余分な時間がかかり、応答サイズが大きくなるため、デバッグ時にのみ使用することをお勧めします。"
         },
         "app.QXNhbmE.action.Z2V0R29hbA.display_name": {
-          "source": "Get a Goal",
+          "source": "Get a goal",
           "message": "目標の取得"
         },
         "app.QXNhbmE.action.Z2V0R29hbA.short_desc": {
@@ -580,7 +580,7 @@
           "message": "このエンドポイントはコンパクトなリソースを返します。これにはデフォルトで一部のプロパティが含まれません。これらのオプションのプロパティを含めるには、このクエリパラメーターに含めたいプロパティのカンマ区切りリストを設定します。"
         },
         "app.QXNhbmE.action.dXBkYXRlR29hbA.display_name": {
-          "source": "Update a Goal",
+          "source": "Update a goal",
           "message": "目標を更新"
         },
         "app.QXNhbmE.action.dXBkYXRlR29hbA.short_desc": {
@@ -592,7 +592,7 @@
           "message": "既存の目標は、その目標のURLに対してPUTリクエストを実行することで更新できます。`data`ブロックで提供されたフィールドのみが更新され、指定されていないフィールドは変更されません。\n\n更新された完全な目標レコードを返します。"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHM.display_name": {
-          "source": "Get Multiple Projects",
+          "source": "Get multiple projects",
           "message": "複数のプロジェクトを取得"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHM.short_desc": {
@@ -604,7 +604,7 @@
           "message": "フィルターで絞り込まれたプロジェクト群のコンパクトなプロジェクトレコードを返します。返されるプロジェクトを絞り込むには、提供されているパラメーターを1つ以上使用してください。\n*注: このエンドポイントは大規模ドメインの場合タイムアウトすることがあります。チームでフィルタリングしてみてください！*"
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdA.display_name": {
-          "source": "Create a Project",
+          "source": "Create a project",
           "message": "プロジェクトを作成"
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdA.short_desc": {
@@ -616,7 +616,7 @@
           "message": "ワークスペースまたはチーム内に新しいプロジェクトを作成します。\n\nすべてのプロジェクトは特定のワークスペースまたは組織内に作成する必要があり、設定後に変更することはできません。組織であるかどうかに関わらず、`workspace` パラメーターを使用できることに注意してください。\n\nプロジェクトのワークスペースが組織である場合は、プロジェクトを共有する `team` も指定する必要があります。\n\n新規作成されたプロジェクトの完全なレコードを返します。"
         },
         "app.QXNhbmE.action.ZGVsZXRlUHJvamVjdA.display_name": {
-          "source": "Delete a Project",
+          "source": "Delete a project",
           "message": "プロジェクトの削除"
         },
         "app.QXNhbmE.action.ZGVsZXRlUHJvamVjdA.short_desc": {
@@ -628,7 +628,7 @@
           "message": "特定の既存のプロジェクトは、そのプロジェクトのURLに対してDELETEリクエストを送信することで削除できます。\n\n空のデータレコードを返します。"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdA.display_name": {
-          "source": "Get a Project",
+          "source": "Get a project",
           "message": "プロジェクトを取得"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdA.short_desc": {
@@ -640,7 +640,7 @@
           "message": "単一プロジェクトの完全なプロジェクトレコードを返します。"
         },
         "app.QXNhbmE.action.dXBkYXRlUHJvamVjdA.display_name": {
-          "source": "Update a Project",
+          "source": "Update a project",
           "message": "プロジェクトを更新"
         },
         "app.QXNhbmE.action.dXBkYXRlUHJvamVjdA.short_desc": {
@@ -652,7 +652,7 @@
           "message": "特定されている既存のプロジェクトは、そのプロジェクトのURLに対してPUTリクエストを実行することで更新できます。`data`ブロックで提供されたフィールドのみが更新され、指定されていないフィールドは変更されません。\n\nこのメソッドを使用する場合は、変更したいフィールドのみを指定することをお勧めします。そうしないと、最後にタスクを取得してから別のユーザーが行った変更を上書きしてしまう可能性があります。\n\n更新された完全なプロジェクトレコードを返します。"
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbnNGb3JQcm9qZWN0.display_name": {
-          "source": "Get Sections in a Project",
+          "source": "Get sections in a project",
           "message": "プロジェクト内のセクションを取得"
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbnNGb3JQcm9qZWN0.short_desc": {
@@ -664,7 +664,7 @@
           "message": "指定されたプロジェクト内のすべてのセクションのコンパクトなレコードを返します。"
         },
         "app.QXNhbmE.action.Y3JlYXRlU2VjdGlvbkZvclByb2plY3Q.display_name": {
-          "source": "Create a Section in a Project",
+          "source": "Create a section in a project",
           "message": "プロジェクト内にセクションを作成"
         },
         "app.QXNhbmE.action.Y3JlYXRlU2VjdGlvbkZvclByb2plY3Q.short_desc": {
@@ -676,7 +676,7 @@
           "message": "プロジェクトに新しいセクションを作成します。\n新規作成されたセクションの完全なレコードを返します。"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JQcm9qZWN0.display_name": {
-          "source": "Get Tasks from a Project",
+          "source": "Get tasks from a project",
           "message": "プロジェクトからタスクを取得"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JQcm9qZWN0.short_desc": {
@@ -688,7 +688,7 @@
           "message": "指定されたプロジェクト内のすべてのタスクのコンパクトなタスクレコードを、プロジェクト内での優先順位順で返します。タスクは同時に複数のプロジェクトに存在することができます。"
         },
         "app.QXNhbmE.action.ZGVsZXRlU2VjdGlvbg.display_name": {
-          "source": "Delete a Section",
+          "source": "Delete a section",
           "message": "セクションの削除"
         },
         "app.QXNhbmE.action.ZGVsZXRlU2VjdGlvbg.short_desc": {
@@ -724,7 +724,7 @@
           "message": "「pretty」出力を提供します。\n応答を「pretty」形式で提供します。JSON の場合、読みやすくするために適切な改行とインデントが行われます。これには余分な時間がかかり、応答サイズが大きくなるため、デバッグ時にのみ使用することをお勧めします。"
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbg.display_name": {
-          "source": "Get a Section",
+          "source": "Get a section",
           "message": "セクションの取得"
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbg.short_desc": {
@@ -772,7 +772,7 @@
           "message": "このエンドポイントはコンパクトなリソースを返します。これにはデフォルトで一部のプロパティが含まれません。これらのオプションのプロパティを含めるには、このクエリパラメーターに含めたいプロパティのカンマ区切りリストを設定します。"
         },
         "app.QXNhbmE.action.dXBkYXRlU2VjdGlvbg.display_name": {
-          "source": "Update a Section",
+          "source": "Update a section",
           "message": "セクションを更新"
         },
         "app.QXNhbmE.action.dXBkYXRlU2VjdGlvbg.short_desc": {
@@ -784,7 +784,7 @@
           "message": "特定されている既存のセクションは、そのプロジェクトのURLに対してPUTリクエストを実行することで更新できます。`data`ブロックで提供されたフィールドのみが更新され、指定されていないフィールドは変更されません。（現時点で更新できるフィールドは`name`フィールドのみであることに注意してください。）\n\nこのメソッドを使用する場合は、変更したいフィールドのみを指定することをお勧めします。そうしないと、最後にタスクを取得してから別のユーザーが行った変更を上書きしてしまう可能性があります。\n\n更新された完全なセクションレコードを返します。"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JTZWN0aW9u.display_name": {
-          "source": "Get Tasks from a Section",
+          "source": "Get tasks from a section",
           "message": "セクションからタスクを取得"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JTZWN0aW9u.short_desc": {
@@ -868,7 +868,7 @@
           "message": "このエンドポイントはコンパクトなリソースを返します。これにはデフォルトで一部のプロパティが含まれません。これらのオプションのプロパティを含めるには、このクエリパラメーターに含めたいプロパティのカンマ区切りリストを設定します。"
         },
         "app.QXNhbmE.action.Z2V0VGFncw.display_name": {
-          "source": "Get Multiple Tags",
+          "source": "Get multiple tags",
           "message": "複数のタグを取得"
         },
         "app.QXNhbmE.action.Z2V0VGFncw.short_desc": {
@@ -940,7 +940,7 @@
           "message": "このエンドポイントはコンパクトなリソースを返します。これにはデフォルトで一部のプロパティが含まれません。これらのオプションのプロパティを含めるには、このクエリパラメーターに含めたいプロパティのカンマ区切りリストを設定します。"
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFn.display_name": {
-          "source": "Create a Tag",
+          "source": "Create a tag",
           "message": "タグを作成"
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFn.short_desc": {
@@ -952,7 +952,7 @@
           "message": "ワークスペースまたは組織内に新しいタグを作成します。\n\nすべてのタグは特定のワークスペースまたは組織内に作成する必要があり、設定後に変更することはできません。組織であるかどうかに関わらず、workspace パラメーターを使用できることに注意してください。\n\n新規作成されたタグの完全なレコードを返します。"
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFn.display_name": {
-          "source": "Delete a Tag",
+          "source": "Delete a tag",
           "message": "タグの削除"
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFn.short_desc": {
@@ -964,7 +964,7 @@
           "message": "特定の既存のタグは、そのタグのURLに対してDELETEリクエストを送信することで削除できます。\n\n空のデータレコードを返します。"
         },
         "app.QXNhbmE.action.Z2V0VGFn.display_name": {
-          "source": "Get a Tag",
+          "source": "Get a tag",
           "message": "タグを取得"
         },
         "app.QXNhbmE.action.Z2V0VGFn.short_desc": {
@@ -976,7 +976,7 @@
           "message": "単一タグの完全なタグレコードを返します。"
         },
         "app.QXNhbmE.action.dXBkYXRlVGFn.display_name": {
-          "source": "Update a Tag",
+          "source": "Update a tag",
           "message": "タグを更新"
         },
         "app.QXNhbmE.action.dXBkYXRlVGFn.short_desc": {
@@ -988,7 +988,7 @@
           "message": "タグのプロパティを更新します。`data`ブロックで提供されたフィールドのみが更新され、指定されていないフィールドは変更されません。\n\nこのメソッドを使用する場合は、変更したいフィールドのみを指定することをお勧めします。そうしないと、最後にタグを取得してから別のユーザーが行った変更を上書きしてしまう可能性があります。\n\n更新された完全なタグレコードを返します。"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JUYWc.display_name": {
-          "source": "Get Tasks from a Tag",
+          "source": "Get tasks from a tag",
           "message": "タグからタスクを取得"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JUYWc.short_desc": {
@@ -1000,7 +1000,7 @@
           "message": "指定されたタグが付いたすべてのタスクのコンパクトなタスクレコードを返します。タスクには同時に複数のタグを付けることができます。"
         },
         "app.QXNhbmE.action.Z2V0VGFza3M.display_name": {
-          "source": "Get Multiple Tasks",
+          "source": "Get multiple tasks",
           "message": "複数のタスクを取得"
         },
         "app.QXNhbmE.action.Z2V0VGFza3M.short_desc": {
@@ -1012,7 +1012,7 @@
           "message": "フィルターで絞り込まれたタスク群のコンパクトなタスクレコードを返します。返されるタスクを絞り込むには、提供されているパラメーターを1つ以上使用してください。`assignee` および `workspace` を指定しない場合は、`project` または `tag` を指定する必要があります。\n\nより複雑なタスクの取得には、[workspaces-workspace_gid-tasks-search](-reference-searchtasksforworkspace) を使用してください。"
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFzaw.display_name": {
-          "source": "Create a Task",
+          "source": "Create a task",
           "message": "タスクを作成"
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFzaw.short_desc": {
@@ -1024,7 +1024,7 @@
           "message": "新しいタスクの作成は、タスクに設定したいフィールドを含むデータブロックとともに `-tasks` エンドポイントに POST リクエストを送信するだけです。指定されていないフィールドにはデフォルト値が設定されます。\n\nすべてのタスクは特定のワークスペース内に作成する必要があり、このワークスペースは設定後に変更できません。代わりに `projects` または `parent` タスクを指定する場合、ワークスペースを明示的に設定する必要はありません。"
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFzaw.display_name": {
-          "source": "Delete a Task",
+          "source": "Delete a task",
           "message": "タスクの削除"
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFzaw.short_desc": {
@@ -1060,7 +1060,7 @@
           "message": "「pretty」出力を提供します。\n応答を「pretty」形式で提供します。JSON の場合、読みやすくするために適切な改行とインデントが行われます。これには余分な時間がかかり、応答サイズが大きくなるため、デバッグ時にのみ使用することをお勧めします。"
         },
         "app.QXNhbmE.action.Z2V0VGFzaw.display_name": {
-          "source": "Get a Task",
+          "source": "Get a task",
           "message": "タスクを取得"
         },
         "app.QXNhbmE.action.Z2V0VGFzaw.short_desc": {
@@ -1108,7 +1108,7 @@
           "message": "このエンドポイントはコンパクトなリソースを返します。これにはデフォルトで一部のプロパティが含まれません。これらのオプションのプロパティを含めるには、このクエリパラメーターに含めたいプロパティのカンマ区切りリストを設定します。"
         },
         "app.QXNhbmE.action.dXBkYXRlVGFzaw.display_name": {
-          "source": "Update a Task",
+          "source": "Update a task",
           "message": "タスクを更新"
         },
         "app.QXNhbmE.action.dXBkYXRlVGFzaw.short_desc": {
@@ -1120,7 +1120,7 @@
           "message": "特定されている既存のタスクは、そのタスクのURLに対してPUTリクエストを実行することで更新できます。`data`ブロックで提供されたフィールドのみが更新され、指定されていないフィールドは変更されません。\n\nこのメソッドを使用する場合は、変更したいフィールドのみを指定することをお勧めします。そうしないと、最後にタスクを取得してから別のユーザーが行った変更を上書きしてしまう可能性があります。\n\n更新された完全なタスクレコードを返します。"
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW5jaWVzRm9yVGFzaw.display_name": {
-          "source": "Get Dependencies from a Task",
+          "source": "Get dependencies from a task",
           "message": "タスクから前提タスクを取得"
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW5jaWVzRm9yVGFzaw.short_desc": {
@@ -1192,7 +1192,7 @@
           "message": "このエンドポイントはコンパクトなリソースを返します。これにはデフォルトで一部のプロパティが含まれません。これらのオプションのプロパティを含めるには、このクエリパラメーターに含めたいプロパティのカンマ区切りリストを設定します。"
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW50c0ZvclRhc2s.display_name": {
-          "source": "Get Dependents from a Task",
+          "source": "Get dependents from a task",
           "message": "タスクから依存タスクを取得"
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW50c0ZvclRhc2s.short_desc": {
@@ -1264,7 +1264,7 @@
           "message": "このエンドポイントはコンパクトなリソースを返します。これにはデフォルトで一部のプロパティが含まれません。これらのオプションのプロパティを含めるには、このクエリパラメーターに含めたいプロパティのカンマ区切りリストを設定します。"
         },
         "app.QXNhbmE.action.Z2V0U3Rvcmllc0ZvclRhc2s.display_name": {
-          "source": "Get Stories from a Task",
+          "source": "Get stories from a task",
           "message": "タスクからストーリーを取得"
         },
         "app.QXNhbmE.action.Z2V0U3Rvcmllc0ZvclRhc2s.short_desc": {
@@ -1336,7 +1336,7 @@
           "message": "このエンドポイントはコンパクトなリソースを返します。これにはデフォルトで一部のプロパティが含まれません。これらのオプションのプロパティを含めるには、このクエリパラメーターに含めたいプロパティのカンマ区切りリストを設定します。"
         },
         "app.QXNhbmE.action.Y3JlYXRlU3RvcnlGb3JUYXNr.display_name": {
-          "source": "Create a Story on a Task",
+          "source": "Create a story on a task",
           "message": "タスクにストーリーを作成"
         },
         "app.QXNhbmE.action.Y3JlYXRlU3RvcnlGb3JUYXNr.short_desc": {
@@ -1348,7 +1348,7 @@
           "message": "タスクにストーリーを追加します。このエンドポイントは現在、コメントストーリーの作成のみを許可しています。コメントの作成者は現在認証されているユーザーとなり、サーバーがリクエストを受信した日時がタイムスタンプとして記録されます。\n\nタスクに追加された新しいストーリーの完全なレコードを返します。"
         },
         "app.QXNhbmE.action.Z2V0U3VidGFza3NGb3JUYXNr.display_name": {
-          "source": "Get Subtasks from a Task",
+          "source": "Get subtasks from a task",
           "message": "タスクからサブタスクを取得"
         },
         "app.QXNhbmE.action.Z2V0U3VidGFza3NGb3JUYXNr.short_desc": {
@@ -1420,7 +1420,7 @@
           "message": "このエンドポイントはコンパクトなリソースを返します。これにはデフォルトで一部のプロパティが含まれません。これらのオプションのプロパティを含めるには、このクエリパラメーターに含めたいプロパティのカンマ区切りリストを設定します。"
         },
         "app.QXNhbmE.action.Y3JlYXRlU3VidGFza0ZvclRhc2s.display_name": {
-          "source": "Create a Subtask",
+          "source": "Create a subtask",
           "message": "サブタスクを作成"
         },
         "app.QXNhbmE.action.Y3JlYXRlU3VidGFza0ZvclRhc2s.short_desc": {
@@ -1432,7 +1432,7 @@
           "message": "新しいサブタスクを作成して親タスクに追加します。新規作成されたサブタスクの完全なレコードを返します。"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHNGb3JUZWFt.display_name": {
-          "source": "Get a Team's Projects",
+          "source": "Get a team's projects",
           "message": "チームのプロジェクトを取得"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHNGb3JUZWFt.short_desc": {
@@ -1516,7 +1516,7 @@
           "message": "このエンドポイントはコンパクトなリソースを返します。これにはデフォルトで一部のプロパティが含まれません。これらのオプションのプロパティを含めるには、このクエリパラメーターに含めたいプロパティのカンマ区切りリストを設定します。"
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdEZvclRlYW0.display_name": {
-          "source": "Create a Project in a Team",
+          "source": "Create a project in a team",
           "message": "チーム内にプロジェクトを作成"
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdEZvclRlYW0.short_desc": {
@@ -1528,7 +1528,7 @@
           "message": "指定されたチームと共有するプロジェクトを作成します。\n\n新規作成されたプロジェクトの完全なレコードを返します。"
         },
         "app.QXNhbmE.action.Z2V0VGltZVBlcmlvZHM.display_name": {
-          "source": "Get Time Periods",
+          "source": "Get time periods",
           "message": "期間を取得"
         },
         "app.QXNhbmE.action.Z2V0VGltZVBlcmlvZHM.short_desc": {
@@ -1540,7 +1540,7 @@
           "message": "コンパクトな期間レコードを返します。"
         },
         "app.QXNhbmE.action.Z2V0VXNlcnM.display_name": {
-          "source": "Get Multiple Users",
+          "source": "Get multiple users",
           "message": "複数のユーザーを取得"
         },
         "app.QXNhbmE.action.Z2V0VXNlcnM.short_desc": {
@@ -1624,7 +1624,7 @@
           "message": "このエンドポイントはコンパクトなリソースを返します。これにはデフォルトで一部のプロパティが含まれません。これらのオプションのプロパティを含めるには、このクエリパラメーターに含めたいプロパティのカンマ区切りリストを設定します。"
         },
         "app.QXNhbmE.action.Z2V0VXNlcg.display_name": {
-          "source": "Get a User",
+          "source": "Get a user",
           "message": "ユーザーを取得"
         },
         "app.QXNhbmE.action.Z2V0VXNlcg.short_desc": {
@@ -1636,7 +1636,7 @@
           "message": "指定されたIDを持つ単一ユーザーの完全なユーザーレコードを返します。"
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNlcw.display_name": {
-          "source": "Get Multiple Workspaces",
+          "source": "Get multiple workspaces",
           "message": "複数のワークスペースを取得"
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNlcw.short_desc": {
@@ -1696,7 +1696,7 @@
           "message": "このエンドポイントはコンパクトなリソースを返します。これにはデフォルトで一部のプロパティが含まれません。これらのオプションのプロパティを含めるには、このクエリパラメーターに含めたいプロパティのカンマ区切りリストを設定します。"
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNl.display_name": {
-          "source": "Get a Workspace",
+          "source": "Get a workspace",
           "message": "ワークスペースを取得"
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNl.short_desc": {
@@ -1708,7 +1708,7 @@
           "message": "単一ワークスペースの完全なワークスペースレコードを返します。"
         },
         "app.QXNhbmE.action.dXBkYXRlV29ya3NwYWNl.display_name": {
-          "source": "Update a Workspace",
+          "source": "Update a workspace",
           "message": "ワークスペースを更新"
         },
         "app.QXNhbmE.action.dXBkYXRlV29ya3NwYWNl.short_desc": {
@@ -1720,7 +1720,7 @@
           "message": "特定されている既存のワークスペースは、そのワークスペースのURLに対してPUTリクエストを実行することで更新できます。dataブロックで提供されたフィールドのみが更新され、指定されていないフィールドは変更されません。\n現在、ワークスペースで変更できるフィールドは名前のみです。\n更新された完全なワークスペースレコードを返します。"
         },
         "app.QXNhbmE.action.YXR0YWNobWVudF9hZGRlZA.display_name": {
-          "source": "Attachment Added",
+          "source": "Attachment added",
           "message": "添付ファイルが追加されました"
         },
         "app.QXNhbmE.action.YXR0YWNobWVudF9hZGRlZA.short_desc": {
@@ -1756,7 +1756,7 @@
           "message": "添付ファイルのアクティビティが監視されるプロジェクトの一意の識別子"
         },
         "app.QXNhbmE.action.YXR0YWNobWVudF9hZGRlZA.option.dGFzaw.display_name": {
-          "source": "Task ID (Optional)",
+          "source": "Task ID (optional)",
           "message": "タスク ID (任意)"
         },
         "app.QXNhbmE.action.YXR0YWNobWVudF9hZGRlZA.option.dGFzaw.short_desc": {
@@ -1768,7 +1768,7 @@
           "message": "監視する特定のタスクの一意の識別子。指定しない場合、プロジェクト内のすべてのタスクからの添付ファイルがワークフローをトリガーします"
         },
         "app.QXNhbmE.action.c3VidGFza19jb21wbGV0ZWQ.display_name": {
-          "source": "Subtask Completed",
+          "source": "Subtask completed",
           "message": "サブタスクが完了しました"
         },
         "app.QXNhbmE.action.c3VidGFza19jb21wbGV0ZWQ.short_desc": {
@@ -1804,7 +1804,7 @@
           "message": "親タスクが存在するプロジェクトの一意の識別子"
         },
         "app.QXNhbmE.action.c3VidGFza19jb21wbGV0ZWQ.option.dGFzaw.display_name": {
-          "source": "Parent Task ID",
+          "source": "Parent task ID",
           "message": "親タスクID"
         },
         "app.QXNhbmE.action.c3VidGFza19jb21wbGV0ZWQ.option.dGFzaw.short_desc": {
@@ -1816,7 +1816,7 @@
           "message": "サブタスクの完了を監視する親タスクの一意の識別子"
         },
         "app.QXNhbmE.action.dGFza19jb21wbGV0ZWQ.display_name": {
-          "source": "Task Completed",
+          "source": "Task completed",
           "message": "タスクが完了しました"
         },
         "app.QXNhbmE.action.dGFza19jb21wbGV0ZWQ.short_desc": {
@@ -1852,7 +1852,7 @@
           "message": "タスクの完了を監視するプロジェクトの一意の識別子"
         },
         "app.QXNhbmE.action.cHJvamVjdF90YXNrX2FkZGVk.display_name": {
-          "source": "Project Task Added",
+          "source": "Project task added",
           "message": "プロジェクトタスクが追加されました"
         },
         "app.QXNhbmE.action.cHJvamVjdF90YXNrX2FkZGVk.short_desc": {
@@ -1888,7 +1888,7 @@
           "message": "新しいタスクの作成を監視するプロジェクトの一意の識別子"
         },
         "app.QXNhbmE.action.cHJvamVjdF9hZGRlZA.display_name": {
-          "source": "Project Added",
+          "source": "Project added",
           "message": "プロジェクトが追加されました"
         },
         "app.QXNhbmE.action.cHJvamVjdF9hZGRlZA.short_desc": {
@@ -1912,7 +1912,7 @@
           "message": "新しいプロジェクトの作成を監視するワークスペースの一意の識別子"
         },
         "app.QXNhbmE.action.dGFza19jb21tZW50X2FkZGVk.display_name": {
-          "source": "Task Comment Added",
+          "source": "Task comment added",
           "message": "タスクコメントが追加されました"
         },
         "app.QXNhbmE.action.dGFza19jb21tZW50X2FkZGVk.short_desc": {
@@ -1960,7 +1960,7 @@
           "message": "コメントを監視するタスクの一意の識別子"
         },
         "app.QXNhbmE.action.dGFza19zdG9yeV9hZGRlZA.display_name": {
-          "source": "Task Story Added",
+          "source": "Task story added",
           "message": "タスクのストーリーが追加されたとき"
         },
         "app.QXNhbmE.action.dGFza19zdG9yeV9hZGRlZA.short_desc": {
@@ -2008,7 +2008,7 @@
           "message": "すべてのアクティビティを監視するタスクの一意の識別子"
         },
         "app.QXNhbmE.action.dGFza19zdWJ0YXNrX2FkZGVk.display_name": {
-          "source": "Task Subtask Added",
+          "source": "Task subtask added",
           "message": "タスクにサブタスクが追加されたとき"
         },
         "app.QXNhbmE.action.dGFza19zdWJ0YXNrX2FkZGVk.short_desc": {
@@ -2044,7 +2044,7 @@
           "message": "親タスクが存在するプロジェクトの一意の識別子"
         },
         "app.QXNhbmE.action.dGFza19zdWJ0YXNrX2FkZGVk.option.dGFzaw.display_name": {
-          "source": "Parent Task ID",
+          "source": "Parent task ID",
           "message": "親タスクID"
         },
         "app.QXNhbmE.action.dGFza19zdWJ0YXNrX2FkZGVk.option.dGFzaw.short_desc": {
@@ -2056,7 +2056,7 @@
           "message": "サブタスクの作成を監視する親タスクの一意の識別子"
         },
         "app.QXNhbmE.action.dGFza190YWdfYWRkZWQ.display_name": {
-          "source": "Task Tag Added",
+          "source": "Task tag added",
           "message": "タスクタグが追加されました"
         },
         "app.QXNhbmE.action.dGFza190YWdfYWRkZWQ.short_desc": {
@@ -2104,7 +2104,7 @@
           "message": "タグの追加を監視するタスクの一意の識別子"
         },
         "app.QXNhbmE.action.dGVhbV9hZGRlZA.display_name": {
-          "source": "Team Added",
+          "source": "Team added",
           "message": "チームが追加されたとき"
         },
         "app.QXNhbmE.action.dGVhbV9hZGRlZA.short_desc": {
@@ -2128,7 +2128,7 @@
           "message": "新しいチームの作成を監視するワークスペースの一意の識別子"
         },
         "app.QXNhbmE.action.dXNlcl9hZGRlZA.display_name": {
-          "source": "User Added",
+          "source": "User added",
           "message": "ユーザーが追加されたとき"
         },
         "app.QXNhbmE.action.dXNlcl9hZGRlZA.short_desc": {
@@ -2152,7 +2152,7 @@
           "message": "新しいユーザーの追加を監視するワークスペースの一意の識別子"
         },
         "app.QXNhbmE.action.dGFnX2NyZWF0ZWQ.display_name": {
-          "source": "Tag Created",
+          "source": "Tag created",
           "message": "タグが作成されました"
         },
         "app.QXNhbmE.action.dGFnX2NyZWF0ZWQ.short_desc": {
@@ -2176,7 +2176,7 @@
           "message": "新しいタグの作成を監視するワークスペースの一意の識別子"
         },
         "app.QXNhbmE.action.dGFza19tb3ZlZF90b19zZWN0aW9u.display_name": {
-          "source": "Task Moved to Section",
+          "source": "Task moved to section",
           "message": "タスクがセクションに移動されたとき"
         },
         "app.QXNhbmE.action.dGFza19tb3ZlZF90b19zZWN0aW9u.short_desc": {

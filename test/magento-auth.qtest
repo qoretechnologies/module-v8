@@ -1,0 +1,1081 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+%modern
+
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires RestClient
+%requires RestClientIo
+%requires Mime
+%requires json
+%requires HttpServer
+
+%exec-class MagentoAuthTest
+
+class MockMagentoHandler inherits AbstractHttpRequestHandler {
+    public {
+        hash<string, string> oauth_creds;
+        #! "ok" | "2fa" | "wrong_password"
+        static string token_mode = "ok";
+        static list<hash<auto>> seen_requests = ();
+        static Mutex m();
+    }
+
+    constructor(hash<string, string> creds) {
+        oauth_creds = creds;
+    }
+
+    static reset(string mode = "ok") {
+        AutoLock al(m);
+        token_mode = mode;
+        seen_requests = ();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        string path = hdr.path ?? "/";
+        if (path[0] != "/") {
+            path = "/" + path;
+        }
+        *string auth = hdr.authorization;
+        {
+            AutoLock al(m);
+            seen_requests += {
+                "method": hdr.method,
+                "path": path,
+                "has_auth": auth.val(),
+                "auth_scheme": auth.val() ? (auth =~ x/^(\S+)/)[0] : NOTHING,
+            };
+        }
+
+        if (path == "/rest/V1/integration/admin/token") {
+            string mode;
+            {
+                AutoLock al(m);
+                mode = token_mode;
+            }
+            if (mode == "2fa") {
+                return makeResponse(401, make_json({
+                    "message": "You need to configure Two-Factor Authorization in order to perform this action.",
+                }), {"Content-Type": MimeTypeJson});
+            }
+            if (mode == "wrong_password") {
+                return makeResponse(401, make_json({
+                    "message": "The account sign-in was incorrect or your account is disabled temporarily. Please wait and try again later.",
+                }), {"Content-Type": MimeTypeJson});
+            }
+            return makeResponse(200, make_json("admin-session-token-123"), {"Content-Type": MimeTypeJson});
+        }
+
+        if (path =~ /^\/rest\/V1\/(store\/storeConfigs|orders|custom)/) {
+            if (auth == "Bearer valid-integration-token") {
+                return makeResponse(200, make_json(({"id": 1, "code": "default", "auth": "bearer"},)),
+                    {"Content-Type": MimeTypeJson});
+            }
+            if (auth == "Bearer admin-session-token-123") {
+                return makeResponse(200, make_json(({"id": 1, "code": "default", "auth": "password"},)),
+                    {"Content-Type": MimeTypeJson});
+            }
+            if (auth.val() && auth =~ /^OAuth /) {
+                hash<string, string> p;
+                foreach string part in ((auth =~ x/([a-z_]+="[^"]+")/g)) {
+                    (*string k, *string v) = (part =~ x/^([a-z_]+)="([^"]+)"$/);
+                    if (k.val()) {
+                        p{k} = decode_url(v);
+                    }
+                }
+                if (p.oauth_signature_method != "HMAC-SHA256") {
+                    return makeResponse(401, make_json({"message": "Unsupported signature method"}),
+                        {"Content-Type": MimeTypeJson});
+                }
+                string scheme = cx.ssl ? "https" : "http";
+                *string form_body = (hdr."content-type" =~ /^application\/x-www-form-urlencoded/i && body.val())
+                    ? (body.typeCode() == NT_BINARY ? body.toString("UTF-8") : string(body))
+                    : NOTHING;
+                string expected_hdr = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+                    hdr.method,
+                    sprintf("%s://127.0.0.1:%d", scheme, cx."socket-info".port),
+                    path,
+                    oauth_creds,
+                    p.oauth_timestamp,
+                    p.oauth_nonce,
+                    form_body,
+                );
+                if (expected_hdr == auth) {
+                    return makeResponse(200, make_json(({"id": 1, "code": "default", "auth": "oauth1"},)),
+                        {"Content-Type": MimeTypeJson});
+                }
+                return makeResponse(401, make_json({"message": "Invalid OAuth signature"}),
+                    {"Content-Type": MimeTypeJson});
+            }
+            return makeResponse(401, make_json({"message": "Unauthorized"}),
+                {"Content-Type": MimeTypeJson});
+        }
+
+        return makeResponse(404, make_json({"message": "Not found"}), {"Content-Type": MimeTypeJson});
+    }
+}
+
+class MagentoAuthTest inherits QUnit::Test {
+    private {
+        HttpServer server;
+        int port;
+        int tls_port;
+        hash<string, string> oauth_creds = {
+            "consumer_key": "qore_ck_001",
+            "consumer_secret": "qore_cs_secret_001",
+            "access_token": "qore_at_001",
+            "access_token_secret": "qore_ats_secret_001",
+            "signature_method": "HMAC-SHA256",
+        };
+    }
+
+    private static bool hasMagentoAuthCatalogue() {
+        *hash<auto> app = DataProviderActionCatalog::getApp("Magento");
+        if (!app || !app.scheme.val()) {
+            return False;
+        }
+        *hash<auto> scheme_info = ConnectionSchemeCache::getScheme(app.scheme);
+        if (!scheme_info || !scheme_info.options) {
+            return False;
+        }
+        return scheme_info.options.hasKey("access_token")
+            && scheme_info.options.hasKey("consumer_key")
+            && scheme_info.options.hasKey("consumer_secret")
+            && scheme_info.options.hasKey("access_token_secret");
+    }
+
+    constructor() : QUnit::Test("MagentoAuthTest", "1.0", \ARGV) {
+        addTestCase("Independent Magento 2.4.9 Hmac::sign() SHA-256 test vectors and opt-in guard",
+            \magento249VectorsTest());
+        addTestCase("PHP 8 ksort() order of the signed parameters (qore#8681)", \phpKsortTest());
+        if (hasMagentoAuthCatalogue()) {
+            addTestCase("Connection-level: integration access token (sync + async + masking)", \connBearerTest());
+            addTestCase("Connection-level: OAuth 1.0a HMAC-SHA256 (sync + async + raw + masking)", \connOAuth1Test());
+            addTestCase("Connection-level: legacy username/password (2FA off + 2FA refusal + wrong password + masking)",
+                \connPasswordTest());
+        } else {
+            addTestCase("Magento connection-level catalogue test", sub () {
+                testSkip("set QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT=ts/dist/index.js (built with Magento auth options) to run connection-level tests");
+            });
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        if (!hasMagentoAuthCatalogue()) {
+            return;
+        }
+        MockMagentoHandler handler(oauth_creds);
+        server = new HttpServer(<HttpServerOptionInfo>{
+            "logger": new Logger("test", LoggerLevel::getLevelFatal()),
+        });
+        server.setDefaultHandler("magento", handler);
+        port = server.addListener(<HttpListenerOptionInfo>{"service": 0, "node": "127.0.0.1"}).port;
+        string pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+            "-out /dev/stdout -days 1 -nodes -subj /CN=localhost 2>/dev/null");
+        SSLPrivateKey key((pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0]);
+        SSLCertificate cert((pem =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0]);
+        tls_port = server.addListener(<HttpListenerOptionInfo>{
+            "node": "127.0.0.1", "service": 0, "key": key, "cert": cert, "enable_h3": False,
+        }).port;
+
+        TypeScriptActionInterface::initApp("Magento", True);
+    }
+
+    globalTearDown() {
+        if (server) {
+            server.stop();
+        }
+    }
+
+    private TypeScriptAppRestConnection makeConn(string name, hash<auto> opts) {
+        return new TypeScriptAppRestConnection({
+            "name": name,
+            "desc": "Magento test connection",
+            "url": sprintf("tsrest-magento://127.0.0.1:%d", tls_port),
+            "opts": {
+                "app": "Magento",
+                "ssl_verify_cert": False,
+            } + opts,
+        });
+    }
+
+    magento249VectorsTest() {
+        assertEq("abc-._~012%20%21%27%28%29%2A%5B%5D",
+            TypeScriptAppRestClient::rfc5849PercentEncode("abc-._~012 !'()*[]"));
+
+        hash<string, string> vec_creds = {
+            "consumer_key": "magento_ck_vec",
+            "consumer_secret": "magento_cs_vec",
+            "access_token": "magento_at_vec",
+            "access_token_secret": "magento_ats_vec",
+            "signature_method": "HMAC-SHA256",
+        };
+
+        # Independent vectors generated by Magento 2.4.9 \Magento\Framework\Oauth\Helper\Signature\Hmac::sign()
+        # Vector 1: standard orders paging
+        string h1 = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?searchCriteria[pageSize]=10&searchCriteria[currentPage]=1",
+            vec_creds, "1700000000", "fixednonce123456");
+        assertRegex('oauth_signature="'
+            + TypeScriptAppRestClient::rfc5849PercentEncode("uKn56LG1qOasvuYQlC6TuqQmOTT0h7xq1WzG3bd0v0Y=") + '"', h1);
+
+        # Vector 2: array index >= 10 (Magento ksort on raw keys: [10] < [1])
+        string h2 = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?searchCriteria[filter_groups][0][filters][0][field]=status"
+            + "&searchCriteria[filter_groups][1][filters][0][field]=state"
+            + "&searchCriteria[filter_groups][10][filters][0][field]=store_id",
+            vec_creds, "1700000000", "fixednonce123456");
+        assertRegex('oauth_signature="'
+            + TypeScriptAppRestClient::rfc5849PercentEncode("/RXWYz4JrHFZihn5hOtglyOSdxMXRlue2czC95oO6kY=") + '"', h2);
+
+        # Vector 3: duplicate keys (Magento associative array: last value wins)
+        string h3 = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/store/storeConfigs?storeCodes[]=a&storeCodes[]=b",
+            vec_creds, "1700000000", "fixednonce123456");
+        assertRegex('oauth_signature="'
+            + TypeScriptAppRestClient::rfc5849PercentEncode("6lHFBe6i6z0jWZ5BxdEiSyEgsmX7hu0xjAkrjsfpxLY=") + '"', h3);
+
+        # Vector 4: application/x-www-form-urlencoded POST body (with unanchored x_oauth_y excluded)
+        string h4 = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "POST", "https://store.example.com",
+            "/rest/V1/custom",
+            vec_creds, "1700000000", "fixednonce123456",
+            "a=hello%20world&b=1");
+        assertRegex('oauth_signature="'
+            + TypeScriptAppRestClient::rfc5849PercentEncode("R6hQeY1+GvYB2hR9MWxiCX6im0IF0PduG9ZRPa+chMw=") + '"', h4);
+
+        string h4_proto = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "POST", "https://store.example.com",
+            "/rest/V1/custom",
+            vec_creds, "1700000000", "fixednonce123456",
+            "a=hello%20world&b=1&x_oauth_y=ignored");
+        assertEq(h4, h4_proto, "unanchored oauth_* body parameter is excluded like Magento _isProtocolParameter");
+
+        # Vector 5: raw '+' in simple query key -> decoded to space by parse_str
+        string h5 = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?b=x+y",
+            vec_creds, "1700000000", "fixednonce123456");
+        assertRegex('oauth_signature="'
+            + TypeScriptAppRestClient::rfc5849PercentEncode("lDEv/LX4v8O2iN9LQCxHEKwhWPf25wHkzJJRSgtlPdk=") + '"', h5);
+
+        # Vector 6: raw '+' in bracketed query key -> preserved as literal '+' (removeNestedArrays drops parse_str array)
+        string h6 = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?a[0]=x+y",
+            vec_creds, "1700000000", "fixednonce123456");
+        assertRegex('oauth_signature="'
+            + TypeScriptAppRestClient::rfc5849PercentEncode("+2z8NyESI8PCIoBRB48epELwHACZ8IFLQt0CVrUCjhU=") + '"', h6);
+
+        # Vector 7: query key containing '.' -> parse_str adds q_x alongside q.x
+        string h7 = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?q.x=1",
+            vec_creds, "1700000000", "fixednonce123456");
+        assertRegex('oauth_signature="'
+            + TypeScriptAppRestClient::rfc5849PercentEncode("vvU5y+ckTLPpM/pMYLPrLcUCmXnAa/io4Oo9clO84KY=") + '"', h7);
+
+        # Edge cases pinned against Magento 2.4.9 (Magento\Framework\Oauth\Helper\Request::_processRequest() +
+        # Oauth::processNonRequiredParams() + Hmac::sign() with vec_creds, ts=1700000000, nonce=fixednonce123456):
+        # - empty bracketed value (?a[0]=&x=1) and searchCriteria empty value are kept in Pass 1 (exactly 1 '=')
+        # - extra '=' (?a[0]=b=&x=1, ?a[0]==&x=1, ?a[0]=b=c&x=1) and missing '=' (?a[0]&x=1) are dropped
+        # - Pass 1 filters keys matching /oauth_[a-z_-]+/ (?oauth_a[0]=1&x=1 dropped; ?x.oauth_y=1&x=1 keeps only x_oauth_y)
+        # - dotted form-body key (q.x=1) translates '.' to '_' (matching q_x=1)
+        string h_empty_bracket = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?a[0]=&x=1",
+            vec_creds, "1700000000", "fixednonce123456");
+        assertRegex('oauth_signature="'
+            + TypeScriptAppRestClient::rfc5849PercentEncode("OzL8Vb/o5KTqvpryIsv4SDd9D019IyI11/tJq7UfnKU=") + '"',
+            h_empty_bracket, "empty bracketed query value (?a[0]=&x=1) matches Magento 2.4.9");
+
+        string h_empty_sc = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?searchCriteria[filter_groups][0][filters][0][value]=&x=1",
+            vec_creds, "1700000000", "fixednonce123456");
+        assertRegex('oauth_signature="'
+            + TypeScriptAppRestClient::rfc5849PercentEncode("+AzqMFM/1zxlqm+vxXtCYgGq9v1d2ppXBT5meao7Db8=") + '"',
+            h_empty_sc, "empty searchCriteria filter value matches Magento 2.4.9");
+
+        string expected_x1_sig = 'oauth_signature="'
+            + TypeScriptAppRestClient::rfc5849PercentEncode("wtZcOYCl8EgFJEWk+lpTVabRF3ln3ZJjSpvAriu0Vfc=") + '"';
+        assertRegex(expected_x1_sig, TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?a[0]=b=&x=1",
+            vec_creds, "1700000000", "fixednonce123456"),
+            "bracketed query key with trailing '=' (?a[0]=b=&x=1) is dropped like Magento 2.4.9");
+        assertRegex(expected_x1_sig, TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?a[0]==&x=1",
+            vec_creds, "1700000000", "fixednonce123456"),
+            "bracketed query key with double '=' (?a[0]==&x=1) is dropped like Magento 2.4.9");
+        assertRegex(expected_x1_sig, TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?a[0]&x=1",
+            vec_creds, "1700000000", "fixednonce123456"),
+            "bracketed query key without '=' (?a[0]&x=1) is dropped like Magento 2.4.9");
+        assertRegex(expected_x1_sig, TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?a[0]=b=c&x=1",
+            vec_creds, "1700000000", "fixednonce123456"),
+            "bracketed query key with two '=' (?a[0]=b=c&x=1) is dropped like Magento 2.4.9");
+
+        string h_body_dot = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "POST", "https://store.example.com",
+            "/rest/V1/custom",
+            vec_creds, "1700000000", "fixednonce123456",
+            "q.x=1");
+        assertRegex('oauth_signature="'
+            + TypeScriptAppRestClient::rfc5849PercentEncode("thtRRCK/z/OluWHkYXD0zKshqJxjgf11nM4j3ZoH7IA=") + '"',
+            h_body_dot, "dotted form-body key (q.x=1) matches Magento 2.4.9 parse_str()");
+
+        # Pass 1 protocol-parameter filter (/oauth_[a-z_-]+/):
+        assertRegex(expected_x1_sig, TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?oauth_a[0]=1&x=1",
+            vec_creds, "1700000000", "fixednonce123456"),
+            "bracketed oauth_* query key (?oauth_a[0]=1&x=1) is filtered in Pass 1 like Magento 2.4.9");
+        string h_dot_oauth = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com",
+            "/rest/V1/orders?x.oauth_y=1&x=1",
+            vec_creds, "1700000000", "fixednonce123456");
+        assertRegex('oauth_signature="'
+            + TypeScriptAppRestClient::rfc5849PercentEncode("7F4WacF5DKMhFtyDhPNxtdzVRCvmNTmwCPtWYUq2wPg=") + '"',
+            h_dot_oauth, "dotted oauth_* query key (?x.oauth_y=1&x=1) is filtered in Pass 1 like Magento 2.4.9");
+
+        # Repeated plain/bracketed key vectors (qore#8668):
+        # Magento's Hmac::buildRequestParams() merges parse_str($query) over Request::_processRequest(), then
+        # removeNestedArrays() + isValidValue() drop any baseKey whose final parse_str() value is an array.
+        # Of the 24 vectors below, 16 fail first on base 9d2ed2dc and 8 are regression guards that already
+        # passed on 9d2ed2dc (bracketed-then-plain, plain->bracketed->plain, nested-then-plain, unclosed
+        # bracket, empty bracket base, body bracketed-then-plain, repeated plain, body oauth_foo[b]=2).
+        list<hash<auto>> bracket_vectors = (
+            {
+                "desc": "plain then bracketed (?a=1&a[b]=2)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a=1&a[b]=2",
+                "sig": "WxTPzDHzgv072s7t8x7uKJHKJHnPXWH0dufzjDHG0HU=",
+            },
+            {
+                "desc": "plain then empty bracket (?a=1&a[]=2)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a=1&a[]=2",
+                "sig": "tFzi8GovfXyu6oRoX4VvtUSfd6ekm65zrHRAZjr0mbo=",
+            },
+            {
+                "desc": "plain then multiple bracketed (?a=1&a[b]=2&a[c]=3)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a=1&a[b]=2&a[c]=3",
+                "sig": "nbwXOdJfbKeR2jYbQjEUkVfoKGd7v1ofBmDKbH+xG78=",
+            },
+            {
+                "desc": "plain then searchCriteria bracketed",
+                "method": "GET",
+                "path": "/rest/V1/orders?searchCriteria=1&searchCriteria[pageSize]=10",
+                "sig": "g8nql0NzWKMW7SDjuJYhcH2EgbajYjvRvtVaLUhYIWs=",
+            },
+            {
+                "desc": "bracketed then plain (?a[b]=2&a=1)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a[b]=2&a=1",
+                "sig": "wf0sbRvKlEOvnbBpKY/GA6hsShashFoXgGokc8Rd+Ko=",
+            },
+            {
+                "desc": "plain -> bracketed -> plain (?a=1&a[b]=2&a=3)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a=1&a[b]=2&a=3",
+                "sig": "aUpe8jfPr0/TP/KAfDmBd3MnKYKZNF6k7Ul8Nsp2ME8=",
+            },
+            {
+                "desc": "bracketed -> plain -> bracketed (?a[b]=2&a=1&a[c]=3)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a[b]=2&a=1&a[c]=3",
+                "sig": "nbwXOdJfbKeR2jYbQjEUkVfoKGd7v1ofBmDKbH+xG78=",
+            },
+            {
+                "desc": "plain then nested brackets (?a=1&a[b][c]=2)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a=1&a[b][c]=2",
+                "sig": "1OQhO1ztwusvM/rAPu9a/Gs/UjLWtlB2gZF7DJkAUV8=",
+            },
+            {
+                "desc": "nested brackets then plain (?a[b][c]=2&a=1)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a[b][c]=2&a=1",
+                "sig": "ZT3wl9Ba2362yXMoEewOlGXsIEmhGWsn9nQx+4aiV6s=",
+            },
+            {
+                "desc": "plain then empty-value bracketed (?a=1&a[b]=)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a=1&a[b]=",
+                "sig": "ZX8XUkvy0bo/Ay+U9qtLe8bL8o5/1vmoUQXcjgvpiuY=",
+            },
+            # Unclosed bracket (?a=1&a[b=2): Pass 1 rawurldecode keeps the raw "a[b" key; Pass 2 parse_str
+            # treats an unclosed '[' as a literal character translated to '_', adding "a_b=2" without making
+            # "a" an array (so "a=1", "a[b=2", and "a_b=2" are all signed).
+            {
+                "desc": "plain then unclosed bracket (?a=1&a[b=2)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a=1&a[b=2",
+                "sig": "XAO9A0kf1CzB7GrbfDUU0y0bmbfg/rTozQmAIZEcrJQ=",
+            },
+            {
+                "desc": "plain then bracketed with two '=' (?a=1&a[b]=2=3)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a=1&a[b]=2=3",
+                "sig": "BRO3EfrrvHq2F/py0jqyitM7keN82TWQRzo0PmyOZgM=",
+            },
+            {
+                "desc": "dotted plain then dotted bracketed (?a.b=1&a.b[c]=2)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a.b=1&a.b[c]=2",
+                "sig": "ExeRRw/61CgEYzr1UNHeGOAPIYPVarMy9s9ushiIwXQ=",
+            },
+            {
+                "desc": "underscore plain then dotted bracketed (?a_b=1&a.b[c]=2)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a_b=1&a.b[c]=2",
+                "sig": "FacQwQJLUcQkwilLpA9doj1IsWu/7bHCL/8FPy2adTw=",
+            },
+            {
+                "desc": "leading space before bracketed base (?a=1&%20a[b]=2)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a=1&%20a[b]=2",
+                "sig": "e4TS66LBFzuKs2jHXQJrhy2XzmBWXm+UMmoW3XhH+E0=",
+            },
+            {
+                "desc": "empty bracket base (?a=1&[b]=2)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a=1&[b]=2",
+                "sig": "qSBp0B918OGEBKyCPPtvQymStIxUaOZ34bXXRUDJpeA=",
+            },
+            {
+                "desc": "form body plain overwritten by query bracket (?a[b]=2, body a=1)",
+                "method": "POST",
+                "path": "/rest/V1/custom?a[b]=2",
+                "body": "a=1",
+                "sig": "UQsLUv2MGY5Ws5RI8SbMN0F5FfWJjk9C+TWcTKY3+JY=",
+            },
+            # Regression guard derived from Hmac.php only: in real Magento 2.4.9, Request::prepareRequest()
+            # throws TypeError (rawurlencode(array)) on form bodies whose final parse_str() value is an array
+            # before reaching signature verification, so Magento rejects this request regardless of signature.
+            {
+                "desc": "form body plain then bracketed (Hmac.php guard; Magento rejects body array)",
+                "method": "POST",
+                "path": "/rest/V1/custom",
+                "body": "a=1&a[b]=2",
+                "sig": "zNvVJCk47ysy0w54cTi62YqNLz3+kID92PwEhrSWe64=",
+            },
+            {
+                "desc": "form body bracketed then plain (body a[b]=2&a=1)",
+                "method": "POST",
+                "path": "/rest/V1/custom",
+                "body": "a[b]=2&a=1",
+                "sig": "epWxV2DUmZsitteC9aWYA5jB6NPP/JPbBn3T394dJsQ=",
+            },
+            {
+                "desc": "repeated plain keys (?a=1&a=2)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a=1&a=2",
+                "sig": "2jalS6ea9ans4pn6GpLBNM53vfv26Fqb4WRa3j3rQu8=",
+            },
+            {
+                "desc": "oauth_ protocol base plain then bracketed (?oauth_foo=1&oauth_foo[b]=2)",
+                "method": "GET",
+                "path": "/rest/V1/orders?oauth_foo=1&oauth_foo[b]=2",
+                "sig": "BRO3EfrrvHq2F/py0jqyitM7keN82TWQRzo0PmyOZgM=",
+            },
+            {
+                "desc": "form body oauth_ protocol bracketed (body oauth_foo[b]=2)",
+                "method": "POST",
+                "path": "/rest/V1/custom",
+                "body": "oauth_foo[b]=2",
+                "sig": "zNvVJCk47ysy0w54cTi62YqNLz3+kID92PwEhrSWe64=",
+            },
+            {
+                "desc": "percent-encoded bracket (?a=1&a%5Bb%5D=2)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a=1&a%5Bb%5D=2",
+                "sig": "WxTPzDHzgv072s7t8x7uKJHKJHnPXWH0dufzjDHG0HU=",
+            },
+            {
+                "desc": "empty bracket base mixed with real bracketed key (?a=1&[b]=2&a[c]=3)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a=1&[b]=2&a[c]=3",
+                "sig": "1YAS0J9Iec9N8OgExL81Rmj9hLQj7Z8exW2Pad+TjOk=",
+            },
+        );
+        foreach hash<auto> v in (bracket_vectors) {
+            string hdr = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+                v.method, "https://store.example.com", v.path,
+                vec_creds, "1700000000", "fixednonce123456", v.body);
+            assertRegex('oauth_signature="'
+                + TypeScriptAppRestClient::rfc5849PercentEncode(v.sig) + '"',
+                hdr, v.desc + " matches Magento 2.4.9");
+        }
+
+        # NUL-byte (%00) key & raw-vs-encoded sort-order vectors pinned against Magento 2.4.9 (qore#8677):
+        # PHP parse_str() treats the decoded key as a C-string and truncates at the first NUL byte before
+        # bracket/normalization checks, while Pass 1 rawurldecode() preserves NUL bytes verbatim.
+        # Of the 19 vectors below, 17 fail first on base b6d8871a4b (Qore throws HASH-KEY-ERROR on Pass 1
+        # NUL keys and mismatches on body NUL keys), while 2 are regression guards (query NUL value and
+        # body oauth_foo%00bar=1).
+        list<hash<auto>> nul_vectors = (
+            {
+                "desc": "query NUL in middle (?a%00x=1)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a%00x=1",
+                "sig": "vd1Hi+EP+6un60ZhDa6SI9YnE0nrnNDHSYhBW5xHB1s=",
+            },
+            {
+                "desc": "query leading NUL (?%00a=1)",
+                "method": "GET",
+                "path": "/rest/V1/orders?%00a=1",
+                "sig": "zNKc/L/JYaKbzUATh7TMI2alzUiTH/1AaWl2gWMFKMA=",
+            },
+            {
+                "desc": "query trailing NUL (?a%00=1)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a%00=1",
+                "sig": "StjlaSa6OvGk9n2ZCYaSZ74DljL0A+uVmDdZkk32bdU=",
+            },
+            {
+                "desc": "query NUL-only key (?%00=1)",
+                "method": "GET",
+                "path": "/rest/V1/orders?%00=1",
+                "sig": "MgPGVpxZbwnf9Wk46dr6BF7b9RHlg2m6nfq2EK7i9LM=",
+            },
+            {
+                "desc": "query NUL plain and bracket (?a%00x=1&a%00x[b]=2)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a%00x=1&a%00x[b]=2",
+                "sig": "A3KfiVIg+qsI6s1x8pI8NTXMxmpbTDBr/cFmYdB7aUY=",
+            },
+            {
+                "desc": "query plain and NUL bracket (?a=1&a%00x[b]=2)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a=1&a%00x[b]=2",
+                "sig": "NUhUB22DQmg2ghzBoWteo565fZ7cMUp535UDCfqAPGU=",
+            },
+            {
+                "desc": "query NUL inside bracket key (?a[b%00c]=2)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a[b%00c]=2",
+                "sig": "VAGhET2izjvx/WWdqAehcEF7xB6El+zcZ0j73V7+8PU=",
+            },
+            {
+                "desc": "query plain and NUL same prefix (?a=1&a%00x=2)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a=1&a%00x=2",
+                "sig": "Ty1xQMiYmVpaUCQ7D+g0G5F3sEU9KSh0vO1gMIQYPO0=",
+            },
+            {
+                "desc": "query NUL in value (?a=1%002; regression guard)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a=1%002",
+                "sig": "7ltde6ETgcxxMaTiyemKObCGmhbe0xE1+9feqrFw9y4=",
+            },
+            {
+                "desc": "body NUL in middle (body a%00x=1)",
+                "method": "POST",
+                "path": "/rest/V1/custom",
+                "body": "a%00x=1",
+                "sig": "epWxV2DUmZsitteC9aWYA5jB6NPP/JPbBn3T394dJsQ=",
+            },
+            {
+                "desc": "body leading NUL (body %00a=1)",
+                "method": "POST",
+                "path": "/rest/V1/custom",
+                "body": "%00a=1",
+                "sig": "zNvVJCk47ysy0w54cTi62YqNLz3+kID92PwEhrSWe64=",
+            },
+            {
+                "desc": "body plain and NUL same prefix (body a=1&a%00x=2)",
+                "method": "POST",
+                "path": "/rest/V1/custom",
+                "body": "a=1&a%00x=2",
+                "sig": "KkDWNlW3oQ541fWLeKoijUVJJNy0x21fsB2SiSJrdLs=",
+            },
+            {
+                "desc": "body NUL before bracket (body a%00x[b]=2)",
+                "method": "POST",
+                "path": "/rest/V1/custom",
+                "body": "a%00x[b]=2",
+                "sig": "KkDWNlW3oQ541fWLeKoijUVJJNy0x21fsB2SiSJrdLs=",
+            },
+            {
+                "desc": "query NUL key alongside normal key (?a%00x=1&y=2)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a%00x=1&y=2",
+                "sig": "7V3B2xqnlDgxsj+KNiMWDmlpIM6P9+gJRJzk+7Creys=",
+            },
+            # Raw decoded byte order vs percent-encoded order:
+            # raw: a < a\0 < a' ' < a! < a% < a- < a_ < a~ < aé (0xC3 0xA9)
+            {
+                "desc": "raw vs percent-encoded sort order (NUL, space, !, %, -, ~, UTF-8)",
+                "method": "GET",
+                "path": "/rest/V1/orders?a~=1&a-=2&a%C3%A9=3&a%25=4&a%21=5&a%20=6&a%00=7",
+                "sig": "1R7nr+GOPtB7nWQn3WUtzzoM4nTRWqbAxX4A/imckVE=",
+            },
+            {
+                "desc": "query oauth_ prefix with NUL in middle (?oauth_foo%00bar=1&x=1)",
+                "method": "GET",
+                "path": "/rest/V1/orders?oauth_foo%00bar=1&x=1",
+                "sig": "VApQoCHt32qmXof4AbthNRqasKxNynULlf2GHm0d0qE=",
+            },
+            {
+                "desc": "query oauth_ prefix with NUL right after underscore (?oauth_%00foo=1&x=1)",
+                "method": "GET",
+                "path": "/rest/V1/orders?oauth_%00foo=1&x=1",
+                "sig": "XgbmrqvNZhtLWTQDmlg4Bn0SwQxycqQTR7v5nrt+0FE=",
+            },
+            {
+                "desc": "body oauth_ prefix with NUL in middle (body oauth_foo%00bar=1&x=1; regression guard)",
+                "method": "POST",
+                "path": "/rest/V1/custom",
+                "body": "oauth_foo%00bar=1&x=1",
+                "sig": "yaBofgR0Y2d6mcfzs08l+Z4uqipB4ZeCIQPp4736diI=",
+            },
+            {
+                "desc": "body oauth_ prefix with NUL right after underscore (body oauth_%00foo=1&x=1)",
+                "method": "POST",
+                "path": "/rest/V1/custom",
+                "body": "oauth_%00foo=1&x=1",
+                "sig": "1UyEFK3+mPRZllWBEGYAfpGFWwpEwdBYHrfZPu1SWyE=",
+            },
+        );
+        foreach hash<auto> v in (nul_vectors) {
+            string hdr = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+                v.method, "https://store.example.com", v.path,
+                vec_creds, "1700000000", "fixednonce123456", v.body);
+            assertRegex('oauth_signature="'
+                + TypeScriptAppRestClient::rfc5849PercentEncode(v.sig) + '"',
+                hdr, v.desc + " matches Magento 2.4.9");
+        }
+
+        # Opt-in guard: non-OAuth1 apps with consumer_key/etc. must NOT get OAuth 1.0a signing
+        assertNothing(TypeScriptAppRestClient::extractOAuth1Options(vec_creds, "OtherApp"),
+            "non-opt-in app does not enable OAuth 1.0a signing by option names alone");
+        assertTrue(exists TypeScriptAppRestClient::extractOAuth1Options(vec_creds, "Magento"),
+            "Magento opts into OAuth 1.0a signing");
+
+        # Missing credentials raise OAUTH1-ERROR instead of RUNTIME-TYPE-ERROR
+        assertThrows("OAUTH1-ERROR", sub () {
+            TypeScriptAppRestClient::buildOAuth1AuthorizationHeader("GET", "https://example.com", "/", {});
+        });
+    }
+
+    #! the sign of the PHP comparison of a and b, and of b and a, as a string for the assertion messages
+    private static string cmpStr(string a, string b, int rv) {
+        return sprintf("%y <=> %y: %d", a, b, rv);
+    }
+
+    #! xorshift32, as in ts/src/tests/magento-auth.test.ts
+    private static int nextRandom(reference<int> state) {
+        state = (state ^ (state << 13)) & 0xffffffff;
+        state = state ^ (state >> 17);
+        state = (state ^ (state << 5)) & 0xffffffff;
+        return state;
+    }
+
+    #! a key of a numeric or another form, as in ts/src/tests/magento-auth.test.ts
+    private static string makeKey(reference<int> state) {
+        int form = MagentoAuthTest::nextRandom(\state) % 12;
+        int n = MagentoAuthTest::nextRandom(\state) % 1000;
+        switch (form) {
+            case 0: return sprintf("%d", n);
+            case 1: return sprintf("0%d", n);
+            case 2: return sprintf("%d.%d", n, MagentoAuthTest::nextRandom(\state) % 10);
+            case 3: return sprintf("%de%d", n % 10, MagentoAuthTest::nextRandom(\state) % 3);
+            case 4: return sprintf(" %d", n);
+            case 5: return sprintf("%d ", n);
+            case 6: return sprintf("-%d", n);
+            case 7: return sprintf("%da", n);
+            case 8: return sprintf("k%d", n);
+            case 9: return sprintf("😀%d", n);
+            case 10: return sprintf("！%d", n);
+        }
+        return sprintf("%de", n);
+    }
+
+    #! the Authorization header that the Qore signer gives for a GET of https://h/p?<query>
+    private static string signQuery(string query) {
+        return TypeScriptAppRestClient::buildOAuth1AuthorizationHeader("GET", "https://h", "/p?" + query, {
+            "consumer_key": "ck",
+            "consumer_secret": "cs",
+            "access_token": "at",
+            "access_token_secret": "ats",
+        }, "1700000000", "n");
+    }
+
+    #! the oauth_signature of a GET of https://h/p whose normalized parameters (before encoding) are \a params
+    private static string expectedSignature(string params) {
+        string base = "GET&" + TypeScriptAppRestClient::rfc5849PercentEncode("https://h/p") + "&"
+            + TypeScriptAppRestClient::rfc5849PercentEncode(params + "&oauth_consumer_key=ck&oauth_nonce=n&"
+                "oauth_signature_method=HMAC-SHA256&oauth_timestamp=1700000000&oauth_token=at&oauth_version=1.0");
+        return 'oauth_signature="' + TypeScriptAppRestClient::rfc5849PercentEncode(
+            hmac(CRYPTO_DIGEST_SHA256, base, "cs&ats").toBase64()) + '"';
+    }
+
+    # The expected results follow from the PHP 8.4 sources (is_numeric_string_ex() and zendi_smart_strcmp() in
+    # Zend/zend_operators.c, php_array_key_compare_unstable_i() in ext/standard/array.c, zend_sort() in
+    # Zend/zend_sort.c): two numeric strings compare as numbers, any other pair by bytes; the same cases are in
+    # ts/src/tests/magento-auth.test.ts
+    phpKsortTest() {
+        # [a, b, sign of the PHP comparison]
+        list<list<auto>> cases = (
+            # numeric strings compare as numbers
+            ("10", "9", 1),
+            ("1e1", "9", 1),
+            ("1E1", "9", 1),
+            ("1e+1", "9", 1),
+            ("1e-1", "0.2", -1),
+            ("010", "9", 1),
+            ("0010.5", "9", 1),
+            (".5", "0.4", 1),
+            ("-1", "-0.5", -1),
+            ("+2", "10", -1),
+            (" 5", "10", -1),
+            ("\t5", "10", -1),
+            ("\n\r\v\f5", "10", -1),
+            ("5 ", "10", -1),
+            ("5\t\n", "10", -1),
+            ("9.0", "1e1", -1),
+            ("1e1", "10", 0),
+            ("10.0", "010", 0),
+            # 20 digits overflow a long: both are doubles
+            ("99999999999999999999", "1e30", -1),
+            # 20 digits against a long: the overflow's sign decides
+            ("99999999999999999999", "5", 1),
+            ("-99999999999999999999", "5", -1),
+            ("-99999999999999999999", "-5", -1),
+            # both overflow to the same side: equal as numbers, so compared as bytes
+            ("-99999999999999999999", "-99999999999999999998", 1),
+            # the sign of an overflow is the first byte after the leading whitespace (20 and 19 digits)
+            (" -99999999999999999999", "5", -1),
+            ("\t-99999999999999999999", "-5", -1),
+            (" 99999999999999999999", "5", 1),
+            (" -9223372036854775809", "5", -1),
+            (" -9223372036854775809", "-5", -1),
+            ("\n-9223372036854775809", "-9223372036854775808", -1),
+            (" 9223372036854775808", "5", 1),
+            # 19 digits equal to -LONG_MIN: a long only if the first byte after the whitespace is "-"
+            (" -9223372036854775808", "-9223372036854775808", 0),
+            ("\t-9223372036854775808", "-9223372036854775809", 1),
+            # the largest long against a double
+            ("9223372036854775807", "9.3e18", -1),
+            # 19 digits from -LONG_MIN up are doubles that overflowed: above every long
+            ("9223372036854775808", "9223372036854775807", 1),
+            ("-9223372036854775809", "-9223372036854775808", -1),
+            ("-9223372036854775808", "-9223372036854775807", -1),
+            # -LONG_MIN with a leading zero is the same overflowed double: equal as numbers, so compared as bytes
+            ("9223372036854775808", "09223372036854775808", 1),
+            ("9223372036854775807", "09223372036854775807", 0),
+            ("-9223372036854775808", "-09223372036854775808", 0),
+            # both are INF (or -INF): equal as numbers, so compared as bytes
+            ("1e400", "1e999", -1),
+            ("-1e400", "-1e999", -1),
+            ("1e400", "1e400", 0),
+            # each whitespace byte of PHP before and after a number: the key is a number only because the byte is
+            # whitespace (as bytes, "\v10" < "9" and "10\v" < "9")
+            (" 10", "9", 1),
+            ("\t10", "9", 1),
+            ("\n10", "9", 1),
+            ("\r10", "9", 1),
+            ("\v10", "9", 1),
+            ("\f10", "9", 1),
+            ("10 ", "9", 1),
+            ("10\t", "9", 1),
+            ("10\n", "9", 1),
+            ("10\r", "9", 1),
+            ("10\v", "9", 1),
+            ("10\f", "9", 1),
+            # not numeric: compared as bytes, so not as numbers
+            ("5a", "10", 1),
+            ("1e", "9", -1),
+            ("1e+", "9", -1),
+            ("1.2.3", "9", -1),
+            ("0x1A", "9", -1),
+            ("", "0", -1),
+            ("a", "10", 1),
+            ("10", "9a", -1),
+            # a NUL byte, or whitespace inside the number, ends the number
+            ("1\x002", "9", -1),
+            ("1 2", "9", -1),
+            # both overflow the same way and are equal as doubles: compared as strings
+            ("99999999999999999999", "099999999999999999999", 1),
+            # UTF-8 byte order, not UTF-16 code unit order: U+1F600 (F0 9F 98 80) > U+FF01 (EF BC 81)
+            ("😀", "！", 1),
+            ("a😀", "a！", 1),
+            # a prefix is less
+            ("ab", "abc", -1),
+        );
+        foreach list<auto> c in (cases) {
+            assertEq(MagentoAuthTest::cmpStr(c[0], c[1], c[2]),
+                MagentoAuthTest::cmpStr(c[0], c[1], TypeScriptAppRestClient::phpSmartStrcmp(c[0], c[1])));
+            assertEq(MagentoAuthTest::cmpStr(c[1], c[0], -c[2]),
+                MagentoAuthTest::cmpStr(c[1], c[0], TypeScriptAppRestClient::phpSmartStrcmp(c[1], c[0])));
+        }
+
+        # the results of PHP 8.4.28, the PHP of the Magento 2.4.9 test instance (<=> of two strings and ksort() of an
+        # array with these keys); the same vectors are in ts/src/tests/magento-auth.test.ts
+        list<list<auto>> php_cmps = (
+            ("1e400", "1e999", -1),
+            ("-1e400", "-1e999", -1),
+            ("\v10", "9", 1),
+            ("10\v", "9", 1),
+            ("9223372036854775808", "09223372036854775808", 1),
+            ("09223372036854775808", "9223372036854775808", -1),
+            ("9223372036854775807", "09223372036854775807", 0),
+            ("\x0010", "9", -1),
+            ("-99999999999999999999", "5", -1),
+            ("5", "-99999999999999999999", 1),
+            ("-99999999999999999999", "-5", -1),
+            ("-5", "-99999999999999999999", 1),
+            ("99999999999999999999", "5", 1),
+            ("-99999999999999999999", "-99999999999999999998", 1),
+            (" -99999999999999999999", "5", -1),
+            ("5", " -99999999999999999999", 1),
+            ("\t-99999999999999999999", "-5", -1),
+            ("-5", "\t-99999999999999999999", 1),
+            (" -9223372036854775809", "5", -1),
+            ("5", " -9223372036854775809", 1),
+            (" -9223372036854775809", "-5", -1),
+            ("-5", " -9223372036854775809", 1),
+            ("\n-9223372036854775809", "-9223372036854775808", -1),
+            ("-9223372036854775808", "\n-9223372036854775809", 1),
+            (" 99999999999999999999", "5", 1),
+            (" 9223372036854775808", "5", 1),
+            (" -9223372036854775808", "-9223372036854775808", 0),
+            ("-9223372036854775808", " -9223372036854775808", 0),
+            ("\t-9223372036854775808", "-9223372036854775809", 1),
+            ("-9223372036854775809", "\t-9223372036854775808", -1),
+        );
+        foreach list<auto> c in (php_cmps) {
+            assertEq(MagentoAuthTest::cmpStr(c[0], c[1], c[2]),
+                MagentoAuthTest::cmpStr(c[0], c[1], TypeScriptAppRestClient::phpSmartStrcmp(c[0], c[1])),
+                "PHP 8.4.28");
+        }
+        assertEq(("-1e400", "9", "1e400", "1e999", "a"),
+            TypeScriptAppRestClient::phpKsortKeys(("1e999", "9", "1e400", "a", "-1e400")), "PHP 8.4.28");
+        assertEq(("9", "\v10", "\f10", " 10", "a"),
+            TypeScriptAppRestClient::phpKsortKeys(("\v10", "9", "\f10", "a", " 10")), "PHP 8.4.28");
+        assertEq(("09223372036854775808", "9223372036854775808", "1e30", "a"),
+            TypeScriptAppRestClient::phpKsortKeys(("9223372036854775808", "09223372036854775808", "1e30", "a")),
+            "PHP 8.4.28");
+        assertEq((" 5", "9", "9.0", "1e1", "010", "1e400", "5a", "a"),
+            TypeScriptAppRestClient::phpKsortKeys(("9", "1e1", "a", "010", " 5", "5a", "9.0", "1e400")),
+            "PHP 8.4.28");
+        assertEq(("-99999999999999999999", "-5", "5", "99999999999999999999", "a"),
+            TypeScriptAppRestClient::phpKsortKeys(("5", "-99999999999999999999", "-5", "99999999999999999999", "a")),
+            "PHP 8.4.28");
+        # keys that PHP keeps as strings
+        assertEq((" -99999999999999999999", "\t-9223372036854775809", "-5.0", " 5", " 99999999999999999999", "a"),
+            TypeScriptAppRestClient::phpKsortKeys((" 5", " -99999999999999999999", "-5.0",
+                "\t-9223372036854775809", "a", " 99999999999999999999")), "PHP 8.4.28");
+
+        # ksort() order; equal numbers keep their order (PHP 8 sorts are stable)
+        assertEq((" 5", "9", "1e1", "010", "a"), TypeScriptAppRestClient::phpKsortKeys(("9", "1e1", "a", "010", " 5")));
+        assertEq(("9", "10.0", "1e1", "010"), TypeScriptAppRestClient::phpKsortKeys(("10.0", "1e1", "010", "9")));
+        assertEq(("9", "010", "10.0", "1e1"), TypeScriptAppRestClient::phpKsortKeys(("010", "10.0", "1e1", "9")));
+        assertEq(("z", "！", "😀"), TypeScriptAppRestClient::phpKsortKeys(("😀", "！", "z")));
+        assertEq((), TypeScriptAppRestClient::phpKsortKeys(()));
+        assertEq(("x",), TypeScriptAppRestClient::phpKsortKeys(("x",)));
+
+        # "1e1" < "5a" < "9.0" (bytes) but "9.0" < "1e1" (numbers): a cycle, and the order depends on the algorithm.
+        # zend_sort_3(): every rotation of the cycle is left as it is, and the reversed cycle is rotated
+        assertEq(("5a", "9.0", "1e1"), TypeScriptAppRestClient::phpKsortKeys(("5a", "9.0", "1e1")));
+        assertEq(("1e1", "5a", "9.0"), TypeScriptAppRestClient::phpKsortKeys(("1e1", "5a", "9.0")));
+        assertEq(("9.0", "1e1", "5a"), TypeScriptAppRestClient::phpKsortKeys(("9.0", "1e1", "5a")));
+        assertEq(("1e1", "5a", "9.0"), TypeScriptAppRestClient::phpKsortKeys(("9.0", "5a", "1e1")));
+        # zend_sort_4(): "x" sorts after all three
+        assertEq(("1e1", "5a", "9.0", "x"), TypeScriptAppRestClient::phpKsortKeys(("9.0", "5a", "1e1", "x")));
+        # zend_sort_4(): "0" moves below "1e1" and "9.0" (numbers), then below "5a" (bytes)
+        assertEq(("0", "5a", "9.0", "1e1"), TypeScriptAppRestClient::phpKsortKeys(("5a", "9.0", "1e1", "0")));
+
+        # more than 16 transitive keys: any correct sort gives this order
+        list<string> seq_keys = map sprintf("%d.5", ($1 * 7) % 40), xrange(40);
+        assertEq((map sprintf("%d.5", $1), xrange(40)), TypeScriptAppRestClient::phpKsortKeys(seq_keys));
+
+        # generated keys sort as the TypeScript signer sorts them, through every path of zend_sort() (insertion sort,
+        # quick sort, and the median of 5 from 1024 keys)
+        int state = 2463534242;
+        string out = "";
+        foreach int size in ((3, 4, 5, 6, 10, 16, 17, 40, 200, 1100)) {
+            hash<string, bool> seen;
+            list<string> gen = ();
+            while (gen.size() < size) {
+                string k = MagentoAuthTest::makeKey(\state);
+                if (!seen{k}) {
+                    seen{k} = True;
+                    gen += k;
+                }
+            }
+            out += join("\n", TypeScriptAppRestClient::phpKsortKeys(gen)) + "\n\n";
+        }
+        assertEq("8b12f265ef4b5a606b329e1779a602829b52eff8705b8c73dc183d00a72bcd2e",
+            digest(CRYPTO_DIGEST_SHA256, out).toHex());
+
+        # signed in ksort() order: "9e0" < "1e1" < "011" as numbers, but "011" < "1e1" < "9e0" as bytes (no "." in
+        # the keys: parse_str() would add a key with "_")
+        assertRegex(MagentoAuthTest::expectedSignature("9e0=a&1e1=b&011=c"),
+            MagentoAuthTest::signQuery("1e1=b&011=c&9e0=a"));
+        # Magento's array: the header's OAuth parameters with oauth_signature last, then the query; "9e0" < "1e1" <
+        # "5a" < "9e0" is a cycle, and zend_insert_sort() of these 10 keys gives "1e1", "5a", "9e0" (without
+        # oauth_signature it would give "5a", "9e0", "1e1")
+        assertRegex(MagentoAuthTest::expectedSignature("1e1=3&5a=2&9e0=1"),
+            MagentoAuthTest::signQuery("9e0=1&5a=2&1e1=3"));
+    }
+
+    connBearerTest() {
+        MockMagentoHandler::reset("ok");
+        TypeScriptAppRestConnection conn = makeConn("magento-bearer", {
+            "access_token": "valid-integration-token",
+        });
+
+        # Sensitive options must be stripped from getInfo()
+        hash<auto> info = conn.getInfo();
+        assertFalse(info.opts.hasKey("access_token"));
+        assertFalse(info.opts.hasKey("token"));
+
+        # Sync client (TypeScriptAppRestClient)
+        TypeScriptAppRestClient sync_client = conn.get();
+        hash<auto> r_sync = sync_client.get("/rest/V1/store/storeConfigs");
+        assertEq("bearer", r_sync.body[0].auth);
+
+        # Async client (TypeScriptAppRestClientIo)
+        TypeScriptAppRestClientIo async_client = conn.getAsync();
+        hash<RestClient::RestResponseInfo> r_async = async_client.restGet("/rest/V1/store/storeConfigs");
+        assertEq(200, r_async.status_code);
+        assertEq("bearer", r_async.body[0].auth);
+    }
+
+    connOAuth1Test() {
+        MockMagentoHandler::reset("ok");
+        TypeScriptAppRestConnection conn = makeConn("magento-oauth1", {
+            "consumer_key": oauth_creds.consumer_key,
+            "consumer_secret": oauth_creds.consumer_secret,
+            "access_token": oauth_creds.access_token,
+            "access_token_secret": oauth_creds.access_token_secret,
+        });
+
+        # All 4 OAuth 1.0a credential options must be stripped from getInfo()
+        hash<auto> info = conn.getInfo();
+        assertFalse(info.opts.hasKey("consumer_key"));
+        assertFalse(info.opts.hasKey("consumer_secret"));
+        assertFalse(info.opts.hasKey("access_token"));
+        assertFalse(info.opts.hasKey("access_token_secret"));
+
+        # Sync client (TypeScriptAppRestClient) with array index >= 10 and duplicate keys
+        TypeScriptAppRestClient sync_client = conn.get();
+        hash<auto> r_sync = sync_client.get(
+            "/rest/V1/orders?searchCriteria[filter_groups][1][filters][0][field]=state"
+            + "&searchCriteria[filter_groups][10][filters][0][field]=store_id");
+        assertEq("oauth1", r_sync.body[0].auth);
+
+        # Async client (TypeScriptAppRestClientIo) standard request + raw request
+        TypeScriptAppRestClientIo async_client = conn.getAsync();
+        hash<RestClient::RestResponseInfo> r_async = async_client.restGet(
+            "/rest/V1/store/storeConfigs?storeCodes[]=a&storeCodes[]=b");
+        assertEq(200, r_async.status_code);
+        assertEq("oauth1", r_async.body[0].auth);
+
+        hash<RestClient::RestResponseInfo> r_raw = async_client.restDoRawRequest(
+            "POST", "/rest/V1/custom", "a=hello%20world&b=1",
+            {"Content-Type": "application/x-www-form-urlencoded"});
+        assertEq(200, r_raw.status_code);
+    }
+
+    connPasswordTest() {
+        # 1. 2FA off: legacy password login succeeds via both sync and async clients
+        MockMagentoHandler::reset("ok");
+        TypeScriptAppRestConnection conn = makeConn("magento-password-ok", {
+            "username": "admin",
+            "password": "admin-secret-password",
+        });
+
+        hash<auto> info = conn.getInfo();
+        assertFalse(info.opts.hasKey("password"));
+
+        TypeScriptAppRestClient sync_client = conn.get();
+        hash<auto> r_sync = sync_client.get("/rest/V1/store/storeConfigs");
+        assertEq("password", r_sync.body[0].auth);
+
+        TypeScriptAppRestClientIo async_client = conn.getAsync();
+        hash<RestClient::RestResponseInfo> r_async = async_client.restGet("/rest/V1/store/storeConfigs");
+        assertEq(200, r_async.status_code);
+        assertEq("password", r_async.body[0].auth);
+
+        # 2. 2FA on: both sync and async clients fail with clear 2FA guidance AND preserve Magento's own text
+        MockMagentoHandler::reset("2fa");
+        TypeScriptAppRestConnection conn2 = makeConn("magento-password-2fa", {
+            "username": "admin",
+            "password": "admin-secret-password",
+        });
+
+        bool sync_threw = False;
+        try {
+            conn2.get();
+        } catch (hash<ExceptionInfo> ex) {
+            sync_threw = True;
+            assertNeq("STACK-LIMIT-EXCEEDED", ex.err);
+            assertRegex("Two-Factor Authentication \\(2FA\\)", ex.desc);
+            assertRegex("You need to configure Two-Factor Authorization", ex.desc);
+            assertRegex("access_token", ex.desc);
+            assertRegex("OAuth 1\\.0a", ex.desc);
+        }
+        assertTrue(sync_threw, "Expected sync client 2FA refusal exception");
+
+        bool async_threw = False;
+        try {
+            conn2.getAsync();
+        } catch (hash<ExceptionInfo> ex) {
+            async_threw = True;
+            assertRegex("Two-Factor Authentication \\(2FA\\)", ex.desc);
+            assertRegex("You need to configure Two-Factor Authorization", ex.desc);
+            assertRegex("access_token", ex.desc);
+            assertRegex("OAuth 1\\.0a", ex.desc);
+        }
+        assertTrue(async_threw, "Expected async client 2FA refusal exception");
+
+        # 3. Wrong password (non-2FA 401): both sync and async preserve Magento's own message and do NOT blame 2FA
+        MockMagentoHandler::reset("wrong_password");
+        TypeScriptAppRestConnection conn3 = makeConn("magento-password-bad", {
+            "username": "admin",
+            "password": "wrong-password",
+        });
+
+        bool sync_bad_threw = False;
+        try {
+            conn3.get();
+        } catch (hash<ExceptionInfo> ex) {
+            sync_bad_threw = True;
+            assertNeq("STACK-LIMIT-EXCEEDED", ex.err);
+            assertRegex("Magento refused admin username/password login \\(HTTP 401:.*The account sign-in was incorrect",
+                ex.desc);
+            assertFalse(ex.desc =~ /Two-Factor|2FA/i, "wrong password must not be reported as 2FA (sync)");
+        }
+        assertTrue(sync_bad_threw, "Expected sync client wrong-password exception");
+
+        bool async_bad_threw = False;
+        try {
+            conn3.getAsync();
+        } catch (hash<ExceptionInfo> ex) {
+            async_bad_threw = True;
+            assertRegex("Magento refused admin username/password login \\(HTTP 401:.*The account sign-in was incorrect",
+                ex.desc);
+            assertFalse(ex.desc =~ /Two-Factor|2FA/i, "wrong password must not be reported as 2FA (async)");
+        }
+        assertTrue(async_bad_threw, "Expected async client wrong-password exception");
+    }
+}

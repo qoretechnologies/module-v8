@@ -18,6 +18,21 @@
     \c "_v8_save" thread-local key, if set.  If no such key is set, then \c "_v8_save" is used instead as the
     literal key for saving the list of objects.
 
+    @section v8_qore_callback_lifecycle Functions Made From Qore Code
+
+    A %Qore closure or call reference passed to %JavaScript becomes a %JavaScript function that references the %Qore
+    code weakly, and the reference is saved as described above.  %JavaScript can keep the function (in a global
+    variable, for example) for as long as it likes: the function's own data lives until the function is collected or
+    the program is destroyed.  The function calls the %Qore code while the reference is saved and the code exists;
+    after that, a call raises a %JavaScript exception: \c CALLBACK-ERROR once the saved reference is released (by
+    default, when the thread that made the function ends), or \c CALL-REFERENCE-ERROR if %Qore no longer holds the
+    closure or call reference.
+
+    The callbacks of @ref V8::JavaScriptPromise::then() "JavaScriptPromise::then()" and
+    @ref V8::JavaScriptPromise::doCatch() "doCatch()" are held by the @ref V8::JavaScriptPromise "JavaScriptPromise"
+    objects: a %Promise that settles after those objects were destroyed runs no callback, and the %Promise returned
+    by the call is rejected with \c CALLBACK-ERROR.
+
     @section v8_qore_referene_explicit Explicit Qore Reference Management
 
     References to %Qore data can be managed explicitly by using the

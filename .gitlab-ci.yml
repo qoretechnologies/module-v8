@@ -2,12 +2,7 @@ stages:
   - test
 
 default:
-  tags:
-    - k8s
-    - amd64
-  before_script:
-    # A push to develop whose identical tree already passed both platform jobs publishes success and skips the job
-    - . test/docker_test/tree-tested-skip.sh
+  tags: [k8s, amd64]
 
 variables:
   REPO_NAME: module-v8
@@ -16,68 +11,24 @@ variables:
   # registry) with the job token, each by the SHA-256 pinned in test/docker_test/schema-inputs.json
   QORE_SCHEMA_INPUT_MIRROR: "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/schema-inputs"
 
-# Reuse successful tests only for a push to develop with an identical Git tree (for example the merge of a pull request
-# whose branch pipeline passed). Missing or incomplete API evidence retains both full platform jobs; set
-# QORE_CI_FORCE_FULL=1 to run them regardless. Scheduled pipelines are never eligible.
-tree-already-tested:
-  stage: .pre
+# The bridge holds the lock until every platform job in the child has finished.
+module-tests:
+  stage: test
+  interruptible: true
+  resource_group: tests-$CI_PROJECT_NAME
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule"
   needs:
     - job: github-pending
       artifacts: false
-  image: $CI_REGISTRY/infrastructure/qore-test-base/qore-test-base:develop
-  # An optimization only: if the preflight itself fails, the platform jobs still run their full suites
-  allow_failure: true
-  before_script: []
   variables:
-    GIT_DEPTH: "3"
-    # Only the tree hash is compared, and submodule commits are part of it
-    GIT_SUBMODULE_STRATEGY: none
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "develop" && $CI_PIPELINE_SOURCE == "push" && $QORE_CI_FORCE_FULL != "1"'
-  script:
-    - python3 -B -W error test/docker_test/test_squash_head.py
-    - python3 test/docker_test/tree-already-tested.py
-  artifacts:
-    reports:
-      dotenv: tree-tested.env
-
-test-ubuntu:
-  stage: test
-  rules:
-    - if: $CI_PIPELINE_SOURCE != "schedule"
-  needs:
-    - job: github-pending
-      artifacts: false
-    - job: tree-already-tested
-      optional: true
-  # The base-image pipeline publishes branch tags; untagged digests are not retained.
-  image: $CI_REGISTRY/infrastructure/qore-test-base/qore-test-base:develop
-  script:
-    - test/docker_test/test-ubuntu.sh
-  artifacts:
-    when: always
-    paths:
-      - qualification/
-    expire_in: 7 days
-
-test-alpine:
-  stage: test
-  rules:
-    - if: $CI_PIPELINE_SOURCE != "schedule"
-  needs:
-    - job: github-pending
-      artifacts: false
-    - job: tree-already-tested
-      optional: true
-  # Follow the published Alpine branch tag as well, rather than an unretained digest.
-  image: $CI_REGISTRY/infrastructure/qore-test-base/qore-test-base:develop-alpine
-  script:
-    - test/docker_test/test-alpine.sh
-  artifacts:
-    when: always
-    paths:
-      - qualification/
-    expire_in: 7 days
+    MODULE_PARENT_SOURCE: $CI_PIPELINE_SOURCE
+  trigger:
+    include:
+      - local: /test/docker_test/module-tests.yml
+    strategy: mirror
+    forward:
+      pipeline_variables: true
 
 # The daily schedule (QORE_SCHEMA_UPSTREAM_CHECK=1) compares the upstream schema documents with the reviewed pins in
 # test/docker_test/schema-inputs.json, reports whether a change affects the supported surface of the generated app
@@ -86,6 +37,7 @@ test-alpine:
 # An upstream service that cannot be reached is not a change: like a test with an unavailable external HTTP
 # dependency, it ends the job with a warning (exit status 69), while a change or any other failure fails it.
 check-upstream-schemas:
+  resource_group: tests-$CI_PROJECT_NAME
   stage: test
   image: $CI_REGISTRY/infrastructure/qore-test-base/qore-test-base:develop
   rules:
@@ -106,6 +58,7 @@ check-upstream-schemas:
     - if: $CI_PIPELINE_SOURCE != "schedule"
 
 github-pending:
+  interruptible: true
   extends: .github-status-job
   stage: .pre
   script:
@@ -118,12 +71,7 @@ pipeline-passed:
   needs:
     - job: github-pending
       artifacts: false
-    - job: tree-already-tested
-      optional: true
-      artifacts: false
-    - job: test-ubuntu
-      artifacts: false
-    - job: test-alpine
+    - job: module-tests
       artifacts: false
   script:
     - sh test/docker_test/ci-github-status.sh passed

@@ -239,6 +239,29 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       the app unavailable if its shared code reaches it, and otherwise each action whose own code reaches it;
       @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" reports both
 
+    @section typescriptactioninterface_data_terms Data Processing and Billing Declarations
+
+    A %JavaScript app or action declares where it processes customer data with a \c processing object and how its
+    use is billed with a \c billing object; they are registered as the action catalog's
+    @ref DataProvider::DataProviderProcessingInfo "DataProviderProcessingInfo" and
+    @ref DataProvider::DataProviderBillingInfo "DataProviderBillingInfo" records, and an action inherits the fields
+    of its app's declarations that it does not declare itself (see
+    @ref DataProvider::DataProviderActionCatalog::getActionProcessing()
+    "DataProviderActionCatalog::getActionProcessing()" and
+    @ref DataProvider::DataProviderActionCatalog::getActionBilling() "getActionBilling()"):
+    @code{.js}
+processing: { locality: 'external', external_recipient: 'vendor.example.com' },
+billing: { model: 'metered', unit: 'page', source: 'https://vendor.example.com/terms',
+    effective_date: new Date('2026-11-02T00:00:00Z') },
+    @endcode
+
+    \c billing.effective_date is a %JavaScript \c Date or an ISO-8601 string: a date and time with a UTC offset or
+    \c Z (\c "2026-11-02T00:00:00Z", \c "2026-11-02T01:00:00+01:00") or a date alone (\c "2026-11-02"), which is
+    midnight UTC, as for a \c Date made from it.  A declaration that is not an object, that has a key that its record
+    does not declare, a value of another type, or an effective date in another form fails the registration of the app
+    or action (see @ref DataProvider::DataProviderActionCatalog::getInitializationFailures()
+    "DataProviderActionCatalog::getInitializationFailures()").
+
     @section typescriptactioninterface_caller_paths Paths Given by Restricted Callers
 
     The code of this module runs with its own %Program's options, so it decides with the restrictions of the code that
@@ -273,11 +296,93 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     (see @ref v8sandboxing): code that may create programs (functional domains \c EMBEDDED_LOGIC and
     \c UNCONTROLLED_API) can read and write files whatever its file-system restriction, so a host that restricts code
     from the file system restricts it from \c EMBEDDED_LOGIC as well (\c PO_NO_EMBEDDED_LOGIC)
+
+    @section typescriptactioninterface_connection_errors Connection Errors of Apps
+
+    An app's post-auth functions (\c set_options_post_auth and \c set_options_post_auth_code in its REST modifiers)
+    derive a connection's options, such as its URL, headers and ping, from the options the user entered.  When such a
+    function fails, the connection cannot work as configured, so its error is raised rather than logged, with the
+    app's display name and the function's own message:
+    - \c CONNECTION-OPTION-ERROR: the function refused an option; in TypeScript, it throws a
+      \c ConnectionOptionError (\c ts/src/global/helpers/connection-option-error.ts), whose \c err property is
+      \c "CONNECTION-OPTION-ERROR" and whose message names the option and says what to enter
+    - \c TYPESCRIPT-POST-AUTH-ERROR: the function failed otherwise; a function whose lookup is optional (one that
+      only chooses the ping's path, for example) handles that lookup's failure itself
+
+    The exception's \c arg holds \c app, \c function and \c cause (the error code of the function's exception); the
+    function's exception itself is not passed on, as the error of an HTTP client can hold a request with its
+    credentials.  The function runs when the connection is created (an app without OAuth2), when it gets a token
+    (\c TYPESCRIPT-POST-AUTH-ERROR is raised by
+    @ref TypeScriptActionInterface::TypeScriptAppRestConnection::processOAuth2TokenResponse() "processOAuth2TokenResponse()"
+    and by the first login of a client), and when its token is refreshed: the connection then keeps the options of its
+    first login, and the failure is logged, not raised, so that the new token (and a refresh token that the provider
+    replaced) is kept.  For a connection that
+    sandboxed code creates, the function is called in the tenant's program, with the tenant context that the host's
+    resolver gives for the connection (see @ref typescriptactioninterface_tenants); without one, the connection is not
+    created.
+
+    Some APIs report a refused login in the body of a successful (HTTP 2xx) response, as Odoo's JSON-RPC login answers
+    a wrong password with \c "result": \c false.  An app declares the rules that recognize such a response in its
+    \c ping_response_errors REST modifier; the first rule that matches fails the connection's ping (also a
+    monitored connection's polled ping) with \c REST-PING-ERROR and the rule's message, after the app's display name:
+    @code{.js}
+rest_modifiers: {
+  ping_response_errors: [
+    // "error" exists: the message, and the service's own description at "error.data.message", if any
+    { path: 'error', message: 'Odoo returned an error', message_path: 'error.data.message' },
+    // "result" is false
+    { path: 'result', value: false, message: 'Odoo refused the user name or password' },
+  ],
+},
+    @endcode
+    A rule has:
+    - \c path (required): the dot-separated path of a value in the response body; a numeric part indexes a list
+      (\c "items.0.state")
+    - \c value (optional): a string, number or boolean that the value must equal (a number equals a number of the
+      same value; other values equal only values of the same type, so \c false does not match \c 0); without it,
+      the rule matches any value at the path other than \c null
+    - \c message (required): the error message
+    - \c message_path (optional): the path of a string in the body that is added to the message, unless it repeats it
+
+    The rules are data, checked without calling the app's code: a monitored connection is pinged on an I/O thread,
+    where %JavaScript cannot be called.  A JSON document in a text body is parsed; another body is not checked.  An
+    app whose rules are invalid is not registered (\c REST-MODIFIER-ERROR); see
+    @ref TypeScriptActionInterface::TypeScriptActionInterface::getPingResponseErrors() "getPingResponseErrors()".
 */
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - the error of an app's post-auth function (\c set_options_post_auth, \c set_options_post_auth_code) is raised
+      as \c CONNECTION-OPTION-ERROR or \c TYPESCRIPT-POST-AUTH-ERROR with the app's display name and the function's
+      own message, where it was only logged and the connection went on without the function's options, so that an
+      invalid option of a self-hosted server gave an error about a URL that the user never entered; a connection that
+      sandboxed code creates calls the function in the tenant's program, where the call was refused and the
+      connection went on without its options; a connection created with a configuration without options no longer
+      fails with \c RUNTIME-TYPE-ERROR (see @ref typescriptactioninterface_connection_errors)
+      (<a href="https://github.com/qoretechnologies/qore/issues/8493">issue 8493</a>)
+    - an app's \c ping_response_errors REST modifier declares the errors that its API reports in a successful
+      response; the connection's ping, synchronous or polled, fails with the rule's message, where a connection with
+      a refused login (Odoo's JSON-RPC answers a wrong password with HTTP 200) passed its test (see
+      @ref typescriptactioninterface_connection_errors)
+      (<a href="https://github.com/qoretechnologies/qore/issues/8494">issue 8494</a>)
+    - @ref TypeScriptActionInterface::TypeScriptActionInterface::registerDynamicAppsFromJavaScript()
+      "registerDynamicAppsFromJavaScript()" registers and initializes its apps completely or not at all: when the
+      registration fails, also after the app was registered (for example, when an action cannot be converted or the
+      app cannot be initialized), the app is not left in the action catalog, in the module's state or in its
+      discovery inventory, its new directory is removed and no failure of it is retained; the error is raised as
+      \c APP-REGISTRATION-ERROR, also when the app cannot be initialized, and its description says what could not be
+      undone, if anything; with \c replace, the version of the app that was registered before is registered again
+      from its directory, which is kept, as a pending app that is initialized when it is first used, and a replaced
+      app keeps the program pool of its catalogue (\c getAppPool()); an app that cannot be initialized is no longer
+      left registered as a pending app to be retried when it is used;
+      @ref TypeScriptActionInterface::TypeScriptActionInterface::deregisterDynamicApp() "deregisterDynamicApp()"
+      also removes the directory of a dynamic app that is pending initialization
+      (<a href="https://github.com/qoretechnologies/qore/issues/8389">issue 8389</a>)
+    - the \c processing and \c billing declarations of %JavaScript apps and actions are registered in the action
+      catalog, where an app or action that declared them failed to register; see
+      @ref typescriptactioninterface_data_terms
+      (<a href="https://github.com/qoretechnologies/qore/issues/8376">issue 8376</a>)
     - the directories and locations that the calling code gives (to
       @ref TypeScriptActionInterface::TypeScriptActionInterface::registerDynamicAppsFromJavaScript()
       "registerDynamicAppsFromJavaScript()",

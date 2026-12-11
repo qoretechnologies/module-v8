@@ -400,6 +400,71 @@ describe('pollUpdatedItemsForTrigger', () => {
     expect(failed).toBe(true);
     expect(delivered).toEqual(['a']);
   });
+
+  it('does not fire false events for unchanged items with volatile fields (e.g. Notion signed URLs)', async () => {
+    const delivered: string[] = [];
+    let polls = 0;
+
+    await pollUpdatedItemsForTrigger<ITestItem & { file_url: string; expiry_time: string }>({
+      trigger_name: 'test-volatile-fields',
+      uniqueField: 'id',
+      updatedDateField: 'updated',
+      getItems: async () => {
+        polls++;
+        return [
+          {
+            id: 'page-1',
+            created: 0,
+            updated: new Date(5000).toISOString(),
+            file_url: `https://files.example.com/signed?sig=poll-${polls}`,
+            expiry_time: new Date(10_000 + polls * 1000).toISOString(),
+          },
+        ];
+      },
+      update: (item) => {
+        delivered.push(item.id);
+      },
+      should_stop: () => polls >= 4,
+    });
+
+    expect(polls).toBeGreaterThanOrEqual(4);
+    expect(delivered).toEqual([]);
+  });
+
+  it('passes and advances (sinceMs, lastId) cursor across same-timestamp bursts', async () => {
+    const delivered: Array<string | number> = [];
+    const seenCursors: Array<{ sinceMs: number; lastId?: string | number } | undefined> = [];
+    let polls = 0;
+
+    await pollUpdatedItemsForTrigger<{ id: number; updated: string }>({
+      trigger_name: 'test-cursor-advance',
+      uniqueField: 'id',
+      updatedDateField: 'updated',
+      getItems: async (cursor) => {
+        seenCursors.push(cursor);
+        polls++;
+        if (polls === 1) {
+          return [{ id: 1, updated: new Date(5000).toISOString() }];
+        }
+        if (polls === 2) {
+          return [
+            { id: 2, updated: new Date(6000).toISOString() },
+            { id: 3, updated: new Date(6000).toISOString() },
+          ];
+        }
+        return [{ id: 4, updated: new Date(6000).toISOString() }];
+      },
+      update: (item) => {
+        delivered.push(item.id);
+      },
+      should_stop: () => delivered.length >= 3,
+    });
+
+    expect(seenCursors[0]).toBeUndefined();
+    expect(seenCursors[1]).toEqual({ sinceMs: 5000, lastId: 1 });
+    expect(seenCursors[2]).toEqual({ sinceMs: 6000, lastId: 3 });
+    expect(delivered).toEqual([2, 3, 4]);
+  });
 });
 
 describe('withCheckpointSupport', () => {
@@ -607,5 +672,135 @@ describe('checkpoint key versions', () => {
     // under the stored key 'a' would count as edited since 1000; under the new key it is the baseline
     expect(delivered).toEqual([]);
     expect(checkpoint.saved).toEqual([{ version: 1, keyVersion: 2, edits: [['a', 2000]] }]);
+  });
+
+  it('retains edits within retainWindowMs when pruning past the item count cap', async () => {
+    const delivered: number[] = [];
+    let polls = 0;
+    const baseMs = Date.parse('2026-12-05T10:00:00Z');
+    const firstBatch: ITestItem[] = Array.from({ length: 300 }, (_, i) => ({
+      id: `${i + 1}`,
+      created: 0,
+      updated: new Date(baseMs).toISOString(),
+    }));
+    const secondBatch: ITestItem[] = Array.from({ length: 1000 }, (_, i) => ({
+      id: `${1001 + i}`,
+      created: 0,
+      updated: new Date(baseMs + 10_000).toISOString(),
+    }));
+
+    await pollUpdatedItemsForTrigger<ITestItem>({
+      trigger_name: 'test_retain_window',
+      uniqueField: 'id',
+      updatedDateField: 'updated',
+      retainWindowMs: 60_000,
+      getItems: async () => {
+        polls++;
+        if (polls === 1) {
+          return [];
+        }
+        if (polls === 2) {
+          return firstBatch;
+        }
+        if (polls === 3) {
+          return secondBatch;
+        }
+        // Subsequent polls simulate an overlap sweep returning the first 300 items again
+        return firstBatch;
+      },
+      update: (item) => {
+        delivered.push(Number(item.id));
+      },
+      should_stop: () => polls >= 6,
+    });
+
+    expect(delivered).toHaveLength(1300);
+    expect(new Set(delivered).size).toBe(1300);
+  });
+
+  it('caps retained entries at maxRetainedItems and saves once per poll on a 20,000-item burst', async () => {
+    const delivered: number[] = [];
+    let saveCount = 0;
+    let maxSavedSize = 0;
+    let stopEarly = false;
+    const checkpoint: ITriggerCheckpoint = {
+      get: () => undefined,
+      set: (state: any) => {
+        saveCount += 1;
+        maxSavedSize = Math.max(maxSavedSize, Array.isArray(state?.edits) ? state.edits.length : 0);
+        // Stop early instead of accumulating 20,000 full snapshots in memory if per-item saves regress
+        if (saveCount > 50) {
+          stopEarly = true;
+        }
+      },
+    };
+    let polls = 0;
+    const baseMs = Date.parse('2026-12-05T10:00:00Z');
+    const allItems: ITestItem[] = Array.from({ length: 20_000 }, (_, i) => ({
+      id: `${i + 1}`,
+      created: 0,
+      updated: new Date(baseMs).toISOString(),
+    }));
+
+    await runWithTriggerCheckpoint(checkpoint, () =>
+      pollUpdatedItemsForTrigger<ITestItem>({
+        trigger_name: 'test_capped_burst',
+        uniqueField: 'id',
+        updatedDateField: 'updated',
+        retainWindowMs: 60_000,
+        maxRetainedItems: 10_000,
+        getItems: async () => {
+          polls++;
+          if (polls === 1) {
+            return [];
+          }
+          const start = (polls - 2) * 500;
+          return allItems.slice(start, start + 500);
+        },
+        update: (item) => {
+          delivered.push(Number(item.id));
+        },
+        should_stop: () => stopEarly || polls >= 42,
+      })
+    );
+
+    // 1 baseline save + 40 burst poll saves (not 20,001 per-item saves)
+    expect(saveCount).toBeLessThanOrEqual(42);
+    expect(maxSavedSize).toBeLessThanOrEqual(10_000);
+    expect(delivered).toHaveLength(20_000);
+    expect(new Set(delivered).size).toBe(20_000);
+  });
+
+  it('persists partial progress in finally when update throws mid-poll', async () => {
+    const delivered: string[] = [];
+    const checkpoint = makeCheckpoint({ version: 1, edits: [] });
+    let polls = 0;
+
+    await runWithTriggerCheckpoint(checkpoint, () =>
+      pollUpdatedItemsForTrigger<ITestItem>({
+        trigger_name: 'test_partial_finally_save',
+        uniqueField: 'id',
+        updatedDateField: 'updated',
+        getItems: async () => {
+          polls++;
+          return [
+            { id: 'a', created: 0, updated: new Date(1000).toISOString() },
+            { id: 'b', created: 0, updated: new Date(2000).toISOString() },
+          ];
+        },
+        update: (item) => {
+          if (item.id === 'b') {
+            throw new Error('boom on second item');
+          }
+          delivered.push(item.id);
+        },
+        should_stop: () => polls > 1,
+      })
+    );
+
+    // 'a' was delivered before 'b' threw, so finally must persist 'a' (and not 'b')
+    expect(delivered).toEqual(['a']);
+    expect(checkpoint.saved).toHaveLength(1);
+    expect(checkpoint.state).toEqual({ version: 1, edits: [['a', 1000]] });
   });
 });

@@ -6,7 +6,8 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ODOO_APP_NAME, OdooError } from '../constants';
-import { createOdooClient } from '../helpers/constants';
+import { createOdooClient, getOdooConnection } from '../helpers/constants';
+import { checkOdooWritableFields } from '../helpers/records';
 import { getOdooActivityIdAllowedValues } from '../helpers/get-activity-type-allowed-values';
 import { getOdooUtmCampaignIdAllowedValues } from '../helpers/get-campaign-allowed-values';
 import { getOdooCompanyAllowedValues } from '../helpers/get-company-allowed-values';
@@ -243,19 +244,15 @@ const updateLead = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { subdomain, username, password, lead_id } = getQoreContextRequiredValues({
+    const { lead_id } = getQoreContextRequiredValues({
       context: { ...context, opts: obj },
-      connectionFields: ['subdomain', 'username', 'password'],
       optionFields: ['lead_id'],
       ErrorClass: OdooError,
     });
+    const connection = getOdooConnection(context);
 
     try {
-      const client = await createOdooClient({
-        subdomain,
-        username,
-        password,
-      });
+      const client = await createOdooClient(connection);
 
       const leadData: Record<string, any> = {
         active: obj?.active ?? true,
@@ -317,6 +314,10 @@ const updateLead = QoreAppCreator.createLocalizedAction<typeof options>({
         if (activity_type_id) leadData.activity_type_id = activity_type_id;
       }
 
+      // Odoo 20 removed "email_cc" of a lead
+      await checkOdooWritableFields(client, 'crm.lead', leadData, {
+        email_cc: 'contact_info.email_cc',
+      });
       const success = await client.update('crm.lead', lead_id, leadData);
 
       return {

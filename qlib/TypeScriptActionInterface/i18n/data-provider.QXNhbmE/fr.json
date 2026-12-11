@@ -28,7 +28,7 @@
           "message": "Effectuez un appel API HTTP / REST personnalisé à **Asana** en utilisant l'authentification de la connexion configurée.\n\nSpécifiez la méthode HTTP, le chemin URI (relatif à l'URL de base de l'API de la connexion), les paramètres de requête optionnels, les en-têtes et le corps de la requête. La réponse est renvoyée sous forme de hachage contenant le code d'état, les en-têtes de réponse et le corps de la réponse.\n\nUtilisez cette action pour les points de terminaison qui ne sont pas encore exposés comme actions de premier ordre sur cette application."
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
+          "source": "HTTP method",
           "message": "Méthode HTTP"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
@@ -136,7 +136,7 @@
           "message": "HTTP `TRACE`"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
+          "source": "URI path",
           "message": "Chemin URI"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
@@ -148,7 +148,7 @@
           "message": "Le chemin URI relatif à l'URL de base de l'API de la connexion. Peut contenir des espaces réservés `{name}` remplacés à partir de `path_vars`. Exemple : `/users/{id}/comments`."
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
+          "source": "Body type",
           "message": "Type de corps"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
@@ -156,7 +156,7 @@
           "message": "Comment le corps est sérialisé et quel Content-Type est envoyé"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
           "message": "Sélectionne le mode de sérialisation du corps et l'en-tête `Content-Type` correspondant. La modification de ce champ remanie l'éditeur `body` - sélectionner JSON affiche un éditeur JSON, sélectionner Formulaire multipart affiche un sélecteur de fichier, et ainsi de suite."
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
@@ -196,7 +196,7 @@
           "message": "Sérialiser un hash de champs de formulaire sous forme de `application/x-www-form-urlencoded`. Le corps doit être un hash dont les valeurs sont des scalaires (chaînes/nombres/booléens)."
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
+          "source": "Multipart form",
           "message": "Formulaire multipart"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
@@ -232,7 +232,7 @@
           "message": "Envoyer le corps en YAML. Si le corps est un hash, il est sérialisé en YAML ; s'il s'agit d'une chaîne, il est envoyé tel quel. Définit `Content-Type: application/x-yaml`."
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
+          "source": "Plain text",
           "message": "Texte brut"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
@@ -244,7 +244,7 @@
           "message": "Envoyer le corps en texte brut. Le corps doit être une chaîne. Définit `Content-Type: text/plain`."
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
+          "source": "Raw binary",
           "message": "Binaire brut"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
@@ -268,7 +268,7 @@
           "message": "Le corps de la requête. Le type effectif dépend de `body_type` : JSON/form/YAML attendent un hash, XML/texte attendent une chaîne, multipart attend une structure de fichier, binaire attend des octets bruts."
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
+          "source": "Path variables",
           "message": "Variables de chemin"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
@@ -280,7 +280,7 @@
           "message": "Hachage des valeurs substituées dans les espaces réservés `{name}` dans le chemin URI. Exemple : avec `path = /users/{id}` et `path_vars = {id: 123}`, le framework envoie `/users/123`. Les valeurs sont encodées en URL."
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
+          "source": "Query arguments",
           "message": "Arguments de la requête"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
@@ -292,7 +292,7 @@
           "message": "Hachage des paramètres de chaîne de requête à ajouter au chemin URI. Les valeurs sont encodées en URL ; les valeurs de liste sont jointes avec `,`."
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
+          "source": "Custom headers",
           "message": "En-têtes personnalisés"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
@@ -304,7 +304,7 @@
           "message": "Hash d'en-têtes personnalisés ajoutés à la requête. Ils remplacent tous les en-têtes par défaut définis par `body_type` (par ex. fournir `Content-Type` ici prévaut sur la valeur par défaut du type de corps)."
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
+          "source": "Expected status codes",
           "message": "Codes d'état attendus"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
@@ -316,7 +316,7 @@
           "message": "Liste optionnelle de codes d'état HTTP traités comme des succès. Si elle est définie et que le statut de la réponse n'est pas dans cette liste, l'action lève `REST-STATUS-ERROR`. Lorsqu'elle n'est pas définie, le comportement par défaut du client REST s'applique (généralement : 2xx est un succès, non-2xx lève une exception)."
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
+          "source": "Return errors as data",
           "message": "Retourner les erreurs sous forme de données"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
@@ -328,7 +328,7 @@
           "message": "Si `True`, les réponses HTTP non-2xx sont retournées sous la forme du hash de réponse normal (avec le code d'état réel) au lieu de lever `REST-RESPONSE-ERROR`. Utile pour traiter les codes 4xx/5xx comme des données - par ex. vérifier si une ressource existe. Remplace le paramètre `error_passthru` de la connexion pour cet appel uniquement."
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
+          "source": "Include debug info",
           "message": "Inclure les informations de débogage"
         },
         "app.QXNhbmE.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
@@ -460,7 +460,7 @@
           "message": "Le nom de la table"
         },
         "app.QXNhbmE.action.Z2V0RXZlbnRz.display_name": {
-          "source": "Get Events on a Resource",
+          "source": "Get events on a resource",
           "message": "Obtenir les événements d'une ressource"
         },
         "app.QXNhbmE.action.Z2V0RXZlbnRz.short_desc": {
@@ -472,7 +472,7 @@
           "message": "Renvoie l'enregistrement complet de tous les événements survenus depuis la création du jeton de synchronisation.\n\nUne requête `GET` vers le point de terminaison `-[path_to_resource]-events` peut être effectuée au lieu d'inclure l'ID de ressource dans les données de la requête.\n\nAsana limite un seul jeton de synchronisation à 100 événements. Si plus de 100 événements existent pour une ressource donnée, `has_more: true` sera renvoyé dans la réponse, indiquant qu'il y a d'autres événements à récupérer.\n\n*Remarque : la ressource renvoyée sera celle qui a déclenché l'événement. Elle peut être différente de celle pour laquelle les événements ont été demandés. Par exemple, un abonnement à un projet contiendra des événements pour les tâches contenues dans le projet.*"
         },
         "app.QXNhbmE.action.Z2V0R29hbHM.display_name": {
-          "source": "Get Goals",
+          "source": "Get goals",
           "message": "Obtenir les objectifs"
         },
         "app.QXNhbmE.action.Z2V0R29hbHM.short_desc": {
@@ -484,7 +484,7 @@
           "message": "Renvoie des enregistrements d'objectifs compacts."
         },
         "app.QXNhbmE.action.Y3JlYXRlR29hbA.display_name": {
-          "source": "Create a Goal",
+          "source": "Create a goal",
           "message": "Créer un objectif"
         },
         "app.QXNhbmE.action.Y3JlYXRlR29hbA.short_desc": {
@@ -496,7 +496,7 @@
           "message": "Crée un nouvel objectif dans un espace de travail ou une équipe.\n\nRenvoie l'enregistrement complet de l'objectif nouvellement créé."
         },
         "app.QXNhbmE.action.ZGVsZXRlR29hbA.display_name": {
-          "source": "Delete a Goal",
+          "source": "Delete a goal",
           "message": "Supprimer un objectif"
         },
         "app.QXNhbmE.action.ZGVsZXRlR29hbA.short_desc": {
@@ -532,7 +532,7 @@
           "message": "Fournit une sortie « lisible » (pretty).\nFournit la réponse dans un format « lisible ». Dans le cas de JSON, cela signifie effectuer les sauts de ligne et l'indentation appropriés pour le rendre lisible. Cela prendra plus de temps et augmentera la taille de la réponse, il est donc conseillé de ne l'utiliser que pendant le débogage."
         },
         "app.QXNhbmE.action.Z2V0R29hbA.display_name": {
-          "source": "Get a Goal",
+          "source": "Get a goal",
           "message": "Obtenir un objectif"
         },
         "app.QXNhbmE.action.Z2V0R29hbA.short_desc": {
@@ -580,7 +580,7 @@
           "message": "Ce point de terminaison renvoie une ressource compacte, qui exclut certaines propriétés par défaut. Pour inclure ces propriétés facultatives, définissez ce paramètre de requête sur une liste séparée par des virgules des propriétés que vous souhaitez inclure."
         },
         "app.QXNhbmE.action.dXBkYXRlR29hbA.display_name": {
-          "source": "Update a Goal",
+          "source": "Update a goal",
           "message": "Mettre à jour un objectif"
         },
         "app.QXNhbmE.action.dXBkYXRlR29hbA.short_desc": {
@@ -592,7 +592,7 @@
           "message": "Un objectif existant peut être mis à jour en effectuant une requête PUT sur l'URL de\ncet objectif. Seuls les champs fournis dans le bloc `data` seront mis à jour ;\ntous les champs non spécifiés resteront inchangés.\n\nRenvoie l'enregistrement complet de l'objectif mis à jour."
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHM.display_name": {
-          "source": "Get Multiple Projects",
+          "source": "Get multiple projects",
           "message": "Obtenir plusieurs projets"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHM.short_desc": {
@@ -604,7 +604,7 @@
           "message": "Renvoie les enregistrements de projet compacts pour un ensemble filtré de projets. Utilisez un ou plusieurs des paramètres fournis pour filtrer les projets renvoyés.\n*Remarque : Cet endpoint peut expirer pour les grands domaines. Essayez de filtrer par équipe !*"
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdA.display_name": {
-          "source": "Create a Project",
+          "source": "Create a project",
           "message": "Créer un projet"
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdA.short_desc": {
@@ -616,7 +616,7 @@
           "message": "Crée un nouveau projet dans un espace de travail ou une équipe.\n\nChaque projet doit être créé dans un espace de travail ou une organisation spécifique, et cela ne peut pas être modifié une fois défini. Notez que vous pouvez utiliser le paramètre `workspace` qu'il s'agisse ou non d'une organisation.\n\nSi l'espace de travail de votre projet est une organisation, vous devez également fournir un `team` avec lequel partager le projet.\n\nRenvoie l'enregistrement complet du projet nouvellement créé."
         },
         "app.QXNhbmE.action.ZGVsZXRlUHJvamVjdA.display_name": {
-          "source": "Delete a Project",
+          "source": "Delete a project",
           "message": "Supprimer un projet"
         },
         "app.QXNhbmE.action.ZGVsZXRlUHJvamVjdA.short_desc": {
@@ -628,7 +628,7 @@
           "message": "Un projet spécifique existant peut être supprimé en effectuant une requête DELETE sur\nl'URL de ce projet.\n\nRenvoie un enregistrement de données vide."
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdA.display_name": {
-          "source": "Get a Project",
+          "source": "Get a project",
           "message": "Obtenir un projet"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdA.short_desc": {
@@ -640,7 +640,7 @@
           "message": "Renvoie l'enregistrement de projet complet pour un seul projet."
         },
         "app.QXNhbmE.action.dXBkYXRlUHJvamVjdA.display_name": {
-          "source": "Update a Project",
+          "source": "Update a project",
           "message": "Mettre à jour un projet"
         },
         "app.QXNhbmE.action.dXBkYXRlUHJvamVjdA.short_desc": {
@@ -652,7 +652,7 @@
           "message": "Un projet spécifique existant peut être mis à jour en effectuant une requête PUT sur\nl'URL de ce projet. Seuls les champs fournis dans le bloc `data`\nseront mis à jour ; tous les champs non spécifiés resteront inchangés.\n\nLors de l'utilisation de cette méthode, il est préférable de ne spécifier que les champs que vous souhaitez\nmodifier, sinon vous risquez d'écraser les modifications apportées par un autre utilisateur depuis\nvotre dernière récupération de la tâche.\n\nRenvoie l'enregistrement complet du projet mis à jour."
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbnNGb3JQcm9qZWN0.display_name": {
-          "source": "Get Sections in a Project",
+          "source": "Get sections in a project",
           "message": "Obtenir les sections d'un projet"
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbnNGb3JQcm9qZWN0.short_desc": {
@@ -664,7 +664,7 @@
           "message": "Renvoie les enregistrements compacts de toutes les sections du projet spécifié."
         },
         "app.QXNhbmE.action.Y3JlYXRlU2VjdGlvbkZvclByb2plY3Q.display_name": {
-          "source": "Create a Section in a Project",
+          "source": "Create a section in a project",
           "message": "Créer une section dans un projet"
         },
         "app.QXNhbmE.action.Y3JlYXRlU2VjdGlvbkZvclByb2plY3Q.short_desc": {
@@ -676,7 +676,7 @@
           "message": "Crée une nouvelle section dans un projet.\nRenvoie l'enregistrement complet de la section nouvellement créée."
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JQcm9qZWN0.display_name": {
-          "source": "Get Tasks from a Project",
+          "source": "Get tasks from a project",
           "message": "Obtenir les tâches d'un projet"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JQcm9qZWN0.short_desc": {
@@ -688,7 +688,7 @@
           "message": "Renvoie les enregistrements de tâche compacts pour toutes les tâches du projet donné, ordonnés par leur priorité au sein du projet. Les tâches peuvent exister dans plusieurs projets à la fois."
         },
         "app.QXNhbmE.action.ZGVsZXRlU2VjdGlvbg.display_name": {
-          "source": "Delete a Section",
+          "source": "Delete a section",
           "message": "Supprimer une section"
         },
         "app.QXNhbmE.action.ZGVsZXRlU2VjdGlvbg.short_desc": {
@@ -724,7 +724,7 @@
           "message": "Fournit une sortie « lisible » (pretty).\nFournit la réponse dans un format « lisible ». Dans le cas de JSON, cela signifie effectuer les sauts de ligne et l'indentation appropriés pour le rendre lisible. Cela prendra plus de temps et augmentera la taille de la réponse, il est donc conseillé de ne l'utiliser que pendant le débogage."
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbg.display_name": {
-          "source": "Get a Section",
+          "source": "Get a section",
           "message": "Obtenir une section"
         },
         "app.QXNhbmE.action.Z2V0U2VjdGlvbg.short_desc": {
@@ -772,7 +772,7 @@
           "message": "Ce point de terminaison renvoie une ressource compacte, qui exclut certaines propriétés par défaut. Pour inclure ces propriétés facultatives, définissez ce paramètre de requête sur une liste séparée par des virgules des propriétés que vous souhaitez inclure."
         },
         "app.QXNhbmE.action.dXBkYXRlU2VjdGlvbg.display_name": {
-          "source": "Update a Section",
+          "source": "Update a section",
           "message": "Mettre à jour une section"
         },
         "app.QXNhbmE.action.dXBkYXRlU2VjdGlvbg.short_desc": {
@@ -784,7 +784,7 @@
           "message": "Une section spécifique existante peut être mise à jour en effectuant une requête PUT sur\nl'URL de ce projet. Seuls les champs fournis dans le bloc `data`\nseront mis à jour ; tous les champs non spécifiés resteront inchangés. (notez qu'à\nce jour, le seul champ pouvant être mis à jour est le champ `name`.)\n\nLors de l'utilisation de cette méthode, il est préférable de ne spécifier que les champs que vous souhaitez\nmodifier, sinon vous risquez d'écraser les modifications apportées par un autre utilisateur depuis\nvotre dernière récupération de la tâche.\n\nRenvoie l'enregistrement complet de la section mise à jour."
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JTZWN0aW9u.display_name": {
-          "source": "Get Tasks from a Section",
+          "source": "Get tasks from a section",
           "message": "Obtenir les tâches d'une section"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JTZWN0aW9u.short_desc": {
@@ -868,7 +868,7 @@
           "message": "Ce point de terminaison renvoie une ressource compacte, qui exclut certaines propriétés par défaut. Pour inclure ces propriétés facultatives, définissez ce paramètre de requête sur une liste séparée par des virgules des propriétés que vous souhaitez inclure."
         },
         "app.QXNhbmE.action.Z2V0VGFncw.display_name": {
-          "source": "Get Multiple Tags",
+          "source": "Get multiple tags",
           "message": "Obtenir plusieurs étiquettes"
         },
         "app.QXNhbmE.action.Z2V0VGFncw.short_desc": {
@@ -940,7 +940,7 @@
           "message": "Ce point de terminaison renvoie une ressource compacte, qui exclut certaines propriétés par défaut. Pour inclure ces propriétés facultatives, définissez ce paramètre de requête sur une liste séparée par des virgules des propriétés que vous souhaitez inclure."
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFn.display_name": {
-          "source": "Create a Tag",
+          "source": "Create a tag",
           "message": "Créer une étiquette"
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFn.short_desc": {
@@ -952,7 +952,7 @@
           "message": "Crée une nouvelle étiquette dans un espace de travail ou une organisation.\n\nChaque étiquette doit être créée dans un espace de travail ou une organisation spécifique, et cela ne peut pas être modifié une fois défini. Notez que vous pouvez utiliser le paramètre workspace qu'il s'agisse ou non d'une organisation.\n\nRenvoie l'enregistrement complet de l'étiquette nouvellement créée."
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFn.display_name": {
-          "source": "Delete a Tag",
+          "source": "Delete a tag",
           "message": "Supprimer une étiquette"
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFn.short_desc": {
@@ -964,7 +964,7 @@
           "message": "Une étiquette spécifique existante peut être supprimée en effectuant une requête DELETE sur\nl'URL de cette étiquette.\n\nRenvoie un enregistrement de données vide."
         },
         "app.QXNhbmE.action.Z2V0VGFn.display_name": {
-          "source": "Get a Tag",
+          "source": "Get a tag",
           "message": "Obtenir une étiquette"
         },
         "app.QXNhbmE.action.Z2V0VGFn.short_desc": {
@@ -976,7 +976,7 @@
           "message": "Renvoie l'enregistrement d'étiquette complet pour une seule étiquette."
         },
         "app.QXNhbmE.action.dXBkYXRlVGFn.display_name": {
-          "source": "Update a Tag",
+          "source": "Update a tag",
           "message": "Mettre à jour une étiquette"
         },
         "app.QXNhbmE.action.dXBkYXRlVGFn.short_desc": {
@@ -988,7 +988,7 @@
           "message": "Met à jour les propriétés d'une étiquette. Seuls les champs fournis dans le bloc `data`\nseront mis à jour ; tous les champs non spécifiés resteront inchangés.\n\nLors de l'utilisation de cette méthode, il est préférable de ne spécifier que les champs que vous souhaitez\nmodifier, sinon vous risquez d'écraser les modifications apportées par un autre utilisateur depuis\nvotre dernière récupération de l'étiquette.\n\nRenvoie l'enregistrement complet de l'étiquette mise à jour."
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JUYWc.display_name": {
-          "source": "Get Tasks from a Tag",
+          "source": "Get tasks from a tag",
           "message": "Obtenir les tâches d'une étiquette"
         },
         "app.QXNhbmE.action.Z2V0VGFza3NGb3JUYWc.short_desc": {
@@ -1000,7 +1000,7 @@
           "message": "Renvoie les enregistrements de tâche compacts pour toutes les tâches possédant l'étiquette donnée. Les tâches peuvent avoir plusieurs étiquettes à la fois."
         },
         "app.QXNhbmE.action.Z2V0VGFza3M.display_name": {
-          "source": "Get Multiple Tasks",
+          "source": "Get multiple tasks",
           "message": "Obtenir plusieurs tâches"
         },
         "app.QXNhbmE.action.Z2V0VGFza3M.short_desc": {
@@ -1012,7 +1012,7 @@
           "message": "Renvoie les enregistrements de tâche compacts pour un ensemble filtré de tâches. Utilisez un ou plusieurs des paramètres fournis pour filtrer les tâches renvoyées. Vous devez spécifier un `project` ou `tag` si vous ne spécifiez pas `assignee` et `workspace`.\n\nPour une récupération de tâches plus complexe, utilisez [workspaces-workspace_gid-tasks-search](-reference-searchtasksforworkspace)."
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFzaw.display_name": {
-          "source": "Create a Task",
+          "source": "Create a task",
           "message": "Créer une tâche"
         },
         "app.QXNhbmE.action.Y3JlYXRlVGFzaw.short_desc": {
@@ -1024,7 +1024,7 @@
           "message": "Créer une nouvelle tâche est aussi simple qu'envoyer une requête POST au point de terminaison `-tasks` avec un bloc de données contenant les champs que vous souhaitez définir sur la tâche. Tous les champs non spécifiés prendront des valeurs par défaut.\n\nChaque tâche doit être créée dans un espace de travail spécifique, et cet espace de travail ne peut pas être modifié une fois défini. L'espace de travail n'a pas besoin d'être défini explicitement si vous spécifiez `projects` ou une tâche `parent` à la place."
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFzaw.display_name": {
-          "source": "Delete a Task",
+          "source": "Delete a task",
           "message": "Supprimer une tâche"
         },
         "app.QXNhbmE.action.ZGVsZXRlVGFzaw.short_desc": {
@@ -1060,7 +1060,7 @@
           "message": "Fournit une sortie « lisible » (pretty).\nFournit la réponse dans un format « lisible ». Dans le cas de JSON, cela signifie effectuer les sauts de ligne et l'indentation appropriés pour le rendre lisible. Cela prendra plus de temps et augmentera la taille de la réponse, il est donc conseillé de ne l'utiliser que pendant le débogage."
         },
         "app.QXNhbmE.action.Z2V0VGFzaw.display_name": {
-          "source": "Get a Task",
+          "source": "Get a task",
           "message": "Obtenir une tâche"
         },
         "app.QXNhbmE.action.Z2V0VGFzaw.short_desc": {
@@ -1108,7 +1108,7 @@
           "message": "Ce point de terminaison renvoie une ressource compacte, qui exclut certaines propriétés par défaut. Pour inclure ces propriétés facultatives, définissez ce paramètre de requête sur une liste séparée par des virgules des propriétés que vous souhaitez inclure."
         },
         "app.QXNhbmE.action.dXBkYXRlVGFzaw.display_name": {
-          "source": "Update a Task",
+          "source": "Update a task",
           "message": "Mettre à jour une tâche"
         },
         "app.QXNhbmE.action.dXBkYXRlVGFzaw.short_desc": {
@@ -1120,7 +1120,7 @@
           "message": "Une tâche spécifique existante peut être mise à jour en effectuant une requête PUT sur\nl'URL de cette tâche. Seuls les champs fournis dans le bloc `data` seront\nmis à jour ; tous les champs non spécifiés resteront inchangés.\n\nLors de l'utilisation de cette méthode, il est préférable de ne spécifier que les champs que vous souhaitez\nmodifier, sinon vous risquez d'écraser les modifications apportées par un autre utilisateur depuis\nvotre dernière récupération de la tâche.\n\nRenvoie l'enregistrement complet de la tâche mise à jour."
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW5jaWVzRm9yVGFzaw.display_name": {
-          "source": "Get Dependencies from a Task",
+          "source": "Get dependencies from a task",
           "message": "Obtenir les dépendances d'une tâche"
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW5jaWVzRm9yVGFzaw.short_desc": {
@@ -1192,7 +1192,7 @@
           "message": "Ce point de terminaison renvoie une ressource compacte, qui exclut certaines propriétés par défaut. Pour inclure ces propriétés facultatives, définissez ce paramètre de requête sur une liste séparée par des virgules des propriétés que vous souhaitez inclure."
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW50c0ZvclRhc2s.display_name": {
-          "source": "Get Dependents from a Task",
+          "source": "Get dependents from a task",
           "message": "Obtenir les tâches dépendantes d'une tâche"
         },
         "app.QXNhbmE.action.Z2V0RGVwZW5kZW50c0ZvclRhc2s.short_desc": {
@@ -1264,7 +1264,7 @@
           "message": "Ce point de terminaison renvoie une ressource compacte, qui exclut certaines propriétés par défaut. Pour inclure ces propriétés facultatives, définissez ce paramètre de requête sur une liste séparée par des virgules des propriétés que vous souhaitez inclure."
         },
         "app.QXNhbmE.action.Z2V0U3Rvcmllc0ZvclRhc2s.display_name": {
-          "source": "Get Stories from a Task",
+          "source": "Get stories from a task",
           "message": "Obtenir les histoires d'une tâche"
         },
         "app.QXNhbmE.action.Z2V0U3Rvcmllc0ZvclRhc2s.short_desc": {
@@ -1336,7 +1336,7 @@
           "message": "Ce point de terminaison renvoie une ressource compacte, qui exclut certaines propriétés par défaut. Pour inclure ces propriétés facultatives, définissez ce paramètre de requête sur une liste séparée par des virgules des propriétés que vous souhaitez inclure."
         },
         "app.QXNhbmE.action.Y3JlYXRlU3RvcnlGb3JUYXNr.display_name": {
-          "source": "Create a Story on a Task",
+          "source": "Create a story on a task",
           "message": "Créer une story sur une tâche"
         },
         "app.QXNhbmE.action.Y3JlYXRlU3RvcnlGb3JUYXNr.short_desc": {
@@ -1348,7 +1348,7 @@
           "message": "Ajoute une story à une tâche. Ce point de terminaison permet actuellement uniquement de créer des stories de type commentaire. Le commentaire aura pour auteur l'utilisateur actuellement authentifié, et sera horodaté lorsque le serveur recevra la demande.\n\nRenvoie l'enregistrement complet de la nouvelle story ajoutée à la tâche."
         },
         "app.QXNhbmE.action.Z2V0U3VidGFza3NGb3JUYXNr.display_name": {
-          "source": "Get Subtasks from a Task",
+          "source": "Get subtasks from a task",
           "message": "Obtenir les sous-tâches d'une tâche"
         },
         "app.QXNhbmE.action.Z2V0U3VidGFza3NGb3JUYXNr.short_desc": {
@@ -1420,7 +1420,7 @@
           "message": "Ce point de terminaison renvoie une ressource compacte, qui exclut certaines propriétés par défaut. Pour inclure ces propriétés facultatives, définissez ce paramètre de requête sur une liste séparée par des virgules des propriétés que vous souhaitez inclure."
         },
         "app.QXNhbmE.action.Y3JlYXRlU3VidGFza0ZvclRhc2s.display_name": {
-          "source": "Create a Subtask",
+          "source": "Create a subtask",
           "message": "Créer une sous-tâche"
         },
         "app.QXNhbmE.action.Y3JlYXRlU3VidGFza0ZvclRhc2s.short_desc": {
@@ -1432,7 +1432,7 @@
           "message": "Crée une nouvelle sous-tâche et l'ajoute à la tâche parente. Renvoie l'enregistrement complet de la sous-tâche nouvellement créée."
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHNGb3JUZWFt.display_name": {
-          "source": "Get a Team's Projects",
+          "source": "Get a team's projects",
           "message": "Obtenir les projets d'une équipe"
         },
         "app.QXNhbmE.action.Z2V0UHJvamVjdHNGb3JUZWFt.short_desc": {
@@ -1516,7 +1516,7 @@
           "message": "Ce point de terminaison renvoie une ressource compacte, qui exclut certaines propriétés par défaut. Pour inclure ces propriétés facultatives, définissez ce paramètre de requête sur une liste séparée par des virgules des propriétés que vous souhaitez inclure."
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdEZvclRlYW0.display_name": {
-          "source": "Create a Project in a Team",
+          "source": "Create a project in a team",
           "message": "Créer un projet dans une équipe"
         },
         "app.QXNhbmE.action.Y3JlYXRlUHJvamVjdEZvclRlYW0.short_desc": {
@@ -1528,7 +1528,7 @@
           "message": "Crée un projet partagé avec l'équipe indiquée.\n\nRenvoie l'enregistrement complet du projet nouvellement créé."
         },
         "app.QXNhbmE.action.Z2V0VGltZVBlcmlvZHM.display_name": {
-          "source": "Get Time Periods",
+          "source": "Get time periods",
           "message": "Obtenir les périodes"
         },
         "app.QXNhbmE.action.Z2V0VGltZVBlcmlvZHM.short_desc": {
@@ -1540,7 +1540,7 @@
           "message": "Renvoie les enregistrements compacts des périodes."
         },
         "app.QXNhbmE.action.Z2V0VXNlcnM.display_name": {
-          "source": "Get Multiple Users",
+          "source": "Get multiple users",
           "message": "Obtenir plusieurs utilisateurs"
         },
         "app.QXNhbmE.action.Z2V0VXNlcnM.short_desc": {
@@ -1624,7 +1624,7 @@
           "message": "Ce point de terminaison renvoie une ressource compacte, qui exclut certaines propriétés par défaut. Pour inclure ces propriétés facultatives, définissez ce paramètre de requête sur une liste séparée par des virgules des propriétés que vous souhaitez inclure."
         },
         "app.QXNhbmE.action.Z2V0VXNlcg.display_name": {
-          "source": "Get a User",
+          "source": "Get a user",
           "message": "Obtenir un utilisateur"
         },
         "app.QXNhbmE.action.Z2V0VXNlcg.short_desc": {
@@ -1636,7 +1636,7 @@
           "message": "Renvoie l'enregistrement utilisateur complet pour le seul utilisateur dont l'ID est fourni."
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNlcw.display_name": {
-          "source": "Get Multiple Workspaces",
+          "source": "Get multiple workspaces",
           "message": "Obtenir plusieurs espaces de travail"
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNlcw.short_desc": {
@@ -1696,7 +1696,7 @@
           "message": "Ce point de terminaison renvoie une ressource compacte, qui exclut certaines propriétés par défaut. Pour inclure ces propriétés facultatives, définissez ce paramètre de requête sur une liste séparée par des virgules des propriétés que vous souhaitez inclure."
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNl.display_name": {
-          "source": "Get a Workspace",
+          "source": "Get a workspace",
           "message": "Obtenir un espace de travail"
         },
         "app.QXNhbmE.action.Z2V0V29ya3NwYWNl.short_desc": {
@@ -1708,7 +1708,7 @@
           "message": "Renvoie l'enregistrement d'espace de travail complet pour un seul espace de travail."
         },
         "app.QXNhbmE.action.dXBkYXRlV29ya3NwYWNl.display_name": {
-          "source": "Update a Workspace",
+          "source": "Update a workspace",
           "message": "Mettre à jour un espace de travail"
         },
         "app.QXNhbmE.action.dXBkYXRlV29ya3NwYWNl.short_desc": {
@@ -1720,7 +1720,7 @@
           "message": "Un espace de travail spécifique existant peut être mis à jour en effectuant une requête PUT sur l'URL de cet espace de travail. Seuls les champs fournis dans le bloc data seront mis à jour ; tous les champs non spécifiés resteront inchangés.\nActuellement, le seul champ pouvant être modifié pour un espace de travail est son nom.\nRenvoie l'enregistrement complet de l'espace de travail mis à jour."
         },
         "app.QXNhbmE.action.YXR0YWNobWVudF9hZGRlZA.display_name": {
-          "source": "Attachment Added",
+          "source": "Attachment added",
           "message": "Pièce jointe ajoutée"
         },
         "app.QXNhbmE.action.YXR0YWNobWVudF9hZGRlZA.short_desc": {
@@ -1756,7 +1756,7 @@
           "message": "L'identifiant unique du projet dans lequel les activités relatives aux pièces jointes seront surveillées"
         },
         "app.QXNhbmE.action.YXR0YWNobWVudF9hZGRlZA.option.dGFzaw.display_name": {
-          "source": "Task ID (Optional)",
+          "source": "Task ID (optional)",
           "message": "ID de tâche (facultatif)"
         },
         "app.QXNhbmE.action.YXR0YWNobWVudF9hZGRlZA.option.dGFzaw.short_desc": {
@@ -1768,7 +1768,7 @@
           "message": "L'identifiant unique d'une tâche spécifique à surveiller. S'il n'est pas fourni, les pièces jointes de toutes les tâches du projet déclencheront le flux de travail"
         },
         "app.QXNhbmE.action.c3VidGFza19jb21wbGV0ZWQ.display_name": {
-          "source": "Subtask Completed",
+          "source": "Subtask completed",
           "message": "Sous-tâche terminée"
         },
         "app.QXNhbmE.action.c3VidGFza19jb21wbGV0ZWQ.short_desc": {
@@ -1804,7 +1804,7 @@
           "message": "L'identifiant unique du projet dans lequel se trouve la tâche parente"
         },
         "app.QXNhbmE.action.c3VidGFza19jb21wbGV0ZWQ.option.dGFzaw.display_name": {
-          "source": "Parent Task ID",
+          "source": "Parent task ID",
           "message": "ID de la tâche parente"
         },
         "app.QXNhbmE.action.c3VidGFza19jb21wbGV0ZWQ.option.dGFzaw.short_desc": {
@@ -1816,7 +1816,7 @@
           "message": "L'identifiant unique de la tâche parente dont les sous-tâches seront surveillées pour vérifier leur achèvement"
         },
         "app.QXNhbmE.action.dGFza19jb21wbGV0ZWQ.display_name": {
-          "source": "Task Completed",
+          "source": "Task completed",
           "message": "Tâche terminée"
         },
         "app.QXNhbmE.action.dGFza19jb21wbGV0ZWQ.short_desc": {
@@ -1852,7 +1852,7 @@
           "message": "L'identifiant unique du projet dans lequel les achèvements de tâches seront surveillés"
         },
         "app.QXNhbmE.action.cHJvamVjdF90YXNrX2FkZGVk.display_name": {
-          "source": "Project Task Added",
+          "source": "Project task added",
           "message": "Tâche de projet ajoutée"
         },
         "app.QXNhbmE.action.cHJvamVjdF90YXNrX2FkZGVk.short_desc": {
@@ -1888,7 +1888,7 @@
           "message": "L'identifiant unique du projet dans lequel la création de nouvelles tâches sera surveillée"
         },
         "app.QXNhbmE.action.cHJvamVjdF9hZGRlZA.display_name": {
-          "source": "Project Added",
+          "source": "Project added",
           "message": "Projet ajouté"
         },
         "app.QXNhbmE.action.cHJvamVjdF9hZGRlZA.short_desc": {
@@ -1912,7 +1912,7 @@
           "message": "L'identifiant unique de l'espace de travail dans lequel la création de nouveaux projets sera surveillée"
         },
         "app.QXNhbmE.action.dGFza19jb21tZW50X2FkZGVk.display_name": {
-          "source": "Task Comment Added",
+          "source": "Task comment added",
           "message": "Commentaire de tâche ajouté"
         },
         "app.QXNhbmE.action.dGFza19jb21tZW50X2FkZGVk.short_desc": {
@@ -1960,7 +1960,7 @@
           "message": "L'identifiant unique de la tâche dans laquelle les commentaires seront surveillés"
         },
         "app.QXNhbmE.action.dGFza19zdG9yeV9hZGRlZA.display_name": {
-          "source": "Task Story Added",
+          "source": "Task story added",
           "message": "Story de tâche ajoutée"
         },
         "app.QXNhbmE.action.dGFza19zdG9yeV9hZGRlZA.short_desc": {
@@ -2008,7 +2008,7 @@
           "message": "L'identifiant unique de la tâche dont toute l'activité sera surveillée"
         },
         "app.QXNhbmE.action.dGFza19zdWJ0YXNrX2FkZGVk.display_name": {
-          "source": "Task Subtask Added",
+          "source": "Task subtask added",
           "message": "Sous-tâche de tâche ajoutée"
         },
         "app.QXNhbmE.action.dGFza19zdWJ0YXNrX2FkZGVk.short_desc": {
@@ -2044,7 +2044,7 @@
           "message": "L'identifiant unique du projet dans lequel se trouve la tâche parente"
         },
         "app.QXNhbmE.action.dGFza19zdWJ0YXNrX2FkZGVk.option.dGFzaw.display_name": {
-          "source": "Parent Task ID",
+          "source": "Parent task ID",
           "message": "ID de la tâche parente"
         },
         "app.QXNhbmE.action.dGFza19zdWJ0YXNrX2FkZGVk.option.dGFzaw.short_desc": {
@@ -2056,7 +2056,7 @@
           "message": "L'identifiant unique de la tâche parente où la création de sous-tâches sera surveillée"
         },
         "app.QXNhbmE.action.dGFza190YWdfYWRkZWQ.display_name": {
-          "source": "Task Tag Added",
+          "source": "Task tag added",
           "message": "Étiquette de tâche ajoutée"
         },
         "app.QXNhbmE.action.dGFza190YWdfYWRkZWQ.short_desc": {
@@ -2104,7 +2104,7 @@
           "message": "L'identifiant unique de la tâche dans laquelle les ajouts d'étiquettes seront surveillés"
         },
         "app.QXNhbmE.action.dGVhbV9hZGRlZA.display_name": {
-          "source": "Team Added",
+          "source": "Team added",
           "message": "Équipe ajoutée"
         },
         "app.QXNhbmE.action.dGVhbV9hZGRlZA.short_desc": {
@@ -2128,7 +2128,7 @@
           "message": "L'identifiant unique de l'espace de travail où la création de nouvelles équipes sera surveillée"
         },
         "app.QXNhbmE.action.dXNlcl9hZGRlZA.display_name": {
-          "source": "User Added",
+          "source": "User added",
           "message": "Utilisateur ajouté"
         },
         "app.QXNhbmE.action.dXNlcl9hZGRlZA.short_desc": {
@@ -2152,7 +2152,7 @@
           "message": "L'identifiant unique de l'espace de travail où les ajouts de nouveaux utilisateurs seront surveillés"
         },
         "app.QXNhbmE.action.dGFnX2NyZWF0ZWQ.display_name": {
-          "source": "Tag Created",
+          "source": "Tag created",
           "message": "Étiquette créée"
         },
         "app.QXNhbmE.action.dGFnX2NyZWF0ZWQ.short_desc": {
@@ -2176,7 +2176,7 @@
           "message": "L'identifiant unique de l'espace de travail dans lequel la création de nouvelles étiquettes sera surveillée"
         },
         "app.QXNhbmE.action.dGFza19tb3ZlZF90b19zZWN0aW9u.display_name": {
-          "source": "Task Moved to Section",
+          "source": "Task moved to section",
           "message": "Tâche déplacée vers une section"
         },
         "app.QXNhbmE.action.dGFza19tb3ZlZF90b19zZWN0aW9u.short_desc": {

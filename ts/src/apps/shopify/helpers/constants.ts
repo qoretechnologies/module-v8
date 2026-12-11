@@ -1,6 +1,7 @@
 import { IQoreAllowedValue, TQoreAppActionFunctionContext } from '@qoretechnologies/ts-toolkit';
 import { ClientResponse, createAdminApiClient } from '@shopify/admin-api-client';
 import { SHOPIFY_API_VERSION, SHOPIFY_CONN_OPTIONS } from '../constants';
+import { getShopifyStoreDomain } from './shop-domain';
 
 export interface TShopifyClient {
   request: (
@@ -37,9 +38,14 @@ export const createShopifyClient = (
     throw new ShopifyError(`Missing required connection options: ${missingValues.join(', ')}`);
   }
 
+  let shopDomain: string;
   try {
-    const shopDomain = `${shop}.myshopify.com`;
+    shopDomain = getShopifyStoreDomain(shop);
+  } catch (error) {
+    throw new ShopifyError(error.message, error);
+  }
 
+  try {
     const adminClient = createAdminApiClient({
       apiVersion: SHOPIFY_API_VERSION,
       accessToken: token as string,

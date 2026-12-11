@@ -23,6 +23,19 @@
 
 #! Main module namespace
 public namespace TypeScriptActionInterface {
+#! Feature constant: TenantActionRunner refuses any value of a tenant's call that is not plain data
+/** Every entry of @ref TypeScriptActionInterface::TenantActionRunner "TenantActionRunner" (\c exec(),
+    \c startEvents(), \c dispatch() and \c dispatchTrusted()) refuses an object, a closure, a call reference, or a
+    reference or weak reference held by a hash or a list, in the arguments, the context, the options or the checkpoint
+    of a tenant's call, at the top level or nested in hashes and lists, with \c TS-TENANT-ERROR (args: \c path and
+    \c type), and uses only a copy of these values, made when the call enters; see
+    @ref TypeScriptActionInterface::TenantActionRunner "TenantActionRunner" (the plain-data rule)
+    (qoretechnologies/qore#9266)
+
+    @since v8 module 2.2
+*/
+public const HAS_TENANT_PLAIN_DATA_ARGS = True;
+
 #! The context of a call of a TypeScript action for a tenant (qoretechnologies/qore#6845)
 /** Only plain data: the caller's own resolved connection options, never a Program, a connection or a provider object
 */
@@ -83,8 +96,11 @@ public hashdecl TsTenantLimits {
       of the app, and the program reaches no file, process or raw socket once it is sealed
     - programs are kept per tenant and app, and never shared between tenants: no global, cache or module state of one
       tenant's calls is visible to another tenant's
-    - the arguments are copied into the program, and the result is copied out: no object, closure or call reference
-      crosses
+    - only plain data crosses into the program (see @ref tenant_plain_data "the plain-data rule" below); the result
+      is copied out as plain data
+    - a sandboxed caller acts only for its own tenant: the tenant of its call must be the isolation domain of its
+      sandbox; a sandboxed caller is refused when its sandbox has no isolation domain, and always when the %Qore
+      library that the module was built with has no isolation domains (V8::SandboxCapture::hasIsolationDomains())
     - the program reaches the network only through the host bridge, which makes each request with the module's HTTP
       client under the calling code's own sandbox (captured when the call enters), so that the sandbox's network
       policy applies to every address that a request connects to, after resolution and for each redirect; a hook of
@@ -92,13 +108,39 @@ public hashdecl TsTenantLimits {
       each request
     - a call has a time limit, a heap cap and a limit of concurrent calls per tenant (setTenantLimits())
 
-    The errors are defined: \c TS-TENANT-ERROR (an invalid context, or an unknown app or action),
+    The errors are defined: \c TS-TENANT-ERROR (an invalid context, an unknown app or action, or an argument
+    that is not plain data: its args are a hash with \c path, where the value is, and \c type, its type),
     \c TS-TENANT-TIMEOUT (the call's time limit; the program is discarded), \c TS-TENANT-EGRESS-DENIED (a request
     refused by the sandbox or by the host's hook), \c TS-TENANT-LIMIT (the concurrency or memory limit),
     \c TS-TENANT-APP-UNSUPPORTED (the app needs a builtin of Node.js that tenants do not get; the args are a hash with
     \c app and \c builtin), \c TS-TENANT-HOOK-MISSING (a tenant's call that the host has not given the hooks for: the
     args are a hash with \c hook) and \c TS-TENANT-ACTION-ERROR (an error of the action); their args are plain data and never
     contain credentials or request headers.
+
+    @anchor tenant_plain_data
+    <b>The plain-data rule</b> (qoretechnologies/qore#9266): a tenant's program runs as the module's trusted code, so
+    an object, a closure or a call reference of the caller that reached it could be called from JavaScript with no
+    sandbox.  Every value that a call gives the program is therefore plain data: \c NOTHING, \c NULL, booleans,
+    integers, floats, numbers, strings, dates and binaries, and hashes (hashdecl hashes too) and lists (typed lists too)
+    of plain data, at any depth (V8::SandboxCapture::copyPlainData()).  Any other value, wherever it is, is refused
+    before the call starts with
+    \c TS-TENANT-ERROR, whose args are a hash with \c path (where the value is, for example
+    <tt>request.a[0].b</tt>, rooted at the name of the argument: \c request, \c request_options, \c ctx,
+    \c options, \c checkpoint or \c args) and \c type (its type); it is never converted or dropped, which could change
+    what the call does.  The rule applies to every entry: exec() (the context, the request and the request options),
+    startEvents() (the context, the options and the checkpoint), dispatch() and dispatchTrusted() (the arguments of
+    the call and the context that the host's resolver gives), whatever the class of an object or the code of a
+    closure; the trusted calls that enter a tenant's program check the values again (with a path rooted at
+    \c call), so that no other entry can pass them.  A reference (<tt>\\var</tt>), a weak reference (\c :=) or an
+    opaque reference held by a hash or a list is refused as well (with the \c type \c "reference",
+    \c "weak hash reference", ...), as the caller could change what it designates after the check.  Each entry
+    copies the values when the call enters (every hash and list is rebuilt) and uses only the copies from then on,
+    so that no later change of the caller's variables, from any thread, reaches the call; a reference given for an
+    argument itself (which makes the parameter the caller's variable) is read once, then.  Code values are never
+    passed through the runner: a closure of the
+    tenant's own is refused as an argument too, as the runner cannot tell whose code a closure is, while the tenant's
+    closures work as before when the tenant calls them itself (under its own sandbox).
+    @ref TypeScriptActionInterface::HAS_TENANT_PLAIN_DATA_ARGS is @ref True when the module has the rule.
 
     @since TypeScriptActionInterface 2.2
 */
@@ -166,8 +208,8 @@ public class TenantActionRunner {
         #! the number of running calls per tenant
         static hash<string, int> running;
 
-        #! the apps that tenants cannot run: app -> the builtin that they need
-        static hash<string, string> unsupported;
+        #! the apps that tenants cannot run; a known refused builtin is recorded when available
+        static hash<string, hash<auto>> unsupported;
 
         #! the actions that tenants cannot run, found by probeApps(): app -> action -> {builtin, package}
         static hash<string, hash<string, hash<auto>>> unsupported_actions;
@@ -482,16 +524,24 @@ public class TenantActionRunner {
 
         @param src the object that makes the call: a data provider or a connection of the module, or its REST client
         @param api the call
-        @param args the arguments of the call
+        @param args the arguments of the call; plain data only (see @ref tenant_plain_data "the plain-data rule")
+
+        @throw TS-TENANT-ERROR the call has no connection or no tenant context, or \a args or the context that the
+        host's resolver gives contains a value that is not plain data: an object, a closure, a call reference or a
+        reference (at any depth; args: \c path and \c type)
     */
     static auto dispatch(*object src, hash<AsyncCallInfo> api, *softlist<auto> args) [dom=PROCESS_CONTROL] {
-        # the records function that a search returned: the runner's own closure over the records it read
+        # the records function that a search returned: the runner's own closure over the records it read, which
+        # gives its arguments to no program
         if (api.type == "get_records") {
             return call_function_args(api.async_call, args);
         }
         if (api.unlimited) {
             throw ErrorContext, sprintf("%s: events are not available to sandboxed code", api.label);
         }
+        # plain data only, copied once: the call runs as trusted code, and only the copy is used from here on
+        # (qoretechnologies/qore#9266)
+        *list<auto> call_args = TenantActionRunner::plainCopy(args, "args");
         *AbstractConnection conn = TenantActionRunner::getCallConnection(src);
         if (!conn) {
             throw ErrorContext, sprintf("%s: the call of sandboxed code has no connection", api.label);
@@ -505,11 +555,18 @@ public class TenantActionRunner {
             throw ErrorContext, sprintf("%s: no tenant context resolver is set for calls of sandboxed code",
                 api.label);
         }
-        *hash<auto> ctx = call_function(resolver, conn);
-        if (!ctx) {
+        *hash<auto> rctx = call_function(resolver, conn);
+        if (!rctx) {
             throw ErrorContext, sprintf("%s: connection %y has no tenant context", api.label, conn.name);
         }
-        return TenantActionRunner::runTenantCall(conn, ctx, api, args);
+        # the caller's isolation domain is checked first, with the tenant alone, so that an error about the
+        # context of another tenant's connection tells the caller nothing of it
+        if (rctx.tenant.typeCode() != NT_STRING || !rctx.tenant.val()) {
+            throw ErrorContext, "the context has no tenant";
+        }
+        TenantActionRunner::checkCallerDomain(new V8::SandboxCapture(), <TsTenantContext>{"tenant": rctx.tenant});
+        hash<TsTenantContext> ctx = TenantActionRunner::tenantContext(rctx);
+        return TenantActionRunner::runTenantCall(conn, ctx, api, call_args);
     }
 
     #! Makes a call of trusted code for a tenant's connection in the tenant's own program, if the host says so
@@ -528,13 +585,18 @@ public class TenantActionRunner {
 
         @param src the object that makes the call: a data provider or a connection of the module, or its REST client
         @param api the call
-        @param args the arguments of the call
+        @param args the arguments of the call; for a tenant's call, plain data only (see
+        @ref tenant_plain_data "the plain-data rule"); a call that is not a tenant's is not changed
         @param tenant set to @ref True if the call was a tenant's and made here
 
         @return the return value of the call, if \a tenant is set
+
+        @throw TS-TENANT-ERROR the calling code is sandboxed, the resolver gives a connection marked as a sandboxed
+        caller's no context, or, for a tenant's call, \a args or the context contains a value that is not plain data:
+        an object, a closure, a call reference or a reference (at any depth; args: \c path and \c type)
     */
-    static auto dispatchTrusted(*object src, hash<AsyncCallInfo> api, *softlist<auto> args, reference<bool> tenant)
-            [dom=PROCESS_CONTROL] {
+    static auto dispatchTrusted(*object src, hash<AsyncCallInfo> api, *softlist<auto> args_arg,
+            reference<bool> tenant) [dom=PROCESS_CONTROL] {
         # for trusted code only: it runs the call under the host's sandbox for the connection's tenant, with no
         # caller's isolation domain to check, so sandboxed code is refused (qoretechnologies/qore#7227)
         TenantActionRunner::checkTrusted("dispatchTrusted");
@@ -578,8 +640,10 @@ public class TenantActionRunner {
             throw ErrorContext, sprintf("%s: events are not available for a tenant's connection %y", api.label,
                 conn.name);
         }
-        hash<TsTenantContext> tctx = cast<hash<TsTenantContext>>(ctx);
-        TenantActionRunner::checkContext(tctx);
+        # plain data only, copied once: a tenant's call runs as trusted code, and only the copies are used from here
+        # on (qoretechnologies/qore#9266)
+        hash<TsTenantContext> tctx = TenantActionRunner::tenantContext(ctx);
+        *list<auto> args = TenantActionRunner::plainCopy(args_arg, "args");
         # the requests of the call are made under the host's sandbox for the tenant
         *code host_sandbox;
         {
@@ -693,16 +757,22 @@ public class TenantActionRunner {
 
         @return the information of the action, as plain data
 
-        @throw TS-TENANT-ERROR the context is invalid, or the app or the action is unknown
+        @throw TS-TENANT-ERROR the context is invalid or not plain data (see @ref tenant_plain_data
+        "the plain-data rule"), the app or the action is unknown, or the calling code is sandboxed and its isolation
+        domain is not the tenant (or the %Qore library has no isolation domains)
     */
     static hash<auto> getActionInfo(hash<TsTenantContext> ctx, string app, string action) {
-        TenantActionRunner::checkContext(ctx);
-        # a sandboxed caller asks only for its own tenant (qoretechnologies/qore#7227)
-        TenantActionRunner::checkCallerDomain(new V8::SandboxCapture(), ctx);
+        # a sandboxed caller asks only for its own tenant (qoretechnologies/qore#7227), checked on a copy of the
+        # context (qoretechnologies/qore#9266)
+        TenantActionRunner::checkCallerDomain(new V8::SandboxCapture(), TenantActionRunner::tenantContext(ctx));
         hash<auto> info = TenantActionRunner::getAction(app, action);
         AutoLock al(lock);
-        if (*string builtin = unsupported{info.app}) {
-            return info + {"tenant_available": False, "tenant_unsupported_builtin": builtin};
+        if (exists unsupported{info.app}) {
+            info.tenant_available = False;
+            if (exists unsupported{info.app}.builtin) {
+                info.tenant_unsupported_builtin = unsupported{info.app}.builtin;
+            }
+            return info;
         }
         if (*hash<auto> h = unsupported_actions{info.app}{info.action}) {
             return info + {"tenant_available": False, "tenant_unsupported_builtin": h.builtin,
@@ -730,22 +800,38 @@ public class TenantActionRunner {
         \c delete); a record action reads or writes at most the tenant's limit of records (\c TS-TENANT-LIMIT with
         <tt>limit: "records"</tt>)
 
-        @throw TS-TENANT-ERROR the context is invalid, or the app or the action is unknown
+        @note \a ctx, \a request and \a request_options are plain data only (see
+        @ref tenant_plain_data "the plain-data rule"): no object, closure, call reference or reference, also not a
+        closure of the calling tenant's own, and they are copied when the call enters; a sandboxed caller can call
+        this method for its own tenant only (its sandbox's isolation domain), and is refused when the %Qore library
+        has no isolation domains
+
+        @throw TS-TENANT-ERROR the context is invalid, the app or the action is unknown, the calling code is
+        sandboxed and its isolation domain is not the tenant (or isolation domains are not available), or \a ctx,
+        \a request or \a request_options contains a value that is not plain data: an object, a closure, a call
+        reference or a reference (at any depth; args: \c path and \c type); the call is refused before it starts
         @throw TS-TENANT-TIMEOUT the call's time limit expired
         @throw TS-TENANT-EGRESS-DENIED a request of the action was refused
         @throw TS-TENANT-LIMIT the tenant's concurrency or memory limit was exceeded
-        @throw TS-TENANT-APP-UNSUPPORTED the app needs a builtin of Node.js that tenants do not get
+        @throw TS-TENANT-APP-UNSUPPORTED the app failed its compatibility probe or needs a Node.js builtin
+        unavailable to tenants
         @throw TS-TENANT-ACTION-ERROR the action failed
     */
     static auto exec(hash<TsTenantContext> ctx, string app, string action, auto request, *hash<auto> request_options) {
-        TenantActionRunner::checkContext(ctx);
+        # plain data only, copied once when the call enters: the call runs as trusted code, and only the copies are
+        # used from here on, so that no later change of the caller's variables reaches it (qoretechnologies/qore#9266)
+        hash<TsTenantContext> c = TenantActionRunner::tenantContext(ctx);
+        # a sandboxed caller runs actions only for its own tenant, checked before anything else of the call
+        TenantActionRunner::checkCallerDomain(new V8::SandboxCapture(), c);
+        auto req = TenantActionRunner::plainCopy(request, "request");
+        *hash<auto> ropts = TenantActionRunner::plainCopy(request_options, "request_options");
         hash<auto> info = TenantActionRunner::getAction(app, action);
         TenantActionRunner::checkActionSupported(info);
         switch (info.action_code) {
             case DPAT_API:
-                return TenantActionRunner::run(ctx, info.app, {
+                return TenantActionRunner::run(c, info.app, {
                     "key": sprintf("app-%s-%s-api_function", info.app, info.action),
-                    "args": (request, request_options, TenantActionRunner::getDataContext(ctx)),
+                    "args": (req, ropts, TenantActionRunner::getDataContext(c)),
                 });
             case DPAT_FIND:
             case DPAT_FIND_SINGLE:
@@ -753,11 +839,22 @@ public class TenantActionRunner {
             case DPAT_UPDATE:
             case DPAT_UPSERT:
             case DPAT_DELETE:
-                return TenantActionRunner::run(ctx, info.app, {
-                    "record": TenantActionRunner::getRecordRequest(info.action_code, request),
+                return TenantActionRunner::run(c, info.app, {
+                    "record": TenantActionRunner::getRecordRequest(info.action_code, req),
                 });
         }
         throw ErrorContext, sprintf("action %y of app %y is not an API or record action", action, app);
+    }
+
+    #! Checks cached app availability while the caller holds the lock
+    private:internal static checkAppAvailableLocked(string app) {
+        if (exists unsupported{app}) {
+            if (*string builtin = unsupported{app}.builtin) {
+                throw ErrorUnsupported, sprintf("app %y cannot run for tenants: it needs %y", app, builtin),
+                    {"app": app, "builtin": builtin};
+            }
+            throw ErrorUnsupported, sprintf("app %y failed its compatibility probe", app), {"app": app};
+        }
     }
 
     #! Refuses an action that probeApps() found to need a builtin that tenants do not get
@@ -833,48 +930,60 @@ public class TenantActionRunner {
 
         @return the subscription ID
 
+        @note \a ctx, \a options and \a checkpoint are plain data only (see
+        @ref tenant_plain_data "the plain-data rule"), and they are copied when the call enters; the event function
+        gets the runner's own functions to emit events, to check whether it is stopped and to read and set its
+        checkpoint
+
         @throw TS-TENANT-ERROR the context is invalid, the action is unknown or not an event action of a function
-        (webhook events are not available to tenants)
+        (webhook events are not available to tenants), the calling code is sandboxed and its isolation domain is not
+        the tenant (or isolation domains are not available), or \a ctx, \a options or \a checkpoint contains a value
+        that is not plain data: an object, a closure, a call reference or a reference (at any depth; args: \c path and
+        \c type)
         @throw TS-TENANT-LIMIT the tenant runs its limit of event sources or of concurrent calls
-        @throw TS-TENANT-APP-UNSUPPORTED the app needs a builtin of Node.js that tenants do not get
+        @throw TS-TENANT-APP-UNSUPPORTED the app failed its compatibility probe or needs a Node.js builtin
+        unavailable to tenants
     */
     static string startEvents(hash<TsTenantContext> ctx, string app, string action, *hash<auto> options,
             auto checkpoint) {
-        TenantActionRunner::checkContext(ctx);
+        # plain data only, copied once when the call enters: the source runs as trusted code, and only the copies are
+        # used from here on, so that no later change of the caller's variables reaches it, also while its program is
+        # built (qoretechnologies/qore#9266)
+        hash<TsTenantContext> c = TenantActionRunner::tenantContext(ctx);
+        V8::SandboxCapture capture();
+        # a sandboxed caller starts sources only for its own tenant, checked before anything else of the call
+        TenantActionRunner::checkCallerDomain(capture, c);
+        *hash<auto> opts = TenantActionRunner::plainCopy(options, "options");
+        auto cp = TenantActionRunner::plainCopy(checkpoint, "checkpoint");
         hash<auto> info = TenantActionRunner::getAction(app, action);
         TenantActionRunner::checkActionSupported(info);
         if (info.action_code != DPAT_EVENT) {
             throw ErrorContext, sprintf("action %y of app %y is not an event action", action, app);
         }
-        V8::SandboxCapture capture();
-        TenantActionRunner::checkCallerDomain(capture, ctx);
         string key = sprintf("app-%s-%s-event_function", info.app, info.action);
         hash<TsTenantLimits> lim;
         {
             AutoLock al(lock);
-            if (*string builtin = unsupported{info.app}) {
-                throw ErrorUnsupported, sprintf("app %y cannot run for tenants: it needs %y", info.app, builtin),
-                    {"app": info.app, "builtin": builtin};
-            }
+            TenantActionRunner::checkAppAvailableLocked(info.app);
             lim = limits;
-            int n = (select sources.iterator(), $1.tenant == ctx.tenant).size();
+            int n = (select sources.iterator(), $1.tenant == c.tenant).size();
             if (n >= lim.max_event_sources) {
                 throw ErrorLimit, sprintf("the tenant runs %d event sources already, its limit", n),
                     {"limit": "event_sources", "max": lim.max_event_sources};
             }
-            if (running{ctx.tenant} >= lim.max_concurrent) {
-                throw ErrorLimit, sprintf("the tenant runs %d calls already, its limit", running{ctx.tenant}),
+            if (running{c.tenant} >= lim.max_concurrent) {
+                throw ErrorLimit, sprintf("the tenant runs %d calls already, its limit", running{c.tenant}),
                     {"limit": "concurrency", "max": lim.max_concurrent};
             }
-            ++running{ctx.tenant};
+            ++running{c.tenant};
         }
         bool started;
         on_exit if (!started) {
-            TenantActionRunner::releaseConcurrencyInternal(ctx.tenant);
+            TenantActionRunner::releaseConcurrencyInternal(c.tenant);
         }
-        hash<auto> pgm = TenantActionRunner::getProgram(ctx.tenant, info.app);
+        hash<auto> pgm = TenantActionRunner::getProgram(c.tenant, info.app);
         on_exit if (!started) {
-            TenantActionRunner::releaseProgram(ctx.tenant, info.app, pgm, True);
+            TenantActionRunner::releaseProgram(c.tenant, info.app, pgm, True);
         }
         if (!pgm.call_map{key}) {
             throw ErrorContext, sprintf("action %y of app %y has no event function (webhook events are not "
@@ -884,14 +993,14 @@ public class TenantActionRunner {
         api.async_call = pgm.call_map{key};
         api.label = sprintf("tenant events: %s", key);
         string id = UUID::get();
-        hash<DataContextInfo> dctx = TenantActionRunner::getDataContext(ctx);
-        dctx.opts = options;
+        hash<DataContextInfo> dctx = TenantActionRunner::getDataContext(c);
+        dctx.opts = opts;
         # the source is created in the trusted call: an object that is created while sandboxed code is on the stack
         # carries its sandbox, and every method of the object would run under it
-        TenantEventSource src = call_function(events_call, ctx.tenant, info.app, pgm, lim.max_queued_events,
-            lim.heap_limit, checkpoint, api, dctx, {
-                "tenant": ctx.tenant,
-                "connection": ctx.connection,
+        TenantEventSource src = call_function(events_call, c.tenant, info.app, pgm, lim.max_queued_events,
+            lim.heap_limit, cp, api, dctx, {
+                "tenant": c.tenant,
+                "connection": c.connection,
                 "capture": capture,
             });
         {
@@ -911,31 +1020,35 @@ public class TenantActionRunner {
         @return a hash with \c events (a list of plain-data events), \c running (if the function still runs) and
         \c checkpoint, if the function set a state since the previous poll
 
-        @throw TS-TENANT-ERROR the context is invalid, or the subscription is unknown for the tenant
+        @throw TS-TENANT-ERROR the context is invalid or not plain data (see @ref tenant_plain_data
+        "the plain-data rule"), the subscription is unknown for the tenant, or the calling code is sandboxed and its
+        isolation domain is not the tenant (or the %Qore library has no isolation domains)
         @throw TS-TENANT-LIMIT the source queued its limit of events and was stopped (once, after its events)
         @throw TS-TENANT-ACTION-ERROR, TS-TENANT-EGRESS-DENIED, TS-TENANT-APP-UNSUPPORTED the function failed (once,
         after its events)
     */
     static hash<auto> pollEvents(hash<TsTenantContext> ctx, string id, int max = 100, *timeout wait) {
-        TenantActionRunner::checkContext(ctx);
+        hash<TsTenantContext> c = TenantActionRunner::tenantContext(ctx);
         # a source's ID is no authorization: a sandboxed caller polls only its own tenant's sources
         # (qoretechnologies/qore#7227)
-        TenantActionRunner::checkCallerDomain(new V8::SandboxCapture(), ctx);
-        return TenantActionRunner::getSource(ctx, id).poll(max, wait);
+        TenantActionRunner::checkCallerDomain(new V8::SandboxCapture(), c);
+        return TenantActionRunner::getSource(c, id).poll(max, wait);
     }
 
     #! Stops a subscription: ends the event function, waits for it, and frees its program
     /** The function is ended whether or not it cooperates: its program is terminated, and its thread is cancelled
         if it waits in a request of the bridge
 
-        @throw TS-TENANT-ERROR the context is invalid, or the subscription is unknown for the tenant
+        @throw TS-TENANT-ERROR the context is invalid or not plain data (see @ref tenant_plain_data
+        "the plain-data rule"), the subscription is unknown for the tenant, or the calling code is sandboxed and its
+        isolation domain is not the tenant (or the %Qore library has no isolation domains)
     */
     static stopEvents(hash<TsTenantContext> ctx, string id) {
-        TenantActionRunner::checkContext(ctx);
+        hash<TsTenantContext> c = TenantActionRunner::tenantContext(ctx);
         # a source's ID is no authorization: a sandboxed caller stops only its own tenant's sources
         # (qoretechnologies/qore#7227)
-        TenantActionRunner::checkCallerDomain(new V8::SandboxCapture(), ctx);
-        TenantEventSource src = TenantActionRunner::getSource(ctx, id);
+        TenantActionRunner::checkCallerDomain(new V8::SandboxCapture(), c);
+        TenantEventSource src = TenantActionRunner::getSource(c, id);
         {
             AutoLock al(lock);
             remove sources{id};
@@ -1014,7 +1127,11 @@ public class TenantActionRunner {
     private:internal static TenantEventSource startEventThread(string tenant, string app, hash<auto> pgm,
             int max_queued, int heap_limit, auto checkpoint, hash<AsyncCallInfo> api, hash<DataContextInfo> dctx,
             hash<auto> call) {
-        TenantEventSource src(tenant, app, pgm, max_queued, heap_limit, TenantActionRunner::plainData(checkpoint));
+        # the values of the tenant that enter the program: plain data only, whatever the entry, and copied again here,
+        # in the trusted call itself, so that only this copy reaches the program (qoretechnologies/qore#9266)
+        checkpoint = TenantActionRunner::plainCopy(checkpoint, "call.checkpoint");
+        dctx = cast<hash<DataContextInfo>>(TenantActionRunner::plainCopy(dctx, "call.ctx"));
+        TenantEventSource src(tenant, app, pgm, max_queued, heap_limit, checkpoint);
         src.start(api, dctx, call);
         return src;
     }
@@ -1024,7 +1141,13 @@ public class TenantActionRunner {
     private:internal static checkCallerDomain(V8::SandboxCapture capture, hash<TsTenantContext> ctx) {
         # the tenant of a sandboxed caller is its sandbox's isolation domain: a caller with no domain, or with the
         # domain of another tenant, is refused
-        if (capture.isSandboxed() && V8::SandboxCapture::hasIsolationDomains()) {
+        if (capture.isSandboxed()) {
+            # fail closed: with a Qore library that has no isolation domains (the module was built without
+            # QORE_V8_HAVE_ISOLATION_DOMAIN), a sandboxed caller could name any tenant (qoretechnologies/qore#9266)
+            if (!V8::SandboxCapture::hasIsolationDomains()) {
+                throw ErrorContext, "isolation domains are not available, so a sandboxed caller's tenant cannot be "
+                    "checked";
+            }
             *string domain = capture.getIsolationDomain();
             if (!domain) {
                 throw ErrorContext, "the sandbox of the calling code has no isolation domain";
@@ -1059,12 +1182,17 @@ public class TenantActionRunner {
         a function requires (lazily) is refused when the function runs, after the seal, so the app is marked
         unavailable when its shared code requires one, and otherwise each action whose own code does is marked
         unavailable (getActionInfo() reports it, and its calls are refused with \c TS-TENANT-APP-UNSUPPORTED); a
-        builtin that a source requires at its top is required before the seal, and is only reported.  The runtime
-        refusal of a builtin stays the backstop.
+        builtin that a source requires at its top is required before the seal, and is only reported.  The packages
+        are resolved as the restricted program resolves them, with its roots: a package entry declared with
+        \c exports in its \c package.json (the \c "." entry with the \c require, \c node or \c default
+        condition) before \c main, and bare names from the roots that are \c node_modules directories too.  A
+        dynamic \c import(), which the restricted program refuses whatever it imports, is a finding as a refused
+        builtin is (reported as \c "import()"), and so is a package outside of the program's roots, which the
+        program refuses to load.  The runtime refusal of a builtin stays the backstop.
 
         @return a hash by app: \c available (if tenants can run the app), \c builtin and \c package (the builtin
-        that the load or the shared code needs, and the package that requires it, if refused), \c error (another
-        error of the load, if any), \c unavailable_actions (the actions that tenants cannot run: action ->
+        that the load or the shared code needs, and the package that requires it, if refused), \c error (a load or dependency scan
+        error, if any), \c unavailable_actions (the actions that tenants cannot run: action ->
         \c builtin and \c package), \c runtime_builtins (the refused builtins that the app or its packages
         require, anywhere) and \c builtin_sources (the findings: \c shared and \c actions, each a list of
         \c package, \c builtin and \c lazy)
@@ -1074,7 +1202,9 @@ public class TenantActionRunner {
     static hash<string, hash<auto>> probeApps(*softlist<string> apps) [dom=PROCESS_CONTROL] {
         TenantActionRunner::checkTrusted("probeApps");
         hash<string, hash<auto>> rv = {};
-        V8::JavaScriptProgram scanner(replace(ScannerSource, "%REFUSED%", make_json(RefusedBuiltins)),
+        string scanner_path = get_script_dir() + "/js/scan-dependencies.cjs";
+        V8::JavaScriptProgram scanner(sprintf("const scanDependencies = require(%s);\n", make_json(scanner_path))
+            + replace(ScannerSource, "%REFUSED%", make_json(RefusedBuiltins)),
             "qore-tenant-scan.js");
         foreach string app in (apps ?? TsaiProcessState::getCatalogueAppNames()) {
             # mixed value types: not inferred from a literal
@@ -1092,7 +1222,22 @@ public class TenantActionRunner {
                     r.error = sprintf("%s: %s", mapped.err, mapped.desc);
                 }
             }
-            hash<auto> scan = TenantActionRunner::scanBuiltins(scanner, app);
+            hash<auto> scan = {"shared": (), "actions": {}};
+            try {
+                scan = TenantActionRunner::scanBuiltins(scanner, app);
+            } catch (hash<ExceptionInfo> ex) {
+                r.available = False;
+                r.error = r.error ?? sprintf("%s: %s", ex.err, ex.desc);
+            }
+            {
+                AutoLock al(lock);
+                if (r.error && !exists unsupported{app}.builtin) {
+                    # The host can inspect r.error; tenant callers receive only the availability decision.
+                    unsupported{app} = {};
+                } else if (!r.error && exists unsupported{app} && !exists unsupported{app}.builtin) {
+                    remove unsupported{app};
+                }
+            }
             list<hash<auto>> all = scan.shared;
             map all += $1, scan.actions.iterator();
             if (all) {
@@ -1110,7 +1255,7 @@ public class TenantActionRunner {
                 r.builtin = shared_lazy.builtin;
                 r.package = shared_lazy.package;
                 AutoLock al(lock);
-                unsupported{app} = shared_lazy.builtin;
+                unsupported{app} = {"builtin": shared_lazy.builtin};
             } else if (r.available) {
                 foreach hash<auto> i in (scan.actions.pairIterator()) {
                     *hash<auto> lazy = (sort((select i.value, $1.lazy), int sub (hash<auto> a, hash<auto> b) {
@@ -1153,21 +1298,20 @@ public class TenantActionRunner {
             return rv;
         }
         string entry;
-        string root;
         if (src.master) {
             *string dir = TenantActionRunner::getAppDir(app);
             if (!dir) {
                 return rv;
             }
             entry = dir;
-            # the catalogue's distribution: its node_modules are resolved up to its directory
-            root = dirname(dirname(src.script));
         } else {
             entry = src.script;
-            root = "/";
         }
+        # the directories that the app's programs may load, as buildProgram() gives them: the scan resolves the
+        # modules as the program does, also from a root that is a node_modules directory (qoretechnologies/qore#6932)
+        list<string> roots = src.roots ?? TenantActionRunner::getScriptRoots(dirname(src.script));
         hash<auto> h = parse_json(scanner.getGlobal().getProperty("qoreTenantScan").callAsFunctionArgs(NOTHING,
-            (entry, root)));
+            (entry, roots)));
         code to_finding = hash<auto> sub (list<auto> f) {
             return {"package": f[0], "builtin": f[1], "lazy": f[2]};
         };
@@ -1185,81 +1329,96 @@ const OTHER = new Set(["assert", "assert/strict", "buffer", "events", "stream", 
     "string_decoder", "url", "util", "util/types", "querystring", "punycode", "zlib", "crypto", "path", "path/posix",
     "timers", "timers/promises", "perf_hooks", "async_hooks", "diagnostics_channel", "http", "https", "http2", "os",
     "process", "tty"]);
-const REQ = /require\(\s*["\x27](?:node:)?([^"\x27]+)["\x27]\s*\)/y;
-// the require() calls of a source, with whether each is in a function (lazy: run after the seal) or at the top
-function scan(text, out) {
-    let depth = 0;
-    for (let i = 0, n = text.length; i < n; ++i) {
-        const c = text.charCodeAt(i);
-        if (c === 34 || c === 39 || c === 96) {
-            for (++i; i < n && text.charCodeAt(i) !== c; ++i) {
-                if (text.charCodeAt(i) === 92) {
-                    ++i;
-                }
-            }
-        } else if (c === 47 && text.charCodeAt(i + 1) === 47) {
-            const e = text.indexOf("\n", i);
-            i = e < 0 ? n : e;
-        } else if (c === 47 && text.charCodeAt(i + 1) === 42) {
-            const e = text.indexOf("*/", i + 2);
-            i = e < 0 ? n : e + 1;
-        } else if (c === 123) {
-            ++depth;
-        } else if (c === 125) {
-            if (depth) {
-                --depth;
-            }
-        } else if (c === 114 && text.startsWith("require(", i)) {
-            REQ.lastIndex = i;
-            const m = REQ.exec(text);
-            if (m) {
-                out.push([m[1], depth > 0]);
-            }
+const DYNAMIC_IMPORT = "import()";
+// the resolution of the restricted loader (src/restricted-bootstrap.js: tryFile(), resolveFile()), so that the
+// scan follows the files that the program loads (qoretechnologies/qore#6932)
+const isFile = (f) => { try { return fs.statSync(f).isFile(); } catch (e) { return false; } };
+const isDir = (f) => { try { return fs.statSync(f).isDirectory(); } catch (e) { return false; } };
+// a file, a file with an extension, or a directory: its package.json "exports" (the "." entry with the require, node
+// or default condition) or "main", else its index file
+function tryFile(f) {
+    for (const c of [f, f + ".js", f + ".cjs", f + ".json"]) {
+        if (isFile(c)) {
+            return c;
         }
     }
-}
-function resolve(pkg, start, root) {
-    for (let d = start; ; d = path.dirname(d)) {
-        const c = path.join(d, "node_modules", pkg);
-        try {
-            if (fs.statSync(c).isDirectory()) {
-                return c;
+    if (isDir(f)) {
+        const pkgFile = path.join(f, "package.json");
+        if (isFile(pkgFile)) {
+            let pkg;
+            try { pkg = JSON.parse(fs.readFileSync(pkgFile, "utf8")); } catch (e) { pkg = {}; }
+            let entry = pkg.main;
+            const ex = pkg.exports;
+            if (typeof ex === "string") {
+                entry = ex;
+            } else if (ex && typeof ex === "object") {
+                const dot = ex["."] !== undefined ? ex["."] : ex;
+                const pick = (v) => {
+                    if (typeof v === "string") return v;
+                    if (v && typeof v === "object") {
+                        for (const k of ["require", "node", "default"]) {
+                            if (v[k] !== undefined) {
+                                const r = pick(v[k]);
+                                if (r) return r;
+                            }
+                        }
+                    }
+                    return undefined;
+                };
+                entry = pick(dot) || entry;
             }
-        } catch (e) {
-        }
-        if (d === root || d === path.dirname(d)) {
-            return null;
-        }
-    }
-}
-function resolveFile(base) {
-    for (const c of [base, base + ".js", base + ".cjs", path.join(base, "index.js")]) {
-        try {
-            if (fs.statSync(c).isFile()) {
-                return c;
+            if (entry) {
+                const r = tryFile(path.resolve(f, entry));
+                if (r) return r;
             }
-        } catch (e) {
+        }
+        for (const c of ["index.js", "index.cjs", "index.json"]) {
+            const i = path.join(f, c);
+            if (isFile(i)) return i;
         }
     }
     return null;
 }
-// the file of the entry of a package, or of a subpath of it
-function packageFile(dir, sub) {
-    if (sub) {
-        return resolveFile(path.join(dir, sub));
+// the file of a module that a file in dir requires, or null: relative to dir, else from the node_modules directories
+// above dir, then from the roots that are node_modules directories (as NODE_PATH serves bare names)
+function resolveId(id, dir, roots) {
+    if (id.startsWith("./") || id.startsWith("../") || id.startsWith("/") || id === "." || id === "..") {
+        return tryFile(path.resolve(dir, id));
     }
-    let main = "index.js";
-    try {
-        const pj = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
-        if (typeof pj.main === "string" && pj.main) {
-            main = pj.main;
+    for (let d = dir; ; ) {
+        if (path.basename(d) !== "node_modules") {
+            const c = tryFile(path.join(d, "node_modules", id));
+            if (c) return c;
         }
-    } catch (e) {
+        const up = path.dirname(d);
+        if (up === d) break;
+        d = up;
     }
-    return resolveFile(path.join(dir, main)) || resolveFile(path.join(dir, "index"));
+    for (const r of roots) {
+        if (path.basename(r) === "node_modules") {
+            const c = tryFile(path.join(r, id));
+            if (c) return c;
+        }
+    }
+    return null;
+}
+// the real path of a file inside the roots, or null: the program refuses to load a file outside of them
+function insideRoots(file, roots) {
+    let real;
+    try {
+        real = fs.realpathSync(file);
+    } catch (e) {
+        return null;
+    }
+    for (const r of roots) {
+        if (real === r || real.startsWith(r + path.sep)) {
+            return real;
+        }
+    }
+    return null;
 }
 // the modules that a file requires and the refused builtins that it requires: {deps: [file], refused: [[name, lazy]]}
-function fileInfo(f, root, memo) {
+function fileInfo(f, roots, memo) {
     let info = memo.get(f);
     if (info) {
         return info;
@@ -1271,30 +1430,39 @@ function fileInfo(f, root, memo) {
         const rest = f.slice(nm + 14).split(path.sep);
         info.pkg = rest[0].startsWith("@") ? rest[0] + "/" + rest[1] : rest[0];
     }
+    if (f.endsWith(".json")) {
+        return info;
+    }
     let text;
     try {
         text = fs.readFileSync(f, "utf8");
     } catch (e) {
         return info;
     }
+    let dependencies;
+    try {
+        dependencies = scanDependencies(text, f);
+    } catch (e) {
+        // A package can try to load optional data and handle its syntax error itself.
+        if (e instanceof SyntaxError && !f.endsWith(".js") && !f.endsWith(".cjs")) {
+            return info;
+        }
+        throw e;
+    }
     info.text = text;
-    const reqs = [];
-    scan(text, reqs);
-    for (const [name, lazy] of reqs) {
-        if (REFUSED.has(name)) {
+    for (const [name, lazy] of dependencies) {
+        if (name === DYNAMIC_IMPORT || REFUSED.has(name)) {
             info.refused.push([name, lazy]);
-        } else if (name.startsWith(".") || name.startsWith("/")) {
-            const r = resolveFile(path.resolve(path.dirname(f), name));
-            if (r) {
-                info.deps.push(r);
-            }
         } else if (!OTHER.has(name)) {
-            const parts = name.split("/");
-            const n = name.startsWith("@") ? 2 : 1;
-            const dir = resolve(parts.slice(0, n).join("/"), path.dirname(f), root);
-            const r = dir && packageFile(dir, parts.slice(n).join("/"));
+            const r = resolveId(name, path.dirname(f), roots);
             if (r) {
-                info.deps.push(r);
+                const real = insideRoots(r, roots);
+                if (real) {
+                    info.deps.push(real);
+                } else {
+                    // the program refuses to load it, with the error of a refused builtin (src/restricted-bootstrap.js)
+                    info.refused.push(["loading a file outside of the module\x27s roots (" + name + ")", lazy]);
+                }
             }
         }
     }
@@ -1303,12 +1471,12 @@ function fileInfo(f, root, memo) {
 const ACTION_FILE = /\.(action|trigger)\.c?js$/;
 // the refused builtins in the modules that a module reaches: [package, builtin, lazy]; action files are not followed
 // when skip_actions is set, and are collected in actions instead
-function closure(start, root, memo, skip_actions, actions) {
+function closure(start, roots, memo, skip_actions, actions) {
     const found = new Map();
     const seen = new Set([start]);
     const queue = [start];
     while (queue.length) {
-        const info = fileInfo(queue.pop(), root, memo);
+        const info = fileInfo(queue.pop(), roots, memo);
         for (const [name, lazy] of info.refused) {
             const key = info.pkg + "\u0000" + name;
             const old = found.get(key);
@@ -1329,7 +1497,15 @@ function closure(start, root, memo, skip_actions, actions) {
     return Array.from(found.values());
 }
 // the findings of an app: those of its shared code (its entry, without its actions), and those of each action
-globalThis.qoreTenantScan = function (entry, root) {
+globalThis.qoreTenantScan = function (entry, root_list) {
+    // the real paths of the roots, as the program compares them
+    const roots = [];
+    for (const r of root_list) {
+        try {
+            roots.push(fs.realpathSync(r));
+        } catch (e) {
+        }
+    }
     const memo = new Map();
     const action_files = [];
     let start = entry;
@@ -1340,13 +1516,14 @@ globalThis.qoreTenantScan = function (entry, root) {
     } catch (e) {
         return JSON.stringify({shared: [], actions: {}});
     }
-    const shared = closure(start, root, memo, true, action_files);
+    const real_start = insideRoots(start, roots) || start;
+    const shared = closure(real_start, roots, memo, true, action_files);
     const actions = {};
     for (const af of action_files) {
-        const info = fileInfo(af, root, memo);
+        const info = fileInfo(af, roots, memo);
         const m = /\bconst action\s*=\s*["\x27]([^"\x27]+)["\x27]/.exec(info.text || "");
         const name = m ? m[1] : path.basename(af).replace(ACTION_FILE, "");
-        actions[name] = closure(af, root, memo, false, null);
+        actions[name] = closure(af, roots, memo, false, null);
     }
     return JSON.stringify({shared: shared, actions: actions});
 };
@@ -1410,10 +1587,7 @@ globalThis.qoreTenantScan = function (entry, root) {
         hash<TsTenantLimits> lim;
         {
             AutoLock al(lock);
-            if (*string builtin = unsupported{app}) {
-                throw ErrorUnsupported, sprintf("app %y cannot run for tenants: it needs %y", app, builtin),
-                    {"app": app, "builtin": builtin};
-            }
+            TenantActionRunner::checkAppAvailableLocked(app);
             lim = limits;
             if (running{ctx.tenant} >= lim.max_concurrent) {
                 throw ErrorLimit, sprintf("the tenant runs %d calls already, its limit", running{ctx.tenant}),
@@ -1499,6 +1673,12 @@ globalThis.qoreTenantScan = function (entry, root) {
     */
     private:internal static hash<auto> execCall(V8::JavaScriptProgram js, hash<auto> work, int to_ms,
             int heap_limit) {
+        # the values of the caller that enter the program: plain data only, whatever the entry, and copied again here,
+        # in the trusted call itself, so that only these copies reach the program; this trusted call is the only way
+        # into a tenant's program for a call (qoretechnologies/qore#9266)
+        work.args = TenantActionRunner::plainCopy(work.args, "call.args");
+        work.record = TenantActionRunner::plainCopy(work.record, "call.record");
+        work.dctx = cast<*hash<DataContextInfo>>(TenantActionRunner::plainCopy(work.dctx, "call.ctx"));
         Counter done(1);
         date deadline = now_us() + milliseconds(to_ms);
         background sub () {
@@ -1615,7 +1795,7 @@ globalThis.qoreTenantScan = function (entry, root) {
         if (*string builtin = (desc =~ x/QORE_TENANT_DENIED_BUILTIN: (.*) is not available/)[0]) {
             {
                 AutoLock al(lock);
-                unsupported{app} = builtin;
+                unsupported{app} = {"builtin": builtin};
             }
             throw ErrorUnsupported, sprintf("app %y cannot run for tenants: it needs %y", app, builtin),
                 {"app": app, "builtin": builtin};
@@ -1625,12 +1805,63 @@ globalThis.qoreTenantScan = function (entry, root) {
         }
         # the message of the action only: no stack with host paths, no request data; the dispatch wraps the error of
         # the action, whose message follows the last "Error: " of the first line
-        string line = (desc =~ x/^([^\n]*)/)[0] ?? "";
-        int i = line.rfind("Error: ");
-        throw ErrorAction, (i >= 0 ? line.substr(i + 7) : line) ?: "the action failed";
+        string message;
+        if (ex.arg.typeCode() == NT_HASH && ex.arg.message.typeCode() == NT_STRING && ex.arg.message.val()) {
+            message = (ex.arg.message =~ x/^([^\n]*)/)[0] ?? "";
+        } else {
+            string line = (desc =~ x/^([^\n]*)/)[0] ?? "";
+            int i = line.rfind("Error: ");
+            message = i >= 0 ? line.substr(i + 7) : line;
+        }
+        # an option that an app's function refuses (the TypeScript ConnectionOptionError) keeps its code, which the
+        # connection raises (qoretechnologies/qore#8493)
+        if (ex.err == "CONNECTION-OPTION-ERROR"
+            || (ex.arg.typeCode() == NT_HASH && ex.arg.err === "CONNECTION-OPTION-ERROR")) {
+            throw "CONNECTION-OPTION-ERROR", message ?: "a connection option was refused",
+                ex.arg.option.typeCode() == NT_STRING ? {"option": ex.arg.option} : NOTHING;
+        }
+        throw ErrorAction, message ?: "the action failed";
     }
 
-    #! Returns a copy of a value with plain data only
+    #! Returns a copy of a value of a tenant's call, or refuses it if it is not plain data (qoretechnologies/qore#9266)
+    /** A tenant's program runs as the module's trusted code: an object, a closure or a call reference that reached it
+        would be callable from JavaScript with no sandbox.  Such a value is refused wherever it is, not converted: a
+        value dropped silently could change what the call does (a condition or a record with a missing value).  Only
+        the types of plain data are accepted (V8::SandboxCapture::copyPlainData()), so any other type is refused too,
+        and so is a reference, a weak reference or an opaque reference held by a hash or a list: it would let the
+        caller change the value after it is checked.  No code of the value runs.
+
+        The copy is the snapshot of the call: every hash and list is rebuilt, so that no change of the caller's
+        variables, from any thread, reaches the call once it has entered; the caller uses only the copy.
+
+        @param v the value
+        @param what the name of the value, for the error
+
+        @return the copy of \a v
+
+        @throw TS-TENANT-ERROR the value is not plain data; the args are a hash with \c path (where the value is,
+        rooted at \a what) and \c type (its type)
+    */
+    private:internal static auto plainCopy(auto v, string what) {
+        hash<auto> h = V8::SandboxCapture::copyPlainData(v);
+        if (h.ok) {
+            return h.value;
+        }
+        string path = what + h.path;
+        throw ErrorContext, sprintf("%s is a value of type %y, which a tenant's call does not take: its values are "
+            "plain data only, never an object, a closure, a call reference or a reference", path, h.type),
+            {"path": path, "type": h.type};
+    }
+
+    #! Returns a copy of a tenant context that is plain data, validated (qoretechnologies/qore#9266)
+    /** @throw TS-TENANT-ERROR the context is not plain data (see plainCopy()), or it has no tenant
+    */
+    private:internal static hash<TsTenantContext> tenantContext(hash<auto> ctx) {
+        hash<TsTenantContext> rv = cast<hash<TsTenantContext>>(TenantActionRunner::plainCopy(ctx, "ctx"));
+        TenantActionRunner::checkContext(rv);
+        return rv;
+    }
+
     #! Returns a value as plain data: no object, closure or call reference (a pure conversion)
     static auto plainData(auto v) {
         switch (v.typeCode()) {

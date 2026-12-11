@@ -191,7 +191,7 @@ public class JavaScriptThreadProcessPool {
     /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code
     */
     JavaScriptProgramProxy setupEventSource(Observable observable, string app, string action, string key,
-            *hash<DataContextInfo> options) [dom=PROCESS_CONTROL] {
+            *hash<DataContextInfo> options, *TypeScriptEventCheckpointCommit commit) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use the TypeScript action process pool");
         JavaScriptProgramProxy proxy;
         string pkey;
@@ -202,7 +202,7 @@ public class JavaScriptThreadProcessPool {
             foreach string cached_key in (keys amap) {
                 if (amap{cached_key}.p.supportsEvent(key)) {
                     on_success ++amap{cached_key}.ecount;
-                    amap{cached_key}.p.addEventSourceLocked(observable, key);
+                    amap{cached_key}.p.addEventSourceLocked(observable, key, commit);
                     return amap{cached_key}.p;
                 }
             }
@@ -233,16 +233,35 @@ public class JavaScriptThreadProcessPool {
                 releaseIntern(proxy);
             }
         }
-        proxy.setupEventSource(observable, app, action, key, options);
+        proxy.setupEventSource(observable, app, action, key, options, commit);
         return proxy;
     }
 
     #! Releases a proxy as an event source
-    /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code
+    /** When the last observer of the event is removed, the event is released in the child process of the proxy,
+        which waits for the event function to return, at most for \a release_timeout; when it has not returned by
+        then, the child process is terminated, and \c EVENT-RELEASE-TIMEOUT is raised.  The proxy is returned to the
+        pool in either case; its next command starts a new child.  See
+        @ref JavaScriptProgramProxy::releaseEventSourceLocked()
+
+        @param proxy the proxy of the event source
+        @param observable the observer to remove
+        @param key the key of the event
+        @param in_listener True if called by the event listener thread of the proxy
+        @param release_timeout the time to wait for the event function to return; if not given, the time that a
+        proxy waits for the reply to any command other than a call (90 seconds); see
+        @ref JavaScriptProgramProxy::getReleaseTimeout()
+
+        @throw EVENT-RELEASE-TIMEOUT the event function did not return within \a release_timeout; the child process
+        has been terminated
+        @throw EVENT-RELEASE-ERROR \a release_timeout is not positive; nothing has been released
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code
     */
-    releaseEventSource(JavaScriptProgramProxy proxy, Observable observable, string key, *bool in_listener)
-            [dom=PROCESS_CONTROL] {
+    releaseEventSource(JavaScriptProgramProxy proxy, Observable observable, string key, *bool in_listener,
+            *timeout release_timeout) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use the TypeScript action process pool");
+        # checked before anything is released
+        JavaScriptProgramProxy::getReleaseTimeout(release_timeout);
         AutoLock al(m);
 
         on_exit {
@@ -253,7 +272,7 @@ public class JavaScriptThreadProcessPool {
                 imap{pkey} = info;
             }
         }
-        proxy.releaseEventSourceLocked(observable, key, in_listener);
+        proxy.releaseEventSourceLocked(observable, key, in_listener, release_timeout);
     }
 
     private:internal preallocate(Queue q, int num) {

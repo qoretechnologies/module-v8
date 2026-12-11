@@ -28,7 +28,7 @@
           "message": "Effectuez un appel d'API HTTP / REST personnalisé à **Airtable** en utilisant l'authentification de la connexion configurée.\n\nSpécifiez la méthode HTTP, le chemin URI (relatif à l'URL de base de l'API de la connexion), les paramètres de requête optionnels, les en-têtes et le corps de la requête. La réponse est renvoyée sous forme de hachage contenant le code de statut, les en-têtes de réponse et le corps de la réponse.\n\nUtilisez cette action pour les points de terminaison qui ne sont pas encore exposés en tant qu'actions de premier ordre sur cette application."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
+          "source": "HTTP method",
           "message": "Méthode HTTP"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
@@ -136,7 +136,7 @@
           "message": "HTTP `TRACE`"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
+          "source": "URI path",
           "message": "Chemin URI"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
@@ -148,7 +148,7 @@
           "message": "Le chemin URI relatif à l'URL de base de l'API de la connexion. Peut contenir des espaces réservés `{name}` remplacés à partir de `path_vars`. Exemple : `/users/{id}/comments`."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
+          "source": "Body type",
           "message": "Type de corps"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
@@ -156,7 +156,7 @@
           "message": "Comment le corps est sérialisé et quel Content-Type est envoyé"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
           "message": "Sélectionne le mode de sérialisation du corps et l'en-tête `Content-Type` correspondant. La modification de ce champ remanie l'éditeur `body` - sélectionner JSON affiche un éditeur JSON, sélectionner Formulaire multipart affiche un sélecteur de fichier, et ainsi de suite."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
@@ -196,7 +196,7 @@
           "message": "Sérialiser un hash de champs de formulaire sous forme de `application/x-www-form-urlencoded`. Le corps doit être un hash dont les valeurs sont des scalaires (chaînes/nombres/booléens)."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
+          "source": "Multipart form",
           "message": "Formulaire multipart"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
@@ -232,7 +232,7 @@
           "message": "Envoyer le corps en YAML. Si le corps est un hash, il est sérialisé en YAML ; s'il s'agit d'une chaîne, il est envoyé tel quel. Définit `Content-Type: application/x-yaml`."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
+          "source": "Plain text",
           "message": "Texte brut"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
@@ -244,7 +244,7 @@
           "message": "Envoyer le corps en texte brut. Le corps doit être une chaîne. Définit `Content-Type: text/plain`."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
+          "source": "Raw binary",
           "message": "Binaire brut"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
@@ -268,7 +268,7 @@
           "message": "Le corps de la requête. Le type effectif dépend de `body_type` : JSON/form/YAML attendent un hash, XML/texte attendent une chaîne, multipart attend une structure de fichier, binaire attend des octets bruts."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
+          "source": "Path variables",
           "message": "Variables de chemin"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
@@ -280,7 +280,7 @@
           "message": "Hachage des valeurs substituées dans les espaces réservés `{name}` dans le chemin URI. Exemple : avec `path = /users/{id}` et `path_vars = {id: 123}`, le framework envoie `/users/123`. Les valeurs sont encodées en URL."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
+          "source": "Query arguments",
           "message": "Arguments de la requête"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
@@ -292,7 +292,7 @@
           "message": "Hachage des paramètres de chaîne de requête à ajouter au chemin URI. Les valeurs sont encodées en URL ; les valeurs de liste sont jointes avec `,`."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
+          "source": "Custom headers",
           "message": "En-têtes personnalisés"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
@@ -304,7 +304,7 @@
           "message": "Hash d'en-têtes personnalisés ajoutés à la requête. Ils remplacent tous les en-têtes par défaut définis par `body_type` (par ex. fournir `Content-Type` ici prévaut sur la valeur par défaut du type de corps)."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
+          "source": "Expected status codes",
           "message": "Codes d'état attendus"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
@@ -316,7 +316,7 @@
           "message": "Liste optionnelle de codes d'état HTTP traités comme des succès. Si elle est définie et que le statut de la réponse n'est pas dans cette liste, l'action lève `REST-STATUS-ERROR`. Lorsqu'elle n'est pas définie, le comportement par défaut du client REST s'applique (généralement : 2xx est un succès, non-2xx lève une exception)."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
+          "source": "Return errors as data",
           "message": "Retourner les erreurs sous forme de données"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
@@ -328,7 +328,7 @@
           "message": "Si `True`, les réponses HTTP non-2xx sont retournées sous la forme du hash de réponse normal (avec le code d'état réel) au lieu de lever `REST-RESPONSE-ERROR`. Utile pour traiter les codes 4xx/5xx comme des données - par ex. vérifier si une ressource existe. Remplace le paramètre `error_passthru` de la connexion pour cet appel uniquement."
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
+          "source": "Include debug info",
           "message": "Inclure les informations de débogage"
         },
         "app.QWlydGFibGU.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
@@ -460,7 +460,7 @@
           "message": "Le nom de la table"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.display_name": {
-          "source": "List Records",
+          "source": "List records",
           "message": "Lister les enregistrements"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.short_desc": {
@@ -508,7 +508,7 @@
           "message": "Sélectionnez les champs à inclure dans la réponse. S'ils ne sont pas spécifiés, tous les champs seront retournés"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.cGFnZV9zaXpl.display_name": {
-          "source": "Page Size",
+          "source": "Page size",
           "message": "Taille de la page"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.cGFnZV9zaXpl.short_desc": {
@@ -2272,7 +2272,7 @@
           "message": "Pacific/Wallis"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.dXNlcl9sb2NhbGU.display_name": {
-          "source": "User Locale",
+          "source": "User locale",
           "message": "Paramètre régional de l'utilisateur"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.dXNlcl9sb2NhbGU.short_desc": {
@@ -2296,7 +2296,7 @@
           "message": "Configurer la façon de trier les enregistrements retournés"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.c29ydA.field.ZGlyZWN0aW9u.display_name": {
-          "source": "Sort Direction",
+          "source": "Sort direction",
           "message": "Sens du tri"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.c29ydA.field.ZGlyZWN0aW9u.short_desc": {
@@ -2316,7 +2316,7 @@
           "message": "Décroissant"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.c29ydA.field.ZmllbGQ.display_name": {
-          "source": "Sort Field",
+          "source": "Sort field",
           "message": "Champ de tri"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.c29ydA.field.ZmllbGQ.short_desc": {
@@ -2328,7 +2328,7 @@
           "message": "Sélectionnez le champ à utiliser pour trier les enregistrements"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.Y2VsbF9mb3JtYXQ.display_name": {
-          "source": "Cell Format",
+          "source": "Cell format",
           "message": "Format de cellule"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.Y2VsbF9mb3JtYXQ.short_desc": {
@@ -2360,7 +2360,7 @@
           "message": "Configurer les critères de filtrage pour limiter les enregistrements retournés"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.ZmlsdGVy.field.ZmllbGQ.display_name": {
-          "source": "Filter Field",
+          "source": "Filter field",
           "message": "Champ de filtre"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.ZmlsdGVy.field.ZmllbGQ.short_desc": {
@@ -2372,7 +2372,7 @@
           "message": "Sélectionnez le champ à utiliser pour filtrer les enregistrements"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.ZmlsdGVy.field.Zm9ybXVsYQ.display_name": {
-          "source": "Filter Formula",
+          "source": "Filter formula",
           "message": "Formule de filtre"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.ZmlsdGVy.field.Zm9ybXVsYQ.short_desc": {
@@ -2384,7 +2384,7 @@
           "message": "Une formule Airtable personnalisée à utiliser pour filtrer les enregistrements"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.ZmlsdGVy.field.dHlwZQ.display_name": {
-          "source": "Filter Type",
+          "source": "Filter type",
           "message": "Type de filtre"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.ZmlsdGVy.field.dHlwZQ.short_desc": {
@@ -2404,7 +2404,7 @@
           "message": "Égal à"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.ZmlsdGVy.field.dmFsdWU.display_name": {
-          "source": "Filter Value",
+          "source": "Filter value",
           "message": "Valeur du filtre"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.ZmlsdGVy.field.dmFsdWU.short_desc": {
@@ -2416,7 +2416,7 @@
           "message": "La valeur à comparer lors du filtrage des enregistrements"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.cmV0dXJuX2ZpZWxkc19ieV9maWVsZF9pZA.display_name": {
-          "source": "Return Fields by Field ID",
+          "source": "Return fields by field ID",
           "message": "Retourner les champs par ID de champ"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.cmV0dXJuX2ZpZWxkc19ieV9maWVsZF9pZA.short_desc": {
@@ -2440,7 +2440,7 @@
           "message": "Sélectionnez une vue spécifique de la table pour appliquer son filtrage et son tri"
         },
         "app.QWlydGFibGU.action.Z2V0X3JlY29yZA.display_name": {
-          "source": "Get Record",
+          "source": "Get record",
           "message": "Obtenir un enregistrement"
         },
         "app.QWlydGFibGU.action.Z2V0X3JlY29yZA.short_desc": {
@@ -2488,7 +2488,7 @@
           "message": "Sélectionnez ou saisissez l'ID de l'enregistrement spécifique que vous souhaitez récupérer"
         },
         "app.QWlydGFibGU.action.Y3JlYXRlX3JlY29yZA.display_name": {
-          "source": "Create Record",
+          "source": "Create record",
           "message": "Créer un enregistrement"
         },
         "app.QWlydGFibGU.action.Y3JlYXRlX3JlY29yZA.short_desc": {
@@ -2524,7 +2524,7 @@
           "message": "Sélectionnez la table spécifique au sein de la base dans laquelle l'enregistrement sera créé"
         },
         "app.QWlydGFibGU.action.ZGVsZXRlX3JlY29yZA.display_name": {
-          "source": "Delete Record",
+          "source": "Delete record",
           "message": "Supprimer l'enregistrement"
         },
         "app.QWlydGFibGU.action.ZGVsZXRlX3JlY29yZA.short_desc": {
@@ -2572,7 +2572,7 @@
           "message": "Sélectionnez ou saisissez l'ID de l'enregistrement spécifique que vous souhaitez supprimer"
         },
         "app.QWlydGFibGU.action.bGlzdF9iYXNlcw.display_name": {
-          "source": "List Bases",
+          "source": "List bases",
           "message": "Lister les bases"
         },
         "app.QWlydGFibGU.action.bGlzdF9iYXNlcw.short_desc": {
@@ -2596,7 +2596,7 @@
           "message": "Utiliser l'offset d'une réponse précédente pour récupérer la page suivante de bases"
         },
         "app.QWlydGFibGU.action.bGlzdF90YWJsZXM.display_name": {
-          "source": "List Tables",
+          "source": "List tables",
           "message": "Lister les tables"
         },
         "app.QWlydGFibGU.action.bGlzdF90YWJsZXM.short_desc": {
@@ -2620,7 +2620,7 @@
           "message": "Sélectionnez la base Airtable pour laquelle vous souhaitez lister toutes les tables disponibles"
         },
         "app.QWlydGFibGU.action.bmV3X3JlY29yZA.display_name": {
-          "source": "New Record",
+          "source": "New record",
           "message": "Nouvel enregistrement"
         },
         "app.QWlydGFibGU.action.bmV3X3JlY29yZA.short_desc": {
@@ -2668,7 +2668,7 @@
           "message": "Sélectionnez une vue spécifique de la table pour surveiller uniquement les enregistrements qui correspondent aux critères de filtrage et de tri de la vue"
         },
         "app.QWlydGFibGU.action.dXBkYXRlZF9yZWNvcmQ.display_name": {
-          "source": "Updated Record",
+          "source": "Updated record",
           "message": "Enregistrement mis à jour"
         },
         "app.QWlydGFibGU.action.dXBkYXRlZF9yZWNvcmQ.short_desc": {

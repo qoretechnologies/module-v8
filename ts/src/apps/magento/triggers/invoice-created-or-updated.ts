@@ -11,6 +11,7 @@ import {
   pollUpdatedItemsForTrigger,
 } from '../../../global/helpers/event-triggers';
 import { MAGENTO_APP_NAME } from '../constants';
+import { getMagentoRequestAuth, TMagentoRequestAuth } from '../helpers/auth';
 import { fetchMagentoData } from '../helpers/constants';
 import { EMagentoTriggerCriteria, magentoTriggerCriteria } from './constants';
 import { magentoInvoiceEventInfo } from './event-info/invoice.event-info';
@@ -36,27 +37,19 @@ const options = {
 const triggerName = 'invoice-created-or-updated';
 
 const getContextValues = (context?: TQoreAppActionFunctionContext<TCustomConnOptions>) => {
-  const token = context?.conn_opts?.token;
-  const url = context?.conn_opts?.url;
+  const { url, auth } = getMagentoRequestAuth(context?.conn_opts);
   const activationCriteria = context?.opts?.activationCriteria;
 
-  const missingValues: string[] = [];
-
-  if (!url) missingValues.push('url');
-  if (!token) missingValues.push('token');
-  if (!activationCriteria) missingValues.push('activationCriteria');
-
-  if (missingValues.length) {
+  if (!activationCriteria) {
     throw new Error(
-      `All of the following values are required: ${missingValues.join(', ')}` +
-        ` to start the magento ${triggerName}`
+      `All of the following values are required: activationCriteria to start the magento ${triggerName}`
     );
   }
 
   return {
-    token: token!,
-    url: url!,
-    activationCriteria: activationCriteria!,
+    auth,
+    url,
+    activationCriteria,
   };
 };
 
@@ -66,7 +59,7 @@ const magentoInvoiceCreatedOrUpdatedTrigger = QoreAppCreator.createLocalizedTrig
   action_code: EQoreAppActionCode.EVENT,
   options,
   event_function: async (context, update, should_stop) => {
-    const { token, url, activationCriteria } = getContextValues(
+    const { auth, url, activationCriteria } = getContextValues(
       context as TQoreAppActionFunctionContext<TCustomConnOptions>
     );
 
@@ -75,10 +68,10 @@ const magentoInvoiceCreatedOrUpdatedTrigger = QoreAppCreator.createLocalizedTrig
 
     const getRecords = isUpdatedCriteria
       ? () => {
-          return getLastUpdatedRecords(token, url);
+          return getLastUpdatedRecords(auth, url);
         }
       : () => {
-          return getLastCreatedRecords(token, url);
+          return getLastCreatedRecords(auth, url);
         };
 
     if (isUpdatedCriteria) {
@@ -101,20 +94,20 @@ const magentoInvoiceCreatedOrUpdatedTrigger = QoreAppCreator.createLocalizedTrig
     }
   },
   get_example_event_data: async (context) => {
-    const { token, url } = getContextValues(
+    const { auth, url } = getContextValues(
       context as TQoreAppActionFunctionContext<TCustomConnOptions>
     );
 
-    const records = await getLastCreatedRecords(token, url);
+    const records = await getLastCreatedRecords(auth, url);
 
     return records?.length > 0 ? records[0] : null;
   },
   event_info: magentoInvoiceEventInfo,
 });
 
-const getLastCreatedRecords = async (token: string, url: string): Promise<any> => {
+const getLastCreatedRecords = async (auth: TMagentoRequestAuth, url: string): Promise<any> => {
   const { data } = await fetchMagentoData({
-    token,
+    auth,
     url,
     path: '/V1/invoices',
     limit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
@@ -127,9 +120,9 @@ const getLastCreatedRecords = async (token: string, url: string): Promise<any> =
   return data;
 };
 
-const getLastUpdatedRecords = async (token: string, url: string): Promise<any> => {
+const getLastUpdatedRecords = async (auth: TMagentoRequestAuth, url: string): Promise<any> => {
   const { data } = await fetchMagentoData({
-    token,
+    auth,
     url,
     path: '/V1/invoices',
     limit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,

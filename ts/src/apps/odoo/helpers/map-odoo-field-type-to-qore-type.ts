@@ -1,5 +1,5 @@
 import { TQoreAnyType, TQoreAppActionOption, TQoreType } from '@qoretechnologies/ts-toolkit';
-import { createOdooClient } from './constants';
+import { createOdooClient, TOdooConnection } from './constants';
 
 export const ODOO_TO_QORE_TYPE_MAPPING: Record<string, TQoreType> = {
   char: 'string',
@@ -120,27 +120,25 @@ type TOdooField = {
   relation?: string;
 };
 
-export const getOdooModelFields = async (options: {
-  model: string;
-  subdomain: string;
-  username: string;
-  password: string;
-}): Promise<Record<string, TOdooField>> => {
+export const getOdooModelFields = async (
+  options: TOdooConnection & {
+    model: string;
+  }
+): Promise<Record<string, TOdooField>> => {
   const client = await createOdooClient(options);
 
   return await client.getFields(options.model, fieldAttributes);
 };
 
-export const mapOdooFieldsToQoreType = async (options: {
-  model: string;
-  fields: string[];
-  subdomain: string;
-  username: string;
-  password: string;
-}): Promise<Record<string, TQoreAppActionOption>> => {
-  const { fields, model, subdomain, username, password } = options;
+export const mapOdooFieldsToQoreType = async (
+  options: TOdooConnection & {
+    model: string;
+    fields: string[];
+  }
+): Promise<Record<string, TQoreAppActionOption>> => {
+  const { fields, ...connection } = options;
 
-  const fieldsData = await getOdooModelFields({ model, subdomain, username, password });
+  const fieldsData = await getOdooModelFields(connection);
   const selectedFields = fields.reduce(
     (acc, fieldName) => {
       if (fieldsData[fieldName]) {

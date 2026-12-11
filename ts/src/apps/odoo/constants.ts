@@ -11,28 +11,81 @@ export class OdooError extends Error {
   }
 }
 
+/**
+ * An Odoo connection option that is missing or invalid: its `err` property, which reaches Qore with the exception,
+ * makes the connection raise it as `CONNECTION-OPTION-ERROR` with its message, as a `ConnectionOptionError` (qore#8493)
+ */
+export class OdooOptionError extends OdooError {
+  readonly err = 'CONNECTION-OPTION-ERROR';
+
+  /**
+   * @param message the error, naming the option and what to enter
+   * @param option the option, if the error concerns one
+   */
+  constructor(
+    message: string,
+    readonly option?: string
+  ) {
+    super(message);
+    this.name = 'OdooOptionError';
+  }
+}
+
 export const ODOO_CONN_OPTIONS = {
   subdomain: {
-    display_name: 'Subdomain',
-    short_desc: 'The web address used to access your instance of Odoo.',
+    display_name: 'Odoo Online subdomain',
+    short_desc: 'For Odoo Online: the first part of the address you open Odoo at.',
     desc:
-      `For example, if your Odoo instance is accessible at 'https://mycompany.odoo.com',` +
-      ` then the subdomain is 'mycompany'.`,
+      `For Odoo Online: if you open Odoo at 'https://mycompany.odoo.com', enter 'mycompany' or ` +
+      `'mycompany.odoo.com'. Leave it empty for a self-hosted server, and enter the server URL instead.`,
     type: 'string',
+  },
+  base_url: {
+    display_name: 'Server URL',
+    short_desc: 'For a self-hosted Odoo server: the address you open Odoo at.',
+    desc:
+      `For a self-hosted Odoo server (or Odoo.sh): the address you open Odoo at, with its port if it has one, ` +
+      `for example 'https://erp.example.com' or 'http://192.168.1.20:8069'. When it is set, the subdomain is ` +
+      `not used.`,
+    type: 'string',
+  },
+  database: {
+    display_name: 'Database',
+    short_desc: 'The name of the Odoo database.',
+    desc:
+      `The name of the Odoo database, as shown in the database selector. Odoo Online uses the subdomain by ` +
+      `default. A self-hosted server needs it to log in with a user name and password, and when it hosts more ` +
+      `than one database.`,
+    type: 'string',
+  },
+  api_key: {
+    display_name: 'API key',
+    short_desc: 'An API key of an Odoo user (Odoo 19 and later).',
+    desc:
+      `An API key, created in Odoo under My Profile > Account Security > New API Key. With an API key, the ` +
+      `connection uses the [JSON-2 API](https://www.odoo.com/documentation/19.0/developer/reference/external_api.html) ` +
+      `of Odoo 19 and later, and the user name and password are not used. For older versions, enter the user ` +
+      `name and the API key as the password instead.`,
+    type: 'string',
+    sensitive: true,
   },
   username: {
     display_name: 'Username',
-    desc: `The username for your Odoo account. This is the email address you use to log in to your Odoo account.`,
+    desc:
+      `The user name (usually the email address) of your Odoo user, when logging in with a password ` +
+      `instead of an API key.`,
     type: 'string',
   },
   url: { type: 'string' },
-  ping_body: { type: 'hash' },
+  ping_body: { type: 'hash', sensitive: true },
   password: {
     display_name: 'Password',
     desc:
-      `You may need to create a local ` +
-      `[user/password/Api](https://www.odoo.com/documentation/master/developer/reference/external_api.html) ` +
-      `Key in your Odoo Online account. If your API key is not working, create a new API key.`,
+      `The password of your Odoo user, or an ` +
+      `[API key](https://www.odoo.com/documentation/master/developer/reference/external_api.html) ` +
+      `in its place. Odoo Online needs an API key when the user signs in with two-factor authentication ` +
+      `or an external provider.`,
     type: 'string',
+    sensitive: true,
   },
 } satisfies TCustomConnOptions;

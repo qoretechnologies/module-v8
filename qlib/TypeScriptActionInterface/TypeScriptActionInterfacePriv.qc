@@ -327,31 +327,36 @@ function setenv(vr, value) {
         }
     }
 
-     #! Register a dynamic JavaScript file
+    #! Register a dynamic JavaScript file
+    /** The app is registered and initialized; the registration is complete or has no effect (qore#8389): if it
+        fails, also after the master catalogue registered an app or when the app cannot be initialized, the apps that
+        it registered are deregistered, the previous versions of the apps that it replaced are registered again from
+        their directories, which are kept until the registration succeeds, as pending apps that are initialized when
+        first used, the discovery inventory of the apps is restored and the failures that it reported are not
+        retained, before the error is raised; the directory of the new source is removed.
+    */
     static *list<string> processDynamicJavaScriptAppFile(string base_dir, data fdata, *bool replace) {
         if (!master) {
             throw "APP-REGISTRATION-ERROR", "Cannot register dynamic app, as there is no master app in place";
         }
         on_error rethrow "APP-REGISTRATION-ERROR";
 
-        string uuid = UUID::get();
-        string dir = sprintf("%s/%s", base_dir, uuid);
-        # make the folder if necessary
-        mkdir_ex(dir, 0755, True);
-        string path = sprintf("%s/index.js", dir);
-        {
-            File f();
-            f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, 0644);
-            f.write(fdata);
+        string dir = TypeScriptActionInterfacePriv::writeDynamicAppDir(base_dir, fdata);
+        # the directory of the source is removed unless it was moved to the app's directory
+        bool moved;
+        on_exit if (!moved) {
+            TypeScriptActionInterfacePriv::removeDynamicAppDir(dir);
         }
+        # True while the new version's directory is in the place of the app's directory
+        bool installed;
+
+        DynamicAppContextHelper dach(base_dir, replace);
         *list<string> rv;
         *string new_dir;
-        {
-            on_error remove_path(dir);
-
-            DynamicAppContextHelper dach(base_dir, replace);
+        # the directory that was in the place of the app's directory (the previous version's), moved aside
+        *string prev_dir;
+        try {
             JavaScriptObject global = TsaiProcessState::Internal.poolGetProgram(master).getGlobal();
-            #global.setenv("CUSTOM_APPS_DIR", base_dir);
             # call the master app's dynamic registration method
             global.exports.actionsCatalogue.registerCustomApp(
                 TsaiProcessState::Api, dir
@@ -364,17 +369,173 @@ function setenv(vr, value) {
                 # the app's directory is named after the app; getDynamicAppDir() refuses a name that is not a single
                 # path component, before the name is used in any filesystem operation
                 new_dir = getDynamicAppDir(base_dir, rv[0]);
+                # a directory in its place is moved aside in the same directory, and moved back if the new one
+                # cannot take its place
+                if (hstat(new_dir)) {
+                    string aside = sprintf("%s/.%s.previous", base_dir, UUID::get());
+                    rename(new_dir, aside);
+                    prev_dir = aside;
+                }
+                move_path(dir, new_dir);
+                moved = True;
+                installed = True;
+                # the app is initialized in the registration: if it cannot be, the registration is undone; a
+                # registration that its initialization makes is not part of this one
+                DynamicAppContextSuspendHelper dacsh();
+                TsaiProcessState::Internal.initApp(rv[0]);
             }
+        } catch (hash<ExceptionInfo> ex) {
+            list<string> errs = ();
+            if (installed) {
+                # the new version's directory is removed; the previous version's takes its place again below
+                try {
+                    remove_path(new_dir);
+                    installed = False;
+                } catch (hash<ExceptionInfo> ex1) {
+                    errs += sprintf("the directory %y of the new version could not be removed: %s: %s", new_dir,
+                        ex1.err, ex1.desc);
+                }
+            }
+            if (prev_dir) {
+                if (installed) {
+                    errs += sprintf("the directory of the previous version is kept in %y", prev_dir);
+                } else {
+                    try {
+                        rename(prev_dir, new_dir);
+                        remove prev_dir;
+                    } catch (hash<ExceptionInfo> ex1) {
+                        errs += sprintf("the directory of the previous version could not be moved back to %y; it is "
+                            "kept in %y: %s: %s", new_dir, prev_dir, ex1.err, ex1.desc);
+                    }
+                }
+            }
+            # the previous version is not registered again from the new version's directory
+            if (installed && DynamicAppContextHelper::getReplaced(){rv[0]} == new_dir) {
+                DynamicAppContextHelper::addReplaced(rv[0], NOTHING);
+            }
+            errs += TypeScriptActionInterfacePriv::rollbackDynamicRegistration() ?? ();
+            if (errs) {
+                throw ex.err, sprintf("%s; the registration could not be undone completely: %s", ex.desc,
+                    foldl $1 + "; " + $2, errs), ex.arg;
+            }
+            rethrow;
         }
 
-        if (new_dir) {
-            # rename directory
-            if (hstat(new_dir)) {
-                remove_path(new_dir);
+        # the registration succeeded: the failures that it reported are retained
+        TypeScriptActionInterfacePriv::retainDynamicFailures();
+        # the directories of the previous versions are removed
+        if (prev_dir) {
+            TypeScriptActionInterfacePriv::removeDynamicAppDir(prev_dir);
+        }
+        foreach hash<auto> i in ((DynamicAppContextHelper::getReplaced() ?? {}).pairIterator()) {
+            if (i.value && i.value != new_dir && hstat(i.value)) {
+                TypeScriptActionInterfacePriv::removeDynamicAppDir(i.value);
             }
-            move_path(dir, new_dir);
         }
         return rv;
+    }
+
+    #! Writes the source of a dynamic app to a new directory below the given directory; returns the new directory
+    private static string writeDynamicAppDir(string base_dir, data fdata) {
+        string dir = sprintf("%s/%s", base_dir, UUID::get());
+        # make the folder if necessary
+        mkdir_ex(dir, 0755, True);
+        on_error TypeScriptActionInterfacePriv::removeDynamicAppDir(dir);
+        File f();
+        f.open2(dir + "/index.js", O_CREAT | O_WRONLY | O_TRUNC, 0644);
+        f.write(fdata);
+        return dir;
+    }
+
+    #! Removes a directory of a dynamic app; an error is logged
+    private static removeDynamicAppDir(string dir) {
+        try {
+            remove_path(dir);
+        } catch (hash<ExceptionInfo> ex) {
+            TSAI::error("TypeScriptActionInterface: cannot remove directory %y: %s: %s", dir, ex.err, ex.desc);
+        }
+    }
+
+    #! Retains the failures that the dynamic registration of the current thread reported (qore#8389)
+    private static retainDynamicFailures() {
+        foreach hash<auto> f in (DynamicAppContextHelper::getFailures()) {
+            DataProviderActionCatalog::reportInitializationFailure(f.kind, f.app, f.action, f.ex, f.module_context);
+        }
+    }
+
+    #! Undoes the dynamic registration of the current thread, which failed (qore#8389)
+    /** The apps that it registered are deregistered, with their directories kept, the previous versions of the apps
+        that it replaced are registered again from their directories and the discovery inventory of the apps that it
+        changed is restored; does not throw
+
+        @return the errors that prevented the registration from being undone completely, which are also logged
+    */
+    private static *list<string> rollbackDynamicRegistration() {
+        list<string> errs = ();
+        foreach string name in (DynamicAppContextHelper::getApps()) {
+            try {
+                TsaiProcessState::Internal.deregisterFailedDynamicApp(name);
+            } catch (hash<ExceptionInfo> ex) {
+                errs += sprintf("app %y could not be deregistered: %s: %s", name, ex.err, ex.desc);
+            }
+        }
+        hash<string, hash<auto>> inventory = DynamicAppContextHelper::getInventory() ?? {};
+        foreach hash<auto> i in ((DynamicAppContextHelper::getReplaced() ?? {}).pairIterator()) {
+            try {
+                if (!i.value) {
+                    throw "APP-REGISTRATION-ERROR", "its directory is not in place to register it from";
+                }
+                TypeScriptActionInterfacePriv::restoreDynamicApp(i.key, i.value);
+            } catch (hash<ExceptionInfo> ex) {
+                errs += sprintf("the previous version of app %y could not be registered again: %s: %s", i.key,
+                    ex.err, ex.desc);
+                # the app is not registered: it has no inventory
+                inventory{i.key} = {"exists": False, "batch": False};
+            }
+        }
+        try {
+            TsaiProcessState::Internal.restoreDynamicInventory(inventory);
+        } catch (hash<ExceptionInfo> ex) {
+            errs += sprintf("the discovery inventory could not be restored: %s: %s", ex.err, ex.desc);
+        }
+        foreach string err in (errs) {
+            TSAI::error("TypeScriptActionInterface: undoing a failed dynamic app registration: %s", err);
+        }
+        return errs ?: NOTHING;
+    }
+
+    #! Registers the previous version of a dynamic app again from its directory (qore#8389)
+    /** The source is registered from a new directory, as when it was first registered: the master catalogue loads
+        the source of a directory once, so a version loaded from the app's own directory before could be registered
+        in its place; the app's directory stays the one given.
+    */
+    private static restoreDynamicApp(string name, string path) {
+        string base_dir = dirname(path);
+        string dir = TypeScriptActionInterfacePriv::writeDynamicAppDir(base_dir,
+            File::readBinaryFile(path + "/index.js"));
+        on_exit TypeScriptActionInterfacePriv::removeDynamicAppDir(dir);
+
+        DynamicAppContextHelper dach(base_dir);
+        try {
+            JavaScriptObject global = TsaiProcessState::Internal.poolGetProgram(master).getGlobal();
+            global.exports.actionsCatalogue.registerCustomApp(TsaiProcessState::Api, dir);
+            *list<string> apps = DynamicAppContextHelper::getApps();
+            if (apps != (name,)) {
+                throw "APP-REGISTRATION-ERROR", sprintf("its directory %y registered %y", path, apps);
+            }
+        } catch (hash<ExceptionInfo> ex) {
+            foreach string app in (DynamicAppContextHelper::getApps()) {
+                try {
+                    TsaiProcessState::Internal.deregisterFailedDynamicApp(app);
+                } catch (hash<ExceptionInfo> ex1) {
+                    TSAI::error("TypeScriptActionInterface: cannot deregister app %y: %s: %s", app, ex1.err,
+                        ex1.desc);
+                }
+            }
+            rethrow;
+        }
+        TypeScriptActionInterfacePriv::retainDynamicFailures();
+        TSAI::info("Registered the previous version of dynamic app %y again from %y", name, path);
     }
 
     #! Returns the directory of a dynamic app below the given custom apps directory
@@ -917,28 +1078,44 @@ class IgnoreDuplicateAppHelper {
     }
 }
 thread_local *bool _app_completing_pending;
+thread_local *string _app_completing_pending_dir;
 #! Set while loading the implementation of an app that was registered pending from the index
 /** When set, registerApp() completes the existing pending entry (fills in the app's
     closures/pool) instead of throwing "already registered" or re-registering the
     pending connection scheme + catalogue entry, which already point at the correct
     initApp() closure.  See design/lazy-app-loading.md.
+
+    The directory of the app catalogue that the pending entry recorded is kept too: the completed entry
+    replaces the pending one, and the paths in the app's definition (ex: \c "schemas/asana.swagger.json") are
+    relative to the catalogue directory, not to the working directory of the process that happens to initialize the
+    app, which is arbitrary (see getDir()).
 */
 class CompletingPendingAppHelper {
     private {
         *bool b;
+        *string d;
     }
 
-    constructor() {
+    #! @param dir the directory of the app catalogue that the pending entry recorded as the base of the app's paths
+    constructor(*string dir) {
         b = _app_completing_pending;
+        d = _app_completing_pending_dir;
         _app_completing_pending = True;
+        _app_completing_pending_dir = dir;
     }
 
     destructor() {
         _app_completing_pending = b;
+        _app_completing_pending_dir = d;
     }
 
     static *bool get() {
         return _app_completing_pending;
+    }
+
+    #! Returns the catalogue directory of the pending entry that is being completed, if any
+    static *string getDir() {
+        return _app_completing_pending_dir;
     }
 }
 thread_local *hash<auto> _app_ctx;
@@ -949,15 +1126,20 @@ class DynamicAppContextHelper {
 
     constructor(string path, *bool replace) {
         old = _app_ctx;
-        _app_ctx.info = {
+        # a new context: a registration made while another one is in progress in the same thread (as when a
+        # failed registration registers the previous version of an app again) records only its own apps
+        # (qore#8389)
+        hash<auto> ctx = {};
+        ctx.info = {
             "info": {
                 "path": path,
             },
             "dynamic": True,
         };
         if (replace) {
-            _app_ctx.replace = True;
+            ctx.replace = True;
         }
+        _app_ctx = ctx;
     }
 
     destructor() {
@@ -983,6 +1165,67 @@ class DynamicAppContextHelper {
 
     static *bool replacing() {
         return _app_ctx.replace;
+    }
+
+    #! Returns @ref True if a dynamic registration is in progress in the current thread
+    static bool active() {
+        return exists _app_ctx.info;
+    }
+
+    #! Records a previous version of an app that the registration deregistered, with its kept directory, if any
+    /** If the registration fails, the previous version is registered again from its directory (qore#8389)
+    */
+    static addReplaced(string name, *string path) {
+        _app_ctx.replaced{name} = path;
+    }
+
+    #! Returns the previous versions of apps that the registration deregistered: name -> directory
+    static *hash<string, *string> getReplaced() {
+        return _app_ctx.replaced;
+    }
+
+    #! Returns @ref True if the discovery inventory of the app before the registration is recorded
+    static bool hasInventory(string app) {
+        return exists _app_ctx.inventory{app};
+    }
+
+    #! Records the discovery inventory of an app before the registration changed it
+    static addInventory(string app, hash<auto> inventory) {
+        _app_ctx.inventory{app} = inventory;
+    }
+
+    #! Returns the discovery inventory of the apps before the registration changed it
+    static *hash<string, hash<auto>> getInventory() {
+        return _app_ctx.inventory;
+    }
+
+    #! Records a failure that the registration reported; it is retained only if the registration succeeds
+    static addFailure(hash<auto> failure) {
+        _app_ctx.failures += (failure,);
+    }
+
+    #! Returns the failures that the registration reported
+    static *list<hash<auto>> getFailures() {
+        return _app_ctx.failures;
+    }
+}
+
+#! Suspends the dynamic registration in progress in the current thread, if any (qore#8389)
+/** A registration made while it is suspended, as by the initialization of the app that the dynamic registration
+    registered, is not part of the dynamic registration
+*/
+class DynamicAppContextSuspendHelper {
+    private {
+        *hash<auto> old;
+    }
+
+    constructor() {
+        old = _app_ctx;
+        remove _app_ctx;
+    }
+
+    destructor() {
+        _app_ctx = old;
     }
 }
 

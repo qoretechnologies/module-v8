@@ -1,0 +1,314 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+%modern
+
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires v8
+%requires FsUtil
+%requires DataProvider
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+
+%exec-class TypeScriptDataTermsTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! The processing and billing declarations of JavaScript apps and actions reach the catalog (qore#8376)
+/** A dynamic JavaScript app declares where an app or action processes customer data (\c processing) and how its use
+    is billed (\c billing) as plain objects; they are registered as the catalog's typed records, with the app's
+    declarations inherited by its actions and overridden by an action's own.  The effective date of the billing
+    terms is a JavaScript \c Date, which the bridge converts to an absolute date, or an ISO-8601 string.  Invalid
+    declarations are refused with an initialization failure.  The test runs itself again in a child process with a
+    master catalogue of its own, so that it registers only its own apps.
+*/
+class TypeScriptDataTermsTest inherits QUnit::Test {
+    public {
+        #! the environment variable that marks the child process
+        const ChildEnv = "QORE_V8_TEST_DATA_TERMS_CHILD";
+
+        #! the environment variables that give the module an app catalogue to load when it is initialized
+        const CatalogueEnv = ("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT", "QORE_TYPESCRIPT_ACTION_SCRIPTS",
+            "QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS", "QORE_DATA_PROVIDERS", "QORE_CONNECTION_PROVIDERS",
+            "QORE_DATASOURCE_PROVIDERS", "QORE_PROVIDER_INDEX_DIR");
+
+        #! the master catalogue: no apps of its own; registers a dynamic app with its actions through the API, as the
+        #! real one does
+        const Master = "const path = require('path');
+exports.actionsCatalogue = {
+    registerAppActions: function(api) {},
+    getNewAppDirs: function() { return []; },
+    registerCustomApp: function(api, appFolder) {
+        const app = require(path.join(appFolder, 'index.js')).default;
+        const { actions, ...rest } = app;
+        api.registerDiscoveryInventory([{ app: app.name },
+            ...actions.map((action) => ({ app: action.app, action: action.action }))]);
+        api.registerApp(rest);
+        actions.forEach((action) => api.registerAction(action));
+    },
+};
+";
+
+        #! 2026-11-02T00:00:00Z
+        const Nov2 = 2026-11-02T00:00:00Z;
+    }
+
+    private {
+        #! the directory of the dynamic apps
+        string dir;
+
+        #! the temporary directory of the child
+        TmpDir tmp;
+    }
+
+    constructor() : Test("TypeScriptDataTerms", "1.0") {
+        if (!ENV{ChildEnv}) {
+            set_return_value(runChild());
+            return;
+        }
+        addTestCase("an action's declarations are registered as records", \actionTerms());
+        addTestCase("an app's declarations are inherited and overridden by its actions", \appTerms());
+        addTestCase("the effective date is a Date or an ISO-8601 string", \effectiveDates());
+        addTestCase("invalid declarations are refused", \invalidTerms());
+        addTestCase("the bridge converts a JavaScript Date to a Qore date", \bridgeDates());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        if (ENV{ChildEnv}) {
+            tmp = new TmpDir();
+            dir = tmp.path + "/dynamic";
+            mkdir(dir);
+        }
+    }
+
+    #! runs this test in a child process with the master catalogue of the test; returns its exit code
+    private int runChild() {
+        TmpDir cat();
+        File f();
+        f.open2(cat.path + "/index.js", O_CREAT | O_WRONLY | O_TRUNC, 0644);
+        f.write(Master);
+        f.close();
+        hash<auto> env = ENV - CatalogueEnv;
+        env.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT = cat.path + "/index.js";
+        env{ChildEnv} = "1";
+        string module_dir = ENV.QORE_V8_TEST_QMOD_DIR ?? (get_script_dir() + "/../qlib");
+        env.QORE_MODULE_DIR = module_dir + ":" + (ENV.QORE_MODULE_DIR ?? "");
+        hash<auto> result = Process::run(Process::getExecutablePath(), QORE_ARGV[1..], {"env": env});
+        print(result.stdout);
+        stderr.print(result.stderr);
+        return result.exit_code;
+    }
+
+    actionTerms() {
+        string app = "DataTermsAction";
+        register(app, NOTHING, "processing: { locality: 'external', external_recipient: 'first.example.invalid' },
+    billing: { model: 'metered', unit: 'page', source: 'https://terms.example.invalid/first',
+        effective_date: new Date('2026-11-02T00:00:00Z') },");
+        assertEq(("combine",), (map $1.action, DataProviderActionCatalog::getActions(app)), failures(app));
+        hash<DataProviderProcessingInfo> processing = DataProviderActionCatalog::getActionProcessing(app, "combine");
+        assertEq("external", processing.locality);
+        assertEq("first.example.invalid", processing.external_recipient);
+        hash<DataProviderBillingInfo> billing = DataProviderActionCatalog::getActionBilling(app, "combine");
+        assertEq("metered", billing.model);
+        assertEq("page", billing.unit);
+        assertEq("https://terms.example.invalid/first", billing.source);
+        assertEq(usecs(Nov2), usecs(billing.effective_date));
+        # the action's record as the catalog stores it
+        hash<DataProviderActionInfo> action = DataProviderActionCatalog::getAppActionEx(app, "combine");
+        assertEq(processing, action.processing);
+        assertEq(billing, action.billing);
+    }
+
+    appTerms() {
+        string app = "DataTermsApp";
+        register(app, "processing: { locality: 'external', external_recipient: 'vendor.example.invalid' },
+    billing: { model: 'subscription', source: 'https://terms.example.invalid/app', effective_date: '2026-11-02' },",
+            NOTHING, "{ action: 'override', billing: { model: 'metered', unit: 'request' },
+        processing: { locality: 'local' } }");
+        assertEq(("combine", "override"), sort(map $1.action, DataProviderActionCatalog::getActions(app)),
+            failures(app));
+        hash<DataProviderAppInfo> info = DataProviderActionCatalog::getAppEx(app);
+        assertEq("vendor.example.invalid", info.processing.external_recipient);
+        assertEq("subscription", info.billing.model);
+        assertEq(usecs(Nov2), usecs(info.billing.effective_date));
+
+        # an action without declarations inherits the app's
+        assertEq(<DataProviderProcessingInfo>{"locality": "external", "external_recipient": "vendor.example.invalid"},
+            DataProviderActionCatalog::getActionProcessing(app, "combine"));
+        hash<DataProviderBillingInfo> billing = DataProviderActionCatalog::getActionBilling(app, "combine");
+        assertEq("subscription", billing.model);
+        assertEq("https://terms.example.invalid/app", billing.source);
+        assertEq(usecs(Nov2), usecs(billing.effective_date));
+
+        # an action's fields override the app's; the others are inherited
+        hash<DataProviderProcessingInfo> processing = DataProviderActionCatalog::getActionProcessing(app, "override");
+        assertEq("local", processing.locality);
+        billing = DataProviderActionCatalog::getActionBilling(app, "override");
+        assertEq("metered", billing.model);
+        assertEq("request", billing.unit);
+        assertEq("https://terms.example.invalid/app", billing.source);
+        assertEq(usecs(Nov2), usecs(billing.effective_date));
+    }
+
+    effectiveDates() {
+        # the JavaScript value of effective_date -> the expected time, as microseconds since the epoch (UTC)
+        hash<string, int> cases = {
+            "new Date('2026-11-02T00:00:00Z')": usecs(Nov2),
+            "new Date(Date.UTC(2026, 10, 2, 3, 4, 5, 678))": usecs(2026-11-02T03:04:05.678Z),
+            # before the epoch, with milliseconds
+            "new Date(-500)": -500000,
+            "'2026-11-02T00:00:00Z'": usecs(Nov2),
+            "'2026-11-02T01:30:00+02:00'": usecs(2026-11-01T23:30:00Z),
+            "'2026-11-02T00:00:00.250Z'": usecs(2026-11-02T00:00:00.250Z),
+            "'2026-11-02T00:00Z'": usecs(Nov2),
+            # a date alone is midnight UTC, as for JavaScript's Date
+            "'2026-11-02'": usecs(Nov2),
+        };
+        int i = 0;
+        foreach hash<auto> c in (cases.pairIterator()) {
+            string app = sprintf("DataTermsDate%d", ++i);
+            register(app, NOTHING, sprintf("billing: { model: 'metered', effective_date: %s },", c.key));
+            assertEq(("combine",), (map $1.action, DataProviderActionCatalog::getActions(app)),
+                c.key + ": " + failures(app));
+            date d = DataProviderActionCatalog::getActionBilling(app, "combine").effective_date;
+            assertTrue(d.absolute(), c.key);
+            assertEq(c.value, usecs(d), c.key);
+        }
+    }
+
+    invalidTerms() {
+        # the declaration -> the error of the failure
+        hash<string, string> cases = {
+            "processing: { locality: 'external', recipient: 'x' },": "HASHDECL-INIT-ERROR",
+            "processing: { locality: 1 },": "RUNTIME-TYPE-ERROR",
+            "processing: 'external',": "TYPESCRIPT-ACTION-ERROR",
+            "billing: { model: 'metered', rate: 3 },": "HASHDECL-INIT-ERROR",
+            "billing: { effective_date: 'next week' },": "TYPESCRIPT-ACTION-ERROR",
+            "billing: { effective_date: '2026-11-02T00:00:00' },": "TYPESCRIPT-ACTION-ERROR",
+            "billing: { effective_date: '2026-13-02' },": "INVALID-DATE",
+            "billing: { effective_date: 1793577600000 },": "TYPESCRIPT-ACTION-ERROR",
+            "billing: { effective_date: new Date('not a date') },": "JAVASCRIPT-TYPE-ERROR",
+            "billing: [],": "TYPESCRIPT-ACTION-ERROR",
+        };
+        int i = 0;
+        foreach hash<auto> c in (cases.pairIterator()) {
+            string app = sprintf("DataTermsBad%d", ++i);
+            try {
+                register(app, NOTHING, c.key);
+            } catch (hash<ExceptionInfo> ex) {
+                # a conversion error in the bridge, before the action reaches the catalog, refuses the registration
+                # of the app, with the error in the description
+                assertEq("APP-REGISTRATION-ERROR", ex.err, c.key + ": " + ex.desc);
+                assertRegex(c.value, ex.desc, c.key);
+                assertEq((), (map $1.action, DataProviderActionCatalog::getActions(app)), c.key);
+                continue;
+            }
+            assertEq((), (map $1.action, DataProviderActionCatalog::getActions(app)), c.key);
+            list<hash<auto>> f = select DataProviderActionCatalog::getInitializationFailures(), $1.app == app;
+            assertEq(1, f.size(), c.key + ": " + failures(app));
+            assertEq(c.value, f[0].error, c.key + ": " + failures(app));
+        }
+
+        # an invalid app-level declaration refuses the app
+        string app = "DataTermsBadApp";
+        *hash<ExceptionInfo> err;
+        try {
+            register(app, "billing: { model: 'metered', rate: 3 },");
+        } catch (hash<ExceptionInfo> ex) {
+            err = ex;
+        }
+        # the app is registered, but cannot be initialized: the registration is refused and has no effect
+        # (qore#8389)
+        assertEq("APP-REGISTRATION-ERROR", err.err, failures(app));
+        assertRegex("DataProviderBillingInfo.*unknown key 'rate'", err.desc);
+        assertEq((), (select DataProviderActionCatalog::getInitializationFailures(), $1.app == app));
+        assertNothing(DataProviderActionCatalog::getApp(app));
+    }
+
+    bridgeDates() {
+        JavaScriptProgram js("var d = new Date(Date.UTC(2026, 10, 2, 3, 4, 5, 678));
+var obj = { a: { when: d, list: [d] } };
+var bad = new Date('not a date');
+var badobj = { when: bad };
+", "dates.js");
+        JavaScriptObject global = js.getGlobal();
+        # a value read from JavaScript
+        auto d = global.d;
+        assertEq(Type::Date, d.type());
+        assertEq(usecs(2026-11-02T03:04:05.678Z), usecs(d));
+        # nested in an object converted to data
+        hash<auto> obj = global.obj.toData();
+        assertEq(Type::Date, obj.a.when.type());
+        assertEq(usecs(2026-11-02T03:04:05.678Z), usecs(obj.a.when));
+        assertEq(usecs(2026-11-02T03:04:05.678Z), usecs(obj.a.list[0]));
+        # an invalid Date has no time
+        assertThrows("JAVASCRIPT-TYPE-ERROR", "invalid JavaScript Date", sub () { auto x = global.bad; remove x; });
+        assertThrows("JAVASCRIPT-TYPE-ERROR", "invalid JavaScript Date", sub () { global.badobj.toData(); });
+    }
+
+    #! returns the microseconds since the epoch (UTC) of an absolute date
+    static *int usecs(*date d) {
+        return exists d ? get_epoch_seconds(d) * 1000000 + d.microseconds() : NOTHING;
+    }
+
+    #! registers a dynamic app with the action "combine", with the declarations given and more actions
+    private register(string app, *string app_decl, *string action_decl, *string more_actions) {
+        string src = sprintf("const app = '%s';
+module.exports.default = {
+  name: app,
+  display_name: app,
+  desc: 'Combines attachments',
+  short_desc: 'Combines attachments',
+  logo: 'PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=',
+  logo_file_name: 'fixture.svg',
+  logo_mime_type: 'image/svg+xml',
+  %s
+  actions: [{
+    app,
+    action: 'combine',
+    action_code: 2,
+    display_name: 'Combine attachments',
+    short_desc: 'Combine attachments',
+    desc: 'Combine attachments',
+    %s
+    options: {
+      first: { type: 'string', required: true, display_name: 'First', desc: 'The first attachment' },
+    },
+    response_type: 'string',
+    api_function: ({ first }) => first,
+  }%s],
+};
+", app, app_decl ?? "", action_decl ?? "", more_actions ? ", " + addActionDefaults(more_actions) : "");
+        TypeScriptActionInterface::registerDynamicAppsFromJavaScript(dir, src, True);
+    }
+
+    #! adds the fields that every action needs to the JavaScript object of an action
+    static string addActionDefaults(string action) {
+        return regex_subst(action, "^\\{", "{ app, action_code: 2, display_name: 'Action', short_desc: 'Action', "
+            "desc: 'Action', response_type: 'string', api_function: () => 'x', ");
+    }
+
+    #! returns the initialization failures of an app, for assertion messages
+    static string failures(string app) {
+        return sprintf("%y", select DataProviderActionCatalog::getInitializationFailures(), $1.app == app);
+    }
+}
+%else
+class TypeScriptDataTermsTest inherits QUnit::Test {
+    constructor() : Test("TypeScriptDataTerms", "1.0") {
+        addTestCase("skipped", \skipped());
+        set_return_value(main());
+    }
+
+    skipped() {
+        testSkip("the process module is not available");
+    }
+}
+%endif

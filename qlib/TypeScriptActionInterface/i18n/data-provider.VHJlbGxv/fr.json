@@ -28,7 +28,7 @@
           "message": "Effectuez un appel API HTTP / REST personnalisé vers **Trello** en utilisant l'authentification de la connexion configurée.\n\nSpécifiez la méthode HTTP, le chemin de l'URI (relatif à l'URL de base de l'API de la connexion), les paramètres de requête facultatifs, les en-têtes et le corps de la requête. La réponse est renvoyée sous forme de hachage contenant le code d'état, les en-têtes de réponse et le corps de la réponse.\n\nUtilisez cette action pour les points de terminaison qui ne sont pas encore exposés en tant qu'actions de premier ordre sur cette application."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
+          "source": "HTTP method",
           "message": "Méthode HTTP"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
@@ -136,7 +136,7 @@
           "message": "HTTP `TRACE`"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
+          "source": "URI path",
           "message": "Chemin URI"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
@@ -148,7 +148,7 @@
           "message": "Le chemin URI relatif à l'URL de base de l'API de la connexion. Peut contenir des espaces réservés `{name}` remplacés à partir de `path_vars`. Exemple : `/users/{id}/comments`."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
+          "source": "Body type",
           "message": "Type de corps"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
@@ -156,7 +156,7 @@
           "message": "Comment le corps est sérialisé et quel Content-Type est envoyé"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
           "message": "Sélectionne le mode de sérialisation du corps et l'en-tête `Content-Type` correspondant. La modification de ce champ remanie l'éditeur `body` - sélectionner JSON affiche un éditeur JSON, sélectionner Formulaire multipart affiche un sélecteur de fichier, et ainsi de suite."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
@@ -196,7 +196,7 @@
           "message": "Sérialiser un hash de champs de formulaire sous forme de `application/x-www-form-urlencoded`. Le corps doit être un hash dont les valeurs sont des scalaires (chaînes/nombres/booléens)."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
+          "source": "Multipart form",
           "message": "Formulaire multipart"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
@@ -232,7 +232,7 @@
           "message": "Envoyer le corps en YAML. Si le corps est un hash, il est sérialisé en YAML ; s'il s'agit d'une chaîne, il est envoyé tel quel. Définit `Content-Type: application/x-yaml`."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
+          "source": "Plain text",
           "message": "Texte brut"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
@@ -244,7 +244,7 @@
           "message": "Envoyer le corps en texte brut. Le corps doit être une chaîne. Définit `Content-Type: text/plain`."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
+          "source": "Raw binary",
           "message": "Binaire brut"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
@@ -268,7 +268,7 @@
           "message": "Le corps de la requête. Le type effectif dépend de `body_type` : JSON/form/YAML attendent un hash, XML/texte attendent une chaîne, multipart attend une structure de fichier, binaire attend des octets bruts."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
+          "source": "Path variables",
           "message": "Variables de chemin"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
@@ -280,7 +280,7 @@
           "message": "Hachage des valeurs substituées dans les espaces réservés `{name}` dans le chemin URI. Exemple : avec `path = /users/{id}` et `path_vars = {id: 123}`, le framework envoie `/users/123`. Les valeurs sont encodées en URL."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
+          "source": "Query arguments",
           "message": "Arguments de la requête"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
@@ -292,7 +292,7 @@
           "message": "Hachage des paramètres de chaîne de requête à ajouter au chemin URI. Les valeurs sont encodées en URL ; les valeurs de liste sont jointes avec `,`."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
+          "source": "Custom headers",
           "message": "En-têtes personnalisés"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
@@ -304,7 +304,7 @@
           "message": "Hash d'en-têtes personnalisés ajoutés à la requête. Ils remplacent tous les en-têtes par défaut définis par `body_type` (par ex. fournir `Content-Type` ici prévaut sur la valeur par défaut du type de corps)."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
+          "source": "Expected status codes",
           "message": "Codes d'état attendus"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
@@ -316,7 +316,7 @@
           "message": "Liste optionnelle de codes d'état HTTP traités comme des succès. Si elle est définie et que le statut de la réponse n'est pas dans cette liste, l'action lève `REST-STATUS-ERROR`. Lorsqu'elle n'est pas définie, le comportement par défaut du client REST s'applique (généralement : 2xx est un succès, non-2xx lève une exception)."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
+          "source": "Return errors as data",
           "message": "Retourner les erreurs sous forme de données"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
@@ -328,7 +328,7 @@
           "message": "Si `True`, les réponses HTTP non-2xx sont retournées sous la forme du hash de réponse normal (avec le code d'état réel) au lieu de lever `REST-RESPONSE-ERROR`. Utile pour traiter les codes 4xx/5xx comme des données - par ex. vérifier si une ressource existe. Remplace le paramètre `error_passthru` de la connexion pour cet appel uniquement."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
+          "source": "Include debug info",
           "message": "Inclure les informations de débogage"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
@@ -460,11 +460,11 @@
           "message": "Le nom de la table"
         },
         "app.VHJlbGxv.action.cG9zdC1ib2FyZHM.display_name": {
-          "source": "Create a Board",
+          "source": "Create a board",
           "message": "Créer un tableau"
         },
         "app.VHJlbGxv.action.cG9zdC1ib2FyZHM.short_desc": {
-          "source": "Create a Board",
+          "source": "Create a board",
           "message": "Créer un tableau"
         },
         "app.VHJlbGxv.action.cG9zdC1ib2FyZHM.desc": {
@@ -472,11 +472,11 @@
           "message": "Créer un nouveau tableau."
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWJvYXJkcy1pZA.display_name": {
-          "source": "Delete a Board",
+          "source": "Delete a board",
           "message": "Supprimer un tableau"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWJvYXJkcy1pZA.short_desc": {
-          "source": "Delete a Board",
+          "source": "Delete a board",
           "message": "Supprimer un tableau"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWJvYXJkcy1pZA.desc": {
@@ -484,11 +484,11 @@
           "message": "Supprimer un tableau."
         },
         "app.VHJlbGxv.action.Z2V0LWJvYXJkcy1pZA.display_name": {
-          "source": "Get a Board",
+          "source": "Get a board",
           "message": "Obtenir un tableau"
         },
         "app.VHJlbGxv.action.Z2V0LWJvYXJkcy1pZA.short_desc": {
-          "source": "Get a Board",
+          "source": "Get a board",
           "message": "Obtenir un tableau"
         },
         "app.VHJlbGxv.action.Z2V0LWJvYXJkcy1pZA.desc": {
@@ -496,11 +496,11 @@
           "message": "Demander un seul tableau."
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZA.display_name": {
-          "source": "Update a Board",
+          "source": "Update a board",
           "message": "Mettre à jour un tableau"
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZA.short_desc": {
-          "source": "Update a Board",
+          "source": "Update a board",
           "message": "Mettre à jour un tableau"
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZA.desc": {
@@ -508,11 +508,11 @@
           "message": "Mettre à jour un tableau existant par ID"
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZC1tZW1iZXJzLWlkbWVtYmVy.display_name": {
-          "source": "Add a Member to a Board",
+          "source": "Add a member to a board",
           "message": "Ajouter un membre à un tableau"
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZC1tZW1iZXJzLWlkbWVtYmVy.short_desc": {
-          "source": "Add a Member to a Board",
+          "source": "Add a member to a board",
           "message": "Ajouter un membre à un tableau"
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZC1tZW1iZXJzLWlkbWVtYmVy.desc": {
@@ -520,11 +520,11 @@
           "message": "Ajouter un membre au tableau."
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcw.display_name": {
-          "source": "Create a New Card",
+          "source": "Create a new card",
           "message": "Créer une nouvelle carte"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcw.short_desc": {
-          "source": "Create a new Card",
+          "source": "Create a new card",
           "message": "Créer une nouvelle carte"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcw.desc": {
@@ -532,11 +532,11 @@
           "message": "Créer une nouvelle carte. Les paramètres de requête peuvent également être remplacés par un corps de requête JSON."
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlk.display_name": {
-          "source": "Update a Card",
+          "source": "Update a card",
           "message": "Mettre à jour une carte"
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlk.short_desc": {
-          "source": "Update a Card",
+          "source": "Update a card",
           "message": "Mettre à jour une carte"
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlk.desc": {
@@ -544,11 +544,11 @@
           "message": "Mettre à jour une carte. Les paramètres de requête peuvent également être remplacés par un corps de requête JSON."
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1hY3Rpb25zLWNvbW1lbnRz.display_name": {
-          "source": "Add a New Comment to a Card",
+          "source": "Add a new comment to a card",
           "message": "Ajouter un nouveau commentaire à une carte"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1hY3Rpb25zLWNvbW1lbnRz.short_desc": {
-          "source": "Add a new comment to a Card",
+          "source": "Add a new comment to a card",
           "message": "Ajouter un nouveau commentaire à une carte"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1hY3Rpb25zLWNvbW1lbnRz.desc": {
@@ -556,11 +556,11 @@
           "message": "Ajouter un nouveau commentaire à une carte"
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlkLWNoZWNraXRlbS1pZGNoZWNraXRlbQ.display_name": {
-          "source": "Update a Checkitem on a Card",
+          "source": "Update a checkitem on a card",
           "message": "Mettre à jour un élément de checklist sur une carte"
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlkLWNoZWNraXRlbS1pZGNoZWNraXRlbQ.short_desc": {
-          "source": "Update a checkItem on a Card",
+          "source": "Update a checkitem on a card",
           "message": "Mettre à jour un élément de checklist sur une carte"
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlkLWNoZWNraXRlbS1pZGNoZWNraXRlbQ.desc": {
@@ -568,11 +568,11 @@
           "message": "Mettre à jour un élément dans une checklist sur une carte."
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZGxhYmVscw.display_name": {
-          "source": "Add a Label to a Card",
+          "source": "Add a label to a card",
           "message": "Ajouter une étiquette à une carte"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZGxhYmVscw.short_desc": {
-          "source": "Add a Label to a Card",
+          "source": "Add a label to a card",
           "message": "Ajouter une étiquette à une carte"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZGxhYmVscw.desc": {
@@ -580,11 +580,11 @@
           "message": "Ajouter une étiquette à une carte"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZG1lbWJlcnM.display_name": {
-          "source": "Add a Member to a Card",
+          "source": "Add a member to a card",
           "message": "Ajouter un membre à une carte"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZG1lbWJlcnM.short_desc": {
-          "source": "Add a Member to a Card",
+          "source": "Add a member to a card",
           "message": "Ajouter un membre à une carte"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZG1lbWJlcnM.desc": {
@@ -592,11 +592,11 @@
           "message": "Ajouter un membre à une carte"
         },
         "app.VHJlbGxv.action.Z2V0LWNoZWNrbGlzdHMtaWQtY2hlY2tpdGVtcw.display_name": {
-          "source": "Get Checkitems on a Checklist",
+          "source": "Get checkitems on a checklist",
           "message": "Obtenir les éléments d'une checklist"
         },
         "app.VHJlbGxv.action.Z2V0LWNoZWNrbGlzdHMtaWQtY2hlY2tpdGVtcw.short_desc": {
-          "source": "Get Checkitems on a Checklist",
+          "source": "Get checkitems on a checklist",
           "message": "Obtenir les éléments d'une checklist"
         },
         "app.VHJlbGxv.action.Z2V0LWNoZWNrbGlzdHMtaWQtY2hlY2tpdGVtcw.desc": {
@@ -604,11 +604,11 @@
           "message": "Get-checklists-id-checkitems"
         },
         "app.VHJlbGxv.action.cG9zdC1jaGVja2xpc3RzLWlkLWNoZWNraXRlbXM.display_name": {
-          "source": "Create Checkitem on Checklist",
+          "source": "Create checkitem on checklist",
           "message": "Créer un élément de checklist dans une checklist"
         },
         "app.VHJlbGxv.action.cG9zdC1jaGVja2xpc3RzLWlkLWNoZWNraXRlbXM.short_desc": {
-          "source": "Create Checkitem on Checklist",
+          "source": "Create checkitem on checklist",
           "message": "Créer un élément de checklist dans une checklist"
         },
         "app.VHJlbGxv.action.cG9zdC1jaGVja2xpc3RzLWlkLWNoZWNraXRlbXM.desc": {
@@ -616,11 +616,11 @@
           "message": "Post-checklists-id-checkitems"
         },
         "app.VHJlbGxv.action.cG9zdC1sYWJlbHM.display_name": {
-          "source": "Create a Label",
+          "source": "Create a label",
           "message": "Créer une étiquette"
         },
         "app.VHJlbGxv.action.cG9zdC1sYWJlbHM.short_desc": {
-          "source": "Create a Label",
+          "source": "Create a label",
           "message": "Créer une étiquette"
         },
         "app.VHJlbGxv.action.cG9zdC1sYWJlbHM.desc": {
@@ -628,11 +628,11 @@
           "message": "Créer une nouvelle étiquette sur un tableau."
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWxhYmVscy1pZA.display_name": {
-          "source": "Delete a Label",
+          "source": "Delete a label",
           "message": "Supprimer une étiquette"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWxhYmVscy1pZA.short_desc": {
-          "source": "Delete a Label",
+          "source": "Delete a label",
           "message": "Supprimer une étiquette"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWxhYmVscy1pZA.desc": {
@@ -640,11 +640,11 @@
           "message": "Supprimer une étiquette par ID."
         },
         "app.VHJlbGxv.action.Z2V0LWxhYmVscy1pZA.display_name": {
-          "source": "Get a Label",
+          "source": "Get a label",
           "message": "Obtenir une étiquette"
         },
         "app.VHJlbGxv.action.Z2V0LWxhYmVscy1pZA.short_desc": {
-          "source": "Get a Label",
+          "source": "Get a label",
           "message": "Obtenir une étiquette"
         },
         "app.VHJlbGxv.action.Z2V0LWxhYmVscy1pZA.desc": {
@@ -652,11 +652,11 @@
           "message": "Obtenir des informations sur une seule étiquette."
         },
         "app.VHJlbGxv.action.cHV0LWxhYmVscy1pZA.display_name": {
-          "source": "Update a Label",
+          "source": "Update a label",
           "message": "Mettre à jour une étiquette"
         },
         "app.VHJlbGxv.action.cHV0LWxhYmVscy1pZA.short_desc": {
-          "source": "Update a Label",
+          "source": "Update a label",
           "message": "Mettre à jour une étiquette"
         },
         "app.VHJlbGxv.action.cHV0LWxhYmVscy1pZA.desc": {
@@ -664,11 +664,11 @@
           "message": "Mettre à jour une étiquette par ID."
         },
         "app.VHJlbGxv.action.cG9zdC1saXN0cw.display_name": {
-          "source": "Create a New List",
+          "source": "Create a new list",
           "message": "Créer une nouvelle liste"
         },
         "app.VHJlbGxv.action.cG9zdC1saXN0cw.short_desc": {
-          "source": "Create a new List",
+          "source": "Create a new list",
           "message": "Créer une nouvelle liste"
         },
         "app.VHJlbGxv.action.cG9zdC1saXN0cw.desc": {
@@ -676,11 +676,11 @@
           "message": "Créer une nouvelle liste sur un tableau"
         },
         "app.VHJlbGxv.action.Z2V0LWxpc3RzLWlk.display_name": {
-          "source": "Get a List",
+          "source": "Get a list",
           "message": "Obtenir une liste"
         },
         "app.VHJlbGxv.action.Z2V0LWxpc3RzLWlk.short_desc": {
-          "source": "Get a List",
+          "source": "Get a list",
           "message": "Obtenir une liste"
         },
         "app.VHJlbGxv.action.Z2V0LWxpc3RzLWlk.desc": {
@@ -688,11 +688,11 @@
           "message": "Obtenir des informations sur une liste"
         },
         "app.VHJlbGxv.action.cHV0LWxpc3RzLWlk.display_name": {
-          "source": "Update a List",
+          "source": "Update a list",
           "message": "Mettre à jour une liste"
         },
         "app.VHJlbGxv.action.cHV0LWxpc3RzLWlk.short_desc": {
-          "source": "Update a List",
+          "source": "Update a list",
           "message": "Mettre à jour une liste"
         },
         "app.VHJlbGxv.action.cHV0LWxpc3RzLWlk.desc": {
@@ -700,11 +700,11 @@
           "message": "Mettre à jour les propriétés d'une liste"
         },
         "app.VHJlbGxv.action.Z2V0LW1lbWJlcnMtaWQ.display_name": {
-          "source": "Get a Member",
+          "source": "Get a member",
           "message": "Obtenir un membre"
         },
         "app.VHJlbGxv.action.Z2V0LW1lbWJlcnMtaWQ.short_desc": {
-          "source": "Get a Member",
+          "source": "Get a member",
           "message": "Obtenir un membre"
         },
         "app.VHJlbGxv.action.Z2V0LW1lbWJlcnMtaWQ.desc": {
@@ -712,11 +712,11 @@
           "message": "Obtenir un membre"
         },
         "app.VHJlbGxv.action.cHV0LW1lbWJlcnMtaWQ.display_name": {
-          "source": "Update a Member",
+          "source": "Update a member",
           "message": "Mettre à jour un membre"
         },
         "app.VHJlbGxv.action.cHV0LW1lbWJlcnMtaWQ.short_desc": {
-          "source": "Update a Member",
+          "source": "Update a member",
           "message": "Mettre à jour un membre"
         },
         "app.VHJlbGxv.action.cHV0LW1lbWJlcnMtaWQ.desc": {
@@ -724,11 +724,11 @@
           "message": "Mettre à jour un membre"
         },
         "app.VHJlbGxv.action.cG9zdC1vcmdhbml6YXRpb25z.display_name": {
-          "source": "Create a New Organization",
+          "source": "Create a new organization",
           "message": "Créer une nouvelle organisation"
         },
         "app.VHJlbGxv.action.cG9zdC1vcmdhbml6YXRpb25z.short_desc": {
-          "source": "Create a new Organization",
+          "source": "Create a new organization",
           "message": "Créer une nouvelle organisation"
         },
         "app.VHJlbGxv.action.cG9zdC1vcmdhbml6YXRpb25z.desc": {
@@ -784,11 +784,11 @@
           "message": "Une URL commençant par `http://` ou `https://`"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQ.display_name": {
-          "source": "Delete an Organization",
+          "source": "Delete an organization",
           "message": "Supprimer une organisation"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQ.short_desc": {
-          "source": "Delete an Organization",
+          "source": "Delete an organization",
           "message": "Supprimer une organisation"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQ.desc": {
@@ -796,11 +796,11 @@
           "message": "Supprimer une organisation"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQ.display_name": {
-          "source": "Get an Organization",
+          "source": "Get an organization",
           "message": "Obtenir une organisation"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQ.short_desc": {
-          "source": "Get an Organization",
+          "source": "Get an organization",
           "message": "Obtenir une organisation"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQ.desc": {
@@ -808,11 +808,11 @@
           "message": "Get-organizations-id"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQ.display_name": {
-          "source": "Update an Organization",
+          "source": "Update an organization",
           "message": "Mettre à jour une organisation"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQ.short_desc": {
-          "source": "Update an Organization",
+          "source": "Update an organization",
           "message": "Mettre à jour une organisation"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQ.desc": {
@@ -820,11 +820,11 @@
           "message": "Mettre à jour une organisation"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtYm9hcmRz.display_name": {
-          "source": "Get Boards in an Organization",
+          "source": "Get boards in an organization",
           "message": "Obtenir les tableaux d'une organisation"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtYm9hcmRz.short_desc": {
-          "source": "Get Boards in an Organization",
+          "source": "Get boards in an organization",
           "message": "Obtenir les tableaux d'une organisation"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtYm9hcmRz.desc": {
@@ -832,11 +832,11 @@
           "message": "Lister les tableaux d'un espace de travail"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.display_name": {
-          "source": "Get the Members of an Organization",
+          "source": "Get the members of an organization",
           "message": "Obtenir les membres d'une organisation"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.short_desc": {
-          "source": "Get the Members of an Organization",
+          "source": "Get the members of an organization",
           "message": "Obtenir les membres d'une organisation"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.desc": {
@@ -844,11 +844,11 @@
           "message": "Lister les membres d'un espace de travail"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.display_name": {
-          "source": "Update an Organization's Members",
+          "source": "Update an organization's members",
           "message": "Mettre à jour les membres d'une organisation"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.short_desc": {
-          "source": "Update an Organization's Members",
+          "source": "Update an organization's members",
           "message": "Mettre à jour les membres d'une organisation"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.desc": {
@@ -856,11 +856,11 @@
           "message": "Put-organizations-id-members"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.display_name": {
-          "source": "Remove a Member from an Organization",
+          "source": "Remove a member from an organization",
           "message": "Supprimer un membre d'une organisation"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.short_desc": {
-          "source": "Remove a Member from an Organization",
+          "source": "Remove a member from an organization",
           "message": "Supprimer un membre d'une organisation"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.desc": {
@@ -868,11 +868,11 @@
           "message": "Supprimer un membre d'un espace de travail"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycy1pZG1lbWJlcg.display_name": {
-          "source": "Update a Member of an Organization",
+          "source": "Update a member of an organization",
           "message": "Mettre à jour un membre d'une organisation"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycy1pZG1lbWJlcg.short_desc": {
-          "source": "Update a Member of an Organization",
+          "source": "Update a member of an organization",
           "message": "Mettre à jour un membre d'une organisation"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycy1pZG1lbWJlcg.desc": {
@@ -880,11 +880,11 @@
           "message": "Ajouter un membre à un espace de travail ou mettre à jour son type de membre."
         },
         "app.VHJlbGxv.action.Z2V0LXNlYXJjaC1tZW1iZXJz.display_name": {
-          "source": "Search for Members",
+          "source": "Search for members",
           "message": "Rechercher des membres"
         },
         "app.VHJlbGxv.action.Z2V0LXNlYXJjaC1tZW1iZXJz.short_desc": {
-          "source": "Search for Members",
+          "source": "Search for members",
           "message": "Rechercher des membres"
         },
         "app.VHJlbGxv.action.Z2V0LXNlYXJjaC1tZW1iZXJz.desc": {
@@ -892,7 +892,7 @@
           "message": "Rechercher des membres Trello."
         },
         "app.VHJlbGxv.action.Y2FyZC1kdWU.display_name": {
-          "source": "Card Due",
+          "source": "Card due",
           "message": "Carte échue"
         },
         "app.VHJlbGxv.action.Y2FyZC1kdWU.short_desc": {
@@ -948,7 +948,7 @@
           "message": "Sélectionnez une liste spécifique à surveiller pour les cartes en retard. Requis uniquement si la source est définie sur « list »."
         },
         "app.VHJlbGxv.action.Y2FyZC1kdWU.option.aW5jbHVkZUR1ZUNvbXBsZXRl.display_name": {
-          "source": "Include Completed Cards",
+          "source": "Include completed cards",
           "message": "Inclure les cartes terminées"
         },
         "app.VHJlbGxv.action.Y2FyZC1kdWU.option.aW5jbHVkZUR1ZUNvbXBsZXRl.short_desc": {
@@ -960,7 +960,7 @@
           "message": "Lorsque cette option est activée, le déclencheur inclut les cartes en retard qui ont été marquées comme terminées. Par défaut, seules les cartes en retard incomplètes sont incluses."
         },
         "app.VHJlbGxv.action.bmV3LWJvYXJk.display_name": {
-          "source": "New Board",
+          "source": "New board",
           "message": "Nouveau tableau"
         },
         "app.VHJlbGxv.action.bmV3LWJvYXJk.short_desc": {
@@ -972,7 +972,7 @@
           "message": "Ce déclencheur s'active lorsqu'un nouveau tableau Trello est créé ou partagé avec l'utilisateur authentifié."
         },
         "app.VHJlbGxv.action.bmV3LWNhcmQ.display_name": {
-          "source": "New Card",
+          "source": "New card",
           "message": "Nouvelle carte"
         },
         "app.VHJlbGxv.action.bmV3LWNhcmQ.short_desc": {
@@ -1028,7 +1028,7 @@
           "message": "Sélectionnez une liste spécifique à surveiller pour les nouvelles cartes. Requis uniquement si Source est défini sur \"list\"."
         },
         "app.VHJlbGxv.action.bmV3LWxhYmVs.display_name": {
-          "source": "New Label",
+          "source": "New label",
           "message": "Nouvelle étiquette"
         },
         "app.VHJlbGxv.action.bmV3LWxhYmVs.short_desc": {
@@ -1052,7 +1052,7 @@
           "message": "Sélectionnez le tableau Trello sur lequel vous souhaitez surveiller la création de nouvelles étiquettes."
         },
         "app.VHJlbGxv.action.bmV3LWxpc3Q.display_name": {
-          "source": "New List",
+          "source": "New list",
           "message": "Nouvelle liste"
         },
         "app.VHJlbGxv.action.bmV3LWxpc3Q.short_desc": {
@@ -1076,7 +1076,7 @@
           "message": "Sélectionnez le tableau Trello sur lequel vous souhaitez surveiller la création de nouvelles listes."
         },
         "app.VHJlbGxv.action.bmV3LWxpc3Q.option.aW5jbHVkZUFyY2hpdmVkTGlzdHM.display_name": {
-          "source": "Include Archived Lists",
+          "source": "Include archived lists",
           "message": "Inclure les listes archivées"
         },
         "app.VHJlbGxv.action.bmV3LWxpc3Q.option.aW5jbHVkZUFyY2hpdmVkTGlzdHM.short_desc": {
@@ -1088,7 +1088,7 @@
           "message": "Lorsqu'il est activé, le déclencheur inclut les nouvelles listes qui sont archivées. Par défaut, seules les listes ouvertes sont incluses."
         },
         "app.VHJlbGxv.action.bmV3LW1lbWJlcg.display_name": {
-          "source": "New Member",
+          "source": "New member",
           "message": "Nouveau membre"
         },
         "app.VHJlbGxv.action.bmV3LW1lbWJlcg.short_desc": {

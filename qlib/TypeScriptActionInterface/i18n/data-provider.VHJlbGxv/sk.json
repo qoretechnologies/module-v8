@@ -28,7 +28,7 @@
           "message": "Vykonajte vlastné volanie HTTP / REST API do **Trello** pomocou overenia nakonfigurovaného pripojenia.\n\nZadajte metódu HTTP, cestu URI (relatívnu k základnej adrese URL rozhrania API daného pripojenia), voliteľné parametre dotazu, hlavičky a telo požiadavky. Odpoveď sa vráti ako hash obsahujúci stavový kód, hlavičky odpovede a telo odpovede.\n\nTúto akciu použite pre koncové body, ktoré ešte nie sú sprístupnené ako prvotriedne akcie v tejto aplikácii."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
+          "source": "HTTP method",
           "message": "Metóda HTTP"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
@@ -136,7 +136,7 @@
           "message": "HTTP `TRACE`"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
+          "source": "URI path",
           "message": "Cesta URI"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
@@ -148,7 +148,7 @@
           "message": "Cesta URI relatívna k základnej adrese URL API spojenia. Môže obsahovať žolíky `{name}`, ktoré sú nahradené z `path_vars`. Príklad: `/users/{id}/comments`."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
+          "source": "Body type",
           "message": "Typ tela"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
@@ -156,7 +156,7 @@
           "message": "Ako sa telo serializuje a aký Content-Type sa odosiela"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
           "message": "Vyberie režim serializácie tela a zodpovedajúcu hlavičku `Content-Type`. Zmena tohto poľa zmení editor `body` - výber JSON zobrazí editor JSON, výber Multipart Form zobrazí výber súborov a podobne."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
@@ -196,7 +196,7 @@
           "message": "Serializovať hash polí formulára ako `application/x-www-form-urlencoded`. Telo musí byť hash, ktorého hodnoty sú skaláre (reťazce/čísla/booleovské hodnoty)."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
+          "source": "Multipart form",
           "message": "Multipart formulár"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
@@ -232,7 +232,7 @@
           "message": "Odoslať telo ako YAML. Ak je telo hash, serializuje sa do YAML; ak je to reťazec, odosiela sa doslovne. Nastavuje `Content-Type: application/x-yaml`."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
+          "source": "Plain text",
           "message": "Čistý text"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
@@ -244,7 +244,7 @@
           "message": "Odoslať telo ako čistý text. Telo musí byť reťazec. Nastavuje `Content-Type: text/plain`."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
+          "source": "Raw binary",
           "message": "Surové binárne dáta"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
@@ -268,7 +268,7 @@
           "message": "Telo požiadavky. Efektívny typ závisí od `body_type`: JSON/formulár/YAML očakávajú hash, XML/text očakávajú reťazec, multipart očakáva štruktúru súboru, binárny typ očakáva neopracované bajty."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
+          "source": "Path variables",
           "message": "Premenné cesty"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
@@ -280,7 +280,7 @@
           "message": "Hash hodnôt nahradených do zastupiteľných objektov `{name}` v ceste URI. Príklad: s `path = /users/{id}` a `path_vars = {id: 123}` rozhranie odosiela `/users/123`. Hodnoty sú zakódované v URL."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
+          "source": "Query arguments",
           "message": "Argumenty dopytu"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
@@ -292,7 +292,7 @@
           "message": "Hash parametrov reťazca dopytu na pripojenie k ceste URI. Hodnoty sú zakódované v URL; hodnoty zoznamu sú spojené pomocou `,`."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
+          "source": "Custom headers",
           "message": "Vlastné hlavičky"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
@@ -304,7 +304,7 @@
           "message": "Hash vlastných hlavičiek pridaných k požiadavke. Tie prepíšu akékoľvek predvolené hlavičky nastavené pomocou `body_type` (napr. zadanie `Content-Type` na tomto mieste má prednosť pred predvolenou hodnotou typu tela)."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
+          "source": "Expected status codes",
           "message": "Očakávané stavové kódy"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
@@ -316,7 +316,7 @@
           "message": "Voliteľný zoznam stavových kódov HTTP považovaných za úspech. Ak je nastavený a stav odpovede nie je v tomto zozname, akcia vyvolá `REST-STATUS-ERROR`. Ak nie je nastavený, uplatní sa predvolené správanie klienta REST (zvyčajne: 2xx je úspech, iné ako 2xx vyvolá výnimku)."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
+          "source": "Return errors as data",
           "message": "Vrátiť chyby ako dáta"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
@@ -328,7 +328,7 @@
           "message": "Ak je `True`, odpovede HTTP iné ako 2xx sa vrátia ako normálny hash odpovede (s reálnym stavovým kódom) namiesto vyvolania `REST-RESPONSE-ERROR`. Užitočné na spracovanie 4xx/5xx ako dát – napr. kontrola, či zdroj existuje. Prepíše nastavenie `error_passthru` spojenia len pre toto volanie."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
+          "source": "Include debug info",
           "message": "Zahrnúť ladiace informácie"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
@@ -460,11 +460,11 @@
           "message": "Názov tabuľky"
         },
         "app.VHJlbGxv.action.cG9zdC1ib2FyZHM.display_name": {
-          "source": "Create a Board",
+          "source": "Create a board",
           "message": "Vytvoriť nástenku"
         },
         "app.VHJlbGxv.action.cG9zdC1ib2FyZHM.short_desc": {
-          "source": "Create a Board",
+          "source": "Create a board",
           "message": "Vytvoriť nástenku"
         },
         "app.VHJlbGxv.action.cG9zdC1ib2FyZHM.desc": {
@@ -472,11 +472,11 @@
           "message": "Vytvoriť novú nástenku."
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWJvYXJkcy1pZA.display_name": {
-          "source": "Delete a Board",
+          "source": "Delete a board",
           "message": "Odstrániť nástenku"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWJvYXJkcy1pZA.short_desc": {
-          "source": "Delete a Board",
+          "source": "Delete a board",
           "message": "Odstrániť nástenku"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWJvYXJkcy1pZA.desc": {
@@ -484,11 +484,11 @@
           "message": "Odstrániť nástenku."
         },
         "app.VHJlbGxv.action.Z2V0LWJvYXJkcy1pZA.display_name": {
-          "source": "Get a Board",
+          "source": "Get a board",
           "message": "Získať nástenku"
         },
         "app.VHJlbGxv.action.Z2V0LWJvYXJkcy1pZA.short_desc": {
-          "source": "Get a Board",
+          "source": "Get a board",
           "message": "Získať nástenku"
         },
         "app.VHJlbGxv.action.Z2V0LWJvYXJkcy1pZA.desc": {
@@ -496,11 +496,11 @@
           "message": "Vyžiadať jednu nástenku."
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZA.display_name": {
-          "source": "Update a Board",
+          "source": "Update a board",
           "message": "Aktualizovať nástenku"
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZA.short_desc": {
-          "source": "Update a Board",
+          "source": "Update a board",
           "message": "Aktualizovať nástenku"
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZA.desc": {
@@ -508,11 +508,11 @@
           "message": "Aktualizovať existujúcu nástenku podľa ID"
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZC1tZW1iZXJzLWlkbWVtYmVy.display_name": {
-          "source": "Add a Member to a Board",
+          "source": "Add a member to a board",
           "message": "Pridať člena na nástenku"
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZC1tZW1iZXJzLWlkbWVtYmVy.short_desc": {
-          "source": "Add a Member to a Board",
+          "source": "Add a member to a board",
           "message": "Pridať člena na nástenku"
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZC1tZW1iZXJzLWlkbWVtYmVy.desc": {
@@ -520,11 +520,11 @@
           "message": "Pridať člena na nástenku."
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcw.display_name": {
-          "source": "Create a New Card",
+          "source": "Create a new card",
           "message": "Vytvoriť novú kartu"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcw.short_desc": {
-          "source": "Create a new Card",
+          "source": "Create a new card",
           "message": "Vytvoriť novú kartu"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcw.desc": {
@@ -532,11 +532,11 @@
           "message": "Vytvoriť novú kartu. Parametre dotazu je možné namiesto toho nahradiť aj telom požiadavky JSON."
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlk.display_name": {
-          "source": "Update a Card",
+          "source": "Update a card",
           "message": "Aktualizovať kartu"
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlk.short_desc": {
-          "source": "Update a Card",
+          "source": "Update a card",
           "message": "Aktualizovať kartu"
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlk.desc": {
@@ -544,11 +544,11 @@
           "message": "Aktualizovať kartu. Parametre požiadavky môžu byť namiesto toho nahradené telom požiadavky vo formáte JSON."
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1hY3Rpb25zLWNvbW1lbnRz.display_name": {
-          "source": "Add a New Comment to a Card",
+          "source": "Add a new comment to a card",
           "message": "Pridať nový komentár ku karte"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1hY3Rpb25zLWNvbW1lbnRz.short_desc": {
-          "source": "Add a new comment to a Card",
+          "source": "Add a new comment to a card",
           "message": "Pridať nový komentár ku karte"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1hY3Rpb25zLWNvbW1lbnRz.desc": {
@@ -556,11 +556,11 @@
           "message": "Pridať nový komentár ku karte"
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlkLWNoZWNraXRlbS1pZGNoZWNraXRlbQ.display_name": {
-          "source": "Update a Checkitem on a Card",
+          "source": "Update a checkitem on a card",
           "message": "Aktualizovať položku na karte"
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlkLWNoZWNraXRlbS1pZGNoZWNraXRlbQ.short_desc": {
-          "source": "Update a checkItem on a Card",
+          "source": "Update a checkitem on a card",
           "message": "Aktualizovať položku na karte"
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlkLWNoZWNraXRlbS1pZGNoZWNraXRlbQ.desc": {
@@ -568,11 +568,11 @@
           "message": "Aktualizovať položku v kontrolnom zozname na karte."
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZGxhYmVscw.display_name": {
-          "source": "Add a Label to a Card",
+          "source": "Add a label to a card",
           "message": "Pridať štítok na kartu"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZGxhYmVscw.short_desc": {
-          "source": "Add a Label to a Card",
+          "source": "Add a label to a card",
           "message": "Pridať štítok na kartu"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZGxhYmVscw.desc": {
@@ -580,11 +580,11 @@
           "message": "Pridať štítok ku karte"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZG1lbWJlcnM.display_name": {
-          "source": "Add a Member to a Card",
+          "source": "Add a member to a card",
           "message": "Pridať člena ku karte"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZG1lbWJlcnM.short_desc": {
-          "source": "Add a Member to a Card",
+          "source": "Add a member to a card",
           "message": "Pridať člena ku karte"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZG1lbWJlcnM.desc": {
@@ -592,11 +592,11 @@
           "message": "Pridať člena ku karte"
         },
         "app.VHJlbGxv.action.Z2V0LWNoZWNrbGlzdHMtaWQtY2hlY2tpdGVtcw.display_name": {
-          "source": "Get Checkitems on a Checklist",
+          "source": "Get checkitems on a checklist",
           "message": "Získať položky v kontrolnom zozname"
         },
         "app.VHJlbGxv.action.Z2V0LWNoZWNrbGlzdHMtaWQtY2hlY2tpdGVtcw.short_desc": {
-          "source": "Get Checkitems on a Checklist",
+          "source": "Get checkitems on a checklist",
           "message": "Získať položky v kontrolnom zozname"
         },
         "app.VHJlbGxv.action.Z2V0LWNoZWNrbGlzdHMtaWQtY2hlY2tpdGVtcw.desc": {
@@ -604,11 +604,11 @@
           "message": "Get-checklists-id-checkitems"
         },
         "app.VHJlbGxv.action.cG9zdC1jaGVja2xpc3RzLWlkLWNoZWNraXRlbXM.display_name": {
-          "source": "Create Checkitem on Checklist",
+          "source": "Create checkitem on checklist",
           "message": "Vytvoriť položku v kontrolnom zozname"
         },
         "app.VHJlbGxv.action.cG9zdC1jaGVja2xpc3RzLWlkLWNoZWNraXRlbXM.short_desc": {
-          "source": "Create Checkitem on Checklist",
+          "source": "Create checkitem on checklist",
           "message": "Vytvoriť položku v kontrolnom zozname"
         },
         "app.VHJlbGxv.action.cG9zdC1jaGVja2xpc3RzLWlkLWNoZWNraXRlbXM.desc": {
@@ -616,11 +616,11 @@
           "message": "Post-checklists-id-checkitems"
         },
         "app.VHJlbGxv.action.cG9zdC1sYWJlbHM.display_name": {
-          "source": "Create a Label",
+          "source": "Create a label",
           "message": "Vytvoriť štítok"
         },
         "app.VHJlbGxv.action.cG9zdC1sYWJlbHM.short_desc": {
-          "source": "Create a Label",
+          "source": "Create a label",
           "message": "Vytvoriť štítok"
         },
         "app.VHJlbGxv.action.cG9zdC1sYWJlbHM.desc": {
@@ -628,11 +628,11 @@
           "message": "Vytvoriť nový štítok na nástenke."
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWxhYmVscy1pZA.display_name": {
-          "source": "Delete a Label",
+          "source": "Delete a label",
           "message": "Odstrániť štítok"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWxhYmVscy1pZA.short_desc": {
-          "source": "Delete a Label",
+          "source": "Delete a label",
           "message": "Odstrániť štítok"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWxhYmVscy1pZA.desc": {
@@ -640,11 +640,11 @@
           "message": "Odstrániť štítok podľa ID."
         },
         "app.VHJlbGxv.action.Z2V0LWxhYmVscy1pZA.display_name": {
-          "source": "Get a Label",
+          "source": "Get a label",
           "message": "Získať štítok"
         },
         "app.VHJlbGxv.action.Z2V0LWxhYmVscy1pZA.short_desc": {
-          "source": "Get a Label",
+          "source": "Get a label",
           "message": "Získať štítok"
         },
         "app.VHJlbGxv.action.Z2V0LWxhYmVscy1pZA.desc": {
@@ -652,11 +652,11 @@
           "message": "Získať informácie o jednom štítku."
         },
         "app.VHJlbGxv.action.cHV0LWxhYmVscy1pZA.display_name": {
-          "source": "Update a Label",
+          "source": "Update a label",
           "message": "Aktualizovať štítok"
         },
         "app.VHJlbGxv.action.cHV0LWxhYmVscy1pZA.short_desc": {
-          "source": "Update a Label",
+          "source": "Update a label",
           "message": "Aktualizovať štítok"
         },
         "app.VHJlbGxv.action.cHV0LWxhYmVscy1pZA.desc": {
@@ -664,11 +664,11 @@
           "message": "Aktualizovať štítok podľa ID."
         },
         "app.VHJlbGxv.action.cG9zdC1saXN0cw.display_name": {
-          "source": "Create a New List",
+          "source": "Create a new list",
           "message": "Vytvoriť nový zoznam"
         },
         "app.VHJlbGxv.action.cG9zdC1saXN0cw.short_desc": {
-          "source": "Create a new List",
+          "source": "Create a new list",
           "message": "Vytvoriť nový zoznam"
         },
         "app.VHJlbGxv.action.cG9zdC1saXN0cw.desc": {
@@ -676,11 +676,11 @@
           "message": "Vytvoriť nový zoznam na nástenke"
         },
         "app.VHJlbGxv.action.Z2V0LWxpc3RzLWlk.display_name": {
-          "source": "Get a List",
+          "source": "Get a list",
           "message": "Získať zoznam"
         },
         "app.VHJlbGxv.action.Z2V0LWxpc3RzLWlk.short_desc": {
-          "source": "Get a List",
+          "source": "Get a list",
           "message": "Získať zoznam"
         },
         "app.VHJlbGxv.action.Z2V0LWxpc3RzLWlk.desc": {
@@ -688,11 +688,11 @@
           "message": "Získať informácie o zozname"
         },
         "app.VHJlbGxv.action.cHV0LWxpc3RzLWlk.display_name": {
-          "source": "Update a List",
+          "source": "Update a list",
           "message": "Aktualizovať zoznam"
         },
         "app.VHJlbGxv.action.cHV0LWxpc3RzLWlk.short_desc": {
-          "source": "Update a List",
+          "source": "Update a list",
           "message": "Aktualizovať zoznam"
         },
         "app.VHJlbGxv.action.cHV0LWxpc3RzLWlk.desc": {
@@ -700,11 +700,11 @@
           "message": "Aktualizovať vlastnosti zoznamu"
         },
         "app.VHJlbGxv.action.Z2V0LW1lbWJlcnMtaWQ.display_name": {
-          "source": "Get a Member",
+          "source": "Get a member",
           "message": "Získať člena"
         },
         "app.VHJlbGxv.action.Z2V0LW1lbWJlcnMtaWQ.short_desc": {
-          "source": "Get a Member",
+          "source": "Get a member",
           "message": "Získať člena"
         },
         "app.VHJlbGxv.action.Z2V0LW1lbWJlcnMtaWQ.desc": {
@@ -712,11 +712,11 @@
           "message": "Získať člena"
         },
         "app.VHJlbGxv.action.cHV0LW1lbWJlcnMtaWQ.display_name": {
-          "source": "Update a Member",
+          "source": "Update a member",
           "message": "Aktualizovať člena"
         },
         "app.VHJlbGxv.action.cHV0LW1lbWJlcnMtaWQ.short_desc": {
-          "source": "Update a Member",
+          "source": "Update a member",
           "message": "Aktualizovať člena"
         },
         "app.VHJlbGxv.action.cHV0LW1lbWJlcnMtaWQ.desc": {
@@ -724,11 +724,11 @@
           "message": "Aktualizovať člena"
         },
         "app.VHJlbGxv.action.cG9zdC1vcmdhbml6YXRpb25z.display_name": {
-          "source": "Create a New Organization",
+          "source": "Create a new organization",
           "message": "Vytvoriť novú organizáciu"
         },
         "app.VHJlbGxv.action.cG9zdC1vcmdhbml6YXRpb25z.short_desc": {
-          "source": "Create a new Organization",
+          "source": "Create a new organization",
           "message": "Vytvoriť novú organizáciu"
         },
         "app.VHJlbGxv.action.cG9zdC1vcmdhbml6YXRpb25z.desc": {
@@ -784,11 +784,11 @@
           "message": "URL začínajúca na `http://` alebo `https://`"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQ.display_name": {
-          "source": "Delete an Organization",
+          "source": "Delete an organization",
           "message": "Odstrániť organizáciu"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQ.short_desc": {
-          "source": "Delete an Organization",
+          "source": "Delete an organization",
           "message": "Odstrániť organizáciu"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQ.desc": {
@@ -796,11 +796,11 @@
           "message": "Odstrániť organizáciu"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQ.display_name": {
-          "source": "Get an Organization",
+          "source": "Get an organization",
           "message": "Získať organizáciu"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQ.short_desc": {
-          "source": "Get an Organization",
+          "source": "Get an organization",
           "message": "Získať organizáciu"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQ.desc": {
@@ -808,11 +808,11 @@
           "message": "Get-organizations-id"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQ.display_name": {
-          "source": "Update an Organization",
+          "source": "Update an organization",
           "message": "Aktualizovať organizáciu"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQ.short_desc": {
-          "source": "Update an Organization",
+          "source": "Update an organization",
           "message": "Aktualizovať organizáciu"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQ.desc": {
@@ -820,11 +820,11 @@
           "message": "Aktualizovať organizáciu"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtYm9hcmRz.display_name": {
-          "source": "Get Boards in an Organization",
+          "source": "Get boards in an organization",
           "message": "Získať nástenky v organizácii"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtYm9hcmRz.short_desc": {
-          "source": "Get Boards in an Organization",
+          "source": "Get boards in an organization",
           "message": "Získať nástenky v organizácii"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtYm9hcmRz.desc": {
@@ -832,11 +832,11 @@
           "message": "Zoznam násteniek v pracovnom priestore"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.display_name": {
-          "source": "Get the Members of an Organization",
+          "source": "Get the members of an organization",
           "message": "Získať členov organizácie"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.short_desc": {
-          "source": "Get the Members of an Organization",
+          "source": "Get the members of an organization",
           "message": "Získať členov organizácie"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.desc": {
@@ -844,11 +844,11 @@
           "message": "Zoznam členov v pracovnom priestore"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.display_name": {
-          "source": "Update an Organization's Members",
+          "source": "Update an organization's members",
           "message": "Aktualizovať členov organizácie"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.short_desc": {
-          "source": "Update an Organization's Members",
+          "source": "Update an organization's members",
           "message": "Aktualizovať členov organizácie"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.desc": {
@@ -856,11 +856,11 @@
           "message": "Put-organizations-id-members"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.display_name": {
-          "source": "Remove a Member from an Organization",
+          "source": "Remove a member from an organization",
           "message": "Odstrániť člena z organizácie"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.short_desc": {
-          "source": "Remove a Member from an Organization",
+          "source": "Remove a member from an organization",
           "message": "Odstrániť člena z organizácie"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.desc": {
@@ -868,11 +868,11 @@
           "message": "Odstrániť člena z pracovného priestoru"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycy1pZG1lbWJlcg.display_name": {
-          "source": "Update a Member of an Organization",
+          "source": "Update a member of an organization",
           "message": "Aktualizovať člena organizácie"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycy1pZG1lbWJlcg.short_desc": {
-          "source": "Update a Member of an Organization",
+          "source": "Update a member of an organization",
           "message": "Aktualizovať člena organizácie"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycy1pZG1lbWJlcg.desc": {
@@ -880,11 +880,11 @@
           "message": "Pridať člena do pracovného priestoru alebo aktualizovať jeho typ člena."
         },
         "app.VHJlbGxv.action.Z2V0LXNlYXJjaC1tZW1iZXJz.display_name": {
-          "source": "Search for Members",
+          "source": "Search for members",
           "message": "Vyhľadať členov"
         },
         "app.VHJlbGxv.action.Z2V0LXNlYXJjaC1tZW1iZXJz.short_desc": {
-          "source": "Search for Members",
+          "source": "Search for members",
           "message": "Vyhľadať členov"
         },
         "app.VHJlbGxv.action.Z2V0LXNlYXJjaC1tZW1iZXJz.desc": {
@@ -892,7 +892,7 @@
           "message": "Vyhľadať členov v Trello."
         },
         "app.VHJlbGxv.action.Y2FyZC1kdWU.display_name": {
-          "source": "Card Due",
+          "source": "Card due",
           "message": "Karta po termíne"
         },
         "app.VHJlbGxv.action.Y2FyZC1kdWU.short_desc": {
@@ -948,7 +948,7 @@
           "message": "Vyberte konkrétny zoznam na sledovanie kariet po termíne. Vyžaduje sa len vtedy, ak je položka Source nastavená na \"list\"."
         },
         "app.VHJlbGxv.action.Y2FyZC1kdWU.option.aW5jbHVkZUR1ZUNvbXBsZXRl.display_name": {
-          "source": "Include Completed Cards",
+          "source": "Include completed cards",
           "message": "Zahrnúť dokončené karty"
         },
         "app.VHJlbGxv.action.Y2FyZC1kdWU.option.aW5jbHVkZUR1ZUNvbXBsZXRl.short_desc": {
@@ -960,7 +960,7 @@
           "message": "Ak je povolené, spúšťač zahrnie karty po termíne, ktoré boli označené ako dokončené. V predvolenom nastavení sú zahrnuté iba nedokončené karty po termíne."
         },
         "app.VHJlbGxv.action.bmV3LWJvYXJk.display_name": {
-          "source": "New Board",
+          "source": "New board",
           "message": "Nová nástenka"
         },
         "app.VHJlbGxv.action.bmV3LWJvYXJk.short_desc": {
@@ -972,7 +972,7 @@
           "message": "Tento spúšťač sa aktivuje pri vytvorení novej nástenky Trello alebo pri jej zdieľaní s overeným používateľom."
         },
         "app.VHJlbGxv.action.bmV3LWNhcmQ.display_name": {
-          "source": "New Card",
+          "source": "New card",
           "message": "Nová karta"
         },
         "app.VHJlbGxv.action.bmV3LWNhcmQ.short_desc": {
@@ -1028,7 +1028,7 @@
           "message": "Vyberte konkrétny zoznam, v ktorom chcete sledovať nové karty. Vyžaduje sa len vtedy, ak je položka Source nastavená na \"list\"."
         },
         "app.VHJlbGxv.action.bmV3LWxhYmVs.display_name": {
-          "source": "New Label",
+          "source": "New label",
           "message": "Nový štítok"
         },
         "app.VHJlbGxv.action.bmV3LWxhYmVs.short_desc": {
@@ -1052,7 +1052,7 @@
           "message": "Vyberte nástenku Trello, na ktorej chcete sledovať vytváranie nových štítkov."
         },
         "app.VHJlbGxv.action.bmV3LWxpc3Q.display_name": {
-          "source": "New List",
+          "source": "New list",
           "message": "Nový zoznam"
         },
         "app.VHJlbGxv.action.bmV3LWxpc3Q.short_desc": {
@@ -1076,7 +1076,7 @@
           "message": "Vyberte nástenku Trello, na ktorej chcete sledovať vytváranie nových zoznamov."
         },
         "app.VHJlbGxv.action.bmV3LWxpc3Q.option.aW5jbHVkZUFyY2hpdmVkTGlzdHM.display_name": {
-          "source": "Include Archived Lists",
+          "source": "Include archived lists",
           "message": "Zahrnúť archivované zoznamy"
         },
         "app.VHJlbGxv.action.bmV3LWxpc3Q.option.aW5jbHVkZUFyY2hpdmVkTGlzdHM.short_desc": {
@@ -1088,7 +1088,7 @@
           "message": "Ak je táto možnosť povolená, spúšťač zahrnie aj nové archivované zoznamy. Predvolene sú zahrnuté iba otvorené zoznamy."
         },
         "app.VHJlbGxv.action.bmV3LW1lbWJlcg.display_name": {
-          "source": "New Member",
+          "source": "New member",
           "message": "Nový člen"
         },
         "app.VHJlbGxv.action.bmV3LW1lbWJlcg.short_desc": {

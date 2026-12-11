@@ -28,7 +28,7 @@
           "message": "Vykonajte vlastné volanie HTTP / REST API do **Zoom** s použitím autentifikácie nakonfigurovaného pripojenia.\n\nZadajte metódu HTTP, cestu URI (relatívnu k základnej adrese URL API pripojenia), voliteľné parametre dopytu, hlavičky a telo požiadavky. Odpoveď sa vráti ako hash obsahujúci stavový kód, hlavičky odpovede a telo odpovede.\n\nTúto akciu použite pre koncové body, ktoré ešte nie sú v tejto aplikácii sprístupnené ako vstavané akcie."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
+          "source": "HTTP method",
           "message": "Metóda HTTP"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
@@ -136,7 +136,7 @@
           "message": "HTTP `TRACE`"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
+          "source": "URI path",
           "message": "Cesta URI"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
@@ -148,7 +148,7 @@
           "message": "Cesta URI relatívna k základnej adrese URL API spojenia. Môže obsahovať žolíky `{name}`, ktoré sú nahradené z `path_vars`. Príklad: `/users/{id}/comments`."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
+          "source": "Body type",
           "message": "Typ tela"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
@@ -156,7 +156,7 @@
           "message": "Ako sa telo serializuje a aký Content-Type sa odosiela"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
           "message": "Vyberie režim serializácie tela a zodpovedajúcu hlavičku `Content-Type`. Zmena tohto poľa zmení editor `body` - výber JSON zobrazí editor JSON, výber Multipart Form zobrazí výber súborov a podobne."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
@@ -196,7 +196,7 @@
           "message": "Serializovať hash polí formulára ako `application/x-www-form-urlencoded`. Telo musí byť hash, ktorého hodnoty sú skaláre (reťazce/čísla/booleovské hodnoty)."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
+          "source": "Multipart form",
           "message": "Multipart formulár"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
@@ -232,7 +232,7 @@
           "message": "Odoslať telo ako YAML. Ak je telo hash, serializuje sa do YAML; ak je to reťazec, odosiela sa doslovne. Nastavuje `Content-Type: application/x-yaml`."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
+          "source": "Plain text",
           "message": "Čistý text"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
@@ -244,7 +244,7 @@
           "message": "Odoslať telo ako čistý text. Telo musí byť reťazec. Nastavuje `Content-Type: text/plain`."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
+          "source": "Raw binary",
           "message": "Surové binárne dáta"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
@@ -268,7 +268,7 @@
           "message": "Telo požiadavky. Efektívny typ závisí od `body_type`: JSON/formulár/YAML očakávajú hash, XML/text očakávajú reťazec, multipart očakáva štruktúru súboru, binárny typ očakáva neopracované bajty."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
+          "source": "Path variables",
           "message": "Premenné cesty"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
@@ -280,7 +280,7 @@
           "message": "Hash hodnôt nahradených do zastupiteľných objektov `{name}` v ceste URI. Príklad: s `path = /users/{id}` a `path_vars = {id: 123}` rozhranie odosiela `/users/123`. Hodnoty sú zakódované v URL."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
+          "source": "Query arguments",
           "message": "Argumenty dopytu"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
@@ -292,7 +292,7 @@
           "message": "Hash parametrov reťazca dopytu na pripojenie k ceste URI. Hodnoty sú zakódované v URL; hodnoty zoznamu sú spojené pomocou `,`."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
+          "source": "Custom headers",
           "message": "Vlastné hlavičky"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
@@ -304,7 +304,7 @@
           "message": "Hash vlastných hlavičiek pridaných k požiadavke. Tie prepíšu akékoľvek predvolené hlavičky nastavené pomocou `body_type` (napr. zadanie `Content-Type` na tomto mieste má prednosť pred predvolenou hodnotou typu tela)."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
+          "source": "Expected status codes",
           "message": "Očakávané stavové kódy"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
@@ -316,7 +316,7 @@
           "message": "Voliteľný zoznam stavových kódov HTTP považovaných za úspech. Ak je nastavený a stav odpovede nie je v tomto zozname, akcia vyvolá `REST-STATUS-ERROR`. Ak nie je nastavený, uplatní sa predvolené správanie klienta REST (zvyčajne: 2xx je úspech, iné ako 2xx vyvolá výnimku)."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
+          "source": "Return errors as data",
           "message": "Vrátiť chyby ako dáta"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
@@ -328,7 +328,7 @@
           "message": "Ak je `True`, odpovede HTTP iné ako 2xx sa vrátia ako normálny hash odpovede (s reálnym stavovým kódom) namiesto vyvolania `REST-RESPONSE-ERROR`. Užitočné na spracovanie 4xx/5xx ako dát – napr. kontrola, či zdroj existuje. Prepíše nastavenie `error_passthru` spojenia len pre toto volanie."
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
+          "source": "Include debug info",
           "message": "Zahrnúť ladiace informácie"
         },
         "app.Wm9vbQ.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
@@ -340,7 +340,7 @@
           "message": "Ak je `True`, hash odpovede obsahuje pod-hash `debug` obsahujúci metódu/URL/hlavičky požiadavky (so skrytými citlivými hodnotami), veľkosti požiadavky a odpovede a trvanie celého cyklu. Užitočné pri vyšetrovaní pomalých alebo zlyhávajúcich volaní. Predvolene vypnuté, aby odpovede zostali stručné."
         },
         "app.Wm9vbQ.action.bWVldGluZ0RlbGV0ZQ.display_name": {
-          "source": "Delete a Meeting",
+          "source": "Delete a meeting",
           "message": "Odstrániť stretnutie"
         },
         "app.Wm9vbQ.action.bWVldGluZ0RlbGV0ZQ.short_desc": {
@@ -352,7 +352,7 @@
           "message": "Odstrániť stretnutie.\n\n**Predpoklady**:\n* V prípade opakovaných stretnutí sa vyžaduje `occurrence_id` na odstránenie konkrétneho výskytu. Ak nie je zadané, odstráni sa celá opakovaná séria.\n\n**[Rozsahy (Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:admin`,`meeting:write`\n\n**[Granulárne rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:delete:meeting`,`meeting:delete:meeting:admin`\n\n**[Označenie limitu volaní (Rate Limit)](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.bWVldGluZw.display_name": {
-          "source": "Get a Meeting",
+          "source": "Get a meeting",
           "message": "Získať stretnutie"
         },
         "app.Wm9vbQ.action.bWVldGluZw.short_desc": {
@@ -364,7 +364,7 @@
           "message": "Získať podrobnosti o danom stretnutí.\n\n**Predpoklady**:\n* Hostiteľ musí mať licenciu Zoom Meetings Basic alebo vyššiu.\n\n**[Rozsahy (Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read`,`meeting:read:admin`\n\n**[Granulárne rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:meeting`,`meeting:read:meeting:admin`\n\n**[Označenie limitu volaní (Rate Limit)](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.bWVldGluZ1VwZGF0ZQ.display_name": {
-          "source": "Update a Meeting",
+          "source": "Update a meeting",
           "message": "Aktualizovať stretnutie"
         },
         "app.Wm9vbQ.action.bWVldGluZ1VwZGF0ZQ.short_desc": {
@@ -376,7 +376,7 @@
           "message": "Aktualizovať podrobnosti stretnutia.\n\n**Predpoklady**\n* Hodnota `start_time` musí byť dátum v budúcnosti. Ak je hodnota vynechaná alebo je dátum v minulosti, API túto hodnotu ignoruje a neaktualizuje žiadne opakované stretnutia.\n* Objekt `recurrence` sa vyžaduje iba pri aktualizácii celej série opakovaného stretnutia s `type=8`.\n* Toto API má limit **100 požiadaviek za deň**. Stretnutie môžete aktualizovať maximálne 100-krát v priebehu 24-hodinového obdobia.\n\n**[Rozsahy (Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write`,`meeting:write:admin`\n\n**[Granulárne rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:update:meeting:admin`,`meeting:update:meeting`\n\n**[Označenie limitu volaní (Rate Limit)](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.R2V0YW1lZXRpbmdzdW1tYXJ5.display_name": {
-          "source": "Get a Meeting Summary",
+          "source": "Get a meeting summary",
           "message": "Získať zhrnutie stretnutia"
         },
         "app.Wm9vbQ.action.R2V0YW1lZXRpbmdzdW1tYXJ5.short_desc": {
@@ -388,7 +388,7 @@
           "message": "Zobraziť informácie o zhrnutí stretnutia.\n\n**Predpoklady**\n* Typ používateľa hostiteľa musí mať plán Pro alebo vyšší.\n* V účte hostiteľa povoľte funkciu **Meeting Summary with AI Companion**.\n* Pre E2ee stretnutia nie je funkcia zhrnutia povolená.\n\n**[Rozsahy (Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting_summary:read`,`meeting_summary:read:admin`\n\n**[Granulárne rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:summary`,`meeting:read:summary:admin`\n\n**[Označenie limitu volaní (Rate Limit)](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nRGVsZXRl.display_name": {
-          "source": "Delete Meeting or Webinar Recordings",
+          "source": "Delete meeting or webinar recordings",
           "message": "Odstrániť záznamy stretnutia alebo webinára"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nRGVsZXRl.short_desc": {
@@ -400,7 +400,7 @@
           "message": "Odstrániť všetky súbory záznamu stretnutia alebo webinára.  \n\n**Požiadavky**:\n* Cloud Recording by malo byť povolené v používateľskom účte.  \n \n\n\n**[Rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `recording:write:admin`,`recording:write`\n\n**[Granulárne rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `cloud_recording:delete:meeting_recording`,`cloud_recording:delete:meeting_recording:admin`,`cloud_recording:delete:meeting_recording:master`\n\n**[Označenie limitu sadzieb](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nR2V0.display_name": {
-          "source": "Get Meeting Recordings",
+          "source": "Get meeting recordings",
           "message": "Získať záznamy stretnutia"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nR2V0.short_desc": {
@@ -412,7 +412,7 @@
           "message": "Vráti všetky [záznamy](https:-support.zoom.com-hc-en-article?id=zm_kb&sysparm_article=KB0062627#h_7420acb5-1897-4061-87b4-5b76e99c03b4) stretnutia. Na stiahnutie súborov záznamov použite vlastnosť `download_url` uvedenú v odpovedi. Pre prístup ku cloudovému záznamu chránenému heslom odošlite `download_access_token` alebo používateľov [prístupový token OAuth](-docs-integrations-oauth-) ako Bearer token v hlavičke Authorization. Napríklad: \n\n `curl -H 'Authorization: Bearer <ACCESS_TOKEN>' https:-base-domain-rec-archive-download-xyz` \n\n**[Rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `recording:read`,`phone_recording:read:admin`\n\n**[Granulárne rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `cloud_recording:read:list_recording_files:admin`,`cloud_recording:read:list_recording_files`,`cloud_recording:read:list_recording_files:master`\n\n**[Označenie limitu sadzieb](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.bWVldGluZ1JlZ2lzdHJhbnRz.display_name": {
-          "source": "List Meeting Registrants",
+          "source": "List meeting registrants",
           "message": "Zoznam registrovaných účastníkov stretnutia"
         },
         "app.Wm9vbQ.action.bWVldGluZ1JlZ2lzdHJhbnRz.short_desc": {
@@ -424,7 +424,7 @@
           "message": "Zoznam používateľov, ktorí sa zaregistrovali na stretnutie. Hostiteľ alebo používateľ s oprávnením správcu môže vyžadovať [registráciu na stretnutie Zoom](https:-support.zoom.us-hc-en-us-articles-211579443-Registration-for-Meetings).\n\n**Predpoklady**:\n* Typ používateľa hostiteľa musí byť s plánom **Pro** alebo vyšším.\n* Pre stretnutie musí byť povolená registrácia.\n\n**[Rozsahy (Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:admin`,`meeting:read`\n\n**[Granulárne rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:list_registrants`,`meeting:read:list_registrants:admin`\n\n**[Označenie limitu volaní (Rate Limit)](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.bWVldGluZ1JlZ2lzdHJhbnRDcmVhdGU.display_name": {
-          "source": "Add a Meeting Registrant",
+          "source": "Add a meeting registrant",
           "message": "Pridať registrovaného účastníka stretnutia"
         },
         "app.Wm9vbQ.action.bWVldGluZ1JlZ2lzdHJhbnRDcmVhdGU.short_desc": {
@@ -436,7 +436,7 @@
           "message": "Vytvoriť a odoslať registráciu používateľa na stretnutie. Podrobnosti o nastavení požiadaviek pre tieto polia nájdete v časti [Customizing webinar registration](https:-support.zoom.us-hc-en-us-articles-202835649-Customizing-webinar-registration). Upozorňujeme, že maximálny limit je 4 999 registrovaných na jedno stretnutie a ak sa kapacita stretnutia naplní, používateľom sa zobrazí chyba.\n\n **Predpoklady:** \n* Hostiteľ musí mať typ používateľa **Licensed**.\n\n**[Rozsahy (Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:admin`,`meeting:write`\n\n**[Granulárne rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:registrant`,`meeting:write:registrant:admin`\n\n**[Označenie limitu volaní (Rate Limit)](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.cGFzdE1lZXRpbmdQYXJ0aWNpcGFudHM.display_name": {
-          "source": "Get Past Meeting Participants",
+          "source": "Get past meeting participants",
           "message": "Získať účastníkov minulého stretnutia"
         },
         "app.Wm9vbQ.action.cGFzdE1lZXRpbmdQYXJ0aWNpcGFudHM.short_desc": {
@@ -448,7 +448,7 @@
           "message": "Získať informácie o účastníkoch z minulého stretnutia. Upozorňujeme, že API nevracia výsledky, ak je na stretnutí iba jeden účastník.  \n   \n \n**Požiadavky:**  \n \n* Platený účet s plánom Pro alebo vyšším.\n\n  \n    \n   **Poznámka**: Pri použití tohto API dvakrát zakódujte svoje UUID, ak UUID začína znakom „-“ alebo obsahuje znak „-“.\n\n\n**[Rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:admin`,`meeting:read`\n\n**[Granulárne rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:list_past_participants`,`meeting:read:list_past_participants:admin`\n\n**[Označenie limitu sadzieb](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.bGlzdFdlYmluYXJQYXJ0aWNpcGFudHM.display_name": {
-          "source": "List Webinar Participants",
+          "source": "List webinar participants",
           "message": "Zoznam účastníkov webinára"
         },
         "app.Wm9vbQ.action.bGlzdFdlYmluYXJQYXJ0aWNpcGFudHM.short_desc": {
@@ -460,7 +460,7 @@
           "message": "Získať zoznam všetkých účastníkov, ktorí sa zúčastnili webinára organizovaného v minulosti.\n\n**Predpoklady:**\n* Plán Pro alebo vyšší s doplnkom pre webináre.\n\n**[Rozsahy (Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:admin`,`webinar:read`\n\n**[Granulárne rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:list_past_participants:admin`,`webinar:read:list_past_participants`\n\n**[Označenie limitu volaní (Rate Limit)](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.bWVldGluZ3M.display_name": {
-          "source": "List Meetings",
+          "source": "List meetings",
           "message": "Zoznam stretnutí"
         },
         "app.Wm9vbQ.action.bWVldGluZ3M.short_desc": {
@@ -472,7 +472,7 @@
           "message": "Zoznam naplánovaných stretnutí používateľa, ktorý je hostiteľom. Pre aplikácie na úrovni používateľa zadajte [hodnotu `me`](-docs-api-rest-using-zoom-apis-#the-me-keyword) namiesto parametra `userId`.\n\n**Predpoklady:**\n* Toto API podporuje **iba** naplánované stretnutia. Toto API nevracia informácie o okamžitých stretnutiach.\n* Toto API vracia iba používateľove [neexpirované stretnutia](https:-support.zoom.us-hc-en-us-articles-201362373-Meeting-ID#h_c73f9b08-c1c0-4a1a-b538-e01ebb98e844).\n* Ak je `type` nastavené na `upcoming`, `upcoming_meetings` alebo `previous_meetings`, vrátia sa údaje o stretnutiach za maximálne 6 mesiacov.\n\n**[Rozsahy (Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:admin`,`meeting:read`\n\n**[Granulárne rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:read:list_meetings`,`meeting:read:list_meetings:admin`\n\n**[Označenie limitu volaní (Rate Limit)](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.bWVldGluZ0NyZWF0ZQ.display_name": {
-          "source": "Create a Meeting",
+          "source": "Create a meeting",
           "message": "Vytvoriť stretnutie"
         },
         "app.Wm9vbQ.action.bWVldGluZ0NyZWF0ZQ.short_desc": {
@@ -484,7 +484,7 @@
           "message": "[Vytvorte stretnutie](https:-support.zoom.us-hc-en-us-articles-201362413-Scheduling-meetings) pre používateľa. Pre aplikácie na úrovni používateľa zadajte [hodnotu `me`](-docs-api-rest-using-zoom-apis-#the-me-keyword) namiesto parametra `userId`.\n\n**Predpoklady:**\n* Hodnota `start_url` stretnutia je URL adresa, ktorú môže hostiteľ alebo alternatívny hostiteľ použiť na spustenie stretnutia. Čas expirácie hodnoty `start_url` je **dve hodiny** pre všetkých bežných používateľov.\n* Pre hostiteľov stretnutí `custCreate` – používateľov vytvorených s parametrom `custCreate` cez API [**Create users**](-docs-api-users-#tag-users-POST-users) – je čas expirácie parametra `start_url` **90 dní** od vygenerovania `start_url`.\n* Z bezpečnostných dôvodov je odporúčaný spôsob, ako programovo získať aktualizovanú hodnotu `start_url` po vypršaní platnosti, zavolať API [**Get a meeting**](-docs-api-meetings-#tag-meetings-GET-meetings-meetingId). Pozrite si hodnotu `start_url` v odpovedi.\n* **100 požiadaviek za deň**. Limit volaní sa uplatňuje voči `userId` **hostiteľa stretnutia** použitého na odoslanie požiadavky.\n\n**[Rozsahy (Scopes)](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:admin`,`meeting:write`\n\n**[Granulárne rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `meeting:write:meeting`,`meeting:write:meeting:admin`\n\n**[Označenie limitu volaní (Rate Limit)](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nc0xpc3Q.display_name": {
-          "source": "List All Recordings",
+          "source": "List all recordings",
           "message": "Zoznam všetkých záznamov"
         },
         "app.Wm9vbQ.action.cmVjb3JkaW5nc0xpc3Q.short_desc": {
@@ -496,7 +496,7 @@
           "message": "Vypíše všetky [cloudové záznamy](https:-support.zoom.us-hc-en-us-articles-203741855-Cloud-Recording) pre používateľa.  \n\nPre aplikácie na úrovni používateľa zadajte [hodnotu `me`](https:-developers.zoom.us-docs-api-rest-using-zoom-apis-#the-me-keyword) namiesto parametra `userId`.  Pre prístup ku cloudovému záznamu používateľa chránenému prístupovým kódom odošlite [prístupový token OAuth](https:-developers.zoom.us-docs-integrations-oauth-) používateľa ako bearer token v hlavičke autorizácie.  \n\nPríklad:  `curl -H \"Authorization: Bearer <ACCESS_TOKEN>\" https:-base-domain-rec-archive-download-xyz`  \n\n**Požiadavky:**  \n* Musí mať plán Pro alebo vyšší.  \n* Musí mať povolené Cloud Recording v používateľskom účte.\n\n**[Rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `recording:read:admin`,`recording:read`\n\n**[Granulárne rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `cloud_recording:read:list_user_recordings`,`cloud_recording:read:list_user_recordings:master`,`cloud_recording:read:list_user_recordings:admin`\n\n**[Označenie limitu sadzieb](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.d2ViaW5hcnM.display_name": {
-          "source": "List Webinars",
+          "source": "List webinars",
           "message": "Zoznam webinárov"
         },
         "app.Wm9vbQ.action.d2ViaW5hcnM.short_desc": {
@@ -508,7 +508,7 @@
           "message": "Vypísať všetky webináre naplánované hostiteľom webinára alebo v jeho mene. Pre aplikácie na úrovni používateľa zadajte [hodnotu `me`](https:-developers.zoom.us-docs-api-rest-using-zoom-apis-#the-me-keyword) namiesto parametra `userId`. \n\n Používatelia Zoom s plánom [webinar plan](https:-zoom.us-webinar) majú prístup k vytváraniu a správe webinárov. Webináre umožňujú hostiteľovi vysielať stretnutie Zoom až pre 10 000 účastníkov. \n\n**Poznámka**: Toto API vracia iba používateľove [neexpirované webináre](https:-support.zoom.us-hc-en-us-articles-201362373-Meeting-ID#h_c73f9b08-c1c0-4a1a-b538-e01ebb98e844). \n\n **Požiadavky** \n* Plán Pro alebo vyšší s doplnkom pre webináre.\n\n**[Rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:admin`,`webinar:read`\n\n**[Granulárne rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:list_webinars`,`webinar:read:list_webinars:admin`\n\n**[Označenie limitu sadzieb](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.d2ViaW5hckNyZWF0ZQ.display_name": {
-          "source": "Create a Webinar",
+          "source": "Create a webinar",
           "message": "Vytvoriť webinár"
         },
         "app.Wm9vbQ.action.d2ViaW5hckNyZWF0ZQ.short_desc": {
@@ -520,7 +520,7 @@
           "message": "Naplánovať webinár pre používateľa, ktorý je hostiteľom webinára. Pre aplikácie na úrovni používateľa zadajte [hodnotu `me`](https:-developers.zoom.us-docs-api-rest-using-zoom-apis-#the-me-keyword) namiesto parametra `userId`. \n\n Webináre umožňujú hostiteľovi vysielať stretnutie Zoom až pre 10 000 účastníkov. \n\n**Limit sadzieb:**\nMaximálne **100 požiadaviek za deň**. Limit sadzieb sa vzťahuje na `userId` **hostiteľa webinára** použitého na odoslanie požiadavky. \n\n**Požiadavky:** \n* Plán Pro alebo vyšší s doplnkom [Webinar plan](https:-zoom.us-webinar).\n\n**[Rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write`,`webinar:write:admin`\n\n**[Granulárne rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write:webinar`,`webinar:write:webinar:admin`\n\n**[Označenie limitu sadzieb](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.d2ViaW5hckRlbGV0ZQ.display_name": {
-          "source": "Delete a Webinar",
+          "source": "Delete a webinar",
           "message": "Odstrániť webinár"
         },
         "app.Wm9vbQ.action.d2ViaW5hckRlbGV0ZQ.short_desc": {
@@ -532,7 +532,7 @@
           "message": "Odstrániť webinár. \n\n\n**Požiadavky:**  \n \n* Plán Pro alebo vyšší s doplnkom pre webináre.\n\n**[Rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write:admin`,`webinar:write`\n\n**[Granulárne rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:delete:webinar`,`webinar:delete:webinar:admin`\n\n**[Označenie limitu sadzieb](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.d2ViaW5hcg.display_name": {
-          "source": "Get a Webinar",
+          "source": "Get a webinar",
           "message": "Získať webinár"
         },
         "app.Wm9vbQ.action.d2ViaW5hcg.short_desc": {
@@ -544,7 +544,7 @@
           "message": "Získať podrobnosti o naplánovanom webinári Zoom.\n  \n   \n \n**Požiadavky:**\n* Plán Pro alebo vyšší s doplnkom Webinar.\n\n**[Rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:admin`,`webinar:read`\n\n**[Granulárne rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:webinar`,`webinar:read:webinar:admin`\n\n**[Označenie limitu sadzieb](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.d2ViaW5hclVwZGF0ZQ.display_name": {
-          "source": "Update a Webinar",
+          "source": "Update a webinar",
           "message": "Aktualizovať webinár"
         },
         "app.Wm9vbQ.action.d2ViaW5hclVwZGF0ZQ.short_desc": {
@@ -556,7 +556,7 @@
           "message": "Aktualizovať naplánovaný webinár. \n\n**100 požiadaviek za deň**. Limit sadzieb sa vzťahuje na `userId` **hostiteľa webinára** použitého na odoslanie požiadavky. \n\n**Požiadavky** \n* Plán Pro alebo vyšší s doplnkom pre webináre.\n\n**[Rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write`,`webinar:write:admin`\n\n**[Granulárne rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:update:webinar`,`webinar:update:webinar:admin`\n\n**[Označenie limitu sadzieb](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.d2ViaW5hclJlZ2lzdHJhbnRz.display_name": {
-          "source": "List Webinar Registrants",
+          "source": "List webinar registrants",
           "message": "Zoznam registrovaných účastníkov webinára"
         },
         "app.Wm9vbQ.action.d2ViaW5hclJlZ2lzdHJhbnRz.short_desc": {
@@ -568,7 +568,7 @@
           "message": "Vypísať všetkých používateľov, ktorí sa zaregistrovali na daný webinár. Používatelia Zoom s plánom [webinar plan](https:-zoom.us-webinar) majú prístup k vytváraniu a správe webinárov. Funkcionalita webinárov umožňuje hostiteľovi vysielať stretnutie Zoom až pre 10 000 účastníkov. Plánovanie [webinára s registráciou](https:-support.zoom.us-hc-en-us-articles-204619915-Scheduling-a-Webinar-with-Registration) vyžaduje, aby vaši registrujúci sa účastníci vyplnili krátky formulár pred prijatím odkazu na pripojenie k webináru.  \n\n\n**Požiadavky**\n* Plán Pro alebo vyšší s doplnkom Webinar.  \n \n\n\n**[Rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:admin`,`webinar:read`\n\n**[Granulárne rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:read:list_registrants`,`webinar:read:list_registrants:admin`\n\n**[Označenie limitu sadzieb](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `MEDIUM`"
         },
         "app.Wm9vbQ.action.d2ViaW5hclJlZ2lzdHJhbnRDcmVhdGU.display_name": {
-          "source": "Add a Webinar Registrant",
+          "source": "Add a webinar registrant",
           "message": "Pridať registrovaného účastníka webinára"
         },
         "app.Wm9vbQ.action.d2ViaW5hclJlZ2lzdHJhbnRDcmVhdGU.short_desc": {
@@ -580,7 +580,7 @@
           "message": "Vytvoriť a odoslať registráciu používateľa na webinár. Používatelia Zoom s plánom [Webinar plan](https:-zoom.us-webinar) majú prístup k vytváraniu a správe webinárov. Webináre umožňujú hostiteľom vysielať stretnutie Zoom až pre 10 000 účastníkov. Plánovanie [webinára s registráciou](https:-support.zoom.us-hc-en-us-articles-204619915-Scheduling-a-Webinar-with-Registration) vyžaduje, aby vaši registrujúci sa účastníci vyplnili krátky formulár pred prijatím odkazu na pripojenie k webináru. \n\n**Požiadavky:** \n* Plán Pro alebo vyšší s doplnkom Webinar.\n\n**[Rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write:admin`,`webinar:write`\n\n**[Granulárne rozsahy](https:-developers.zoom.us-docs-integrations-oauth-scopes-overview-):** `webinar:write:registrant`,`webinar:write:registrant:admin`\n\n**[Označenie limitu sadzieb](https:-marketplace.zoom.us-docs-api-reference-rate-limits#rate-limits):** `LIGHT`"
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.display_name": {
-          "source": "New Meeting",
+          "source": "New meeting",
           "message": "Nová schôdza"
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.short_desc": {
@@ -592,7 +592,7 @@
           "message": "Monitoruje stretnutia Zoom a spúšťa sa pri vytvorení, začatí (live) alebo ukončení (predchádzajúce stretnutia) stretnutí na základe vybratého typu udalosti. Vracia podrobnosti o stretnutí vrátane témy, trvania, adresy URL na pripojenie a typu stretnutia."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.option.bWVldGluZ19ldmVudF90eXBl.display_name": {
-          "source": "Meeting Event Type",
+          "source": "Meeting event type",
           "message": "Typ udalosti stretnutia"
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.option.bWVldGluZ19ldmVudF90eXBl.short_desc": {
@@ -616,7 +616,7 @@
           "message": "Spustí sa pri začatí stretnutia"
         },
         "app.Wm9vbQ.action.bmV3X3dlYmluYXI.display_name": {
-          "source": "New Webinar",
+          "source": "New webinar",
           "message": "Nový webinár"
         },
         "app.Wm9vbQ.action.bmV3X3dlYmluYXI.short_desc": {
@@ -628,7 +628,7 @@
           "message": "Monitoruje webináre Zoom a spúšťa sa pri vytvorení nových webinárov. Vracia podrobnosti o webinári vrátane témy, trvania, adresy URL na pripojenie, registračnej adresy URL a typu webinára."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmdfc3VtbWFyeQ.display_name": {
-          "source": "New Meeting Summary",
+          "source": "New meeting summary",
           "message": "Nové zhrnutie stretnutia"
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmdfc3VtbWFyeQ.short_desc": {

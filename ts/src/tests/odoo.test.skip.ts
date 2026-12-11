@@ -28,31 +28,38 @@ import { getOdooStageIdAllowedValues } from '../apps/odoo/helpers/get-stage-allo
 import { getOdooLeadTagAllowedValues } from '../apps/odoo/helpers/get-tag-allowed-values';
 import { getOdooTeamIdAllowedValues } from '../apps/odoo/helpers/get-team-allowed-values';
 import { getOdooUserIdAllowedValues } from '../apps/odoo/helpers/get-user-allowed-values';
+import { NewOdooLead, NewOdooPartner, UpdatedOdooLead } from '../apps/odoo/triggers';
 configDotenv({ path: '.env' });
 
 describe('Tests Odoo Actions', () => {
   const base_context = {
-    conn_opts: {
-      subdomain: '',
-      username: '',
-      password: '',
-    } as any,
+    conn_opts: {} as Record<string, string>,
   };
 
   beforeAll(() => {
-    const subdomain = process.env.ODOO_SUBDOMAIN;
-    const username = process.env.ODOO_USERNAME;
-    const password = process.env.ODOO_PASSWORD;
+    // Odoo Online: ODOO_SUBDOMAIN; a self-hosted server: ODOO_BASE_URL and (usually) ODOO_DATABASE;
+    // login: ODOO_API_KEY (Odoo 19 and later), or ODOO_USERNAME and ODOO_PASSWORD
+    const variables = {
+      subdomain: 'ODOO_SUBDOMAIN',
+      base_url: 'ODOO_BASE_URL',
+      database: 'ODOO_DATABASE',
+      api_key: 'ODOO_API_KEY',
+      username: 'ODOO_USERNAME',
+      password: 'ODOO_PASSWORD',
+    };
+    for (const [option, variable] of Object.entries(variables)) {
+      if (process.env[variable]) {
+        base_context.conn_opts[option] = process.env[variable] as string;
+      }
+    }
+    const { subdomain, base_url, api_key, username, password } = base_context.conn_opts;
 
-    if (!subdomain || !username || !password) {
+    if ((!subdomain && !base_url) || (!api_key && (!username || !password))) {
       throw new Error(
-        `Please set the` + `ODOO_SUBDOMAIN, ODOO_USERNAME, and ODOO_PASSWORD environment variables.`
+        'Please set ODOO_SUBDOMAIN or ODOO_BASE_URL (with ODOO_DATABASE), and ODOO_API_KEY or ' +
+          'ODOO_USERNAME and ODOO_PASSWORD.'
       );
     }
-
-    base_context.conn_opts.subdomain = subdomain;
-    base_context.conn_opts.username = username;
-    base_context.conn_opts.password = password;
   });
 
   let lead_id: number | undefined;
@@ -365,6 +372,28 @@ describe('Tests Odoo Actions', () => {
 
       expect(result).toBeDefined();
       expect(result.partner_id).toBe(created_partner_id);
+    });
+  });
+
+  describe('Should test Odoo triggers', () => {
+    // the fields of a lead and a partner differ between Odoo versions (Odoo 20 removed "email_cc" of a lead): the
+    // triggers read only the fields that the server has
+    it.each([
+      ['new lead', NewOdooLead],
+      ['updated lead', UpdatedOdooLead],
+      ['new partner', NewOdooPartner],
+    ])('Should give an example event for a %s', async (_name, trigger: any) => {
+      const event = await trigger.get_example_event_data(base_context);
+
+      expect(event).toBeDefined();
+      expect(event.id).toBeGreaterThan(0);
+      expect(event.write_date).toEqual(expect.any(String));
+    });
+
+    it('Should give the changed leads with their write dates in ISO 8601 (UTC)', async () => {
+      const event = await (UpdatedOdooLead as any).get_example_event_data(base_context);
+
+      expect(event.write_date).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
     });
   });
 });

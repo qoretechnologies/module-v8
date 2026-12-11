@@ -28,7 +28,7 @@
           "message": "Realice una llamada personalizada a la API HTTP / REST a **Todoist** utilizando la autenticación de la conexión configurada.\n\nEspecifique el método HTTP, la ruta URI (relativa a la URL base de la API de la conexión), parámetros de consulta opcionales, encabezados y cuerpo de solicitud. La respuesta se devuelve como un hash que contiene el código de estado, los encabezados de respuesta y el cuerpo de la respuesta.\n\nUtilice esta acción para endpoints que aún no estén expuestos como acciones de primer nivel en esta aplicación."
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
+          "source": "HTTP method",
           "message": "Método HTTP"
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
@@ -136,7 +136,7 @@
           "message": "HTTP `TRACE`"
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
+          "source": "URI path",
           "message": "Ruta URI"
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
@@ -148,7 +148,7 @@
           "message": "La ruta URI relativa a la URL base de la API de la conexión. Puede contener marcadores de posición `{name}` que se reemplazan desde `path_vars`. Ejemplo: `/users/{id}/comments`."
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
+          "source": "Body type",
           "message": "Tipo de cuerpo"
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
@@ -156,7 +156,7 @@
           "message": "Cómo se serializa el cuerpo y qué Content-Type se envía"
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
           "message": "Selecciona el modo de serialización del cuerpo y el encabezado `Content-Type` correspondiente. Cambiar este campo modifica la forma del editor `body`: seleccionar JSON expone un editor JSON, seleccionar Formulario multipart expone un selector de archivos, y así sucesivamente."
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
@@ -196,7 +196,7 @@
           "message": "Serializa un hash de campos de formulario como `application/x-www-form-urlencoded`. El cuerpo debe ser un hash cuyos valores sean escalares (cadenas/números/booleanos)."
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
+          "source": "Multipart form",
           "message": "Formulario multipart"
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
@@ -232,7 +232,7 @@
           "message": "Envía el cuerpo como YAML. Si el cuerpo es un hash, se serializa a YAML; si es una cadena, se envía textualmente. Establece `Content-Type: application/x-yaml`."
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
+          "source": "Plain text",
           "message": "Texto plano"
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
@@ -244,7 +244,7 @@
           "message": "Envía el cuerpo como texto plano. El cuerpo debe ser una cadena. Establece `Content-Type: text/plain`."
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
+          "source": "Raw binary",
           "message": "Binario sin procesar"
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
@@ -268,7 +268,7 @@
           "message": "El cuerpo de la solicitud. El tipo efectivo depende de `body_type`: JSON/formulario/YAML esperan un hash, XML/texto esperan una cadena, multipart espera una estructura de archivo y binario espera bytes sin procesar."
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
+          "source": "Path variables",
           "message": "Variables de ruta"
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
@@ -280,7 +280,7 @@
           "message": "Hash de valores sustituidos en los marcadores de posición `{name}` en la ruta URI. Ejemplo: con `path = /users/{id}` y `path_vars = {id: 123}`, el framework envía `/users/123`. Los valores están codificados en URL."
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
+          "source": "Query arguments",
           "message": "Argumentos de consulta"
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
@@ -292,7 +292,7 @@
           "message": "Hash de parámetros de cadena de consulta para adjuntar a la ruta URI. Los valores están codificados en URL; los valores de lista se unen con `,`."
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
+          "source": "Custom headers",
           "message": "Encabezados personalizados"
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
@@ -304,7 +304,7 @@
           "message": "Hash de encabezados personalizados agregados a la solicitud. Estos anulan cualquier encabezado predeterminado establecido por `body_type` (por ejemplo, proporcionar `Content-Type` aquí prevalece sobre el valor predeterminado según el tipo de cuerpo)."
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
+          "source": "Expected status codes",
           "message": "Códigos de estado esperados"
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
@@ -316,7 +316,7 @@
           "message": "Lista opcional de códigos de estado HTTP tratados como éxito. Si se establece y el estado de la respuesta no está en esta lista, la acción lanza `REST-STATUS-ERROR`. Cuando no se establece, se aplica el comportamiento predeterminado del cliente REST (típicamente: 2xx es éxito, no 2xx lanza una excepción)."
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
+          "source": "Return errors as data",
           "message": "Devolver errores como datos"
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
@@ -328,7 +328,7 @@
           "message": "Si es `True`, las respuestas HTTP que no sean 2xx se devuelven como el hash de respuesta normal (con el código de estado real) en lugar de generar `REST-RESPONSE-ERROR`. Útil para manejar 4xx/5xx como datos, por ejemplo, para comprobar si un recurso existe. Anula la configuración `error_passthru` de la conexión solo para esta llamada."
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
+          "source": "Include debug info",
           "message": "Incluir información de depuración"
         },
         "app.VG9kb2lzdA.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
@@ -340,7 +340,7 @@
           "message": "Si es `True`, el hash de respuesta incluye un sub-hash `debug` que contiene el método/URL/encabezados de la solicitud (con valores confidenciales redactados), tamaños de solicitud y respuesta, y la duración del viaje de ida y vuelta. Útil para investigar llamadas lentas o con fallos. Desactivado de forma predeterminada para mantener las respuestas ligeras."
         },
         "app.VG9kb2lzdA.action.YWRkX2NvbW1lbnRfdG9fcHJvamVjdA.display_name": {
-          "source": "Add Comment to Project",
+          "source": "Add comment to project",
           "message": "Añadir comentario al proyecto"
         },
         "app.VG9kb2lzdA.action.YWRkX2NvbW1lbnRfdG9fcHJvamVjdA.short_desc": {
@@ -352,7 +352,7 @@
           "message": "Crea un nuevo comentario en un proyecto específico de Todoist. Los comentarios se pueden utilizar para proporcionar actualizaciones, notas o colaborar con miembros del equipo en debates relacionados con el proyecto."
         },
         "app.VG9kb2lzdA.action.YWRkX2NvbW1lbnRfdG9fcHJvamVjdA.option.Y29udGVudA.display_name": {
-          "source": "Comment Content",
+          "source": "Comment content",
           "message": "Contenido del comentario"
         },
         "app.VG9kb2lzdA.action.YWRkX2NvbW1lbnRfdG9fcHJvamVjdA.option.Y29udGVudA.short_desc": {
@@ -376,7 +376,7 @@
           "message": "Selecciona el proyecto de Todoist donde deseas añadir el comentario."
         },
         "app.VG9kb2lzdA.action.YWRkX2NvbW1lbnRfdG9fdGFzaw.display_name": {
-          "source": "Add Comment to Task",
+          "source": "Add comment to task",
           "message": "Añadir comentario a la tarea"
         },
         "app.VG9kb2lzdA.action.YWRkX2NvbW1lbnRfdG9fdGFzaw.short_desc": {
@@ -388,7 +388,7 @@
           "message": "Crea un nuevo comentario en una tarea específica de Todoist. Utiliza los comentarios para añadir notas, actualizaciones o colaborar con miembros del equipo en tareas específicas."
         },
         "app.VG9kb2lzdA.action.YWRkX2NvbW1lbnRfdG9fdGFzaw.option.Y29udGVudA.display_name": {
-          "source": "Comment Content",
+          "source": "Comment content",
           "message": "Contenido del comentario"
         },
         "app.VG9kb2lzdA.action.YWRkX2NvbW1lbnRfdG9fdGFzaw.option.Y29udGVudA.short_desc": {
@@ -412,7 +412,7 @@
           "message": "Selecciona la tarea de Todoist donde deseas añadir el comentario."
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Byb2plY3Q.display_name": {
-          "source": "Create Project",
+          "source": "Create project",
           "message": "Crear proyecto"
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Byb2plY3Q.short_desc": {
@@ -424,7 +424,7 @@
           "message": "Crea un nuevo proyecto en Todoist. Los proyectos le ayudan a organizar tareas relacionadas y a colaborar con los miembros del equipo."
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Byb2plY3Q.option.bmFtZQ.display_name": {
-          "source": "Project Name",
+          "source": "Project name",
           "message": "Nombre del proyecto"
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Byb2plY3Q.option.bmFtZQ.short_desc": {
@@ -460,7 +460,7 @@
           "message": "El color utilizado para identificar visualmente el proyecto en la interfaz de Todoist."
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Byb2plY3Q.option.dmlld19zdHlsZQ.display_name": {
-          "source": "View Style",
+          "source": "View style",
           "message": "Estilo de vista"
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Byb2plY3Q.option.dmlld19zdHlsZQ.short_desc": {
@@ -484,7 +484,7 @@
           "message": "Calendario"
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Byb2plY3Q.option.aXNfZmF2b3JpdGU.display_name": {
-          "source": "Is Favorite",
+          "source": "Is favorite",
           "message": "Es favorito"
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Byb2plY3Q.option.aXNfZmF2b3JpdGU.short_desc": {
@@ -496,7 +496,7 @@
           "message": "Cuando está habilitado, el proyecto aparecerá en la sección de favoritos para un acceso rápido."
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Rhc2s.display_name": {
-          "source": "Create Task",
+          "source": "Create task",
           "message": "Crear tarea"
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Rhc2s.short_desc": {
@@ -508,7 +508,7 @@
           "message": "Crea una nueva tarea en Todoist. Las tareas se pueden asignar a proyectos o secciones, y se les pueden añadir etiquetas, prioridades, fechas de vencimiento y más."
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Rhc2s.option.Y29udGVudA.display_name": {
-          "source": "Task Content",
+          "source": "Task content",
           "message": "Contenido de la tarea"
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Rhc2s.option.Y29udGVudA.short_desc": {
@@ -604,7 +604,7 @@
           "message": "Establece el nivel de prioridad de la tarea. Las tareas de mayor prioridad se muestran con banderas codificadas por colores: 1 (urgente), 2 (alta), 3 (normal), 4 (baja)."
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Rhc2s.option.ZHVlX2RhdGV0aW1l.display_name": {
-          "source": "Due Date",
+          "source": "Due date",
           "message": "Fecha de vencimiento"
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Rhc2s.option.ZHVlX2RhdGV0aW1l.short_desc": {
@@ -660,7 +660,7 @@
           "message": "Día"
         },
         "app.VG9kb2lzdA.action.ZGVsZXRlX3Rhc2s.display_name": {
-          "source": "Delete Task",
+          "source": "Delete task",
           "message": "Eliminar tarea"
         },
         "app.VG9kb2lzdA.action.ZGVsZXRlX3Rhc2s.short_desc": {
@@ -684,7 +684,7 @@
           "message": "Selecciona la tarea de Todoist que deseas eliminar permanentemente."
         },
         "app.VG9kb2lzdA.action.Z2V0X3Byb2plY3RfY29sbGFib3JhdG9ycw.display_name": {
-          "source": "Get Project Collaborators",
+          "source": "Get project collaborators",
           "message": "Obtener colaboradores del proyecto"
         },
         "app.VG9kb2lzdA.action.Z2V0X3Byb2plY3RfY29sbGFib3JhdG9ycw.short_desc": {
@@ -732,7 +732,7 @@
           "message": "El número máximo de colaboradores que se devolverán en una sola solicitud. El valor predeterminado es 50."
         },
         "app.VG9kb2lzdA.action.Z2V0X3Byb2plY3Q.display_name": {
-          "source": "Get Project",
+          "source": "Get project",
           "message": "Obtener proyecto"
         },
         "app.VG9kb2lzdA.action.Z2V0X3Byb2plY3Q.short_desc": {
@@ -756,7 +756,7 @@
           "message": "Selecciona el proyecto de Todoist del que deseas obtener detalles."
         },
         "app.VG9kb2lzdA.action.Z2V0X3Rhc2s.display_name": {
-          "source": "Get Task",
+          "source": "Get task",
           "message": "Obtener tarea"
         },
         "app.VG9kb2lzdA.action.Z2V0X3Rhc2s.short_desc": {
@@ -780,7 +780,7 @@
           "message": "Selecciona la tarea de Todoist de la que deseas obtener detalles."
         },
         "app.VG9kb2lzdA.action.bGlzdF9sYWJlbHM.display_name": {
-          "source": "List Labels",
+          "source": "List labels",
           "message": "Listar etiquetas"
         },
         "app.VG9kb2lzdA.action.bGlzdF9sYWJlbHM.short_desc": {
@@ -816,7 +816,7 @@
           "message": "El número máximo de etiquetas a devolver en una sola solicitud. El valor predeterminado es 50."
         },
         "app.VG9kb2lzdA.action.bGlzdF9wcm9qZWN0cw.display_name": {
-          "source": "List Projects",
+          "source": "List projects",
           "message": "Listar proyectos"
         },
         "app.VG9kb2lzdA.action.bGlzdF9wcm9qZWN0cw.short_desc": {
@@ -852,7 +852,7 @@
           "message": "El número máximo de proyectos a devolver en una sola solicitud. El valor predeterminado es 50."
         },
         "app.VG9kb2lzdA.action.bGlzdF9zZWN0aW9ucw.display_name": {
-          "source": "List Sections",
+          "source": "List sections",
           "message": "Listar secciones"
         },
         "app.VG9kb2lzdA.action.bGlzdF9zZWN0aW9ucw.short_desc": {
@@ -900,7 +900,7 @@
           "message": "El número máximo de secciones a devolver en una sola solicitud. El valor predeterminado es 50."
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.display_name": {
-          "source": "List Tasks",
+          "source": "List tasks",
           "message": "Listar tareas"
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.short_desc": {
@@ -984,7 +984,7 @@
           "message": "Recuperar solo tareas que tengan asignada una etiqueta específica."
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.display_name": {
-          "source": "Update Task",
+          "source": "Update task",
           "message": "Actualizar tarea"
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.short_desc": {
@@ -1008,7 +1008,7 @@
           "message": "Seleccione la tarea de Todoist que desea modificar."
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.Y29udGVudA.display_name": {
-          "source": "Task Content",
+          "source": "Task content",
           "message": "Contenido de la tarea"
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.Y29udGVudA.short_desc": {
@@ -1092,7 +1092,7 @@
           "message": "Cambie el nivel de prioridad: 1 (urgente), 2 (alta), 3 (normal), 4 (baja)."
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.ZHVlX2RhdGV0aW1l.display_name": {
-          "source": "Due Date",
+          "source": "Due date",
           "message": "Fecha de vencimiento"
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.ZHVlX2RhdGV0aW1l.short_desc": {
@@ -1148,7 +1148,7 @@
           "message": "Día"
         },
         "app.VG9kb2lzdA.action.Y29tcGxldGVfdGFzaw.display_name": {
-          "source": "Complete Task",
+          "source": "Complete task",
           "message": "Completar tarea"
         },
         "app.VG9kb2lzdA.action.Y29tcGxldGVfdGFzaw.short_desc": {
@@ -1172,7 +1172,7 @@
           "message": "Seleccione la tarea de Todoist que desea marcar como completada."
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.display_name": {
-          "source": "Move Task to Section",
+          "source": "Move task to section",
           "message": "Mover tarea a sección"
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.short_desc": {
@@ -1220,7 +1220,7 @@
           "message": "El proyecto al que desea mover la tarea. Se debe especificar section_id o project_id."
         },
         "app.VG9kb2lzdA.action.Z2V0X3Rhc2tzX2J5X2ZpbHRlcg.display_name": {
-          "source": "Get Tasks by Filter",
+          "source": "Get tasks by filter",
           "message": "Obtener tareas por filtro"
         },
         "app.VG9kb2lzdA.action.Z2V0X3Rhc2tzX2J5X2ZpbHRlcg.short_desc": {
@@ -1256,7 +1256,7 @@
           "message": "El número máximo de tareas que se devolverán en una sola solicitud. El valor predeterminado es 50."
         },
         "app.VG9kb2lzdA.action.Z2V0X3Rhc2tzX2J5X2ZpbHRlcg.option.cXVlcnk.display_name": {
-          "source": "Filter Query",
+          "source": "Filter query",
           "message": "Consulta de filtro"
         },
         "app.VG9kb2lzdA.action.Z2V0X3Rhc2tzX2J5X2ZpbHRlcg.option.cXVlcnk.short_desc": {
@@ -1292,7 +1292,7 @@
           "message": "Ver todas las tareas asignadas a ti"
         },
         "app.VG9kb2lzdA.action.bmV3X2NvbXBsZXRlZF90YXNr.display_name": {
-          "source": "New Completed Task",
+          "source": "New completed task",
           "message": "Nueva tarea completada"
         },
         "app.VG9kb2lzdA.action.bmV3X2NvbXBsZXRlZF90YXNr.short_desc": {
@@ -1328,7 +1328,7 @@
           "message": "Supervise opcionalmente solo las tareas completadas de una sección específica dentro de un proyecto. Esto le permite rastrear finalizaciones en áreas específicas de su flujo de trabajo."
         },
         "app.VG9kb2lzdA.action.bmV3X2NvbXBsZXRlZF90YXNr.option.cXVlcnk.display_name": {
-          "source": "Filter Query",
+          "source": "Filter query",
           "message": "Consulta de filtro"
         },
         "app.VG9kb2lzdA.action.bmV3X2NvbXBsZXRlZF90YXNr.option.cXVlcnk.short_desc": {

@@ -28,7 +28,7 @@
           "message": "Виконати довільний виклик HTTP / REST API до **Trello**, використовуючи автентифікацію налаштованого підключення.\n\nВкажіть HTTP-метод, шлях URI (відносно базової URL-адреси API підключення), необов’язкові параметри запиту, заголовки та тіло запиту. Відповідь повертається у вигляді хешу, що містить код стану, заголовки відповіді та тіло відповіді.\n\nВикористовуйте цю дію для кінцевих точок, які ще не представлені як першокласні дії в цьому додатку."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
+          "source": "HTTP method",
           "message": "Метод HTTP"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
@@ -136,7 +136,7 @@
           "message": "HTTP `TRACE`"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
+          "source": "URI path",
           "message": "Шлях URI"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
@@ -148,7 +148,7 @@
           "message": "Шлях URI відносно базового URL API з'єднання. Може містити заповнювачі `{name}`, які замінюються з `path_vars`. Приклад: `/users/{id}/comments`."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
+          "source": "Body type",
           "message": "Тип тіла"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
@@ -156,7 +156,7 @@
           "message": "Як серіалізується тіло та який Content-Type надсилається"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
           "message": "Вибирає режим серіалізації тіла та відповідний заголовок `Content-Type`. Зміна цього поля змінює вигляд редактора `body` — вибір JSON відкриває редактор JSON, вибір Multipart Form відкриває вибір файлу тощо."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
@@ -196,7 +196,7 @@
           "message": "Серіалізувати хеш полів форми як `application/x-www-form-urlencoded`. Тіло має бути хешем, значеннями якого є скаляри (рядки/числа/булеві значення)."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
+          "source": "Multipart form",
           "message": "Форма Multipart"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
@@ -232,7 +232,7 @@
           "message": "Надіслати тіло як YAML. Якщо тіло є хешем, воно серіалізується в YAML; якщо це рядок, воно надсилається без змін. Установлює `Content-Type: application/x-yaml`."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
+          "source": "Plain text",
           "message": "Простий текст"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
@@ -244,7 +244,7 @@
           "message": "Надіслати тіло як простий текст. Тіло має бути рядком. Установлює `Content-Type: text/plain`."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
+          "source": "Raw binary",
           "message": "Необроблені бінарні дані"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
@@ -268,7 +268,7 @@
           "message": "Тіло запиту. Ефективний тип залежить від `body_type`: JSON/form/YAML очікують хеш, XML/text очікують рядок, multipart очікує структуру файлу, binary очікує необроблені байти."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
+          "source": "Path variables",
           "message": "Змінні шляху"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
@@ -280,7 +280,7 @@
           "message": "Хеш значень, що підставляються замість заповнювачів `{name}` у шляху URI. Приклад: із `path = /users/{id}` та `path_vars = {id: 123}` фреймворк надсилає `/users/123`. Значення кодуються у форматі URL."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
+          "source": "Query arguments",
           "message": "Аргументи запиту"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
@@ -292,7 +292,7 @@
           "message": "Хеш параметрів рядка запиту для додавання до шляху URI. Значення кодуються у форматі URL; значення списку об'єднуються за допомогою `,`."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
+          "source": "Custom headers",
           "message": "Користувацькі заголовки"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
@@ -304,7 +304,7 @@
           "message": "Хеш користувацьких заголовків, доданих до запиту. Вони перевизначають будь-які заголовки за замовчуванням, встановлені `body_type` (наприклад, передання `Content-Type` тут має перевагу над замовчуваним значенням для типу тіла)."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
+          "source": "Expected status codes",
           "message": "Очікувані коди стану"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
@@ -316,7 +316,7 @@
           "message": "Необов'язковий список кодів стану HTTP, які вважаються успішними. Якщо задано і код стану відповіді відсутній у цьому списку, дія генерує `REST-STATUS-ERROR`. Якщо не задано, застосовується поведінка REST-клієнта за замовчуванням (зазвичай: 2xx — успіх, не-2xx генерує помилку)."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
+          "source": "Return errors as data",
           "message": "Повертати помилки як дані"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
@@ -328,7 +328,7 @@
           "message": "Якщо `True`, HTTP-відповіді з кодом, відмінним від 2xx, повертаються як звичайний хеш відповіді (з фактичним кодом стану) замість генерації `REST-RESPONSE-ERROR`. Корисно для обробки 4xx/5xx як даних — наприклад, перевірки існування ресурсу. Перевизначає налаштування `error_passthru` з'єднання лише для цього виклику."
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
+          "source": "Include debug info",
           "message": "Включати зневаджувальну інформацію"
         },
         "app.VHJlbGxv.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
@@ -460,11 +460,11 @@
           "message": "Назва таблиці"
         },
         "app.VHJlbGxv.action.cG9zdC1ib2FyZHM.display_name": {
-          "source": "Create a Board",
+          "source": "Create a board",
           "message": "Створити дошку"
         },
         "app.VHJlbGxv.action.cG9zdC1ib2FyZHM.short_desc": {
-          "source": "Create a Board",
+          "source": "Create a board",
           "message": "Створити дошку"
         },
         "app.VHJlbGxv.action.cG9zdC1ib2FyZHM.desc": {
@@ -472,11 +472,11 @@
           "message": "Створити нову дошку."
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWJvYXJkcy1pZA.display_name": {
-          "source": "Delete a Board",
+          "source": "Delete a board",
           "message": "Видалити дошку"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWJvYXJkcy1pZA.short_desc": {
-          "source": "Delete a Board",
+          "source": "Delete a board",
           "message": "Видалити дошку"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWJvYXJkcy1pZA.desc": {
@@ -484,11 +484,11 @@
           "message": "Видалити дошку."
         },
         "app.VHJlbGxv.action.Z2V0LWJvYXJkcy1pZA.display_name": {
-          "source": "Get a Board",
+          "source": "Get a board",
           "message": "Отримати дошку"
         },
         "app.VHJlbGxv.action.Z2V0LWJvYXJkcy1pZA.short_desc": {
-          "source": "Get a Board",
+          "source": "Get a board",
           "message": "Отримати дошку"
         },
         "app.VHJlbGxv.action.Z2V0LWJvYXJkcy1pZA.desc": {
@@ -496,11 +496,11 @@
           "message": "Запит однієї дошки."
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZA.display_name": {
-          "source": "Update a Board",
+          "source": "Update a board",
           "message": "Оновити дошку"
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZA.short_desc": {
-          "source": "Update a Board",
+          "source": "Update a board",
           "message": "Оновити дошку"
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZA.desc": {
@@ -508,11 +508,11 @@
           "message": "Оновити наявну дошку за ID"
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZC1tZW1iZXJzLWlkbWVtYmVy.display_name": {
-          "source": "Add a Member to a Board",
+          "source": "Add a member to a board",
           "message": "Додати учасника до дошки"
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZC1tZW1iZXJzLWlkbWVtYmVy.short_desc": {
-          "source": "Add a Member to a Board",
+          "source": "Add a member to a board",
           "message": "Додати учасника до дошки"
         },
         "app.VHJlbGxv.action.cHV0LWJvYXJkcy1pZC1tZW1iZXJzLWlkbWVtYmVy.desc": {
@@ -520,11 +520,11 @@
           "message": "Додати учасника до дошки."
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcw.display_name": {
-          "source": "Create a New Card",
+          "source": "Create a new card",
           "message": "Створити нову картку"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcw.short_desc": {
-          "source": "Create a new Card",
+          "source": "Create a new card",
           "message": "Створити нову картку"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcw.desc": {
@@ -532,11 +532,11 @@
           "message": "Створити нову картку. Параметри запиту також можна замінити тілом запиту JSON."
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlk.display_name": {
-          "source": "Update a Card",
+          "source": "Update a card",
           "message": "Оновити картку"
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlk.short_desc": {
-          "source": "Update a Card",
+          "source": "Update a card",
           "message": "Оновити картку"
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlk.desc": {
@@ -544,11 +544,11 @@
           "message": "Оновити картку. Параметри запиту також можна замінити тілом запиту JSON."
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1hY3Rpb25zLWNvbW1lbnRz.display_name": {
-          "source": "Add a New Comment to a Card",
+          "source": "Add a new comment to a card",
           "message": "Додати новий коментар до картки"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1hY3Rpb25zLWNvbW1lbnRz.short_desc": {
-          "source": "Add a new comment to a Card",
+          "source": "Add a new comment to a card",
           "message": "Додати новий коментар до картки"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1hY3Rpb25zLWNvbW1lbnRz.desc": {
@@ -556,11 +556,11 @@
           "message": "Додати новий коментар до картки"
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlkLWNoZWNraXRlbS1pZGNoZWNraXRlbQ.display_name": {
-          "source": "Update a Checkitem on a Card",
+          "source": "Update a checkitem on a card",
           "message": "Оновити пункт чек-листа на картці"
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlkLWNoZWNraXRlbS1pZGNoZWNraXRlbQ.short_desc": {
-          "source": "Update a checkItem on a Card",
+          "source": "Update a checkitem on a card",
           "message": "Оновити пункт чек-листа на картці"
         },
         "app.VHJlbGxv.action.cHV0LWNhcmRzLWlkLWNoZWNraXRlbS1pZGNoZWNraXRlbQ.desc": {
@@ -568,11 +568,11 @@
           "message": "Оновити пункт у чек-листі на картці."
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZGxhYmVscw.display_name": {
-          "source": "Add a Label to a Card",
+          "source": "Add a label to a card",
           "message": "Додати мітку до картки"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZGxhYmVscw.short_desc": {
-          "source": "Add a Label to a Card",
+          "source": "Add a label to a card",
           "message": "Додати мітку до картки"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZGxhYmVscw.desc": {
@@ -580,11 +580,11 @@
           "message": "Додати мітку до картки"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZG1lbWJlcnM.display_name": {
-          "source": "Add a Member to a Card",
+          "source": "Add a member to a card",
           "message": "Додати учасника до картки"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZG1lbWJlcnM.short_desc": {
-          "source": "Add a Member to a Card",
+          "source": "Add a member to a card",
           "message": "Додати учасника до картки"
         },
         "app.VHJlbGxv.action.cG9zdC1jYXJkcy1pZC1pZG1lbWJlcnM.desc": {
@@ -592,11 +592,11 @@
           "message": "Додати учасника до картки"
         },
         "app.VHJlbGxv.action.Z2V0LWNoZWNrbGlzdHMtaWQtY2hlY2tpdGVtcw.display_name": {
-          "source": "Get Checkitems on a Checklist",
+          "source": "Get checkitems on a checklist",
           "message": "Отримати пункти чек-листа"
         },
         "app.VHJlbGxv.action.Z2V0LWNoZWNrbGlzdHMtaWQtY2hlY2tpdGVtcw.short_desc": {
-          "source": "Get Checkitems on a Checklist",
+          "source": "Get checkitems on a checklist",
           "message": "Отримати пункти чек-листа"
         },
         "app.VHJlbGxv.action.Z2V0LWNoZWNrbGlzdHMtaWQtY2hlY2tpdGVtcw.desc": {
@@ -604,11 +604,11 @@
           "message": "Get-checklists-id-checkitems"
         },
         "app.VHJlbGxv.action.cG9zdC1jaGVja2xpc3RzLWlkLWNoZWNraXRlbXM.display_name": {
-          "source": "Create Checkitem on Checklist",
+          "source": "Create checkitem on checklist",
           "message": "Створити пункт у чек-листі"
         },
         "app.VHJlbGxv.action.cG9zdC1jaGVja2xpc3RzLWlkLWNoZWNraXRlbXM.short_desc": {
-          "source": "Create Checkitem on Checklist",
+          "source": "Create checkitem on checklist",
           "message": "Створити пункт у чек-листі"
         },
         "app.VHJlbGxv.action.cG9zdC1jaGVja2xpc3RzLWlkLWNoZWNraXRlbXM.desc": {
@@ -616,11 +616,11 @@
           "message": "Post-checklists-id-checkitems"
         },
         "app.VHJlbGxv.action.cG9zdC1sYWJlbHM.display_name": {
-          "source": "Create a Label",
+          "source": "Create a label",
           "message": "Створити мітку"
         },
         "app.VHJlbGxv.action.cG9zdC1sYWJlbHM.short_desc": {
-          "source": "Create a Label",
+          "source": "Create a label",
           "message": "Створити мітку"
         },
         "app.VHJlbGxv.action.cG9zdC1sYWJlbHM.desc": {
@@ -628,11 +628,11 @@
           "message": "Створити нову мітку на дошці."
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWxhYmVscy1pZA.display_name": {
-          "source": "Delete a Label",
+          "source": "Delete a label",
           "message": "Видалити мітку"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWxhYmVscy1pZA.short_desc": {
-          "source": "Delete a Label",
+          "source": "Delete a label",
           "message": "Видалити мітку"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLWxhYmVscy1pZA.desc": {
@@ -640,11 +640,11 @@
           "message": "Видалити мітку за ID."
         },
         "app.VHJlbGxv.action.Z2V0LWxhYmVscy1pZA.display_name": {
-          "source": "Get a Label",
+          "source": "Get a label",
           "message": "Отримати мітку"
         },
         "app.VHJlbGxv.action.Z2V0LWxhYmVscy1pZA.short_desc": {
-          "source": "Get a Label",
+          "source": "Get a label",
           "message": "Отримати мітку"
         },
         "app.VHJlbGxv.action.Z2V0LWxhYmVscy1pZA.desc": {
@@ -652,11 +652,11 @@
           "message": "Отримати інформацію про одну мітку."
         },
         "app.VHJlbGxv.action.cHV0LWxhYmVscy1pZA.display_name": {
-          "source": "Update a Label",
+          "source": "Update a label",
           "message": "Оновити мітку"
         },
         "app.VHJlbGxv.action.cHV0LWxhYmVscy1pZA.short_desc": {
-          "source": "Update a Label",
+          "source": "Update a label",
           "message": "Оновити мітку"
         },
         "app.VHJlbGxv.action.cHV0LWxhYmVscy1pZA.desc": {
@@ -664,11 +664,11 @@
           "message": "Оновити мітку за ID."
         },
         "app.VHJlbGxv.action.cG9zdC1saXN0cw.display_name": {
-          "source": "Create a New List",
+          "source": "Create a new list",
           "message": "Створити новий список"
         },
         "app.VHJlbGxv.action.cG9zdC1saXN0cw.short_desc": {
-          "source": "Create a new List",
+          "source": "Create a new list",
           "message": "Створити новий список"
         },
         "app.VHJlbGxv.action.cG9zdC1saXN0cw.desc": {
@@ -676,11 +676,11 @@
           "message": "Створити новий список на дошці"
         },
         "app.VHJlbGxv.action.Z2V0LWxpc3RzLWlk.display_name": {
-          "source": "Get a List",
+          "source": "Get a list",
           "message": "Отримати список"
         },
         "app.VHJlbGxv.action.Z2V0LWxpc3RzLWlk.short_desc": {
-          "source": "Get a List",
+          "source": "Get a list",
           "message": "Отримати список"
         },
         "app.VHJlbGxv.action.Z2V0LWxpc3RzLWlk.desc": {
@@ -688,11 +688,11 @@
           "message": "Отримати інформацію про список"
         },
         "app.VHJlbGxv.action.cHV0LWxpc3RzLWlk.display_name": {
-          "source": "Update a List",
+          "source": "Update a list",
           "message": "Оновити список"
         },
         "app.VHJlbGxv.action.cHV0LWxpc3RzLWlk.short_desc": {
-          "source": "Update a List",
+          "source": "Update a list",
           "message": "Оновити список"
         },
         "app.VHJlbGxv.action.cHV0LWxpc3RzLWlk.desc": {
@@ -700,11 +700,11 @@
           "message": "Оновити властивості списку"
         },
         "app.VHJlbGxv.action.Z2V0LW1lbWJlcnMtaWQ.display_name": {
-          "source": "Get a Member",
+          "source": "Get a member",
           "message": "Отримати учасника"
         },
         "app.VHJlbGxv.action.Z2V0LW1lbWJlcnMtaWQ.short_desc": {
-          "source": "Get a Member",
+          "source": "Get a member",
           "message": "Отримати учасника"
         },
         "app.VHJlbGxv.action.Z2V0LW1lbWJlcnMtaWQ.desc": {
@@ -712,11 +712,11 @@
           "message": "Отримати учасника"
         },
         "app.VHJlbGxv.action.cHV0LW1lbWJlcnMtaWQ.display_name": {
-          "source": "Update a Member",
+          "source": "Update a member",
           "message": "Оновити учасника"
         },
         "app.VHJlbGxv.action.cHV0LW1lbWJlcnMtaWQ.short_desc": {
-          "source": "Update a Member",
+          "source": "Update a member",
           "message": "Оновити учасника"
         },
         "app.VHJlbGxv.action.cHV0LW1lbWJlcnMtaWQ.desc": {
@@ -724,11 +724,11 @@
           "message": "Оновити учасника"
         },
         "app.VHJlbGxv.action.cG9zdC1vcmdhbml6YXRpb25z.display_name": {
-          "source": "Create a New Organization",
+          "source": "Create a new organization",
           "message": "Створити нову організацію"
         },
         "app.VHJlbGxv.action.cG9zdC1vcmdhbml6YXRpb25z.short_desc": {
-          "source": "Create a new Organization",
+          "source": "Create a new organization",
           "message": "Створити нову організацію"
         },
         "app.VHJlbGxv.action.cG9zdC1vcmdhbml6YXRpb25z.desc": {
@@ -784,11 +784,11 @@
           "message": "URL-адреса, що починається з `http://` або `https://`"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQ.display_name": {
-          "source": "Delete an Organization",
+          "source": "Delete an organization",
           "message": "Видалити організацію"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQ.short_desc": {
-          "source": "Delete an Organization",
+          "source": "Delete an organization",
           "message": "Видалити організацію"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQ.desc": {
@@ -796,11 +796,11 @@
           "message": "Видалити організацію"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQ.display_name": {
-          "source": "Get an Organization",
+          "source": "Get an organization",
           "message": "Отримати організацію"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQ.short_desc": {
-          "source": "Get an Organization",
+          "source": "Get an organization",
           "message": "Отримати організацію"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQ.desc": {
@@ -808,11 +808,11 @@
           "message": "Get-organizations-id"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQ.display_name": {
-          "source": "Update an Organization",
+          "source": "Update an organization",
           "message": "Оновити організацію"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQ.short_desc": {
-          "source": "Update an Organization",
+          "source": "Update an organization",
           "message": "Оновити організацію"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQ.desc": {
@@ -820,11 +820,11 @@
           "message": "Оновити організацію"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtYm9hcmRz.display_name": {
-          "source": "Get Boards in an Organization",
+          "source": "Get boards in an organization",
           "message": "Отримати дошки в організації"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtYm9hcmRz.short_desc": {
-          "source": "Get Boards in an Organization",
+          "source": "Get boards in an organization",
           "message": "Отримати дошки в організації"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtYm9hcmRz.desc": {
@@ -832,11 +832,11 @@
           "message": "Отримати список дощок у робочій області"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.display_name": {
-          "source": "Get the Members of an Organization",
+          "source": "Get the members of an organization",
           "message": "Отримати учасників організації"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.short_desc": {
-          "source": "Get the Members of an Organization",
+          "source": "Get the members of an organization",
           "message": "Отримати учасників організації"
         },
         "app.VHJlbGxv.action.Z2V0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.desc": {
@@ -844,11 +844,11 @@
           "message": "Отримати список учасників у робочій області"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.display_name": {
-          "source": "Update an Organization's Members",
+          "source": "Update an organization's members",
           "message": "Оновити учасників організації"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.short_desc": {
-          "source": "Update an Organization's Members",
+          "source": "Update an organization's members",
           "message": "Оновити учасників організації"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.desc": {
@@ -856,11 +856,11 @@
           "message": "Put-organizations-id-members"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.display_name": {
-          "source": "Remove a Member from an Organization",
+          "source": "Remove a member from an organization",
           "message": "Видалити учасника з організації"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.short_desc": {
-          "source": "Remove a Member from an Organization",
+          "source": "Remove a member from an organization",
           "message": "Видалити учасника з організації"
         },
         "app.VHJlbGxv.action.ZGVsZXRlLW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycw.desc": {
@@ -868,11 +868,11 @@
           "message": "Видалити учасника з робочої області"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycy1pZG1lbWJlcg.display_name": {
-          "source": "Update a Member of an Organization",
+          "source": "Update a member of an organization",
           "message": "Оновити учасника організації"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycy1pZG1lbWJlcg.short_desc": {
-          "source": "Update a Member of an Organization",
+          "source": "Update a member of an organization",
           "message": "Оновити учасника організації"
         },
         "app.VHJlbGxv.action.cHV0LW9yZ2FuaXphdGlvbnMtaWQtbWVtYmVycy1pZG1lbWJlcg.desc": {
@@ -880,11 +880,11 @@
           "message": "Додати учасника до робочого простору або оновити його тип участі."
         },
         "app.VHJlbGxv.action.Z2V0LXNlYXJjaC1tZW1iZXJz.display_name": {
-          "source": "Search for Members",
+          "source": "Search for members",
           "message": "Пошук учасників"
         },
         "app.VHJlbGxv.action.Z2V0LXNlYXJjaC1tZW1iZXJz.short_desc": {
-          "source": "Search for Members",
+          "source": "Search for members",
           "message": "Пошук учасників"
         },
         "app.VHJlbGxv.action.Z2V0LXNlYXJjaC1tZW1iZXJz.desc": {
@@ -892,7 +892,7 @@
           "message": "Пошук учасників Trello."
         },
         "app.VHJlbGxv.action.Y2FyZC1kdWU.display_name": {
-          "source": "Card Due",
+          "source": "Card due",
           "message": "Термін картки минув"
         },
         "app.VHJlbGxv.action.Y2FyZC1kdWU.short_desc": {
@@ -948,7 +948,7 @@
           "message": "Виберіть конкретний список для відстеження прострочених карток. Потрібно, лише якщо для параметра «Source» вибрано значення «list»."
         },
         "app.VHJlbGxv.action.Y2FyZC1kdWU.option.aW5jbHVkZUR1ZUNvbXBsZXRl.display_name": {
-          "source": "Include Completed Cards",
+          "source": "Include completed cards",
           "message": "Включати виконані картки"
         },
         "app.VHJlbGxv.action.Y2FyZC1kdWU.option.aW5jbHVkZUR1ZUNvbXBsZXRl.short_desc": {
@@ -960,7 +960,7 @@
           "message": "Якщо ввімкнено, тригер включатиме прострочені картки, які було позначено як виконані. За замовчуванням включаються лише незавершені прострочені картки."
         },
         "app.VHJlbGxv.action.bmV3LWJvYXJk.display_name": {
-          "source": "New Board",
+          "source": "New board",
           "message": "Нова дошка"
         },
         "app.VHJlbGxv.action.bmV3LWJvYXJk.short_desc": {
@@ -972,7 +972,7 @@
           "message": "Цей тригер спрацьовує, коли створюється нова дошка Trello або коли нею діляться з автентифікованим користувачем."
         },
         "app.VHJlbGxv.action.bmV3LWNhcmQ.display_name": {
-          "source": "New Card",
+          "source": "New card",
           "message": "Нова картка"
         },
         "app.VHJlbGxv.action.bmV3LWNhcmQ.short_desc": {
@@ -1028,7 +1028,7 @@
           "message": "Виберіть певний список для відстеження нових карток. Потрібно, лише якщо джерело встановлено на «list»."
         },
         "app.VHJlbGxv.action.bmV3LWxhYmVs.display_name": {
-          "source": "New Label",
+          "source": "New label",
           "message": "Нова мітка"
         },
         "app.VHJlbGxv.action.bmV3LWxhYmVs.short_desc": {
@@ -1052,7 +1052,7 @@
           "message": "Виберіть дошку Trello, на якій потрібно відстежувати створення нових міток."
         },
         "app.VHJlbGxv.action.bmV3LWxpc3Q.display_name": {
-          "source": "New List",
+          "source": "New list",
           "message": "Новий список"
         },
         "app.VHJlbGxv.action.bmV3LWxpc3Q.short_desc": {
@@ -1076,7 +1076,7 @@
           "message": "Виберіть дошку Trello, на якій потрібно відстежувати створення нових списків."
         },
         "app.VHJlbGxv.action.bmV3LWxpc3Q.option.aW5jbHVkZUFyY2hpdmVkTGlzdHM.display_name": {
-          "source": "Include Archived Lists",
+          "source": "Include archived lists",
           "message": "Включати архівовані списки"
         },
         "app.VHJlbGxv.action.bmV3LWxpc3Q.option.aW5jbHVkZUFyY2hpdmVkTGlzdHM.short_desc": {
@@ -1088,7 +1088,7 @@
           "message": "Якщо ввімкнено, тригер включатиме нові списки, які архівовано. За замовчуванням включаються лише відкриті списки."
         },
         "app.VHJlbGxv.action.bmV3LW1lbWJlcg.display_name": {
-          "source": "New Member",
+          "source": "New member",
           "message": "Новий учасник"
         },
         "app.VHJlbGxv.action.bmV3LW1lbWJlcg.short_desc": {

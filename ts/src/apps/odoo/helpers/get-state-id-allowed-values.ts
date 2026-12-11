@@ -3,9 +3,7 @@ import {
   TCustomConnOptions,
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
-import { getQoreContextRequiredValues } from '../../../global/helpers';
-import { OdooError } from '../constants';
-import { fetchOdooAllowedValues } from './constants';
+import { fetchOdooAllowedValues, getOdooConnection } from './constants';
 
 const OdooStateFields = ['id', 'display_name'] as const;
 
@@ -23,18 +21,12 @@ export const getOdooStateIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
   number
 > = async (context) => {
-  const { subdomain, username, password } = getQoreContextRequiredValues({
-    context,
-    connectionFields: ['subdomain', 'username', 'password'],
-    ErrorClass: OdooError,
-  });
+  const connection = getOdooConnection(context);
 
   const country_id = context?.opts?.country_id || context?.opts?.address_info?.country_id;
 
   return await fetchOdooAllowedValues<TOdooState>({
-    subdomain,
-    username,
-    password,
+    ...connection,
     model: 'res.country.state',
     fields: [...OdooStateFields],
     ...(country_id && { filter: { country_id } }),

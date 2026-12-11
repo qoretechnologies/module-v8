@@ -101,9 +101,30 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         }
     }
 
+    #! Returns a copy of the provider that uses the given connection
+    /** The copy is made as by copy(); if a connection is given, it is set as by setConnection().  No other code holds
+        the copy, so the module's code gives it the connection's logger without the owner check of setLogger(),
+        which refuses code that is sandboxed or acts for sandboxed code an object that its sandbox did not create, as
+        a copy keeps the provenance of the object that it copies (qoretechnologies/qore#6842)
+
+        @param conn the connection for the copy, if any
+
+        @return the copy
+    */
+    TypeScriptActionDataProviderBase copyForConnection(*RestConnection conn) {
+        TypeScriptActionDataProviderBase rv = copy();
+        if (conn) {
+            rv.setNewConnection(conn);
+        }
+        return rv;
+    }
+
     #! Removes what is the host's from a copy for a sandboxed caller; see copy()
+    /** The logger of the copy is set by the module's code, without the owner check of setLogger(); see
+        copyForConnection()
+    */
     private:internal sanitizeForCaller() {
-        setLogger(conn ? conn.getLogger() : NOTHING);
+        logger = conn ? conn.getLogger() : NOTHING;
         omap = TsaiProcessState::callsForCaller(omap);
         eomap = TsaiProcessState::callsForCaller(eomap);
         dmap = TsaiProcessState::callsForCaller(dmap);
@@ -119,11 +140,36 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     }
 
     #! Sets the connection
+    /** If the provider has no logger, it gets the logger of the connection, if any, with setLogger(); the logger is
+        set first, so a refused change leaves the provider unchanged
+
+        @throw SANDBOX-OBJECT-ACCESS-ERROR the provider has no logger, the connection has one, and the calling code is
+        sandboxed or acts for sandboxed code whose sandbox did not create the provider (such as a copy that the module
+        made for it, which copyForConnection() gives a connection), with a %Qore library whose setLogger() refuses
+        such code (qoretechnologies/qore#6842)
+    */
     setConnection(RestConnection conn) {
-        self.conn = conn;
         if (!logger && (*LoggerInterface clogger = conn.getLogger())) {
             setLogger(clogger);
         }
+        self.conn = conn;
+        connectionSet();
+    }
+
+    #! Sets the connection of a provider that the module has just made, which no other code holds
+    /** If the provider has no logger, the module's code gives it the logger of the connection, if any, without the
+        owner check of setLogger(); see copyForConnection()
+    */
+    private setNewConnection(RestConnection conn) {
+        if (!logger) {
+            logger = conn.getLogger();
+        }
+        self.conn = conn;
+        connectionSet();
+    }
+
+    #! Called after the connection has been set; subclasses that process the connection override it
+    private connectionSet() {
     }
 
     #! Retrieves the current connection
@@ -215,8 +261,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             *softlist<auto> args, *hash<auto> cache_opts, *bool use_cache) {
         on_error rethrow $1.err, sprintf("%s (context: %s)", $1.desc, api.label);
 
-        TSAI::debug("TypeScriptActionDataProviderBase::getAsyncValueArgs(): api: %y args: %y cache_opts: %y "
-            "use_cache: %y _ts_no_io: %y", api.label, LoggerUtil::getArgSummary(args), LoggerUtil::getArgSummary(cache_opts),
+        TSAI::debug("TypeScriptActionDataProviderBase::getAsyncValueArgs(): api: %y args: %y cache_opts keys: %y "
+            "use_cache: %y _ts_no_io: %y", api.label, LoggerUtil::getArgSummary(args), keys cache_opts,
             use_cache, _ts_no_io);
         # a tenant's call never uses the cache: its entries are shared by all callers
         if (_ts_no_io || _ts_tenant_calls || SandboxManager::isSandboxed() || (!cache_opts && !use_cache)) {
@@ -566,6 +612,14 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             err = sprintf("No JavaScript exception information available: %y (from: %s)", err, errloc);
         }
         desc = "Error in async request";
+        # the error's own message, for callers that report it to the user (qoretechnologies/qore#8493); its other
+        # properties are not given, as they can hold a request with its credentials
+        if (message.val()) {
+            arg = {"name": name, "message": message};
+            if (err.typeCode() == NT_HASH && err.err.typeCode() == NT_STRING) {
+                arg.err = err.err;
+            }
+        }
         if (exists errloc) {
             desc += sprintf(" (promise %s)", errloc);
         }
@@ -892,7 +946,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 hash<auto> info;
                 debug("Retrieving %sreference data with REST for data provider %y type %y: %s %s", rtype, getName(),
                     type, ref_rest.method, path);
-                on_error rethrow $1.err, sprintf("%s: info: %y", $1.desc, info{"request-uri", "response-uri"});
+                on_error rethrow $1.err, sprintf("%s: info: %y", $1.desc, {
+                    "request-uri": TypeScriptAppRestConnection::scrubRequestUri(conn, info."request-uri"),
+                    "response-uri": info."response-uri",
+                });
                 resp = rest.doRequest(ref_rest.method, path, ref_rest.body, \info, NOTHING, ref_rest.headers);
             } else {
                 string key = TypeScriptActionDataProviderBase::getKey("rest-" + type, action_opts + {
@@ -907,7 +964,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     hash<auto> info;
                     debug("Retrieving %sreference data with REST for data provider %y type %y: %s %s", rtype,
                         getName(), type, ref_rest.method, path);
-                    on_error rethrow $1.err, sprintf("%s: info: %y", $1.desc, info{"request-uri", "response-uri"});
+                    on_error rethrow $1.err, sprintf("%s: info: %y", $1.desc, {
+                        "request-uri": TypeScriptAppRestConnection::scrubRequestUri(conn, info."request-uri"),
+                        "response-uri": info."response-uri",
+                    });
                     entry.setValue(rest.doRequest(ref_rest.method, path, ref_rest.body, \info, NOTHING,
                         ref_rest.headers));
                 }

@@ -5,18 +5,235 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - Pipedrive: accepted the 2026-12-11 revision of the API, which keeps leads that were converted to a deal: the
+      lead list action has a \c converted option that also returns them (they are still not returned by default),
+      lead results give the deal a lead was converted to in \c deal_id, and activity results give the user who last
+      updated the activity in \c update_user_id; both fields are optional and can be \c null
+    - Pipedrive: accepted the 2026-12-09 revision of the v2 API, which documents the bounds that Pipedrive enforces
+      on activity, deal and person writes; actions now refuse a request that breaks them before sending it (for
+      example an empty activity subject or deal title, an activity \c due_time that is not a time of day \c HH:MM or
+      a \c duration that is not hours and minutes \c H:MM, a deal \c status other than \c open, \c won or \c lost, or an ID below 1), optional activity
+      fields and a person's organization can be cleared with \c null, and deal lists and reads accept
+      \c next_activity_date in \c include_fields; deal record creates and updates now accept a \c probability from 0 to
+      100 or \c null, which clears the probability of an existing deal, and refuse any other value before writing
+      any record
+    - fixed the Monday, Outlook and Teams app logos: Monday's logo was not a valid SVG image, and Outlook's and
+      Teams' logos were PNG images declared as SVG images, so none of them could be displayed; a test now checks that
+      every app's logo is what its MIME type declares
+    - security fix: TypeScript apps whose connection URL carries a secret in the path (declared via
+      \c rest_modifiers.secret_url_path or a sensitive \c url option without a fixed base URL) now mask secret
+      path segments and query strings in connection information, \c safe_url / \c getSafeUrl(), ping results,
+      request error messages, and REST diagnostic logs (via \c RestClient / \c RestClientIo \c setUrlPathMask())
+      while still connecting to the real URL (<a href="https://github.com/qoretechnologies/qore/issues/8630">issue 8630</a>)
+    - Odoo: optional fulfillment warehouse and company selection on \c create_sale_order (\c warehouse_id by ID,
+      short code, or name with allowed values from \c stock.warehouse, plus \c company_id) and optional receiving
+      warehouse, receipt operation type, and company selection on \c create_purchase_order (\c warehouse_id mapped
+      to its incoming receipt \c in_type_id, \c picking_type_id, and \c company_id, with \c picking_type_id returned
+      on purchase orders); omitting the options preserves Odoo's defaults, and invalid, ambiguous, inaccessible, or
+      cross-company selections fail with an error naming the option
+      (<a href="https://github.com/qoretechnologies/qore/issues/8617">issue 8617</a>)
+    - Magento: added support for integration access tokens (\c access_token, Bearer) and OAuth 1.0a request signing
+      compatible with Magento 2.4.9 (\c consumer_key, \c consumer_secret, \c access_token, \c access_token_secret
+      with \c HMAC-SHA256) in both the TypeScript app helpers/triggers and
+      @ref TypeScriptActionInterface::TypeScriptAppRestClient "TypeScriptAppRestClient" /
+      @ref TypeScriptActionInterface::TypeScriptAppRestClientIo "TypeScriptAppRestClientIo", allowing connections to
+      Magento 2.4+ stores with admin two-factor authentication (2FA) enabled; retained admin \c username/\c password
+      authentication for stores with 2FA disabled, refused conflicting credential combinations with
+      \c ConnectionOptionError, marked all credential options \c sensitive: \c true, and mapped Magento's 2FA refusal
+      to a clear message recommending an integration token or OAuth 1.0a while preserving Magento's own error text
+      (<a href="https://github.com/qoretechnologies/qore/issues/8616">issue 8616</a>)
+    - credential connection options across TypeScript apps (API keys, auth/bot/user tokens, client secrets, passwords,
+      and post-auth credential hashes) are now marked \c sensitive: \c true so their option values are omitted from
+      connection information and masked in the UI
+      (<a href="https://github.com/qoretechnologies/qore/issues/8614">issue 8614</a>)
+    - TypeScript polling triggers: durable delivery checkpoints and per-poll checkpointing:
+      - \c TypeScriptActionEventDataProvider now inherits \c AbstractWatchDataProviderBase and provides a durable,
+        sequence-guarded checkpoint contract across both in-process and external-process workers (via
+        \c SETUP-EVENT and \c EVENT-CHECKPOINT), published to TypeScript triggers through \c AsyncLocalStorage so
+        restarted polling triggers resume from their last persisted cursor instead of establishing a fresh baseline
+        and skipping events that arrived while stopped (durability requires the host to configure
+        \c setCheckpointPersistence()); one failing poll cycle no longer kills the trigger, and \c update() is now
+        awaited
+      - checkpoints in \c pollUpdatedItemsForTrigger are persisted once per poll cycle (preserving partial progress
+        on error or stop via \c finally), so a hard process crash mid-poll can redeliver up to one poll's batch
+        (50 items for non-Odoo triggers; up to 500 items plus overlap-sweep rows for Odoo; delivery remains
+        at-least-once)
+    - Odoo: incremental partner sync and shared list/filter improvements
+      (<a href="https://github.com/qoretechnologies/qore/issues/8609">issue 8609</a>):
+      - comparison and set operators (\c =, \c !=, \c <, \c <=, \c >, \c >=, \c like, \c ilike, \c in, \c not \c in)
+        with field-type validation, dotted-path support, relational name matching, and value coercion on
+        \c list_partners, \c list_leads and \c list_companies; the \c filter.value option type changed from
+        \c string to \c any to accept numbers, booleans, dates, lists and \c null/\c false alongside strings;
+        zoneless datetime strings are always interpreted as UTC; \c sort.field and \c sort.direction are validated
+      - \c include_archived option (passing <tt>active_test: false</tt> and returning \c active) on \c list_partners,
+        \c list_leads and \c list_companies
+      - \c update_partner action (with \c contact_info.title resolved to \c res.partner.title IDs, also fixed in
+        \c create_partner, and relational field clearing via \c null/\c false), \c updated_partner trigger (polling
+        by \c write_date with archived partners included by default), \c list_partner_bank_accounts action and
+        \c include_bank_accounts on \c get_partner (reading \c res.partner.bank with \c bank_country_id resolved
+        from \c res.bank); the shared \c pollUpdatedItemsForTrigger helper now passes a <tt>(sinceMs, lastId)</tt>
+        cursor to \c getItems, and all Odoo \c updated_* triggers page through same-second bursts by
+        <tt>(write_date, id)</tt> cursor (500 records per poll, continuing on the next poll) with a 60-second
+        overlap sweep for late-committing transactions; because Odoo's \c write_date has 1-second resolution, a
+        second edit to the same record within the same second is not delivered as a separate event. Retained state
+        in the 60-second overlap window is capped at 10,000 entries: if more than 10,000 changes occur within
+        60 seconds, a late commit at or below the evicted cursor is not delivered by the trigger (integrations
+        needing guaranteed completeness across >10,000-row/minute bulk imports should run a periodic watermark
+        reconciliation using the \c list_* actions)
+      - raised the default page size of \c list_partners, \c list_leads and \c list_companies from 10 to 50
+        (treating 0 as default; negative limits and limits over 10,000 now raise an error), added \c fetch_all
+        automatic pagination on \c list_partners, \c list_leads, \c list_companies, \c list_products and
+        \c list_partner_bank_accounts (which raises an error if matching records exceed 10,000), and documented
+        the \c role filter rule on \c list_partners
+    - Odoo: inventory, purchase, sales and products (Odoo 17 and later, with the Inventory, Purchase and Sales
+      apps), tested against Odoo 17, 19 and 20:
+      - transfers (receipts, deliveries and internal transfers): \c list_transfers, \c get_transfer (with the stock
+        moves of the products) and \c validate_transfer, which moves the quantities of the transfer or, as for a
+        partial receipt, only the listed quantities, and creates a backorder for the rest unless none is wanted;
+        when Odoo does not validate the transfer, the quantities written to its moves are restored
+      - purchase orders: \c list_purchase_orders, \c get_purchase_order (with the lines and receipts),
+        \c create_purchase_order (a request for quotation, confirmed if requested) and \c confirm_purchase_order
+      - sales orders: \c list_sale_orders, \c get_sale_order (with the lines and deliveries),
+        \c create_sale_order (a quotation, confirmed if requested) and \c confirm_sale_order
+      - stock and products: \c get_stock_on_hand (the quantity on hand, reserved and available by product,
+        location, lot and package), \c list_products, \c get_product and \c create_product (goods that track
+        their inventory, or not, and services); \c list_partners lists only the customers or the vendors with
+        the new \c role option
+      - triggers for new and changed purchase orders, sales orders and transfers, which poll Odoo (it has no
+        webhooks), with options for the partner and the type of transfer, and for the status of changed records
+      - the records have their references to other records as <tt>{id, name}</tt>, their dates and times in
+        ISO 8601 (UTC), empty values as \c NOTHING (where Odoo returns \c false) and the unit of measure of a line,
+        move or quant as \c uom, whichever field the Odoo version names it with; an option that is not valid, or a
+        record that does not exist, fails the action with a message that names it
+    - Odoo: the lookups of partners, the lead triggers and the partner trigger work with Odoo 20, which removed
+      fields that they requested (the \c company_type of a partner and the \c email_cc of a lead), so that every
+      request failed; all lookups request only the fields that the server has (the user lookup failed with Odoo 17,
+      which has no \c role of a user).  Creating or updating a lead with \c contact_info.email_cc on a server
+      without the field fails with a message that names the option.  The trigger for changed leads reports each
+      change of a lead, where it reported each lead only once, and the lead triggers give the dates and times of a
+      lead in ISO 8601 (UTC)
+    - Odoo: the app is named "Odoo" rather than "Odoo CRM", and its actions are grouped (leads, partners,
+      companies, inventory, purchase, sales and products)
+    - Odoo: a connection reaches a self-hosted Odoo server or Odoo.sh with the new \c base_url option (any host,
+      port and path; \c https:// is assumed when there is no scheme) and the new \c database option, as well as an
+      Odoo Online database by its \c subdomain, which also takes the complete host name
+      (<tt>mycompany.odoo.com</tt>).  With the new \c api_key option, the actions, triggers and lookups use the
+      JSON-2 API of Odoo 19 and later (Odoo deprecates XML-RPC and JSON-RPC in 19 and plans to remove them in
+      22); otherwise they log in with the user name and password through JSON-RPC, as before.  A connection to a
+      self-hosted server with a password needs the database name; Odoo Online uses the subdomain.  The connection
+      test uses the same API, and fails for a wrong user name or password and for an error of the server, which
+      Odoo's JSON-RPC answers with a successful HTTP response, where it passed (see
+      @ref typescriptactioninterface_connection_errors).  A missing or invalid option fails the connection with
+      \c CONNECTION-OPTION-ERROR, naming the option, and the actions, triggers and lookups report it by name as
+      well; their errors give Odoo's own message (as <tt>AccessError: ...</tt>) and the URL; each request times
+      out after 60 seconds.  The \c odoo-await dependency is removed
+    - the error of a TypeScript app's post-auth function is raised with the app's display name and the function's
+      own message (\c CONNECTION-OPTION-ERROR for an option that the function refuses, \c TYPESCRIPT-POST-AUTH-ERROR
+      otherwise), where it was only logged and the connection went on without the function's options; the Freshdesk
+      and Supabase apps refuse a missing option with a message that says what to enter, and the Supabase connection
+      no longer fails when the lookup that chooses its ping fails (see
+      @ref typescriptactioninterface_connection_errors)
+      (<a href="https://github.com/qoretechnologies/qore/issues/8493">issue 8493</a>)
+    - a TypeScript app declares the errors that its API reports in a successful response with the
+      \c ping_response_errors REST modifier, so that the connection test fails with a message for a refused login
+      that the API answers with HTTP 200 (see @ref typescriptactioninterface_connection_errors)
+      (<a href="https://github.com/qoretechnologies/qore/issues/8494">issue 8494</a>)
+    - a connection option that an app substitutes into a host name of its URLs, such as Shopify's \c shop in
+      <tt>https://{{shop}}.myshopify.com</tt>, takes the host name part alone (\c mystore) or the complete host
+      name (\c mystore.myshopify.com), with or without \c https:// and a trailing \c /; the full store domain gave
+      a Shopify OAuth2 authorization link to <tt>mystore.myshopify.com.myshopify.com</tt> that never loaded.  A
+      value that is not a host name, which could direct the connection and its OAuth2 authorization to another
+      host, is refused with \c CONNECTION-OPTION-ERROR, naming the option and the expected forms.  A value with
+      \c https:// gives an \c http:// or \c https:// URL its scheme, and a value with \c http:// gives the URL its
+      scheme only when the placeholder names the whole host (as for a local or self-hosted server); for templates
+      with fixed host text (such as <tt>https://{{shop}}.myshopify.com</tt>), an \c http:// value keeps
+      \c https://.  Container option values (\c hash, \c list, \c object) are refused, and for an option in a path
+      or a query, a value that is a URL (or a substitution that turns a relative URL into a network-path reference
+      starting with \c //, an absolute URL, or a hostless \c scheme:path URI), ASCII control characters, \c #, \c &
+      in a query, and \c ?, backslashes, \c %00, and literal, percent-encoded, double-encoded, encoded-backslash, or
+      parameter-delimited \c .. traversal segments in a path are
+      refused with \c CONNECTION-OPTION-ERROR (where previously path and query values were substituted unchecked,
+      allowing a URL value in DocuSign's \c account_id or BambooHR's ping path to send the request and its
+      credentials elsewhere).  The Shopify Admin API client and the Zendesk, Freshdesk and Supabase requests that
+      the apps build themselves accept the same forms and refuse other values
+    - NetSuite: a company ID with a lowercase sandbox suffix (\c 1234567_sb1) gives the account ID
+      \c 1234567-sb1, as an uppercase one did, instead of a host name with \c _
+    - a %JavaScript \c Date is converted to an absolute %Qore \c date (see @ref v8javascript_javascript_to_qoreguide),
+      where it was a @ref V8::JavaScriptObject "JavaScriptObject" without a value, or an empty hash with
+      \c toData(); the \c processing and \c billing declarations of %JavaScript apps and actions are registered
+      in the action catalog, where an app or action that declared them failed to register, and their
+      \c billing.effective_date is a \c Date or an ISO-8601 string (see @ref typescriptactioninterface_data_terms)
+      (<a href="https://github.com/qoretechnologies/qore/issues/8376">issue 8376</a>)
+    - Connection option labels for TypeScript REST apps and AWS connections now use sentence case (qore#8120).
+    - action names now use sentence case: the names of the actions of the schema-cache apps (Freshdesk, HubSpot,
+      Magento, Mailchimp, NetSuite, Pipedrive, Trello, Zendesk and Zoom) and the names given with an action or made
+      from its ID are no longer shown in title case
+      (<a href="https://github.com/qoretechnologies/qore/issues/8531">issue 8531</a>)
+    - the release of the last observer of a \c ts-proxy event source no longer changes the event source without the
+      lock of the proxies, so a setup of the same event during the release no longer joins the event source being
+      released, and the observers of an event source are no longer changed by two threads at once
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/310">issue 310</a>)
+    - a \c ts-proxy proxy that is destroyed while its event listener runs no longer starts a restart of its child
+      process, which failed with \c BACKGROUND-CLOSURE-INVALID-CAPTURE or could start a child for the destroyed proxy
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/309">issue 309</a>)
+    - an exception that the callback of
+      @ref V8::JavaScriptProgram::setSaveReferenceCallback() "JavaScriptProgram::setSaveReferenceCallback()" raises
+      is raised in the code that passed the value to %JavaScript (in %JavaScript code for a value returned to it by
+      a callback); it no longer ended a debug build with an assertion or was lost
+      (<a href="https://github.com/qoretechnologies/qore/issues/7961">issue 7961</a>)
+    - the release of an event whose event function runs in a \c ts-proxy child process and does not return when it is
+      told to stop takes the caller's deadline (\c release_timeout of
+      @ref TypeScriptActionInterface::TypeScriptActionEventDataProvider::stop() "TypeScriptActionEventDataProvider::stop()"
+      and \c JavaScriptThreadProcessPool::releaseEventSource(), 90 seconds by default), at which the child process is
+      terminated and \c EVENT-RELEASE-TIMEOUT is raised (also by \c stopEvents(); the destructor logs it), where the
+      release waited 90 seconds, terminated the child and only logged the error; an event set up on a proxy whose child
+      had ended no longer fails while the child is restarted, and stopping the event listener of a proxy no longer fails
+      when the listener ends by itself at the same time, and a listener that starts as its event is released no longer
+      fails with \c RUNTIME-TYPE-ERROR
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/298">issue 298</a>)
+    - the parent of a \c ts-proxy child process now logs the status message that the child sends on \c SIGUSR1 and
+      goes on waiting for the reply: the message failed the command that waited for its reply, whose reply was then
+      read as the reply to the next command, or, sent while no command ran, was read as the reply to the next command;
+      a message of a type that the parent does not know fails the command and ends the child, whose reply could
+      otherwise be read as the reply to another command
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/299">issue 299</a>)
+    - the copy of a child of the Google provider of an app that a provider gives trusted code no longer fails with
+      \c METHOD-IS-PRIVATE
+    - a %JavaScript function made from a %Qore closure or call reference that %JavaScript keeps after the thread that
+      made it has ended no longer reads freed memory when it is called, which could call another closure or crash the
+      process: it raises \c CALLBACK-ERROR; see @ref v8_qore_callback_lifecycle
+      (<a href="https://github.com/qoretechnologies/qore/issues/7955">issue 7955</a>)
+    - a %Promise that settles after the @ref V8::JavaScriptPromise "JavaScriptPromise" objects whose
+      @ref V8::JavaScriptPromise::then() "then()" or @ref V8::JavaScriptPromise::doCatch() "doCatch()" made its
+      reaction were destroyed no longer reads freed memory, which could call another callback or crash the process:
+      the reaction runs no callback, and the %Promise it returned is rejected with \c CALLBACK-ERROR; see
+      @ref v8_qore_callback_lifecycle
+      (<a href="https://github.com/qoretechnologies/qore/issues/7958">issue 7958</a>)
+    - destroying a @ref V8::JavaScriptObject "JavaScriptObject" or @ref V8::JavaScriptPromise "JavaScriptPromise"
+      in one thread while another thread runs the program's %JavaScript code no longer crashes the process: the
+      object's %JavaScript handle is released with the isolate lock held, by the thread that runs the code when that
+      thread holds the lock (<a href="https://github.com/qoretechnologies/qore/issues/7963">issue 7963</a>)
+    - the status message that a \c ts-proxy child sends to its parent on \c SIGUSR1 can no longer be sent in the
+      middle of a reply, which the parent then read as a corrupt message; it is no longer sent before the child has
+      started, which ended the child, and its stack traces no longer leave out the two innermost frames of each thread
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/297">issue 297</a>)
+    - a \c ts-proxy child process whose parent ended while an event function ran no longer runs forever: a reply
+      that failed because the parent had ended, or an error that the child did not handle, ended its program with an
+      exception, which waited for the event function, and an event that could not report its setup could not be
+      released (<a href="https://github.com/qoretechnologies/module-v8/issues/295">issue 295</a>)
     - security: the directories that the calling code gives to
       @ref TypeScriptActionInterface::TypeScriptActionInterface::registerDynamicAppsFromJavaScript()
       "TypeScriptActionInterface::registerDynamicAppsFromJavaScript()", \c registerPendingAppsFromIndex() and
       \c initApp() are refused before they are used if that code is restricted from the file system; see
       @ref typescriptactioninterface_caller_paths
       (<a href="https://github.com/qoretechnologies/module-v8/issues/290">issue 290</a>)
-    - security: with a %Qore library that has isolation domains, reading, stopping or inspecting a tenant's event
-      sources and actions (\c TenantActionRunner::pollEvents(), \c stopEvents() and \c getActionInfo()) is refused
-      to sandboxed code whose isolation domain is another tenant's, as running them already was; an event source's
-      identifier no longer suffices.  Releasing a tenant's call (\c releaseConcurrency(),
-      \c releaseEventProgram()) and \c dispatchTrusted() are refused to sandboxed code.  A host that calls these
-      from sandboxed code gives that code's sandbox the tenant's isolation domain, or calls them as trusted code
+    - security: reading, stopping or inspecting a tenant's event sources and actions
+      (\c TenantActionRunner::pollEvents(), \c stopEvents() and \c getActionInfo()) is refused to sandboxed code
+      whose isolation domain is another tenant's, as running them already was, and to all sandboxed code with a
+      %Qore library that has no isolation domains; an event source's identifier no longer suffices.  Releasing a
+      tenant's call (\c releaseConcurrency(), \c releaseEventProgram()) and \c dispatchTrusted() are refused to
+      sandboxed code.  A host that calls these from sandboxed code gives that code's sandbox the tenant's isolation
+      domain, or calls them as trusted code
       (<a href="https://github.com/qoretechnologies/qore/issues/7227">issue 7227</a>)
     - the classes of the module are uncontrolled APIs (\c UNCONTROLLED_API in addition to \c EMBEDDED_LOGIC), and a
       program is refused at run time to code under a sandbox that does not allow uncontrolled APIs, as its scripts
@@ -47,10 +264,12 @@
       the apps' REST schema providers, and the methods of the program pools and proxies) raises
       \c SANDBOX-REGISTRATION-ERROR for code that is sandboxed or acts for sandboxed code and requires the
       \c PROCESS_CONTROL functional domain; sandboxed code gets copies of the apps' providers with types of their own
-      and without the host's logger, a call that it registers stays in its own provider, the apps' calls no longer
-      hold their catalogue's program pool, REST reference data are cached per connection and never for sandboxed
-      callers, the interface that a tenant's program registers its apps with works only while the program is built,
-      and the module's initialization runs once
+      and without the host's logger (with the logger of its connection, if any, but for the children of a Google
+      provider; \c TypeScriptActionDataProviderBase::copyForConnection() gives a copy a connection), a call that it
+      registers stays in its own provider, the apps' calls no longer hold their catalogue's program pool, REST
+      reference data are cached per connection and never for sandboxed callers, the interface that a tenant's
+      program registers its apps with works only while the program is built, and the module's initialization runs
+      once
       (<a href="https://github.com/qoretechnologies/qore/issues/7185">issue 7185</a>)
     - requests of the actions of apps with REST schemas that run at the same time with different connections each
       use their own connection's REST client and credentials; a request could be made with the client of another

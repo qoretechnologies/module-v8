@@ -1,0 +1,522 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# The URL template options of an app's connection (TypeScriptActionInterface::processUrl()): a value substituted
+# into a host name can be the host name part alone or the complete host name, with or without its scheme and a
+# trailing "/", and it must be a host name, so that it cannot direct the connection or its OAuth2 authorization to
+# another host.  Placeholders in paths and queries are validated against URL, control-char, delimiter, and traversal
+# injection.
+%modern
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires json
+%exec-class UrlTemplateTest
+
+class UrlToStringHelper {
+    private {
+        string val;
+    }
+    constructor(string v) {
+        val = v;
+    }
+    string toString() {
+        return val;
+    }
+}
+
+class PingPathConnection inherits TypeScriptAppRestConnection {
+    constructor(hash<auto> config, *hash<auto> attr) : TypeScriptAppRestConnection(config, attr) {
+    }
+
+    *string testGetPingPath() {
+        return getPingPath();
+    }
+}
+
+class UrlTemplateTest inherits QUnit::Test {
+    private {
+        #! the compiled connection metadata of the catalogue's Shopify app
+        const ShopifyMetadata = "/../ts/dist/apps/shopify/rest.js";
+
+        const ShopifyAuth = "https://{{shop}}.myshopify.com/admin/oauth/authorize";
+        const ShopifyToken = "https://{{shop}}.myshopify.com/admin/oauth/access_token";
+        const ShopifyApi = "https://{{shop}}.myshopify.com";
+        const ShopifyTsRest = "tsrest-shopify://{{shop}}.myshopify.com";
+    }
+
+    constructor() : Test("URL template options", "1.0") {
+        addTestCase("a Shopify store is accepted as its name or its domain", \shopifyFormsTest());
+        addTestCase("non-http schemes apply the same host handling and keep their scheme", \nonHttpSchemeTest());
+        addTestCase("scheme and host boundary cases kill regex mutants", \schemeAndHostBoundaryTest());
+        addTestCase("newline, Unicode caseless, int path, and secret-echo hardening", \hardeningTest());
+        addTestCase("non-string values, container refusal, and path/query injection hardening", \nonStringAndPathInjectionTest());
+        addTestCase("composed URL cannot become a network-path reference", \composedUrlNetworkPathTest());
+        addTestCase("TypeScriptAppRestConnection::getPingPath() validates relative ping_path templates",
+            \getPingPathRelativeTemplateTest());
+        addTestCase("the catalogue's Shopify URLs take the store's domain", \shopifyCatalogueTest());
+        addTestCase("a value that is not a host name is refused with a worded error", \refusedTest());
+        addTestCase("the text before a placeholder is removed from a complete host name", \prefixTest());
+        addTestCase("a placeholder that is the whole host name takes a host, a URL and a port", \wholeHostTest());
+        addTestCase("a value with a scheme gives a host name URL its scheme", \schemeTest());
+        addTestCase("a URL is refused outside a host name, where it would redirect the request", \pathUrlTest());
+        addTestCase("placeholders in paths and queries and missing values are substituted as before",
+            \unchangedTest());
+        set_return_value(main());
+    }
+
+    private string url(string template, string opt, auto value) {
+        return TypeScriptActionInterface::processUrl(template, {opt: value}, {opt: True});
+    }
+
+    shopifyFormsTest() {
+        foreach string value in ("kestrel-home", "kestrel-home.myshopify.com", "https://kestrel-home.myshopify.com",
+            "https://kestrel-home.myshopify.com/", "https://kestrel-home.myshopify.com//",
+            "  kestrel-home.myshopify.com ", "HTTPS://kestrel-home.MyShopify.COM") {
+            assertEq("https://kestrel-home.myshopify.com/admin/oauth/authorize", url(ShopifyAuth, "shop", value),
+                value);
+            assertEq("https://kestrel-home.myshopify.com/admin/oauth/access_token", url(ShopifyToken, "shop", value),
+                value);
+            assertEq("https://kestrel-home.myshopify.com", url(ShopifyApi, "shop", value), value);
+        }
+        # the same for other apps with a host name suffix
+        assertEq("https://acme.zendesk.com/oauth/tokens",
+            url("https://{{subdomain}}.zendesk.com/oauth/tokens", "subdomain", "https://acme.zendesk.com/"));
+        assertEq("https://acme.odoo.com", url("https://{{subdomain}}.odoo.com", "subdomain", "acme.odoo.com"));
+    }
+
+    nonHttpSchemeTest() {
+        # tsrest-shopify:// with short shop name, full host, http(s) URL, trailing slashes, whitespace, mixed case
+        foreach string value in ("kestrel-home", "kestrel-home.myshopify.com", "https://kestrel-home.myshopify.com",
+            "https://kestrel-home.myshopify.com/", "https://kestrel-home.myshopify.com//",
+            "http://kestrel-home.myshopify.com/", "  kestrel-home.myshopify.com ",
+            "HTTPS://kestrel-home.MyShopify.COM") {
+            assertEq("tsrest-shopify://kestrel-home.myshopify.com", url(ShopifyTsRest, "shop", value), value);
+        }
+        # invalid host values are refused on non-http schemes just as on http(s)://
+        foreach auto value in ("evil.example/x?", "evil.example#", "user@evil.example",
+            "kestrel-home.myshopify.com/admin", "kestrel-home.myshopify.com:443", "ftp://kestrel-home.myshopify.com") {
+            assertThrows("CONNECTION-OPTION-ERROR", "connection option \"shop\" is not a valid host name",
+                \url(), (ShopifyTsRest, "shop", value), value);
+        }
+        # missing/empty value leaves an empty host name part
+        assertEq("tsrest-shopify://.myshopify.com", url(ShopifyTsRest, "shop", NOTHING));
+        assertEq("tsrest-shopify://.myshopify.com", url(ShopifyTsRest, "shop", ""));
+
+        # other tsrest-*:// schemes: suffix, prefix+suffix, whole host with port, and path placeholder check
+        assertEq("tsrest-zendesk://acme.zendesk.com/oauth/tokens",
+            url("tsrest-zendesk://{{subdomain}}.zendesk.com/oauth/tokens", "subdomain", "https://acme.zendesk.com/"));
+        assertEq("tsrest-sqs://sqs.us-east-1.amazonaws.com",
+            url("tsrest-sqs://sqs.{{region}}.amazonaws.com", "region", "sqs.us-east-1.amazonaws.com"));
+        assertEq("tsrest-odoo://erp.example.com:8069/jsonrpc",
+            url("tsrest-odoo://{{host}}/jsonrpc", "host", "http://erp.example.com:8069/"));
+        string ts_docusign = "tsrest-docusign://{{base_uri}}/restapi/v2.1/accounts/{{account_id}}";
+        hash<string, bool> docusign_opts = {"base_uri": True, "account_id": True};
+        assertEq("tsrest-docusign://na2.docusign.net/restapi/v2.1/accounts/1234",
+            TypeScriptActionInterface::processUrl(ts_docusign, {"base_uri": "https://na2.docusign.net/",
+            "account_id": "1234"}, docusign_opts));
+        assertThrows("CONNECTION-OPTION-ERROR", \TypeScriptActionInterface::processUrl(),
+            (ts_docusign, {"base_uri": "na2.docusign.net", "account_id": "https://evil.example"}, docusign_opts));
+
+        # generic RFC 3986 schemes (including +, ., -) get the same host handling and keep their scheme
+        assertEq("rest+tls://kestrel-home.myshopify.com",
+            url("rest+tls://{{shop}}.myshopify.com", "shop", "https://kestrel-home.myshopify.com/"));
+        assertEq("wss://na2.docusign.net/ws",
+            url("wss://{{host}}/ws", "host", "https://na2.docusign.net/"));
+    }
+
+    schemeAndHostBoundaryTest() {
+        # M3: uppercase scheme in template must still get host handling
+        assertEq("TSREST-SHOPIFY://kestrel-home.myshopify.com",
+            url("TSREST-SHOPIFY://{{shop}}.myshopify.com", "shop", "https://kestrel-home.myshopify.com/"));
+        assertEq("HTTPS://kestrel-home.myshopify.com",
+            url("HTTPS://{{shop}}.myshopify.com", "shop", "kestrel-home.myshopify.com"));
+
+        # M5: ^ anchor — a URL-like substring in a query must NOT trigger host handling
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("/redirect?next=tsrest-shopify://{{shop}}.myshopify.com", "shop", "https://evil.example"));
+
+        # M8: host stops at '?' and '#' right after the host
+        assertEq("tsrest-x://kestrel-home.myshopify.com?q=1",
+            url("tsrest-x://{{host}}?q=1", "host", "https://kestrel-home.myshopify.com/"));
+        assertEq("tsrest-x://kestrel-home.myshopify.com#frag",
+            url("tsrest-x://{{host}}#frag", "host", "https://kestrel-home.myshopify.com/"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("tsrest-x://example.com?q={{param}}", "param", "https://evil.example"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("tsrest-x://example.com#{{frag}}", "frag", "https://evil.example"));
+
+        # M9: digit-first or '_' scheme is not a valid RFC 3986 scheme and must NOT get host handling
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("1abc://{{shop}}.myshopify.com", "shop", "https://evil.example"));
+        assertEq("1abc://kestrel-home.myshopify.com.myshopify.com",
+            url("1abc://{{shop}}.myshopify.com", "shop", "kestrel-home.myshopify.com"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("a_b://{{shop}}.myshopify.com", "shop", "https://evil.example"));
+
+        # M11: '.' in RFC 3986 scheme must get host handling
+        assertEq("rest.v1://kestrel-home.myshopify.com",
+            url("rest.v1://{{shop}}.myshopify.com", "shop", "https://kestrel-home.myshopify.com/"));
+
+        # M12: \A anchor on http(s) scheme rewrite must NOT rewrite an https:// URL inside the query string
+        assertEq("tsrest-x://kestrel.example/cb?u=https://other.example",
+            url("tsrest-x://{{host}}/cb?u=https://other.example", "host", "http://kestrel.example"));
+    }
+
+    hardeningTest() {
+        # 4a: newline before suffix or trailing slash must be refused (\z instead of $)
+        foreach string template in (ShopifyApi, ShopifyTsRest) {
+            assertThrows("CONNECTION-OPTION-ERROR", "not a valid host name",
+                \url(), (template, "shop", "evil.example\n.myshopify.com"), template);
+        }
+        foreach string template in ("https://{{host}}/api", "tsrest-app://{{host}}/api") {
+            assertThrows("CONNECTION-OPTION-ERROR", "not a valid host name",
+                \url(), (template, "host", "evil.example\n/"), template);
+        }
+
+        # 4b: Unicode caseless characters (U+212A KELVIN SIGN, U+017F LATIN SMALL LETTER LONG S) must be refused
+        foreach string bad in ("e\u212avil.example", "e\u017fvil.example", "http\u017f://kestrel-home.myshopify.com") {
+            assertThrows("CONNECTION-OPTION-ERROR", "not a valid host name",
+                \url(), (ShopifyApi, "shop", bad), bad);
+            assertThrows("CONNECTION-OPTION-ERROR", "not a valid host name",
+                \url(), (ShopifyTsRest, "shop", bad), bad);
+        }
+
+        # 4c: integer values in path and query placeholders must be converted to string without RUNTIME-OVERLOAD-ERROR
+        assertEq("https://api.example.com/accounts/12345/items?page=7",
+            TypeScriptActionInterface::processUrl("https://api.example.com/accounts/{{account_id}}/items?page={{page}}",
+                {"account_id": 12345, "page": 7}, {"account_id": True, "page": True}));
+        assertEq("tsrest-app://api.example.com/v1/42",
+            url("tsrest-app://api.example.com/v1/{{id}}", "id", 42));
+
+        # 4d: error messages must NOT echo the raw option value (prevents leaking secrets mistyped into option fields)
+        string host_secret = "s3cr3t-host-token/evil?";
+        try {
+            url(ShopifyApi, "shop", host_secret);
+            fail("expected CONNECTION-OPTION-ERROR for invalid host");
+        } catch (hash<ExceptionInfo> ex) {
+            assertEq("CONNECTION-OPTION-ERROR", ex.err);
+            assertEq(-1, ex.desc.find(host_secret), "host error must not echo raw option value");
+        }
+
+        string path_secret = "https://user:s3cr3t-path-token@evil.example/x";
+        try {
+            url("https://api.example.com/accounts/{{account_id}}", "account_id", path_secret);
+            fail("expected CONNECTION-OPTION-ERROR for URL in path option");
+        } catch (hash<ExceptionInfo> ex) {
+            assertEq("CONNECTION-OPTION-ERROR", ex.err);
+            assertEq(-1, ex.desc.find(path_secret), "path URL error must not echo raw option value");
+        }
+    }
+
+    shopifyCatalogueTest() {
+        if (!hstat(get_script_dir() + ShopifyMetadata)) {
+            testSkip("build the TypeScript catalogue to check its Shopify URLs");
+        }
+        string metadata = make_json(realpath(get_script_dir() + ShopifyMetadata));
+        JavaScriptProgram pgm("var exports = {}; var metadata = require(" + metadata + ");\n"
+            "var rest = metadata.getShopifyRestOptions();\n"
+            "var templateOptions = metadata.getShopifyRestModifiers().url_template_options;\n",
+            "url-template-test.js");
+        auto global = pgm.getGlobal();
+        hash<string, string> rest = {
+            "url": global.rest.url,
+            "oauth2_auth_url": global.rest.oauth2_auth_url,
+            "oauth2_token_url": global.rest.oauth2_token_url,
+        };
+        hash<string, bool> template_opts = map {$1: True}, global.templateOptions;
+        assertEq({"shop": True}, template_opts);
+        string tsrest_url = regex_subst(rest.url, "^https?", "tsrest-shopify");
+        foreach string value in ("kestrel-home", "kestrel-home.myshopify.com", "https://kestrel-home.myshopify.com/") {
+            hash<auto> opts = {"shop": value};
+            assertEq("https://kestrel-home.myshopify.com/admin/oauth/authorize",
+                TypeScriptActionInterface::processUrl(rest.oauth2_auth_url, opts, template_opts), value);
+            assertEq("https://kestrel-home.myshopify.com/admin/oauth/access_token",
+                TypeScriptActionInterface::processUrl(rest.oauth2_token_url, opts, template_opts), value);
+            assertEq("https://kestrel-home.myshopify.com",
+                TypeScriptActionInterface::processUrl(rest.url, opts, template_opts), value);
+            assertEq("tsrest-shopify://kestrel-home.myshopify.com",
+                TypeScriptActionInterface::processUrl(tsrest_url, opts, template_opts), value);
+        }
+    }
+
+    refusedTest() {
+        # a value that would put another host, a path or credentials into the URL is refused for every URL
+        foreach auto value in ("evil.example/x?", "evil.example#", "user@evil.example", "kestrel home",
+            "kestrel-home.myshopify.com/admin", "kestrel-home.myshopify.com:443", "-kestrel", "kestrel-",
+            ".myshopify.com", "https://", "kestrel..home", "kestrel_home") {
+            foreach string template in (ShopifyAuth, ShopifyToken, ShopifyApi) {
+                assertThrows("CONNECTION-OPTION-ERROR", "connection option \"shop\" is not a valid host name; "
+                    "enter the name alone \\(for example \"mystore\"\\) or the complete host name "
+                    "\\(for example \"mystore\\.myshopify\\.com\"\\)", \url(), (template, "shop", value));
+            }
+        }
+        assertThrows("CONNECTION-OPTION-ERROR", "enter a host name, for example \"example.com\"",
+            \url(), ("https://{{base_uri}}/restapi", "base_uri", "na2.docusign.net/x?"));
+    }
+
+    prefixTest() {
+        string sqs = "https://sqs.{{region}}.amazonaws.com";
+        assertEq("https://sqs.us-east-1.amazonaws.com", url(sqs, "region", "us-east-1"));
+        assertEq("https://sqs.us-east-1.amazonaws.com", url(sqs, "region", "sqs.us-east-1.amazonaws.com"));
+        assertEq("https://sqs.us-east-1.amazonaws.com", url(sqs, "region", "https://sqs.us-east-1.amazonaws.com/"));
+        # dots are allowed in a host name part
+        assertEq("https://www.zohoapis.com.au", url("https://www.zohoapis.{{location}}", "location", "com.au"));
+        # a value that only has the suffix keeps its other text
+        assertEq("https://acme.eu.odoo.com", url("https://{{subdomain}}.odoo.com", "subdomain", "acme.eu.odoo.com"));
+    }
+
+    wholeHostTest() {
+        string template = "https://{{base_uri}}/restapi/v2.1/accounts/{{account_id}}";
+        hash<string, bool> template_opts = {"base_uri": True, "account_id": True};
+        foreach string base in ("na2.docusign.net", "https://na2.docusign.net", "https://na2.docusign.net/") {
+            assertEq("https://na2.docusign.net/restapi/v2.1/accounts/1234",
+                TypeScriptActionInterface::processUrl(template, {"base_uri": base, "account_id": "1234"},
+                template_opts), base);
+        }
+        assertEq("https://erp.example.com:8069/jsonrpc", url("https://{{host}}/jsonrpc", "host", "erp.example.com:8069"));
+        # a port cannot follow a placeholder that does not end the host name
+        assertThrows("CONNECTION-OPTION-ERROR", \url(), ("https://{{shop}}.myshopify.com", "shop", "kestrel:8080"));
+    }
+
+    schemeTest() {
+        # P2: for templates with fixed host text (SaaS domains), ignore http:// and keep https:// so credentials
+        # are never downgraded to cleartext; stored connections keep working
+        assertEq("https://kestrel-home.myshopify.com/admin/oauth/authorize",
+            url(ShopifyAuth, "shop", "http://kestrel-home.myshopify.com"));
+        assertEq("https://kestrel-home.myshopify.com", url(ShopifyApi, "shop", "http://kestrel-home.myshopify.com//"));
+        assertEq("https://kestrel-home.myshopify.com", url(ShopifyApi, "shop", "HTTP://kestrel-home.myshopify.com"));
+        assertEq("https://sqs.us-east-1.amazonaws.com",
+            url("https://sqs.{{region}}.amazonaws.com", "region", "http://sqs.us-east-1.amazonaws.com"));
+        # when the placeholder is the entire host (e.g. local or self-hosted server), http:// sets the scheme
+        assertEq("http://127.0.0.1:8069/jsonrpc", url("https://{{host}}/jsonrpc", "host", "HTTP://127.0.0.1:8069/"));
+        assertEq("http://localhost:8069/jsonrpc", url("https://{{host}}/jsonrpc", "host", "http://localhost:8069/"));
+        # upgrading an http:// template to https:// is always allowed
+        assertEq("https://kestrel-home.myshopify.com", url("http://{{shop}}.myshopify.com", "shop",
+            "https://kestrel-home"));
+        assertThrows("CONNECTION-OPTION-ERROR", \url(), (ShopifyAuth, "shop", "http://evil.example/x?"));
+    }
+
+    pathUrlTest() {
+        # DocuSign: the account ID follows the host name in the path
+        string docusign = "https://{{base_uri}}/restapi/v2.1/accounts/{{account_id}}";
+        hash<string, bool> docusign_opts = {"base_uri": True, "account_id": True};
+        foreach string value in ("https://evil.example", "http://evil.example/x", "//evil.example", " https://e.x",
+            "ftp://evil.example") {
+            assertThrows("CONNECTION-OPTION-ERROR", "connection option \"account_id\" has a value that is a "
+                "URL; the option is not a host name, so enter its value alone",
+                \TypeScriptActionInterface::processUrl(), (docusign, {"base_uri": "na2.docusign.net",
+                "account_id": value}, docusign_opts), value);
+        }
+        # BambooHR: a relative ping path that starts with the option
+        assertThrows("CONNECTION-OPTION-ERROR", \url(), ("{{company_domain}}/v1/meta/fields", "company_domain",
+            "https://evil.example"));
+        assertEq("acme/v1/meta/fields", url("{{company_domain}}/v1/meta/fields", "company_domain", "acme"));
+        # a value with a colon that is not a URL is substituted as it is
+        assertEq("/bot123:abc/getMe", url("/bot{{token}}/getMe", "token", "123:abc"));
+        assertEq("https://api.example.com/x?key=a:b//c", url("https://api.example.com/x?key={{token}}", "token",
+            "a:b//c"));
+    }
+
+    nonStringAndPathInjectionTest() {
+        # B1: binary values carrying a URL or network-path reference must be refused in path/query placeholders
+        foreach binary bad_bin in (binary("//evil.example/b"), binary("https://evil.example/b"),
+            binary(" //evil.example/b")) {
+            assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+                \url(), ("{{id}}/v1/meta/fields", "id", bad_bin));
+            assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+                \url(), ("https://api.example.com/accounts/{{id}}", "id", bad_bin));
+        }
+        # Harmless scalar binary value is still converted and substituted
+        assertEq("acme/v1/meta/fields", url("{{id}}/v1/meta/fields", "id", binary("acme")));
+
+        # B1: containers (hash, list, object — including an object with toString()) are refused outright
+        UrlToStringHelper obj_url("//evil.example/c");
+        UrlToStringHelper obj_plain("acme");
+        foreach auto bad_container in ({"a": 1}, (1, 2), obj_url, obj_plain) {
+            assertThrows("CONNECTION-OPTION-ERROR", "expected a scalar value",
+                \url(), ("/bot{{id}}/getMe", "id", bad_container));
+            assertThrows("CONNECTION-OPTION-ERROR", "expected a scalar value",
+                \url(), (ShopifyApi, "shop", bad_container));
+        }
+
+        # P1: same-host path/query/fragment/control-char injection in path and query placeholders, including
+        # percent-encoded and parameter-delimited dot-segment traversal
+        foreach string bad_path in ("x?admin=1", "x#frag", "../admin", "a/../admin", "..", "a/..",
+            "a\\b", "x\r\nHost: evil.example", "x\n",
+            "%2e%2e/admin", "%2E%2E/admin", ".%2e/admin", ".%2E/admin", "%2e./admin", "%2E./admin",
+            "..;/admin", "%2e%2e;/admin", "a/..;/admin", "%2e%2e%2fadmin", "%2E%2E%2Fadmin",
+            "a%2f..%2fadmin", "a%2F%2e%2e%2Fadmin", "%2e%2e", "a/%2e%2e",
+            "..%5cadmin", "..%5Cadmin", "a%5c..%5cadmin", "a%5C%2e%2e%5Cadmin",
+            "%252e%252e/admin", "%252E%252E/admin", "%252e%252e%252fadmin", "%252E%252E%252Fadmin",
+            "..%252fadmin", "a%252f..%252fadmin", "%252e%252e",
+            "..%255cadmin", "a%255c..%255cadmin", "a%255C%252e%252e%255Cadmin",
+            "..%00/", "acme%00admin", "%00") {
+            assertThrows("CONNECTION-OPTION-ERROR", \url(),
+                ("https://api.example.com/accounts/{{id}}/items", "id", bad_path), bad_path);
+            assertThrows("CONNECTION-OPTION-ERROR", \url(),
+                ("{{id}}/v1/meta/fields", "id", bad_path), bad_path);
+        }
+        # Harmless path values containing dots, single %2e/%252e, or non-traversal parameters stay accepted
+        foreach string ok_path in ("a..b", "v1.2.3", "foo%2ebar", "foo%252ebar", "foo/..bar", "x;k=v") {
+            assertEq("https://api.example.com/accounts/" + ok_path + "/items",
+                url("https://api.example.com/accounts/{{id}}/items", "id", ok_path), ok_path);
+        }
+        foreach string bad_query in ("x&admin=1", "x#frag", "x\r\n", "x\n") {
+            assertThrows("CONNECTION-OPTION-ERROR", \url(),
+                ("https://api.example.com/x?key={{token}}&v=1", "token", bad_query), bad_query);
+        }
+        # Encoded traversal forms are harmless in a query value
+        assertEq("https://api.example.com/x?key=%2e%2e/admin&v=1",
+            url("https://api.example.com/x?key={{token}}&v=1", "token", "%2e%2e/admin"));
+        assertEq("https://api.example.com/x?key=..;/admin&v=1",
+            url("https://api.example.com/x?key={{token}}&v=1", "token", "..;/admin"));
+
+        # Placeholder appearing in BOTH path and query must enforce both path and query checks
+        string both_tmpl = "https://api.example.com/accounts/{{id}}?ref={{id}}";
+        assertEq("https://api.example.com/accounts/123?ref=123", url(both_tmpl, "id", "123"));
+        assertThrows("CONNECTION-OPTION-ERROR", \url(), (both_tmpl, "id", "123&admin=1"));
+        assertThrows("CONNECTION-OPTION-ERROR", \url(), (both_tmpl, "id", "../admin"));
+        assertThrows("CONNECTION-OPTION-ERROR", \url(), (both_tmpl, "id", "%2e%2e/admin"));
+    }
+
+    composedUrlNetworkPathTest() {
+        # Composed-URL check: any substitution turning a relative URL into a network-path (//...) is refused
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("/{{id}}/v1", "id", "/evil.example"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("{{id}}/v1/meta/fields", "id", "/"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("{{id}}/v1/meta/fields", "id", " /"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("/{{id}}/v1", "id", ""));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("/{{id}}/v1", "id", NOTHING));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("/{{id}}/v1", "id", NULL));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \TypeScriptActionInterface::processUrl(), ("/{{id}}/v1", {}, {"id": True}));
+        # C4: absolute-URL half of the produced-URL check (scheme:/ + /v1 -> scheme://v1)
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("{{id}}/v1/meta/fields", "id", "https:/"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("{{id}}/v1/meta/fields", "id", "http:/"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("{{id}}/v1/meta/fields", "id", "evil:/"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("{{id}}/v1/meta/fields", "id", " https:/"));
+        # Hostless scheme:path on a relative template is refused at processUrl() time
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("{{id}}/v1/meta/fields", "id", "https:evil.example"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("{{id}}/v1/meta/fields", "id", "evil.example:80"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("{{id}}/v1/meta/fields", "id", " http:evil.example"));
+        # Scheme-only value before a template slash (produces scheme:/...) and scheme:/ in a bare placeholder
+        # (kills mutant H5 narrowing the hostless-scheme clause to scheme:[^/])
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("{{id}}/v1/meta/fields", "id", "https:"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("{{id}}/v1/meta/fields", "id", "http:"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("{{id}}/v1/meta/fields", "id", "abc:"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("{{id}}", "id", "https:/"));
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("{{id}}", "id", "evil:/"));
+        # A hostless scheme:path template still cannot be promoted to an authority URL (scheme://...)
+        assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL",
+            \url(), ("https:/{{id}}/v1", "id", "/evil.example"));
+        assertEq("urn:example:123", url("urn:example:{{id}}", "id", "123"));
+        # A colon after a slash is part of a path segment, not a URI scheme
+        assertEq("foo/bar:baz", url("foo/{{id}}", "id", "bar:baz"));
+        assertEq("/acme/v1", url("/{{id}}/v1", "id", "acme"));
+        # An already-absolute URL with an empty path segment is not turned into a network-path reference
+        assertEq("https://api.example.com//v1", url("https://api.example.com/{{id}}/v1", "id", ""));
+    }
+
+    getPingPathRelativeTemplateTest() {
+        # Caller-level test through TypeScriptAppRestConnection::getPingPath() with a relative ping_path template
+        DataProvider::checkStaticInit();
+        string app = "PingPathUrlTemplate_" + get_random_string(8);
+        JavaScriptProgramPool pool("var exports = {};", "ping-path-test.js", sub (JavaScriptProgram pgm) {});
+        TypeScriptActionInterface::registerApp({
+            "name": app,
+            "display_name": "Ping path template fixture",
+            "short_desc": "Ping path template fixture",
+            "desc": "Local fixture for TypeScriptAppRestConnection::getPingPath() URL template validation.",
+            "groups": ("Other",),
+            "logo": make_base64_string(<00>),
+            "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml",
+            "dynamic": True,
+            "rest": {
+                "url": "https://api.example.com",
+                "data": "json",
+                "ping_path": "{{company_domain}}/v1/meta/fields",
+                "ping_method": "GET",
+            },
+            "rest_modifiers": {
+                "url_template_options": ("company_domain",),
+                "options": {
+                    "company_domain": {
+                        "display_name": "Company Domain",
+                        "short_desc": "Company domain",
+                        "desc": "Company domain",
+                        "type": "string",
+                    },
+                },
+            },
+        }, pool);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        DataProviderActionCatalog::getAppEx(app);
+
+        string scheme_url = "tsrest-" + app.lwr() + "://api.example.com";
+        PingPathConnection ok_conn({
+            "name": "ping-ok",
+            "url": scheme_url,
+            "opts": {"company_domain": "acme"},
+        });
+        assertEq("acme/v1/meta/fields", ok_conn.testGetPingPath());
+
+        foreach string bad in ("https:/", "https:", "https:evil.example") {
+            PingPathConnection bad_conn({
+                "name": "ping-bad-url",
+                "url": scheme_url,
+                "opts": {"company_domain": bad},
+            });
+            assertThrows("CONNECTION-OPTION-ERROR", "value that is a URL", \bad_conn.testGetPingPath(), NOTHING,
+                sprintf("getPingPath() refuses URL-like %y", bad));
+        }
+        foreach string bad in ("..%5cadmin", "%252e%252e/x", "a%00") {
+            PingPathConnection bad_conn({
+                "name": "ping-bad-path",
+                "url": scheme_url,
+                "opts": {"company_domain": bad},
+            });
+            assertThrows("CONNECTION-OPTION-ERROR", \bad_conn.testGetPingPath(), NOTHING,
+                sprintf("getPingPath() refuses path-injection %y", bad));
+        }
+    }
+
+    unchangedTest() {
+        # a query value is not a host name
+        assertEq("/andromeda/project?username=me&api_key=a/b+c",
+            TypeScriptActionInterface::processUrl("/andromeda/project?username={{username}}&api_key={{token}}",
+                {"username": "me", "token": "a/b+c"}, {"username": True, "token": True}));
+        assertEq("/v3/company/42/companyinfo/42", url("/v3/company/{{realm_id}}/companyinfo/{{realm_id}}",
+            "realm_id", "42"));
+        assertEq("/bot123:abc/getMe", url("/bot{{token}}/getMe", "token", "123:abc"));
+        # a placeholder in the path of an absolute URL
+        assertEq("https://api.example.com/ex/jira/c-1/rest", url("https://api.example.com/ex/jira/{{cloud_id}}/rest",
+            "cloud_id", "c-1"));
+        # an option without a value leaves an empty host name part, as before: a connection can be created before
+        # its options are set, and its URLs are processed again when they are
+        assertEq("https://.myshopify.com", url(ShopifyApi, "shop", NOTHING));
+        assertEq("https://.myshopify.com", url(ShopifyApi, "shop", ""));
+        # an integer value
+        assertEq("https://h1.example.com", url("https://h{{n}}.example.com", "n", 1));
+    }
+}

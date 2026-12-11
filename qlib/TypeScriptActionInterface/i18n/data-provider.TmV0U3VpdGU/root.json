@@ -28,8 +28,8 @@
           "message": "Make a custom HTTP / REST API call to **NetSuite** using the configured connection's authentication.\n\nSpecify the HTTP method, the URI path (relative to the connection's API base URL), optional query parameters, headers, and request body. The response is returned as a hash containing the status code, response headers, and response body.\n\nUse this action for endpoints that are not yet exposed as first-class actions on this app."
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.display_name": {
-          "source": "HTTP Method",
-          "message": "HTTP Method"
+          "source": "HTTP method",
+          "message": "HTTP method"
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.bWV0aG9k.short_desc": {
           "source": "The HTTP method to use for the request",
@@ -136,8 +136,8 @@
           "message": "HTTP `TRACE`"
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.display_name": {
-          "source": "URI Path",
-          "message": "URI Path"
+          "source": "URI path",
+          "message": "URI path"
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.cGF0aA.short_desc": {
           "source": "The URI path relative to the connection's API base URL",
@@ -148,16 +148,16 @@
           "message": "The URI path relative to the connection's API base URL. May contain `{name}` placeholders that are replaced from `path_vars`. Example: `/users/{id}/comments`."
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.display_name": {
-          "source": "Body Type",
-          "message": "Body Type"
+          "source": "Body type",
+          "message": "Body type"
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.short_desc": {
           "source": "How the body is serialized and what Content-Type is sent",
           "message": "How the body is serialized and what Content-Type is sent"
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.desc": {
-          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on.",
-          "message": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart Form exposes a file picker, and so on."
+          "source": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on.",
+          "message": "Selects the body serialization mode and the corresponding `Content-Type` header. Changing this field reshapes the `body` editor - selecting JSON exposes a JSON editor, selecting Multipart form exposes a file picker, and so on."
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmF1dG8.display_name": {
           "source": "Auto",
@@ -196,8 +196,8 @@
           "message": "Serialize a hash of form fields as `application/x-www-form-urlencoded`. The body must be a hash whose values are scalars (strings/numbers/booleans)."
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.display_name": {
-          "source": "Multipart Form",
-          "message": "Multipart Form"
+          "source": "Multipart form",
+          "message": "Multipart form"
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOm11bHRpcGFydA.short_desc": {
           "source": "Upload a file using multipart/form-data",
@@ -232,8 +232,8 @@
           "message": "Send the body as YAML. If the body is a hash it is serialized to YAML; if it is a string it is sent verbatim. Sets `Content-Type: application/x-yaml`."
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.display_name": {
-          "source": "Plain Text",
-          "message": "Plain Text"
+          "source": "Plain text",
+          "message": "Plain text"
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOnRleHQ.short_desc": {
           "source": "Send body as text/plain",
@@ -244,8 +244,8 @@
           "message": "Send the body as plain text. The body must be a string. Sets `Content-Type: text/plain`."
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.display_name": {
-          "source": "Raw Binary",
-          "message": "Raw Binary"
+          "source": "Raw binary",
+          "message": "Raw binary"
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.Ym9keV90eXBl.allowed-value.c3RyaW5nOmJpbmFyeQ.short_desc": {
           "source": "Send body as raw bytes",
@@ -268,8 +268,8 @@
           "message": "The request body. The effective type depends on `body_type`: JSON/form/YAML expect a hash, XML/text expect a string, multipart expects a file structure, binary expects raw bytes."
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.display_name": {
-          "source": "Path Variables",
-          "message": "Path Variables"
+          "source": "Path variables",
+          "message": "Path variables"
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.cGF0aF92YXJz.short_desc": {
           "source": "Values for {name} placeholders in path",
@@ -280,8 +280,8 @@
           "message": "Hash of values substituted into `{name}` placeholders in the URI path. Example: with `path = /users/{id}` and `path_vars = {id: 123}` the framework sends `/users/123`. Values are URL-encoded."
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.display_name": {
-          "source": "Query Arguments",
-          "message": "Query Arguments"
+          "source": "Query arguments",
+          "message": "Query arguments"
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.cXVlcnlfYXJncw.short_desc": {
           "source": "Query string parameters",
@@ -292,8 +292,8 @@
           "message": "Hash of query string parameters to append to the URI path. Values are URL-encoded; list values are joined with `,`."
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.aGRy.display_name": {
-          "source": "Custom Headers",
-          "message": "Custom Headers"
+          "source": "Custom headers",
+          "message": "Custom headers"
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.aGRy.short_desc": {
           "source": "Extra request headers",
@@ -304,8 +304,8 @@
           "message": "Hash of custom headers added to the request. These override any default headers set by `body_type` (e.g. supplying `Content-Type` here wins over the body-type default)."
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.display_name": {
-          "source": "Expected Status Codes",
-          "message": "Expected Status Codes"
+          "source": "Expected status codes",
+          "message": "Expected status codes"
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.ZXhwZWN0ZWRfc3RhdHVz.short_desc": {
           "source": "Response status codes treated as success",
@@ -316,8 +316,8 @@
           "message": "Optional list of HTTP status codes treated as success. If set and the response status is not in this list, the action throws `REST-STATUS-ERROR`. When unset, the REST client's default behavior applies (typically: 2xx is success, non-2xx throws)."
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.display_name": {
-          "source": "Return Errors as Data",
-          "message": "Return Errors as Data"
+          "source": "Return errors as data",
+          "message": "Return errors as data"
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.ZXJyb3JfcGFzc3RocnU.short_desc": {
           "source": "Return non-2xx responses normally instead of throwing",
@@ -328,8 +328,8 @@
           "message": "If `True`, non-2xx HTTP responses return as the normal response hash (with the actual status code) instead of raising `REST-RESPONSE-ERROR`. Useful for handling 4xx/5xx as data - e.g. checking whether a resource exists. Overrides the connection's `error_passthru` setting for this call only."
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.display_name": {
-          "source": "Include Debug Info",
-          "message": "Include Debug Info"
+          "source": "Include debug info",
+          "message": "Include debug info"
         },
         "app.TmV0U3VpdGU.action.bWFrZS1hcGktY2FsbA.option.aW5jbHVkZV9kZWJ1Zw.short_desc": {
           "source": "Include request/timing/size debug info in the response",
@@ -460,8 +460,8 @@
           "message": "The table name"
         },
         "app.TmV0U3VpdGU.action.YWNjb3VudF9wb3N0.display_name": {
-          "source": "Create Account",
-          "message": "Create Account"
+          "source": "Create account",
+          "message": "Create account"
         },
         "app.TmV0U3VpdGU.action.YWNjb3VudF9wb3N0.short_desc": {
           "source": "Creates a new account.",
@@ -472,8 +472,8 @@
           "message": "Allows the user to create a new account record in NetSuite."
         },
         "app.TmV0U3VpdGU.action.YWNjb3VudF9pZF9kZWxldGU.display_name": {
-          "source": "Delete Account",
-          "message": "Delete Account"
+          "source": "Delete account",
+          "message": "Delete account"
         },
         "app.TmV0U3VpdGU.action.YWNjb3VudF9pZF9kZWxldGU.short_desc": {
           "source": "Deletes a specific account.",
@@ -484,8 +484,8 @@
           "message": "Removes an account record from NetSuite based on its ID."
         },
         "app.TmV0U3VpdGU.action.YWNjb3VudF9pZF9nZXQ.display_name": {
-          "source": "Get Account",
-          "message": "Get Account"
+          "source": "Get account",
+          "message": "Get account"
         },
         "app.TmV0U3VpdGU.action.YWNjb3VudF9pZF9nZXQ.short_desc": {
           "source": "Retrieve details of a specific account.",
@@ -496,8 +496,8 @@
           "message": "Fetches detailed information of a single account by its ID."
         },
         "app.TmV0U3VpdGU.action.YWNjb3VudF9pZF9wYXRjaA.display_name": {
-          "source": "Update Account",
-          "message": "Update Account"
+          "source": "Update account",
+          "message": "Update account"
         },
         "app.TmV0U3VpdGU.action.YWNjb3VudF9pZF9wYXRjaA.short_desc": {
           "source": "Updates an existing account.",
@@ -508,8 +508,8 @@
           "message": "Allows the user to update details of a specific account by its ID."
         },
         "app.TmV0U3VpdGU.action.Y29udGFjdF9wb3N0.display_name": {
-          "source": "Create Contact",
-          "message": "Create Contact"
+          "source": "Create contact",
+          "message": "Create contact"
         },
         "app.TmV0U3VpdGU.action.Y29udGFjdF9wb3N0.short_desc": {
           "source": "Creates a new contact.",
@@ -520,8 +520,8 @@
           "message": "Allows the user to create a new contact record in NetSuite."
         },
         "app.TmV0U3VpdGU.action.Y29udGFjdF9pZF9kZWxldGU.display_name": {
-          "source": "Delete Contact",
-          "message": "Delete Contact"
+          "source": "Delete contact",
+          "message": "Delete contact"
         },
         "app.TmV0U3VpdGU.action.Y29udGFjdF9pZF9kZWxldGU.short_desc": {
           "source": "Deletes a specific contact.",
@@ -532,8 +532,8 @@
           "message": "Removes a contact record from NetSuite based on its ID."
         },
         "app.TmV0U3VpdGU.action.Y29udGFjdF9pZF9nZXQ.display_name": {
-          "source": "Get Contact",
-          "message": "Get Contact"
+          "source": "Get contact",
+          "message": "Get contact"
         },
         "app.TmV0U3VpdGU.action.Y29udGFjdF9pZF9nZXQ.short_desc": {
           "source": "Retrieve details of a specific contact.",
@@ -544,8 +544,8 @@
           "message": "Fetches detailed information of a single contact by its ID."
         },
         "app.TmV0U3VpdGU.action.Y29udGFjdF9pZF9wYXRjaA.display_name": {
-          "source": "Update Contact",
-          "message": "Update Contact"
+          "source": "Update contact",
+          "message": "Update contact"
         },
         "app.TmV0U3VpdGU.action.Y29udGFjdF9pZF9wYXRjaA.short_desc": {
           "source": "Updates an existing contact.",
@@ -556,8 +556,8 @@
           "message": "Allows the user to update details of a specific contact by its ID."
         },
         "app.TmV0U3VpdGU.action.Y3VzdG9tZXJfcG9zdA.display_name": {
-          "source": "Create Customer",
-          "message": "Create Customer"
+          "source": "Create customer",
+          "message": "Create customer"
         },
         "app.TmV0U3VpdGU.action.Y3VzdG9tZXJfcG9zdA.short_desc": {
           "source": "Creates a new customer.",
@@ -568,8 +568,8 @@
           "message": "Allows the user to create a new customer record in NetSuite."
         },
         "app.TmV0U3VpdGU.action.Y3VzdG9tZXJfaWRfZGVsZXRl.display_name": {
-          "source": "Delete Customer",
-          "message": "Delete Customer"
+          "source": "Delete customer",
+          "message": "Delete customer"
         },
         "app.TmV0U3VpdGU.action.Y3VzdG9tZXJfaWRfZGVsZXRl.short_desc": {
           "source": "Deletes a specific customer.",
@@ -580,8 +580,8 @@
           "message": "Removes a customer record from NetSuite based on its ID."
         },
         "app.TmV0U3VpdGU.action.Y3VzdG9tZXJfaWRfZ2V0.display_name": {
-          "source": "Get Customer",
-          "message": "Get Customer"
+          "source": "Get customer",
+          "message": "Get customer"
         },
         "app.TmV0U3VpdGU.action.Y3VzdG9tZXJfaWRfZ2V0.short_desc": {
           "source": "Retrieve details of a specific customer.",
@@ -592,8 +592,8 @@
           "message": "Fetches detailed information of a single customer by its ID."
         },
         "app.TmV0U3VpdGU.action.Y3VzdG9tZXJfaWRfcGF0Y2g.display_name": {
-          "source": "Update Customer",
-          "message": "Update Customer"
+          "source": "Update customer",
+          "message": "Update customer"
         },
         "app.TmV0U3VpdGU.action.Y3VzdG9tZXJfaWRfcGF0Y2g.short_desc": {
           "source": "Updates an existing customer.",
@@ -604,8 +604,8 @@
           "message": "Allows the user to update details of a specific customer by its ID."
         },
         "app.TmV0U3VpdGU.action.aW52b2ljZV9wb3N0.display_name": {
-          "source": "Create Invoice",
-          "message": "Create Invoice"
+          "source": "Create invoice",
+          "message": "Create invoice"
         },
         "app.TmV0U3VpdGU.action.aW52b2ljZV9wb3N0.short_desc": {
           "source": "Creates a new invoice.",
@@ -616,8 +616,8 @@
           "message": "Allows the user to create a new invoice record in NetSuite."
         },
         "app.TmV0U3VpdGU.action.aW52b2ljZV9pZF9kZWxldGU.display_name": {
-          "source": "Delete Invoice",
-          "message": "Delete Invoice"
+          "source": "Delete invoice",
+          "message": "Delete invoice"
         },
         "app.TmV0U3VpdGU.action.aW52b2ljZV9pZF9kZWxldGU.short_desc": {
           "source": "Deletes a specific invoice.",
@@ -628,8 +628,8 @@
           "message": "Removes an invoice record from NetSuite based on its ID."
         },
         "app.TmV0U3VpdGU.action.aW52b2ljZV9pZF9nZXQ.display_name": {
-          "source": "Get Invoice",
-          "message": "Get Invoice"
+          "source": "Get invoice",
+          "message": "Get invoice"
         },
         "app.TmV0U3VpdGU.action.aW52b2ljZV9pZF9nZXQ.short_desc": {
           "source": "Retrieve details of a specific invoice.",
@@ -640,8 +640,8 @@
           "message": "Fetches detailed information of a single invoice by its ID."
         },
         "app.TmV0U3VpdGU.action.aW52b2ljZV9pZF9wYXRjaA.display_name": {
-          "source": "Update Invoice",
-          "message": "Update Invoice"
+          "source": "Update invoice",
+          "message": "Update invoice"
         },
         "app.TmV0U3VpdGU.action.aW52b2ljZV9pZF9wYXRjaA.short_desc": {
           "source": "Updates an existing invoice.",
@@ -652,8 +652,8 @@
           "message": "Allows the user to update details of a specific invoice by its ID."
         },
         "app.TmV0U3VpdGU.action.am91cm5hbEVudHJ5X3Bvc3Q.display_name": {
-          "source": "Create Journal Entry",
-          "message": "Create Journal Entry"
+          "source": "Create journal entry",
+          "message": "Create journal entry"
         },
         "app.TmV0U3VpdGU.action.am91cm5hbEVudHJ5X3Bvc3Q.short_desc": {
           "source": "Creates a new journal entry.",
@@ -21984,8 +21984,8 @@
           "message": "Sets the strictness of property value validation."
         },
         "app.TmV0U3VpdGU.action.am91cm5hbEVudHJ5X2lkX2RlbGV0ZQ.display_name": {
-          "source": "Delete Journal Entry",
-          "message": "Delete Journal Entry"
+          "source": "Delete journal entry",
+          "message": "Delete journal entry"
         },
         "app.TmV0U3VpdGU.action.am91cm5hbEVudHJ5X2lkX2RlbGV0ZQ.short_desc": {
           "source": "Deletes a specific journal entry.",
@@ -21996,8 +21996,8 @@
           "message": "Removes a journal entry record from NetSuite based on its ID."
         },
         "app.TmV0U3VpdGU.action.am91cm5hbEVudHJ5X2lkX2dldA.display_name": {
-          "source": "Get Journal Entry",
-          "message": "Get Journal Entry"
+          "source": "Get journal entry",
+          "message": "Get journal entry"
         },
         "app.TmV0U3VpdGU.action.am91cm5hbEVudHJ5X2lkX2dldA.short_desc": {
           "source": "Retrieve details of a specific journal entry.",
@@ -22008,8 +22008,8 @@
           "message": "Fetches detailed information of a single journal entry by its ID."
         },
         "app.TmV0U3VpdGU.action.am91cm5hbEVudHJ5X2lkX3BhdGNo.display_name": {
-          "source": "Update Record.",
-          "message": "Update Record."
+          "source": "Update record.",
+          "message": "Update record."
         },
         "app.TmV0U3VpdGU.action.am91cm5hbEVudHJ5X2lkX3BhdGNo.short_desc": {
           "source": "Update record.",
@@ -22020,8 +22020,8 @@
           "message": "Journal entry id patch"
         },
         "app.TmV0U3VpdGU.action.b3Bwb3J0dW5pdHlfcG9zdA.display_name": {
-          "source": "Create Opportunity",
-          "message": "Create Opportunity"
+          "source": "Create opportunity",
+          "message": "Create opportunity"
         },
         "app.TmV0U3VpdGU.action.b3Bwb3J0dW5pdHlfcG9zdA.short_desc": {
           "source": "Creates a new opportunity.",
@@ -22032,8 +22032,8 @@
           "message": "Allows the user to create a new opportunity record in NetSuite."
         },
         "app.TmV0U3VpdGU.action.b3Bwb3J0dW5pdHlfaWRfZGVsZXRl.display_name": {
-          "source": "Delete Opportunity",
-          "message": "Delete Opportunity"
+          "source": "Delete opportunity",
+          "message": "Delete opportunity"
         },
         "app.TmV0U3VpdGU.action.b3Bwb3J0dW5pdHlfaWRfZGVsZXRl.short_desc": {
           "source": "Deletes a specific opportunity.",
@@ -22044,8 +22044,8 @@
           "message": "Removes an opportunity record from NetSuite based on its ID."
         },
         "app.TmV0U3VpdGU.action.b3Bwb3J0dW5pdHlfaWRfZ2V0.display_name": {
-          "source": "Get Opportunity",
-          "message": "Get Opportunity"
+          "source": "Get opportunity",
+          "message": "Get opportunity"
         },
         "app.TmV0U3VpdGU.action.b3Bwb3J0dW5pdHlfaWRfZ2V0.short_desc": {
           "source": "Retrieve details of a specific opportunity.",
@@ -22056,8 +22056,8 @@
           "message": "Fetches detailed information of a single opportunity by its ID."
         },
         "app.TmV0U3VpdGU.action.b3Bwb3J0dW5pdHlfaWRfcGF0Y2g.display_name": {
-          "source": "Update Opportunity",
-          "message": "Update Opportunity"
+          "source": "Update opportunity",
+          "message": "Update opportunity"
         },
         "app.TmV0U3VpdGU.action.b3Bwb3J0dW5pdHlfaWRfcGF0Y2g.short_desc": {
           "source": "Updates an existing opportunity.",
@@ -22068,8 +22068,8 @@
           "message": "Allows the user to update details of a specific opportunity by its ID."
         },
         "app.TmV0U3VpdGU.action.cHVyY2hhc2VPcmRlcl9wb3N0.display_name": {
-          "source": "Create Purchase Order",
-          "message": "Create Purchase Order"
+          "source": "Create purchase order",
+          "message": "Create purchase order"
         },
         "app.TmV0U3VpdGU.action.cHVyY2hhc2VPcmRlcl9wb3N0.short_desc": {
           "source": "Creates a new purchase order.",
@@ -22080,8 +22080,8 @@
           "message": "Allows the user to create a new purchase order record in NetSuite."
         },
         "app.TmV0U3VpdGU.action.cHVyY2hhc2VPcmRlcl9pZF9kZWxldGU.display_name": {
-          "source": "Delete Purchase Order",
-          "message": "Delete Purchase Order"
+          "source": "Delete purchase order",
+          "message": "Delete purchase order"
         },
         "app.TmV0U3VpdGU.action.cHVyY2hhc2VPcmRlcl9pZF9kZWxldGU.short_desc": {
           "source": "Deletes a specific purchase order.",
@@ -22092,8 +22092,8 @@
           "message": "Removes a purchase order record from NetSuite based on its ID."
         },
         "app.TmV0U3VpdGU.action.cHVyY2hhc2VPcmRlcl9pZF9nZXQ.display_name": {
-          "source": "Get Purchase Order",
-          "message": "Get Purchase Order"
+          "source": "Get purchase order",
+          "message": "Get purchase order"
         },
         "app.TmV0U3VpdGU.action.cHVyY2hhc2VPcmRlcl9pZF9nZXQ.short_desc": {
           "source": "Retrieve details of a specific purchase order.",
@@ -22104,8 +22104,8 @@
           "message": "Fetches detailed information of a single purchase order by its ID."
         },
         "app.TmV0U3VpdGU.action.cHVyY2hhc2VPcmRlcl9pZF9wYXRjaA.display_name": {
-          "source": "Update Purchase Order",
-          "message": "Update Purchase Order"
+          "source": "Update purchase order",
+          "message": "Update purchase order"
         },
         "app.TmV0U3VpdGU.action.cHVyY2hhc2VPcmRlcl9pZF9wYXRjaA.short_desc": {
           "source": "Updates an existing purchase order.",
@@ -22116,8 +22116,8 @@
           "message": "Allows the user to update details of a specific purchase order by its ID."
         },
         "app.TmV0U3VpdGU.action.c2FsZXNPcmRlcl9wb3N0.display_name": {
-          "source": "Create Sales Order",
-          "message": "Create Sales Order"
+          "source": "Create sales order",
+          "message": "Create sales order"
         },
         "app.TmV0U3VpdGU.action.c2FsZXNPcmRlcl9wb3N0.short_desc": {
           "source": "Creates a new sales order.",
@@ -22128,8 +22128,8 @@
           "message": "Allows the user to create a new sales order record in NetSuite."
         },
         "app.TmV0U3VpdGU.action.c2FsZXNPcmRlcl9pZF9kZWxldGU.display_name": {
-          "source": "Delete Sales Order",
-          "message": "Delete Sales Order"
+          "source": "Delete sales order",
+          "message": "Delete sales order"
         },
         "app.TmV0U3VpdGU.action.c2FsZXNPcmRlcl9pZF9kZWxldGU.short_desc": {
           "source": "Deletes a specific sales order.",
@@ -22140,8 +22140,8 @@
           "message": "Removes a sales order record from NetSuite based on its ID."
         },
         "app.TmV0U3VpdGU.action.c2FsZXNPcmRlcl9pZF9nZXQ.display_name": {
-          "source": "Get Sales Order",
-          "message": "Get Sales Order"
+          "source": "Get sales order",
+          "message": "Get sales order"
         },
         "app.TmV0U3VpdGU.action.c2FsZXNPcmRlcl9pZF9nZXQ.short_desc": {
           "source": "Retrieve details of a specific sales order.",
@@ -22152,8 +22152,8 @@
           "message": "Fetches detailed information of a single sales order by its ID."
         },
         "app.TmV0U3VpdGU.action.c2FsZXNPcmRlcl9pZF9wYXRjaA.display_name": {
-          "source": "Update Sales Order",
-          "message": "Update Sales Order"
+          "source": "Update sales order",
+          "message": "Update sales order"
         },
         "app.TmV0U3VpdGU.action.c2FsZXNPcmRlcl9pZF9wYXRjaA.short_desc": {
           "source": "Updates an existing sales order.",
@@ -22164,8 +22164,8 @@
           "message": "Allows the user to update details of a specific sales order by its ID."
         },
         "app.TmV0U3VpdGU.action.dmVuZG9yX3Bvc3Q.display_name": {
-          "source": "Create Vendor",
-          "message": "Create Vendor"
+          "source": "Create vendor",
+          "message": "Create vendor"
         },
         "app.TmV0U3VpdGU.action.dmVuZG9yX3Bvc3Q.short_desc": {
           "source": "Creates a new vendor.",
@@ -22176,8 +22176,8 @@
           "message": "Allows the user to create a new vendor record in NetSuite."
         },
         "app.TmV0U3VpdGU.action.dmVuZG9yX2lkX2RlbGV0ZQ.display_name": {
-          "source": "Delete Vendor",
-          "message": "Delete Vendor"
+          "source": "Delete vendor",
+          "message": "Delete vendor"
         },
         "app.TmV0U3VpdGU.action.dmVuZG9yX2lkX2RlbGV0ZQ.short_desc": {
           "source": "Deletes a specific vendor.",
@@ -22188,8 +22188,8 @@
           "message": "Removes a vendor record from NetSuite based on its ID."
         },
         "app.TmV0U3VpdGU.action.dmVuZG9yX2lkX2dldA.display_name": {
-          "source": "Get Vendor",
-          "message": "Get Vendor"
+          "source": "Get vendor",
+          "message": "Get vendor"
         },
         "app.TmV0U3VpdGU.action.dmVuZG9yX2lkX2dldA.short_desc": {
           "source": "Retrieve details of a specific vendor.",
@@ -22200,8 +22200,8 @@
           "message": "Fetches detailed information of a single vendor by its ID."
         },
         "app.TmV0U3VpdGU.action.dmVuZG9yX2lkX3BhdGNo.display_name": {
-          "source": "Update Vendor",
-          "message": "Update Vendor"
+          "source": "Update vendor",
+          "message": "Update vendor"
         },
         "app.TmV0U3VpdGU.action.dmVuZG9yX2lkX3BhdGNo.short_desc": {
           "source": "Updates an existing vendor.",
@@ -22212,8 +22212,8 @@
           "message": "Allows the user to update details of a specific vendor by its ID."
         },
         "app.TmV0U3VpdGU.action.Y3VzdG9tZXJfcG9zdF9zaW1wbGlmaWVk.display_name": {
-          "source": "Create Customer (simplified)",
-          "message": "Create Customer (simplified)"
+          "source": "Create customer (simplified)",
+          "message": "Create customer (simplified)"
         },
         "app.TmV0U3VpdGU.action.Y3VzdG9tZXJfcG9zdF9zaW1wbGlmaWVk.short_desc": {
           "source": "Creates a new customer with simplified options.",
@@ -22224,8 +22224,8 @@
           "message": "Creates a new customer in NetSuite with simplified fields"
         },
         "app.TmV0U3VpdGU.action.c2FsZXNPcmRlcl9wb3N0X3NpbXBsaWZpZWQ.display_name": {
-          "source": "Create Sales Order (simplified)",
-          "message": "Create Sales Order (simplified)"
+          "source": "Create sales order (simplified)",
+          "message": "Create sales order (simplified)"
         },
         "app.TmV0U3VpdGU.action.c2FsZXNPcmRlcl9wb3N0X3NpbXBsaWZpZWQ.short_desc": {
           "source": "Creates a new sales order with simplified options.",
@@ -22312,8 +22312,8 @@
           "message": "The number of records to skip"
         },
         "app.TmV0U3VpdGU.action.bGlzdF9yZWNvcmRz.display_name": {
-          "source": "List Records",
-          "message": "List Records"
+          "source": "List records",
+          "message": "List records"
         },
         "app.TmV0U3VpdGU.action.bGlzdF9yZWNvcmRz.short_desc": {
           "source": "Retrieve NetSuite records based on search criteria",
@@ -22324,8 +22324,8 @@
           "message": "Query NetSuite records by type with optional filtering, field selection, and pagination"
         },
         "app.TmV0U3VpdGU.action.bGlzdF9yZWNvcmRz.option.c2VhcmNoTW9kZQ.display_name": {
-          "source": "Search Mode",
-          "message": "Search Mode"
+          "source": "Search mode",
+          "message": "Search mode"
         },
         "app.TmV0U3VpdGU.action.bGlzdF9yZWNvcmRz.option.c2VhcmNoTW9kZQ.short_desc": {
           "source": "How multiple search criteria are combined",
@@ -22352,8 +22352,8 @@
           "message": "If multiple query fields are provided, the record must match at least one of them"
         },
         "app.TmV0U3VpdGU.action.bGlzdF9yZWNvcmRz.option.cmVjb3JkVHlwZQ.display_name": {
-          "source": "Record Type",
-          "message": "Record Type"
+          "source": "Record type",
+          "message": "Record type"
         },
         "app.TmV0U3VpdGU.action.bGlzdF9yZWNvcmRz.option.cmVjb3JkVHlwZQ.short_desc": {
           "source": "Type of NetSuite record to retrieve",
@@ -22376,8 +22376,8 @@
           "message": "List of field names to include in results (returns all fields if omitted)"
         },
         "app.TmV0U3VpdGU.action.bGlzdF9yZWNvcmRz.option.cXVlcnk.display_name": {
-          "source": "Query Criteria",
-          "message": "Query Criteria"
+          "source": "Query criteria",
+          "message": "Query criteria"
         },
         "app.TmV0U3VpdGU.action.bGlzdF9yZWNvcmRz.option.cXVlcnk.short_desc": {
           "source": "Search conditions for filtering records",
@@ -22388,8 +22388,8 @@
           "message": "Key-value pairs defining search criteria"
         },
         "app.TmV0U3VpdGU.action.bGlzdF9yZWNvcmRz.option.cXVlcnk.field.a2V5.display_name": {
-          "source": "Field Name",
-          "message": "Field Name"
+          "source": "Field name",
+          "message": "Field name"
         },
         "app.TmV0U3VpdGU.action.bGlzdF9yZWNvcmRz.option.cXVlcnk.field.a2V5.short_desc": {
           "source": "Name of the field to filter by",
@@ -22400,8 +22400,8 @@
           "message": "The name of the field to filter by"
         },
         "app.TmV0U3VpdGU.action.bGlzdF9yZWNvcmRz.option.cXVlcnk.field.dmFsdWU.display_name": {
-          "source": "Field Value",
-          "message": "Field Value"
+          "source": "Field value",
+          "message": "Field value"
         },
         "app.TmV0U3VpdGU.action.bGlzdF9yZWNvcmRz.option.cXVlcnk.field.dmFsdWU.short_desc": {
           "source": "Value to match for the field",
@@ -22436,8 +22436,8 @@
           "message": "Used for pagination to skip a specified number of records in the result set"
         },
         "app.TmV0U3VpdGU.action.bmV3X3JlY29yZA.display_name": {
-          "source": "New Record",
-          "message": "New Record"
+          "source": "New record",
+          "message": "New record"
         },
         "app.TmV0U3VpdGU.action.bmV3X3JlY29yZA.short_desc": {
           "source": "Triggers when a new record is created",
@@ -22448,8 +22448,8 @@
           "message": "Triggers when a new record is created"
         },
         "app.TmV0U3VpdGU.action.bmV3X3JlY29yZA.option.cmVjb3JkVHlwZQ.display_name": {
-          "source": "Record Type",
-          "message": "Record Type"
+          "source": "Record type",
+          "message": "Record type"
         },
         "app.TmV0U3VpdGU.action.bmV3X3JlY29yZA.option.cmVjb3JkVHlwZQ.short_desc": {
           "source": "The type of record to monitor",

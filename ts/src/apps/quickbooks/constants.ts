@@ -13,7 +13,7 @@ export class QuickbooksError extends Error {
 
 export const QUICKBOOKS_CONN_OPTIONS = {
   instance_type: {
-    display_name: 'Instance Type',
+    display_name: 'Instance type',
     desc: 'Type of Quickbooks instance to connect to.',
     type: 'string',
     default_value: 'quickbooks',

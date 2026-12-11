@@ -186,6 +186,8 @@ public class TypeScriptActionInterface {
             "initApp": \TypeScriptActionInterface::initAppUnchecked(),
             "checkAppActions": \TypeScriptActionInterface::checkAppActionsUnchecked(),
             "getSchemaDataProvider": \TypeScriptActionInterface::getSchemaDataProviderUnchecked(),
+            "deregisterFailedDynamicApp": \TypeScriptActionInterface::deregisterFailedDynamicAppUnchecked(),
+            "restoreDynamicInventory": \TypeScriptActionInterface::restoreDynamicInventoryUnchecked(),
         });
     }
 
@@ -304,6 +306,10 @@ public class TypeScriptActionInterface {
 
         const AppMetadataKeys = map $1.getName(), TypedHash::forName("DataProviderAppInfo").getMembers();
 
+        #! An ISO-8601 date and time with a UTC offset, as \c billing.effective_date takes it (qoretechnologies/qore#8376)
+        const DataTermsDateTimeRegex = "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]{1,6})?)?"
+            "(Z|[-+][0-9]{2}:[0-9]{2})$";
+
         #! Init map for apps already initialized
         static hash<string, bool> initmap = {};
 
@@ -368,6 +374,12 @@ public class TypeScriptActionInterface {
 
         #! Maps from app names to URL option names
         static hash<string, string> app_url_option_map = {};
+
+        #! Maps from app names to secret URL path masking configuration (True or regex string)
+        static hash<string, auto> app_secret_url_path_map = {};
+
+        #! Maps from app names to the rules that fail a ping whose successful response reports an error
+        static hash<string, list<hash<auto>>> app_ping_response_error_map = {};
 
         #! Flag AWS apps
         static hash<string, bool> aws_app_map = {};
@@ -536,12 +548,21 @@ TypeScriptActionInterface::setCallTimeout(1h);
     /** The JavaScript source is written to a new directory below \a base_dir, which is renamed after the app that it
         registers.
 
+        The app is registered and initialized. The registration is complete or has no effect: if it fails, also after
+        the app was registered (for example, when one of its actions cannot be converted or the app cannot be
+        initialized), the app is deregistered, its new directory is removed and the failure is not retained in the
+        catalog before the error is raised; with \a replace, the version of the app that was registered before is
+        registered again from its directory, which is kept until the replacement succeeds, as a pending app that is
+        initialized when it is first used, and the discovery inventory of the app is restored.
+
         @param base_dir the custom apps directory, which the app's files are written to
         @param fdata the JavaScript source of the app
         @param replace if @ref True, an app of the same name is replaced
 
         @return the names of the apps registered
 
+        @throw APP-REGISTRATION-ERROR the registration failed; if it could not be undone completely, the description
+        says what is left
         @throw PERMISSION-DENIED the calling code, or the code that a host-created object whose method calls this
         method was lent to, is restricted from the \c FILESYSTEM functional domain (see
         @ref typescriptactioninterface_caller_paths)
@@ -564,13 +585,12 @@ TypeScriptActionInterface::setCallTimeout(1h);
             *bool replace) [dom=PROCESS_CONTROL] {
         # process-wide (qoretechnologies/qore#6749)
         TsaiProcessState::checkHostScope("register dynamic apps in the TypeScript action interface");
-        *list<string> rv = TypeScriptActionInterfacePriv::processDynamicJavaScriptAppFile(base_dir, fdata, replace);
-        map TypeScriptActionInterface::initAppUnchecked($1), rv;
-        return rv;
+        # the apps are initialized in the registration (qore#8389)
+        return TypeScriptActionInterfacePriv::processDynamicJavaScriptAppFile(base_dir, fdata, replace);
     }
 
     #! Deregister a dynamic app given the app name
-    /** The app's directory is removed
+    /** The app's directory is removed, also when the app is still pending initialization
 
         @throw PERMISSION-DENIED the code that a host-created object whose method calls this method was lent to is
         restricted from the \c FILESYSTEM functional domain (see @ref typescriptactioninterface_caller_paths)
@@ -587,12 +607,23 @@ TypeScriptActionInterface::setCallTimeout(1h);
     }
 
     #! Deregisters runtime state while optionally retaining an already-published replacement inventory batch
-    private:internal static deregisterDynamicAppIntern(string name,
-            bool preserve_discovery_inventory = False) {
+    /** @param name the name of the app
+        @param preserve_discovery_inventory if @ref True, the app's discovery inventory is kept
+        @param keep_dir if @ref True, the app's directory is kept; it is returned
+
+        @return @ref nothing if no app of the name was registered, else a hash with key \c path: the directory
+        of the dynamic app, if any (qore#8389)
+    */
+    private:internal static *hash<auto> deregisterDynamicAppIntern(string name,
+            bool preserve_discovery_inventory = False, bool keep_dir = False) {
+        # the directory of an app that is registered pending, without a catalog record yet; only a dynamic app
+        # has one
+        *string pending_path = appmap{name}.app.dynamic ? appmap{name}.app.info.path : NOTHING;
         *hash<DataProviderAppInfo> app = DataProviderActionCatalog::deregisterDynamicApp(name);
         bool inventory_changed = False;
         if (!preserve_discovery_inventory) {
             AutoLock al(discovery_inventory_lock);
+            TypeScriptActionInterface::noteDynamicInventory(name);
             inventory_changed = exists discovery_inventory_map{name};
             remove discovery_inventory_map{name};
             remove discovery_inventory_batch_map{name};
@@ -610,8 +641,9 @@ TypeScriptActionInterface::setCallTimeout(1h);
         if (!app && !exists appcasemap{name.lwr()}) {
             return;
         }
-        on_success if (app.info.path.val()) {
-            remove_path(app.info.path);
+        *string path = app.info.path ?? pending_path;
+        on_success if (!keep_dir && path.val()) {
+            remove_path(path);
         }
 
         string appname = name.lwr();
@@ -635,6 +667,8 @@ TypeScriptActionInterface::setCallTimeout(1h);
         remove TsaiProcessState::app_conn_update_map{appname};
         remove app_conn_opt_map{appname};
         remove app_url_option_map{appname};
+        remove app_secret_url_path_map{appname};
+        remove app_ping_response_error_map{appname};
         remove aws_app_map{appname};
         remove app_include_response_headers_map{appname};
         remove app_schema_map{appname};
@@ -642,6 +676,76 @@ TypeScriptActionInterface::setCallTimeout(1h);
         remove google_app_map{appname};
         remove atmap{appname};
         ConnectionSchemeCache::deregisterScheme(sname);
+        return {"path": path};
+    }
+
+    #! Records the discovery inventory of an app before a dynamic registration changes it (qore#8389)
+    /** Called with @ref discovery_inventory_lock held before the inventory of \a app is changed; in a dynamic
+        registration (see DynamicAppContextHelper), the inventory that the app had before the registration changed it
+        first is recorded, so that it can be restored if the registration fails
+    */
+    private:internal static noteDynamicInventory(string app) {
+        if (DynamicAppContextHelper::active() && !DynamicAppContextHelper::hasInventory(app)) {
+            DynamicAppContextHelper::addInventory(app, {
+                "exists": exists discovery_inventory_map{app},
+                "actions": discovery_inventory_map{app},
+                "batch": exists discovery_inventory_batch_map{app},
+            });
+        }
+    }
+
+    #! Restores the discovery inventory of apps that a failed dynamic registration changed (qore#8389)
+    /** @param inventory app name -> the inventory recorded by noteDynamicInventory()
+    */
+    private:internal static restoreDynamicInventoryUnchecked(hash<string, hash<auto>> inventory) {
+        AutoLock al(discovery_inventory_lock);
+        bool changed;
+        foreach hash<auto> i in (inventory.pairIterator()) {
+            if (i.value."exists") {
+                if (!exists discovery_inventory_map{i.key} || discovery_inventory_map{i.key} != i.value.actions) {
+                    discovery_inventory_map{i.key} = i.value.actions;
+                    changed = True;
+                }
+            } else if (exists discovery_inventory_map{i.key}) {
+                remove discovery_inventory_map{i.key};
+                changed = True;
+            }
+            if (i.value.batch) {
+                discovery_inventory_batch_map{i.key} = True;
+            } else {
+                remove discovery_inventory_batch_map{i.key};
+            }
+        }
+        if (changed) {
+            # as for a new batch: the producer mutation and the catalog revision change under one lock interval
+            DataProviderActionCatalog::markDiscoveryInventoryChanged(DiscoveryInventoryProviderName);
+        }
+    }
+
+    #! Deregisters an app that a failed dynamic registration registered; its directory is kept (qore#8389)
+    private:internal static deregisterFailedDynamicAppUnchecked(string name) {
+        TypeScriptActionInterface::deregisterDynamicAppIntern(name, True, True);
+    }
+
+    #! Reports the failure of a registration; in a dynamic registration, only if the registration succeeds
+    /** A dynamic registration (see DynamicAppContextHelper) that fails is undone and its error is raised to the
+        caller, so a failure that it reports is retained in the catalog only when the registration succeeds; see
+        TypeScriptActionInterfacePriv::processDynamicJavaScriptAppFile() (qore#8389)
+    */
+    private:internal static reportRegistrationFailure(string kind, string app, *string action,
+            hash<ExceptionInfo> ex) {
+        if (DynamicAppContextHelper::active()) {
+            DynamicAppContextHelper::addFailure({
+                "kind": kind,
+                "app": app,
+                "action": action,
+                "ex": ex,
+                "module_context": TypeScriptActionInterface::getModulePath(),
+            });
+            return;
+        }
+        DataProviderActionCatalog::reportInitializationFailure(kind, app, action, ex,
+            TypeScriptActionInterface::getModulePath());
     }
 
     #! Initialize all pending apps
@@ -928,6 +1032,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         bool changed;
         {
             AutoLock al(discovery_inventory_lock);
+            TypeScriptActionInterface::noteDynamicInventory(app);
             changed = !exists discovery_inventory_map{app}
                 || discovery_inventory_map{app} != actions;
             if (changed) {
@@ -999,6 +1104,18 @@ TypeScriptActionInterface::registerDiscoveryInventory((
     #! The unchecked implementation of getAppBaseDir(), for the module's own code
     private:internal static string getAppBaseDirUnchecked() {
         return app_base_dir ?? getcwd();
+    }
+
+    #! Returns the directory that the paths in the definition of an app that is being registered are relative to
+    /** The app base directory (see setAppBaseDir()), which the full load of the app catalogue sets; but an app that
+        was registered pending from the index and is being completed on first use (see initAppIntern()) keeps the
+        catalogue directory that its pending entry recorded: the completed entry replaces the pending one, and the
+        process that completes it is not the one that loaded the catalogue, nor does its working directory have to
+        be the catalogue's (the paths of the app were resolved against the arbitrary working directory
+        and the app failed to initialize with FILE-OPEN2-ERROR)
+    */
+    private:internal static string getRegistrationDir() {
+        return CompletingPendingAppHelper::getDir() ?? TypeScriptActionInterface::getAppBaseDirUnchecked();
     }
 
     #! Registers the module's apps as pending from the data index, loaded on demand
@@ -1591,8 +1708,6 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         if (_pool_clone_mode) {
             TypeScriptActionInterface::normalizeProviderSchemaVersion(\app,
                 "app", app.name);
-        } else {
-            TsaiProcessState::app_pools{app.name} = pool;
         }
 
         if (!_pool_clone_mode) {
@@ -1600,9 +1715,10 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             bool has_complete_inventory_batch
                 = TypeScriptActionInterface::consumeDiscoveryInventoryBatch(
                     app.name);
-            on_error DataProviderActionCatalog::reportInitializationFailure(
-                "app", app.name, NOTHING, $1,
-                TypeScriptActionInterface::getModulePath());
+            # in a dynamic registration, which is undone if it fails, the failure is retained only if the
+            # registration succeeds (qore#8389)
+            on_error TypeScriptActionInterface::reportRegistrationFailure(
+                "app", app.name, NOTHING, $1);
             # Validation only needed for first registration
             if (app.name =~ / /) {
                 throw "APP-ERROR", sprintf("App name %y is invalid; it contains one or more spaces", app.name);
@@ -1615,8 +1731,12 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 # replacement batch. Preserve it while removing the old
                 # runtime registration so an early replacement failure cannot
                 # erase later expected action identities.
-                TypeScriptActionInterface::deregisterDynamicAppIntern(
-                    app.name, has_complete_inventory_batch);
+                # The directory of the previous version is kept: if the registration of the replacement fails,
+                # the previous version is registered again from it (qore#8389)
+                if (*hash<auto> prev = TypeScriptActionInterface::deregisterDynamicAppIntern(
+                        app.name, has_complete_inventory_batch, True)) {
+                    DynamicAppContextHelper::addReplaced(app.name, prev.path);
+                }
                 TypeScriptActionInterface::rememberDiscoveryIdentity(app.name);
             }
             if (exists appcasemap{appname}) {
@@ -1779,10 +1899,14 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             search_options = remove app.search_options;
         }
         *code<auto()> schema_metadata = remove app.schema_metadata;
+        # the pool is set with the app's registration, after the checks above: an app that is refused (for
+        # example as a duplicate) does not change the pool of the app that is registered, and a replacement,
+        # which deregisters the previous version above, keeps the pool (qore#8389)
+        TsaiProcessState::app_pools{app.name} = pool;
         appmap{app.name} = <AppInfo>{
             "app": app,
             "schema_metadata": schema_metadata,
-            "cwd": TypeScriptActionInterface::getAppBaseDirUnchecked(),
+            "cwd": TypeScriptActionInterface::getRegistrationDir(),
 
             "get_table_list": get_table_list,
             "begin_transaction": begin_transaction,
@@ -1871,7 +1995,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
         hash<AppInfo> info = <AppInfo>{
             "app": app,
-            "cwd": TypeScriptActionInterface::getAppBaseDirUnchecked(),
+            "cwd": TypeScriptActionInterface::getRegistrationDir(),
             "pool": pool,
         };
 
@@ -2042,7 +2166,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 # keeping the already-registered pending scheme + catalogue entry.
                 string load_path = info.pending_path;
                 {
-                    CompletingPendingAppHelper cpah();
+                    CompletingPendingAppHelper cpah(info.cwd);
                     TypeScriptActionInterfacePriv::loadAppFromPath(load_path);
                 }
                 if (!(info = appmap{app}) || info.pending_path) {
@@ -2384,6 +2508,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             hash<auto> conn_update;
             hash<string, string> conn_opt_map;
             string url_from_option;
+            auto secret_url_path;
+            *list<hash<auto>> ping_response_errors;
             *softlist<hash<UiMessageInfo>> messages;
             if (*hash<auto> rest_modifiers = remove app0.rest_modifiers) {
                 foreach hash<auto> i in (rest_modifiers.options.pairIterator()) {
@@ -2493,6 +2619,36 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 if (rest_modifiers.url_from_option) {
                     url_from_option = rest_modifiers.url_from_option;
                 }
+                if (exists rest_modifiers.secret_url_path) {
+                    auto sup = rest_modifiers.secret_url_path;
+                    if (sup.typeCode() != NT_BOOLEAN
+                            && (sup.typeCode() != NT_STRING || !sup.val())) {
+                        throw "TYPESCRIPT-CATALOGUE-PROTOCOL-ERROR", sprintf("app %y: rest_modifiers.secret_url_path "
+                            "must be a boolean or non-empty regex string; got %y", app.name, sup.fullType());
+                    }
+                    if (sup.typeCode() == NT_STRING) {
+                        # Compile the regex at registration so invalid patterns fail immediately
+                        try {
+                            if (regex("", sup)) {
+                                # only validating regex syntax; whether "" matches does not matter
+                            }
+                        } catch (hash<ExceptionInfo> ex) {
+                            throw "TYPESCRIPT-CATALOGUE-PROTOCOL-ERROR", sprintf("app %y: invalid "
+                                "rest_modifiers.secret_url_path regex %y: %s: %s", app.name, sup, ex.err, ex.desc);
+                        }
+                    }
+                    if (sup) {
+                        secret_url_path = sup;
+                    }
+                } else if (!exists url && rest_modifiers.options.url.sensitive) {
+                    # An app with no fixed base URL whose "url" option is declared sensitive carries its secret
+                    # in the connection URL path itself (e.g. bearer connect links)
+                    secret_url_path = True;
+                }
+                if (exists rest_modifiers.ping_response_errors) {
+                    ping_response_errors = TypeScriptActionInterface::getPingResponseErrorRules(app.name,
+                        rest_modifiers.ping_response_errors);
+                }
             } else if (aws_service) {
                 required_options = "region,access_key_id,secret_access_key";
             }
@@ -2539,6 +2695,12 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             if (url_from_option) {
                 app_url_option_map{appname} = url_from_option;
             }
+            if (secret_url_path) {
+                app_secret_url_path_map{appname} = secret_url_path;
+            }
+            if (ping_response_errors) {
+                app_ping_response_error_map{appname} = ping_response_errors;
+            }
             if (aws_service) {
                 aws_app_map{appname} = True;
             }
@@ -2549,6 +2711,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 "Rebuild and install the Qore module and JS dist from the same source revision, "
                 "including Qorus's qlib directory.", app.name, keys unknown, CatalogueProtocolVersion);
         }
+        TypeScriptActionInterface::convertDataTerms(\app0);
         DataProviderActionCatalog::registerApp(cast<hash<DataProviderAppInfo>>(app0));
 
         TypeScriptActionAppDataProvider prov(appname);
@@ -3022,8 +3185,74 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 action.app), $1.arg;
         }
         TypeScriptActionInterface::checkAppSchemaError(action.app);
+        TypeScriptActionInterface::convertDataTerms(\action);
         TypeScriptActionInterface::generateDataProvider(\action, pool);
         DataProviderActionCatalog::registerAction(cast<hash<DataProviderActionInfo>>(action));
+    }
+
+    #! Converts the \c processing and \c billing declarations of a JavaScript app or action to their records
+    /** They arrive from JavaScript as plain hashes, and a member typed as a hashdecl takes only a hash of the hashdecl
+        (qoretechnologies/qore#8376): they are converted with the keys and value types that
+        @ref DataProvider::DataProviderProcessingInfo "DataProviderProcessingInfo" and
+        @ref DataProvider::DataProviderBillingInfo "DataProviderBillingInfo" declare, so an unknown key or a value of
+        another type is an error.
+
+        \c billing.effective_date is a JavaScript \c Date, which the bridge converts to an absolute date, or an
+        ISO-8601 string: a date and time with a UTC offset or \c Z (\c "2026-11-02T00:00:00Z",
+        \c "2026-11-02T01:00:00+01:00") or a date alone (\c "2026-11-02"), which is midnight UTC, as for
+        JavaScript's \c Date.
+
+        @param h the declaration of the app or action, changed in place
+
+        @throw TYPESCRIPT-ACTION-ERROR \c processing or \c billing is not an object, or \c effective_date is neither
+        a \c Date nor such a string
+        @throw HASHDECL-INIT-ERROR a declaration has a key that its record does not declare
+        @throw RUNTIME-TYPE-ERROR a value has a type that its record does not accept
+    */
+    private:internal static convertDataTerms(reference<hash<auto>> h) {
+        if (exists h.processing) {
+            h.processing = cast<hash<DataProviderProcessingInfo>>(
+                TypeScriptActionInterface::getDataTermsHash(h.processing, "processing"));
+        }
+        if (exists h.billing) {
+            hash<auto> billing = TypeScriptActionInterface::getDataTermsHash(h.billing, "billing");
+            if (exists billing.effective_date) {
+                billing.effective_date = TypeScriptActionInterface::getDataTermsDate(billing.effective_date);
+            }
+            h.billing = cast<hash<DataProviderBillingInfo>>(billing);
+        }
+    }
+
+    #! Returns the hash of a \c processing or \c billing declaration, or throws an error if it is not one
+    private:internal static hash<auto> getDataTermsHash(auto v, string key) {
+        if (v.typeCode() != NT_HASH) {
+            throw "TYPESCRIPT-ACTION-ERROR", sprintf("%y must be an object; got type %y", key, v.type());
+        }
+        return v;
+    }
+
+    #! Returns the date of \c billing.effective_date: an absolute date or an ISO-8601 string (see convertDataTerms())
+    private:internal static date getDataTermsDate(auto v) {
+        switch (v.typeCode()) {
+            case NT_DATE:
+                if (!v.absolute()) {
+                    throw "TYPESCRIPT-ACTION-ERROR", sprintf("\"billing.effective_date\" must be a point in time; got "
+                        "the duration %y", v);
+                }
+                return v;
+            case NT_STRING:
+                # a date alone is midnight UTC, as for JavaScript's Date
+                if (v =~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) {
+                    return date(v + "T00:00:00Z");
+                }
+                if (regex(v, DataTermsDateTimeRegex)) {
+                    return date(v);
+                }
+                throw "TYPESCRIPT-ACTION-ERROR", sprintf("\"billing.effective_date\" %y is not an ISO-8601 date or a "
+                    "date and time with a UTC offset (ex: \"2026-11-02\" or \"2026-11-02T00:00:00Z\")", v);
+        }
+        throw "TYPESCRIPT-ACTION-ERROR", sprintf("\"billing.effective_date\" must be a Date or an ISO-8601 string; got "
+            "type %y", v.type());
     }
 
     #! Returns the path to the data provider
@@ -4234,6 +4463,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         bool changed;
         {
             AutoLock al(discovery_inventory_lock);
+            TypeScriptActionInterface::noteDynamicInventory(app);
             if (action) {
                 changed = !exists discovery_inventory_map{app}{action};
                 discovery_inventory_map{app}{action} = True;
@@ -4253,6 +4483,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
     #! Consumes the complete-batch marker paired with one app registration attempt
     private:internal static bool consumeDiscoveryInventoryBatch(string app) {
         AutoLock al(discovery_inventory_lock);
+        TypeScriptActionInterface::noteDynamicInventory(app);
         bool rv = exists discovery_inventory_batch_map{app};
         remove discovery_inventory_batch_map{app};
         return rv;
@@ -4352,9 +4583,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             # replacement batch.
             TypeScriptActionInterface::consumeDiscoveryInventoryBatch(app);
         }
-        DataProviderActionCatalog::reportInitializationFailure(
-            kind, app, kind == "action" ? action : NOTHING, ex,
-            TypeScriptActionInterface::getModulePath());
+        TypeScriptActionInterface::reportRegistrationFailure(kind, app, kind == "action" ? action : NOTHING, ex);
     }
 
     static hash<auto> getOptionHashInfo(string path, hash<auto> opt, *ActionFunctionContext fctx,
@@ -5089,15 +5318,149 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         return config;
     }
 
+    #! Substitutes the URL template options of an app's connection into a URL
+    /** @param url the URL, with \c {{option}} placeholders
+        @param opts the connection's options
+        @param url_template_options the options that the app substitutes into its URLs
+
+        @return the URL with the placeholders replaced
+
+        Every option value must be a scalar; container values (\c hash, \c list, \c object) are refused.
+
+        A placeholder in the host name of an absolute URL, as in \c https://{{shop}}.myshopify.com, is given the
+        host name part that its value names: the value can be the part alone (\c mystore) or the complete host
+        name (\c mystore.myshopify.com), with or without \c https:// and a trailing \c /.  The value must then be
+        a host name part: letters, digits, \c - and \c ., with a port only when the placeholder ends the host
+        name, so that a value cannot direct the connection or its OAuth2 authorization to another host.
+
+        A value with an \c https:// scheme in the host name of an \c http:// or \c https:// URL gives the URL its
+        scheme; a value with an \c http:// scheme gives an \c https:// URL its scheme only when the placeholder
+        names the whole host (as in \c https://{{host}}/jsonrpc for a local or self-hosted server) — for templates
+        with fixed text around the placeholder (such as \c https://{{shop}}.myshopify.com), a value's \c http://
+        scheme is ignored so the template keeps \c https://.  URLs with other schemes (such as
+        \c tsrest-shopify://) are not rewritten and keep their scheme.
+
+        A placeholder outside a host name, in a path or a query, is converted to a string and checked before and
+        after substitution: values that are URLs or network-path references (including substitutions that turn a
+        relative URL into a network-path reference starting with \c //, an absolute URL, or a hostless \c scheme:path
+        URI), ASCII control characters and \c # (anywhere outside a host), \c & (in a query), and \c ?, backslashes,
+        \c %00, and literal, percent-encoded, double-encoded, encoded-backslash, or parameter-delimited dot-segment
+        traversal (\c .., \c %2e%2e, \c .%2e, \c %2e., \c ..;, \c ..%5c, \c %252e%252e, \c ..%252f) in a path are
+        refused.
+
+        @throw CONNECTION-OPTION-ERROR the value of a placeholder is not a scalar, is not a valid host name part
+        (in a host name), is a URL or turns a relative URL into a network-path, absolute, or scheme-prefixed URL, or
+        contains refused path, query, fragment, or control characters (outside a host name)
+    */
     static string processUrl(string url, hash<auto> opts, hash<string, bool> url_template_options) {
         foreach string pat in (keys url_template_options) {
-            if (opts{pat} =~ /^https?:\/\//) {
-                url = regex_subst(url, "^(https?://)?.*{{" + pat + "}}", opts{pat});
-            } else {
-                url = replace(url, "{{" + pat + "}}", opts{pat} ?? "");
+            if (exists opts{pat}) {
+                int tc = opts{pat}.typeCode();
+                if (tc == NT_HASH || tc == NT_LIST || tc == NT_OBJECT) {
+                    throw "CONNECTION-OPTION-ERROR", sprintf("connection option %y has an invalid %s value; "
+                        "expected a scalar value", pat, opts{pat}.type());
+                }
             }
+            string tag = "{{" + pat + "}}";
+            *string host = (url =~ x/\A[A-Za-z][A-Za-z0-9+.-]*:\/\/([^\/?#]*)/)[0];
+            if (host && host.find(tag) >= 0) {
+                # a value with an https:// scheme upgrades an http(s) URL; an http:// value sets the scheme only
+                # when the placeholder names the entire host (e.g. a local or self-hosted server), so templates
+                # with fixed host text (such as *.myshopify.com) keep https://.  regex_subst() only matches
+                # "\A[Hh][Tt][Tt][Pp][Ss]?://", so non-http schemes keep their own scheme
+                *string scheme = (opts{pat}.typeCode() == NT_STRING)
+                    ? (opts{pat} =~ x/\A\s*([Hh][Tt][Tt][Pp][Ss]?):\/\//)[0]
+                    : NOTHING;
+                url = replace(url, tag, TypeScriptActionInterface::getHostTemplateValue(pat, opts{pat}, host,
+                    tag));
+                if (scheme && (scheme.lwr() == "https" || host == tag)) {
+                    url = regex_subst(url, "\\A[Hh][Tt][Tt][Pp][Ss]?://", scheme.lwr() + "://");
+                }
+                continue;
+            }
+            string val = exists opts{pat} ? opts{pat}.toString() : "";
+            # outside a host name, a value that is a URL would replace the host before it, or be taken as the
+            # URL of a relative path, and send the request elsewhere
+            if (val =~ /\A\s*([A-Za-z][A-Za-z0-9+.-]*:)?\/\//) {
+                throw "CONNECTION-OPTION-ERROR", sprintf("connection option %y has a value that is a URL; "
+                    "the option is not a host name, so enter its value alone", pat);
+            }
+            int tag_pos = url.find(tag);
+            if (tag_pos >= 0 && val.val()) {
+                if (val =~ /[\x00-\x1f\x7f#]/) {
+                    throw "CONNECTION-OPTION-ERROR", sprintf("connection option %y contains invalid URL characters",
+                        pat);
+                }
+                int qpos = url.find("?");
+                bool in_path = qpos < 0 || tag_pos < qpos;
+                bool in_query = qpos >= 0 && url.find(tag, qpos + 1) >= 0;
+                if (in_query && val.find("&") >= 0) {
+                    throw "CONNECTION-OPTION-ERROR", sprintf("connection option %y contains an invalid query "
+                        "delimiter", pat);
+                }
+                if (in_path && (val.find("?") >= 0 || val.find("\\") >= 0
+                        || val =~ /%00/
+                        || val =~ /(?:\A|\/|%2[Ff]|%5[Cc]|%252[Ff]|%255[Cc])(?:\.|%2[Ee]|%252[Ee]){2}(?:\/|%2[Ff]|%5[Cc]|%252[Ff]|%255[Cc]|;|\z)/)) {
+                    throw "CONNECTION-OPTION-ERROR", sprintf("connection option %y contains invalid path characters "
+                        "or traversal", pat);
+                }
+            }
+            string new_url = replace(url, tag, val);
+            if ((new_url =~ /\A\s*(?:[A-Za-z][A-Za-z0-9+.-]*:)?\/\//
+                    && url !~ /\A\s*(?:[A-Za-z][A-Za-z0-9+.-]*:)?\/\//)
+                || (new_url =~ /\A\s*[A-Za-z][A-Za-z0-9+.-]*:/
+                    && url !~ /\A\s*[A-Za-z][A-Za-z0-9+.-]*:/)) {
+                throw "CONNECTION-OPTION-ERROR", sprintf("connection option %y has a value that is a URL; "
+                    "the option is not a host name, so enter its value alone", pat);
+            }
+            url = new_url;
         }
         return url;
+    }
+
+    #! Returns the host name part that the value of a URL template option in a host name names
+    /** @param pat the option
+        @param value the option's value
+        @param host the host name of the URL template, with its placeholders
+        @param tag the option's placeholder
+
+        @return the host name part, or an empty string for no value
+
+        @throw CONNECTION-OPTION-ERROR the value is not a host name part
+    */
+    private:internal static string getHostTemplateValue(string pat, auto value, string host, string tag) {
+        if (!exists value || value === "") {
+            return "";
+        }
+        string str = trim(value.toString());
+        # a complete URL or host name: the scheme and a trailing "/" are not part of the host name
+        str = regex_subst(str, "\\A[Hh][Tt][Tt][Pp][Ss]?://", "");
+        str = regex_subst(str, "/+\\z", "");
+        # the text that the template puts after the placeholder in the host name, as ".myshopify.com" in
+        # "{{shop}}.myshopify.com"; a value that already ends with it is the complete host name
+        string prefix = host.substr(0, host.find(tag));
+        string suffix = host.substr(host.find(tag) + tag.size());
+        if (suffix.val() && suffix.find("{{") < 0 && str.size() > suffix.size()
+            && str.substr(-suffix.size()).lwr() == suffix.lwr()) {
+            str = str.substr(0, str.size() - suffix.size());
+            # and with it the text before the placeholder, as "sqs." in "sqs.{{region}}.amazonaws.com"
+            if (prefix.val() && prefix.find("}}") < 0 && str.size() > prefix.size()
+                && str.substr(0, prefix.size()).lwr() == prefix.lwr()) {
+                str = str.substr(prefix.size());
+            }
+        }
+        # a port can follow only a placeholder that ends the host name; ASCII-only and \A..\z so neither
+        # trailing newlines nor Unicode caseless folds (e.g. U+212A KELVIN SIGN) match
+        if (str !~ /\A[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*\z/
+            && (suffix.val()
+                || str !~ /\A[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*:[0-9]{1,5}\z/)) {
+            string example = suffix.val() && suffix.find("{{") < 0
+                ? sprintf("; enter the name alone (for example \"mystore\") or the complete host name (for "
+                    "example \"mystore%s\")", suffix)
+                : "; enter a host name, for example \"example.com\"";
+            throw "CONNECTION-OPTION-ERROR", sprintf("connection option %y is not a valid host name%s", pat, example);
+        }
+        return str;
     }
 
     static *string getDynamicAppPath(*string app) [dom=PROCESS_CONTROL] {
@@ -5120,6 +5483,95 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
 
     static *string getUrlOptionForApp(string app) {
         return app_url_option_map{app.lwr()};
+    }
+
+    #! Returns the secret URL path masking configuration for an app, or @ref nothing
+    /** Controls how @ref TypeScriptAppRestConnection masks secret segments in the connection URL path in
+        connection info, \c safe_url, \c getSafeUrl(), ping results, and error texts:
+        - @ref True (or automatically when an app has no fixed \c rest.url and its \c url option is marked
+          \c sensitive: \c True): the entire non-root path is replaced with \c "/<masked>" (and any query with
+          \c "?<masked>")
+        - a non-empty regex string: if the regex has capture group(s), each non-empty captured group is replaced
+          with \c "<masked>"; if the regex has no capture group, everything from the start of the match to the
+          end of the path is replaced with \c "<masked>"; if the regex does not match or raises a regex error,
+          masking fails closed to \c "/<masked>"
+        - @ref False: explicitly disables automatic masking
+    */
+    static auto getSecretUrlPathForApp(string app) {
+        return app_secret_url_path_map{app.lwr()};
+    }
+
+    #! Returns the rules that fail a ping of an app's connection whose successful response reports an error
+    /** @param app the app name
+
+        @return the app's \c ping_response_errors REST modifier, as getPingResponseErrorRules() checked it, or
+        @ref nothing if the app has none
+
+        @see TypeScriptAppRestConnection::validatePingResponse()
+
+        @since %TypeScriptActionInterface 1.1
+    */
+    static *list<hash<auto>> getPingResponseErrors(string app) {
+        return app_ping_response_error_map{app.lwr()};
+    }
+
+    #! Returns the checked \c ping_response_errors REST modifier of an app
+    /** Each rule is a hash with:
+        - \c path (required string): the dot-separated path of a value in the deserialized response body; a
+          numeric part indexes a list
+        - \c value (optional string, number or boolean): the value at \c path that reports the error; without it,
+          any value at \c path other than \c null reports it
+        - \c message (required string): the error message for the user
+        - \c message_path (optional string): the path of a string in the body that is added to the message
+
+        @param app the app name, for the error message
+        @param rules the REST modifier's value
+
+        @return the rules, with only the keys above
+
+        @throw REST-MODIFIER-ERROR the value is not a list of such rules
+    */
+    private:internal static list<hash<auto>> getPingResponseErrorRules(string app, auto rules) {
+        if (rules.typeCode() != NT_LIST) {
+            throw "REST-MODIFIER-ERROR", sprintf("app %y: the 'ping_response_errors' REST modifier option must be a "
+                "list of rules; got type %y instead", app, rules.fullType());
+        }
+        list<hash<auto>> rv = ();
+        foreach auto rule in (rules) {
+            string label = sprintf("app %y: 'ping_response_errors' rule %d", app, $#);
+            if (rule.typeCode() != NT_HASH) {
+                throw "REST-MODIFIER-ERROR", sprintf("%s must be a hash; got type %y instead", label,
+                    rule.fullType());
+            }
+            if (*hash<auto> unknown = rule - ("path", "value", "message", "message_path")) {
+                throw "REST-MODIFIER-ERROR", sprintf("%s has unknown keys %y; expecting \"path\", \"value\", "
+                    "\"message\" and \"message_path\"", label, keys unknown);
+            }
+            foreach string key in ("path", "message") {
+                if (rule{key}.typeCode() != NT_STRING || !rule{key}.val()) {
+                    throw "REST-MODIFIER-ERROR", sprintf("%s needs a non-empty string %y; got %y", label, key,
+                        rule{key});
+                }
+            }
+            if (exists rule.message_path && (rule.message_path.typeCode() != NT_STRING || !rule.message_path.val())) {
+                throw "REST-MODIFIER-ERROR", sprintf("%s: \"message_path\" must be a non-empty string; got %y",
+                    label, rule.message_path);
+            }
+            if (rule.hasKey("value") && exists rule.value && !inlist(rule.value.typeCode(),
+                    (NT_STRING, NT_INT, NT_FLOAT, NT_NUMBER, NT_BOOLEAN))) {
+                throw "REST-MODIFIER-ERROR", sprintf("%s: \"value\" must be a string, number or boolean; got type "
+                    "%y", label, rule.value.fullType());
+            }
+            hash<auto> checked = rule{"path", "message"};
+            if (exists rule.value) {
+                checked.value = rule.value;
+            }
+            if (exists rule.message_path) {
+                checked.message_path = rule.message_path;
+            }
+            rv += checked;
+        }
+        return rv;
     }
 
     #! Returns the connection post-auth function of an app from the module's process-wide call map
@@ -5630,12 +6082,16 @@ class TSAI inherits TypeScriptActionInterface {
     #! Logs a message with the module's logger
     /** A message logged while serving a tenant can hold text that the tenant controls (its errors, field names and
         call stacks): only its first line goes to the host's log, bounded and marked as a tenant's, so that a tenant
-        can neither flood the host's log nor write lines of its own to it (qoretechnologies/qore#7185)
+        can neither flood the host's log nor write lines of its own to it (qoretechnologies/qore#7185).
+
+        Each string of the arguments, also in their lists and hashes, is cut at its first line before the message is
+        formatted, as a format such as \c "%y" can write a line break of a string escaped, which keeps the text after
+        it on the message's first line
     */
     static logIntern(Logger::LoggerLevel level, string fmt, *list<auto> args, File out) {
         if (TSAI::forTenant()) {
-            string msg = vsprintf(fmt, args);
-            msg = (msg =~ x/^([^\r\n]*)/)[0] ?? "";
+            string msg = vsprintf(fmt, TSAI::firstLines(args));
+            msg = TSAI::firstLine(msg);
             if (msg.length() > MaxTenantMessage) {
                 msg = msg.substr(0, MaxTenantMessage) + "...";
             }
@@ -5647,6 +6103,31 @@ class TSAI inherits TypeScriptActionInterface {
         } else {
             out.vprintf(fmt + "\n", args);
         }
+    }
+
+    #! Returns the value with each string, also in its lists and hashes (keys included), cut at its first line
+    private:internal static auto firstLines(auto v) {
+        switch (v.typeCode()) {
+            case NT_STRING: {
+                return TSAI::firstLine(v);
+            }
+            case NT_LIST: {
+                return map TSAI::firstLines($1), v;
+            }
+            case NT_HASH: {
+                hash<auto> rv = {};
+                foreach hash<auto> i in (v.pairIterator()) {
+                    rv{TSAI::firstLine(i.key)} = TSAI::firstLines(i.value);
+                }
+                return rv;
+            }
+        }
+        return v;
+    }
+
+    #! Returns the first line of a string
+    private:internal static string firstLine(string str) {
+        return (str =~ x/^([^\r\n]*)/)[0] ?? "";
     }
 }
 

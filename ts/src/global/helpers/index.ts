@@ -1,7 +1,6 @@
 import { Locales, Translation } from 'i18n/i18n-types';
-import { capitalize, get, omit, reduce } from 'lodash';
+import { capitalize, get, omit, reduce, upperFirst } from 'lodash';
 import { OpenAPIV2 } from 'openapi-types';
-import toTitleCase from 'to-title-case';
 
 import {
   EQoreAppActionCode,
@@ -238,7 +237,8 @@ export const getLocaleField = (
 ) => {
   const fieldValue = action[fieldName];
   if (fieldValue) {
-    return fieldName === 'display_name' ? toTitleCase(fieldValue as string) : fieldValue;
+    // a name given with the action is shown as it is written (sentence case; qore#8531), with a capital first letter
+    return fieldName === 'display_name' ? upperFirst(fieldValue as string) : fieldValue;
   }
 
   const fieldNameToLocaleName = {
@@ -284,7 +284,8 @@ export const getLocaleField = (
 
   const fallbackValue = action.action.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2');
 
-  return fieldName === 'display_name' ? toTitleCase(fallbackValue) : capitalize(fallbackValue);
+  // a name made from the action's ID is in sentence case too (qore#8531)
+  return fieldName === 'display_name' ? upperFirst(fallbackValue) : capitalize(fallbackValue);
 };
 
 /*

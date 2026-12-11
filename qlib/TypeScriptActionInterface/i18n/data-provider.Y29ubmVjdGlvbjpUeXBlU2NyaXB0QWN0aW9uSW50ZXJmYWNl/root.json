@@ -36,8 +36,8 @@
           "message": "For example, `https://<your_account>.activehosted.com`.\n\nTo get your ActiveCampaign instance URL:\n- Go to your ActiveCampaign account settings\n- Go to developer settings\n- Copy the url value"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFjdGl2ZWNhbXBhaWdu.option.dG9rZW4.display_name": {
-          "source": "API Key",
-          "message": "API Key"
+          "source": "API key",
+          "message": "API key"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFjdGl2ZWNhbXBhaWdu.option.dG9rZW4.short_desc": {
           "source": "Your ActiveCampaign account API key",
@@ -92,8 +92,8 @@
           "message": "To connect to Amazon CloudFront, you will need your **AWS Access Key ID**, **Secret Access Key**, and **Region**.\n\n## Creating AWS Credentials\n\n1. Sign in to the [AWS Management Console](https://console.aws.amazon.com/iam/)\n2. Navigate to **IAM** → **Users** → **Create user**\n3. Enter a username and click **Next**\n4. Attach the **CloudFrontFullAccess** policy (or create a custom policy with minimum required permissions)\n5. Click **Create user**\n6. Select the user → **Security credentials** tab → **Create access key**\n7. Choose **Third-party service** and create the key\n8. Save your **Access Key ID** and **Secret Access Key** securely\n\n## Connection Details\n\n### Access Key ID\nYour AWS access key ID (starts with `AKIA`)\n\n### Secret Access Key\nYour AWS secret access key (only shown once when created)\n\n### Region\nThe AWS region for your CloudFront operations (e.g., `us-east-1`)\n\n**Note:** For security, create a dedicated IAM user with only the permissions needed for your use case. Avoid using root account credentials."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.YWNjZXNzX2tleV9pZA.display_name": {
-          "source": "AWS Access Key ID",
-          "message": "AWS Access Key ID"
+          "source": "AWS access key ID",
+          "message": "AWS access key ID"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.YWNjZXNzX2tleV9pZA.short_desc": {
           "source": "The AWS Access Key ID",
@@ -104,8 +104,8 @@
           "message": "This should be a severely restricted key that only has access to the specific resources you want to use. We recommend you create a new user in the (IAM console)[https://console.aws.amazon.com/iam/home#users]"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.cmVnaW9u.display_name": {
-          "source": "AWS Region",
-          "message": "AWS Region"
+          "source": "AWS region",
+          "message": "AWS region"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.cmVnaW9u.short_desc": {
           "source": "The AWS region to use",
@@ -116,8 +116,8 @@
           "message": "The AWS region to use"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.c2VjcmV0X2FjY2Vzc19rZXk.display_name": {
-          "source": "AWS Secret Access Key",
-          "message": "AWS Secret Access Key"
+          "source": "AWS secret access key",
+          "message": "AWS secret access key"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.c2VjcmV0X2FjY2Vzc19rZXk.short_desc": {
           "source": "The AWS Secret Access Key",
@@ -128,8 +128,8 @@
           "message": "The AWS Secret Access Key"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.c2VydmljZQ.display_name": {
-          "source": "AWS Service",
-          "message": "AWS Service"
+          "source": "AWS service",
+          "message": "AWS service"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.c2VydmljZQ.short_desc": {
           "source": "The AWS service to use",
@@ -312,8 +312,8 @@
           "message": "The BambooHR integration provides comprehensive access to your HR operations. Create, read, update, and list employees with dynamic field support. The integration automatically discovers available fields in your BambooHR account, including custom fields, and provides intelligent type handling for dates, lists, and other field types."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJhbWJvb2hy.option.Y29tcGFueV9kb21haW4.display_name": {
-          "source": "Company Domain",
-          "message": "Company Domain"
+          "source": "Company domain",
+          "message": "Company domain"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJhbWJvb2hy.option.Y29tcGFueV9kb21haW4.short_desc": {
           "source": "Your BambooHR company subdomain.",
@@ -344,8 +344,8 @@
           "message": "To connect to Baserow, you will need your **Baserow URL** and a **Database Token**.\n\n## Getting Your Database Token\n\n1. Log in to your Baserow instance\n2. Click on your **profile icon** in the top right corner\n3. Select **Settings** from the dropdown menu\n4. Navigate to **Database tokens** in the left sidebar\n5. Click **Create token**\n6. Give your token a descriptive name (e.g., \"Qore Integration\")\n7. Select the **workspace** the token should have access to\n8. Configure **table-level permissions** (create, read, update, delete) as needed\n9. Click **Create token** and copy the generated token\n\n## Connection Details\n\n### Baserow URL\nThe base URL of your Baserow instance:\n- **Baserow Cloud**: Use `https://api.baserow.io`\n- **Self-hosted**: Use your instance URL (e.g., `https://baserow.yourcompany.com`)\n\n### Database Token\nYour database token that grants access to specific workspaces and tables. Tokens are scoped to a single workspace with granular table-level permissions.\n\n**Note:** Database tokens provide more granular control than API tokens. Each token can be restricted to specific operations (create, read, update, delete) on individual tables within a workspace."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJhc2Vyb3c.option.dG9rZW4.display_name": {
-          "source": "Baserow API Token",
-          "message": "Baserow API Token"
+          "source": "Baserow API token",
+          "message": "Baserow API token"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJhc2Vyb3c.option.dG9rZW4.short_desc": {
           "source": "Please enter your Baserow API token.",
@@ -388,8 +388,8 @@
           "message": "To connect to BigML, you will need your **Username** and **API Key**.\n\n## Getting Your API Key\n\n1. Log in to your [BigML Dashboard](https://bigml.com/dashboard)\n2. Click on the **gear icon** (configuration) in the top right corner\n3. Select **API Key** from the menu\n4. Your API key will be displayed on this page\n\nYou can also access your API key directly at [bigml.com/account/apikey](https://bigml.com/account/apikey)\n\n## Connection Details\n\n### Username\nYour BigML username or the email address you use to log in to BigML.\n\n### API Key\nYour BigML API key that authenticates requests to the API. This key is unique to your account and should be kept secure.\n\n**Note:** Your API key provides full access to your BigML resources. Keep it secure and never share it publicly. If you suspect your key has been compromised, you can regenerate it from the API Key settings page."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJpZ21s.option.dG9rZW4.display_name": {
-          "source": "API Key",
-          "message": "API Key"
+          "source": "API key",
+          "message": "API key"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJpZ21s.option.dG9rZW4.short_desc": {
           "source": "Your BigML account API key",
@@ -424,8 +424,8 @@
           "message": "To connect your Brevo account, you will need your **API Key**.\n\n## Getting Your API Key\n\n1. Sign in to your [Brevo account](https://app.brevo.com/)\n2. Navigate to **Settings** → **SMTP & API** → **API Keys**\n3. Click **Generate a new API key**\n4. Give your API key a descriptive name (e.g., \"Qore Integration\")\n5. Copy the generated API key immediately (it won't be shown again)\n\nYou can also access the API keys page directly at [app.brevo.com/settings/keys/api](https://app.brevo.com/settings/keys/api)\n\n## Connection Details\n\n### API Key\nYour Brevo API key starting with `xkeysib-`. This key authenticates all API requests to your Brevo account.\n\n**Note:** Keep your API key secure and never share it publicly. You can revoke and regenerate keys at any time from the API Keys settings page."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJyZXZv.option.dG9rZW4.display_name": {
-          "source": "API Key",
-          "message": "API Key"
+          "source": "API key",
+          "message": "API key"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJyZXZv.option.dG9rZW4.short_desc": {
           "source": "Your Brevo account API key",
@@ -456,8 +456,8 @@
           "message": "To connect your Browse AI account, you will need your **API Key**.\n\n## Getting Your API Key\n\n1. Sign in to your [Browse AI dashboard](https://www.browse.ai/dashboard/)\n2. Click on your profile icon or account settings\n3. Navigate to the **API** tab\n4. Click **Create API Key** or copy your existing API key\n5. Give your API key a descriptive name if creating a new one\n\n## Connection Details\n\n### API Key\nYour Browse AI API key that authenticates requests to the Browse AI service. This key allows you to manage robots, run tasks, and retrieve extracted data programmatically.\n\n**Note:** Keep your API key secure and never share it publicly. You can manage and revoke API keys from your Browse AI dashboard at any time."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJyb3dzZWFp.option.YXBpX2tleQ.display_name": {
-          "source": "API Key",
-          "message": "API Key"
+          "source": "API key",
+          "message": "API key"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJyb3dzZWFp.option.YXBpX2tleQ.short_desc": {
           "source": "Your Browser AI account API key",
@@ -524,8 +524,8 @@
           "message": "To connect to Contentful, you will need a **Content Management API (CMA) Token**.\n\n## Getting Your CMA Token\n\n1. Log in to your [Contentful](https://app.contentful.com) account\n2. Go to **Settings** (gear icon in the top navigation)\n3. Select **CMA tokens** from the left sidebar\n4. Click **Create personal access token**\n5. Give your token a descriptive name (e.g., \"Qore Integration\")\n6. Click **Generate** and copy the generated token\n\n**Important:** The token is only shown once. Make sure to copy and save it securely.\n\n## Authorizing Your Token for an Organization\n\nIf your Contentful account belongs to an organization, you must **authorize your token** for that organization before it can access spaces:\n\n1. Go to your [Personal Access Tokens](https://app.contentful.com/account/profile/cma_tokens) page\n2. Find your token in the list\n3. Click **Authorize** next to the organization you want the token to access\n\nWithout this step, API requests will fail with an `OrganizationAccessGrantRequired` error, even though the token is valid.\n\n## Permissions\n\nThe CMA token inherits the permissions of the user who created it. Ensure the user has appropriate access to the spaces and environments you want to manage."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNvbnRlbnRmdWw.option.dG9rZW4.display_name": {
-          "source": "Content Management API Token",
-          "message": "Content Management API Token"
+          "source": "Content management API token",
+          "message": "Content management API token"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNvbnRlbnRmdWw.option.dG9rZW4.short_desc": {
           "source": "Your Contentful Content Management API access token.",
@@ -568,8 +568,8 @@
           "message": "To connect to Craft, you will need to create an **API connection** in the Craft app.\n\n## Creating Your API Connection\n\n1. Open the **Craft** app on your Mac or iOS device\n2. Navigate to the **Imagine** tab (AI features section)\n3. Click **Add Your First API Connection** or **+ Add API**\n4. Choose the type of API you want to create:\n   - **Daily notes & Tasks**: For task management and daily note operations\n   - **Selected Documents**: For document, collection, and block operations\n5. Follow the prompts to configure your API connection\n6. Copy the generated **API URL** and **Token** (if provided)\n\n## Connection Details\n\n### API URL\nThe URL provided by Craft for your API connection. This URL is specific to your account and the type of API you created.\n\n### API Token (Optional)\nSome API configurations may include a token for additional authentication. If provided, include it in your connection settings.\n\n## API Types and Capabilities\n\n### Daily Notes & Tasks API\nRequired for:\n- List Tasks, Create Task, Update Task, Delete Tasks\n- Get Daily Note Blocks\n\n### Selected Documents API\nRequired for:\n- Documents: List Documents\n- Collections: List Collections, Create/Update/Delete Collection Items\n- Blocks: List Blocks, Insert Block, Delete Blocks\n\n**Note:** You may need to create multiple API connections if you want to use both task-related actions and document-related actions. Each API type provides access to different sets of functionality."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNyYWZ0.option.dG9rZW4.display_name": {
-          "source": "Craft API Token (Optional)",
-          "message": "Craft API Token (Optional)"
+          "source": "Craft API token (optional)",
+          "message": "Craft API token (optional)"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNyYWZ0.option.dG9rZW4.short_desc": {
           "source": "Craft API key for API Key access mode",
@@ -600,8 +600,8 @@
           "message": "Collection of actions to interact with the Docusign eSignature API"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWRvY3VzaWduZXNpZ25hdHVyZQ.option.YWNjb3VudF9pZA.display_name": {
-          "source": "Default Account ID",
-          "message": "Default Account ID"
+          "source": "Default account ID",
+          "message": "Default account ID"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWRvY3VzaWduZXNpZ25hdHVyZQ.option.YWNjb3VudF9pZA.short_desc": {
           "source": "Default account ID selected during authorization",
@@ -612,8 +612,8 @@
           "message": "The default account ID set when the connection is authorized"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWRvY3VzaWduZXNpZ25hdHVyZQ.option.YWNjb3VudHM.display_name": {
-          "source": "Account Info",
-          "message": "Account Info"
+          "source": "Account info",
+          "message": "Account info"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWRvY3VzaWduZXNpZ25hdHVyZQ.option.YWNjb3VudHM.short_desc": {
           "source": "Account info set when the connection is authorized",
@@ -624,8 +624,8 @@
           "message": "Account info set when the connection is authorized"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWRvY3VzaWduZXNpZ25hdHVyZQ.option.YmFzZV91cmk.display_name": {
-          "source": "Default Base URI",
-          "message": "Default Base URI"
+          "source": "Default base URI",
+          "message": "Default base URI"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWRvY3VzaWduZXNpZ25hdHVyZQ.option.YmFzZV91cmk.short_desc": {
           "source": "The default base URI set when the connection is authorized",
@@ -724,8 +724,8 @@
           "message": "To connect to Freshdesk, you will need your **Subdomain** and **API Key**.\n\n## Finding Your Subdomain\n\nYour Freshdesk subdomain is the unique identifier in your Freshdesk URL:\n- If your Freshdesk URL is `https://yourcompany.freshdesk.com`, your subdomain is `yourcompany`\n\n## Getting Your API Key\n\n1. Log in to your Freshdesk account\n2. Click on your **profile icon** in the top right corner\n3. Select **Profile settings**\n4. Scroll down to find your **API Key** section\n5. Click **View API Key** to reveal your key\n6. Copy the API key\n\n## Connection Details\n\n### Subdomain\nYour Freshdesk subdomain (e.g., `yourcompany` from `yourcompany.freshdesk.com`). Do not include the full URL, just the subdomain portion.\n\n### API Key\nYour personal Freshdesk API key. This key is tied to your user account and inherits your permissions within Freshdesk.\n\n**Note:** Your API key provides access based on your user role and permissions in Freshdesk. For production integrations, consider using a dedicated service account with appropriate permissions. Keep your API key secure and never share it publicly."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZyZXNoZGVzaw.option.YXBpS2V5.display_name": {
-          "source": "API Key",
-          "message": "API Key"
+          "source": "API key",
+          "message": "API key"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZyZXNoZGVzaw.option.YXBpS2V5.short_desc": {
           "source": "Your Freshdesk account API key",
@@ -780,8 +780,8 @@
           "message": "To connect to Google Ads, you need a **Google OAuth2 connection** and a following additional options:\n\n## Developer Token\nA developer token is required to access the Google Ads API. To obtain one:\n1. Sign in to your **Google Ads Manager Account**\n2. Navigate to **Tools & Settings** > **API Center**\n3. Apply for a developer token if you don't have one\n4. Copy the 22-character alphanumeric token\n\n## Manager Account ID (Optional)\nIf you're using a Manager Account (MCC) to access client accounts, enter the Manager Account ID (10 digits, without hyphens).\n\n**Note:** The Google Ads Customer Account is selected per action. After connecting, you will be able to choose from your accessible customer accounts when configuring each action."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.option.ZGV2ZWxvcGVyX3Rva2Vu.display_name": {
-          "source": "Developer Token",
-          "message": "Developer Token"
+          "source": "Developer token",
+          "message": "Developer token"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.option.ZGV2ZWxvcGVyX3Rva2Vu.short_desc": {
           "source": "Your Google Ads API developer token",
@@ -792,8 +792,8 @@
           "message": "A 22-character alphanumeric developer token obtained from your Google Ads Manager Account API Center."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.option.bG9naW5fY3VzdG9tZXJfaWQ.display_name": {
-          "source": "Manager Account ID",
-          "message": "Manager Account ID"
+          "source": "Manager account ID",
+          "message": "Manager account ID"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.option.bG9naW5fY3VzdG9tZXJfaWQ.short_desc": {
           "source": "Manager (MCC) account ID for accessing client accounts",
@@ -964,8 +964,8 @@
           "message": "The path to ping"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWppcmE.option.c3dhZ2dlcl9iYXNlX3BhdGg.display_name": {
-          "source": "Swagger Base Path",
-          "message": "Swagger Base Path"
+          "source": "Swagger base path",
+          "message": "Swagger base path"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWppcmE.option.c3dhZ2dlcl9iYXNlX3BhdGg.short_desc": {
           "source": "The custom base path for swagger",
@@ -992,8 +992,80 @@
           "message": "Connect to Magento"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.message.c2V0dXA.content": {
-          "source": "To connect to Magento, you will need your **Store URL** and an **Integration Access Token**.\n\n## Creating an Integration Token\n\n1. Log in to your Magento Admin Panel\n2. Navigate to **System** → **Integrations**\n3. Click **Add New Integration**\n4. Fill in the integration details:\n   - **Name**: Give it a descriptive name (e.g., \"Qore Integration\")\n   - **Email**: Your admin email\n   - **Callback URL** and **Identity Link URL**: Can be left empty for token-based access\n5. Go to the **API** tab\n6. Select the **Resource Access** level:\n   - Choose **All** for full access, or\n   - Choose **Custom** and select specific resources needed\n7. Click **Save**\n8. Click **Activate** on the integration\n9. Click **Allow** in the confirmation popup\n10. Copy the **Access Token** from the displayed credentials\n\n## Connection Details\n\n### Store URL\nYour Magento store's base URL (e.g., `https://your-store.com`). Include the protocol (https://) but do not include trailing slashes.\n\n### Access Token\nThe integration access token generated when you activated the integration. This token authenticates all API requests.\n\n## For Magento 2.4.4 and Later\n\nIf you're using Magento 2.4.4+, you may need to enable bearer token authentication:\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n**Note:** Integration tokens do not expire unless manually revoked. Store your access token securely and limit the integration's API access to only the resources needed for your use case.",
-          "message": "To connect to Magento, you will need your **Store URL** and an **Integration Access Token**.\n\n## Creating an Integration Token\n\n1. Log in to your Magento Admin Panel\n2. Navigate to **System** → **Integrations**\n3. Click **Add New Integration**\n4. Fill in the integration details:\n   - **Name**: Give it a descriptive name (e.g., \"Qore Integration\")\n   - **Email**: Your admin email\n   - **Callback URL** and **Identity Link URL**: Can be left empty for token-based access\n5. Go to the **API** tab\n6. Select the **Resource Access** level:\n   - Choose **All** for full access, or\n   - Choose **Custom** and select specific resources needed\n7. Click **Save**\n8. Click **Activate** on the integration\n9. Click **Allow** in the confirmation popup\n10. Copy the **Access Token** from the displayed credentials\n\n## Connection Details\n\n### Store URL\nYour Magento store's base URL (e.g., `https://your-store.com`). Include the protocol (https://) but do not include trailing slashes.\n\n### Access Token\nThe integration access token generated when you activated the integration. This token authenticates all API requests.\n\n## For Magento 2.4.4 and Later\n\nIf you're using Magento 2.4.4+, you may need to enable bearer token authentication:\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n**Note:** Integration tokens do not expire unless manually revoked. Store your access token securely and limit the integration's API access to only the resources needed for your use case."
+          "source": "To connect to Magento, you need your **Store URL** and one of the following authentication methods.\n\n## Which Authentication Method to Use\n\n- **Integration Access Token (Recommended)**: Works with Magento 2.4's default admin Two-Factor Authentication (2FA) enabled. On Magento 2.4.4+, requires enabling standalone bearer tokens.\n- **OAuth 1.0a (Recommended if standalone bearer tokens are disabled)**: Uses the integration's Consumer Key, Consumer Secret, Access Token, and Access Token Secret (signed with HMAC-SHA256). Works with admin 2FA enabled and does **not** require enabling standalone bearer tokens.\n- **Admin Username & Password (Legacy)**: Only works on stores where admin 2FA is disabled. Standard Magento 2.4 stores with 2FA enabled refuse `POST /rest/V1/integration/admin/token`.\n\n## Creating a Least-Privilege Integration\n\n1. Log in to your Magento Admin Panel\n2. Navigate to **System** → **Integrations**\n3. Click **Add New Integration**\n4. Fill in the integration details:\n   - **Name**: Give it a descriptive name (e.g., \"Qore Integration\")\n   - **Email**: Your admin email\n   - **Callback URL** and **Identity Link URL**: Leave empty\n5. Open the **API** tab and set **Resource Access** to **Custom**, selecting only the resources your workflows need (for example, **Sales** for orders/invoices/shipments, **Catalog** for products, **Customers** for customer records, and **Stores** for store configuration)\n6. Click **Save**, then click **Activate** → **Allow**\n7. Copy the generated **Access Token** (and, for OAuth 1.0a, the **Consumer Key**, **Consumer Secret**, and **Access Token Secret**)\n\n## Connection Details\n\n### Store URL\nYour Magento store's base URL (e.g., `https://your-store.com`). Include the protocol (`https://`) without trailing slashes.\n\n### Option 1: Integration Access Token\nEnter your integration's **Access Token** (`access_token`). On Magento 2.4.4+, enable standalone bearer tokens:\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n### Option 2: OAuth 1.0a\nEnter all four integration credentials: **Consumer Key** (`consumer_key`), **Consumer Secret** (`consumer_secret`), **Access Token** (`access_token`), and **Access Token Secret** (`access_token_secret`). Requests are signed using HMAC-SHA256 compatible with Magento 2.4.9.\n\n### Option 3: Admin Username & Password (2FA Off Only)\nEnter **Admin Username** (`username`) and **Admin Password** (`password`).\n\n**Note:** Integration tokens do not expire unless manually revoked. Store all credentials securely and grant only the minimum API resources required.",
+          "message": "To connect to Magento, you need your **Store URL** and one of the following authentication methods.\n\n## Which Authentication Method to Use\n\n- **Integration Access Token (Recommended)**: Works with Magento 2.4's default admin Two-Factor Authentication (2FA) enabled. On Magento 2.4.4+, requires enabling standalone bearer tokens.\n- **OAuth 1.0a (Recommended if standalone bearer tokens are disabled)**: Uses the integration's Consumer Key, Consumer Secret, Access Token, and Access Token Secret (signed with HMAC-SHA256). Works with admin 2FA enabled and does **not** require enabling standalone bearer tokens.\n- **Admin Username & Password (Legacy)**: Only works on stores where admin 2FA is disabled. Standard Magento 2.4 stores with 2FA enabled refuse `POST /rest/V1/integration/admin/token`.\n\n## Creating a Least-Privilege Integration\n\n1. Log in to your Magento Admin Panel\n2. Navigate to **System** → **Integrations**\n3. Click **Add New Integration**\n4. Fill in the integration details:\n   - **Name**: Give it a descriptive name (e.g., \"Qore Integration\")\n   - **Email**: Your admin email\n   - **Callback URL** and **Identity Link URL**: Leave empty\n5. Open the **API** tab and set **Resource Access** to **Custom**, selecting only the resources your workflows need (for example, **Sales** for orders/invoices/shipments, **Catalog** for products, **Customers** for customer records, and **Stores** for store configuration)\n6. Click **Save**, then click **Activate** → **Allow**\n7. Copy the generated **Access Token** (and, for OAuth 1.0a, the **Consumer Key**, **Consumer Secret**, and **Access Token Secret**)\n\n## Connection Details\n\n### Store URL\nYour Magento store's base URL (e.g., `https://your-store.com`). Include the protocol (`https://`) without trailing slashes.\n\n### Option 1: Integration Access Token\nEnter your integration's **Access Token** (`access_token`). On Magento 2.4.4+, enable standalone bearer tokens:\n\n```bash\nbin/magento config:set oauth/consumer/enable_integration_as_bearer 1\n```\n\n### Option 2: OAuth 1.0a\nEnter all four integration credentials: **Consumer Key** (`consumer_key`), **Consumer Secret** (`consumer_secret`), **Access Token** (`access_token`), and **Access Token Secret** (`access_token_secret`). Requests are signed using HMAC-SHA256 compatible with Magento 2.4.9.\n\n### Option 3: Admin Username & Password (2FA Off Only)\nEnter **Admin Username** (`username`) and **Admin Password** (`password`).\n\n**Note:** Integration tokens do not expire unless manually revoked. Store all credentials securely and grant only the minimum API resources required."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2Vu.display_name": {
+          "source": "Integration access token",
+          "message": "Integration access token"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2Vu.short_desc": {
+          "source": "Magento integration access token (recommended)",
+          "message": "Magento integration access token (recommended)"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2Vu.desc": {
+          "source": "An integration access token created in Magento under Admin > System > Integrations. Works with admin two-factor authentication (2FA) enabled. On Magento 2.4.4+, standalone bearer tokens require \"Allow OAuth Access Tokens to be used as standalone Bearer tokens\" (oauth/consumer/enable_integration_as_bearer = 1); alternatively, also provide the OAuth 1.0a consumer key, consumer secret, and access token secret.",
+          "message": "An integration access token created in Magento under Admin > System > Integrations. Works with admin two-factor authentication (2FA) enabled. On Magento 2.4.4+, standalone bearer tokens require \"Allow OAuth Access Tokens to be used as standalone Bearer tokens\" (oauth/consumer/enable_integration_as_bearer = 1); alternatively, also provide the OAuth 1.0a consumer key, consumer secret, and access token secret."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2VuX3NlY3JldA.display_name": {
+          "source": "OAuth 1.0a access token secret",
+          "message": "OAuth 1.0a access token secret"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2VuX3NlY3JldA.short_desc": {
+          "source": "OAuth 1.0a access token secret from the Magento integration",
+          "message": "OAuth 1.0a access token secret from the Magento integration"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.YWNjZXNzX3Rva2VuX3NlY3JldA.desc": {
+          "source": "The Access Token Secret from Admin > System > Integrations. Used with consumer_key, consumer_secret, and access_token for OAuth 1.0a request signing.",
+          "message": "The Access Token Secret from Admin > System > Integrations. Used with consumer_key, consumer_secret, and access_token for OAuth 1.0a request signing."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfa2V5.display_name": {
+          "source": "OAuth 1.0a consumer key",
+          "message": "OAuth 1.0a consumer key"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfa2V5.short_desc": {
+          "source": "OAuth 1.0a consumer key from the Magento integration",
+          "message": "OAuth 1.0a consumer key from the Magento integration"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfa2V5.desc": {
+          "source": "The Consumer Key from Admin > System > Integrations. Provide together with consumer_secret, access_token, and access_token_secret to authenticate with OAuth 1.0a (HMAC-SHA256), which works with admin 2FA enabled and without enabling standalone bearer tokens.",
+          "message": "The Consumer Key from Admin > System > Integrations. Provide together with consumer_secret, access_token, and access_token_secret to authenticate with OAuth 1.0a (HMAC-SHA256), which works with admin 2FA enabled and without enabling standalone bearer tokens."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfc2VjcmV0.display_name": {
+          "source": "OAuth 1.0a consumer secret",
+          "message": "OAuth 1.0a consumer secret"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfc2VjcmV0.short_desc": {
+          "source": "OAuth 1.0a consumer secret from the Magento integration",
+          "message": "OAuth 1.0a consumer secret from the Magento integration"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.Y29uc3VtZXJfc2VjcmV0.desc": {
+          "source": "The Consumer Secret from Admin > System > Integrations. Used with consumer_key, access_token, and access_token_secret for OAuth 1.0a request signing.",
+          "message": "The Consumer Secret from Admin > System > Integrations. Used with consumer_key, access_token, and access_token_secret for OAuth 1.0a request signing."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.cGFzc3dvcmQ.display_name": {
+          "source": "Admin password",
+          "message": "Admin password"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.cGFzc3dvcmQ.short_desc": {
+          "source": "Magento admin password (only for stores with admin 2FA disabled)",
+          "message": "Magento admin password (only for stores with admin 2FA disabled)"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.cGFzc3dvcmQ.desc": {
+          "source": "The Magento admin password, used with username when admin two-factor authentication (2FA) is disabled on the store.",
+          "message": "The Magento admin password, used with username when admin two-factor authentication (2FA) is disabled on the store."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.dXNlcm5hbWU.display_name": {
+          "source": "Admin username",
+          "message": "Admin username"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.dXNlcm5hbWU.short_desc": {
+          "source": "Magento admin username (only for stores with admin 2FA disabled)",
+          "message": "Magento admin username (only for stores with admin 2FA disabled)"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.dXNlcm5hbWU.desc": {
+          "source": "The Magento admin username, used with password to request a short-lived admin token via POST /rest/V1/integration/admin/token. Magento 2.4 enables admin 2FA by default, which refuses this endpoint; use an integration access token or OAuth 1.0a instead when 2FA is enabled.",
+          "message": "The Magento admin username, used with password to request a short-lived admin token via POST /rest/V1/integration/admin/token. Magento 2.4 enables admin 2FA by default, which refuses this endpoint; use an integration access token or OAuth 1.0a instead when 2FA is enabled."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1haWxjaGltcA.display_name": {
           "source": "Mailchimp",
@@ -1088,8 +1160,8 @@
           "message": "To connect to 360 Messenger for WhatsApp, you will need your **API Key**.\n\n## Getting Your API Key\n\n1. Sign in to your [360 Messenger Dashboard](https://360messenger.com/)\n2. Navigate to **Settings** or **API Settings**\n3. Locate your API key or generate a new one\n4. Copy the API key for use in your integration\n\n## Connection Details\n\n### API Key\nYour 360 Messenger API key that authenticates requests to send and receive WhatsApp messages through the platform.\n\n**Note:** Keep your API key secure and never share it publicly. Your API key grants full access to send messages on behalf of your WhatsApp Business account."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1lc3NlbmdlcjM2MA.option.dG9rZW4.display_name": {
-          "source": "API Key",
-          "message": "API Key"
+          "source": "API key",
+          "message": "API key"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1lc3NlbmdlcjM2MA.option.dG9rZW4.short_desc": {
           "source": "API Key for 360 Messenger Whatsapp",
@@ -1176,8 +1248,8 @@
           "message": "To connect to NocoDB, you will need your **NocoDB URL** and an **API Token**.\n\n## Getting Your API Token\n\n1. Log in to your NocoDB instance\n2. Click on your **profile icon** in the top right corner\n3. Select **Copy Auth Token** from the dropdown menu\n4. Alternatively, go to **Account Settings** → **Tokens** to create a new API token\n\n## Connection Details\n\n### NocoDB URL\nThe base URL of your NocoDB instance:\n- **NocoDB Cloud**: Use `https://app.nocodb.com`\n- **Self-hosted**: Use your instance URL (e.g., `https://nocodb.yourcompany.com`)\n\n### API Token\nYour API token that grants access to NocoDB. Tokens can be created in your account settings and provide access to all operations within the authorized workspaces and bases.\n\n**Note:** API tokens provide full access to the workspaces and bases you have permissions for. Ensure you keep your tokens secure and only use them in trusted environments."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW5vY29kYg.option.dG9rZW4.display_name": {
-          "source": "NocoDB API Token",
-          "message": "NocoDB API Token"
+          "source": "NocoDB API token",
+          "message": "NocoDB API token"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW5vY29kYg.option.dG9rZW4.short_desc": {
           "source": "Please enter your NocoDB API token.",
@@ -1212,12 +1284,12 @@
           "message": "The Notion integration provides comprehensive actions and triggers to interact with the Notion API. Manage pages, databases, comments, discussions, and users. Create, read, update, and monitor changes to your Notion workspace content."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.display_name": {
-          "source": "Odoo CRM",
-          "message": "Odoo CRM"
+          "source": "Odoo",
+          "message": "Odoo"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.short_desc": {
-          "source": "Connect to your Odoo CRM instance",
-          "message": "Connect to your Odoo CRM instance"
+          "source": "Connect to Odoo: CRM, sales, purchase, inventory and products",
+          "message": "Connect to Odoo: CRM, sales, purchase, inventory and products"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.desc": {
           "source": "Odoo is a suite of open-source business apps that cover all your company needs: CRM, eCommerce, accounting, inventory, point of sale, project management, etc.",
@@ -1228,28 +1300,64 @@
           "message": "Connect to Odoo"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.message.c2V0dXA.content": {
-          "source": "To connect to Odoo, you will need your **Subdomain/URL**, **Database name**, **Username**, and either your **Password** or an **API Key**.\n\n## Finding Your Connection Details\n\n### For Odoo Online (SaaS)\n- **Subdomain**: Your company subdomain (e.g., `mycompany` from `https://mycompany.odoo.com`)\n- **Database**: Usually your subdomain name\n\n### For Self-Hosted Odoo\n- **URL**: Your Odoo instance URL (e.g., `https://odoo.yourcompany.com`)\n- **Database**: The name of your Odoo database\n\n## Getting Your API Key (Recommended)\n\n1. Log in to your Odoo instance\n2. Click on your **user avatar** in the top right corner\n3. Select **My Profile** or **Preferences**\n4. Go to the **Account Security** tab\n5. Scroll down to **API Keys** section\n6. Click **New API Key**\n7. Enter a description (e.g., \"Qore Integration\")\n8. Click **Generate Key**\n9. Copy the generated API key immediately (it won't be shown again)\n\n## Connection Details\n\n### Subdomain / URL\n- For Odoo Online: Just the subdomain (e.g., `mycompany`)\n- For Self-hosted: The full URL (e.g., `https://odoo.yourcompany.com`)\n\n### Database\nThe name of your Odoo database. For Odoo Online, this is typically the same as your subdomain.\n\n### Username\nYour Odoo login email address.\n\n### Password / API Key\nEither your Odoo password or a generated API key. API keys are recommended for better security as they can be revoked without changing your password.\n\n**Note for Odoo Online users:** If you're using Google/social login, you may need to set a local password first. Go to **Settings** → **Users & Companies** → **Users**, select your user, and set a password in the **Account Security** tab.",
-          "message": "To connect to Odoo, you will need your **Subdomain/URL**, **Database name**, **Username**, and either your **Password** or an **API Key**.\n\n## Finding Your Connection Details\n\n### For Odoo Online (SaaS)\n- **Subdomain**: Your company subdomain (e.g., `mycompany` from `https://mycompany.odoo.com`)\n- **Database**: Usually your subdomain name\n\n### For Self-Hosted Odoo\n- **URL**: Your Odoo instance URL (e.g., `https://odoo.yourcompany.com`)\n- **Database**: The name of your Odoo database\n\n## Getting Your API Key (Recommended)\n\n1. Log in to your Odoo instance\n2. Click on your **user avatar** in the top right corner\n3. Select **My Profile** or **Preferences**\n4. Go to the **Account Security** tab\n5. Scroll down to **API Keys** section\n6. Click **New API Key**\n7. Enter a description (e.g., \"Qore Integration\")\n8. Click **Generate Key**\n9. Copy the generated API key immediately (it won't be shown again)\n\n## Connection Details\n\n### Subdomain / URL\n- For Odoo Online: Just the subdomain (e.g., `mycompany`)\n- For Self-hosted: The full URL (e.g., `https://odoo.yourcompany.com`)\n\n### Database\nThe name of your Odoo database. For Odoo Online, this is typically the same as your subdomain.\n\n### Username\nYour Odoo login email address.\n\n### Password / API Key\nEither your Odoo password or a generated API key. API keys are recommended for better security as they can be revoked without changing your password.\n\n**Note for Odoo Online users:** If you're using Google/social login, you may need to set a local password first. Go to **Settings** → **Users & Companies** → **Users**, select your user, and set a password in the **Account Security** tab."
+          "source": "To connect to Odoo, enter where your database is (**Odoo Online subdomain** or **Server URL**) and how to log in (**API key**, or **Username** and **Password**).\n\n## Where your database is\n\n### Odoo Online\n- **Odoo Online subdomain**: the first part of the address you open Odoo at; for `https://mycompany.odoo.com`, enter `mycompany` or `mycompany.odoo.com`\n- **Database**: leave it empty; Odoo Online uses the subdomain\n\n### Self-hosted Odoo or Odoo.sh\n- **Server URL**: the address you open Odoo at, with its port if it has one (for example `https://erp.example.com` or `http://192.168.1.20:8069`)\n- **Database**: the name of the database, as shown in the database selector; needed to log in with a password, and when the server hosts more than one database\n\n## How to log in\n\n### API key (Odoo 19 and later, recommended)\n1. Log in to Odoo\n2. Click your **user avatar** in the top right corner and select **My Profile**\n3. Open the **Account Security** tab\n4. Click **New API Key**, enter a description (for example \"Qore integration\") and click **Generate Key**\n5. Copy the key immediately (it is not shown again) and enter it as the **API key**\n\nWith an API key, the connection uses Odoo's JSON-2 API, and the username and password are not used. API keys can be revoked without changing your password.\n\n### Username and password (all versions)\n- **Username**: your Odoo login, usually your email address\n- **Password**: your Odoo password, or an API key in its place\n\n**Note for Odoo Online users:** if you sign in with Google, another external provider or two-factor authentication, use an API key as the password.",
+          "message": "To connect to Odoo, enter where your database is (**Odoo Online subdomain** or **Server URL**) and how to log in (**API key**, or **Username** and **Password**).\n\n## Where your database is\n\n### Odoo Online\n- **Odoo Online subdomain**: the first part of the address you open Odoo at; for `https://mycompany.odoo.com`, enter `mycompany` or `mycompany.odoo.com`\n- **Database**: leave it empty; Odoo Online uses the subdomain\n\n### Self-hosted Odoo or Odoo.sh\n- **Server URL**: the address you open Odoo at, with its port if it has one (for example `https://erp.example.com` or `http://192.168.1.20:8069`)\n- **Database**: the name of the database, as shown in the database selector; needed to log in with a password, and when the server hosts more than one database\n\n## How to log in\n\n### API key (Odoo 19 and later, recommended)\n1. Log in to Odoo\n2. Click your **user avatar** in the top right corner and select **My Profile**\n3. Open the **Account Security** tab\n4. Click **New API Key**, enter a description (for example \"Qore integration\") and click **Generate Key**\n5. Copy the key immediately (it is not shown again) and enter it as the **API key**\n\nWith an API key, the connection uses Odoo's JSON-2 API, and the username and password are not used. API keys can be revoked without changing your password.\n\n### Username and password (all versions)\n- **Username**: your Odoo login, usually your email address\n- **Password**: your Odoo password, or an API key in its place\n\n**Note for Odoo Online users:** if you sign in with Google, another external provider or two-factor authentication, use an API key as the password."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YXBpX2tleQ.display_name": {
+          "source": "API key",
+          "message": "API key"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YXBpX2tleQ.short_desc": {
+          "source": "An API key of an Odoo user (Odoo 19 and later).",
+          "message": "An API key of an Odoo user (Odoo 19 and later)."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YXBpX2tleQ.desc": {
+          "source": "An API key, created in Odoo under My Profile > Account Security > New API Key. With an API key, the connection uses the [JSON-2 API](https://www.odoo.com/documentation/19.0/developer/reference/external_api.html) of Odoo 19 and later, and the user name and password are not used. For older versions, enter the user name and the API key as the password instead.",
+          "message": "An API key, created in Odoo under My Profile > Account Security > New API Key. With an API key, the connection uses the [JSON-2 API](https://www.odoo.com/documentation/19.0/developer/reference/external_api.html) of Odoo 19 and later, and the user name and password are not used. For older versions, enter the user name and the API key as the password instead."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YmFzZV91cmw.display_name": {
+          "source": "Server URL",
+          "message": "Server URL"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YmFzZV91cmw.short_desc": {
+          "source": "For a self-hosted Odoo server: the address you open Odoo at.",
+          "message": "For a self-hosted Odoo server: the address you open Odoo at."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.YmFzZV91cmw.desc": {
+          "source": "For a self-hosted Odoo server (or Odoo.sh): the address you open Odoo at, with its port if it has one, for example 'https://erp.example.com' or 'http://192.168.1.20:8069'. When it is set, the subdomain is not used.",
+          "message": "For a self-hosted Odoo server (or Odoo.sh): the address you open Odoo at, with its port if it has one, for example 'https://erp.example.com' or 'http://192.168.1.20:8069'. When it is set, the subdomain is not used."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.ZGF0YWJhc2U.display_name": {
+          "source": "Database",
+          "message": "Database"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.ZGF0YWJhc2U.short_desc": {
+          "source": "The name of the Odoo database.",
+          "message": "The name of the Odoo database."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.ZGF0YWJhc2U.desc": {
+          "source": "The name of the Odoo database, as shown in the database selector. Odoo Online uses the subdomain by default. A self-hosted server needs it to log in with a user name and password, and when it hosts more than one database.",
+          "message": "The name of the Odoo database, as shown in the database selector. Odoo Online uses the subdomain by default. A self-hosted server needs it to log in with a user name and password, and when it hosts more than one database."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.cGFzc3dvcmQ.desc": {
-          "source": "You may need to create a local [user/password/Api](https://www.odoo.com/documentation/master/developer/reference/external_api.html) Key in your Odoo Online account. If your API key is not working, create a new API key.",
-          "message": "You may need to create a local [user/password/Api](https://www.odoo.com/documentation/master/developer/reference/external_api.html) Key in your Odoo Online account. If your API key is not working, create a new API key."
+          "source": "The password of your Odoo user, or an [API key](https://www.odoo.com/documentation/master/developer/reference/external_api.html) in its place. Odoo Online needs an API key when the user signs in with two-factor authentication or an external provider.",
+          "message": "The password of your Odoo user, or an [API key](https://www.odoo.com/documentation/master/developer/reference/external_api.html) in its place. Odoo Online needs an API key when the user signs in with two-factor authentication or an external provider."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.c3ViZG9tYWlu.display_name": {
-          "source": "Subdomain",
-          "message": "Subdomain"
+          "source": "Odoo Online subdomain",
+          "message": "Odoo Online subdomain"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.c3ViZG9tYWlu.short_desc": {
-          "source": "The web address used to access your instance of Odoo.",
-          "message": "The web address used to access your instance of Odoo."
+          "source": "For Odoo Online: the first part of the address you open Odoo at.",
+          "message": "For Odoo Online: the first part of the address you open Odoo at."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.c3ViZG9tYWlu.desc": {
-          "source": "For example, if your Odoo instance is accessible at 'https://mycompany.odoo.com', then the subdomain is 'mycompany'.",
-          "message": "For example, if your Odoo instance is accessible at 'https://mycompany.odoo.com', then the subdomain is 'mycompany'."
+          "source": "For Odoo Online: if you open Odoo at 'https://mycompany.odoo.com', enter 'mycompany' or 'mycompany.odoo.com'. Leave it empty for a self-hosted server, and enter the server URL instead.",
+          "message": "For Odoo Online: if you open Odoo at 'https://mycompany.odoo.com', enter 'mycompany' or 'mycompany.odoo.com'. Leave it empty for a self-hosted server, and enter the server URL instead."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.dXNlcm5hbWU.desc": {
-          "source": "The username for your Odoo account. This is the email address you use to log in to your Odoo account.",
-          "message": "The username for your Odoo account. This is the email address you use to log in to your Odoo account."
+          "source": "The user name (usually the email address) of your Odoo user, when logging in with a password instead of an API key.",
+          "message": "The user name (usually the email address) of your Odoo user, when logging in with a password instead of an API key."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9wZW53ZWF0aGVybWFw.display_name": {
           "source": "OpenWeatherMap",
@@ -1272,8 +1380,8 @@
           "message": "To connect to OpenWeatherMap, you will need your **API Key**.\n\n## Getting Your API Key\n\n1. Sign up for a free account at [OpenWeatherMap](https://openweathermap.org/)\n2. After signing in, go to your account → **My API keys**\n3. You'll see a default API key, or click **Generate** to create a new one\n4. Give your API key a descriptive name\n5. Copy the API key\n\nYou can access the API keys page directly at [home.openweathermap.org/api_keys](https://home.openweathermap.org/api_keys)\n\n## Connection Details\n\n### API Key\nYour OpenWeatherMap API key that authenticates requests to the weather data APIs.\n\n**Note:** New API keys may take a few hours to activate. The free tier includes access to current weather and 5-day forecasts with limited calls per minute. Paid plans offer additional features and higher rate limits."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9wZW53ZWF0aGVybWFw.option.dG9rZW4.display_name": {
-          "source": "API Key",
-          "message": "API Key"
+          "source": "API key",
+          "message": "API key"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9wZW53ZWF0aGVybWFw.option.dG9rZW4.short_desc": {
           "source": "Your OpenWeatherMap API key",
@@ -1304,8 +1412,8 @@
           "message": "To connect to OpenRouter, you will need your **API Key**.\n\n## Getting Your API Key\n\n1. Sign in to your [OpenRouter account](https://openrouter.ai/)\n2. Navigate to **Settings** → **Keys** or go directly to the keys page\n3. Click **Create Key**\n4. Give your API key a descriptive name (e.g., \"Qore Integration\")\n5. Optionally set a credit limit for the key\n6. Copy the generated API key immediately\n\nYou can access the API keys page directly at [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys)\n\n## Connection Details\n\n### API Key\nYour OpenRouter API key starting with `sk-or-`. This key authenticates all requests to access AI models through OpenRouter.\n\n**Note:** Keep your API key secure and never share it publicly. OpenRouter operates on a pay-per-use model. You can add credits and set spending limits in your account settings."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9wZW5yb3V0ZXI.option.dG9rZW4.display_name": {
-          "source": "API Key",
-          "message": "API Key"
+          "source": "API key",
+          "message": "API key"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9wZW5yb3V0ZXI.option.dG9rZW4.short_desc": {
           "source": "Your Openrouter account API key",
@@ -1380,8 +1488,8 @@
           "message": "You can see how to get your PayPal client ID and secret in the [docs](https://developer.paypal.com/api/rest/#link-getclientidandclientsecret)."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBheXBhbA.option.b2F1dGgyX2NsaWVudF9zZWNyZXQ.display_name": {
-          "source": "Client Secret",
-          "message": "Client Secret"
+          "source": "Client secret",
+          "message": "Client secret"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBheXBhbA.option.b2F1dGgyX2NsaWVudF9zZWNyZXQ.short_desc": {
           "source": "Your PayPal client secret",
@@ -1424,8 +1532,8 @@
           "message": "To connect your Pushover account, you will need your **Application API Token** and **User Key**.\n\n1. Create an application at https://pushover.net/apps/build to get your API token\n2. Find your User Key on your Pushover dashboard at https://pushover.net\n\nBoth values are 30-character alphanumeric strings."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXB1c2hvdmVy.option.dG9rZW4.display_name": {
-          "source": "Application API Token",
-          "message": "Application API Token"
+          "source": "Application API token",
+          "message": "Application API token"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXB1c2hvdmVy.option.dG9rZW4.short_desc": {
           "source": "Your Pushover Application API Token",
@@ -1436,8 +1544,8 @@
           "message": "Create an application at https://pushover.net/apps/build to get your API token. The token is a 30-character string."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXB1c2hvdmVy.option.dXNlcg.display_name": {
-          "source": "User Key",
-          "message": "User Key"
+          "source": "User key",
+          "message": "User key"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXB1c2hvdmVy.option.dXNlcg.short_desc": {
           "source": "Your Pushover User Key",
@@ -1460,8 +1568,8 @@
           "message": "Connect to QuickBooks Online to manage customers, vendors, items, invoices, payments, and financial reports. Automate your accounting workflows and keep your financial data synchronized."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXF1aWNrYm9va3M.option.aW5zdGFuY2VfdHlwZQ.display_name": {
-          "source": "Instance Type",
-          "message": "Instance Type"
+          "source": "Instance type",
+          "message": "Instance type"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXF1aWNrYm9va3M.option.aW5zdGFuY2VfdHlwZQ.desc": {
           "source": "Type of Quickbooks instance to connect to.",
@@ -1504,8 +1612,8 @@
           "message": "To connect to SeaTable, you will need your **SeaTable Server URL** and an **API Token**.\n\n## Getting Your API Token\n\n1. Log in to your SeaTable instance\n2. Open the base you want to connect to\n3. Click on the **dropdown arrow** next to the base name\n4. Select **API Token** from the menu\n5. Create a new token with the desired permissions (read or read/write)\n\nFor detailed instructions, see the [SeaTable API Token Guide](https://seatable.com/help/create-api-tokens/).\n\n## Connection Details\n\n### SeaTable Server URL\nThe base URL of your SeaTable instance:\n- **SeaTable Cloud**: Use `https://cloud.seatable.io`\n- **Self-hosted**: Use your instance URL (e.g., `https://seatable.yourcompany.com`)\n\n### API Token\nYour API token grants access to a specific base. Each token can have read-only or read-write permissions.\n\n**Note:** API tokens are scoped to a single base. If you need to access multiple bases, you'll need to create separate connections for each one."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlYXRhYmxl.option.dG9rZW4.display_name": {
-          "source": "SeaTable API Token",
-          "message": "SeaTable API Token"
+          "source": "SeaTable API token",
+          "message": "SeaTable API token"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlYXRhYmxl.option.dG9rZW4.short_desc": {
           "source": "Please enter your SeaTable API token.",
@@ -1516,8 +1624,8 @@
           "message": "The API token grants access to a specific base. Create one in SeaTable by right-clicking a base and selecting \"API Token\"."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlYXRhYmxl.option.dXJs.display_name": {
-          "source": "SeaTable Server URL",
-          "message": "SeaTable Server URL"
+          "source": "SeaTable server URL",
+          "message": "SeaTable server URL"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlYXRhYmxl.option.dXJs.short_desc": {
           "source": "The URL of the SeaTable server to connect to.",
@@ -1548,8 +1656,8 @@
           "message": "To connect your SendGrid account, you'll need an API key. You can create one in your SendGrid dashboard at https://app.sendgrid.com/settings/api_keys. Ensure your API key has the appropriate permissions for the features you want to use: Mail Send for sending emails, Email Validation for deliverability checks, Suppressions for managing blocks/bounces/unsubscribes, and Marketing for contact management."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlbmRncmlk.option.dG9rZW4.display_name": {
-          "source": "API Key",
-          "message": "API Key"
+          "source": "API key",
+          "message": "API key"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlbmRncmlk.option.dG9rZW4.short_desc": {
           "source": "Your SendGrid API key.",
@@ -1580,8 +1688,8 @@
           "message": "To connect to Sentry, you will need an **Auth Token** and your **Organization Slug**.\n\n## Getting Your Auth Token\n\n### Option 1: User Auth Token (Recommended for personal use)\n1. Log in to [Sentry](https://sentry.io/)\n2. Go to **Settings** → **Account** → **API** → **Auth Tokens**\n3. Click **Create New Token**\n4. Select the required scopes:\n   - `project:read` - Read project information\n   - `project:write` - Modify projects\n   - `org:read` - Read organization data\n   - `event:read` - Read events\n   - `member:read` - Read team members\n5. Click **Create Token** and copy it immediately\n\nDirect link: [sentry.io/settings/account/api/auth-tokens/](https://sentry.io/settings/account/api/auth-tokens/)\n\n### Option 2: Internal Integration Token (Recommended for production)\n1. Go to **Settings** → **Developer Settings** → **Custom Integrations**\n2. Click **Create New Integration** → **Internal Integration**\n3. Configure the name and required permissions\n4. After saving, copy the generated token\n\n## Finding Your Organization Slug\n\nYour organization slug is in your Sentry URL:\n- If your Sentry URL is `https://your-org.sentry.io/`, your slug is `your-org`\n- For sentry.io hosted accounts: `https://sentry.io/organizations/your-org/` → slug is `your-org`\n\n## Connection Details\n\n### Auth Token\nYour Sentry authentication token. Starts with `sntrys_` for newer tokens or may have different prefixes for legacy tokens.\n\n### Organization Slug\nThe URL-friendly identifier for your organization (found in your Sentry URL).\n\n**Note:** Auth tokens inherit permissions based on your user role and the scopes you selected. For production integrations, use Internal Integration tokens which can be scoped to specific permissions and managed at the organization level."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlbnRyeQ.option.b3JnYW5pemF0aW9u.display_name": {
-          "source": "Organization Slug",
-          "message": "Organization Slug"
+          "source": "Organization slug",
+          "message": "Organization slug"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlbnRyeQ.option.b3JnYW5pemF0aW9u.short_desc": {
           "source": "The slug of your Sentry organization",
@@ -1592,8 +1700,8 @@
           "message": "Find the organization slug in your Sentry URL: for example, `qorus-dev` in `https://qorus-dev.sentry.io/`."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlbnRyeQ.option.dG9rZW4.display_name": {
-          "source": "Auth Token",
-          "message": "Auth Token"
+          "source": "Auth token",
+          "message": "Auth token"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlbnRyeQ.option.dG9rZW4.short_desc": {
           "source": "Your Sentry authentication token",
@@ -1624,8 +1732,8 @@
           "message": "To connect to Serenity AI Hub, you will need your **API Key**.\n\n## Getting Your API Key\n\n1. Sign in to your [Serenity AI Hub](https://serenity.qore.ai/) account\n2. Navigate to **Developer Tools** or **API Settings**\n3. Generate a new API key or copy your existing key\n4. Give your API key a descriptive name for identification\n\n## Connection Details\n\n### API Key\nYour Serenity API key that authenticates requests to execute agents, manage conversations, and interact with the Serenity AI Hub platform.\n\n**Note:** Keep your API key secure and never share it publicly. Your API key grants access to your organization's AI agents and conversations."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlcmVuaXR5.option.dG9rZW4.display_name": {
-          "source": "API Key",
-          "message": "API Key"
+          "source": "API key",
+          "message": "API key"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlcmVuaXR5.option.dG9rZW4.short_desc": {
           "source": "Your Serenity AI Hub API Key",
@@ -1648,8 +1756,8 @@
           "message": "Shopify is a comprehensive commerce platform that allows businesses to start, grow, and manage an online store, sell in multiple places, and synchronize online and in-person sales."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNob3BpZnk.option.c2hvcA.display_name": {
-          "source": "Shop Domain",
-          "message": "Shop Domain"
+          "source": "Shop domain",
+          "message": "Shop domain"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNob3BpZnk.option.c2hvcA.short_desc": {
           "source": "Your Shopify store domain",
@@ -1708,8 +1816,8 @@
           "message": "You can find the project ID in the URL when you are in your project on Supabase or in the project settings."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXN1cGFiYXNl.option.dG9rZW4.display_name": {
-          "source": "API Key",
-          "message": "API Key"
+          "source": "API key",
+          "message": "API key"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXN1cGFiYXNl.option.dG9rZW4.short_desc": {
           "source": "Project API key from the project settings",
@@ -1764,8 +1872,8 @@
           "message": "To connect to Telegram, you will need your **Bot Token** from BotFather.\n\n## Creating a Telegram Bot\n\n1. Open Telegram and search for [@BotFather](https://t.me/BotFather)\n2. Start a chat and send the command `/newbot`\n3. Follow the prompts to:\n   - Choose a **display name** for your bot (e.g., \"My Automation Bot\")\n   - Choose a **username** for your bot (must end in \"bot\", e.g., \"my_automation_bot\")\n4. BotFather will respond with your **Bot Token**\n5. Copy the token (format: `123456789:ABCdefGHIjklMNOpqrsTUVwxyz`)\n\n## Managing Existing Bots\n\nTo get the token for an existing bot:\n1. Open [@BotFather](https://t.me/BotFather)\n2. Send `/mybots`\n3. Select your bot\n4. Click **API Token** to view or regenerate the token\n\n## Connection Details\n\n### Bot Token\nYour Telegram Bot Token in the format `123456789:ABCdefGHIjklMNOpqrsTUVwxyz`. This token authenticates your bot with the Telegram API.\n\n**Note:** Keep your bot token secure and never share it publicly. Anyone with your token can control your bot. If compromised, regenerate it immediately via BotFather."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXRlbGVncmFt.option.dG9rZW4.display_name": {
-          "source": "Bot Token",
-          "message": "Bot Token"
+          "source": "Bot token",
+          "message": "Bot token"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXRlbGVncmFt.option.dG9rZW4.short_desc": {
           "source": "Token for an existing or newly created bot",
@@ -1832,8 +1940,8 @@
           "message": "To connect your Twilio account, you'll need your Account SID and Auth Token. You can find these credentials in your Twilio Console under the \"Account Info\" section on Account Dashboard. https://www.twilio.com/console"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXR3aWxpbw.option.cGFzc3dvcmQ.display_name": {
-          "source": "Auth Token",
-          "message": "Auth Token"
+          "source": "Auth token",
+          "message": "Auth token"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXR3aWxpbw.option.cGFzc3dvcmQ.short_desc": {
           "source": "Found directly below your Account SID.",
@@ -1928,8 +2036,8 @@
           "message": "The Zoho CRM integration provides comprehensive actions and triggers to interact with the Zoho CRM API across all seven global data centers (US, AU, EU, IN, CN, JP, CA). Manage modules, records, users, and roles efficiently while automating your CRM workflows with support for custom modules, bulk operations, and real-time triggers."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXpvaG9jcm0.option.YWNjb3VudHMtc2VydmVy.display_name": {
-          "source": "Accounts Server",
-          "message": "Accounts Server"
+          "source": "Accounts server",
+          "message": "Accounts server"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXpvaG9jcm0.option.YWNjb3VudHMtc2VydmVy.short_desc": {
           "source": "Accounts Server URL (used for OAuth2)",

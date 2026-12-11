@@ -30,6 +30,7 @@ BuildRequires: qore-devel >= 3.0.0~
 BuildRequires: qore-rpm-macros >= 3.0.0~
 BuildRequires: qore-process-module
 BuildRequires: qore-uuid-module
+Provides: bundled(npm(acorn)) = 8.15.0
 Requires: qore-process-module
 Requires: qore-uuid-module
 %if 0%{?fedora} || 0%{?suse_version}

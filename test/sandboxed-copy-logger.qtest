@@ -1,0 +1,218 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# The copies of the providers that a sandboxed caller gets have the loggers that the module gives them: none of the
+# host's, and the logger of the caller's connection if it has one (qoretechnologies/qore#7185).  The module sets the
+# logger of a copy that it has just made with its own code: the public setLogger() refuses code that acts for
+# sandboxed code an object that its sandbox did not create, and a copy keeps the provenance of the object that it
+# copies (qoretechnologies/qore#6842).  The providers that the copies are made from keep their loggers.  The copy of
+# a child of the Google provider of an app has the logger of the app's provider for trusted code, and none of the
+# host's for sandboxed code.
+%modern
+%no-child-restrictions
+%requires qore >= 3.0
+%requires QUnit
+%requires Logger
+%requires GoogleDataProvider
+%requires v8
+%requires TypeScriptActionInterface
+%include google-discovery-fixture.q
+%exec-class SandboxedCopyLoggerTest
+
+class SandboxedCopyLoggerTest inherits QUnit::Test {
+    public {
+        #! An app of the host's catalogue (test/tenant-catalogue.js)
+        const CatalogueApp = "tenant-conn";
+
+        #! An app of the test whose actions are made from a Google Discovery document (google-discovery-fixture.q)
+        const GoogleApp = "qore-test-copy-logger-google";
+
+        #! The catalogue of the Google app
+        const GoogleCatalogue = "var exports = {};\nexports.actionsCatalogue = { registerAppActions: function(api) "
+            "{ api.registerApp({\"name\": \"" + GoogleApp + "\", \"display_name\": \"Google\", "
+            "\"short_desc\": \"Google\", \"desc\": \"Google\", \"groups\": [\"Other\"], "
+            "\"logo\": \"PHN2Zy8+\", \"logo_file_name\": \"google.svg\", \"logo_mime_type\": \"image/svg+xml\", "
+            "\"google_app\": {\"api\": \"qore-fixture-gmail\", \"resource\": \"users/messages\"}, "
+            "\"rest\": {\"data\": \"json\", \"url\": \"tsrest-" + GoogleApp + "://www.googleapis.com\"}}); } };\n";
+
+        #! The modules and helpers of the tenant's Program
+        const TenantCode = "%new-style\n%requires Logger\n%requires TypeScriptActionInterface\n"
+            "string sub name(object p) { *LoggerInterface l = p.getLogger(); "
+            "return l ? ((l instanceof Logger) ? cast<Logger>(l).getName() : l.className()) : \"none\"; }\n"
+            # an OAuth2 connection with a token: the post-auth function of the catalogue's app runs when it gets a
+            # token, not when it is created; this tenant's sandbox has no isolation domain, so the function of a
+            # connection created without OAuth2 cannot run for it, and its creation fails (qoretechnologies/qore#8493)
+            "TypeScriptActionInterface::TypeScriptAppRestConnection sub conn(string app, *string logger) {\n"
+            "    TypeScriptActionInterface::TypeScriptAppRestConnection c({\"name\": \"t\", \"url\": \"tsrest-\" "
+            "+ app + \"://conn.example.com\", \"opts\": {\"app\": app, \"oauth2_grant_type\": "
+            "\"authorization_code\", \"token\": \"x\"}});\n"
+            "    if (logger) { c.setLogger(new Logger(logger, LoggerLevel::LevelDebug)); }\n"
+            "    return c;\n"
+            "}\n";
+    }
+
+    private {
+        #! The host's catalogue pool
+        object catalogue_pool;
+
+        #! The pool of the Google app's catalogue
+        JavaScriptProgramPool google_pool;
+
+        #! The host's logger of the providers
+        Logger host_logger("host", LoggerLevel::LevelDebug);
+    }
+
+    constructor() : QUnit::Test("SandboxedCopyLogger", "1.0", \ARGV) {
+        addTestCase("copies of the app providers", \appProviderTest());
+        addTestCase("copies of the providers of a connection", \connectionProviderTest());
+        addTestCase("a copy for a connection", \copyForConnectionTest());
+        addTestCase("a copy cannot be given another connection", \setConnectionTest());
+        addTestCase("the connection of a copy of a child", \childSetConnectionTest());
+        addTestCase("the host's providers keep their loggers", \hostProviderTest());
+        addTestCase("copies of the children of a Google provider", \googleProviderTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/tenant-catalogue.js";
+        catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(
+                    TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), catalogue_pool);
+        TypeScriptActionInterface::initApp(CatalogueApp, True);
+        # the host's provider logs with the host's logger, and so do its children
+        AbstractDataProvider p = TypeScriptActionInterface::getAppDataProvider(CatalogueApp);
+        p.setLogger(host_logger);
+        assertEq("host", SandboxedCopyLoggerTest::loggerName(p.getChildProviderEx("info")));
+
+        GoogleDiscoveryFixture::seed();
+        google_pool = new JavaScriptProgramPool(GoogleCatalogue, GoogleApp + ".js", sub (V8::JavaScriptProgram pgm) {});
+        google_pool.getProgram().getGlobal().exports.actionsCatalogue
+            .registerAppActions(TypeScriptActionInterface::getInterface());
+        p = TypeScriptActionInterface::getAppDataProvider(GoogleApp);
+        p.setLogger(host_logger);
+    }
+
+    appProviderTest() {
+        # the copies of the children of the copy of an app's provider have no logger
+        assertEq({
+            "child": "none",
+            "record child": "none",
+        }, SandboxedCopyLoggerTest::tenant("hash<auto> sub t() { "
+            "auto p = TypeScriptActionInterface::getAppDataProvider(\"" + CatalogueApp + "\"); "
+            "return {\"child\": name(p.getChildProviderEx(\"info\")), "
+            "\"record child\": name(p.getChildProviderPath(\"tables/items\"))}; }").callFunction("t"));
+    }
+
+    connectionProviderTest() {
+        # the copies of the children of the providers of a connection have the connection's logger, if it has one
+        assertEq({
+            "no logger child": "none",
+            "no logger record child": "none",
+            "logger child": "tenant",
+            "logger record child": "tenant",
+        }, SandboxedCopyLoggerTest::tenant("hash<auto> sub t() { "
+            "auto p = conn(\"" + CatalogueApp + "\").getDataProvider(); "
+            "auto pl = conn(\"" + CatalogueApp + "\", \"tenant\").getDataProvider(); "
+            "return {\"no logger child\": name(p.getChildProviderEx(\"info\")), "
+            "\"no logger record child\": name(p.getChildProviderPath(\"tables/items\")), "
+            "\"logger child\": name(pl.getChildProviderEx(\"info\")), "
+            "\"logger record child\": name(pl.getChildProviderPath(\"tables/items\"))}; }").callFunction("t"));
+    }
+
+    copyForConnectionTest() {
+        # the copy gets the logger of its connection; the provider that it is made from is unchanged
+        assertEq({
+            "copy": "tenant",
+            "copy's connection": "set",
+            "original": "none",
+            "copy without a connection": "none",
+        }, SandboxedCopyLoggerTest::tenant("hash<auto> sub t() { "
+            "auto ch = conn(\"" + CatalogueApp + "\").getDataProvider().getChildProviderEx(\"info\"); "
+            "auto c = conn(\"" + CatalogueApp + "\", \"tenant\"); "
+            "auto cp = ch.copyForConnection(c); "
+            "return {\"copy\": name(cp), \"copy's connection\": cp.getConnection() == c ? \"set\" : \"other\", "
+            "\"original\": name(ch), \"copy without a connection\": name(ch.copyForConnection())}; }")
+            .callFunction("t"));
+    }
+
+    setConnectionTest() {
+        # negative: a sandboxed caller cannot give its copy of an app's provider another connection
+        assertEq("TS-TENANT-ERROR", SandboxedCopyLoggerTest::tenant("string sub t() { "
+            "auto c = conn(\"" + CatalogueApp + "\", \"tenant\"); "
+            "try { c.getDataProvider().setConnection(c); } catch (hash<ExceptionInfo> ex) { return ex.err; } "
+            "return \"set\"; }").callFunction("t"));
+    }
+
+    childSetConnectionTest() {
+        # a sandboxed caller that gives its copy of a child a connection with a logger: with a Qore library whose
+        # setLogger() refuses such code an object that its sandbox did not create, the change is refused before it
+        # changes the copy; otherwise the copy gets the connection and its logger
+        hash<auto> rv = SandboxedCopyLoggerTest::tenant("hash<auto> sub t() { "
+            "auto ch = TypeScriptActionInterface::getAppDataProvider(\"" + CatalogueApp + "\").getChildProviderEx("
+            "\"info\"); *string probe; try { ch.setLogger(); } catch (hash<ExceptionInfo> ex) { probe = ex.err; } "
+            "auto c = conn(\"" + CatalogueApp + "\", \"tenant\"); *string err; "
+            "try { ch.setConnection(c); } catch (hash<ExceptionInfo> ex) { err = ex.err; } "
+            "return {\"probe\": probe, \"err\": err, \"logger\": name(ch), "
+            "\"connection\": ch.getConnection() == c ? \"set\" : \"unchanged\"}; }").callFunction("t");
+        if (rv.probe) {
+            assertEq("SANDBOX-OBJECT-ACCESS-ERROR", rv.probe);
+            assertEq({"probe": rv.probe, "err": "SANDBOX-OBJECT-ACCESS-ERROR", "logger": "none",
+                "connection": "unchanged"}, rv);
+        } else {
+            assertEq({"probe": NOTHING, "err": NOTHING, "logger": "tenant", "connection": "set"}, rv);
+        }
+    }
+
+    hostProviderTest() {
+        # the providers that the tenants' copies were made from still have the host's logger
+        Program t = SandboxedCopyLoggerTest::tenant("sub t() { auto p = TypeScriptActionInterface::"
+            "getAppDataProvider(\"" + CatalogueApp + "\"); p.getChildProviderEx(\"info\"); "
+            "p.getChildProviderPath(\"tables/items\"); auto pl = conn(\"" + CatalogueApp + "\", \"tenant\")"
+            ".getDataProvider(); pl.getChildProviderEx(\"info\"); pl.getChildProviderPath(\"tables/items\"); }");
+        t.callFunction("t");
+        AbstractDataProvider p = TypeScriptActionInterface::getAppDataProvider(CatalogueApp);
+        assertEq("host", SandboxedCopyLoggerTest::loggerName(p.getChildProviderEx("info")));
+        assertEq("host", SandboxedCopyLoggerTest::loggerName(p.getChildProviderPath("tables/items")));
+    }
+
+    googleProviderTest() {
+        # trusted code: the copy of a child of the Google provider has the logger of the app's provider
+        AbstractDataProvider p = TypeScriptActionInterface::getAppDataProvider(GoogleApp);
+        AbstractDataProvider ch = p.getChildProviderEx("send");
+        assertEq("GoogleApiDataProvider", ch.className());
+        assertTrue(ch.isLogger(host_logger), "trusted");
+        # sandboxed code: the copies have none of the host's
+        assertEq({
+            "app": "GoogleApiDataProvider/not the host's",
+            "connection": "GoogleApiDataProvider/not the host's",
+            "connection with a logger": "GoogleApiDataProvider/not the host's",
+        }, SandboxedCopyLoggerTest::tenant("string sub g(object p, Logger host) { auto ch = "
+            "p.getChildProviderEx(\"send\"); return ch.className() + \"/\" + (ch.isLogger(host) ? \"host's\" "
+            ": \"not the host's\"); }\nhash<auto> sub t(Logger host) { return {"
+            "\"app\": g(TypeScriptActionInterface::getAppDataProvider(\"" + GoogleApp + "\"), host), "
+            "\"connection\": g(conn(\"" + GoogleApp + "\").getDataProvider(), host), "
+            "\"connection with a logger\": g(conn(\"" + GoogleApp + "\", \"tenant\").getDataProvider(), host)}; }")
+            .callFunction("t", host_logger));
+        # the host's child is unchanged
+        assertTrue(p.getChildProviderEx("send").isLogger(host_logger), "trusted after the tenant's calls");
+    }
+
+    #! Returns the name of the logger of a child provider of an app
+    static string loggerName(AbstractDataProvider p) {
+        *LoggerInterface l = cast<TypeScriptActionDataProviderBase>(p).getLogger();
+        return l ? cast<Logger>(l).getName() : "none";
+    }
+
+    #! Returns a sandboxed tenant's Program with the given code
+    static Program tenant(string code) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(TenantCode + code, "tenant");
+        p.setSandboxManager(new SandboxManager());
+        return p;
+    }
+}

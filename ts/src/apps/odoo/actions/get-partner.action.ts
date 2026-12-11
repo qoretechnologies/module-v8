@@ -1,3 +1,6 @@
+// Copyright 2026 Qore Technologies, s.r.o.
+// SPDX-License-Identifier: MIT
+
 import {
   EQoreAppActionCode,
   QoreAppCreator,
@@ -6,10 +9,15 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ODOO_APP_NAME, OdooError } from '../constants';
-import { createOdooClient } from '../helpers/constants';
+import { createOdooClient, getOdooConnection } from '../helpers/constants';
 import { getOdooPartnerFieldsAllowedValues } from '../helpers/get-fields-allowed-values';
-import { mapOdooFieldsToQoreType } from '../helpers/map-odoo-field-type-to-qore-type';
 import { getOdooPartnerAllowedValues } from '../helpers/get-partner-allowed-values';
+import { mapOdooFieldsToQoreType } from '../helpers/map-odoo-field-type-to-qore-type';
+import {
+  listOdooPartnerBankAccounts,
+  ODOO_PARTNER_BANK_ACCOUNT_TYPE,
+} from '../helpers/partner-banks';
+import { getOdooActionError } from '../helpers/records';
 
 const defaultPartnerFields = ['id', 'name', 'display_name', 'email', 'phone', 'is_company'];
 
@@ -28,6 +36,11 @@ const options = {
     default_value: defaultPartnerFields,
     required: false,
   },
+  include_bank_accounts: {
+    type: 'bool',
+    required: false,
+    default_value: false,
+  },
 } satisfies TQoreOptions;
 
 const getPartner = QoreAppCreator.createLocalizedAction<typeof options>({
@@ -36,45 +49,60 @@ const getPartner = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { subdomain, username, password, partner_id } = getQoreContextRequiredValues({
+    const { partner_id } = getQoreContextRequiredValues({
       context: { ...context, opts: obj },
       optionFields: ['partner_id'],
-      connectionFields: ['subdomain', 'username', 'password'],
       ErrorClass: OdooError,
     });
+    const connection = getOdooConnection(context);
 
     const fields = obj?.fields || defaultPartnerFields;
+    const includeBankAccounts = Boolean(obj?.include_bank_accounts);
 
     try {
-      const client = await createOdooClient({
-        subdomain,
-        username,
-        password,
-      });
+      const client = await createOdooClient(connection);
 
       const result = await client.read('res.partner', partner_id, fields);
+      const partner = result[0];
 
-      return result[0];
+      if (!partner || !includeBankAccounts) {
+        return partner;
+      }
+
+      const bankAccounts = await listOdooPartnerBankAccounts(client, {
+        partnerId: partner_id,
+        fetchAll: true,
+      });
+
+      return {
+        ...partner,
+        bank_accounts: bankAccounts,
+      };
     } catch (error) {
-      throw new OdooError(`Failed to get partner: ${error}`);
+      throw getOdooActionError('get partner', error);
     }
   },
   get_dynamic_response_type: async (context) => {
-    const { subdomain, username, password } = getQoreContextRequiredValues({
-      context,
-      connectionFields: ['subdomain', 'username', 'password'],
-      ErrorClass: OdooError,
-    });
+    const connection = getOdooConnection(context);
 
     const fields = context?.opts?.fields || defaultPartnerFields;
 
     const qoreType = await mapOdooFieldsToQoreType({
       model: 'res.partner',
       fields,
-      subdomain,
-      username,
-      password,
+      ...connection,
     });
+
+    if (context?.opts?.include_bank_accounts) {
+      qoreType.bank_accounts = {
+        type: {
+          type: 'list',
+          element_type: ODOO_PARTNER_BANK_ACCOUNT_TYPE,
+        },
+        required: false,
+        display_name: 'Bank accounts',
+      };
+    }
 
     return {
       type: 'hash',

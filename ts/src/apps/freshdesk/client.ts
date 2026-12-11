@@ -10,6 +10,7 @@
 
 import { QoreApiClient, RequestOptions } from '../../global/helpers/QoreApiClient';
 import { FRESHDESK_APP_NAME } from './constants';
+import { getFreshdeskBaseUrl } from './base-url';
 
 export class FreshdeskApiClient extends QoreApiClient {
   constructor() {
@@ -26,7 +27,7 @@ export class FreshdeskApiClient extends QoreApiClient {
     const subdomain = options?.connectionOptions?.subdomain;
 
     if (subdomain) {
-      return `https://${subdomain}.freshdesk.com`;
+      return getFreshdeskBaseUrl(subdomain);
     }
 
     return options?.baseUrl || '';
