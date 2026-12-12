@@ -64,6 +64,9 @@ class ProvenanceTest inherits QUnit::Test {
             "the callback created in the sandbox runs under it when a builtin calls it directly");
         assertFalse(CancellationScope::run(NOTHING, NOTHING, trusted),
             "the trusted callback runs without a sandbox when a builtin calls it directly");
+        # the same with an argument, which the callback evaluates before it calls the JavaScript function
+        assertTrue(CancellationScope::run(NOTHING, NOTHING, restricted, 1),
+            "the callback created in the sandbox runs under it when a builtin calls it directly with an argument");
         Queue results();
         ThreadPool pool(1);
         on_exit pool.stopWait();
