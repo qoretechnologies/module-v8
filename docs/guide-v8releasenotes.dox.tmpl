@@ -229,8 +229,10 @@
       (<a href="https://github.com/qoretechnologies/module-v8/issues/290">issue 290</a>)
     - security: reading, stopping or inspecting a tenant's event sources and actions
       (\c TenantActionRunner::pollEvents(), \c stopEvents() and \c getActionInfo()) is refused to sandboxed code
-      whose isolation domain is another tenant's, as running them already was, and to all sandboxed code with a
-      %Qore library that has no isolation domains; an event source's identifier no longer suffices.  Releasing a
+      whose isolation domain is another tenant's, as running them already was; an event source's identifier no
+      longer suffices.  Every entry of the runner (\c exec(), \c startEvents(), \c dispatch(), \c getActionInfo(),
+      \c pollEvents() and \c stopEvents()) fails closed: it refuses all sandboxed code with a %Qore library that
+      has no isolation domains, as it cannot check the caller's tenant.  Releasing a
       tenant's call (\c releaseConcurrency(), \c releaseEventProgram()) and \c dispatchTrusted() are refused to
       sandboxed code.  A host that calls these from sandboxed code gives that code's sandbox the tenant's isolation
       domain, or calls them as trusted code

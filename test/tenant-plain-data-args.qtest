@@ -9,6 +9,7 @@
 
 %modern
 %no-child-restrictions
+%allow-opaque-references
 
 %requires qore >= 3.0
 %requires QUnit
@@ -90,6 +91,12 @@ class BuildHookHandler inherits AbstractHttpRequestHandler {
         hook = c;
     }
 
+    #! removes the code set, if it was not run
+    static disarm() {
+        AutoLock al(m);
+        remove hook;
+    }
+
     #! returns True if the code set was run
     static bool ran() {
         AutoLock al(m);
@@ -116,6 +123,7 @@ class TenantPlainDataArgsTest inherits QUnit::Test {
 
         #! the tenant's code: each function returns the result, or the error code and its args
         const TenantSource = "%modern
+%allow-opaque-references
 %requires TypeScriptActionInterface
 %requires RestClient
 hash<auto> sub err(hash<ExceptionInfo> ex) {
@@ -148,6 +156,27 @@ hash<auto> sub poll(hash<auto> ctx, string id) {
 }
 sub stop(hash<auto> ctx, string id) {
     TypeScriptActionInterface::TenantActionRunner::stopEvents(c(ctx), id);
+}
+hash<auto> sub stop_rv(hash<auto> ctx, string id) {
+    try {
+        TypeScriptActionInterface::TenantActionRunner::stopEvents(c(ctx), id);
+        return {\"result\": True};
+    } catch (hash<ExceptionInfo> ex) {
+        return err(ex);
+    }
+}
+# a reference of the tenant given to the records function
+hash<auto> sub refs_records() {
+    auto h = {\"x\": 1};
+    return records({\"r\": \\h});
+}
+hash<auto> sub info(hash<auto> ctx) {
+    try {
+        return {\"result\": TypeScriptActionInterface::TenantActionRunner::getActionInfo(c(ctx), \"tenant-args\",
+            \"walk\")};
+    } catch (hash<ExceptionInfo> ex) {
+        return err(ex);
+    }
 }
 code sub own_closure() {
     return auto sub () {
@@ -187,6 +216,8 @@ hash<auto> sub refs(hash<auto> ctx, string kind, string entry, *object conn) {
         case \"ref\": v = {\"a\": 1, \"r\": \\h}; break;
         case \"weak\": v.r := wh; break;
         case \"weak-list\": v.r := wl; break;
+        case \"opaque\": v.r @= wh; break;
+        case \"opaque-list\": v.r @= wl; break;
     }
     list<auto> l = (1, v);
     switch (entry) {
@@ -220,6 +251,24 @@ hash<auto> sub start_alias(hash<auto> ctx) {
             \"walk-events\", go, \\g)};
     } catch (hash<ExceptionInfo> ex) {
         return err(ex);
+    }
+}
+# the records function of a search, given by the caller with its arguments (see TenantActionRunner::dispatch()):
+# returns the types of the arguments that the function got
+hash<auto> sub records(auto arg) {
+    list<string> got = ();
+    try {
+        TypeScriptActionInterface::TypeScriptActionDataProviderBase::execAsyncValueArgs(NOTHING,
+            <TypeScriptActionInterface::AsyncCallInfo>{
+                \"key\": \"records\",
+                \"app\": \"tenant-args\",
+                \"type\": \"get_records\",
+                \"label\": \"records\",
+                \"async_call\": sub (auto a) { got += a.fullType(); },
+            }, (arg,));
+        return {\"result\": got};
+    } catch (hash<ExceptionInfo> ex) {
+        return err(ex) + {\"got\": got};
     }
 }
 hash<auto> sub dispatch(object conn, auto req) {
@@ -261,6 +310,12 @@ hash<auto> sub dispatch(object conn, auto req) {
         addTestCase("references given at the top level are read once, when the call enters", \topLevelAliasTest());
         addTestCase("the caller's change of a reference during the call does not reach it", \toctouTest());
         addTestCase("plain data round-trips unchanged", \plainDataTest());
+        addTestCase("a value's size and depth are limited, and its copy is linear in its size", \limitsTest());
+        addTestCase("a value whose lists are shared is refused at once by every entry", \limitsSharedCallTest());
+        addTestCase("the path of a refused value is capped", \pathCapTest());
+        addTestCase("a value that an entry takes is not refused later for a limit", \depthConsistencyTest());
+        addTestCase("the arguments of a search's records function are plain data", \recordsFunctionTest());
+        addTestCase("sandboxed callers are refused without isolation domains", \failClosedTest());
         addTestCase("the feature constant", \featureConstantTest());
         set_return_value(main());
     }
@@ -338,16 +393,64 @@ hash<auto> sub dispatch(object conn, auto req) {
     }
 
     #! asserts that a call was refused for the value at the path, and that no code of the host ran
-    private assertRefused(hash<auto> rv, string path, string label) {
+    /** @param rv the result of the call
+        @param path the path of the value refused
+        @param label the label of the row
+        @param type the type of the value refused, if given: a generic name, never a class name
+
+        Without isolation domains, a sandboxed caller's call is refused, before or after its values are checked
+        (see failClosedTest()): either refusal is accepted, and no code of the host may run in either case.
+    */
+    private assertRefused(hash<auto> rv, string path, string label, *string type) {
         list<hash<auto>> hits = Canary::take();
         # the message shows the calls of the host's code that the action made, if any
         string msg = sprintf("%s: %y; host code called: %y", label, rv, hits);
         assertEq("TS-TENANT-ERROR", rv.err, msg);
-        assertEq(path, rv.arg.path, msg);
-        assertRegex("plain data only", rv.desc ?? "", label);
+        if (!V8::SandboxCapture::hasIsolationDomains() && (rv.desc ?? "") =~ /^isolation domains are not available/) {
+            assertFailClosed(rv, label);
+        } else {
+            assertEq(path, rv.arg.path, msg);
+            assertRegex("plain data only", rv.desc ?? "", label);
+            if (type) {
+                assertEq(type, rv.arg.type, msg);
+            }
+            # the type is a generic name: no class of the host (or of the test) is ever named, in the args or in the
+            # message
+            assertEq(NT_STRING, rv.arg.type.typeCode(), msg);
+            assertNothing(rv.arg.type =~ x/(<|HostObject|ArgsHolder|Canary)/, msg);
+            assertNothing((rv.desc ?? "") =~ x/(HostObject|ArgsHolder|Canary)/, msg);
+        }
         # the host's code never ran: not from JavaScript, and not with no sandbox
         assertEq((), hits, label + ": host code called");
     }
+
+    #! asserts that a sandboxed caller's call was refused because the library has no isolation domains
+    private assertFailClosed(hash<auto> rv, string label) {
+        string msg = sprintf("%s: %y", label, rv);
+        assertEq("TS-TENANT-ERROR", rv.err, msg);
+        assertRegex("^isolation domains are not available, so a sandboxed caller's tenant cannot be checked",
+            rv.desc ?? "", msg);
+        assertNothing(rv.arg.path, msg);
+    }
+
+    #! returns True if a sandboxed caller's call that the test expects to run can run: the library has isolation
+    #! domains; otherwise asserts that the call was refused (it fails closed) and returns False
+    private bool ran(hash<auto> rv, string label) {
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            return True;
+        }
+        assertFailClosed(rv, label);
+        assertEq((), Canary::take(), label + ": host code called");
+        return False;
+    }
+
+    #! the generic type of each value of the host (see hostValues())
+    const TypeOf = {
+        "object": "object",
+        "closure": "closure",
+        "function ref": "call reference",
+        "method ref": "call reference",
+    };
 
     #! the values of the host that the rows pass: each one would be called by the action if it reached it
     private hash<string, auto> hostValues() {
@@ -365,11 +468,12 @@ hash<auto> sub dispatch(object conn, auto req) {
         hash<string, auto> v = hostValues();
         # each kind of value at the top level, in a hash and in a list
         foreach hash<auto> i in (v.pairIterator()) {
-            assertRefused(p.callFunction("run", ctx("x1"), App, "walk", i.value), "request", i.key + " top");
+            assertRefused(p.callFunction("run", ctx("x1"), App, "walk", i.value), "request", i.key + " top",
+                TypeOf{i.key});
             assertRefused(p.callFunction("run", ctx("x1"), App, "walk", {"a": 1, "v": i.value}), "request.v",
-                i.key + " in hash");
+                i.key + " in hash", TypeOf{i.key});
             assertRefused(p.callFunction("run", ctx("x1"), App, "walk", (1, "x", i.value)), "request[2]",
-                i.key + " in list");
+                i.key + " in list", TypeOf{i.key});
         }
         # several levels deep, in hashes and lists
         assertRefused(p.callFunction("run", ctx("x1"), App, "walk", {"a": ({"b": {"c": (1, {"d": obj})}},)}),
@@ -404,11 +508,11 @@ hash<auto> sub dispatch(object conn, auto req) {
         hash<string, auto> v = hostValues();
         foreach hash<auto> i in (v.pairIterator()) {
             assertRefused(p.callFunction("run", ctx("x2"), App, "walk", {"a": 1}, {"v": i.value}),
-                "request_options.v", i.key + " in request options");
+                "request_options.v", i.key + " in request options", TypeOf{i.key});
             assertRefused(p.callFunction("run", ctx("x2") + {"conn_opts": {"x": i.value}}, App, "walk", {"a": 1}),
-                "ctx.conn_opts.x", i.key + " in conn_opts");
+                "ctx.conn_opts.x", i.key + " in conn_opts", TypeOf{i.key});
             assertRefused(p.callFunction("run", ctx("x2") + {"opts": {"l": (1, {"x": i.value})}}, App, "walk",
-                {"a": 1}), "ctx.opts.l[1].x", i.key + " in opts");
+                {"a": 1}), "ctx.opts.l[1].x", i.key + " in opts", TypeOf{i.key});
         }
     }
 
@@ -418,19 +522,21 @@ hash<auto> sub dispatch(object conn, auto req) {
         foreach hash<auto> i in (v.pairIterator()) {
             assertRefused(p.callFunction("run", ctx("x3"), RecApp, "create",
                 {"table": "items", "records": ({"id": 1, "name": i.value},)}), "request.records[0].name",
-                i.key + " in a record");
+                i.key + " in a record", TypeOf{i.key});
             assertRefused(p.callFunction("run", ctx("x3"), RecApp, "upsert",
                 {"table": "items", "records": {"id": 2, "name": "n", "x": {"y": i.value}}}), "request.records.x.y",
-                i.key + " in an upsert record");
+                i.key + " in an upsert record", TypeOf{i.key});
             assertRefused(p.callFunction("run", ctx("x3"), RecApp, "search",
-                {"table": "items", "where": {"name": i.value}}), "request.where.name", i.key + " in where");
+                {"table": "items", "where": {"name": i.value}}), "request.where.name", i.key + " in where",
+                TypeOf{i.key});
             assertRefused(p.callFunction("run", ctx("x3"), RecApp, "update",
                 {"table": "items", "set": {"name": "x"}, "where": {"id": (1, i.value)}}), "request.where.id[1]",
-                i.key + " in an update's where");
+                i.key + " in an update's where", TypeOf{i.key});
             assertRefused(p.callFunction("run", ctx("x3"), RecApp, "update",
-                {"table": "items", "set": {"name": i.value}}), "request.set.name", i.key + " in set");
+                {"table": "items", "set": {"name": i.value}}), "request.set.name", i.key + " in set", TypeOf{i.key});
             assertRefused(p.callFunction("run", ctx("x3"), RecApp, "delete",
-                {"table": "items", "options": {"o": i.value}}), "request.options.o", i.key + " in options");
+                {"table": "items", "options": {"o": i.value}}), "request.options.o", i.key + " in options",
+                TypeOf{i.key});
         }
     }
 
@@ -439,17 +545,20 @@ hash<auto> sub dispatch(object conn, auto req) {
         hash<string, auto> v = hostValues();
         foreach hash<auto> i in (v.pairIterator()) {
             assertRefused(p.callFunction("start", ctx("x4"), {"v": i.value}, NOTHING), "options.v",
-                i.key + " in event options");
+                i.key + " in event options", TypeOf{i.key});
             assertRefused(p.callFunction("start", ctx("x4"), {"a": 1}, {"cp": (i.value,)}), "checkpoint.cp[0]",
-                i.key + " in a checkpoint");
+                i.key + " in a checkpoint", TypeOf{i.key});
             assertRefused(p.callFunction("start", ctx("x4"), {"a": 1}, i.value), "checkpoint",
-                i.key + " as the checkpoint");
+                i.key + " as the checkpoint", TypeOf{i.key});
             assertRefused(p.callFunction("start", ctx("x4") + {"conn_opts": {"x": i.value}}, {"a": 1}, NOTHING),
-                "ctx.conn_opts.x", i.key + " in the context of events");
+                "ctx.conn_opts.x", i.key + " in the context of events", TypeOf{i.key});
         }
         # plain data: the source runs, with the runner's own functions (emit, checkpoint); its options and
         # checkpoint are unchanged
         hash<auto> rv = p.callFunction("start", ctx("x4"), {"a": 1, "l": ("x", {"y": 2.5})}, {"n": 3});
+        if (!ran(rv, "events with plain data")) {
+            return;
+        }
         assertNothing(rv.err, sprintf("%y", rv));
         string id = rv.result;
         on_exit p.callFunction("stop", ctx("x4"), id);
@@ -470,10 +579,11 @@ hash<auto> sub dispatch(object conn, auto req) {
         hash<string, auto> v = hostValues();
         foreach hash<auto> i in (v.pairIterator()) {
             assertRefused(p.callFunction("dispatch", c, {"data": {"v": i.value}}), "args[0].data.v",
-                i.key + " in a hash field");
-            assertRefused(p.callFunction("dispatch", c, {"any": i.value}), "args[0].any", i.key + " in an any field");
+                i.key + " in a hash field", TypeOf{i.key});
+            assertRefused(p.callFunction("dispatch", c, {"any": i.value}), "args[0].any", i.key + " in an any field",
+                TypeOf{i.key});
             assertRefused(p.callFunction("dispatch", c, {"any": {"a": ({"b": i.value},)}}), "args[0].any.a[0].b",
-                i.key + " deep in an any field");
+                i.key + " deep in an any field", TypeOf{i.key});
         }
         # the host's resolver gave a context that is not plain data
         assertRefused(tenant("conn-bad-ctx").callFunction("dispatch", conn("bad-ctx"), {"any": 1}),
@@ -488,6 +598,9 @@ hash<auto> sub dispatch(object conn, auto req) {
         }
         # plain data
         hash<auto> rv = p.callFunction("dispatch", c, {"data": {"x": 1, "l": (1, "a")}, "any": "s"});
+        if (!ran(rv, "dispatch with plain data")) {
+            return;
+        }
         assertEq({"calls": (), "req": {"data": {"x": 1, "l": (1, "a")}, "any": "s"}}, rv.result, sprintf("%y", rv));
     }
 
@@ -501,7 +614,7 @@ hash<auto> sub dispatch(object conn, auto req) {
             } catch (hash<ExceptionInfo> ex) {
                 rv = {"err": ex.err, "desc": ex.desc, "arg": ex.arg};
             }
-            assertRefused(rv, "args[0].data.l[0]", i.key + " in trusted code's request for a tenant");
+            assertRefused(rv, "args[0].data.l[0]", i.key + " in trusted code's request for a tenant", TypeOf{i.key});
         }
         # plain data runs in the tenant's program
         assertEq({"calls": (), "req": {"data": {"x": 1}}}, prov.doRequest({"data": {"x": 1}}));
@@ -517,8 +630,13 @@ hash<auto> sub dispatch(object conn, auto req) {
     ownClosureTest() {
         hash<auto> rv = tenant("x5").callFunction("own", ctx("x5"));
         # passed to an action: refused, as any closure is; the runner cannot tell whose code it is
-        assertEq("TS-TENANT-ERROR", rv.passed.err, sprintf("%y", rv));
-        assertEq("request.c", rv.passed.arg.path);
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            assertEq("TS-TENANT-ERROR", rv.passed.err, sprintf("%y", rv));
+            assertEq("request.c", rv.passed.arg.path);
+            assertEq("closure", rv.passed.arg.type);
+        } else {
+            assertFailClosed(rv.passed, "the tenant's own closure");
+        }
         # called by the tenant itself: it runs, under the tenant's sandbox
         assertEq({"what": "tenant-closure", "sandboxed": True, "err": "FILESYSTEM-ACCESS-DENIED"}, rv.direct);
         assertEq((), Canary::take());
@@ -530,7 +648,7 @@ hash<auto> sub dispatch(object conn, auto req) {
         TypeScriptAppRestConnection dc = conn("x7d");
         # an lvalue reference (\var), a weak reference to a hash and one to a list, nested in each value of each entry
         hash<string, list<string>> types = {};
-        foreach string kind in ("ref", "weak", "weak-list") {
+        foreach string kind in ("ref", "weak", "weak-list", "opaque", "opaque-list") {
             foreach hash<auto> i in ({
                 "request": "request.v.r",
                 "request-list": "request[1].r",
@@ -545,15 +663,21 @@ hash<auto> sub dispatch(object conn, auto req) {
                     ? dp.callFunction("refs", ctx("conn-x7d"), kind, i.key, dc)
                     : p.callFunction("refs", ctx("x7"), kind, i.key);
                 assertRefused(rv, i.value, kind + " in " + i.key);
-                types{kind} += rv.arg.type;
+                # the type, if the value was checked (see assertRefused())
+                types{kind} += rv.arg.type ?? "";
             }
         }
-        # the type is the kind of the reference, never the type of the value that it designates
-        assertEq({
-            "ref": (map "reference", xrange(8)),
-            "weak": (map "weak hash reference", xrange(8)),
-            "weak-list": (map "weak list reference", xrange(8)),
-        }, types);
+        # the type is the kind of the reference, never the type of the value that it designates: an opaque reference
+        # to a hash or a list is refused, not walked as the hash or the list
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            assertEq({
+                "ref": (map "reference", xrange(8)),
+                "weak": (map "weak hash reference", xrange(8)),
+                "weak-list": (map "weak list reference", xrange(8)),
+                "opaque": (map "opaque reference", xrange(8)),
+                "opaque-list": (map "opaque reference", xrange(8)),
+            }, types);
+        }
 
         # trusted code's request for a tenant's connection
         AbstractDataProvider prov = conn("t2").getDataProvider().getChildProviderEx("walk");
@@ -566,11 +690,24 @@ hash<auto> sub dispatch(object conn, auto req) {
         }
         assertRefused(rv, "args[0].any.r", "reference in trusted code's request for a tenant");
 
-        # the copy itself: every value is copied, and a reference anywhere is refused with its path
-        assertEq({"ok": False, "path": ".a[1].b", "type": "reference"},
+        # the copy itself: every value is copied, and a reference anywhere is refused with its path; the values
+        # walked are counted (one for each hash, list and value)
+        assertEq({"ok": False, "path": ".a[1].b", "type": "reference", "values": 5},
             V8::SandboxCapture::copyPlainData({"a": (1, {"b": \h})}));
-        assertEq({"ok": True, "value": {"a": (1, {"b": {"x": 1}})}},
+        assertEq({"ok": True, "value": {"a": (1, {"b": {"x": 1}})}, "values": 6},
             V8::SandboxCapture::copyPlainData({"a": (1, {"b": h})}));
+        # opaque references, also to an object, are refused as themselves
+        hash<auto!> oh = {"a": 1};
+        oh.r @= h;
+        assertEq({"ok": False, "path": ".r", "type": "opaque reference", "values": 3},
+            V8::SandboxCapture::copyPlainData(oh));
+        list<auto> ol = (1, 2);
+        oh.r @= ol;
+        assertEq({"ok": False, "path": ".r", "type": "opaque reference", "values": 3},
+            V8::SandboxCapture::copyPlainData(oh));
+        oh.r @= obj;
+        assertEq({"ok": False, "path": ".r", "type": "opaque reference", "values": 3},
+            V8::SandboxCapture::copyPlainData(oh));
         # a value nested deeper than the limit is refused, not walked with the C++ stack
         auto deep = 1;
         for (int i = 0; i < 1001; ++i) {
@@ -584,6 +721,9 @@ hash<auto> sub dispatch(object conn, auto req) {
         # a method's parameter is the caller's variable itself when the caller gives a reference: the runner reads it
         # once, when the call enters, and uses only its copy
         hash<auto> rv = tenant("x8").callFunction("exec_alias", ctx("x8"));
+        if (!ran(rv, "a reference at the top level")) {
+            return;
+        }
         assertNothing(rv.err, sprintf("%y", rv));
         assertEq({"x": 1}, rv.result.req);
         assertEq((), Canary::take());
@@ -596,14 +736,24 @@ hash<auto> sub dispatch(object conn, auto req) {
         BuildHookHandler::arm(sub () {
             p.callFunction("set_g", obj);
         });
+        # the hook runs only in this case, also when the call builds no program
+        on_exit BuildHookHandler::disarm();
         hash<auto> rv = p.callFunction("start_alias", ctx("x9"));
+        if (!ran(rv, "a reference changed during the call")) {
+            return;
+        }
         assertNothing(rv.err, sprintf("%y", rv));
         string id = rv.result;
         on_exit p.callFunction("stop", ctx("x9"), id);
         # the change was made during the call
         assertTrue(BuildHookHandler::ran());
         assertEq("object<HostObject>", p.callFunction("get_g").o.fullType());
-        # the program got the values as they were when the call entered; the host object never reached it
+        # the program got the values as they were when the call entered; the host object never reached it.
+        # Only startEvents() has a deterministic row: its call waits for the build of the tenant's program, where the
+        # hook changes the caller's variables.  In exec() and dispatch() no code of the caller or of the build runs
+        # between the copy of a value and the use of the copy (the call takes its arguments from the copies), so no
+        # point exists where a row could change the caller's variables; only another thread of the caller could,
+        # with a race that a row cannot time, and the copy is what the call uses whatever that thread does
         hash<auto> polled = p.callFunction("poll", ctx("x9"), id);
         assertNothing(polled.err, sprintf("%y", polled));
         assertEq(({"calls": (), "opts": {"y": 1}, "checkpoint": {"x": 1}},), polled.result.events);
@@ -625,6 +775,9 @@ hash<auto> sub dispatch(object conn, auto req) {
             "empty_l": (),
         };
         hash<auto> rv = p.callFunction("run", ctx("x6") + {"opts": {"o": 1}}, App, "echo", req, {"ro": ("a",)});
+        if (!ran(rv, "plain data")) {
+            return;
+        }
         assertNothing(rv.err, sprintf("%y", rv));
         assertEq(req, rv.result.req);
         assertEq({"ro": ("a",)}, rv.result.opts);
@@ -651,6 +804,249 @@ hash<auto> sub dispatch(object conn, auto req) {
         assertNothing(rv.err, sprintf("%y", rv));
         rv = p.callFunction("run", ctx("x6"), RecApp, "search", {"table": "items"});
         assertEq(({"id": 1, "name": "a", "calls": ()},), rv.result, sprintf("%y", rv));
+        assertEq((), Canary::take());
+    }
+
+    #! returns a list nested n levels deep (n lists), with 1 innermost
+    private static auto nested(int n) {
+        auto v = 1;
+        for (int i = 0; i < n; ++i) {
+            v = (v,);
+        }
+        return v;
+    }
+
+    #! returns a value of n levels, each level a list that holds the level below it twice: n + 1 values in memory,
+    #! and 2^(n + 1) - 1 values when walked (and copied) as a tree
+    private static auto shared(int n) {
+        auto v = 1;
+        for (int i = 0; i < n; ++i) {
+            v = (v, v);
+        }
+        return v;
+    }
+
+    limitsTest() {
+        # the copy walks each value once: the number of values walked is the size of the copy, linear in the size
+        # of the value
+        foreach int n in (1, 10, 100, 1000, 10000, 100000) {
+            list<int> l = range(n);
+            hash<auto> h = V8::SandboxCapture::copyPlainData(l);
+            assertTrue(h.ok, "list of " + n);
+            assertEq(n + 1, h.values, "list of " + n);
+            assertEq(l, h.value);
+            hash<auto> hh = map {"k" + $1: ($1,)}, l;
+            h = V8::SandboxCapture::copyPlainData(hh);
+            assertEq(2 * n + 1, h.values, "hash of " + n);
+            assertEq(hh, h.value);
+        }
+        # at most 1000000 values: the boundary
+        list<int> l = range(999999);
+        hash<auto> h = V8::SandboxCapture::copyPlainData(l);
+        assertTrue(h.ok);
+        assertEq(1000000, h.values);
+        l += 1000000;
+        h = V8::SandboxCapture::copyPlainData(l);
+        assertEq({"ok": False, "path": "[999999]", "type": "value past the limit of 1000000 values",
+            "limit": "values", "values": 1000001}, h);
+        remove l;
+
+        # a value that holds its lists more than once: each is walked each time that it is held, as the copy holds
+        # it each time, so its walk is the size of the copy, and a value that would copy to more than 1000000 values
+        # is refused once 1000001 values have been walked, however many paths it has
+        foreach int n in (1, 2, 5, 10, 15, 18, 19, 20, 22, 30, 40, 62) {
+            auto v = shared(n);
+            h = V8::SandboxCapture::copyPlainData(v);
+            # 2^(n + 1) - 1 values as a tree: at most 1000000 up to 18 levels
+            if (n <= 18) {
+                assertTrue(h.ok, "levels: " + n);
+                assertEq((1 << (n + 1)) - 1, h.values, "levels: " + n);
+                assertEq(shared(n - 1), h.value[0]);
+            } else {
+                assertFalse(h.ok, "levels: " + n);
+                assertEq("values", h.limit, "levels: " + n);
+                assertEq(1000001, h.values, "levels: " + n);
+            }
+        }
+    }
+
+    limitsSharedCallTest() {
+        # the value of 30 levels (2^31 - 1 values as a tree) through the entries: refused at once, before the call
+        auto v = shared(30);
+        Program p = tenant("x10");
+        hash<auto> rv = p.callFunction("run", ctx("x10"), App, "echo", v);
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv));
+            assertEq("values", rv.arg.limit);
+            assertRegex("^request(\\[[01]\\])+$", rv.arg.path);
+            assertRegex("past a limit.*plain data only", rv.desc);
+        } else {
+            assertFailClosed(rv, "a shared value in exec()");
+        }
+        rv = tenant("conn-x10d").callFunction("dispatch", conn("x10d"), {"any": v});
+        assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv));
+        assertEq("values", rv.arg.limit);
+        assertRegex("^args\\[0\\]\\.any(\\[[01]\\])+$", rv.arg.path);
+        rv = p.callFunction("start", ctx("x10"), {"v": v}, NOTHING);
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv));
+            assertEq("values", rv.arg.limit);
+            assertRegex("^options\\.v(\\[[01]\\])+$", rv.arg.path);
+        } else {
+            assertFailClosed(rv, "a shared value in startEvents()");
+        }
+        assertEq((), Canary::take());
+    }
+
+    pathCapTest() {
+        # an object under 999 levels of keys of 1000 bytes: the path is about 1 kB, not 1 MB; it keeps its outermost
+        # steps and its innermost one, and each key is cut at 64 bytes
+        string k = strmul("k", 1000);
+        string step = "." + strmul("k", 64) + "...";
+        auto v = obj;
+        for (int i = 0; i < 999; ++i) {
+            v = {k: v};
+        }
+        hash<auto> h = V8::SandboxCapture::copyPlainData(v);
+        assertFalse(h.ok);
+        assertEq("object", h.type);
+        assertEq(strmul(step, 16) + "..." + step, h.path);
+        assertEq(1000, h.values);
+        # through an entry: the path is that size in the args and in the message
+        hash<auto> rv = tenant("conn-x11").callFunction("dispatch", conn("x11"), {"any": v});
+        assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv.arg));
+        assertEq("args[0].any" + strmul(step, 15) + "..." + step, rv.arg.path);
+        assertEq("object", rv.arg.type);
+        assertLt(1400, rv.desc.size());
+        # a long key is cut at a character boundary of UTF-8
+        h = V8::SandboxCapture::copyPlainData({"a" + strmul("é", 40): obj});
+        assertEq(".a" + strmul("é", 31) + "...", h.path);
+        # a path within the cap is not changed, and a key of 64 bytes is not cut
+        string k64 = strmul("k", 64);
+        h = V8::SandboxCapture::copyPlainData({k64: (1, {"b": obj})});
+        assertEq("." + k64 + "[1].b", h.path);
+        # a path of short steps: about 1 kB of its outermost steps, then the innermost one
+        h = V8::SandboxCapture::copyPlainData(nested(1001));
+        assertEq(strmul("[0]", 342) + "...[0]", h.path);
+        assertEq((), Canary::take());
+    }
+
+    depthConsistencyTest() {
+        Program p = tenant("x12");
+        # a request of 1000 levels: taken when the call enters, so taken when the call enters the program too
+        auto req = nested(1000);
+        hash<auto> rv = p.callFunction("run", ctx("x12"), App, "echo", req);
+        if (ran(rv, "a request of 1000 levels")) {
+            assertNothing(rv.err, sprintf("%y", rv.err ? rv - "arg" : NOTHING));
+            assertEq(req, rv.result.req);
+        }
+        # one more level: refused when the call enters, with the path of the request
+        rv = p.callFunction("run", ctx("x12"), App, "echo", nested(1001));
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv.err ? rv - "arg" : NOTHING));
+            assertEq("depth", rv.arg.limit);
+            assertEq("list nested too deeply", rv.arg.type);
+            # the path of 1000 steps, capped (see pathCapTest())
+            assertEq("request" + strmul("[0]", 342) + "...[0]", rv.arg.path);
+        } else {
+            assertFailClosed(rv, "a request of 1001 levels");
+        }
+
+        # event options of 1000 levels (a hash and 999 lists): they are a member of the call's context in the program
+        hash<auto> opts = {"o": nested(999)};
+        rv = p.callFunction("start", ctx("x12"), opts, NOTHING);
+        if (ran(rv, "event options of 1000 levels")) {
+            assertNothing(rv.err, sprintf("%y", rv.err ? rv - "arg" : NOTHING));
+            p.callFunction("stop", ctx("x12"), rv.result);
+        }
+
+        # an argument of dispatch() of 1000 levels (a hash and 999 lists): an argument is a value of its own, as a
+        # request of exec() is, not a level of the list of the arguments
+        hash<auto> dreq = {"any": nested(999)};
+        rv = tenant("conn-x12d").callFunction("dispatch", conn("x12d"), dreq);
+        if (ran(rv, "an argument of dispatch() of 1000 levels")) {
+            assertNothing(rv.err, sprintf("%y", rv.err ? rv - "arg" : NOTHING));
+            assertEq(dreq, rv.result.req);
+        }
+        rv = tenant("conn-x12d").callFunction("dispatch", conn("x12d"), {"any": nested(1000)});
+        assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv.err ? rv - "arg" : NOTHING));
+        assertEq("depth", rv.arg.limit);
+        assertEq("args[0].any" + strmul("[0]", 339) + "...[0]", rv.arg.path);
+
+        # trusted code's call for a tenant's connection
+        AbstractDataProvider prov = conn("t12").getDataProvider().getChildProviderEx("walk");
+        assertEq({"calls": (), "req": dreq}, prov.doRequest(dreq));
+        assertEq((), Canary::take());
+    }
+
+    recordsFunctionTest() {
+        Program p = tenant("x13");
+        hash<string, auto> v = hostValues();
+        # a value of the host given to the records function: refused before the function is called
+        foreach hash<auto> i in (v.pairIterator()) {
+            hash<auto> rv = p.callFunction("records", i.value);
+            assertRefused(rv, "args[0]", i.key + " for the records function", TypeOf{i.key});
+            assertEq((), rv.got, i.key);
+            rv = p.callFunction("records", {"a": (1, i.value)});
+            assertRefused(rv, "args[0].a[1]", i.key + " in the records function's argument", TypeOf{i.key});
+            assertEq((), rv.got, i.key);
+        }
+        # a reference
+        hash<auto> rv = p.callFunction("refs_records");
+        assertRefused(rv, "args[0].r", "a reference for the records function", "reference");
+        # plain data: the function gets the copy
+        rv = p.callFunction("records", {"a": (1, "x")});
+        assertNothing(rv.err, sprintf("%y", rv));
+        assertEq(("hash<auto>",), rv.result);
+        rv = p.callFunction("records", 5);
+        assertEq(("integer",), rv.result);
+    }
+
+    failClosedTest() {
+        # a sandboxed caller's call for its own tenant: it runs if the library has isolation domains, and it is
+        # refused at every entry if it has none, as the runner could not check the caller's tenant
+        Program p = tenant("x14");
+        TypeScriptAppRestConnection c = conn("x14d");
+        hash<string, hash<auto>> rvs = {
+            "exec": p.callFunction("run", ctx("x14"), App, "echo", {"a": 1}),
+            "exec (record)": p.callFunction("run", ctx("x14"), RecApp, "search", {"table": "items"}),
+            "getActionInfo": p.callFunction("info", ctx("x14")),
+            "startEvents": p.callFunction("start", ctx("x14"), {"a": 1}, NOTHING),
+            "pollEvents": p.callFunction("poll", ctx("x14"), "no-such-source"),
+            "stopEvents": p.callFunction("stop_rv", ctx("x14"), "no-such-source"),
+            "dispatch": tenant("conn-x14d").callFunction("dispatch", c, {"any": 1}),
+        };
+        if (!V8::SandboxCapture::hasIsolationDomains()) {
+            map assertFailClosed($1.value, $1.key), rvs.pairIterator();
+            assertEq((), Canary::take());
+            return;
+        }
+        on_exit if (rvs.startEvents.result) {
+            p.callFunction("stop", ctx("x14"), rvs.startEvents.result);
+        }
+        assertEq({"a": 1}, rvs.exec.result.req, sprintf("%y", rvs.exec));
+        assertNothing(rvs."exec (record)".err, sprintf("%y", rvs."exec (record)"));
+        assertEq("walk", rvs.getActionInfo.result.action, sprintf("%y", rvs.getActionInfo));
+        assertEq(NT_STRING, rvs.startEvents.result.typeCode(), sprintf("%y", rvs.startEvents));
+        # an unknown source: refused for that, not for the caller
+        assertEq("TS-TENANT-ERROR", rvs.pollEvents.err);
+        assertFalse(rvs.pollEvents.desc =~ /isolation domain/, rvs.pollEvents.desc);
+        assertEq("TS-TENANT-ERROR", rvs.stopEvents.err);
+        assertFalse(rvs.stopEvents.desc =~ /isolation domain/, rvs.stopEvents.desc);
+        assertEq({"calls": (), "req": {"any": 1}}, rvs.dispatch.result, sprintf("%y", rvs.dispatch));
+        # a caller of another tenant: refused at every entry
+        Program other = tenant("x14-other");
+        foreach hash<auto> i in ({
+            "exec": other.callFunction("run", ctx("x14"), App, "echo", {"a": 1}),
+            "getActionInfo": other.callFunction("info", ctx("x14")),
+            "startEvents": other.callFunction("start", ctx("x14"), {"a": 1}, NOTHING),
+            "pollEvents": other.callFunction("poll", ctx("x14"), "no-such-source"),
+            "stopEvents": other.callFunction("stop_rv", ctx("x14"), "no-such-source"),
+            "dispatch": other.callFunction("dispatch", c, {"any": 1}),
+        }.pairIterator()) {
+            assertEq("TS-TENANT-ERROR", i.value.err, i.key + ": " + sprintf("%y", i.value));
+            assertRegex("not the isolation domain", i.value.desc, i.key);
+        }
         assertEq((), Canary::take());
     }
 

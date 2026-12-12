@@ -165,7 +165,7 @@ public class TypeScriptActionApiDataProvider inherits TypeScriptActionDataProvid
         - This API is meant to provide information about request data types that can depend on the call data
     */
     private *AbstractDataProviderType getRequestTypeWithDataImpl(auto req) {
-        TSAI::debug("getRequestTypeWithDataImpl(req: %y) dmap: %y", LoggerUtil::getArgSummary(req), keys dmap);
+        TSAI::debug("getRequestTypeWithDataImpl(req: %y) dmap: %y", TSAI::argSummary(req), keys dmap);
         *AbstractDataProviderType rt = getRequestTypeImpl();
         if (!dmap || !exists req) {
             return rt;

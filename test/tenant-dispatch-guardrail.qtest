@@ -52,7 +52,9 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
             },
             "TenantActionRunner.qc": {
                 # the runner's own trusted calls and the host's hooks
-                "return call_function_args(api.async_call, args);": "the runner's own closure over a search's records",
+                # its arguments are the plain-data copy of the caller's (qoretechnologies/qore#9266)
+                "return call_function_args(api.async_call, call_args);": "the runner's own closure over a search's "
+                    "records",
                 "call_function(handler, conn, update);": "the host's connection update handler",
                 "*hash<auto> ctx = call_function(resolver, conn);": "the host's tenant context resolver",
                 "hash<auto> rv = call_function(exec_call, pgm.pgm, work, to_ms, lim.heap_limit);": "the trusted call",

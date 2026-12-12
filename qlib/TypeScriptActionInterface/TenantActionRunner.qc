@@ -126,14 +126,20 @@ public hashdecl TsTenantLimits {
     before the call starts with
     \c TS-TENANT-ERROR, whose args are a hash with \c path (where the value is, for example
     <tt>request.a[0].b</tt>, rooted at the name of the argument: \c request, \c request_options, \c ctx,
-    \c options, \c checkpoint or \c args) and \c type (its type); it is never converted or dropped, which could change
-    what the call does.  The rule applies to every entry: exec() (the context, the request and the request options),
-    startEvents() (the context, the options and the checkpoint), dispatch() and dispatchTrusted() (the arguments of
-    the call and the context that the host's resolver gives), whatever the class of an object or the code of a
-    closure; the trusted calls that enter a tenant's program check the values again (with a path rooted at
-    \c call), so that no other entry can pass them.  A reference (<tt>\\var</tt>), a weak reference (\c :=) or an
-    opaque reference held by a hash or a list is refused as well (with the \c type \c "reference",
-    \c "weak hash reference", ...), as the caller could change what it designates after the check.  Each entry
+    \c options, \c checkpoint or \c args; a path longer than about 1 kB is shortened, with \c "..." in it) and
+    \c type (its type); it is never converted or dropped, which could change what the call does.  A value is also
+    refused, with the \c limit \c "depth" or \c "values" in the args, if it is nested more than 1000 levels deep or
+    has more than 1000000 values (counting each hash and list, and a hash or a list held more than once each time:
+    the copy holds it each time), so that the time and the memory that the call's values take before its own limits
+    apply are linear in their size; each argument (each request, context, option or checkpoint, and each argument of
+    dispatch()) is a value of its own for the limits.  The rule applies to every entry: exec() (the context, the
+    request and the request options), startEvents() (the context, the options and the checkpoint), dispatch() and
+    dispatchTrusted() (the arguments of the call and the context that the host's resolver gives), whatever the class
+    of an object or the code of a closure; the trusted calls that enter a tenant's program check the values again
+    (with a path rooted at \c call), so that no other entry can pass them.  A reference (<tt>\\var</tt>), a weak
+    reference (\c :=) or an opaque reference held by a hash or a list is refused as well (with the \c type
+    \c "reference", \c "weak hash reference", \c "opaque reference", ...), as the caller could change what it
+    designates after the check.  Each entry
     copies the values when the call enters (every hash and list is rebuilt) and uses only the copies from then on,
     so that no later change of the caller's variables, from any thread, reaches the call; a reference given for an
     argument itself (which makes the parameter the caller's variable) is read once, then.  Code values are never
@@ -531,17 +537,18 @@ public class TenantActionRunner {
         reference (at any depth; args: \c path and \c type)
     */
     static auto dispatch(*object src, hash<AsyncCallInfo> api, *softlist<auto> args) [dom=PROCESS_CONTROL] {
+        # plain data only, copied once: the call runs as trusted code, and only the copy is used from here on; each
+        # argument is checked as a value of its own, as the arguments are when the call enters the program
+        # (qoretechnologies/qore#9266)
+        *list<auto> call_args = TenantActionRunner::plainCopyMembers(args, "args");
         # the records function that a search returned: the runner's own closure over the records it read, which
-        # gives its arguments to no program
+        # gives its arguments to no program; it is called with the copy too, as the function is the caller's to give
         if (api.type == "get_records") {
-            return call_function_args(api.async_call, args);
+            return call_function_args(api.async_call, call_args);
         }
         if (api.unlimited) {
             throw ErrorContext, sprintf("%s: events are not available to sandboxed code", api.label);
         }
-        # plain data only, copied once: the call runs as trusted code, and only the copy is used from here on
-        # (qoretechnologies/qore#9266)
-        *list<auto> call_args = TenantActionRunner::plainCopy(args, "args");
         *AbstractConnection conn = TenantActionRunner::getCallConnection(src);
         if (!conn) {
             throw ErrorContext, sprintf("%s: the call of sandboxed code has no connection", api.label);
@@ -643,7 +650,7 @@ public class TenantActionRunner {
         # plain data only, copied once: a tenant's call runs as trusted code, and only the copies are used from here
         # on (qoretechnologies/qore#9266)
         hash<TsTenantContext> tctx = TenantActionRunner::tenantContext(ctx);
-        *list<auto> args = TenantActionRunner::plainCopy(args_arg, "args");
+        *list<auto> args = TenantActionRunner::plainCopyMembers(args_arg, "args");
         # the requests of the call are made under the host's sandbox for the tenant
         *code host_sandbox;
         {
@@ -1130,7 +1137,9 @@ public class TenantActionRunner {
         # the values of the tenant that enter the program: plain data only, whatever the entry, and copied again here,
         # in the trusted call itself, so that only this copy reaches the program (qoretechnologies/qore#9266)
         checkpoint = TenantActionRunner::plainCopy(checkpoint, "call.checkpoint");
-        dctx = cast<hash<DataContextInfo>>(TenantActionRunner::plainCopy(dctx, "call.ctx"));
+        # each member of the context as a value of its own: the event options are a member of it here, and are
+        # checked as when they entered (startEvents())
+        dctx = cast<hash<DataContextInfo>>(TenantActionRunner::plainCopyMembers(dctx, "call.ctx"));
         TenantEventSource src(tenant, app, pgm, max_queued, heap_limit, checkpoint);
         src.start(api, dctx, call);
         return src;
@@ -1676,9 +1685,11 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         # the values of the caller that enter the program: plain data only, whatever the entry, and copied again here,
         # in the trusted call itself, so that only these copies reach the program; this trusted call is the only way
         # into a tenant's program for a call (qoretechnologies/qore#9266)
-        work.args = TenantActionRunner::plainCopy(work.args, "call.args");
-        work.record = TenantActionRunner::plainCopy(work.record, "call.record");
-        work.dctx = cast<*hash<DataContextInfo>>(TenantActionRunner::plainCopy(work.dctx, "call.ctx"));
+        # each argument, each member of the record request and each member of the context is checked as a value of
+        # its own, as when it entered, so that this check refuses no value for a limit that the entry took
+        work.args = TenantActionRunner::plainCopyMembers(work.args, "call.args");
+        work.record = TenantActionRunner::plainCopyMembers(work.record, "call.record");
+        work.dctx = cast<*hash<DataContextInfo>>(TenantActionRunner::plainCopyMembers(work.dctx, "call.ctx"));
         Counter done(1);
         date deadline = now_us() + milliseconds(to_ms);
         background sub () {
@@ -1839,15 +1850,42 @@ globalThis.qoreTenantScan = function (entry, root_list) {
 
         @return the copy of \a v
 
-        @throw TS-TENANT-ERROR the value is not plain data; the args are a hash with \c path (where the value is,
-        rooted at \a what) and \c type (its type)
+        @throw TS-TENANT-ERROR the value is not plain data, or it is past a limit of the copy (nested more than 1000
+        levels deep, or more than 1000000 values); the args are a hash with \c path (where the value is, rooted at
+        \a what), \c type (its type, or the limit) and, for a limit, \c limit (\c "depth" or \c "values")
     */
     private:internal static auto plainCopy(auto v, string what) {
-        hash<auto> h = V8::SandboxCapture::copyPlainData(v);
+        return TenantActionRunner::checkPlainCopy(V8::SandboxCapture::copyPlainData(v), what);
+    }
+
+    #! Returns a copy of the members of a list or a hash of a tenant's call, each checked as a value of its own
+    /** As plainCopy(), with the limits of the copy applied to each member, as to the value that the caller gave for
+        it (V8::SandboxCapture::copyPlainDataMembers()): the arguments of a call are checked as the values given to
+        the call were, so that a value that an entry took is never refused by a later check of the call for a limit
+        (qoretechnologies/qore#9266)
+
+        @param v the list or the hash
+        @param what the name of the value, for the error
+
+        @return the copy of \a v
+
+        @throw TS-TENANT-ERROR as plainCopy()
+    */
+    private:internal static auto plainCopyMembers(auto v, string what) {
+        return TenantActionRunner::checkPlainCopy(V8::SandboxCapture::copyPlainDataMembers(v), what);
+    }
+
+    #! Returns the copy of a value, or refuses the value (see plainCopy())
+    private:internal static auto checkPlainCopy(hash<auto> h, string what) {
         if (h.ok) {
             return h.value;
         }
         string path = what + h.path;
+        if (h.limit) {
+            throw ErrorContext, sprintf("%s is past a limit of a tenant's call (%s): its values are plain data only, "
+                "nested at most 1000 levels deep, with at most 1000000 values in a value", path, h.type),
+                {"path": path, "type": h.type, "limit": h.limit};
+        }
         throw ErrorContext, sprintf("%s is a value of type %y, which a tenant's call does not take: its values are "
             "plain data only, never an object, a closure, a call reference or a reference", path, h.type),
             {"path": path, "type": h.type};

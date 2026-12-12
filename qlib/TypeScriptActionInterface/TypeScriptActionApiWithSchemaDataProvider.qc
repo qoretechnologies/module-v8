@@ -799,17 +799,17 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
 
         hash<auto> req0 = {};
         *hash<string, list<string>> rm = getReqMap();
-        debug("Action options for action %y: %y reqmap: %y", getName(), LoggerUtil::getArgSummary(req), rm);
+        debug("Action options for action %y: %y reqmap: %y", getName(), TSAI::argSummary(req), rm);
         map fixOptimizedValue(\req0, $1.value, $1.key, remove req{$1.key}), rm.pairIterator(), req.hasKey($1.key);
         map req0{$1.key} = $1.value, req.pairIterator(), !req0.hasKey($1.key);
         req = req0;
-        debug("REST request for action %y: %y", getName(), LoggerUtil::getArgSummary(req));
+        debug("REST request for action %y: %y", getName(), TSAI::argSummary(req));
 
         *hash<DataContextInfo> ctxinfo;
         if (request_data_converter) {
             ctxinfo = getCallContextInfo();
             req = getAsyncValue(request_data_converter, req, ctxinfo);
-            debug("REST request for action after conversion %y: %y", getName(), LoggerUtil::getArgSummary(req));
+            debug("REST request for action after conversion %y: %y", getName(), TSAI::argSummary(req));
         }
 
         auto rv;
@@ -830,7 +830,7 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
                 ctxinfo = getCallContextInfo();
             }
             rv = getAsyncValue(response_data_converter, rv, ctxinfo);
-            debug("REST response for action after conversion %y: %y", getName(), LoggerUtil::getArgSummary(rv));
+            debug("REST response for action after conversion %y: %y", getName(), TSAI::argSummary(rv));
         }
         return res_only_body ? rv.body : rv;
     }
