@@ -711,14 +711,17 @@ export const computeOAuth1Signature = (
   tokenSecret: string,
   signatureMethod: TOAuth1SignatureMethod = 'HMAC-SHA256'
 ): string => {
+  const effective = (signatureMethod as string) === '' ? 'HMAC-SHA256' : signatureMethod;
   let algorithm: string;
-  if (signatureMethod === 'HMAC-SHA256') {
+  if (effective === 'HMAC-SHA256') {
     algorithm = 'sha256';
-  } else if (signatureMethod === 'HMAC-SHA1') {
+  } else if (effective === 'HMAC-SHA1') {
     algorithm = 'sha1';
   } else {
+    const raw = String(effective);
+    const shown = raw.length > 64 ? `${raw.slice(0, 64)}...` : raw;
     throw new Error(
-      `Unsupported OAuth 1.0a signature_method: ${String(signatureMethod)}; supported methods: HMAC-SHA256, HMAC-SHA1`
+      `Unsupported OAuth 1.0a signature_method: ${shown}; supported methods: HMAC-SHA256, HMAC-SHA1`
     );
   }
   const signingKey = `${rfc5849PercentEncode(consumerSecret)}&${rfc5849PercentEncode(tokenSecret)}`;

@@ -178,9 +178,11 @@ public class TypeScriptAppRestClient inherits RestClient {
                 return CRYPTO_DIGEST_SHA256;
             case "HMAC-SHA1":
                 return CRYPTO_DIGEST_SHA1;
-            default:
+            default: {
+                string shown = sig_method.size() > 64 ? (sig_method.substr(0, 64) + "...") : sig_method;
                 throw "OAUTH1-ERROR", sprintf("unsupported OAuth 1.0a signature_method %y; supported methods: "
-                    "\"HMAC-SHA256\", \"HMAC-SHA1\"", sig_method);
+                    "\"HMAC-SHA256\", \"HMAC-SHA1\"", shown);
+            }
         }
     }
 
@@ -201,7 +203,9 @@ public class TypeScriptAppRestClient inherits RestClient {
                     throw "OAUTH1-ERROR", sprintf("invalid OAuth 1.0a option \"oauth1_signature_method\": expected "
                         "string, got %s", opts.oauth1_signature_method.fullType());
                 }
-                sig_method = opts.oauth1_signature_method;
+                if (opts.oauth1_signature_method.val()) {
+                    sig_method = opts.oauth1_signature_method;
+                }
             }
             TypeScriptAppRestClient::resolveOAuth1Digest(sig_method);
             return {
@@ -722,7 +726,9 @@ public class TypeScriptAppRestClient inherits RestClient {
                 throw "OAUTH1-ERROR", sprintf("invalid OAuth 1.0a option \"signature_method\": expected string, got %s",
                     oauth1_opts.signature_method.fullType());
             }
-            sig_method = oauth1_opts.signature_method;
+            if (oauth1_opts.signature_method.val()) {
+                sig_method = oauth1_opts.signature_method;
+            }
         }
         string digest = TypeScriptAppRestClient::resolveOAuth1Digest(sig_method);
         string full_url;
