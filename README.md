@@ -12,9 +12,11 @@ TypeScript execution uses Node's built-in compiler where available, or the
 
 ## Local builds and tests
 
-Where Node.js has no built-in TypeScript type stripping (Node.js 22, for
-example), the module loads the `typescript` package, and a local build must be
-able to find it, or the TypeScript programs and tests fail with
+Where the Node.js library that the module embeds is built without Amaro, its
+TypeScript type stripper (as Debian's and Ubuntu's are: there
+`module.stripTypeScriptTypes()` exists but throws `ERR_NO_TYPESCRIPT`), the
+module loads the `typescript` package instead, and a local build must be able
+to find it, or the TypeScript programs and tests fail with
 `QORE_TYPESCRIPT_UNAVAILABLE`. A local CMake build loads the package by the name
 `typescript` (the CMake option `QORE_TYPESCRIPT_MODULE`), which the embedded
 Node.js does not resolve to a system package by itself. Either configure the
