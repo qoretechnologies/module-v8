@@ -69,6 +69,8 @@ class ProvenanceTest inherits QUnit::Test {
         on_exit pool.stopWait();
         pool.submit(sub () { results.push(restricted()); });
         assertTrue(results.get(10s), "a worker runs the callback created in the sandbox under it");
+        pool.submit(sub () { results.push(CancellationScope::run(NOTHING, NOTHING, restricted)); });
+        assertTrue(results.get(10s), "a worker runs the callback created in the sandbox under it through a builtin");
         pool.submit(sub () { results.push(trusted()); });
         assertFalse(results.get(10s), "worker reuse restores the previous context");
     }
