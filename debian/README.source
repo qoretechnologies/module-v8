@@ -12,7 +12,8 @@ AOT modules, two tools and metadata. Its exact-version common package provides
 source modules, resources and all qlib catalogs.
 The doc package contains three API references and test examples.
 
-Tracked container-build artifacts are excluded and all binaries are rebuilt.
+The container-build/ artifacts of earlier upstream releases are excluded and all
+binaries are rebuilt.
 The separately built ts/ app catalogue is excluded from the +ds source archive.
 It needs its own offline npm dependency and third-party schema license inventory.
 The tenant compatibility probe ships Acorn separately in the common package,
