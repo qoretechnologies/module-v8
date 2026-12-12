@@ -20,6 +20,7 @@
 %requires HttpServer
 %requires FsUtil
 %requires Mime
+%requires Logger
 
 %exec-class TenantPlainDataArgsTest
 
@@ -79,6 +80,29 @@ hash<auto> sub host_read() {
 
 #! the server that every build of a tenant's program requests (see the catalogue): the TOCTOU row's change is made
 #! while it answers, so while the build, and with it the call, waits for it
+#! keeps the messages of a logger
+class CaptureLogAppender inherits LoggerAppenderWithLayout {
+    public {
+        Mutex m();
+        list<string> messages = ();
+    }
+
+    constructor() : LoggerAppenderWithLayout("capture", new LoggerLayoutPattern("%m")) {
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG) {
+            AutoLock al(m);
+            push messages, params;
+        }
+    }
+
+    list<string> getMessages() {
+        AutoLock al(m);
+        return messages;
+    }
+}
+
 class BuildHookHandler inherits AbstractHttpRequestHandler {
     public {
         static *code hook;
@@ -271,6 +295,25 @@ hash<auto> sub records(auto arg) {
         return err(ex) + {\"got\": got};
     }
 }
+# the records function given k arguments, each the same value: returns the number of arguments that it got (-1: the
+# function was not called)
+hash<auto> sub records_n(auto arg, int k) {
+    list<auto> args = map arg, xrange(k);
+    int n = -1;
+    try {
+        TypeScriptActionInterface::TypeScriptActionDataProviderBase::execAsyncValueArgs(NOTHING,
+            <TypeScriptActionInterface::AsyncCallInfo>{
+                \"key\": \"records\",
+                \"app\": \"tenant-args\",
+                \"type\": \"get_records\",
+                \"label\": \"records\",
+                \"async_call\": sub () { n = argv.size(); },
+            }, args);
+        return {\"result\": n};
+    } catch (hash<ExceptionInfo> ex) {
+        return err(ex) + {\"got\": n};
+    }
+}
 hash<auto> sub dispatch(object conn, auto req) {
     try {
         return {\"result\": conn.getDataProvider().getChildProviderEx(\"walk\").doRequest(req)};
@@ -312,6 +355,10 @@ hash<auto> sub dispatch(object conn, auto req) {
         addTestCase("plain data round-trips unchanged", \plainDataTest());
         addTestCase("a value's size and depth are limited, and its copy is linear in its size", \limitsTest());
         addTestCase("a value whose lists are shared is refused at once by every entry", \limitsSharedCallTest());
+        addTestCase("the values of a call are counted together, however many arguments it has", \callTotalTest());
+        addTestCase("the values given to the program are checked before it is taken, as the trusted call checks them",
+            \callValuesConsistencyTest());
+        addTestCase("the log summaries of a caller's values are bounded", \logSummaryTest());
         addTestCase("the path of a refused value is capped", \pathCapTest());
         addTestCase("a value that an entry takes is not refused later for a limit", \depthConsistencyTest());
         addTestCase("the arguments of a search's records function are plain data", \recordsFunctionTest());
@@ -868,33 +915,59 @@ hash<auto> sub dispatch(object conn, auto req) {
                 assertEq(1000001, h.values, "levels: " + n);
             }
         }
+
+        # the values of a call are counted together: a copy counts from the values counted before it
+        assertEq({"ok": True, "value": 1, "values": 1000000}, V8::SandboxCapture::copyPlainData(1, 999999));
+        assertEq({"ok": False, "path": "", "type": "value past the limit of 1000000 values", "limit": "values",
+            "values": 1000001}, V8::SandboxCapture::copyPlainData(1, 1000000));
+        h = V8::SandboxCapture::copyPlainData((1, 2), 999998);
+        assertEq("[1]", h.path);
+        assertEq(1000001, h.values);
+        assertThrows("SANDBOX-CAPTURE-ERROR", "negative", \V8::SandboxCapture::copyPlainData(), (1, -1));
+        assertThrows("SANDBOX-CAPTURE-ERROR", "negative", \V8::SandboxCapture::copyPlainDataMembers(), ((1,), -1));
+        # the members of a list or a hash are counted together, not the list or the hash itself
+        h = V8::SandboxCapture::copyPlainDataMembers((range(10), {"a": 1}));
+        assertTrue(h.ok);
+        assertEq(11 + 2, h.values);
+        h = V8::SandboxCapture::copyPlainDataMembers({"a": 1, "b": (1, 2)}, 999997);
+        assertEq(".b[1]", h.path);
+        assertEq(1000001, h.values);
+        h = V8::SandboxCapture::copyPlainDataMembers({"a": 1, "b": (1, 2)}, 999996);
+        assertTrue(h.ok);
+        assertEq(1000000, h.values);
     }
 
     limitsSharedCallTest() {
-        # the value of 30 levels (2^31 - 1 values as a tree) through the entries: refused at once, before the call
+        assertCopyBounded();
+        assertLogBounded();
+        # the value of 30 levels (2^31 - 1 values as a tree) through the entries: refused at once, before the call;
+        # each entry is first given a plain list of 1000001 values, which it refuses for the limit too, so that an
+        # entry that does not count fails that row, before it is given the shared value
         auto v = shared(30);
+        list<int> big = range(1000000);
         Program p = tenant("x10");
-        hash<auto> rv = p.callFunction("run", ctx("x10"), App, "echo", v);
-        if (V8::SandboxCapture::hasIsolationDomains()) {
-            assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv));
-            assertEq("values", rv.arg.limit);
-            assertRegex("^request(\\[[01]\\])+$", rv.arg.path);
-            assertRegex("past a limit.*plain data only", rv.desc);
-        } else {
-            assertFailClosed(rv, "a shared value in exec()");
-        }
-        rv = tenant("conn-x10d").callFunction("dispatch", conn("x10d"), {"any": v});
-        assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv));
-        assertEq("values", rv.arg.limit);
-        assertRegex("^args\\[0\\]\\.any(\\[[01]\\])+$", rv.arg.path);
-        rv = p.callFunction("start", ctx("x10"), {"v": v}, NOTHING);
-        if (V8::SandboxCapture::hasIsolationDomains()) {
-            assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv));
-            assertEq("values", rv.arg.limit);
-            assertRegex("^options\\.v(\\[[01]\\])+$", rv.arg.path);
-        } else {
-            assertFailClosed(rv, "a shared value in startEvents()");
-        }
+        code check = sub (hash<auto> rv, string path_re, bool sandboxed_entry, string label) {
+            if (sandboxed_entry && !V8::SandboxCapture::hasIsolationDomains()) {
+                assertFailClosed(rv, label);
+                return;
+            }
+            assertEq("TS-TENANT-ERROR", rv.err, label + ": " + sprintf("%y", rv.err ? rv - "arg" : rv));
+            assertEq("values", rv.arg.limit, label);
+            assertRegex(path_re, rv.arg.path, label);
+            assertRegex("past a limit.*plain data only", rv.desc, label);
+        };
+        check(p.callFunction("run", ctx("x10"), App, "echo", big), "^request\\[[0-9]+\\]$", True,
+            "a list of 1000001 values in exec()");
+        check(p.callFunction("run", ctx("x10"), App, "echo", v), "^request(\\[[01]\\])+$", True,
+            "a shared value in exec()");
+        check(tenant("conn-x10d").callFunction("dispatch", conn("x10d"), {"any": big}),
+            "^args\\[0\\]\\.any\\[[0-9]+\\]$", False, "a list of 1000001 values in dispatch()");
+        check(tenant("conn-x10d").callFunction("dispatch", conn("x10d"), {"any": v}),
+            "^args\\[0\\]\\.any(\\[[01]\\])+$", False, "a shared value in dispatch()");
+        check(p.callFunction("start", ctx("x10"), {"v": big}, NOTHING), "^options\\.v\\[[0-9]+\\]$", True,
+            "a list of 1000001 values in startEvents()");
+        check(p.callFunction("start", ctx("x10"), {"v": v}, NOTHING), "^options\\.v(\\[[01]\\])+$", True,
+            "a shared value in startEvents()");
         assertEq((), Canary::take());
     }
 
@@ -977,6 +1050,155 @@ hash<auto> sub dispatch(object conn, auto req) {
         AbstractDataProvider prov = conn("t12").getDataProvider().getChildProviderEx("walk");
         assertEq({"calls": (), "req": dreq}, prov.doRequest(dreq));
         assertEq((), Canary::take());
+    }
+
+    #! premise of the rows that give a value of exponentially many paths (see shared()): the copy counts the values
+    #! of its hashes and lists, and the members of a call's arguments together, and refuses them past the limit, so
+    #! that these rows end refused, with an assertion, instead of exhausting memory if the count is broken
+    private assertCopyBounded() {
+        hash<auto> h = V8::SandboxCapture::copyPlainData({"a": (range(1000000),)});
+        assertEq("values", h.limit, "premise: the copy counts the values in its hashes and lists");
+        h = V8::SandboxCapture::copyPlainDataMembers((range(600000), range(600000)));
+        assertEq("values", h.limit, "premise: the members of the arguments are counted together");
+    }
+
+    #! premise of the rows that give a value of exponentially many paths to the data provider: the module logs a
+    #! bounded summary of the caller's values (see logSummaryTest())
+    private assertLogBounded() {
+        CaptureLogAppender app();
+        app.open();
+        Logger logger("tenant-args-capture", LoggerLevel::getLevelDebug());
+        logger.addAppender(app);
+        *LoggerInterface prev = DataProvider::getGlobalLogger();
+        DataProvider::setGlobalLogger(logger);
+        on_exit DataProvider::setGlobalLogger(prev);
+
+        # a request of 2^17 - 1 values as a tree, which shares its lists to have 2^16 paths: its summary walks at
+        # most 100 values, where a walk of every path writes them all
+        hash<auto> req = {"any": shared(16)};
+        AbstractDataProvider prov = conn("t15").getDataProvider().getChildProviderEx("walk");
+        assertEq({"calls": (), "req": req}, prov.doRequest(req));
+        list<string> msgs = app.getMessages();
+        list<string> req_msgs = select msgs, $1 =~ /^getRequestTypeWithDataImpl\(req: /;
+        list<string> perf_msgs = select msgs, $1 =~ /^perf: .* \(args: /;
+        # premise: the messages that summarize the request were logged
+        assertTrue(req_msgs.size() > 0, "premise: the request type's message was logged");
+        assertTrue(perf_msgs.size() > 0, "premise: the call's perf message was logged");
+        foreach string m in (req_msgs + perf_msgs) {
+            assertTrue(m.size() < 16384, sprintf("a message of %d bytes: %s...", m.size(), m.substr(0, 200)));
+        }
+    }
+
+    callTotalTest() {
+        assertCopyBounded();
+        # direct: the members of the arguments are counted together, so a list of 32 arguments that are the same
+        # value of 65535 values is refused in its 16th argument, once 1000001 values have been counted
+        auto v15 = shared(15);
+        hash<auto> h = V8::SandboxCapture::copyPlainDataMembers(map v15, xrange(32));
+        assertFalse(h.ok);
+        assertEq("values", h.limit);
+        assertEq(1000001, h.values);
+        assertRegex("^\\[15\\](\\[[01]\\])+$", h.path);
+        h = V8::SandboxCapture::copyPlainDataMembers(map v15, xrange(15));
+        assertTrue(h.ok);
+        assertEq(15 * 65535, h.values);
+
+        # through dispatch(): the records function of a search is given its arguments by the caller, as many as it
+        # likes; they are refused before the function is called
+        Program p = tenant("x15");
+        hash<auto> rv = p.callFunction("records_n", v15, 32);
+        assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv.err ? rv - "arg" : rv));
+        assertEq("values", rv.arg.limit);
+        assertRegex("^args\\[15\\](\\[[01]\\])+$", rv.arg.path);
+        assertEq(-1, rv.got);
+        # 15 of them: taken
+        rv = p.callFunction("records_n", v15, 15);
+        assertEq(15, rv.result, sprintf("%y", rv.err ? rv - "arg" : rv));
+
+        # the values of exec(), startEvents() and of their contexts are counted together: two values of 524287
+        # values each, which each entry takes alone, are refused together
+        auto v18 = shared(18);
+        rv = p.callFunction("run", ctx("x15"), App, "echo", v18, {"o": v18});
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv.err ? rv - "arg" : rv));
+            assertEq("values", rv.arg.limit);
+            assertRegex("^request_options\\.o(\\[[01]\\])+$", rv.arg.path);
+        } else {
+            assertFailClosed(rv, "a request and request options");
+        }
+        rv = p.callFunction("run", ctx("x15") + {"opts": {"o": v18}}, App, "echo", v18);
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv.err ? rv - "arg" : rv));
+            assertEq("values", rv.arg.limit);
+            assertRegex("^request(\\[[01]\\])+$", rv.arg.path);
+        } else {
+            assertFailClosed(rv, "a context and a request");
+        }
+        rv = p.callFunction("start", ctx("x15"), {"o": v18}, v18);
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv.err ? rv - "arg" : rv));
+            assertEq("values", rv.arg.limit);
+            assertRegex("^checkpoint(\\[[01]\\])+$", rv.arg.path);
+        } else {
+            assertFailClosed(rv, "event options and a checkpoint");
+        }
+        # each alone: taken
+        rv = p.callFunction("run", ctx("x15"), App, "echo", v18);
+        if (ran(rv, "a request of 524287 values")) {
+            assertNothing(rv.err, sprintf("%y", rv.err ? rv - "arg" : NOTHING));
+            assertEq(v18, rv.result.req);
+        }
+        assertEq((), Canary::take());
+    }
+
+    callValuesConsistencyTest() {
+        # a record request is given to the program with the action's code and options, and with the data context of
+        # the call: these values are counted when the call enters, before the program is taken, as the trusted call
+        # that gives them to the program counts them, so that it refuses none that the entry took
+        hash<auto> c = ctx("x16");
+        hash<DataContextInfo> dctx = <DataContextInfo>{
+            "conn_name": NOTHING,
+            "conn_opts": c.conn_opts,
+            "opts": NOTHING,
+            "dynamic_path": NOTHING,
+        };
+        int dctx_values = V8::SandboxCapture::copyPlainDataMembers(dctx).values;
+        # the record request as the program gets it: code, table, options, and the record in a list
+        code record_values = int sub (int n) {
+            return V8::SandboxCapture::copyPlainDataMembers({"code": 1, "table": "items", "options": NOTHING,
+                "records": ({"id": 1, "calls": range(n)},)}).values;
+        };
+        # 7 values and the list: the request, its context and its options are 10 values and the list when the call
+        # enters, at most the values of the request that the program gets (with its data context)
+        assertEq(7 + 10, record_values(10));
+        assertTrue(dctx_values > 3, "premise: the call counts more values than the caller gave");
+        int n = 1000000 - 7 - dctx_values;
+        Program p = tenant("x16");
+        # exactly 1000000 values given to the program: taken, and the record is created
+        hash<auto> rv = p.callFunction("run", c, RecApp, "create", {"table": "items",
+            "records": {"id": 1, "calls": range(n)}});
+        if (ran(rv, "a record request of 1000000 values in the program")) {
+            assertNothing(rv.err, sprintf("%y", rv.err ? rv - "arg" : NOTHING));
+        }
+        # one more: refused when the call enters, before the program is taken, though the values that the caller
+        # gave are fewer than 1000000; the tenant's program is not built
+        BuildHookHandler::arm(sub () {});
+        on_exit BuildHookHandler::disarm();
+        rv = tenant("x17").callFunction("run", ctx("x17"), RecApp, "create", {"table": "items",
+            "records": {"id": 1, "calls": range(n + 1)}});
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv.err ? rv - "arg" : rv));
+            assertEq("values", rv.arg.limit);
+            assertRegex("^call\\.ctx\\.", rv.arg.path);
+        } else {
+            assertFailClosed(rv, "a record request past the limit in the program");
+        }
+        assertFalse(BuildHookHandler::ran(), "the tenant's program was built for a call refused at its entry");
+        assertEq((), Canary::take());
+    }
+
+    logSummaryTest() {
+        assertLogBounded();
     }
 
     recordsFunctionTest() {

@@ -28,10 +28,11 @@
 // walked with the C++ stack
 static constexpr int QORE_V8_PLAIN_DATA_MAX_DEPTH = 1000;
 
-// the most values that copyPlainData() walks in one value (qoretechnologies/qore#9266): every value counts, each
-// hash and list too, and a hash or a list that the value holds more than once counts each time; a value with more is
-// refused, so that the copy and every later walk of it (the conversion to JavaScript) take time and memory linear in
-// the size of the value, also for a value that shares its containers to have exponentially many paths
+// the most values that copyPlainData() and copyPlainDataMembers() count, with the values counted before the copy
+// (qoretechnologies/qore#9266): every value counts, each hash and list too, and a hash or a list that the value holds
+// more than once counts each time; a value past the limit is refused, so that the copies of all the values counted
+// together, and every later walk of them (the conversion to JavaScript), are bounded, also for values that share
+// their containers to have exponentially many paths
 static constexpr size_t QORE_V8_PLAIN_DATA_MAX_VALUES = 1000000;
 
 // the longest path of a refused value that copyPlainData() gives, in bytes (approximately): a longer one keeps its
@@ -204,55 +205,58 @@ static QoreValue qore_v8_plain_result(QoreValue copy, const QoreV8PlainCopy& st,
     return rv.release();
 }
 
-// Copies each member of a list or a hash as a value of its own (see copyPlainDataMembers())
+// Starts the count of values of a copy at the values counted before it (see copyPlainData()); returns -1 if the
+// count given is negative (an exception is raised)
+static int qore_v8_plain_used(QoreV8PlainCopy& st, int64 used, ExceptionSink* xsink) {
+    if (used < 0) {
+        xsink->raiseException("SANDBOX-CAPTURE-ERROR", "the number of values counted before the copy is negative "
+            "(" QLLD ")", used);
+        return -1;
+    }
+    st.values = static_cast<size_t>(used);
+    return 0;
+}
+
+// Copies each member of a list or a hash from depth 0, with one count of values for all of them (see
+// copyPlainDataMembers())
 static QoreValue qore_v8_copy_plain_members(const QoreValue v, QoreV8PlainCopy& st, ExceptionSink* xsink) {
     switch (v.getType()) {
         case NT_LIST: {
             ReferenceHolder<QoreListNode> rv(new QoreListNode(autoTypeInfo), xsink);
             ConstListIterator i(v.get<const QoreListNode>());
-            size_t total = 0;
             while (i.next()) {
-                QoreV8PlainCopy m;
-                ValueHolder c(qore_v8_copy_plain(i.getValue(), m, 0, xsink), xsink);
+                // each member from depth 0, with the one count of values of all the members
+                ValueHolder c(qore_v8_copy_plain(i.getValue(), st, 0, xsink), xsink);
                 if (*xsink) {
                     return QoreValue();
                 }
-                total += m.values;
-                if (!m.bad.empty()) {
-                    st = std::move(m);
+                if (!st.bad.empty()) {
                     st.path.push_back({nullptr, i.index()});
-                    st.values = total;
                     return QoreValue();
                 }
                 if (rv->push(c.release(), xsink)) {
                     return QoreValue();
                 }
             }
-            st.values = total;
             return rv.release();
         }
         case NT_HASH: {
             ReferenceHolder<QoreHashNode> rv(new QoreHashNode(autoTypeInfo), xsink);
             ConstHashIterator i(v.get<const QoreHashNode>());
-            size_t total = 0;
             while (i.next()) {
-                QoreV8PlainCopy m;
-                ValueHolder c(qore_v8_copy_plain(i.get(), m, 0, xsink), xsink);
+                // each member from depth 0, with the one count of values of all the members
+                ValueHolder c(qore_v8_copy_plain(i.get(), st, 0, xsink), xsink);
                 if (*xsink) {
                     return QoreValue();
                 }
-                total += m.values;
-                if (!m.bad.empty()) {
-                    st = std::move(m);
+                if (!st.bad.empty()) {
                     st.path.push_back({i.getKey(), 0});
-                    st.values = total;
                     return QoreValue();
                 }
                 if (rv->setKeyValue(i.getKey(), c.release(), xsink)) {
                     return QoreValue();
                 }
             }
-            st.values = total;
             return rv.release();
         }
         default:
@@ -325,31 +329,41 @@ static bool SandboxCapture::hasIsolationDomains() [flags=CONSTANT] {
     held by a hash or a list, which the containers' own iterators would read through to their targets.
 
     A value is refused also past two limits, so that copying it, and every later walk of the copy, takes time and
-    memory linear in its size: a value nested more than 1000 levels deep, and a value of more than 1000000 values.
-    Every value counts, each hash and list too, and a hash or a list that the value holds more than once counts each
-    time it is held, as the copy holds it each time: a value that shares its containers to have exponentially many
-    paths is refused once 1000000 values have been walked, not copied.
+    memory linear in the size of the copy, which is bounded: a value nested more than 1000 levels deep, and a value
+    with which more than 1000000 values are counted, with the \a used values counted before it.  Every value counts,
+    each hash and list too, and a hash or a list that the value holds more than once counts each time it is held, as
+    the copy holds it each time: a value that shares its containers to have exponentially many paths is refused once
+    the limit is reached, not copied.  Code that copies several values of one call gives each copy the \c values of
+    the copy before it as \a used, so that the limit bounds the copies of all the values of the call together,
+    whatever their number.
 
     Every hash and list is rebuilt, so the copy shares no container and no alias with \a value: a later change of the
     caller's variables, from any thread, cannot change it (qoretechnologies/qore#9266).  No code of the value runs.
 
     @param value the value; a reference given for it is read once, when the call is made
+    @param used the number of values counted before the copy, by the copies of the other values of the same call (0
+    for a value of its own)
 
-    @return a hash: \c ok (@ref True if \a value is plain data), \c value (the copy) and \c values (the number of
-    values walked: the size of the copy), or, if it is not plain data, \c ok (@ref False), \c path (where the first
-    value refused is, relative to \a value: \c .key for a key of a hash and \c [n] for an element of a list, or an
+    @return a hash: \c ok (@ref True if \a value is plain data), \c value (the copy) and \c values (the number of values
+    counted: \a used and the size of the copy), or, if it is not plain data, \c ok (@ref False), \c path (where the
+    first value refused is, relative to \a value: \c .key for a key of a hash and \c [n] for an element of a list, or an
     empty string for \a value itself; a path longer than about 1 kB keeps its outermost part and its innermost step,
     with \c "..." between them, and a key longer than 64 bytes is cut, with \c "..." after it), \c type (its type, a
-    generic name such as \c "object" or \c "closure", never a class name, or the limit that refused it, such as
-    \c "list nested too deeply"), \c limit (only if a limit refused it: \c "depth" or \c "values") and \c values (the
-    number of values walked before the refusal, at most 1000001)
+    generic name such as \c "object" or \c "closure", never a class name, or the limit that refused it, such as \c "list
+    nested too deeply"), \c limit (only if a limit refused it: \c "depth" or \c "values") and \c values (the number of
+    values counted, with \a used, before the refusal: at most 1000001 if \a used is at most 1000000)
+
+    @throw SANDBOX-CAPTURE-ERROR \a used is negative
 
     @see copyPlainDataMembers()
 
     @since v8 2.2
 */
-static hash<auto> SandboxCapture::copyPlainData(auto value) [flags=RET_VALUE_ONLY] {
+static hash<auto> SandboxCapture::copyPlainData(auto value, int used = 0) [flags=RET_VALUE_ONLY] {
     QoreV8PlainCopy st;
+    if (qore_v8_plain_used(st, used, xsink)) {
+        return QoreValue();
+    }
     QoreValue copy = qore_v8_copy_plain(value, st, 0, xsink);
     if (*xsink) {
         copy.discard(xsink);
@@ -359,20 +373,28 @@ static hash<auto> SandboxCapture::copyPlainData(auto value) [flags=RET_VALUE_ONL
 }
 
 //! Returns a copy of a list or a hash whose members are plain data, each member checked as a value of its own
-/** Copies a list or a hash as copyPlainData() does, but with its limits applied to each element of the list or each
-    value of the hash as to a value of its own: the members of the arguments of a call are checked as the values given
-    to the call were (a list of the arguments does not add a level of nesting, and each argument has its own count of
-    values).  Any other value is copied as copyPlainData() copies it.  The raw members are read, so a reference held
-    by the list or the hash is refused, as copyPlainData() refuses one.
+/** Copies a list or a hash as copyPlainData() does, but with the depth limit applied to each element of the list or
+    each value of the hash as to a value of its own, so that the members of the arguments of a call are checked as
+    the values given to the call were (a list of the arguments does not add a level of nesting).  The limit of values
+    applies to all the members together, with \a used: the list or the hash itself is not counted, and each member
+    is counted as copyPlainData() counts a value, so that the arguments of a call, however many, are at most 1000000
+    values in all.  Any other value is copied as copyPlainData() copies it.  The raw members are read, so a reference
+    held by the list or the hash is refused, as copyPlainData() refuses one.
 
     @param value the list or the hash
+    @param used the number of values counted before the copy, as for copyPlainData()
 
-    @return the result as copyPlainData() gives it; \c values is the sum of the members' values
+    @return the result as copyPlainData() gives it; \c values is \a used and the values of all the members
+
+    @throw SANDBOX-CAPTURE-ERROR \a used is negative
 
     @since v8 2.2
 */
-static hash<auto> SandboxCapture::copyPlainDataMembers(auto value) [flags=RET_VALUE_ONLY] {
+static hash<auto> SandboxCapture::copyPlainDataMembers(auto value, int used = 0) [flags=RET_VALUE_ONLY] {
     QoreV8PlainCopy st;
+    if (qore_v8_plain_used(st, used, xsink)) {
+        return QoreValue();
+    }
     QoreValue copy = qore_v8_copy_plain_members(value, st, xsink);
     if (*xsink) {
         copy.discard(xsink);
