@@ -12,7 +12,8 @@ Node's built-in TypeScript transformation is required on Enterprise Linux.
 Fedora and openSUSE also have a distribution TypeScript compiler at the absolute
 path configured in the recipe.
 
-Source preparation excludes ``container-build/`` and ``ts/``, matching the
+Source preparation excludes ``container-build/`` (generated files that earlier
+development snapshots tracked) and ``ts/``, matching the
 Debian source exclusions. The independently built TypeScript app catalogue needs
 its own pinned offline dependency and schema-license inventory. User-provided
 apps can be configured with ``QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT`` or
