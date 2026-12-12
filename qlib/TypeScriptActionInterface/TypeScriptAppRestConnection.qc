@@ -148,28 +148,68 @@ public class TypeScriptAppRestClient inherits RestClient {
         return app_name.val() && OAuth1Apps{app_name.lwr()} ? True : False;
     }
 
+    #! Extracts a string OAuth 1.0a option from primary or fallback key, throwing OAUTH1-ERROR if present with wrong type
+    private:internal static *string extractOAuth1StringOpt(hash<auto> opts, string primary, *string fallback) {
+        if (exists opts{primary}) {
+            if (opts{primary}.typeCode() != NT_STRING) {
+                throw "OAUTH1-ERROR", sprintf("invalid OAuth 1.0a option %y: expected string, got %s",
+                    primary, opts{primary}.fullType());
+            }
+            if (opts{primary}.val()) {
+                return opts{primary};
+            }
+        }
+        if (fallback.val() && exists opts{fallback}) {
+            if (opts{fallback}.typeCode() != NT_STRING) {
+                throw "OAUTH1-ERROR", sprintf("invalid OAuth 1.0a option %y: expected string, got %s",
+                    fallback, opts{fallback}.fullType());
+            }
+            if (opts{fallback}.val()) {
+                return opts{fallback};
+            }
+        }
+        return NOTHING;
+    }
+
+    #! Validates an OAuth 1.0a signature_method and returns the matching crypto digest constant
+    private:internal static string resolveOAuth1Digest(string sig_method) {
+        switch (sig_method) {
+            case "HMAC-SHA256":
+                return CRYPTO_DIGEST_SHA256;
+            case "HMAC-SHA1":
+                return CRYPTO_DIGEST_SHA1;
+            default:
+                throw "OAUTH1-ERROR", sprintf("unsupported OAuth 1.0a signature_method %y; supported methods: "
+                    "\"HMAC-SHA256\", \"HMAC-SHA1\"", sig_method);
+        }
+    }
+
     #! Returns OAuth 1.0a options when OAuth 1.0a signing is enabled for the app and all four credentials are present
     static *hash<auto> extractOAuth1Options(hash<auto> opts, *string app) {
         if (!TypeScriptAppRestClient::isOAuth1Enabled(opts, app)) {
             return NOTHING;
         }
-        *string ck = opts.oauth1_consumer_key.val() ? string(opts.oauth1_consumer_key)
-            : (opts.consumer_key.val() ? string(opts.consumer_key) : NOTHING);
-        *string cs = opts.oauth1_consumer_secret.val() ? string(opts.oauth1_consumer_secret)
-            : (opts.consumer_secret.val() ? string(opts.consumer_secret) : NOTHING);
-        *string at = opts.oauth1_access_token.val() ? string(opts.oauth1_access_token)
-            : (opts.access_token.val() ? string(opts.access_token) : NOTHING);
-        *string ats = opts.oauth1_access_token_secret.val() ? string(opts.oauth1_access_token_secret)
-            : (opts.access_token_secret.val() ? string(opts.access_token_secret) : NOTHING);
+        *string ck = TypeScriptAppRestClient::extractOAuth1StringOpt(opts, "oauth1_consumer_key", "consumer_key");
+        *string cs = TypeScriptAppRestClient::extractOAuth1StringOpt(opts, "oauth1_consumer_secret", "consumer_secret");
+        *string at = TypeScriptAppRestClient::extractOAuth1StringOpt(opts, "oauth1_access_token", "access_token");
+        *string ats = TypeScriptAppRestClient::extractOAuth1StringOpt(opts, "oauth1_access_token_secret",
+            "access_token_secret");
         if (ck.val() && cs.val() && at.val() && ats.val()) {
+            string sig_method = "HMAC-SHA256";
+            if (exists opts.oauth1_signature_method) {
+                if (opts.oauth1_signature_method.typeCode() != NT_STRING) {
+                    throw "OAUTH1-ERROR", sprintf("invalid OAuth 1.0a option \"oauth1_signature_method\": expected "
+                        "string, got %s", opts.oauth1_signature_method.fullType());
+                }
+                sig_method = opts.oauth1_signature_method;
+            }
+            TypeScriptAppRestClient::resolveOAuth1Digest(sig_method);
             return {
                 "consumer_key": ck,
                 "consumer_secret": cs,
                 "access_token": at,
                 "access_token_secret": ats,
-                "signature_method": opts.oauth1_signature_method.val()
-                    ? string(opts.oauth1_signature_method)
-                    : "HMAC-SHA256",
+                "signature_method": sig_method,
             };
         }
         return NOTHING;
@@ -179,7 +219,7 @@ public class TypeScriptAppRestClient inherits RestClient {
     /** @param str the UTF-8 string to encode
         @return percent-encoded string with uppercase hexadecimal escapes
     */
-    static string rfc5849PercentEncode(string str) {
+    private:internal static string rfc5849PercentEncode(string str) {
         binary b = str.toBinary();
         string out = "";
         int len = b.size();
@@ -662,11 +702,29 @@ public class TypeScriptAppRestClient inherits RestClient {
     */
     static string buildOAuth1AuthorizationHeader(string method, string base_url, *string path,
             hash<auto> oauth1_opts, *string timestamp, *string nonce, *string form_body) {
-        if (!oauth1_opts.consumer_key.val() || !oauth1_opts.consumer_secret.val()
-                || !oauth1_opts.access_token.val() || !oauth1_opts.access_token_secret.val()) {
-            throw "OAUTH1-ERROR", "missing required OAuth 1.0a credentials (consumer_key, consumer_secret, "
-                "access_token, access_token_secret)";
+        foreach string field in (("consumer_key", "consumer_secret", "access_token", "access_token_secret")) {
+            auto val = oauth1_opts{field};
+            if (!exists val) {
+                throw "OAUTH1-ERROR", sprintf("missing required OAuth 1.0a option %y", field);
+            }
+            if (val.typeCode() != NT_STRING) {
+                throw "OAUTH1-ERROR", sprintf("invalid OAuth 1.0a option %y: expected string, got %s",
+                    field, val.fullType());
+            }
+            if (!val.val()) {
+                throw "OAUTH1-ERROR", sprintf("missing required OAuth 1.0a option %y: value must be a non-empty string",
+                    field);
+            }
         }
+        string sig_method = "HMAC-SHA256";
+        if (exists oauth1_opts.signature_method) {
+            if (oauth1_opts.signature_method.typeCode() != NT_STRING) {
+                throw "OAUTH1-ERROR", sprintf("invalid OAuth 1.0a option \"signature_method\": expected string, got %s",
+                    oauth1_opts.signature_method.fullType());
+            }
+            sig_method = oauth1_opts.signature_method;
+        }
+        string digest = TypeScriptAppRestClient::resolveOAuth1Digest(sig_method);
         string full_url;
         if (path.val() && path =~ /^https?:\/\//i) {
             full_url = path;
@@ -710,7 +768,6 @@ public class TypeScriptAppRestClient inherits RestClient {
 
         string ts = timestamp.val() ? timestamp : string(get_epoch_seconds(now_utc()));
         string nc = nonce.val() ? nonce : get_random_bytes(16).toHex();
-        string sig_method = oauth1_opts.signature_method ?? "HMAC-SHA256";
 
         list<list<string>> oauth_params = (
             ("oauth_consumer_key", oauth1_opts.consumer_key),
@@ -840,7 +897,6 @@ public class TypeScriptAppRestClient inherits RestClient {
         string signing_key = TypeScriptAppRestClient::rfc5849PercentEncode(oauth1_opts.consumer_secret) + "&"
             + TypeScriptAppRestClient::rfc5849PercentEncode(oauth1_opts.access_token_secret);
 
-        string digest = sig_method == "HMAC-SHA1" ? CRYPTO_DIGEST_SHA1 : CRYPTO_DIGEST_SHA256;
         string signature = hmac(digest, base_string, signing_key).toBase64();
 
         list<list<string>> header_params = oauth_params + (("oauth_signature", signature),);
