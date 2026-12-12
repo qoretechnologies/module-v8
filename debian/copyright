@@ -5,7 +5,7 @@ Source: https://github.com/qoretechnologies/module-v8
 Files-Excluded: ts container-build
 Comment: The independently built TypeScript app catalogue is omitted pending
  its separate offline dependency and third-party schema license inventory.
- The container-build artifacts of earlier upstream releases are also excluded;
+ The container-build artifacts of earlier development snapshots are also excluded;
  all binaries are rebuilt.
 
 Files: *
