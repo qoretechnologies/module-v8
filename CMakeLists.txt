@@ -231,9 +231,7 @@ add_dependencies(${module_name} QORE_INC_FILES)
 
 target_link_libraries(${module_name} ${QORE_LIBRARY})
 
-set(MODULE_DOX_INPUT ${CMAKE_CURRENT_BINARY_DIR}/mainpage.dox ${JAVA_JAR_SRC_STR} ${QPP_DOX})
-string(REPLACE ";" " " MODULE_DOX_INPUT "${MODULE_DOX_INPUT}")
-#message(STATUS mdi: ${MODULE_DOX_INPUT})
+set(MODULE_DOX_INPUT ${CMAKE_CURRENT_BINARY_DIR}/mainpage.dox ${QPP_DOX})
 
 if (DEFINED ENV{DOXYGEN_EXECUTABLE})
     set(DOXYGEN_EXECUTABLE $ENV{DOXYGEN_EXECUTABLE})
@@ -289,12 +287,23 @@ qore_config_info()
 if (DOXYGEN_FOUND)
     qore_wrap_dox(QORE_DOX_SRC ${QORE_DOX_TMPL_SRC})
     add_custom_target(QORE_MOD_DOX_FILES DEPENDS ${QORE_DOX_SRC})
-    add_dependencies(docs-module QORE_MOD_DOX_FILES)
+    add_custom_target(V8_CHECK_DOX_INPUTS
+        COMMAND ${CMAKE_COMMAND}
+            "-DDOX_INPUTS=${MODULE_DOX_INPUT}"
+            -P "${CMAKE_SOURCE_DIR}/cmake/CheckDoxInputs.cmake"
+        COMMENT "Verifying Doxygen input files"
+        VERBATIM
+    )
+    add_dependencies(V8_CHECK_DOX_INPUTS ${module_name} QORE_MOD_DOX_FILES)
+    add_dependencies(docs-module QORE_MOD_DOX_FILES V8_CHECK_DOX_INPUTS)
 endif()
 
 # Resolve native-to-helper API links after both helper tag files are complete.
 if (COMMAND qore_binary_module_two_phase_docs)
     qore_binary_module_two_phase_docs(v8 "TypeScriptProxy;TypeScriptActionInterface")
+    if (DOXYGEN_FOUND AND TARGET docs-module-final)
+        add_dependencies(docs-module-final V8_CHECK_DOX_INPUTS)
+    endif()
 endif()
 
 if(DOXYGEN_FOUND AND QORE_V8_STRICT_DOCS)
