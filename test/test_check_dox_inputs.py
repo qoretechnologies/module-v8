@@ -37,6 +37,19 @@ class CheckDoxInputsTest(unittest.TestCase):
             self.assertNotEqual(res.returncode, 0)
             self.assertIn("DOX_INPUTS is empty", res.stderr)
 
+    def test_empty_only_list_fails(self) -> None:
+        for val in (";", ";;;"):
+            res = run_check(val)
+            self.assertNotEqual(res.returncode, 0, f"expected failure for {val!r}")
+            self.assertIn("DOX_INPUTS is empty", res.stderr)
+
+    def test_cmake_false_missing_paths_fail(self) -> None:
+        for val in ("/nonexistent/x-NOTFOUND", "off", "FALSE", "0"):
+            res = run_check(val)
+            self.assertNotEqual(res.returncode, 0, f"expected failure for {val!r}")
+            self.assertIn("Missing Doxygen input file(s):", res.stderr)
+            self.assertIn(val, res.stderr)
+
     def test_single_missing_file_fails(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             missing = pathlib.Path(td) / "missing.dox"
