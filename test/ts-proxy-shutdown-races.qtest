@@ -660,13 +660,14 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         }
 
         # --- 4a-2: Continuous stale/missing-PID flood bounded by absolute startup_limit (Blocker 2 / D401 / A163) ---
+        # Start live anchor proxy under the original startup timeout BEFORE tightening startup_limit to 2s
+        # so slow CI pod startup (2.5-7s) never fails fixture setup (keeps master alive when worker unwinds)
+        JavaScriptProgramProxy anchor();
+        on_exit delete anchor;
+
         date orig_to = JavaScriptProgramProxy::getStartupTimeout();
         JavaScriptProgramProxy::setStartupTimeout(2s);
         on_exit JavaScriptProgramProxy::setStartupTimeout(orig_to);
-
-        # Live anchor proxy keeps master alive when the timed-out constructor unwinds (avoids circular wait P:326-345)
-        JavaScriptProgramProxy anchor();
-        on_exit delete anchor;
 
         Mutex ctrl_m();
         bool stop_flood = False;
@@ -674,7 +675,6 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         *int captured_real_pid;
         *Queue captured_q;
         *Socket retained_real_sock;
-        hash<string, Process> spawned_procs();
         *Process owned_child;
         *hash<auto> tail_to_clean;
         Queue spawned_q();
@@ -703,29 +703,35 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
             }
         };
 
-        JavaScriptProgramProxy::setTestChildSpawnedHook(sub (Process child) {
-            AutoLock al(ctrl_m);
-            string k = string(child.id());
-            spawned_procs{k} = child;
-            if (exists captured_real_pid && child.id() == captured_real_pid) {
-                owned_child = child;
+        # Capture (child, cmdq) at spawn so flooding starts immediately even when child boot exceeds 2s
+        JavaScriptProgramProxy::setTestChildSpawnedHook(sub (Process child, Queue q) {
+            bool first = False;
+            int cpid = child.id();
+            {
+                AutoLock al(ctrl_m);
+                if (!exists captured_real_pid) {
+                    captured_real_pid = cpid;
+                    captured_q = q;
+                    owned_child = child;
+                    first = True;
+                }
             }
-        });
+            if (first) {
+                spawned_q.push({"pid": cpid, "q": q});
+            }
+        }, True);
+        # Installed before starting p_timeout so a fast-booting child (< 2s) cannot commit early or preempt flood
         JavaScriptProgramProxy::setTestMasterHoldCcOkHook(*string sub (int cpid, Queue q, Socket real_sock) {
             {
                 AutoLock al(ctrl_m);
-                if (exists captured_real_pid) {
+                if (exists retained_real_sock) {
                     return "push";
                 }
-                captured_real_pid = cpid;
-                captured_q = q;
-                retained_real_sock = real_sock;
-                string k = string(cpid);
-                if (spawned_procs{k}) {
-                    owned_child = spawned_procs{k};
+                if (exists captured_real_pid && cpid != captured_real_pid) {
+                    return "push";
                 }
+                retained_real_sock = real_sock;
             }
-            spawned_q.push({"pid": cpid, "q": q});
             # Immediate retain keeps real_sock open (separated from tail_to_clean) without blocking masterListenerThread
             return "retain";
         });

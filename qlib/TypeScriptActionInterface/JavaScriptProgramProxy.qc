@@ -262,6 +262,9 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         #! Test hook called in debug mode in startChildProcess() after registering on_exit cleanup and before child.running()
         static *code test_child_spawned_hook;
 
+        #! Whether @ref test_child_spawned_hook expects (child, cmdq) instead of (child)
+        static bool test_child_spawned_hook_with_queue = False;
+
         #! Test hook called in debug mode in terminateAndWait() after target.wait() completes with (target, reaped, wait_err)
         static *code test_post_wait_hook;
 
@@ -994,10 +997,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     }
 
     #! Sets the hook called in startChildProcess() after registering on_exit cleanup and before child.running() (debug tests only)
-    static setTestChildSpawnedHook(*code hook) [dom=PROCESS_CONTROL] {
+    static setTestChildSpawnedHook(*code hook, bool with_queue = False) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
         @debug {
             test_child_spawned_hook = hook;
+            test_child_spawned_hook_with_queue = hook ? with_queue : False;
         }
     }
 
@@ -2608,7 +2612,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         @debug {
             *code sh = test_child_spawned_hook;
             if (sh) {
-                sh(child);
+                if (test_child_spawned_hook_with_queue) {
+                    sh(child, cmdq);
+                } else {
+                    sh(child);
+                }
             }
         }
         if (!child.running()) {
