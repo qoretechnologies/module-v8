@@ -250,6 +250,15 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         #! Test hook called in debug mode at the start of destructor() cleanup (allows injecting destructor errors)
         static *code test_proxy_destructor_hook;
 
+        #! Test hook called in debug mode in masterListenerThread() right before handed_off = True / q.push(CC_OK)
+        static *code test_master_hold_cc_ok_hook;
+
+        #! Test hook called in debug mode in shutdown() under global_lock right before shutdown_done_cond.wait()
+        static *code test_shutdown_waiter_registered_hook;
+
+        #! Test hook called in debug mode in shutdown() under global_lock right after shutdown_done_cond.wait() returns
+        static *code test_shutdown_waiter_resumed_hook;
+
         #! Child Process handles whose termination/reap did not complete within the bounded wait
         /** Retained process-wide so ownership is not dropped on restart or proxy destruction while the child
             may still exit and be reaped later via @ref reapUnreapedProcs().  Protected by @ref unreaped_m.
@@ -931,6 +940,51 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         return es_cnt.getCount();
     }
 
+    #! Returns the event listener Counter handle (debug tests only)
+    Counter testGetEventListenerCounter() [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("read the event listener state of the TypeScript action proxies");
+        return es_cnt;
+    }
+
+    #! Pins and kills the current child process via killChild() (debug tests only)
+    testKillCurrentChild() [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("use a test hook of the TypeScript action proxies");
+        @debug {
+            *Process target;
+            {
+                AutoLock al(m);
+                target = active_gen ? active_gen.proc : proc;
+            }
+            if (target) {
+                killChild(target);
+            }
+        }
+    }
+
+    #! Sets the hook called in masterListenerThread() right before handed_off = True / q.push(CC_OK) (debug tests only)
+    static setTestMasterHoldCcOkHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        @debug {
+            test_master_hold_cc_ok_hook = hook;
+        }
+    }
+
+    #! Sets the hook called in shutdown() under global_lock right before shutdown_done_cond.wait() (debug tests only)
+    static setTestShutdownWaiterRegisteredHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        @debug {
+            test_shutdown_waiter_registered_hook = hook;
+        }
+    }
+
+    #! Sets the hook called in shutdown() under global_lock right after shutdown_done_cond.wait() returns (debug tests only)
+    static setTestShutdownWaiterResumedHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        @debug {
+            test_shutdown_waiter_resumed_hook = hook;
+        }
+    }
+
     #! Returns @ref True if the module's test hooks are active: the module is compiled with debugging enabled (for tests)
     /** A test of the hooks skips otherwise, also when the module is loaded from a binary module compiled without it
 
@@ -1040,7 +1094,19 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                         ++shutdown_done_waiters;
                         {
                             on_exit --shutdown_done_waiters;
+                            @debug {
+                                *code swhook = test_shutdown_waiter_registered_hook;
+                                if (swhook) {
+                                    swhook();
+                                }
+                            }
                             shutdown_done_cond.wait(global_lock);
+                            @debug {
+                                *code srhook = test_shutdown_waiter_resumed_hook;
+                                if (srhook) {
+                                    srhook(active_shutdown_deletes, cmap.size());
+                                }
+                            }
                         }
                         continue;
                     } else if (!cmap) {
@@ -2067,6 +2133,19 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                     };
                     TSAI::info("Received startup confirmation message for proxy PID %d; sending notification on msg "
                         "queue", v.pid);
+                    @debug {
+                        *code hhook = test_master_hold_cc_ok_hook;
+                        if (hhook) {
+                            *string action = hhook(v.pid, q, s0);
+                            if (action == "close") {
+                                continue;
+                            }
+                            if (action == "retain") {
+                                handed_off = True;
+                                continue;
+                            }
+                        }
+                    }
                     handed_off = True;
                     q.push(msg);
                 } catch (hash<ExceptionInfo> ex) {
@@ -2499,9 +2578,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 throw "CHILD-ERROR", sprintf("The child process did not start within the startup "
                     "timeout (%y); see JavaScriptProgramProxy::setStartupTimeout()", startup_limit);
             }
+            date slice = remaining < 250ms ? remaining : 250ms;
+            if (slice < 1ms) {
+                slice = 1ms;
+            }
             hash<auto> h;
             try {
-                h = cmdq.get(remaining < 250ms ? remaining : 250ms);
+                h = cmdq.get(slice);
             } catch (hash<ExceptionInfo> ex) {
                 logChildOutput(False, child);
                 if (ex.err != "QUEUE-TIMEOUT") {

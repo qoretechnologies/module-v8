@@ -131,6 +131,9 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         JavaScriptProgramProxy::setTestStopChildHook();
         JavaScriptProgramProxy::setTestBeforeStopEventListenerForGenHook();
         JavaScriptProgramProxy::setTestProxyDestructorHook();
+        JavaScriptProgramProxy::setTestMasterHoldCcOkHook();
+        JavaScriptProgramProxy::setTestShutdownWaiterRegisteredHook();
+        JavaScriptProgramProxy::setTestShutdownWaiterResumedHook();
         unsetenv("TS_PROXY_TEST_FORCE_PARENT_SEND_ERROR");
         unsetenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE");
         unsetenv("TS_PROXY_TEST_FORCE_LISTENER_SPAWN_ERROR");
@@ -160,20 +163,34 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
             .getChildProviderEx(Action));
     }
 
-    #! Creates a connected TCP loopback socket pair {"server": s1, "client": s2}
-    private hash<auto> makeSocketPair() {
+    #! Creates a connected TCP loopback socket pair {"a": peer, "b": cli}, optionally capped by abs_deadline
+    private hash<auto> makeSocketPair(*date abs_deadline) {
         Socket srv();
+        on_exit {
+            try { srv.close(); } catch () {}
+        }
         srv.bind("127.0.0.1:0");
         srv.listen();
         int port = srv.getSocketInfo().port;
+        date rem_conn = abs_deadline ? (abs_deadline - now_us()) : Guard;
+        if (rem_conn <= 0us) {
+            throw "BUDGET-EXPIRED", "socket pair connect budget expired";
+        }
         Socket cli();
-        cli.connect("127.0.0.1:" + port, Guard);
-        Socket peer = srv.accept(Guard);
-        srv.close();
+        on_error {
+            try { cli.close(); } catch () {}
+        }
+        cli.connect("127.0.0.1:" + port, rem_conn);
+        # Recompute remaining budget before accept after connect
+        date rem_acc = abs_deadline ? (abs_deadline - now_us()) : Guard;
+        if (rem_acc <= 0us) {
+            throw "BUDGET-EXPIRED", "socket pair accept budget expired";
+        }
+        Socket peer = srv.accept(rem_acc);
         return {"a": peer, "b": cli};
     }
 
-    #! Asserts that reading from @a peer observes EOF / close within Guard
+    #! Asserts that reading from @a peer observes genuine remote EOF / SOCKET-CLOSED within Guard
     private assertPeerEof(Socket peer, string msg) {
         bool eof = False;
         try {
@@ -182,7 +199,7 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
                 eof = True;
             }
         } catch (hash<ExceptionInfo> ex) {
-            if (ex.err == "SOCKET-CLOSED" || ex.err == "SOCKET-RECV-ERROR" || ex.err == "SOCKET-NOT-OPEN") {
+            if (ex.err == "SOCKET-CLOSED") {
                 eof = True;
             } else {
                 rethrow;
@@ -370,7 +387,7 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         assertTrue(True, "proxy destroyed cleanly after spawn rollback");
     }
 
-    #! Test 3c: Post-selection stop while B listener is live (R2 Finding 2)
+    #! Test 3c: Delayed A stopEventListenerForGen(gen_a_id) after B is live preserves B listener (Blocker 1 / D399)
     testPostSelectionStopPreservesB() {
         skipIfNoHooks();
         TypeScriptActionEventDataProvider prov = getProvider();
@@ -383,8 +400,48 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         int pid_a = proxy.getInfo()."proxy-pid";
         assertTrue(exists obs.events.get(Guard), "child A listener delivered initial event");
 
-        # Trigger a restart to install child B and verify B's listener is live
-        kill(pid_a, SIGKILL);
+        Queue hook_entered();
+        Queue release_stop();
+        Queue w1_done();
+        bool release_pushed = False;
+        bool hook_released = False;
+        bool w1_joined = False;
+
+        JavaScriptProgramProxy::setTestBeforeStopEventListenerForGenHook(sub (int gid) {
+            hook_entered.push(gid);
+            auto tok = release_stop.get(Guard);
+            if (tok !== True) {
+                throw "BARRIER-TIMEOUT", "release_stop was not explicitly signaled";
+            }
+            hook_released = True;
+        });
+        on_exit {
+            if (!release_pushed) {
+                release_stop.push(True);
+            }
+            JavaScriptProgramProxy::setTestBeforeStopEventListenerForGenHook();
+            if (!w1_joined) {
+                try { w1_done.get(Guard); } catch () {}
+            }
+        }
+
+        background sub () {
+            *string err;
+            *string desc;
+            try {
+                proxy.testKillCurrentChild();
+            } catch (hash<ExceptionInfo> ex) {
+                err = ex.err;
+                desc = ex.desc;
+            }
+            w1_done.push({"done": True, "err": err, "desc": desc});
+        }();
+
+        int halted_gid = hook_entered.get(Guard);
+        assertGt(0, halted_gid, "A killChild path paused before stopEventListenerForGen(gen_a_id)");
+        assertFalse(Process::checkPid(pid_a), "child A already reaped before delayed listener stop");
+
+        # Wait deterministically for automatic restart to child B
         int pid_b = pid_a;
         date deadline = now_us() + Guard;
         while (pid_b == pid_a && now_us() < deadline) {
@@ -394,12 +451,27 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
             }
         }
         assertNeq(pid_a, pid_b, "child B replaced child A");
-        *int tid_b = proxy.getInfo()."event-listener-tid";
-        assertTrue(exists tid_b, "child B event listener is live");
 
-        # Verify calling stopEventListenerForGen with stale gen_id (via a late A event or old gen) does not disturb B
-        assertTrue(exists obs.events.get(Guard), "child B listener continues delivering events");
+        # Clear old backlog AFTER PID transition and require a B-specific fresh event BEFORE releasing A
+        obs.events.clear();
+        assertTrue(exists obs.events.get(Guard), "child B delivered a fresh event before releasing A stop");
+        *int tid_b = proxy.getInfo()."event-listener-tid";
+        assertTrue(exists tid_b && tid_b > 0, "child B event listener TID is live");
+
+        # Explicitly release A's delayed stopEventListenerForGen(gen_a_id) and join Worker 1
+        release_pushed = True;
+        release_stop.push(True);
+        hash<auto> r1 = w1_done.get(Guard);
+        w1_joined = True;
+        assertTrue(r1.done, "A killChild worker completed");
+        assertNothing(r1.err, sprintf("A killChild worker had no error: %y", r1));
+        assertTrue(hook_released, "A stop barrier was explicitly released");
+
+        # Clear queued events and require fresh B delivery, same TID, and A reaped
+        obs.events.clear();
+        assertTrue(exists obs.events.get(Guard), "child B delivered fresh event after delayed A stop joined");
         assertEq(tid_b, proxy.getInfo()."event-listener-tid", "child B listener TID unchanged");
+        assertFalse(Process::checkPid(pid_a), "child A remains reaped");
     }
 
     #! Test 3d: Late A CC_EVENT_START and unattested CC_EVENT_START after B is live (Addendum Finding 1)
@@ -456,103 +528,545 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         assertTrue(exists obs.events.get(Guard), "B listener continues delivering events after stale rejections");
     }
 
-    #! Test 4a: Mismatched, missing, non-int PID CC_OK rejected; socketless internal CC_ERR works (R2 Finding 3 + Addendum Finding 2)
+    #! Test 4a: Mismatched/missing/non-int PID CC_OK rejected, continuous flood bounded by absolute deadline, internal CC_ERR works
     testStartupIdentityAndDeadline() {
         skipIfNoHooks();
-        JavaScriptProgramProxy proxy();
-        int pid_a = proxy.getInfo()."proxy-pid";
+        # --- 4a-1: Finite mismatched/missing/non-int PID prefix -> peer EOF -> real B commits ---
+        {
+            JavaScriptProgramProxy proxy();
+            int pid_a = proxy.getInfo()."proxy-pid";
 
-        # Pre-enqueue mismatched PID, missing PID, and non-int PID CC_OK messages before triggering restart
-        hash<auto> sp_mis = makeSocketPair();
-        hash<auto> sp_miss = makeSocketPair();
-        hash<auto> sp_bad = makeSocketPair();
-        on_exit {
-            try { sp_mis.b.close(); } catch () {}
-            try { sp_miss.b.close(); } catch () {}
-            try { sp_bad.b.close(); } catch () {}
+            hash<auto> sp_mis = makeSocketPair();
+            hash<auto> sp_miss = makeSocketPair();
+            hash<auto> sp_bad = makeSocketPair();
+            on_exit {
+                try { sp_mis.a.close(); } catch () {}
+                try { sp_mis.b.close(); } catch () {}
+                try { sp_miss.a.close(); } catch () {}
+                try { sp_miss.b.close(); } catch () {}
+                try { sp_bad.a.close(); } catch () {}
+                try { sp_bad.b.close(); } catch () {}
+            }
+
+            proxy.testPushCmdq({"cmd": CC_OK, "pid": pid_a, "socket": sp_mis.a});
+            proxy.testPushCmdq({"cmd": CC_OK, "socket": sp_miss.a});
+            proxy.testPushCmdq({"cmd": CC_OK, "pid": "bad", "socket": sp_bad.a});
+
+            setenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE", "1");
+            try {
+                proxy.getDynamicOptions(App, "js-action", NOTHING, NOTHING, NOTHING);
+            } catch () {
+            }
+            int pid_b = proxy.getInfo()."proxy-pid";
+            assertNeq(pid_a, pid_b, "real attested child B committed after rejecting stale/unattested CC_OK");
+            assertFalse(sp_mis.a.isOpen(), "mismatched-PID sender socket closed");
+            assertPeerEof(sp_mis.b, "mismatched-PID CC_OK socket closed (peer EOF)");
+            assertFalse(sp_miss.a.isOpen(), "missing-PID sender socket closed");
+            assertPeerEof(sp_miss.b, "missing-PID CC_OK socket closed (peer EOF)");
+            assertFalse(sp_bad.a.isOpen(), "non-int-PID sender socket closed");
+            assertPeerEof(sp_bad.b, "non-int-PID CC_OK socket closed (peer EOF)");
+
+            # --- 4a-3: Socketless internal CC_ERR (no pid, no socket) must still abort startup and reap child ---
+            proxy.testPushCmdq({
+                "cmd": CC_ERR,
+                "ex": <ExceptionInfo>{"err": "INTERNAL-STARTUP-ERR", "desc": "simulated internal error"},
+            });
+            setenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE", "1");
+            assertThrows("SOCKET-NOT-OPEN", sub () {
+                proxy.getDynamicOptions(App, "js-action", NOTHING, NOTHING, NOTHING);
+            }, NOTHING, "socketless internal CC_ERR aborted restart cleanly");
+            assertEq(pid_b, proxy.getInfo()."proxy-pid", "failed restart did not replace child B");
         }
 
-        proxy.testPushCmdq({"cmd": CC_OK, "pid": pid_a, "socket": sp_mis.a});
-        proxy.testPushCmdq({"cmd": CC_OK, "socket": sp_miss.a});
-        proxy.testPushCmdq({"cmd": CC_OK, "pid": "bad", "socket": sp_bad.a});
+        # --- 4a-2: Continuous stale/missing-PID flood bounded by absolute startup_limit (Blocker 2 / D401 / A163) ---
+        date orig_to = JavaScriptProgramProxy::getStartupTimeout();
+        JavaScriptProgramProxy::setStartupTimeout(2s);
+        on_exit JavaScriptProgramProxy::setStartupTimeout(orig_to);
 
-        # Trigger restart: startChildProcess() must reject all 3 stale/unattested sockets and commit real child B
-        setenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE", "1");
-        try {
-            proxy.getDynamicOptions(App, "js-action", NOTHING, NOTHING, NOTHING);
-        } catch () {
-        }
-        int pid_b = proxy.getInfo()."proxy-pid";
-        assertNeq(pid_a, pid_b, "real attested child B committed after rejecting stale/unattested CC_OK");
-        assertPeerEof(sp_mis.b, "mismatched-PID CC_OK socket closed (peer EOF)");
-        assertPeerEof(sp_miss.b, "missing-PID CC_OK socket closed (peer EOF)");
-        assertPeerEof(sp_bad.b, "non-int-PID CC_OK socket closed (peer EOF)");
+        # Live anchor proxy keeps master alive when the timed-out constructor unwinds (avoids circular wait P:326-345)
+        JavaScriptProgramProxy anchor();
+        on_exit delete anchor;
 
-        # Socketless internal CC_ERR (no pid, no socket) must still abort startup and reap child
-        proxy.testPushCmdq({
-            "cmd": CC_ERR,
-            "ex": <ExceptionInfo>{"err": "INTERNAL-STARTUP-ERR", "desc": "simulated internal error"},
+        Mutex ctrl_m();
+        bool stop_flood = False;
+        bool master_released = False;
+        *int captured_real_pid;
+        *Queue captured_q;
+        *hash<auto> tail_to_clean;
+        Queue spawned_q();
+        Queue release_master();
+        Queue timeout_seen_q();
+        Queue worker_done();
+        Queue feeder_done();
+        bool worker_joined = False;
+        bool feeder_joined = False;
+
+        code releaseMasterOnce = sub () {
+            bool do_push = False;
+            {
+                AutoLock al(ctrl_m);
+                if (!master_released) {
+                    master_released = True;
+                    do_push = True;
+                }
+            }
+            if (do_push) {
+                release_master.push(True);
+            }
+        };
+
+        JavaScriptProgramProxy::setTestMasterHoldCcOkHook(*string sub (int cpid, Queue q, Socket real_sock) {
+            {
+                AutoLock al(ctrl_m);
+                if (exists captured_real_pid) {
+                    return "push";
+                }
+                captured_real_pid = cpid;
+                captured_q = q;
+            }
+            spawned_q.push({"pid": cpid, "q": q});
+            release_master.get(Guard);
+            return "close";
         });
-        setenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE", "1");
-        assertThrows("SOCKET-NOT-OPEN", sub () {
-            proxy.getDynamicOptions(App, "js-action", NOTHING, NOTHING, NOTHING);
-        }, NOTHING, "socketless internal CC_ERR aborted restart cleanly");
-        assertEq(pid_b, proxy.getInfo()."proxy-pid", "failed restart did not replace child B");
+        JavaScriptProgramProxy::setTestAfterTerminateHook(sub (Process target) {
+            bool match = False;
+            {
+                AutoLock al(ctrl_m);
+                if (exists captured_real_pid && target.id() == captured_real_pid) {
+                    match = True;
+                    stop_flood = True;
+                }
+            }
+            if (match) {
+                timeout_seen_q.push(now_us());
+                releaseMasterOnce();
+            }
+        });
+
+        # Single absolute escape time (5s < Guard=15s)
+        date t0 = now_us();
+        date flood_escape = t0 + 5s;
+
+        on_exit {
+            {
+                AutoLock al(ctrl_m);
+                stop_flood = True;
+            }
+            releaseMasterOnce();
+            JavaScriptProgramProxy::setTestMasterHoldCcOkHook();
+            JavaScriptProgramProxy::setTestAfterTerminateHook();
+            if (!feeder_joined) {
+                try {
+                    *hash<auto> f_ex = feeder_done.get(Guard);
+                    if (f_ex && f_ex.unresolved_tail) {
+                        tail_to_clean = f_ex.unresolved_tail;
+                    }
+                } catch () {}
+            }
+            if (!worker_joined) {
+                try { worker_done.get(Guard); } catch () {}
+            }
+            # Run tail cleanup even on assertion failure
+            if (captured_q) {
+                while (captured_q.size() > 0) {
+                    try {
+                        hash<auto> leftover = captured_q.get(1ms);
+                        if (leftover.socket) {
+                            try { leftover.socket.close(); } catch () {}
+                        }
+                    } catch () {
+                        break;
+                    }
+                }
+            }
+            if (tail_to_clean) {
+                try { tail_to_clean.a.close(); } catch () {}
+                try { tail_to_clean.b.close(); } catch () {}
+            }
+        }
+
+        background sub () {
+            *string err;
+            *string desc;
+            try {
+                JavaScriptProgramProxy p_timeout();
+            } catch (hash<ExceptionInfo> ex) {
+                err = ex.err;
+                desc = ex.desc;
+            }
+            worker_done.push({"done": True, "err": err, "desc": desc, "t_end": now_us()});
+        }();
+
+        hash<auto> spawn_info = spawned_q.get(Guard);
+        int real_pid = spawn_info.pid;
+        Queue q = spawn_info.q;
+
+        # Constant-FD, single in-flight pair feeder (superseding D87-96 per r2 addendum)
+        background sub () {
+            int mismatched_eof = 0;
+            int missing_eof = 0;
+            *date last_mismatched_t;
+            *date last_missing_t;
+            bool escaped = False;
+            *hash<ExceptionInfo> feeder_err;
+            *hash<auto> unresolved_tail;
+            int seq = 0;
+            on_exit {
+                if (escaped || exists feeder_err) {
+                    releaseMasterOnce();
+                }
+                feeder_done.push({
+                    "done": True,
+                    "err": feeder_err ? feeder_err.err : NOTHING,
+                    "desc": feeder_err ? feeder_err.desc : NOTHING,
+                    "mismatched_eof": mismatched_eof,
+                    "missing_eof": missing_eof,
+                    "last_mismatched_t": last_mismatched_t,
+                    "last_missing_t": last_missing_t,
+                    "escaped": escaped,
+                    "unresolved_tail": unresolved_tail,
+                });
+            }
+            try {
+                while (True) {
+                    bool stopped;
+                    {
+                        AutoLock al(ctrl_m);
+                        stopped = stop_flood;
+                    }
+                    if (stopped) {
+                        break;
+                    }
+                    date rem = flood_escape - now_us();
+                    if (rem <= 0us) {
+                        escaped = True;
+                        break;
+                    }
+                    hash<auto> sp;
+                    try {
+                        sp = makeSocketPair(flood_escape);
+                    } catch (hash<ExceptionInfo> ex) {
+                        if (ex.err == "BUDGET-EXPIRED" || ex.err == "SOCKET-TIMEOUT") {
+                            escaped = True;
+                            break;
+                        }
+                        rethrow;
+                    }
+                    bool is_missing = ((seq++ % 2) == 1);
+                    if (is_missing) {
+                        q.push({"cmd": CC_OK, "socket": sp.a});
+                    } else {
+                        q.push({"cmd": CC_OK, "pid": real_pid + 100000, "socket": sp.a});
+                    }
+                    bool got_remote_eof = False;
+                    while (True) {
+                        {
+                            AutoLock al(ctrl_m);
+                            stopped = stop_flood;
+                        }
+                        if (stopped) {
+                            break;
+                        }
+                        date rrem = flood_escape - now_us();
+                        if (rrem <= 0us) {
+                            escaped = True;
+                            break;
+                        }
+                        date rslice = rrem < 50ms ? rrem : 50ms;
+                        if (rslice < 1ms) {
+                            rslice = 1ms;
+                        }
+                        try {
+                            *binary b = sp.b.recvBinary(1, rslice);
+                            if (!b || !b.size()) {
+                                got_remote_eof = True;
+                                break;
+                            }
+                        } catch (hash<ExceptionInfo> ex) {
+                            if (ex.err == "SOCKET-TIMEOUT") {
+                                continue;
+                            }
+                            if (ex.err == "SOCKET-CLOSED") {
+                                got_remote_eof = True;
+                                break;
+                            }
+                            # Generic SOCKET-RECV-ERROR or any other error is NOT EOF: fail feeder
+                            unresolved_tail = sp;
+                            rethrow;
+                        }
+                    }
+                    if (got_remote_eof) {
+                        # ::close(fd) sends TCP FIN before QoreSocket::close() stores QORE_INVALID_SOCKET;
+                        # allow the in-progress close() to finish updating isOpen()
+                        date close_sync_end = now_us() + 100ms;
+                        while (sp.a.isOpen() && now_us() < close_sync_end) {
+                            usleep(1ms);
+                        }
+                        if (sp.a.isOpen()) {
+                            unresolved_tail = sp;
+                            throw "FEEDER-ERROR", "peer observed EOF while sp.a is still open";
+                        }
+                        date now_t = now_us();
+                        if (is_missing) {
+                            ++missing_eof;
+                            last_missing_t = now_t;
+                        } else {
+                            ++mismatched_eof;
+                            last_mismatched_t = now_t;
+                        }
+                        # Immediate local peer close keeps FDs O(1)
+                        try { sp.b.close(); } catch () {}
+                    } else {
+                        unresolved_tail = sp;
+                        break;
+                    }
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                feeder_err = ex;
+            }
+        }();
+
+        hash<auto> r1 = worker_done.get(Guard);
+        worker_joined = True;
+        {
+            AutoLock al(ctrl_m);
+            stop_flood = True;
+        }
+        releaseMasterOnce();
+        hash<auto> f = feeder_done.get(Guard);
+        feeder_joined = True;
+        tail_to_clean = f.unresolved_tail;
+
+        date t_timeout = timeout_seen_q.get(Guard);
+        date detect_elapsed = t_timeout - t0;
+        date cleanup_elapsed = r1.t_end - t_timeout;
+
+        assertTrue(f.done, "feeder completed");
+        assertNothing(f.err, sprintf("feeder had no error: %y", f));
+        assertFalse(f.escaped, "feeder did not hit 5s escape (deadline was not reset)");
+        assertTrue(r1.done, "timed-out constructor worker completed");
+        assertEq("CHILD-ERROR", r1.err, sprintf("continuous flood timed out with CHILD-ERROR: %y", r1));
+        assertRegex("did not start within", r1.desc, "timeout message reports startup timeout");
+        assertGe(2s, detect_elapsed, sprintf("timeout detection >= 2s (actual %y)", detect_elapsed));
+        assertLt(4s, detect_elapsed, sprintf("timeout detection < 4s despite continuous flood (actual %y)", detect_elapsed));
+        assertLt(2s, cleanup_elapsed, sprintf("cleanup latency < 2s (actual %y)", cleanup_elapsed));
+        assertGe(2, f.mismatched_eof, sprintf("mismatched-PID messages processed (%d)", f.mismatched_eof));
+        assertGe(2, f.missing_eof, sprintf("missing-PID messages processed (%d)", f.missing_eof));
+        assertGe(1500ms, f.last_mismatched_t - t0, "mismatched-PID messages processed through near deadline");
+        assertGe(1500ms, f.last_missing_t - t0, "missing-PID messages processed through near deadline");
+        assertFalse(Process::checkPid(real_pid), "timed-out real child was terminated and reaped");
     }
 
-    #! Test 4b: CC_ERR with attached socket closes socket and reaps child (R2 Finding 3)
+    #! Test 4b: Matching-PID socketed CC_ERR closes retained socket and actively reaps child (Blocker 3 / D402)
     testStartupErrClosesSocketAndReaps() {
         skipIfNoHooks();
-        JavaScriptProgramProxy proxy();
-        hash<auto> sp = makeSocketPair();
-        on_exit { try { sp.b.close(); } catch () {} }
+        # Live anchor proxy keeps master alive across failed constructor
+        JavaScriptProgramProxy anchor();
+        on_exit delete anchor;
 
-        # Inject CC_ERR with attached socket
-        proxy.testPushCmdq({
-            "cmd": CC_ERR,
-            "socket": sp.a,
-            "ex": <ExceptionInfo>{"err": "STALE-ERR", "desc": "unattested socketed error"},
-        });
-        setenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE", "1");
-        try {
-            proxy.getDynamicOptions(App, "js-action", NOTHING, NOTHING, NOTHING);
-        } catch () {
+        # --- Constructor path ---
+        {
+            Mutex hm();
+            bool injected = False;
+            *hash<auto> retained;
+            Queue term_seen();
+            on_exit {
+                JavaScriptProgramProxy::setTestMasterHoldCcOkHook();
+                JavaScriptProgramProxy::setTestAfterTerminateHook();
+                if (retained) {
+                    try { retained.a.close(); } catch () {}
+                    try { retained.b.close(); } catch () {}
+                    try { retained.real_sock.close(); } catch () {}
+                }
+            }
+            JavaScriptProgramProxy::setTestMasterHoldCcOkHook(*string sub (int cpid, Queue q, Socket real_sock) {
+                {
+                    AutoLock al(hm);
+                    if (injected) {
+                        return "push";
+                    }
+                    injected = True;
+                }
+                hash<auto> sp = makeSocketPair();
+                retained = {"pid": cpid, "a": sp.a, "b": sp.b, "real_sock": real_sock};
+                q.push({
+                    "cmd": CC_ERR,
+                    "pid": cpid,
+                    "socket": sp.a,
+                    "ex": <ExceptionInfo>{"err": "MATCHING-PID-CC-ERR", "desc": "injected matching-pid startup error"},
+                });
+                # Retain real_sock open so child cannot exit spontaneously before terminateAndWaitProc()
+                return "retain";
+            });
+            JavaScriptProgramProxy::setTestAfterTerminateHook(sub (Process target) {
+                if (retained && target.id() == retained.pid) {
+                    term_seen.push(True);
+                }
+            });
+
+            assertThrows("MATCHING-PID-CC-ERR", "injected matching-pid startup error", sub () {
+                JavaScriptProgramProxy p_err();
+            }, NOTHING, "matching-PID socketed CC_ERR propagated exact error");
+
+            assertTrue(exists retained, "hook intercepted spawned child");
+            # Assert BEFORE closing retained references (catches binding-after-throw mutant!)
+            assertFalse(retained.a.isOpen(), "on_exit explicitly closed handshake_sock (sp.a)");
+            assertPeerEof(retained.b, "peer observed genuine remote EOF while sp.a reference is still retained");
+            assertTrue(term_seen.get(Guard), "terminateAndWaitProc entered while real_sock remained open");
+            assertFalse(Process::checkPid(retained.pid), "spawned child was terminated and reaped");
         }
-        assertPeerEof(sp.b, "socket attached to CC_ERR was closed (peer EOF)");
+
+        # --- Restart path (no commit; pid_a preserved) ---
+        {
+            JavaScriptProgramProxy proxy();
+            int pid_a = proxy.getInfo()."proxy-pid";
+            Mutex hm();
+            bool injected = False;
+            *hash<auto> retained;
+            Queue term_seen();
+            on_exit {
+                JavaScriptProgramProxy::setTestMasterHoldCcOkHook();
+                JavaScriptProgramProxy::setTestAfterTerminateHook();
+                if (retained) {
+                    try { retained.a.close(); } catch () {}
+                    try { retained.b.close(); } catch () {}
+                    try { retained.real_sock.close(); } catch () {}
+                }
+            }
+            JavaScriptProgramProxy::setTestMasterHoldCcOkHook(*string sub (int cpid, Queue q, Socket real_sock) {
+                {
+                    AutoLock al(hm);
+                    if (injected) {
+                        return "push";
+                    }
+                    injected = True;
+                }
+                hash<auto> sp = makeSocketPair();
+                retained = {"pid": cpid, "a": sp.a, "b": sp.b, "real_sock": real_sock};
+                q.push({
+                    "cmd": CC_ERR,
+                    "pid": cpid,
+                    "socket": sp.a,
+                    "ex": <ExceptionInfo>{"err": "MATCHING-PID-CC-ERR", "desc": "injected restart startup error"},
+                });
+                return "retain";
+            });
+            JavaScriptProgramProxy::setTestAfterTerminateHook(sub (Process target) {
+                if (retained && target.id() == retained.pid) {
+                    term_seen.push(True);
+                }
+            });
+
+            setenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE", "1");
+            assertThrows("SOCKET-NOT-OPEN", sub () {
+                proxy.getDynamicOptions(App, "js-action", NOTHING, NOTHING, NOTHING);
+            }, NOTHING, "matching-PID CC_ERR aborted restart");
+
+            assertTrue(exists retained, "restart hook intercepted replacement child");
+            assertEq(pid_a, proxy.getInfo()."proxy-pid", "failed restart did not commit replacement child");
+            assertFalse(retained.a.isOpen(), "on_exit explicitly closed restart handshake_sock (sp.a)");
+            assertPeerEof(retained.b, "restart peer observed genuine remote EOF while sp.a retained");
+            assertTrue(term_seen.get(Guard), "terminateAndWaitProc entered for replacement child");
+            assertFalse(Process::checkPid(retained.pid), "replacement child was terminated and reaped");
+        }
     }
 
-    #! Test 5a: Master wake-write failure falls back to m_sock.shutdown() and joins without deadlock (R2 Finding 4)
+    #! Test 5a: Master wake-write failure falls back to m_sock.shutdown() while callback acquires global_lock during drain (Blocker 4A / D404)
     testMasterWakeFallbackNoDeadlock() {
         skipIfNoHooks();
         TypeScriptActionEventDataProvider prov = getProvider();
-        # Observer callback acquires global_lock to verify zero deadlock during shutdown
+        Queue ev1();
+        Queue cb_paused();
+        Queue release_cb();
+        Queue cb_lock_res();
+        Queue stop_sent();
+        Queue shut_done();
+        int cb_count = 0;
+        bool cb_released = False;
+        bool shut_joined = False;
+
         QueueObserver obs(sub (hash<auto> d) {
-            Mutex gl = JavaScriptProgramProxy::getGlobalLock();
-            AutoLock al(gl);
+            int n = ++cb_count;
+            if (n == 1) {
+                ev1.push(True);
+                return;
+            }
+            if (n == 2) {
+                cb_paused.push(True);
+                auto tok = release_cb.get(Guard);
+                if (tok !== True) {
+                    cb_lock_res.push({"done": True, "got_lock": False, "rc": -2});
+                    return;
+                }
+                # Bounded timed lock (3s < Guard=15s) so a held-lock mutant never strands shutdown
+                Mutex gl = JavaScriptProgramProxy::getGlobalLock();
+                int rc = gl.lock(3s);
+                bool got_lock = (rc == 0);
+                if (got_lock) {
+                    gl.unlock();
+                }
+                cb_lock_res.push({"done": True, "got_lock": got_lock, "rc": rc});
+            }
         });
         prov.registerObserver(obs);
 
         JavaScriptThreadProcessPool pool();
         JavaScriptProgramProxy proxy = pool.setupEventSource(prov, App, Action, Key);
-        assertTrue(exists obs.events.get(Guard), "observer acquired global_lock and received event");
+        assertTrue(ev1.get(Guard), "event listener delivered first event");
+        assertTrue(cb_paused.get(Guard), "second observer callback paused before global_lock acquisition");
         *string mpath = JavaScriptProgramProxy::testGetMasterPath();
         assertTrue(mpath.val(), "master_path exists before shutdown");
 
+        JavaScriptProgramProxy::setTestStopEventListenerHook(sub () {
+            stop_sent.push(True);
+        });
+        on_exit {
+            if (!cb_released) {
+                release_cb.push(True);
+            }
+            JavaScriptProgramProxy::setTestStopEventListenerHook();
+            unsetenv("TS_PROXY_TEST_FORCE_MASTER_WAKE_ERROR");
+            if (!shut_joined) {
+                try { shut_done.get(Guard); } catch () {}
+            }
+        }
+
         setenv("TS_PROXY_TEST_FORCE_MASTER_WAKE_ERROR", "1");
-        delete pool;
-        unsetenv("TS_PROXY_TEST_FORCE_MASTER_WAKE_ERROR");
+        background sub () {
+            *string err;
+            *string desc;
+            try {
+                delete pool;
+            } catch (hash<ExceptionInfo> ex) {
+                err = ex.err;
+                desc = ex.desc;
+            }
+            shut_done.push({"done": True, "err": err, "desc": desc});
+        }();
+
+        assertTrue(stop_sent.get(Guard), "shutdown is actively draining proxy in ctl.done.waitForZero()");
+        cb_released = True;
+        release_cb.push(True);
+
+        hash<auto> lr = cb_lock_res.get(Guard);
+        assertTrue(lr.done, "callback lock probe completed");
+        assertTrue(lr.got_lock, sprintf("callback acquired global_lock while shutdown was draining (rc=%d)", lr.rc));
+
+        hash<auto> sr = shut_done.get(Guard);
+        shut_joined = True;
+        assertTrue(sr.done, "shutdown completed");
+        assertNothing(sr.err, sprintf("shutdown had no error: %y", sr));
 
         assertTrue(JavaScriptProgramProxy::testWaitMasterListenerStopped(Guard),
             "master listener joined via m_sock.shutdown() fallback");
         assertNothing(JavaScriptProgramProxy::testGetMasterPath(), "master_path cleared after join");
         assertFalse(is_file(mpath), "master socket file unlinked");
 
-        # Next proxy starts cleanly
         JavaScriptProgramProxy next_proxy();
         assertGt(0, next_proxy.getInfo()."proxy-pid", "next proxy started cleanly after wake-error fallback");
     }
 
-    #! Test 5b: Scoped stopChildProcess error on proxy 1 + second proxy + overlapping shutdown (R2 Finding 4 + Addendum 3B + Hardening)
+    #! Test 5b: Scoped stopChildProcess error on proxy 1 + second proxy + overlapping shutdown waiter handoff (Blocker 4B / D405 / A431-433)
     testScopedStopChildErrorDrainsAll() {
         skipIfNoHooks();
         TypeScriptActionEventDataProvider prov = getProvider();
@@ -563,59 +1077,123 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         JavaScriptProgramProxy p1 = pool.setupEventSource(prov, App, Action, Key);
         int pid1 = p1.getInfo()."proxy-pid";
         assertTrue(exists obs.events.get(Guard), "proxy 1 event listener is live");
+        # Pin actual es_cnt Counter before delete to verify 1 -> 0 post-drain outcome
+        Counter p1_es_cnt = p1.testGetEventListenerCounter();
+        assertEq(1, p1_es_cnt.getCount(), "es_cnt is 1 while proxy 1 event listener is live");
 
         JavaScriptProgramProxy p2();
         int pid2 = p2.getInfo()."proxy-pid";
         string p1_key = p1.uniqueHash();
 
+        Queue pinned_sock_q();
         Queue p1_stopping();
         Queue release_p1();
-        # Scope child-stop injection strictly to proxy 1 (approval hardening note)
+        Queue s2_waiter_reg();
+        Queue s2_waiter_resumed();
+        Queue s1_done();
+        Queue s2_done();
+        bool p1_released = False;
+        bool s1_joined = False;
+        bool s2_joined = False;
+
         JavaScriptProgramProxy::setTestStopChildHook(sub (JavaScriptProgramProxy self_p, hash<auto> gen) {
             if (self_p.uniqueHash() == p1_key) {
+                pinned_sock_q.push(gen.sock);
                 p1_stopping.push(True);
-                release_p1.get(Guard);
+                auto tok = release_p1.get(Guard);
+                if (tok !== True) {
+                    throw "BARRIER-TIMEOUT", "release_p1 was not explicitly signaled";
+                }
                 throw "STOP-CHILD-ERROR", "Scoped stopChildProcess error on proxy 1";
             }
         });
+        JavaScriptProgramProxy::setTestShutdownWaiterRegisteredHook(sub () {
+            s2_waiter_reg.push(True);
+        });
+        JavaScriptProgramProxy::setTestShutdownWaiterResumedHook(sub (int active_del, int cmap_sz) {
+            s2_waiter_resumed.push({"active_del": active_del, "cmap_sz": cmap_sz});
+        });
+        on_exit {
+            if (!p1_released) {
+                release_p1.push(True);
+            }
+            JavaScriptProgramProxy::setTestStopChildHook();
+            JavaScriptProgramProxy::setTestShutdownWaiterRegisteredHook();
+            JavaScriptProgramProxy::setTestShutdownWaiterResumedHook();
+            if (!s1_joined) {
+                try { s1_done.get(Guard); } catch () {}
+            }
+            if (!s2_joined) {
+                try { s2_done.get(Guard); } catch () {}
+            }
+        }
 
-        Queue s1_done();
-        Queue s2_done();
         background sub () {
             *string err;
+            *string desc;
             try {
                 JavaScriptProgramProxy::shutdown();
             } catch (hash<ExceptionInfo> ex) {
                 err = ex.err;
+                desc = ex.desc;
             }
-            s1_done.push(err);
+            s1_done.push({"done": True, "err": err, "desc": desc});
         }();
 
         assertTrue(p1_stopping.get(Guard), "shutdown 1 entered stopChildProcess on proxy 1");
+        Socket pinned_sock = pinned_sock_q.get(Guard);
+        assertTrue(pinned_sock.isOpen(), "pinned final_gen.sock is open before destructor fallback");
 
-        # Start overlapping shutdown 2 while shutdown 1 is paused in proxy 1
         background sub () {
             *string err;
+            *string desc;
             try {
                 JavaScriptProgramProxy::shutdown();
             } catch (hash<ExceptionInfo> ex) {
                 err = ex.err;
+                desc = ex.desc;
             }
-            s2_done.push(err);
+            s2_done.push({"done": True, "err": err, "desc": desc});
         }();
 
+        # Confirm overlapping shutdown 2 registered and entered shutdown_done_cond.wait(global_lock) via timed handoff
+        assertTrue(s2_waiter_reg.get(Guard), "overlapping shutdown 2 registered on shutdown_done_cond");
+        {
+            Mutex gl = JavaScriptProgramProxy::getGlobalLock();
+            int rc = gl.lock(3s);
+            on_exit if (rc == 0) {
+                gl.unlock();
+            }
+            assertEq(0, rc, "timed global_lock handoff confirmed shutdown 2 entered cond.wait()");
+        }
+        assertEq(0, s2_waiter_resumed.size(), "overlapping shutdown 2 did not resume before proxy 1 released");
+        assertEq(0, s2_done.size(), "overlapping shutdown 2 did not return early before proxy 1 released");
+
+        p1_released = True;
         release_p1.push(True);
 
-        *string e1 = s1_done.get(Guard);
-        *string e2 = s2_done.get(Guard);
-        assertEq("STOP-CHILD-ERROR", e1, "first shutdown propagated STOP-CHILD-ERROR after draining");
-        assertNothing(e2, "overlapping shutdown waited for completion and returned cleanly");
+        hash<auto> wr = s2_waiter_resumed.get(Guard);
+        assertEq(0, wr.active_del, "shutdown 2 resumed only after active_shutdown_deletes reached 0");
+        assertEq(0, wr.cmap_sz, "shutdown 2 resumed with empty cmap");
+
+        hash<auto> r1 = s1_done.get(Guard);
+        s1_joined = True;
+        hash<auto> r2 = s2_done.get(Guard);
+        s2_joined = True;
+
+        assertTrue(r1.done, "shutdown 1 completed");
+        assertEq("STOP-CHILD-ERROR", r1.err, "first shutdown propagated STOP-CHILD-ERROR after draining");
+        assertTrue(r2.done, "overlapping shutdown 2 completed");
+        assertNothing(r2.err, sprintf("overlapping shutdown 2 returned cleanly: %y", r2));
+        assertFalse(pinned_sock.isOpen(), "pinned final_gen.sock closed by destructor fallback");
+        assertEq(0, p1_es_cnt.getCount(), "actual es_cnt reached 0 after destructor drain");
         assertFalse(Process::checkPid(pid1), "proxy 1 child terminated and reaped by guaranteed fallback");
         assertFalse(Process::checkPid(pid2), "proxy 2 child drained and reaped");
         assertTrue(JavaScriptProgramProxy::testWaitMasterListenerStopped(Guard), "master listener stopped");
 
-        # Clear hook and verify next proxy starts cleanly (shutting_down reset)
         JavaScriptProgramProxy::setTestStopChildHook();
+        JavaScriptProgramProxy::setTestShutdownWaiterRegisteredHook();
+        JavaScriptProgramProxy::setTestShutdownWaiterResumedHook();
         JavaScriptProgramProxy p3();
         assertGt(0, p3.getInfo()."proxy-pid", "subsequent proxy started cleanly after failing shutdown");
     }
