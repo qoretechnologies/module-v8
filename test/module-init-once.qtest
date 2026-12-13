@@ -1,0 +1,192 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+# test-platform: macos - the unloading of a module whose initialization failed (dlclose(), RTLD_NODELETE) and the process initialization of Node.js
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+
+%exec-class ModuleInitOnceTest
+
+#! Tests that Node.js is initialized at most once in a process, also when the module is loaded again (qore#9326)
+/** Node.js can be initialized only once in a process: a second node::InitializeOncePerProcess() aborts the process
+    (the assertion !init_called.exchange(true) in node.cc).  A binary module whose initialization fails is unloaded
+    by Qore and loaded again by the next request for it, which ran the initialization of the module, and so of
+    Node.js, a second time in the same process, and the process aborted.
+
+    The module's first initialization is made to fail here with an option in NODE_OPTIONS that Node.js does not
+    accept, which Node.js reports as an error of its initialization; every check runs in a child process of its own,
+    as the initialization can be done only once in a process.
+*/
+class ModuleInitOnceTest inherits QUnit::Test {
+    private {
+        #! the interpreter running this test, used to launch the children
+        string qore_exe;
+        #! the environment that the children need to load the same build as the parent
+        string env_prefix = "";
+        #! the directory of the child scripts
+        TmpDir tmp_dir();
+
+        #! an option that Node.js does not accept in NODE_OPTIONS
+        const BadNodeOption = "--qore-test-no-such-node-option-9326";
+
+        #! a child that loads the module repeatedly and in two Programs, and reports each result on a line of its own
+        const ChildScript = "%new-style
+%strict-args
+%require-types
+sub try_load(string label, string mod = \"v8\") {
+    try {
+        load_module(mod);
+        printf(\"%s: loaded\\n\", label);
+    } catch (hash<ExceptionInfo> ex) {
+        printf(\"%s: %s: %s\\n\", label, ex.err, ex.desc);
+    }
+}
+sub try_program(string label) {
+    try {
+        Program p();
+        p.parse(\"%requires v8\\nint sub get() { JavaScriptProgram js(\\\"globalThis.v = 1 + 1;\\\", \\\"t.js\\\"); return js.getGlobal().v; }\", label);
+        printf(\"%s: run %y\\n\", label, p.callFunction(\"get\"));
+    } catch (hash<ExceptionInfo> ex) {
+        printf(\"%s: %s: %s\\n\", label, ex.err, ex.desc);
+    }
+}
+try_load(\"first\");
+try_load(\"second\");
+try_program(\"program 1\");
+try_program(\"program 2\");
+try_load(\"third\");
+if (ARGV[0]) {
+    try_load(\"other file\", ARGV[0]);
+}
+try {
+    printf(\"file: %s\\n\", get_module_hash().v8.filename);
+} catch (hash<ExceptionInfo> ex) {
+    printf(\"file: -\\n\");
+}
+printf(\"done\\n\");
+if (ARGV[0]) {
+    # two copies of the module cannot run their exit handlers in one process (qore#9388), so the process is ended
+    # without them
+    flush();
+    kill(getpid(), SIGKILL);
+}
+";
+    }
+
+    constructor() : Test("module init once test", "1.0") {
+        qore_exe = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY ?? QORE_ARGV[0];
+        if (ENV.LD_LIBRARY_PATH) {
+            env_prefix += sprintf("LD_LIBRARY_PATH=%s ", ENV.LD_LIBRARY_PATH);
+        }
+        if (ENV.QORE_MODULE_DIR) {
+            env_prefix += sprintf("QORE_MODULE_DIR=%s ", ENV.QORE_MODULE_DIR);
+        }
+
+        addTestCase("a failed first initialization is raised again by every later load", \failedInitRepeated());
+        addTestCase("the module is loaded once and used in more than one Program", \loadedOnce());
+        addTestCase("a copy of the module from another file does not initialize Node.js again",
+            \otherFileAfterFailedInit());
+
+        set_return_value(main());
+    }
+
+    #! runs the child script with the given environment assignments and argument, and returns its standard output
+    /** sets rc; the child's standard error is not part of the output, so that warnings that it prints cannot change
+        the result
+    */
+    private string runChild(string env, reference<int> rc, *string arg) {
+        string script = join_paths(tmp_dir.path, "module-init-once-child.q");
+        File f();
+        f.open2(script, O_CREAT | O_TRUNC | O_WRONLY);
+        f.write(ChildScript);
+        f.close();
+        return backquote(sprintf("%s%s%s -b %s%s", env_prefix, env, qore_exe, script, arg ? " " + arg : ""), \rc);
+    }
+
+    failedInitRepeated() {
+        int rc;
+        string out = runChild(sprintf("NODE_OPTIONS=%s ", BadNodeOption), \rc);
+        # before the fix, the second load initialized Node.js again, and the process aborted (SIGABRT)
+        assertEq(0, rc, "the child process ends normally: " + out);
+        assertRegex("(?m)^done$", out, "the child runs to its end: " + out);
+        *list<*string> first = (out =~ x/^first: MODULE-INIT-ERROR: (.*)$/m);
+        # (QUnit's assertions return no value, so the condition is tested again)
+        assertTrue(exists first && exists first[0], "the first load raises MODULE-INIT-ERROR: " + out);
+        if (!exists first || !exists first[0]) {
+            return;
+        }
+        assertRegex(BadNodeOption, first[0], "the error is Node.js's own");
+        # every later request for the module raises the error of the first initialization, without initializing
+        # Node.js again
+        foreach string label in ("second", "third") {
+            assertRegex("(?m)^" + label + ": MODULE-INIT-ERROR: " + quote_regex(first[0])
+                + quote_regex(" (the initialization of Node.js failed earlier in this process, in a previous load of "
+                    "this module; Node.js can be initialized only once in a process)") + "$", out,
+                label + " load raises the first error");
+        }
+        foreach string label in ("program 1", "program 2") {
+            assertRegex("(?m)^" + label + ": .*" + quote_regex(first[0]), out,
+                label + " cannot load the module either");
+        }
+    }
+
+    loadedOnce() {
+        int rc;
+        # NODE_OPTIONS is cleared for the child, so that one in the environment of the test cannot make it fail
+        string out = runChild("NODE_OPTIONS= ", \rc);
+        assertEq(0, rc, "the child process ends normally: " + out);
+        foreach string label in ("first", "second", "third") {
+            assertRegex("(?m)^" + label + ": loaded$", out, label + " load");
+        }
+        foreach string label in ("program 1", "program 2") {
+            assertRegex("(?m)^" + label + ": run 2$", out, label + " runs JavaScript");
+        }
+        assertRegex("(?m)^done$", out, "the child runs to its end: " + out);
+    }
+
+    otherFileAfterFailedInit() {
+        # finds the file of the module, which a child that loads it reports
+        int rc;
+        string out = runChild("NODE_OPTIONS= ", \rc);
+        *list<*string> file = (out =~ x/^file: (\/.*)$/m);
+        assertTrue(exists file && exists file[0], "the file of the module is reported: " + out);
+        if (!exists file || !exists file[0]) {
+            return;
+        }
+        # a copy of the module in another directory, as a build tree and an installed module are
+        string other_dir = join_paths(tmp_dir.path, "other");
+        mkdir(other_dir);
+        string other = join_paths(other_dir, basename(file[0]));
+        copy_file(file[0], other);
+
+        out = runChild(sprintf("NODE_OPTIONS=%s ", BadNodeOption), \rc, other);
+        # before the fix, the copy of the module initialized Node.js again when it was loaded, and the process aborted
+        # (SIGABRT) before it printed the result of the load.  The child ends itself with SIGKILL after it printed
+        # its results: the exported data of the two copies of the module are the same objects (the second copy binds
+        # to the first one's), which the exit handlers of both copies would destroy (qore#9388)
+        assertEq(128 + SIGKILL, rc, "the child process ends itself with SIGKILL: " + out);
+        assertRegex("(?m)^done$", out, "the child runs to its end: " + out);
+        *list<*string> first = (out =~ x/^first: MODULE-INIT-ERROR: (.*)$/m);
+        assertTrue(exists first && exists first[0], "the first load raises MODULE-INIT-ERROR: " + out);
+        if (!exists first || !exists first[0]) {
+            return;
+        }
+        # the copy raises the error of the first initialization and names the module that made it (by its file name:
+        # the directory can be given in another form, as a path through a symbolic link)
+        assertRegex("(?m)^other file: MODULE-INIT-ERROR: " + quote_regex(first[0])
+            + quote_regex(" (the initialization of Node.js failed earlier in this process, in the v8 module '") + "[^']*/"
+            + quote_regex(basename(file[0]) + "'; Node.js can be initialized only once in a process)") + "$", out,
+            "the copy of the module raises the first error");
+        assertEq(-1, out.find(other), "the error does not name the copy of the module as the one that failed");
+    }
+
+    #! returns the regular expression that matches the given text literally
+    static string quote_regex(string str) {
+        return regex_subst(str, "([\\\\^$.|?*+()\\[\\]{}])", "\\\\$1", Qore::RE_Global);
+    }
+}
