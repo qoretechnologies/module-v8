@@ -1,6 +1,6 @@
 import { ActionsCatalogue } from '../ActionsCatalogue';
 
-// A server that serves each app's logo with its declared MIME type (an SVG as UTF-8 XML), so a logo that is not what it
+// A server serves each app's logo with its declared MIME type (an SVG as UTF-8 XML), so a logo that is not what it
 // declares cannot be shown: Monday's base64 had one stray character, and Outlook's and Teams' logos were PNG images
 // declared as SVG
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -68,13 +68,15 @@ describe('App logos', () => {
     // one stray character shifts every later byte: the text is no longer UTF-8
     const shifted = 'D' + Buffer.from('<svg>' + 'x'.repeat(30) + '</svg>').toString('base64');
     expect(logoProblem({ ...ok, logo: shifted.slice(0, shifted.length - (shifted.length % 4)) }))
-      .toMatch(/not UTF-8|no <svg> root/);
+      .toBe('the SVG logo is not UTF-8');
     expect(logoProblem({ ...ok, logo: Buffer.from('<html></html>').toString('base64') }))
       .toBe('the SVG logo has no <svg> root element');
     const png = Buffer.concat([PNG_SIGNATURE, Buffer.from([0, 0, 0, 13])]).toString('base64');
     expect(logoProblem({ ...ok, logo: png })).toBe('the SVG logo is not UTF-8');
     expect(logoProblem({ ...ok, logo: png, logo_file_name: 'a.png', logo_mime_type: 'image/png' }))
       .toBeUndefined();
+    expect(logoProblem({ ...ok, logo: png, logo_mime_type: 'image/png' }))
+      .toBe('a PNG logo named a.svg');
     expect(logoProblem({ ...ok, logo_file_name: 'a.png', logo_mime_type: 'image/png' }))
       .toBe('the PNG logo is not a PNG image');
     expect(logoProblem({ ...ok, logo_file_name: 'a.png' })).toBe('an SVG logo named a.png');
