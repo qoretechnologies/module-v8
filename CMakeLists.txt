@@ -231,6 +231,18 @@ add_dependencies(${module_name} QORE_INC_FILES)
 
 target_link_libraries(${module_name} ${QORE_LIBRARY})
 
+# the module exports only what is declared DLLEXPORT (its module description and the state record of the
+# initialization of Node.js) and what Qore's headers declare (see v8-module.h): DLLLOCAL hides a symbol only where
+# HAVE_GCC_VISIBILITY is defined (see qore/common.h), and every other symbol is hidden by -fvisibility=hidden.  Without
+# this, a copy of the module from another file binds its references to the data of the copy that the process loaded
+# first (Qore loads binary modules with RTLD_GLOBAL), and the exit handlers of both copies destroy the same objects
+# (qore#9388)
+check_cxx_compiler_flag(-fvisibility=hidden HAVE_GCC_VISIBILITY)
+if (HAVE_GCC_VISIBILITY)
+    target_compile_definitions(${module_name} PRIVATE HAVE_GCC_VISIBILITY=1)
+    target_compile_options(${module_name} PRIVATE -fvisibility=hidden -fvisibility-inlines-hidden)
+endif()
+
 set(MODULE_DOX_INPUT ${CMAKE_CURRENT_BINARY_DIR}/mainpage.dox ${QPP_DOX})
 
 if (DEFINED ENV{DOXYGEN_EXECUTABLE})

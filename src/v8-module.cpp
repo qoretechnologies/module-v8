@@ -79,7 +79,7 @@ static QoreStringNode* v8_module_init_intern(bool repeat);
 static bool qore_v8_node_init_called_here();
 
 // module declaration for Qore 0.9.5+
-void v8_qore_module_desc(QoreModuleInfo& mod_info) {
+extern "C" DLLEXPORT void v8_qore_module_desc(QoreModuleInfo& mod_info) {
     mod_info.name = QORE_V8_MODULE_NAME;
     mod_info.version = PACKAGE_VERSION;
     mod_info.desc = "v8 module";

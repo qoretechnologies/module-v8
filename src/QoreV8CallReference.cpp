@@ -29,7 +29,10 @@
     information.
 */
 
+// with default visibility; see v8-module.h
+#pragma GCC visibility push(default)
 #include <qore/QoreSandboxManager.h>
+#pragma GCC visibility pop
 #include "QoreV8CallReference.h"
 #include "QoreV8Object.h"
 #include "QoreV8Program.h"
