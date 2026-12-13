@@ -215,6 +215,19 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         #! setTestReleaseUnlockedHook())
         static *code test_release_unlocked_hook;
 
+        #! Test hook called in debug mode by terminateAndWait() between terminate() and wait() (see
+        #! setTestAfterTerminateHook())
+        static *code test_after_terminate_hook;
+
+        #! Child Process handles whose termination/reap did not complete within the bounded wait
+        /** Retained process-wide so ownership is not dropped on restart or proxy destruction while the child
+            may still exit and be reaped later via @ref reapUnreapedProcs().  Protected by @ref unreaped_m.
+        */
+        static list<Process> unreaped_procs = ();
+
+        #! Leaf lock guarding @ref unreaped_procs
+        static Mutex unreaped_m();
+
         #! Event proxy map; proxy unique hash -> proxy with a registered event source
         /** A strong reference: a proxy with a registered event source is kept while its event source is registered,
             and the master listener starts its event listener when its child process connects for the event source
@@ -329,6 +342,7 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
             on_exit es_lock.unlock();
             es_closed = True;
         }
+        *Process proc_to_stop;
         {
             m.lock();
             on_exit m.unlock();
@@ -345,8 +359,18 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
             }
 
             if (proc && proc.running()) {
-                stopChildProcess();
+                proc_to_stop = proc;
             }
+        }
+        # stop and reap the child process outside m so blocking cleanup never holds the proxy mutex
+        if (proc_to_stop) {
+            stopChildProcess(proc_to_stop);
+        }
+        reapUnreapedProcs();
+        # if proc is still retained in unreaped_procs, clear self.proc so proxy destruction does not block
+        # in Process::~Process() while static unreaped_procs keeps ownership for eventual reaping
+        if (proc && isUnreapedProc(proc)) {
+            remove proc;
         }
         stopEventListener();
     }
@@ -582,6 +606,16 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         test_release_unlocked_hook = hook;
     }
 
+    #! Sets the code that terminateAndWait() calls in debug mode between terminate() and wait() (for tests)
+    /** @param hook the code to call with the pinned Process handle, or @ref nothing to remove it
+
+        @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code
+    */
+    static setTestAfterTerminateHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        test_after_terminate_hook = hook;
+    }
+
     #! Returns @ref True if the module's test hooks are active: the module is compiled with debugging enabled (for tests)
     /** A test of the hooks skips otherwise, also when the module is loaded from a binary module compiled without it
 
@@ -672,6 +706,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             }
         }
         TSAI::info("Shut down %d client%s", size, size == 1 ? "" : "s");
+        reapUnreapedProcs();
         stopUnusedMasterListenerLocked();
     }
 
@@ -1241,19 +1276,24 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 return;
             }
             # the reply is waited for until the deadline with no wake-up before it (module-v8#298)
+            *Process target = proc;
             try {
                 sendCommandArgs(NOTHING, PC_RELEASE_EVENT, key, limit, True, RF_NO_EVENT | RF_NO_RESTART, True);
             } catch (hash<ExceptionInfo> ex) {
-                if (proc.running()) {
-                    int pid = proc.id();
+                # capture reply_started before killChild() so a concurrent restart/command on another thread
+                # cannot overwrite self.reply_started while we terminate and wait on the pinned child
+                bool cmd_reply_started = reply_started;
+                if (target && target.running()) {
+                    int pid = target.id();
                     # the event function owns the JavaScript state of the child and cannot be stopped safely inside
-                    # it: the child process is terminated, which reaps it, and the next command starts a new child
-                    killChild();
+                    # it: the child process is terminated and bounded-waited, and the next command starts a new child
+                    bool reaped = killChild(target);
                     # a timeout before the reply has started: a reply whose text does not follow its size is a
                     # failure of the child's send, reported as any other error
-                    if (ex.err == "SOCKET-TIMEOUT" && !reply_started) {
+                    if (ex.err == "SOCKET-TIMEOUT" && !cmd_reply_started) {
                         error("The event function of event key %y did not return within %y after it was told to "
-                            "stop; proxy process PID %d terminated", key, limit, pid);
+                            "stop; proxy process PID %d %s", key, limit, pid,
+                            reaped ? "terminated" : "termination did not confirm exit");
                         throw "EVENT-RELEASE-TIMEOUT", sprintf("the event function of event key %y did not return "
                             "within %y after it was told to stop; its ts-proxy child process PID %d has been "
                             "terminated, and the next command starts a new child", key, limit, pid), {
@@ -1262,8 +1302,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                                 "timeout": limit,
                             };
                     }
-                    error("Event key %y was released with an error; proxy process terminated: %s: %s", key,
-                        ex.err, ex.desc);
+                    error("Event key %y was released with an error; proxy process %s: %s: %s", key,
+                        reaped ? "terminated" : "termination did not confirm exit", ex.err, ex.desc);
                 } else {
                     error("Event key %y was released with an error; proxy process is dead: %s: %s", key, ex.err,
                         ex.desc);
@@ -1364,12 +1404,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         try {
             rv = sendCommandArgs(limit, PC_CALL, args, limit + DefaultRequestTimeout);
         } catch (hash<ExceptionInfo> ex) {
-            if (ex.err == "SOCKET-TIMEOUT" && proc.running()) {
+            *Process target = proc;
+            if (ex.err == "SOCKET-TIMEOUT" && target && target.running()) {
                 # the child did not answer, and an answer it sent later would be read as the answer to the next
                 # command; terminate it, so that the next command starts a new child
-                error("Child PID %d did not answer call %y within %y; terminating it", proc.id(), api.label,
+                error("Child PID %d did not answer call %y within %y; terminating it", target.id(), api.label,
                     limit + DefaultRequestTimeout);
-                terminateAndWait();
+                terminateAndWait(target);
             }
             rethrow;
         }
@@ -1567,7 +1608,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         remove master_pid;
     }
 
-    private:internal stopChildProcess() {
+    private:internal stopChildProcess(*Process target = proc) {
+        if (!target) {
+            return;
+        }
         # send shutdown command
         try {
             sendCommandOneWayStop(PC_EXIT);
@@ -1576,7 +1620,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         }
         date start = now_us();
         while (True) {
-            if (!proc.running()) {
+            if (!target.running()) {
                 break;
             }
             date d = now_us() - start;
@@ -1585,8 +1629,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             }
             usleep(100ms);
         }
-        if (proc.running()) {
-            killChild();
+        if (target.running()) {
+            killChild(target);
         } else {
             stopEventListener();
             info("Child terminated normally");
@@ -1613,37 +1657,143 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         }
     }
 
-    #! Terminates the child process and waits for it to exit and be reaped
-    /** Process::terminate() sends SIGKILL and returns without waiting for the child to exit or be
-        reaped (qoretechnologies/qore#8835), so callers that require the child to be gone before
-        proceeding must wait on it here.
-    */
-    private:internal terminateAndWait() {
-        if (!proc) {
-            return;
-        }
-        try {
-            proc.terminate();
-        } catch (hash<ExceptionInfo> ex) {
-            # the child may have ended meanwhile; still wait so it is reaped and streams are finalized
-            @debug {
-                debug("Error terminating child PID %d: %s", proc.id(), get_exception_string(ex));
+    #! Returns the bounded wait timeout for child exit and cleanup
+    static private:internal date getChildEndTimeout() {
+        date timeout = ChildEndTimeout;
+        @debug {
+            *string child_end_timeout_ms = getenv("TS_PROXY_TEST_CHILD_END_TIMEOUT_MS");
+            if (child_end_timeout_ms.val() && child_end_timeout_ms.toInt() > 0) {
+                timeout = child_end_timeout_ms.toInt() * 1ms;
             }
         }
-        try {
-            proc.wait();
-        } catch (hash<ExceptionInfo> ex) {
-            @debug {
-                debug("Error waiting for terminated child PID %d: %s", proc.id(), get_exception_string(ex));
+        return timeout;
+    }
+
+    #! Retains a Process handle whose termination/reap did not complete within the bounded wait
+    static private:internal retainUnreapedProc(Process target) {
+        AutoLock al(unreaped_m);
+        foreach Process p in (unreaped_procs) {
+            if (p == target) {
+                return;
             }
+        }
+        unreaped_procs += target;
+    }
+
+    #! Returns True if the given Process handle is currently retained in @ref unreaped_procs
+    static private:internal bool isUnreapedProc(Process target) {
+        AutoLock al(unreaped_m);
+        foreach Process p in (unreaped_procs) {
+            if (p == target) {
+                return True;
+            }
+        }
+        return False;
+    }
+
+    #! Attempts a non-blocking reap of any previously unreaped child handles
+    static private:internal reapUnreapedProcs() {
+        list<Process> pending;
+        {
+            AutoLock al(unreaped_m);
+            if (!unreaped_procs) {
+                return;
+            }
+            pending = unreaped_procs;
+            unreaped_procs = ();
+        }
+        list<Process> still_unreaped = ();
+        foreach Process p in (pending) {
+            bool reaped = False;
+            try {
+                reaped = p.wait(0ms);
+            } catch (hash<ExceptionInfo> ex) {
+                @debug {
+                    TSAI::debug("Error polling unreaped child PID %d: %s", p.id(), get_exception_string(ex));
+                }
+            }
+            if (!reaped) {
+                still_unreaped += p;
+            }
+        }
+        if (still_unreaped) {
+            AutoLock al(unreaped_m);
+            unreaped_procs += still_unreaped;
         }
     }
 
-    private:internal killChild() {
-        terminateAndWait();
-        info("Forced child to terminate");
+    #! Terminates the pinned child process and waits up to a bounded guard for it to exit and be reaped
+    /** Process::terminate() sends SIGKILL and returns without waiting for the child to exit or be
+        reaped (qoretechnologies/qore#8835), so callers that require the child to be gone before
+        proceeding must wait on the pinned handle here with a finite guard.
+
+        @param target the pinned Process handle to terminate and reap (defaults to @ref proc)
+
+        @return True if the child is confirmed exited and reaped; False if termination failed while
+        the child remained alive or if the bounded wait timed out or raised an error (ownership of
+        @a target is retained in @ref unreaped_procs for later reaping)
+    */
+    private:internal bool terminateAndWait(*Process target = proc) {
+        reapUnreapedProcs();
+        if (!target) {
+            return True;
+        }
+        int pid = target.id();
+        bool term_failed = False;
+        try {
+            @debug {
+                if (getenv("TS_PROXY_TEST_FORCE_TERMINATE_ERROR").val()) {
+                    throw "PROCESS-TERMINATE-ERROR", "Forced terminate error for testing";
+                }
+            }
+            target.terminate();
+        } catch (hash<ExceptionInfo> ex) {
+            term_failed = True;
+            error("Error terminating child PID %d: %s", pid, get_exception_string(ex));
+        }
+        @debug {
+            # TEST: barrier between terminate() and wait() to verify that a concurrent restart installing a new
+            # child does not cause this caller to wait on the replacement (module-v8#382)
+            *code hook = test_after_terminate_hook;
+            if (hook) {
+                hook(target);
+            }
+        }
+        # if terminate() failed, poll non-blockingly in case the child had already exited (ESRCH),
+        # without burning the wait guard on a live child we failed to signal
+        date timeout = term_failed ? 0ms : getChildEndTimeout();
+        bool reaped = False;
+        try {
+            reaped = target.wait(timeout);
+        } catch (hash<ExceptionInfo> ex) {
+            error("Error waiting for terminated child PID %d: %s", pid, get_exception_string(ex));
+            retainUnreapedProc(target);
+            return False;
+        }
+        if (!reaped) {
+            if (term_failed) {
+                error("Child PID %d is still running after failed terminate(); retaining handle for later reaping",
+                    pid);
+            } else {
+                error("Terminated child PID %d did not exit within %y; retaining handle for later reaping", pid,
+                    timeout);
+            }
+            retainUnreapedProc(target);
+            return False;
+        }
+        return True;
+    }
+
+    private:internal bool killChild(*Process target = proc) {
+        bool reaped = terminateAndWait(target);
+        if (reaped) {
+            info("Forced child to terminate");
+        } else {
+            error("Forced child termination did not confirm exit for PID %d", target ? target.id() : -1);
+        }
         stopEventListener();
         logChildOutput(True);
+        return reaped;
     }
 
     static private:internal *bool isSocketClosedError(hash<ExceptionInfo> ex) {
@@ -1684,11 +1834,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 args = ("--enable-debug", ts_proxy_path) + args;
             }
         }
-        proc = new Process(cmd, args, {
+        reapUnreapedProcs();
+        Process child(cmd, args, {
             "env": env,
             "close_fds": True,
         });
-        if (!proc.running()) {
+        proc = child;
+        if (!child.running()) {
             logChildOutput(True);
             throw "CHILD-ERROR", "Failed to start child process";
         }
@@ -1705,14 +1857,14 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                     if (ex.err != "QUEUE-TIMEOUT") {
                         rethrow;
                     }
-                    if (!proc.running()) {
+                    if (!child.running()) {
                         rethrow "CHILD-ERROR", sprintf("The child process exited before it started, after %y",
                             now_us() - start);
                     }
                     date d = now_us() - start;
                     if (d >= startup_limit) {
                         # do not leave a child that never started running
-                        terminateAndWait();
+                        terminateAndWait(child);
                         logChildOutput(True);
                         rethrow "CHILD-ERROR", sprintf("The child process did not start within the startup "
                             "timeout (%y); see JavaScriptProgramProxy::setStartupTimeout()", startup_limit);
@@ -1817,6 +1969,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         RetryCounter rc();
         int flags = restart_flags ?? (no_restart_event ? RF_NO_EVENT : 0);
 
+        *Process cmd_proc;
         while (True) {
             try {
                 command_in_progress = {
@@ -1845,6 +1998,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                         throw "SOCKET-SEND-ERROR", "error while executing Socket::send(): Broken pipe", EPIPE;
                     }
                 }
+                cmd_proc = proc;
                 sendString(yaml);
                 on_exit remove command_in_progress;
                 h = waitForResponse(response_timeout, deadline);
@@ -1870,16 +2024,17 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             # a message of a type that the parent does not know: nothing tells whether it is the reply or a message
             # that the child sent of its own accord, after which the reply is still to come and would be read as the
             # reply to the next command.  The command fails, and is not retried, as the child may have run it; the
-            # child is terminated, so that the next command starts a new child and gets its own reply
+            # pinned child is terminated, so that the next command starts a new child and gets its own reply
+            int cmd_pid = cmd_proc ? cmd_proc.id() : -1;
             error("Child PID %d sent a message of unknown type %y in reply to %y (valid replies: %y); terminating "
-                "it", proc.id(), h.cmd, cmd, keys ValidResponses);
+                "it", cmd_pid, h.cmd, cmd, keys ValidResponses);
             try {
-                if (proc.running()) {
-                    terminateAndWait();
+                if (cmd_proc && cmd_proc.running()) {
+                    terminateAndWait(cmd_proc);
                 }
             } catch (hash<ExceptionInfo> ex) {
                 # the child can end meanwhile; the error of the command is the unknown message
-                error("Error terminating child PID %d: %s", proc.id(), get_exception_string(ex));
+                error("Error terminating child PID %d: %s", cmd_pid, get_exception_string(ex));
             }
             throw "CMD-ERROR", sprintf("Unknown response %y to command %y; valid responses: %y; the child process "
                 "has been terminated", h.cmd, cmd, keys ValidResponses);
@@ -2077,17 +2232,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 f.close();
             }
         }
-        date timeout = ChildEndTimeout;
-        @debug {
-            # TEST: the TS_PROXY_TEST_FORCE_PARENT_SEND_ERROR* hooks raise a broken pipe while the child runs and does
-            # not end, so the wait only ends at the hang guard; their tests set a short one
-            *string child_end_timeout_ms = getenv("TS_PROXY_TEST_CHILD_END_TIMEOUT_MS");
-            if (child_end_timeout_ms.val() && child_end_timeout_ms.toInt() > 0) {
-                timeout = child_end_timeout_ms.toInt() * 1ms;
-            }
-        }
+        date timeout = getChildEndTimeout();
+        *Process target = proc;
         info("The child's command socket was closed before any reply; waiting for the child to end");
-        if (proc.wait(timeout)) {
+        if (target && target.wait(timeout)) {
             return True;
         }
         error("The child's command socket was closed, but the child has not ended after %y", timeout);
@@ -2225,13 +2373,14 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 throw "TS-PROXY-TEST-ERROR", "Forced restart error for testing";
             }
         }
-        @assert(proc);
-        int pid = proc.id();
-        if (proc.running()) {
+        *Process old_proc = proc;
+        @assert(old_proc);
+        int pid = old_proc.id();
+        if (old_proc.running()) {
             @debug {
                 info("restartProcessIntern(): terminating child PID %d", pid);
             }
-            terminateAndWait();
+            terminateAndWait(old_proc);
         }
         delete s;
 

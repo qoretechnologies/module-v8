@@ -211,6 +211,10 @@ class TsProxyReleaseDeadlineTest inherits QUnit::Test {
         addTestCase("a release with a deadline that is not positive is refused", \invalidDeadlineTest());
         addTestCase("stop() of the event data provider with a deadline", \providerStopTest());
         addTestCase("an event listener that starts as its event is released", \listenerStartsAsReleasedTest());
+        addTestCase("failed terminate with a live child stays bounded on release and shutdown",
+            \failedTerminateBoundedAndShutdownTest());
+        addTestCase("concurrent restart between terminate and wait does not wait on replacement child",
+            \restartBetweenTerminateAndWaitTest());
 
         set_return_value(main());
     }
@@ -222,8 +226,9 @@ class TsProxyReleaseDeadlineTest inherits QUnit::Test {
     }
 
     #! Asserts that a terminated child process has both exited and been reaped
-    /** Process::checkPid() returns False for both a reaped process and an unreaped zombie; on Unix,
-        kill(pid, 0) returns 0 for an unreaped zombie and -1 with ESRCH only once waitpid() has reaped it.
+    /** Process::checkPid() returns False for both a reaped process and an unreaped zombie; on Linux
+        (and other Unix systems where kill(pid, 0) sees zombies), kill(pid, 0) returns 0 for an unreaped
+        zombie and -1 with ESRCH once waitpid() has reaped it.
     */
     private assertChildReaped(int pid, string msg) {
         assertFalse(Process::checkPid(pid), msg);
@@ -565,6 +570,128 @@ class TsProxyReleaseDeadlineTest inherits QUnit::Test {
         assertEq(0, capture.grep(sprintf("Error in event listener thread for PID %d", pid)).size(),
             "the listener had no error");
         assertEq(pid, getPid(proxy), "the child keeps running");
+    }
+
+    #! Failed terminate() on a live child stays bounded on release and proxy shutdown (module-v8#382)
+    private failedTerminateBoundedAndShutdownTest() {
+        skipIfNotReady();
+        string hold;
+        string ready;
+        JavaScriptThreadProcessPool pool = startPool(holdHooks("fail-term", \hold, \ready));
+        on_exit {
+            unsetenv("TS_PROXY_TEST_FORCE_TERMINATE_ERROR");
+            unsetenv("TS_PROXY_TEST_CHILD_END_TIMEOUT_MS");
+            release(hold);
+            if (pool) {
+                delete pool;
+            }
+        }
+        TypeScriptActionEventDataProvider prov = getProvider();
+        JavaScriptProgramProxy proxy = pool.setupEventSource(prov, App, Action, Key, NOTHING);
+        int pid = getPid(proxy);
+
+        setenv("TS_PROXY_TEST_FORCE_TERMINATE_ERROR", "1");
+        setenv("TS_PROXY_TEST_CHILD_END_TIMEOUT_MS", "200");
+
+        Queue q = startRelease(sub () {
+            pool.releaseEventSource(proxy, prov, Key, NOTHING, ReleaseDeadline);
+        });
+        *hash<ExceptionInfo> err = getResult(q, "release with forced terminate error", ReleaseGuard);
+        assertEq("EVENT-RELEASE-TIMEOUT", err.err, "release still reports EVENT-RELEASE-TIMEOUT: "
+            + (err ? get_exception_string(err) : "no error"));
+        assertTrue(Process::checkPid(pid), "live child remained running after forced terminate error");
+        assertTrue(capture.grep("Forced child termination did not confirm exit").size() >= 1,
+            "failed termination logs explicit unconfirmed-exit error");
+
+        # destroy the proxy while terminate() still fails: destructor must stay bounded and not hold m across a hang
+        remove proxy;
+        Queue dq = startRelease(sub () {
+            delete pool;
+        });
+        *hash<ExceptionInfo> derr = getResult(dq, "proxy destruction with forced terminate error", HangGuard);
+        assertEq(NOTHING, derr, "proxy destruction completed within bound: "
+            + (derr ? get_exception_string(derr) : "no error"));
+
+        unsetenv("TS_PROXY_TEST_FORCE_TERMINATE_ERROR");
+        unsetenv("TS_PROXY_TEST_CHILD_END_TIMEOUT_MS");
+        release(hold);
+        # release(hold) lets the child exit (or SIGKILL it if needed); then shutdown() triggers eventual reaping
+        # of the retained Process handle in static unreaped_procs
+        if (Process::checkPid(pid) && Option::HAVE_KILL) {
+            kill(pid, SIGKILL);
+        }
+        date deadline = now_us() + HangGuard;
+        while (now_us() < deadline) {
+            JavaScriptProgramProxy::shutdown();
+            if (!Process::checkPid(pid) && (!Option::HAVE_KILL || kill(pid, 0) < 0)) {
+                break;
+            }
+            usleep(20ms);
+        }
+        assertChildReaped(pid, "retained child process was eventually reaped once it exited");
+    }
+
+    #! A concurrent restart between terminate() and wait() installs child B; the caller waits only on child A
+    private restartBetweenTerminateAndWaitTest() {
+        skipIfNotReady();
+        string hold;
+        string ready;
+        JavaScriptThreadProcessPool pool = startPool(holdHooks("restart-barrier", \hold, \ready));
+        Queue after_term_q();
+        Queue resume_wait_q();
+        int pid_a = 0;
+        bool hook_fired = False;
+        JavaScriptProgramProxy::setTestAfterTerminateHook(sub (Process p) {
+            if (!hook_fired && pid_a && p.id() == pid_a) {
+                hook_fired = True;
+                after_term_q.push(p.id());
+                resume_wait_q.get(HangGuard);
+            }
+        });
+        on_exit {
+            JavaScriptProgramProxy::setTestAfterTerminateHook(NOTHING);
+            if (!resume_wait_q.size()) {
+                resume_wait_q.push(True);
+            }
+            release(hold);
+            delete pool;
+        }
+
+        TypeScriptActionEventDataProvider prov_a = getProvider();
+        JavaScriptProgramProxy proxy = pool.setupEventSource(prov_a, App, Action, Key, NOTHING);
+        pid_a = getPid(proxy);
+        pids{pid_a} = True;
+
+        # Thread 1: release times out, sends SIGKILL to child A, then pauses at the barrier before wait()
+        Queue q1 = startRelease(sub () {
+            pool.releaseEventSource(proxy, prov_a, Key, NOTHING, ReleaseDeadline);
+        });
+        int paused_pid = after_term_q.get(HangGuard);
+        assertEq(pid_a, paused_pid, "barrier paused after terminating child A");
+
+        # While thread 1 is paused before wait(), trigger a concurrent call that restarts the proxy with child B
+        assertNewChild(proxy, pid_a, "concurrent restart while thread 1 paused before wait");
+        int pid_b = getPid(proxy);
+        assertNeq(pid_a, pid_b, "concurrent restart installed a replacement child B");
+        assertTrue(Process::checkPid(pid_b), "replacement child B is running");
+
+        # Resume thread 1: it must wait on pinned child A and return promptly without waiting on healthy child B
+        resume_wait_q.push(True);
+        *hash<ExceptionInfo> err1 = getResult(q1, "release resuming wait on child A after child B started", HangGuard);
+        assertEq("EVENT-RELEASE-TIMEOUT", err1.err, "thread 1 reported EVENT-RELEASE-TIMEOUT: "
+            + (err1 ? get_exception_string(err1) : "no error"));
+        assertChildReaped(pid_a, "child A was exited and reaped");
+
+        # Verify replacement child B is still alive and answers cleanly
+        assertEq(pid_b, getPid(proxy), "replacement child B remained active");
+        assertTrue(Process::checkPid(pid_b), "replacement child B is still running");
+        try {
+            proxy.getDynamicOptions("no-such-app-after-resume", "no-such-action", NOTHING, NOTHING, NOTHING);
+            assertTrue(False, "replacement child B answers after thread 1 resumes");
+        } catch (hash<ExceptionInfo> ex) {
+            assertEq("APP-ERROR", ex.err, "replacement child B answered with APP-ERROR");
+        }
+        assertEq(pid_b, getPid(proxy), "replacement child B stayed on the same PID");
     }
 }
 %else
