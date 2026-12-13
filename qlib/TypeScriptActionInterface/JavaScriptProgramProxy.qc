@@ -137,11 +137,20 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         #! Guards \c es_ctl (a leaf lock)
         Mutex es_ctl_m();
 
-        #! Set when the object is being destroyed; protected by @ref es_ctl_m
-        /** The event listener starts no restart of the child process from then on, and checkRestart() restarts
-            nothing (qoretechnologies/module-v8#309)
+        #! Set when the object is being destroyed; protected by @ref m (rank 2)
+        /** Serialized with publishGeneration() under m; es_closing mirrors this under leaf es_ctl_m
+            (qoretechnologies/module-v8#309, qoretechnologies/module-v8#382)
         */
         bool closing = False;
+
+        #! Mirror of @ref closing protected by leaf @ref es_ctl_m (rank 4) for lock-free checks without @ref m
+        bool es_closing = False;
+
+        #! Active published child generation; protected by @ref m (rank 2)
+        *hash<ChildGeneration> active_gen;
+
+        #! Monotonic child generation counter; protected by @ref m (rank 2)
+        int next_gen_id = 0;
 
         #! The number of threads that the event listener started to restart the child process
         /** Incremented with @ref es_ctl_m held when @ref closing is not set; the destructor waits for these
@@ -171,10 +180,8 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         #! Master socket listener
         static Socket master();
 
-        #! Global lock
-        /** This is the same as JavaScriptThreadProcessPool::m
-        */
-        static Mutex global_lock;
+        #! Global lock (immutable once initialized; shared with JavaScriptThreadProcessPool::m)
+        static Mutex global_lock();
 
         #! Startup queue map; proxy unique hash -> the proxy's command queue
         /** The master listener sends the startup confirmation of a child process on the queue of its proxy; it does
@@ -215,6 +222,61 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         #! setTestReleaseUnlockedHook())
         static *code test_release_unlocked_hook;
 
+        #! Test hook called in debug mode by terminateAndWait() between terminate() and wait() (see
+        #! setTestAfterTerminateHook())
+        static *code test_after_terminate_hook;
+
+        #! Test hook called in debug mode by startEventListener() between joining prior ctl and revalidating/installing
+        static *code test_before_install_listener_hook;
+
+        #! Test hook called in debug mode by startChildProcess() right before publishGeneration()
+        static *code test_before_publish_hook;
+
+        #! Test hook called in debug mode by stopUnusedMasterListener() right after detaching master under global_lock
+        static *code test_after_master_detach_hook;
+
+        #! Test hook called in debug mode by masterListenerThread() on_exit before master_listener_cnt.dec()
+        static *code test_master_before_cnt_dec_hook;
+
+        #! Test hook called in debug mode by stopUnusedMasterListener() when a waiter registers on master_stop_cond
+        static *code test_master_waiter_registered_hook;
+
+        #! Test hook called in debug mode by stopChildProcess() (allows scoping fault injection to a specific proxy)
+        static *code test_stop_child_hook;
+
+        #! Test hook called in debug mode by killChild() after selecting gen.id right before stopEventListenerForGen()
+        static *code test_before_stop_event_listener_for_gen_hook;
+
+        #! Test hook called in debug mode at the start of destructor() cleanup (allows injecting destructor errors)
+        static *code test_proxy_destructor_hook;
+
+        #! Test hook called in debug mode in masterListenerThread() right before handed_off = True / q.push(CC_OK)
+        static *code test_master_hold_cc_ok_hook;
+
+        #! Test hook called in debug mode in shutdown() under global_lock right before shutdown_done_cond.wait()
+        static *code test_shutdown_waiter_registered_hook;
+
+        #! Test hook called in debug mode in shutdown() under global_lock right after shutdown_done_cond.wait() returns
+        static *code test_shutdown_waiter_resumed_hook;
+
+        #! Test hook called in debug mode in startChildProcess() after registering on_exit cleanup and before child.running()
+        static *code test_child_spawned_hook;
+
+        #! Whether @ref test_child_spawned_hook expects (child, cmdq) instead of (child)
+        static bool test_child_spawned_hook_with_queue = False;
+
+        #! Test hook called in debug mode in terminateAndWait() after target.wait() completes with (target, reaped, wait_err)
+        static *code test_post_wait_hook;
+
+        #! Child Process handles whose termination/reap did not complete within the bounded wait
+        /** Retained process-wide so ownership is not dropped on restart or proxy destruction while the child
+            may still exit and be reaped later via @ref reapUnreapedProcs().  Protected by @ref unreaped_m.
+        */
+        static list<Process> unreaped_procs = ();
+
+        #! Leaf lock guarding @ref unreaped_procs
+        static Mutex unreaped_m();
+
         #! Event proxy map; proxy unique hash -> proxy with a registered event source
         /** A strong reference: a proxy with a registered event source is kept while its event source is registered,
             and the master listener starts its event listener when its child process connects for the event source
@@ -241,6 +303,19 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
 
         #! Semaphore descriptor info
         static hash<SocketPollInfo> sem_info();
+
+        #! Master listener shutdown state; protected by @ref global_lock
+        static bool master_stopping = False;
+        static Condition master_stop_cond();
+        static int master_stop_waiters = 0;
+        static *hash<ExceptionInfo> master_stop_err;
+
+        #! Global shutdown drain state; protected by @ref global_lock
+        static bool shutting_down = False;
+        static int shutdown_depth = 0;
+        static int active_shutdown_deletes = 0;
+        static Condition shutdown_done_cond();
+        static int shutdown_done_waiters = 0;
     }
 
     private {
@@ -267,13 +342,24 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
             qmap{uh} = cmdq;
         }
         on_error {
-            global_lock.lock();
-            on_exit global_lock.unlock();
-            remove cmap{uh};
-            remove qmap{uh};
-            # the destructor is not run for an object whose constructor fails: when it was the only proxy, the master
-            # listener that its startup started is stopped here, or its thread keeps the process from exiting
-            stopUnusedMasterListenerLocked();
+            bool should_stop = False;
+            {
+                global_lock.lock();
+                on_exit global_lock.unlock();
+                remove cmap{uh};
+                remove qmap{uh};
+                # Do not block in stopUnusedMasterListener() if a prior master stop already failed unjoined
+                # (checkStartMasterListener() rejected with master_stop_err)
+                should_stop = (!cmap && master_path.val() && !master_stop_err);
+            }
+            if (should_stop) {
+                try {
+                    stopUnusedMasterListener();
+                } catch (hash<ExceptionInfo> ex) {
+                    TSAI::error("Error stopping unused master listener on constructor failure: %s",
+                        get_exception_string(ex));
+                }
+            }
         }
 
         startChildProcess();
@@ -304,16 +390,27 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
                 removeProxy(uh);
             }
         }
-        # the event listener starts no restart of the child from now on: stopping the child closes the event socket,
-        # which ends the listener as if the child had ended by itself (qoretechnologies/module-v8#309)
+        # Remove from emap under global_lock (rank 1) before acquiring per-proxy locks
         {
-            AutoLock al(es_ctl_m);
-            closing = True;
+            global_lock.lock();
+            on_exit global_lock.unlock();
+            remove emap{uh};
         }
-        # a restart thread that the listener started before finds the object closing and restarts nothing; it is
-        # waited for, as it uses the object.  A restart thread that releases the last reference of the object, and so
-        # runs this destructor, has released its count before its closure releases the object
-        on_exit restart_cnt.waitForZero();
+        # 1. Atomically mark closing in strict lock order m (2) -> es_lock (3) -> es_ctl_m (4)
+        #    and snapshot abort_gen if a restart is in progress
+        *hash<ChildGeneration> abort_gen;
+        {
+            AutoLock al_m(m);
+            AutoLock al_es(es_lock);
+            AutoLock al_ctl(es_ctl_m);
+            closing = True;
+            es_closed = True;
+            es_closing = True;
+            if (restarting && active_gen) {
+                active_gen.closed = True;
+                abort_gen = active_gen;
+            }
+        }
         @debug {
             # TEST: tells a test that the object is closing (see test/ts-proxy-event-races.qtest)
             *code hook = test_closing_hook;
@@ -321,21 +418,23 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
                 hook();
             }
         }
-        # the master listener no longer finds the object for an event connection (it is only there when it is being
-        # deleted explicitly, as it keeps the object alive), and no event listener is started for it from now on
-        remove emap{uh};
-        {
-            es_lock.lock();
-            on_exit es_lock.unlock();
-            es_closed = True;
-        }
-        {
-            m.lock();
-            on_exit m.unlock();
-
-            if (restarting) {
-                abortRestartLocked("proxy destruction");
+        # 2. Signal/close abort_gen OUTSIDE all locks
+        if (abort_gen) {
+            try {
+                abort_gen.proc.terminate();
+            } catch () {
             }
+            if (abort_gen.sock) {
+                try {
+                    abort_gen.sock.close();
+                } catch () {
+                }
+            }
+        }
+        # 3. Wait for restarting to clear under m only (global_lock NOT held), then detach final_gen
+        *hash<ChildGeneration> final_gen;
+        {
+            AutoLock al_m(m);
             while (restarting) {
                 ++wait_restart;
                 {
@@ -343,12 +442,82 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
                     cond_restart.wait(m);
                 }
             }
-
-            if (proc && proc.running()) {
-                stopChildProcess();
+            final_gen = remove active_gen;
+        }
+        # 4. Stop child, drain listeners and restart threads, reap unreaped handles — ALL outside locks.
+        #    Every cleanup phase runs unconditionally; first exception is captured and rethrown at end.
+        *hash<ExceptionInfo> first_ex;
+        @debug {
+            *code dhook = test_proxy_destructor_hook;
+            if (dhook) {
+                try {
+                    dhook(self);
+                } catch (hash<ExceptionInfo> ex) {
+                    first_ex = ex;
+                }
             }
         }
-        stopEventListener();
+        if (final_gen) {
+            try {
+                stopChildProcess(final_gen);
+            } catch (hash<ExceptionInfo> ex) {
+                if (!first_ex) {
+                    first_ex = ex;
+                }
+            }
+            # Guaranteed fallback if stopChildProcess threw before closing socket or terminating child
+            if (final_gen.sock) {
+                try {
+                    final_gen.sock.close();
+                } catch () {
+                }
+            }
+            try {
+                if (final_gen.proc.running()) {
+                    terminateAndWaitProc(final_gen.proc);
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                if (!first_ex) {
+                    first_ex = ex;
+                }
+            }
+        }
+        try {
+            stopEventListenerForGen(NOTHING);
+        } catch (hash<ExceptionInfo> ex) {
+            if (!first_ex) {
+                first_ex = ex;
+            }
+        }
+        try {
+            es_cnt.waitForZero();
+        } catch (hash<ExceptionInfo> ex) {
+            if (!first_ex) {
+                first_ex = ex;
+            }
+        }
+        try {
+            restart_cnt.waitForZero();
+        } catch (hash<ExceptionInfo> ex) {
+            if (!first_ex) {
+                first_ex = ex;
+            }
+        }
+        try {
+            reapUnreapedProcs();
+        } catch (hash<ExceptionInfo> ex) {
+            if (!first_ex) {
+                first_ex = ex;
+            }
+        }
+        # if proc is still retained in unreaped_procs, clear self.proc so proxy destruction does not block
+        # in Process::~Process() while static unreaped_procs keeps ownership for eventual reaping
+        if (proc && isUnreapedProc(proc)) {
+            remove proc;
+        }
+        if (first_ex) {
+            throw first_ex.err, first_ex.desc, first_ex.arg;
+        }
     }
 
     /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the proxies run
@@ -372,38 +541,165 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         return rv;
     }
 
-    private:internal static stopMasterListener() {
-        if (master_pid != getpid()) {
-            abandonInheritedMaster();
-            return;
-        }
-        master_listener_stop = True;
-        try {
-            sem_write.write(".");
-        } catch (hash<ExceptionInfo> ex) {
-            @debug {
-                TSAI::debug("stopMasterListener(): sem_write error: %s", get_exception_string(ex));
-            }
-        }
-        if (master) {
-            try {
-                master.shutdown();
-            } catch (hash<ExceptionInfo> ex) {
-                @debug {
-                    TSAI::debug("stopMasterListener(): master shutdown error: %s", get_exception_string(ex));
-                }
-            }
-        }
-        master_listener_cnt.waitForZero();
-        delete master;
+    #! Clears static master state under @ref global_lock once masterListenerThread exit is confirmed
+    static private:internal clearMasterStateLocked() {
         remove master_listener_stop;
         remove sem_read;
         remove sem_write;
         remove sem_info;
         remove master_listener_tid;
-        TSAI::info("Shut down master listener on %y", master_path);
-        unlink(master_path);
         remove master_path;
+        remove master_stop_err;
+    }
+
+    #! Stops the master listener if no proxy remains; called with ZERO locks held
+    static private:internal stopUnusedMasterListener(bool wait_if_stopping = False) {
+        if (master_pid && master_pid != getpid()) {
+            abandonInheritedMaster();
+            return;
+        }
+        *Socket m_sock;
+        *File m_sem_w;
+        *string m_path;
+        *Counter m_cnt;
+        {
+            AutoLock al(global_lock);
+            if (master_stopping) {
+                if (wait_if_stopping) {
+                    while (master_stopping) {
+                        ++master_stop_waiters;
+                        on_exit --master_stop_waiters;
+                        @debug {
+                            *code whook = test_master_waiter_registered_hook;
+                            if (whook) {
+                                whook();
+                            }
+                        }
+                        master_stop_cond.wait(global_lock);
+                    }
+                    if (master_stop_err) {
+                        throw master_stop_err.err, master_stop_err.desc, master_stop_err.arg;
+                    }
+                }
+                return;
+            }
+            if (cmap || !master_path.val()) {
+                return;
+            }
+            if (!master && !master_stop_err) {
+                remove master_path;
+                return;
+            }
+            # Covers both normal stop (master present) and recovery retry after prior unjoined failure
+            master_stopping = True;
+            master_listener_stop = True;
+            m_sock = remove master;
+            m_sem_w = sem_write;
+            m_path = master_path;
+            m_cnt = master_listener_cnt;
+        }
+
+        bool joined = False;
+        *hash<ExceptionInfo> stop_ex;
+        {
+            on_exit {
+                AutoLock al(global_lock);
+                if (joined) {
+                    clearMasterStateLocked();
+                } else {
+                    # Unconfirmed join: keep master_path & master_listener_cnt for recovery;
+                    # record explicit failure so waiters and starters NEVER see false completion.
+                    master_stop_err = stop_ex ?? <ExceptionInfo>{
+                        "err": "MASTER-STOP-ERROR",
+                        "desc": "master listener thread did not complete join",
+                    };
+                }
+                master_stopping = False;
+                if (master_stop_waiters) {
+                    master_stop_cond.broadcast();
+                }
+            }
+
+            # Pre-join phase: any exception here is captured, NEVER skips mandatory wake + join
+            try {
+                @debug {
+                    *code dhook = test_after_master_detach_hook;
+                    if (dhook) {
+                        dhook();
+                    }
+                    if (getenv("TS_PROXY_TEST_FORCE_MASTER_DETACH_ERROR").val()) {
+                        throw "MASTER-DETACH-ERROR", "Forced error between detach and join";
+                    }
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                stop_ex = ex;
+            }
+
+            # Mandatory wake + fallback shutdown (independent try/catch blocks, outside global_lock)
+            if (m_sem_w) {
+                try {
+                    @debug {
+                        if (getenv("TS_PROXY_TEST_FORCE_MASTER_WAKE_ERROR").val()) {
+                            throw "FILE-WRITE-ERROR", "Forced wake write failure";
+                        }
+                    }
+                    m_sem_w.write(".");
+                } catch (hash<ExceptionInfo> ex) {
+                    @debug {
+                        TSAI::debug("stopUnusedMasterListener(): wake write error: %s", get_exception_string(ex));
+                    }
+                }
+            }
+            if (m_sock) {
+                try {
+                    m_sock.shutdown();
+                } catch (hash<ExceptionInfo> ex) {
+                    @debug {
+                        TSAI::debug("stopUnusedMasterListener(): master shutdown error: %s", get_exception_string(ex));
+                    }
+                }
+            }
+
+            # Mandatory join OUTSIDE global_lock
+            try {
+                @debug {
+                    if (getenv("TS_PROXY_TEST_FORCE_MASTER_JOIN_ERROR").val()) {
+                        throw "MASTER-JOIN-ERROR", "Forced error during master join";
+                    }
+                }
+                if (m_cnt) {
+                    m_cnt.waitForZero();
+                }
+                joined = True;
+            } catch (hash<ExceptionInfo> ex) {
+                if (!stop_ex) {
+                    stop_ex = ex;
+                }
+            }
+
+            # Post-join cleanup only after confirmed thread exit
+            if (joined) {
+                if (m_sock) {
+                    try {
+                        delete m_sock;
+                    } catch () {
+                    }
+                }
+                if (m_path.val()) {
+                    TSAI::info("Shut down master listener on %y", m_path);
+                    try {
+                        unlink(m_path);
+                    } catch (hash<ExceptionInfo> ex) {
+                        if (!stop_ex) {
+                            stop_ex = ex;
+                        }
+                    }
+                }
+            }
+        }
+        if (stop_ex) {
+            throw stop_ex.err, stop_ex.desc, stop_ex.arg;
+        }
     }
 
     #! Removes a destroyed proxy, and stops the master listener if no proxy remains
@@ -419,7 +715,10 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
 
             remove cmap{uh};
             remove qmap{uh};
-            stopUnusedMasterListenerLocked();
+        }
+        # Stop master listener strictly outside global_lock (unless caller unexpectedly holds it)
+        if (!global_lock.lockOwner()) {
+            stopUnusedMasterListener();
         }
         @debug {
             # TEST: tells a test that the proxy has been removed (see test/ts-proxy-lifetime.qc)
@@ -430,24 +729,21 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         }
     }
 
-    #! Stops the master listener if no proxy remains; called with the global lock held
-    static private:internal stopUnusedMasterListenerLocked() {
-        if (!cmap && master_path.val()) {
-            if (master) {
-                stopMasterListener();
-            } else {
-                remove master_path;
-            }
-        }
+    /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the lock is that
+        of every proxy of the process
+    */
+    static Mutex getGlobalLock() [dom=PROCESS_CONTROL] {
+        # process-wide (qoretechnologies/qore#6749)
+        TsaiProcessState::checkHostScope("get the lock of the TypeScript action proxies");
+        return JavaScriptProgramProxy::global_lock;
     }
 
     /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the lock is that
         of every proxy of the process
     */
     static init(Mutex m) [dom=PROCESS_CONTROL] {
-        # process-wide (qoretechnologies/qore#6749)
+        # process-wide (qoretechnologies/qore#6749): global_lock is immutable once initialized (module-v8#382)
         TsaiProcessState::checkHostScope("set the lock of the TypeScript action proxies");
-        JavaScriptProgramProxy::global_lock = m;
     }
 
     #! Sets the time a new \c ts-proxy child process has to start
@@ -582,6 +878,141 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         test_release_unlocked_hook = hook;
     }
 
+    #! Sets the code that terminateAndWait() calls in debug mode between terminate() and wait() (for tests)
+    /** @param hook the code to call with the pinned Process handle, or @ref nothing to remove it
+
+        @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code
+    */
+    static setTestAfterTerminateHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        test_after_terminate_hook = hook;
+    }
+
+    static setTestBeforeInstallListenerHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        test_before_install_listener_hook = hook;
+    }
+
+    static setTestBeforePublishHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        test_before_publish_hook = hook;
+    }
+
+    static setTestAfterMasterDetachHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        test_after_master_detach_hook = hook;
+    }
+
+    static setTestMasterBeforeCntDecHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        test_master_before_cnt_dec_hook = hook;
+    }
+
+    static setTestMasterWaiterRegisteredHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        test_master_waiter_registered_hook = hook;
+    }
+
+    static setTestStopChildHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        test_stop_child_hook = hook;
+    }
+
+    static setTestBeforeStopEventListenerForGenHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        test_before_stop_event_listener_for_gen_hook = hook;
+    }
+
+    static setTestProxyDestructorHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        test_proxy_destructor_hook = hook;
+    }
+
+    #! Pushes a message directly into this proxy's startup command queue (debug tests only)
+    testPushCmdq(hash<auto> msg) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("use a test hook of the TypeScript action proxies");
+        @debug {
+            cmdq.push(msg);
+        }
+    }
+
+    #! Returns the current master_path (debug tests only)
+    static *string testGetMasterPath() [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("read the master listener state of the TypeScript action proxies");
+        AutoLock al(global_lock);
+        return master_path;
+    }
+
+    #! Returns current event listener count (debug tests only)
+    int testGetEventListenerCount() [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("read the event listener state of the TypeScript action proxies");
+        return es_cnt.getCount();
+    }
+
+    #! Returns the event listener Counter handle (debug tests only; returns NOTHING without debugging)
+    *Counter testGetEventListenerCounter() [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("read the event listener state of the TypeScript action proxies");
+        @debug {
+            return es_cnt;
+        }
+    }
+
+    #! Pins and kills the current child process via killChild() (debug tests only)
+    testKillCurrentChild() [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("use a test hook of the TypeScript action proxies");
+        @debug {
+            *Process target;
+            {
+                AutoLock al(m);
+                target = active_gen ? active_gen.proc : proc;
+            }
+            if (target) {
+                killChild(target);
+            }
+        }
+    }
+
+    #! Sets the hook called in masterListenerThread() right before handed_off = True / q.push(CC_OK) (debug tests only)
+    static setTestMasterHoldCcOkHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        @debug {
+            test_master_hold_cc_ok_hook = hook;
+        }
+    }
+
+    #! Sets the hook called in shutdown() under global_lock right before shutdown_done_cond.wait() (debug tests only)
+    static setTestShutdownWaiterRegisteredHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        @debug {
+            test_shutdown_waiter_registered_hook = hook;
+        }
+    }
+
+    #! Sets the hook called in shutdown() under global_lock right after shutdown_done_cond.wait() returns (debug tests only)
+    static setTestShutdownWaiterResumedHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        @debug {
+            test_shutdown_waiter_resumed_hook = hook;
+        }
+    }
+
+    #! Sets the hook called in startChildProcess() after registering on_exit cleanup and before child.running() (debug tests only)
+    static setTestChildSpawnedHook(*code hook, bool with_queue = False) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        @debug {
+            test_child_spawned_hook = hook;
+            test_child_spawned_hook_with_queue = hook ? with_queue : False;
+        }
+    }
+
+    #! Sets the hook called in terminateAndWait() after target.wait() completes (debug tests only)
+    static setTestPostWaitHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        @debug {
+            test_post_wait_hook = hook;
+        }
+    }
+
     #! Returns @ref True if the module's test hooks are active: the module is compiled with debugging enabled (for tests)
     /** A test of the hooks skips otherwise, also when the module is loaded from a binary module compiled without it
 
@@ -652,27 +1083,100 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             abandonInheritedMaster();
             return;
         }
-        global_lock.lock();
-        on_exit global_lock.unlock();
+        *hash<ExceptionInfo> first_err;
+        int total_drained = 0;
+        {
+            {
+                AutoLock al(global_lock);
+                shutting_down = True;
+                ++shutdown_depth;
+            }
+            on_exit {
+                AutoLock al(global_lock);
+                if (--shutdown_depth == 0) {
+                    shutting_down = False;
+                }
+            }
 
-        int size = cmap.size();
-        foreach string uh in (keys cmap) {
-            # a strong reference to the proxy, which is still in the map, as its destructor removes it with the lock
-            # held
-            *JavaScriptProgramProxy proxy = cmap{uh};
-            # the proxy can be destroyed by the last proxy reference (its destructor runs in another thread)
-            remove cmap{uh};
+            while (True) {
+                list<JavaScriptProgramProxy> batch = ();
+                {
+                    AutoLock al(global_lock);
+                    foreach string uh in (keys cmap) {
+                        *JavaScriptProgramProxy proxy;
+                        try {
+                            proxy = cmap{uh};
+                        } catch (hash<ExceptionInfo> ex) {
+                            # weak reference already destroyed on another thread
+                        }
+                        remove cmap{uh};
+                        remove qmap{uh};
+                        if (proxy) {
+                            batch += proxy;
+                        }
+                    }
+                    if (batch) {
+                        active_shutdown_deletes += batch.size();
+                        total_drained += batch.size();
+                    } else if (active_shutdown_deletes > 0) {
+                        ++shutdown_done_waiters;
+                        {
+                            on_exit --shutdown_done_waiters;
+                            @debug {
+                                *code swhook = test_shutdown_waiter_registered_hook;
+                                if (swhook) {
+                                    swhook();
+                                }
+                            }
+                            shutdown_done_cond.wait(global_lock);
+                            @debug {
+                                *code srhook = test_shutdown_waiter_resumed_hook;
+                                if (srhook) {
+                                    srhook(active_shutdown_deletes, cmap.size());
+                                }
+                            }
+                        }
+                        continue;
+                    } else if (!cmap) {
+                        break;
+                    }
+                }
+                foreach JavaScriptProgramProxy proxy in (batch) {
+                    on_exit {
+                        AutoLock al(global_lock);
+                        if (--active_shutdown_deletes == 0 && shutdown_done_waiters) {
+                            shutdown_done_cond.broadcast();
+                        }
+                    }
+                    try {
+                        delete proxy;
+                    } catch (hash<ExceptionInfo> ex) {
+                        # the proxy's destructor is running in another thread, which completes it
+                        if (ex.err != "DOUBLE-DELETE-EXCEPTION" && !first_err) {
+                            first_err = ex;
+                        }
+                    }
+                }
+            }
+            TSAI::info("Shut down %d client%s", total_drained, total_drained == 1 ? "" : "s");
             try {
-                delete proxy;
+                stopUnusedMasterListener(True);
             } catch (hash<ExceptionInfo> ex) {
-                # the proxy's destructor is running in another thread, which completes it
-                if (ex.err != "DOUBLE-DELETE-EXCEPTION") {
-                    rethrow;
+                if (!first_err) {
+                    first_err = ex;
+                }
+            }
+            try {
+                reapUnreapedProcs();
+            } catch (hash<ExceptionInfo> ex) {
+                if (!first_err) {
+                    first_err = ex;
                 }
             }
         }
-        TSAI::info("Shut down %d client%s", size, size == 1 ? "" : "s");
-        stopUnusedMasterListenerLocked();
+        if (first_err) {
+            throw first_err.err, first_err.desc, first_err.arg;
+        }
     }
 
     /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the proxies run
@@ -796,35 +1300,87 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         info("Event source for @%s/%s %y ready", current_event.app, current_event.action, current_event.key);
     }
 
+    #! Leaf helper: safe to call without holding @ref m
+    private:internal bool isEsClosing() {
+        AutoLock al(es_ctl_m);
+        return es_closing;
+    }
+
+    #! Atomic generation commit under @ref m (rank 2): serialized with destructor()'s closing = True
+    private:internal *hash<ChildGeneration> publishGeneration(Process child, Socket sock) {
+        AutoLock al(m);
+        if (closing) {
+            return NOTHING;
+        }
+        hash<ChildGeneration> gen = <ChildGeneration>{
+            "id": ++next_gen_id,
+            "proc": child,
+            "sock": sock,
+            "closed": False,
+        };
+        active_gen = gen;
+        proc = child;
+        s = sock;
+        return gen;
+    }
+
+    #! Generation-exact invalidation: detach socket under @ref m, close socket OUTSIDE @ref m
+    private:internal invalidateGeneration(hash<ChildGeneration> gen) {
+        *Socket to_close;
+        {
+            AutoLock al(m);
+            if (active_gen && active_gen.id == gen.id) {
+                active_gen.closed = True;
+                to_close = remove active_gen.sock;
+            }
+        }
+        *Socket s_close = to_close ?? gen.sock;
+        if (s_close) {
+            try {
+                s_close.close();
+            } catch (hash<ExceptionInfo> ex) {
+                @debug {
+                    debug("Error closing command socket for PID %d: %s", gen.proc.id(), get_exception_string(ex));
+                }
+            }
+        }
+    }
+
     #! Returns the control of the running event listener thread, if any
     private:internal *EventListenerControl getEventListenerControl() {
         AutoLock al(es_ctl_m);
         return es_ctl;
     }
 
-    #! Stops the event listener thread, if any, and waits for it to end
-    /** The listener can end by itself meanwhile, and clear its control: the control taken here stays usable, so the
-        stop never uses a pipe that has been removed (module-v8#298)
-    */
-    private:internal stopEventListener() {
-        *EventListenerControl ctl = getEventListenerControl();
-        if (ctl) {
-            # each listener has its own exit flag: none is left set for the next listener (qoretechnologies/qore#7968)
-            ctl.stop();
-            @debug {
-                # TEST: tells a test that the listener has been told to stop (see test/ts-event-checkpoint-proxy.qtest)
-                *code hook = test_stop_event_listener_hook;
-                if (hook) {
-                    hook();
-                }
+    #! Generation-exact detach under leaf @ref es_ctl_m; marks ctl.exit = True BEFORE unlock; signals/joins OUTSIDE locks
+    private:internal stopEventListenerForGen(*int gen_id) {
+        *EventListenerControl ctl;
+        {
+            AutoLock al(es_ctl_m);
+            if (!es_ctl || (exists gen_id && es_ctl.gen_id != gen_id)) {
+                return;
+            }
+            # prevents exiting thread from requesting restart (P1076-1105)
+            es_ctl.exit = True;
+            ctl = remove es_ctl;
+        }
+        ctl.stop();
+        @debug {
+            # TEST: tells a test that the listener has been told to stop (see test/ts-event-checkpoint-proxy.qtest)
+            *code hook = test_stop_event_listener_hook;
+            if (hook) {
+                hook();
             }
         }
-        # also when no control was found: a listener clears its control before it ends, and the object must not be
-        # destroyed before it has
+        # joins ONLY this listener, never shared es_cnt
+        ctl.done.waitForZero();
+        TSAI::info("Shut down event listener for PID %d", ctl.child_pid);
+    }
+
+    #! Stops the event listener thread, if any, and waits for it to end
+    private:internal stopEventListener() {
+        stopEventListenerForGen(NOTHING);
         es_cnt.waitForZero();
-        if (ctl) {
-            TSAI::info("Shut down event listener for PID %d", proc.id());
-        }
     }
 
     #! Starts the event listener for the event connection of the child process; called by the master listener
@@ -833,25 +1389,96 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     */
     startEventListener(Socket event_socket, hash<auto> v) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
-        # the destructor sets es_closed with the lock held before it stops the event listener, so a listener is never
-        # started after it has been stopped by the destructor
-        es_lock.lock();
-        on_exit es_lock.unlock();
-        if (es_closed) {
-            info("Ignoring the event connection of PID %d: the proxy is being destroyed", v.pid);
+        # Phase 1: Validate identity, pin target_gen_id, and detach ONLY the observed prior ctl
+        #          in one strict m (2) -> es_lock (3) -> es_ctl_m (4) critical section.
+        bool reject = False;
+        *int target_gen_id;
+        *EventListenerControl prior_ctl;
+        {
+            AutoLock al_m(m);
+            AutoLock al_es(es_lock);
+            AutoLock al_ctl(es_ctl_m);
+            if (closing || es_closed || !active_gen || active_gen.closed
+                    || v.pid.typeCode() != NT_INT || active_gen.proc.id() != v.pid) {
+                reject = True;
+            } else {
+                target_gen_id = active_gen.id;
+                if (es_ctl) {
+                    es_ctl.exit = True;
+                    prior_ctl = remove es_ctl;
+                }
+            }
+        }
+        if (reject) {
+            info("Ignoring stale or unattested event connection (pid=%y)", v.pid);
+            try {
+                event_socket.close();
+            } catch () {
+            }
             return;
         }
-        stopEventListener();
 
-        # the pipe that stops the event listener thread efficiently
-        EventListenerControl ctl();
-        es_cnt.inc();
-        on_error es_cnt.dec();
-        # the lock is held until the TID is set: a thread that ends at once clears its control only after that
-        AutoLock al(es_ctl_m);
-        es_ctl = ctl;
-        on_error remove es_ctl;
-        ctl.tid = background eventListenerThread(event_socket, ctl);
+        # Phase 2: Signal & join ONLY the observed prior_ctl OUTSIDE all locks
+        if (prior_ctl) {
+            prior_ctl.stop();
+            @debug {
+                *code hook = test_stop_event_listener_hook;
+                if (hook) {
+                    hook();
+                }
+            }
+            prior_ctl.done.waitForZero();
+        }
+
+        @debug {
+            *code bhook = test_before_install_listener_hook;
+            if (bhook) {
+                bhook(v.pid, target_gen_id);
+            }
+        }
+
+        # Phase 3: Revalidate pinned target_gen_id + install atomically under m -> es_lock -> es_ctl_m
+        *hash<ExceptionInfo> spawn_ex;
+        {
+            AutoLock al_m(m);
+            AutoLock al_es(es_lock);
+            AutoLock al_ctl(es_ctl_m);
+            if (closing || es_closed || !active_gen || active_gen.closed
+                    || active_gen.id != target_gen_id || active_gen.proc.id() != v.pid || es_ctl) {
+                reject = True;
+            } else {
+                EventListenerControl ctl(target_gen_id, v.pid);
+                es_cnt.inc();
+                es_ctl = ctl;
+                try {
+                    @debug {
+                        if (getenv("TS_PROXY_TEST_FORCE_LISTENER_SPAWN_ERROR").val()) {
+                            throw "THREAD-CREATION-FAILURE", "Forced listener spawn failure";
+                        }
+                    }
+                    ctl.tid = background eventListenerThread(event_socket, ctl);
+                } catch (hash<ExceptionInfo> ex) {
+                    if (es_ctl == ctl) {
+                        remove es_ctl;
+                    }
+                    ctl.done.dec();
+                    es_cnt.dec();
+                    reject = True;
+                    spawn_ex = ex;
+                }
+            }
+        }
+
+        # Phase 4: Close rejected/failed socket OUTSIDE all locks
+        if (reject) {
+            try {
+                event_socket.close();
+            } catch () {
+            }
+            if (spawn_ex) {
+                throw spawn_ex.err, spawn_ex.desc, spawn_ex.arg;
+            }
+        }
     }
 
     private:internal eventListenerThread(Socket event_socket, EventListenerControl ctl) {
@@ -865,11 +1492,12 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 }
             }
 
+            ctl.done.dec();
             es_cnt.dec();
             if (einfo) {
-                info("Stopped event thread for PID %d for @%s/%s %y", proc.id(), einfo.app, einfo.action, einfo.key);
+                info("Stopped event thread for PID %d for @%s/%s %y", ctl.child_pid, einfo.app, einfo.action, einfo.key);
             } else {
-                info("Stopped event thread for PID %d", proc.id());
+                info("Stopped event thread for PID %d", ctl.child_pid);
             }
         }
 
@@ -1035,12 +1663,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         bool restart = False;
         bool is_closing = False;
         {
-            # closing is read and the restart counted under the lock with which the destructor sets closing; the
-            # listener's own exit flag (module-v8#298) is set by a stop without it.  Nothing is logged with the lock
-            # held, as it is a leaf lock
+            # es_closing is read and the restart counted under leaf es_ctl_m
             AutoLock al(es_ctl_m);
             if (!ctl.exit) {
-                if (closing) {
+                if (es_closing) {
                     is_closing = True;
                 } else {
                     # the destructor waits for the restart thread
@@ -1241,29 +1867,41 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 return;
             }
             # the reply is waited for until the deadline with no wake-up before it (module-v8#298)
+            *Process target = proc;
             try {
-                sendCommandArgs(NOTHING, PC_RELEASE_EVENT, key, limit, True, RF_NO_EVENT | RF_NO_RESTART, True);
+                sendCommandArgs(NOTHING, PC_RELEASE_EVENT, key, limit, True, RF_NO_EVENT | RF_NO_RESTART, True,
+                    \target);
             } catch (hash<ExceptionInfo> ex) {
-                if (proc.running()) {
-                    int pid = proc.id();
+                # capture reply_started before killChild() so a concurrent restart/command on another thread
+                # cannot overwrite self.reply_started while we terminate and wait on the pinned child
+                bool cmd_reply_started = reply_started;
+                if (target && target.running()) {
+                    int pid = target.id();
                     # the event function owns the JavaScript state of the child and cannot be stopped safely inside
-                    # it: the child process is terminated, which reaps it, and the next command starts a new child
-                    killChild();
+                    # it: the child process is terminated and bounded-waited, and the next command starts a new child
+                    bool reaped = killChild(target);
                     # a timeout before the reply has started: a reply whose text does not follow its size is a
                     # failure of the child's send, reported as any other error
-                    if (ex.err == "SOCKET-TIMEOUT" && !reply_started) {
+                    if (ex.err == "SOCKET-TIMEOUT" && !cmd_reply_started) {
                         error("The event function of event key %y did not return within %y after it was told to "
-                            "stop; proxy process PID %d terminated", key, limit, pid);
-                        throw "EVENT-RELEASE-TIMEOUT", sprintf("the event function of event key %y did not return "
-                            "within %y after it was told to stop; its ts-proxy child process PID %d has been "
-                            "terminated, and the next command starts a new child", key, limit, pid), {
+                            "stop; proxy process PID %d %s", key, limit, pid,
+                            reaped ? "terminated" : "termination did not confirm exit");
+                        string msg = reaped
+                            ? sprintf("the event function of event key %y did not return within %y after it was told "
+                                "to stop; its ts-proxy child process PID %d has been terminated, and the next command "
+                                "starts a new child", key, limit, pid)
+                            : sprintf("the event function of event key %y did not return within %y after it was told "
+                                "to stop; termination of its ts-proxy child process PID %d could not be confirmed, "
+                                "its command channel has been closed, and the next command starts a new child",
+                                key, limit, pid);
+                        throw "EVENT-RELEASE-TIMEOUT", msg, {
                                 "key": key,
                                 "pid": pid,
                                 "timeout": limit,
                             };
                     }
-                    error("Event key %y was released with an error; proxy process terminated: %s: %s", key,
-                        ex.err, ex.desc);
+                    error("Event key %y was released with an error; proxy process %s: %s: %s", key,
+                        reaped ? "terminated" : "termination did not confirm exit", ex.err, ex.desc);
                 } else {
                     error("Event key %y was released with an error; proxy process is dead: %s: %s", key, ex.err,
                         ex.desc);
@@ -1297,30 +1935,38 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     }
 
     private:internal bool cancelRestartForEventRelease(string key) {
-        AutoLock al(m);
-        if (!restarting) {
-            return False;
+        *hash<ChildGeneration> abort_gen;
+        {
+            AutoLock al(m);
+            if (!restarting) {
+                return False;
+            }
+            if (active_gen) {
+                active_gen.closed = True;
+                abort_gen = active_gen;
+            }
         }
-        abortRestartLocked(sprintf("event key %y release", key));
+        error("Aborting restarted child during event key %y release", key);
+        if (abort_gen) {
+            try {
+                abort_gen.proc.terminate();
+            } catch (hash<ExceptionInfo> ex) {
+                @debug {
+                    debug("Error terminating child during event key %y release: %s", key, get_exception_string(ex));
+                }
+            }
+            if (abort_gen.sock) {
+                try {
+                    abort_gen.sock.close();
+                } catch (hash<ExceptionInfo> ex) {
+                    @debug {
+                        debug("Error closing command socket during event key %y release: %s", key,
+                            get_exception_string(ex));
+                    }
+                }
+            }
+        }
         return True;
-    }
-
-    private:internal abortRestartLocked(string reason) {
-        error("Aborting restarted child during %s", reason);
-        try {
-            proc.terminate();
-        } catch (hash<ExceptionInfo> ex) {
-            @debug {
-                debug("Error terminating child during %s: %s", reason, get_exception_string(ex));
-            }
-        }
-        try {
-            delete s;
-        } catch (hash<ExceptionInfo> ex) {
-            @debug {
-                debug("Error closing command socket during %s: %s", reason, get_exception_string(ex));
-            }
-        }
     }
 
     private:internal bool testRetryWhileRestarting(int tid, int flags) {
@@ -1360,15 +2006,17 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         # functions, which have no limit, are never sent this way; they are started with PC_SETUP_EVENT
         date limit = api.to ?? TsaiProcessState::Internal.getCallTimeout();
         auto rv;
+        *Process target;
         try {
-            rv = sendCommandArgs(limit, PC_CALL, args, limit + DefaultRequestTimeout);
+            rv = sendCommandArgs(limit, PC_CALL, args, limit + DefaultRequestTimeout, NOTHING, NOTHING, NOTHING,
+                \target);
         } catch (hash<ExceptionInfo> ex) {
-            if (ex.err == "SOCKET-TIMEOUT" && proc.running()) {
+            if (ex.err == "SOCKET-TIMEOUT" && target && target.running()) {
                 # the child did not answer, and an answer it sent later would be read as the answer to the next
                 # command; terminate it, so that the next command starts a new child
-                error("Child PID %d did not answer call %y within %y; terminating it", proc.id(), api.label,
+                error("Child PID %d did not answer call %y within %y; terminating it", target.id(), api.label,
                     limit + DefaultRequestTimeout);
-                proc.terminate();
+                terminateAndWait(target);
             }
             rethrow;
         }
@@ -1403,26 +2051,57 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         return rv;
     }
 
-    static private:internal masterListenerThread(Counter c) {
+    static private:internal masterListenerThread(Counter c, Socket master_sock, ReadOnlyFile sem_read_local,
+            hash<SocketPollInfo> sem_info_local) {
         TSAI::info("Master listener thread started");
         c.dec();
         on_exit {
+            on_exit master_listener_cnt.dec();
             TSAI::info("Master listener thread stopped");
-            master_listener_cnt.dec();
+            @debug {
+                *code mhook = test_master_before_cnt_dec_hook;
+                if (mhook) {
+                    mhook();
+                }
+            }
         }
-        softlist<hash<SocketPollInfo>> poll_list = (sem_info, <SocketPollInfo>{
+        softlist<hash<SocketPollInfo>> poll_list = (sem_info_local, <SocketPollInfo>{
             "events": SOCK_POLLIN,
-            "socket": master,
+            "socket": master_sock,
         });
         while (True) {
             # setup polling
-            Socket::poll(poll_list, -1);
+            try {
+                Socket::poll(poll_list, -1);
+            } catch (hash<ExceptionInfo> ex) {
+                if (master_listener_stop) {
+                    break;
+                }
+                TSAI::error("Master listener poll error: %s", get_exception_string(ex));
+                continue;
+            }
             if (master_listener_stop) {
                 break;
             }
             timeout to = 1s;
-            *Socket s0 = master.accept(to);
+            *Socket s0;
+            try {
+                s0 = master_sock.accept(to);
+            } catch (hash<ExceptionInfo> ex) {
+                if (master_listener_stop) {
+                    break;
+                }
+                TSAI::error("Master listener accept error: %s", get_exception_string(ex));
+                continue;
+            }
             if (s0) {
+                bool handed_off = False;
+                on_exit if (!handed_off) {
+                    try {
+                        s0.close();
+                    } catch () {
+                    }
+                }
                 TSAI::debug("Got connection from %y", s0.getPeerInfo());
                 try {
                     # first read message size
@@ -1441,7 +2120,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                     # the proxies are not used here, except for an event connection: a proxy can be destroyed by
                     # another thread at any time, but not while it is in the event proxy map, which keeps it alive
                     if (v.cmd == CC_EVENT_START) {
-                        *JavaScriptProgramProxy proxy = emap{v.pkey};
+                        *JavaScriptProgramProxy proxy;
+                        {
+                            AutoLock al(global_lock);
+                            proxy = emap{v.pkey};
+                        }
                         if (!proxy) {
                             TSAI::error("Proxy connection: no proxy with an event source for key %y; known keys: %y; "
                                 "ignoring message: %y", v.pkey, keys emap, v);
@@ -1449,6 +2132,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                         }
                         # the reference taken here can be the last one of the proxy when this returns, so the
                         # destructor can run in this thread (see removeProxy())
+                        handed_off = True;
                         proxy.startEventListener(s0, v);
                         continue;
                     }
@@ -1458,7 +2142,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                         continue;
                     }
                     # the command queue of the proxy
-                    *Queue q = qmap{v.pkey};
+                    *Queue q;
+                    {
+                        AutoLock al(global_lock);
+                        q = qmap{v.pkey};
+                    }
                     if (!q) {
                         TSAI::error("Proxy connection: invalid proxy key %y; known keys: %y; ignoring message: %y",
                             v.pkey, keys qmap, v);
@@ -1469,9 +2157,24 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                     hash<auto> msg = {
                         "cmd": CC_OK,
                         "socket": s0,
+                        "pid": v.pid,
                     };
                     TSAI::info("Received startup confirmation message for proxy PID %d; sending notification on msg "
                         "queue", v.pid);
+                    @debug {
+                        *code hhook = test_master_hold_cc_ok_hook;
+                        if (hhook) {
+                            *string action = hhook(v.pid, q, s0);
+                            if (action == "close") {
+                                continue;
+                            }
+                            if (action == "retain") {
+                                handed_off = True;
+                                continue;
+                            }
+                        }
+                    }
+                    handed_off = True;
                     q.push(msg);
                 } catch (hash<ExceptionInfo> ex) {
                     TSAI::error("Proxy connection: error processing request: %s", get_exception_string(ex));
@@ -1564,63 +2267,288 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         # the counter counts the listener thread of the parent
         master_listener_cnt = new Counter();
         remove master_pid;
+        master_stopping = False;
+        master_stop_waiters = 0;
+        remove master_stop_err;
+        shutting_down = False;
+        shutdown_depth = 0;
+        active_shutdown_deletes = 0;
+        shutdown_done_waiters = 0;
     }
 
-    private:internal stopChildProcess() {
-        # send shutdown command
-        try {
-            sendCommandOneWayStop(PC_EXIT);
-        } catch (hash<ExceptionInfo> ex) {
-            # ignore error
+    #! Stops a detached child generation using its pinned socket, process, and generation ID exclusively
+    private:internal stopChildProcess(hash<ChildGeneration> gen) {
+        @debug {
+            *code shook = test_stop_child_hook;
+            if (shook) {
+                shook(self, gen);
+            }
+            if (getenv("TS_PROXY_TEST_FORCE_STOP_CHILD_ERROR").val()) {
+                throw "STOP-CHILD-ERROR", "Forced error in stopChildProcess";
+            }
+        }
+        # send shutdown command directly on pinned gen.sock (never reads detached active_gen)
+        if (gen.sock) {
+            try {
+                sendCommandOneWayStopOnSock(gen.sock, PC_EXIT);
+            } catch (hash<ExceptionInfo> ex) {
+                # ignore send error; fall through to bounded wait / kill
+            }
         }
         date start = now_us();
-        while (True) {
-            if (!proc.running()) {
-                break;
-            }
-            date d = now_us() - start;
-            if (d > 500ms) {
-                break;
-            }
+        while (gen.proc.running() && (now_us() - start) <= 500ms) {
             usleep(100ms);
         }
-        if (proc.running()) {
-            killChild();
+        if (gen.proc.running()) {
+            killChildGen(gen);
         } else {
-            stopEventListener();
+            if (gen.sock) {
+                try {
+                    gen.sock.close();
+                } catch () {
+                }
+            }
+            stopEventListenerForGen(gen.id);
+            logChildOutput(True, gen.proc);
             info("Child terminated normally");
         }
     }
 
-    #! Sends a command from the parent to the child without a response
-    private:internal sendCommandOneWayStop(string cmd, *list<auto> args) {
+    #! Sends a one-way stop command directly on a pinned socket without restarting
+    private:internal sendCommandOneWayStopOnSock(Socket sock, string cmd, *list<auto> args) {
         string yaml = makeSend(cmd, {"args": args});
-        while (True) {
-            try {
-                sendString(yaml);
-            } catch (hash<ExceptionInfo> ex) {
-                if (isSocketClosedError(ex)) {
-                    info("Stop command aborted: socket closed (%s)", get_exception_string(ex));
-                    break;
-                }
-                if (retryIntern(ex, NOTHING, RF_NO_RESTART)) {
-                    continue;
-                }
-                rethrow;
+        if (!sock.isOpen()) {
+            throw "SOCKET-NOT-OPEN", "command socket is closed";
+        }
+        sendString(sock, yaml);
+    }
+
+    #! Returns the bounded wait timeout for child exit and cleanup
+    static private:internal date getChildEndTimeout() {
+        date timeout = ChildEndTimeout;
+        @debug {
+            *string child_end_timeout_ms = getenv("TS_PROXY_TEST_CHILD_END_TIMEOUT_MS");
+            if (child_end_timeout_ms.val() && child_end_timeout_ms.toInt() > 0) {
+                timeout = child_end_timeout_ms.toInt() * 1ms;
             }
-            break;
+        }
+        return timeout;
+    }
+
+    #! Retains a Process handle whose termination/reap did not complete within the bounded wait
+    static private:internal retainUnreapedProc(Process target) {
+        AutoLock al(unreaped_m);
+        foreach Process p in (unreaped_procs) {
+            if (p == target) {
+                return;
+            }
+        }
+        unreaped_procs += target;
+    }
+
+    #! Returns True if the given Process handle is currently retained in @ref unreaped_procs
+    static private:internal bool isUnreapedProc(Process target) {
+        AutoLock al(unreaped_m);
+        foreach Process p in (unreaped_procs) {
+            if (p == target) {
+                return True;
+            }
+        }
+        return False;
+    }
+
+    #! Attempts a non-blocking reap of any previously unreaped child handles
+    static private:internal reapUnreapedProcs() {
+        list<Process> pending;
+        {
+            AutoLock al(unreaped_m);
+            if (!unreaped_procs) {
+                return;
+            }
+            pending = unreaped_procs;
+            unreaped_procs = ();
+        }
+        list<Process> still_unreaped = ();
+        foreach Process p in (pending) {
+            bool reaped = False;
+            try {
+                reaped = p.wait(0ms);
+            } catch (hash<ExceptionInfo> ex) {
+                @debug {
+                    TSAI::debug("Error polling unreaped child PID %d: %s", p.id(), get_exception_string(ex));
+                }
+            }
+            if (!reaped) {
+                still_unreaped += p;
+            }
+        }
+        if (still_unreaped) {
+            AutoLock al(unreaped_m);
+            unreaped_procs += still_unreaped;
         }
     }
 
-    private:internal killChild() {
-        try {
-            proc.terminate();
-            info("Forced child to terminate");
-        } catch (hash<ExceptionInfo> ex) {
-            # ignore error
+    #! Closes the command socket if it still belongs to the given child generation (strictly OUTSIDE @ref m)
+    private:internal invalidateChannelForProc(Process target) {
+        *Socket to_close;
+        {
+            AutoLock al(m);
+            if (active_gen && active_gen.proc == target) {
+                active_gen.closed = True;
+                to_close = remove active_gen.sock;
+            } else if (proc == target && s) {
+                to_close = s;
+            }
         }
-        stopEventListener();
-        logChildOutput(True);
+        if (to_close) {
+            try {
+                to_close.close();
+            } catch (hash<ExceptionInfo> ex) {
+                @debug {
+                    debug("Error closing command socket for PID %d: %s", target.id(), get_exception_string(ex));
+                }
+            }
+        }
+    }
+
+    #! Returns the generation ID of @a target if it is currently the active generation, else NOTHING
+    private:internal *int getGenIdForProc(Process target) {
+        AutoLock al(m);
+        if (active_gen && active_gen.proc == target) {
+            return active_gen.id;
+        }
+        return NOTHING;
+    }
+
+    #! Terminates and bounded-waits on a raw Process handle (used for uncommitted startup children and fallback)
+    private:internal bool terminateAndWaitProc(Process target) {
+        return terminateAndWait(target);
+    }
+
+    #! Terminates the pinned child process and waits up to a bounded guard for it to exit and be reaped
+    /** Process::terminate() sends SIGKILL and returns without waiting for the child to exit or be
+        reaped (qoretechnologies/qore#8835), so callers that require the child to be gone before
+        proceeding must wait on the pinned handle here with a finite guard.
+
+        @param target the pinned Process handle to terminate and reap (defaults to @ref proc)
+
+        @return True if the child is confirmed exited and reaped; False if termination failed while
+        the child remained alive or if the bounded wait timed out or raised an error (ownership of
+        @a target is retained in @ref unreaped_procs for later reaping)
+    */
+    private:internal bool terminateAndWait(*Process target = proc) {
+        reapUnreapedProcs();
+        if (!target) {
+            return True;
+        }
+        int pid = target.id();
+        bool term_failed = False;
+        try {
+            @debug {
+                if (getenv("TS_PROXY_TEST_FORCE_TERMINATE_ERROR").val()) {
+                    throw "PROCESS-TERMINATE-ERROR", "Forced terminate error for testing";
+                }
+            }
+            target.terminate();
+        } catch (hash<ExceptionInfo> ex) {
+            term_failed = True;
+            error("Error terminating child PID %d: %s", pid, get_exception_string(ex));
+        }
+        # invalidate this generation's command socket so a live child after failed termination (or a child
+        # whose exit is not yet confirmed) cannot deliver late/stale replies to subsequent requests; preserves
+        # any concurrently installed replacement child's socket
+        invalidateChannelForProc(target);
+        @debug {
+            # TEST: barrier between terminate() and wait() to verify that a concurrent restart installing a new
+            # child does not cause this caller to wait on the replacement (module-v8#382)
+            *code hook = test_after_terminate_hook;
+            if (hook) {
+                hook(target);
+            }
+        }
+        # if terminate() failed, poll non-blockingly in case the child had already exited (ESRCH),
+        # without burning the wait guard on a live child we failed to signal
+        date timeout = term_failed ? 0ms : getChildEndTimeout();
+        bool reaped = False;
+        try {
+            reaped = target.wait(timeout);
+        } catch (hash<ExceptionInfo> ex) {
+            error("Error waiting for terminated child PID %d: %s", pid, get_exception_string(ex));
+            retainUnreapedProc(target);
+            @debug {
+                *code pwh = test_post_wait_hook;
+                if (pwh) {
+                    pwh(target, False, sprintf("%s: %s", ex.err, ex.desc));
+                }
+            }
+            return False;
+        }
+        if (!reaped) {
+            if (term_failed) {
+                error("Child PID %d is still running after failed terminate(); retaining handle for later reaping",
+                    pid);
+            } else {
+                error("Terminated child PID %d did not exit within %y; retaining handle for later reaping", pid,
+                    timeout);
+            }
+            retainUnreapedProc(target);
+            @debug {
+                *code pwh = test_post_wait_hook;
+                if (pwh) {
+                    pwh(target, False, NOTHING);
+                }
+            }
+            return False;
+        }
+        @debug {
+            *code pwh = test_post_wait_hook;
+            if (pwh) {
+                pwh(target, True, NOTHING);
+            }
+        }
+        return True;
+    }
+
+    private:internal bool killChildGen(hash<ChildGeneration> gen) {
+        invalidateGeneration(gen);
+        bool reaped = terminateAndWait(gen.proc);
+        if (reaped) {
+            info("Forced child to terminate");
+        } else {
+            error("Forced child termination did not confirm exit for PID %d", gen.proc.id());
+        }
+        @debug {
+            *code bhook = test_before_stop_event_listener_for_gen_hook;
+            if (bhook) {
+                bhook(gen.id);
+            }
+        }
+        stopEventListenerForGen(gen.id);
+        logChildOutput(True, gen.proc);
+        return reaped;
+    }
+
+    private:internal bool killChild(*Process target = proc) {
+        *int gen_id = target ? getGenIdForProc(target) : NOTHING;
+        bool reaped = terminateAndWait(target);
+        if (reaped) {
+            info("Forced child to terminate");
+        } else {
+            error("Forced child termination did not confirm exit for PID %d", target ? target.id() : -1);
+        }
+        if (exists gen_id) {
+            @debug {
+                *code bhook = test_before_stop_event_listener_for_gen_hook;
+                if (bhook) {
+                    bhook(gen_id);
+                }
+            }
+            stopEventListenerForGen(gen_id);
+        } else if (!target) {
+            stopEventListenerForGen(NOTHING);
+        }
+        logChildOutput(True, target);
+        return reaped;
     }
 
     static private:internal *bool isSocketClosedError(hash<ExceptionInfo> ex) {
@@ -1629,6 +2557,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
 
     #! Starts the child process
     private:internal startChildProcess() {
+        if (isEsClosing()) {
+            throw "PROXY-CLOSING", "proxy is closing";
+        }
         checkStartMasterListener();
         list<string> args = (
             sprintf("-s=%s", master_path),
@@ -1661,48 +2592,127 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 args = ("--enable-debug", ts_proxy_path) + args;
             }
         }
-        proc = new Process(cmd, args, {
+        reapUnreapedProcs();
+        date deadline = now_us() + startup_limit;
+        Process child(cmd, args, {
             "env": env,
             "close_fds": True,
         });
-        if (!proc.running()) {
-            logChildOutput(True);
-            throw "CHILD-ERROR", "Failed to start child process";
-        }
-        info("Started child process");
-        hash<auto> h;
-        {
-            date start = now_us();
-            while (True) {
+        bool committed = False;
+        *Socket handshake_sock;
+        on_exit if (!committed) {
+            if (handshake_sock) {
                 try {
-                    h = cmdq.get(250ms);
-                    break;
-                } catch (hash<ExceptionInfo> ex) {
-                    logChildOutput();
-                    if (ex.err != "QUEUE-TIMEOUT") {
-                        rethrow;
-                    }
-                    if (!proc.running()) {
-                        rethrow "CHILD-ERROR", sprintf("The child process exited before it started, after %y",
-                            now_us() - start);
-                    }
-                    date d = now_us() - start;
-                    if (d >= startup_limit) {
-                        # do not leave a child that never started running
-                        proc.terminate();
-                        logChildOutput(True);
-                        rethrow "CHILD-ERROR", sprintf("The child process did not start within the startup "
-                            "timeout (%y); see JavaScriptProgramProxy::setStartupTimeout()", startup_limit);
-                    }
+                    handshake_sock.close();
+                } catch () {
+                }
+            }
+            terminateAndWaitProc(child);
+        }
+        @debug {
+            *code sh = test_child_spawned_hook;
+            if (sh) {
+                if (test_child_spawned_hook_with_queue) {
+                    sh(child, cmdq);
+                } else {
+                    sh(child);
                 }
             }
         }
-        if (h.cmd == CC_ERR) {
-            logChildOutput();
-            throw h.ex.err, sprintf("Error in child process startup response: %s", h.ex.desc), h.ex.arg;
+        if (!child.running()) {
+            logChildOutput(True, child);
+            throw "CHILD-ERROR", "Failed to start child process";
         }
-        s = h.socket;
-        logChildOutput();
+        info("Started child process (PID %d)", child.id());
+        while (True) {
+            if (isEsClosing()) {
+                throw "PROXY-CLOSING", "proxy is closing during child startup";
+            }
+            date remaining = deadline - now_us();
+            if (remaining <= 0us) {
+                logChildOutput(True, child);
+                throw "CHILD-ERROR", sprintf("The child process did not start within the startup "
+                    "timeout (%y); see JavaScriptProgramProxy::setStartupTimeout()", startup_limit);
+            }
+            date slice = remaining < 250ms ? remaining : 250ms;
+            if (slice < 1ms) {
+                slice = 1ms;
+            }
+            hash<auto> h;
+            try {
+                h = cmdq.get(slice);
+            } catch (hash<ExceptionInfo> ex) {
+                logChildOutput(False, child);
+                if (ex.err != "QUEUE-TIMEOUT") {
+                    rethrow;
+                }
+                if (!child.running()) {
+                    rethrow "CHILD-ERROR", sprintf("The child process exited before it started");
+                }
+                continue;
+            }
+            # Take immediate ownership of any attached socket on dequeue
+            *Socket msg_sock = h.socket;
+            bool pid_valid = (h.pid.typeCode() == NT_INT && h.pid == child.id());
+
+            if (h.cmd == CC_OK) {
+                # Positive identity match is REQUIRED for startup success
+                if (!pid_valid || !msg_sock) {
+                    if (msg_sock) {
+                        try {
+                            msg_sock.close();
+                        } catch () {
+                        }
+                    }
+                    continue;
+                }
+                handshake_sock = msg_sock;
+                break;
+            }
+
+            if (h.cmd == CC_ERR) {
+                # Socketless internal error (no pid, no socket) OR matching-PID error aborts startup;
+                # stale/unattested socket-bearing CC_ERR is discarded after closing its socket.
+                bool internal_err = (!exists h.pid && !msg_sock);
+                if (!pid_valid && !internal_err) {
+                    if (msg_sock) {
+                        try {
+                            msg_sock.close();
+                        } catch () {
+                        }
+                    }
+                    continue;
+                }
+                handshake_sock = msg_sock;
+                logChildOutput(False, child);
+                throw h.ex.err, sprintf("Error in child process startup response: %s", h.ex.desc), h.ex.arg;
+            }
+
+            # Any other unexpected command: ignore if stale/mismatched PID, else fail and close socket
+            if (exists h.pid && !pid_valid) {
+                if (msg_sock) {
+                    try {
+                        msg_sock.close();
+                    } catch () {
+                    }
+                }
+                continue;
+            }
+            handshake_sock = msg_sock;
+            throw "CHILD-ERROR", sprintf("Unexpected startup response %y", h.cmd);
+        }
+        @debug {
+            *code phook = test_before_publish_hook;
+            if (phook) {
+                phook(child, handshake_sock);
+            }
+        }
+        *hash<ChildGeneration> gen = publishGeneration(child, handshake_sock);
+        if (!gen) {
+            throw "PROXY-CLOSING", "proxy closed before child commit";
+        }
+        committed = True;
+        logChildOutput(False, child);
         info("Child process ready");
     }
 
@@ -1714,6 +2724,29 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             # this process was created with fork() by the process that started the master listener; it starts a
             # master listener of its own
             abandonInheritedMaster();
+        }
+        while (master_stopping) {
+            ++master_stop_waiters;
+            on_exit --master_stop_waiters;
+            master_stop_cond.wait(global_lock);
+        }
+        if (shutting_down) {
+            throw "PROXY-SHUTDOWN-ERROR", "TypeScript proxy subsystem is shutting down";
+        }
+        if (master_stop_err) {
+            # Recover cleanly if the prior master thread has now exited; otherwise refuse start
+            if (!master_listener_cnt || master_listener_cnt.getCount() == 0) {
+                *string stale_path = master_path;
+                clearMasterStateLocked();
+                if (stale_path.val()) {
+                    try {
+                        unlink(stale_path);
+                    } catch () {
+                    }
+                }
+            } else {
+                throw master_stop_err.err, master_stop_err.desc, master_stop_err.arg;
+            }
         }
         if (master_path.val()) {
             @assert(master);
@@ -1755,7 +2788,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         Counter c(1);
         {
             on_error master_listener_cnt.dec();
-            master_listener_tid = background masterListenerThread(c);
+            master_listener_tid = background masterListenerThread(c, master, sem_read, sem_info);
         }
         master_pid = getpid();
         c.waitForZero();
@@ -1774,7 +2807,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     */
     private:internal auto sendCommandArgs(*date io_timeout, string cmd, *softlist<auto> args,
             date response_timeout = DefaultRequestTimeout, *bool no_restart_event, *int restart_flags,
-            *bool deadline) {
+            *bool deadline, *reference<*Process> out_proc) {
         @debug {
             *string response_timeout_ms = getenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS");
             if (response_timeout_ms && response_timeout_ms.val()) {
@@ -1794,6 +2827,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         RetryCounter rc();
         int flags = restart_flags ?? (no_restart_event ? RF_NO_EVENT : 0);
 
+        *Process cmd_proc;
         while (True) {
             try {
                 command_in_progress = {
@@ -1822,6 +2856,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                         throw "SOCKET-SEND-ERROR", "error while executing Socket::send(): Broken pipe", EPIPE;
                     }
                 }
+                cmd_proc = proc;
+                if (exists out_proc) {
+                    out_proc = cmd_proc;
+                }
+                if (!s || !s.isOpen()) {
+                    throw "SOCKET-NOT-OPEN", "command socket is closed";
+                }
                 sendString(yaml);
                 on_exit remove command_in_progress;
                 h = waitForResponse(response_timeout, deadline);
@@ -1847,16 +2888,17 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             # a message of a type that the parent does not know: nothing tells whether it is the reply or a message
             # that the child sent of its own accord, after which the reply is still to come and would be read as the
             # reply to the next command.  The command fails, and is not retried, as the child may have run it; the
-            # child is terminated, so that the next command starts a new child and gets its own reply
+            # pinned child is terminated, so that the next command starts a new child and gets its own reply
+            int cmd_pid = cmd_proc ? cmd_proc.id() : -1;
             error("Child PID %d sent a message of unknown type %y in reply to %y (valid replies: %y); terminating "
-                "it", proc.id(), h.cmd, cmd, keys ValidResponses);
+                "it", cmd_pid, h.cmd, cmd, keys ValidResponses);
             try {
-                if (proc.running()) {
-                    proc.terminate();
+                if (cmd_proc && cmd_proc.running()) {
+                    terminateAndWait(cmd_proc);
                 }
             } catch (hash<ExceptionInfo> ex) {
                 # the child can end meanwhile; the error of the command is the unknown message
-                error("Error terminating child PID %d: %s", proc.id(), get_exception_string(ex));
+                error("Error terminating child PID %d: %s", cmd_pid, get_exception_string(ex));
             }
             throw "CMD-ERROR", sprintf("Unknown response %y to command %y; valid responses: %y; the child process "
                 "has been terminated", h.cmd, cmd, keys ValidResponses);
@@ -2054,17 +3096,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 f.close();
             }
         }
-        date timeout = ChildEndTimeout;
-        @debug {
-            # TEST: the TS_PROXY_TEST_FORCE_PARENT_SEND_ERROR* hooks raise a broken pipe while the child runs and does
-            # not end, so the wait only ends at the hang guard; their tests set a short one
-            *string child_end_timeout_ms = getenv("TS_PROXY_TEST_CHILD_END_TIMEOUT_MS");
-            if (child_end_timeout_ms.val() && child_end_timeout_ms.toInt() > 0) {
-                timeout = child_end_timeout_ms.toInt() * 1ms;
-            }
-        }
+        date timeout = getChildEndTimeout();
+        *Process target = proc;
         info("The child's command socket was closed before any reply; waiting for the child to end");
-        if (proc.wait(timeout)) {
+        if (target && target.wait(timeout)) {
             return True;
         }
         error("The child's command socket was closed, but the child has not ended after %y", timeout);
@@ -2081,15 +3116,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         }
         {
             AutoLock al(m);
-            # a proxy being destroyed is not restarted: its destructor stops its child, and a restart would use the
-            # object after it has been destroyed (qoretechnologies/module-v8#309); the lock order is m, then
-            # es_ctl_m (a leaf lock)
-            bool is_closing = False;
-            {
-                AutoLock al1(es_ctl_m);
-                is_closing = closing;
-            }
-            if (is_closing) {
+            # a proxy being destroyed is not restarted: closing is protected by m (rank 2)
+            if (closing) {
                 info("Not restarting the child process: the proxy is being destroyed");
                 return False;
             }
@@ -2162,28 +3190,31 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 if (rc) {
                     rc.restart();
                 }
-                bool restarted;
+                bool restarted = False;
                 restarting = True;
                 restarting_tid = gettid();
-                delete al;
-
-                try {
-                    # run the restart unlocked
-                    @debug("JavaScriptProgramProxy::checkRestart() restart begin for PID %d", proc.id());
-                    restartProcessIntern(flags & RF_NO_EVENT ? True : False);
-                    restarted = True;
-                    @debug("JavaScriptProgramProxy::checkRestart() restart complete for PID %d", proc.id());
-                } catch (hash<ExceptionInfo> ex1) {
-                    @debug("JavaScriptProgramProxy::checkRestart() restart failed for PID %d: %s",
-                        proc.id(), get_exception_string(ex1));
-                    error("Error restarting child process: %s", get_exception_string(ex1));
-                }
-
-                al = new AutoLock(m);
-                remove restarting;
-                remove restarting_tid;
-                if (wait_restart) {
-                    cond_restart.broadcast();
+                {
+                    # Installed in outer block: spans entire unlocked restartProcessIntern()!
+                    on_exit {
+                        AutoLock al_done(m);
+                        remove restarting;
+                        remove restarting_tid;
+                        if (wait_restart) {
+                            cond_restart.broadcast();
+                        }
+                    }
+                    delete al;
+                    try {
+                        # run the restart unlocked
+                        @debug("JavaScriptProgramProxy::checkRestart() restart begin for PID %d", proc.id());
+                        restartProcessIntern(flags & RF_NO_EVENT ? True : False);
+                        restarted = True;
+                        @debug("JavaScriptProgramProxy::checkRestart() restart complete for PID %d", proc.id());
+                    } catch (hash<ExceptionInfo> ex1) {
+                        @debug("JavaScriptProgramProxy::checkRestart() restart failed for PID %d: %s",
+                            proc ? proc.id() : -1, get_exception_string(ex1));
+                        error("Error restarting child process: %s", get_exception_string(ex1));
+                    }
                 }
                 if (restarted) {
                     own_restart = True;
@@ -2202,18 +3233,27 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 throw "TS-PROXY-TEST-ERROR", "Forced restart error for testing";
             }
         }
-        @assert(proc);
-        int pid = proc.id();
-        if (proc.running()) {
+        *hash<ChildGeneration> old_gen;
+        *Process old_proc;
+        {
+            AutoLock al(m);
+            old_gen = active_gen;
+            old_proc = old_gen ? old_gen.proc : proc;
+        }
+        @assert(old_proc);
+        int pid = old_proc.id();
+        if (old_gen) {
+            invalidateGeneration(old_gen);
+        }
+        if (old_proc.running()) {
             @debug {
                 info("restartProcessIntern(): terminating child PID %d", pid);
             }
-            proc.terminate();
+            terminateAndWait(old_proc);
         }
-        delete s;
 
         error("Restarting child process after an error");
-        *hash<auto> out = logChildOutput(True);
+        *hash<auto> out = logChildOutput(True, old_proc);
 
         ++restart_count;
 
@@ -2241,8 +3281,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         }
     }
 
-    private:internal *hash<auto> logChildOutput(*bool always_output) {
-        *string str = proc.readStdout(64 * 1024, 0s);
+    private:internal *hash<auto> logChildOutput(*bool always_output, *Process target = proc) {
+        if (!target) {
+            return;
+        }
+        *string str = target.readStdout(64 * 1024, 0s);
         hash<auto> rv;
         if (str) {
             trim str;
@@ -2252,7 +3295,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             info("Child output follows:\n%s", str);
             rv."stdout" = str;
         }
-        str = proc.readStderr(64 * 1024, 0s);
+        str = target.readStderr(64 * 1024, 0s);
         if (str) {
             trim str;
             string pfx = " > stderr: ";
@@ -2290,6 +3333,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
 }
 
 namespace Priv {
+hashdecl ChildGeneration {
+    int id;
+    Process proc;
+    *Socket sock;
+    bool closed;
+}
+
 hashdecl EventSourceInfo {
     string app;
     string action;
@@ -2317,9 +3367,20 @@ class EventListenerControl {
 
         #! the TID of the listener thread
         int tid;
+
+        #! generation ID this listener belongs to
+        int gen_id;
+
+        #! child PID this listener belongs to
+        int child_pid;
+
+        #! per-listener join counter (decremented by eventListenerThread() on_exit)
+        Counter done(1);
     }
 
-    constructor() {
+    constructor(*int gid, *int pid) {
+        gen_id = gid ?? 0;
+        child_pid = pid ?? 0;
         hash<PipeInfo> pipe = File::getPipe();
         read = pipe.read;
         write = pipe.write;
