@@ -221,11 +221,25 @@ class TsProxyReleaseDeadlineTest inherits QUnit::Test {
         }
     }
 
+    #! Asserts that a terminated child process has both exited and been reaped
+    /** Process::checkPid() returns False for both a reaped process and an unreaped zombie; on Unix,
+        kill(pid, 0) returns 0 for an unreaped zombie and -1 with ESRCH only once waitpid() has reaped it.
+    */
+    private assertChildReaped(int pid, string msg) {
+        assertFalse(Process::checkPid(pid), msg);
+        if (Option::HAVE_KILL) {
+            int rc = kill(pid, 0);
+            int err = rc < 0 ? errno() : 0;
+            assertEq(-1, rc, sprintf("%s (PID %d still in process table: kill(pid, 0) returned %d)", msg, pid, rc));
+            assertEq(ESRCH, err, sprintf("%s (PID %d kill(pid, 0) errno)", msg, pid));
+        }
+    }
+
     tearDown() {
         remove fifos;
         # every child of the case has ended
         foreach string pid in (keys pids) {
-            assertFalse(Process::checkPid(pid.toInt()), sprintf("child PID %s has ended and been reaped", pid));
+            assertChildReaped(pid.toInt(), sprintf("child PID %s has ended and been reaped", pid));
         }
         remove pids;
     }
@@ -370,7 +384,7 @@ class TsProxyReleaseDeadlineTest inherits QUnit::Test {
         # the deadline is only a lower bound: a loaded host can take longer to end the child
         assertTrue(elapsed >= ReleaseDeadline, sprintf("the release waited for its deadline of %y; it returned after "
             "%y", ReleaseDeadline, elapsed));
-        assertFalse(Process::checkPid(pid), "the child has ended and been reaped");
+        assertChildReaped(pid, "the child has ended and been reaped");
         assertFalse(proxy.supportsEvent(Key), "the event is no longer registered with the proxy");
 
         # the next command starts a new child
@@ -500,7 +514,7 @@ class TsProxyReleaseDeadlineTest inherits QUnit::Test {
             ReleaseDeadline, elapsed));
         if (err.arg.pid) {
             pids{err.arg.pid} = True;
-            assertFalse(Process::checkPid(err.arg.pid), "the child has ended and been reaped");
+            assertChildReaped(err.arg.pid, "the child has ended and been reaped");
         }
         assertFalse(prov.isActive(), "the events are stopped");
 

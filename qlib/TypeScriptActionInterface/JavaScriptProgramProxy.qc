@@ -1308,6 +1308,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     private:internal abortRestartLocked(string reason) {
         error("Aborting restarted child during %s", reason);
         try {
+            # called with m held while restartProcessIntern() owns proc; do not block in proc.wait() under m
             proc.terminate();
         } catch (hash<ExceptionInfo> ex) {
             @debug {
@@ -1368,7 +1369,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 # command; terminate it, so that the next command starts a new child
                 error("Child PID %d did not answer call %y within %y; terminating it", proc.id(), api.label,
                     limit + DefaultRequestTimeout);
-                proc.terminate();
+                terminateAndWait();
             }
             rethrow;
         }
@@ -1612,13 +1613,35 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         }
     }
 
-    private:internal killChild() {
+    #! Terminates the child process and waits for it to exit and be reaped
+    /** Process::terminate() sends SIGKILL and returns without waiting for the child to exit or be
+        reaped (qoretechnologies/qore#8835), so callers that require the child to be gone before
+        proceeding must wait on it here.
+    */
+    private:internal terminateAndWait() {
+        if (!proc) {
+            return;
+        }
         try {
             proc.terminate();
-            info("Forced child to terminate");
         } catch (hash<ExceptionInfo> ex) {
-            # ignore error
+            # the child may have ended meanwhile; still wait so it is reaped and streams are finalized
+            @debug {
+                debug("Error terminating child PID %d: %s", proc.id(), get_exception_string(ex));
+            }
         }
+        try {
+            proc.wait();
+        } catch (hash<ExceptionInfo> ex) {
+            @debug {
+                debug("Error waiting for terminated child PID %d: %s", proc.id(), get_exception_string(ex));
+            }
+        }
+    }
+
+    private:internal killChild() {
+        terminateAndWait();
+        info("Forced child to terminate");
         stopEventListener();
         logChildOutput(True);
     }
@@ -1689,7 +1712,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                     date d = now_us() - start;
                     if (d >= startup_limit) {
                         # do not leave a child that never started running
-                        proc.terminate();
+                        terminateAndWait();
                         logChildOutput(True);
                         rethrow "CHILD-ERROR", sprintf("The child process did not start within the startup "
                             "timeout (%y); see JavaScriptProgramProxy::setStartupTimeout()", startup_limit);
@@ -1852,7 +1875,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 "it", proc.id(), h.cmd, cmd, keys ValidResponses);
             try {
                 if (proc.running()) {
-                    proc.terminate();
+                    terminateAndWait();
                 }
             } catch (hash<ExceptionInfo> ex) {
                 # the child can end meanwhile; the error of the command is the unknown message
@@ -2208,7 +2231,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             @debug {
                 info("restartProcessIntern(): terminating child PID %d", pid);
             }
-            proc.terminate();
+            terminateAndWait();
         }
         delete s;
 
