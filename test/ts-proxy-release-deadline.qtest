@@ -215,6 +215,8 @@ class TsProxyReleaseDeadlineTest inherits QUnit::Test {
             \failedTerminateBoundedAndShutdownTest());
         addTestCase("concurrent restart between terminate and wait does not wait on replacement child",
             \restartBetweenTerminateAndWaitTest());
+        addTestCase("failed terminate invalidates channel and prevents stale replies on direct and pool reuse",
+            \failedTerminateInvalidatesChannelTest());
 
         set_return_value(main());
     }
@@ -675,12 +677,17 @@ class TsProxyReleaseDeadlineTest inherits QUnit::Test {
         assertNeq(pid_a, pid_b, "concurrent restart installed a replacement child B");
         assertTrue(Process::checkPid(pid_b), "replacement child B is running");
 
-        # Resume thread 1: it must wait on pinned child A and return promptly without waiting on healthy child B
+        # Resume thread 1: it must wait on pinned child A and return promptly (well under ChildEndTimeout)
+        # without waiting on healthy child B
         resume_wait_q.push(True);
-        *hash<ExceptionInfo> err1 = getResult(q1, "release resuming wait on child A after child B started", HangGuard);
+        *hash<ExceptionInfo> err1 = getResult(q1, "release resuming wait on child A after child B started", 10s);
         assertEq("EVENT-RELEASE-TIMEOUT", err1.err, "thread 1 reported EVENT-RELEASE-TIMEOUT: "
             + (err1 ? get_exception_string(err1) : "no error"));
         assertChildReaped(pid_a, "child A was exited and reaped");
+        assertEq(0, capture.grep(sprintf("Terminated child PID %d did not exit", pid_b)).size(),
+            "did not wait or time out on replacement child B");
+        assertEq(0, capture.grep(sprintf("Forced child termination did not confirm exit for PID %d", pid_b)).size(),
+            "did not log unconfirmed exit for replacement child B");
 
         # Verify replacement child B is still alive and answers cleanly
         assertEq(pid_b, getPid(proxy), "replacement child B remained active");
@@ -692,6 +699,80 @@ class TsProxyReleaseDeadlineTest inherits QUnit::Test {
             assertEq("APP-ERROR", ex.err, "replacement child B answered with APP-ERROR");
         }
         assertEq(pid_b, getPid(proxy), "replacement child B stayed on the same PID");
+    }
+
+    #! Verifies two distinct nonexistent-app probes each raise their own APP-ERROR (no stale reply)
+    private assertTwoDistinctProbes(JavaScriptProgramProxy proxy, int old_pid, string what) {
+        foreach string app in ("probe-first", "probe-second") {
+            try {
+                proxy.getDynamicOptions(app, "absent", NOTHING, NOTHING, NOTHING);
+                assertTrue(False, sprintf("%s (%s): expected APP-ERROR, got success", what, app));
+            } catch (hash<ExceptionInfo> ex) {
+                assertEq("APP-ERROR", ex.err, sprintf("%s (%s): expected APP-ERROR, got %s", what, app,
+                    get_exception_string(ex)));
+                assertRegex(app, ex.desc, sprintf("%s (%s): reply matches requested app (not stale)", what, app));
+            }
+        }
+        int new_pid = getPid(proxy);
+        assertNeq(old_pid, new_pid, sprintf("%s: commands ran in a fresh child (not old PID %d)", what, old_pid));
+        assertTrue(Process::checkPid(new_pid), sprintf("%s: fresh child PID %d is running", what, new_pid));
+    }
+
+    #! Failed terminate invalidates the command channel so late release replies cannot satisfy later requests
+    private failedTerminateInvalidatesChannelTest() {
+        skipIfNotReady();
+        foreach bool via_pool in (True, False) {
+            string mode = via_pool ? "pool.get()" : "direct proxy";
+            string hold;
+            string ready;
+            JavaScriptThreadProcessPool pool = startPool(holdHooks("stale-" + (via_pool ? "pool" : "direct"),
+                \hold, \ready));
+            on_exit {
+                unsetenv("TS_PROXY_TEST_FORCE_TERMINATE_ERROR");
+                unsetenv("TS_PROXY_TEST_CHILD_END_TIMEOUT_MS");
+                release(hold);
+                if (pool) {
+                    delete pool;
+                }
+            }
+            TypeScriptActionEventDataProvider prov = getProvider();
+            JavaScriptProgramProxy proxy = pool.setupEventSource(prov, App, Action, Key, NOTHING);
+            int pid_a = getPid(proxy);
+            pids{pid_a} = True;
+
+            setenv("TS_PROXY_TEST_FORCE_TERMINATE_ERROR", "1");
+            setenv("TS_PROXY_TEST_CHILD_END_TIMEOUT_MS", "200");
+
+            Queue q = startRelease(sub () {
+                pool.releaseEventSource(proxy, prov, Key, NOTHING, ReleaseDeadline);
+            });
+            *hash<ExceptionInfo> err = getResult(q, mode + ": release with forced terminate error", ReleaseGuard);
+            assertEq("EVENT-RELEASE-TIMEOUT", err.err, mode + ": release reports EVENT-RELEASE-TIMEOUT: "
+                + (err ? get_exception_string(err) : "no error"));
+            assertTrue(Process::checkPid(pid_a), mode + ": child A remained alive after forced terminate error");
+
+            # Clear forced terminate error and release FIFO so child A sends its late CC_OK reply
+            unsetenv("TS_PROXY_TEST_FORCE_TERMINATE_ERROR");
+            unsetenv("TS_PROXY_TEST_CHILD_END_TIMEOUT_MS");
+            release(hold);
+            # Give child A a brief window to emit its late CC_OK on the old socket before reuse
+            usleep(100ms);
+
+            JavaScriptProgramProxy reused;
+            if (via_pool) {
+                remove proxy;
+                reused = pool.get(NOTHING);
+            } else {
+                reused = proxy;
+            }
+            assertTwoDistinctProbes(reused, pid_a, mode);
+            assertRegex("could not be confirmed", err.desc ?? "",
+                mode + ": exception accurately describes unconfirmed termination");
+            assertChildReaped(pid_a, mode + ": old child A was reaped on replacement");
+            if (via_pool) {
+                pool.release(reused);
+            }
+        }
     }
 }
 %else

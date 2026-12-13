@@ -1278,7 +1278,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             # the reply is waited for until the deadline with no wake-up before it (module-v8#298)
             *Process target = proc;
             try {
-                sendCommandArgs(NOTHING, PC_RELEASE_EVENT, key, limit, True, RF_NO_EVENT | RF_NO_RESTART, True);
+                sendCommandArgs(NOTHING, PC_RELEASE_EVENT, key, limit, True, RF_NO_EVENT | RF_NO_RESTART, True,
+                    \target);
             } catch (hash<ExceptionInfo> ex) {
                 # capture reply_started before killChild() so a concurrent restart/command on another thread
                 # cannot overwrite self.reply_started while we terminate and wait on the pinned child
@@ -1294,9 +1295,15 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                         error("The event function of event key %y did not return within %y after it was told to "
                             "stop; proxy process PID %d %s", key, limit, pid,
                             reaped ? "terminated" : "termination did not confirm exit");
-                        throw "EVENT-RELEASE-TIMEOUT", sprintf("the event function of event key %y did not return "
-                            "within %y after it was told to stop; its ts-proxy child process PID %d has been "
-                            "terminated, and the next command starts a new child", key, limit, pid), {
+                        string msg = reaped
+                            ? sprintf("the event function of event key %y did not return within %y after it was told "
+                                "to stop; its ts-proxy child process PID %d has been terminated, and the next command "
+                                "starts a new child", key, limit, pid)
+                            : sprintf("the event function of event key %y did not return within %y after it was told "
+                                "to stop; termination of its ts-proxy child process PID %d could not be confirmed, "
+                                "its command channel has been closed, and the next command starts a new child",
+                                key, limit, pid);
+                        throw "EVENT-RELEASE-TIMEOUT", msg, {
                                 "key": key,
                                 "pid": pid,
                                 "timeout": limit,
@@ -1401,10 +1408,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         # functions, which have no limit, are never sent this way; they are started with PC_SETUP_EVENT
         date limit = api.to ?? TsaiProcessState::Internal.getCallTimeout();
         auto rv;
+        *Process target;
         try {
-            rv = sendCommandArgs(limit, PC_CALL, args, limit + DefaultRequestTimeout);
+            rv = sendCommandArgs(limit, PC_CALL, args, limit + DefaultRequestTimeout, NOTHING, NOTHING, NOTHING,
+                \target);
         } catch (hash<ExceptionInfo> ex) {
-            *Process target = proc;
             if (ex.err == "SOCKET-TIMEOUT" && target && target.running()) {
                 # the child did not answer, and an answer it sent later would be read as the answer to the next
                 # command; terminate it, so that the next command starts a new child
@@ -1642,6 +1650,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         string yaml = makeSend(cmd, {"args": args});
         while (True) {
             try {
+                if (!s || !s.isOpen()) {
+                    throw "SOCKET-NOT-OPEN", "command socket is closed";
+                }
                 sendString(yaml);
             } catch (hash<ExceptionInfo> ex) {
                 if (isSocketClosedError(ex)) {
@@ -1722,6 +1733,29 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         }
     }
 
+    #! Closes the command socket if it still belongs to the given child generation
+    /** Preserves any concurrently installed replacement child's socket.  Closing @ref s ensures the next
+        command sees SOCKET-NOT-OPEN and restarts a fresh child rather than reading a late reply from the old child.
+    */
+    private:internal invalidateChannelForProc(Process target) {
+        AutoLock al(m);
+        if (proc == target && s) {
+            try {
+                s.close();
+            } catch (hash<ExceptionInfo> ex) {
+                @debug {
+                    debug("Error closing command socket for PID %d: %s", target.id(), get_exception_string(ex));
+                }
+            }
+        }
+    }
+
+    #! Returns True if @a target is still the active child generation of this proxy
+    private:internal bool isCurrentProc(Process target) {
+        AutoLock al(m);
+        return proc == target;
+    }
+
     #! Terminates the pinned child process and waits up to a bounded guard for it to exit and be reaped
     /** Process::terminate() sends SIGKILL and returns without waiting for the child to exit or be
         reaped (qoretechnologies/qore#8835), so callers that require the child to be gone before
@@ -1751,6 +1785,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             term_failed = True;
             error("Error terminating child PID %d: %s", pid, get_exception_string(ex));
         }
+        # invalidate this generation's command socket so a live child after failed termination (or a child
+        # whose exit is not yet confirmed) cannot deliver late/stale replies to subsequent requests; preserves
+        # any concurrently installed replacement child's socket
+        invalidateChannelForProc(target);
         @debug {
             # TEST: barrier between terminate() and wait() to verify that a concurrent restart installing a new
             # child does not cause this caller to wait on the replacement (module-v8#382)
@@ -1791,8 +1829,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         } else {
             error("Forced child termination did not confirm exit for PID %d", target ? target.id() : -1);
         }
-        stopEventListener();
-        logChildOutput(True);
+        if (!target || isCurrentProc(target)) {
+            stopEventListener();
+        }
+        logChildOutput(True, target);
         return reaped;
     }
 
@@ -1949,7 +1989,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     */
     private:internal auto sendCommandArgs(*date io_timeout, string cmd, *softlist<auto> args,
             date response_timeout = DefaultRequestTimeout, *bool no_restart_event, *int restart_flags,
-            *bool deadline) {
+            *bool deadline, *reference<*Process> out_proc) {
         @debug {
             *string response_timeout_ms = getenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS");
             if (response_timeout_ms && response_timeout_ms.val()) {
@@ -1999,6 +2039,12 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                     }
                 }
                 cmd_proc = proc;
+                if (exists out_proc) {
+                    out_proc = cmd_proc;
+                }
+                if (!s || !s.isOpen()) {
+                    throw "SOCKET-NOT-OPEN", "command socket is closed";
+                }
                 sendString(yaml);
                 on_exit remove command_in_progress;
                 h = waitForResponse(response_timeout, deadline);
@@ -2413,8 +2459,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         }
     }
 
-    private:internal *hash<auto> logChildOutput(*bool always_output) {
-        *string str = proc.readStdout(64 * 1024, 0s);
+    private:internal *hash<auto> logChildOutput(*bool always_output, *Process target = proc) {
+        if (!target) {
+            return;
+        }
+        *string str = target.readStdout(64 * 1024, 0s);
         hash<auto> rv;
         if (str) {
             trim str;
@@ -2424,7 +2473,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             info("Child output follows:\n%s", str);
             rv."stdout" = str;
         }
-        str = proc.readStderr(64 * 1024, 0s);
+        str = target.readStderr(64 * 1024, 0s);
         if (str) {
             trim str;
             string pfx = " > stderr: ";
