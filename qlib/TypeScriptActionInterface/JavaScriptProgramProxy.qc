@@ -259,6 +259,12 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         #! Test hook called in debug mode in shutdown() under global_lock right after shutdown_done_cond.wait() returns
         static *code test_shutdown_waiter_resumed_hook;
 
+        #! Test hook called in debug mode in startChildProcess() after registering on_exit cleanup and before child.running()
+        static *code test_child_spawned_hook;
+
+        #! Test hook called in debug mode in terminateAndWait() after target.wait() completes with (target, reaped, wait_err)
+        static *code test_post_wait_hook;
+
         #! Child Process handles whose termination/reap did not complete within the bounded wait
         /** Retained process-wide so ownership is not dropped on restart or proxy destruction while the child
             may still exit and be reaped later via @ref reapUnreapedProcs().  Protected by @ref unreaped_m.
@@ -940,10 +946,12 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         return es_cnt.getCount();
     }
 
-    #! Returns the event listener Counter handle (debug tests only)
-    Counter testGetEventListenerCounter() [dom=PROCESS_CONTROL] {
+    #! Returns the event listener Counter handle (debug tests only; returns NOTHING without debugging)
+    *Counter testGetEventListenerCounter() [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("read the event listener state of the TypeScript action proxies");
-        return es_cnt;
+        @debug {
+            return es_cnt;
+        }
     }
 
     #! Pins and kills the current child process via killChild() (debug tests only)
@@ -982,6 +990,22 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
         @debug {
             test_shutdown_waiter_resumed_hook = hook;
+        }
+    }
+
+    #! Sets the hook called in startChildProcess() after registering on_exit cleanup and before child.running() (debug tests only)
+    static setTestChildSpawnedHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        @debug {
+            test_child_spawned_hook = hook;
+        }
+    }
+
+    #! Sets the hook called in terminateAndWait() after target.wait() completes (debug tests only)
+    static setTestPostWaitHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        @debug {
+            test_post_wait_hook = hook;
         }
     }
 
@@ -2447,6 +2471,12 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         } catch (hash<ExceptionInfo> ex) {
             error("Error waiting for terminated child PID %d: %s", pid, get_exception_string(ex));
             retainUnreapedProc(target);
+            @debug {
+                *code pwh = test_post_wait_hook;
+                if (pwh) {
+                    pwh(target, False, sprintf("%s: %s", ex.err, ex.desc));
+                }
+            }
             return False;
         }
         if (!reaped) {
@@ -2458,7 +2488,19 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                     timeout);
             }
             retainUnreapedProc(target);
+            @debug {
+                *code pwh = test_post_wait_hook;
+                if (pwh) {
+                    pwh(target, False, NOTHING);
+                }
+            }
             return False;
+        }
+        @debug {
+            *code pwh = test_post_wait_hook;
+            if (pwh) {
+                pwh(target, True, NOTHING);
+            }
         }
         return True;
     }
@@ -2562,6 +2604,12 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 }
             }
             terminateAndWaitProc(child);
+        }
+        @debug {
+            *code sh = test_child_spawned_hook;
+            if (sh) {
+                sh(child);
+            }
         }
         if (!child.running()) {
             logChildOutput(True, child);

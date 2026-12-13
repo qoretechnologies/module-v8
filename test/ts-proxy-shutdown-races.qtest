@@ -78,6 +78,8 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
             \testMasterDetachErrorMandatoryJoin());
         addTestCase("5c-2: master join error propagates to waiter and starter, recovers cleanly after exit",
             \testMasterJoinErrorAndRecovery());
+        addTestCase("5d: non-debug build hides mutable testGetEventListenerCounter handle",
+            \testNonDebugCounterIsolation());
         set_return_value(main());
     }
 
@@ -161,6 +163,36 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         });
         return cast<TypeScriptActionEventDataProvider>(TypeScriptActionInterface::getDataProvider(App, conn)
             .getChildProviderEx(Action));
+    }
+
+    #! Conditional bounded owned-Process fallback cleanup (never signals bare PID; separate try/catch for terminate and wait)
+    private hash<auto> cleanupOwnedChild(*Process owned, string label) {
+        if (!owned) {
+            return {"attempted": False, "waited": True};
+        }
+        *string term_err;
+        bool waited = False;
+        *string wait_err;
+        try {
+            owned.terminate();
+        } catch (hash<ExceptionInfo> ex) {
+            term_err = sprintf("%s: %s", ex.err, ex.desc);
+        }
+        try {
+            waited = owned.wait(2s);
+        } catch (hash<ExceptionInfo> ex) {
+            wait_err = sprintf("%s: %s", ex.err, ex.desc);
+        }
+        if (exists term_err || exists wait_err || !waited) {
+            stderr.printf("FALLBACK-CLEANUP-ERROR [%s] pid=%y term_err=%y waited=%y wait_err=%y\n",
+                label, owned.id(), term_err, waited, wait_err);
+        }
+        return {
+            "attempted": True,
+            "term_err": term_err,
+            "waited": waited,
+            "wait_err": wait_err,
+        };
     }
 
     #! Creates a connected TCP loopback socket pair {"a": peer, "b": cli}, optionally capped by abs_deadline
@@ -567,15 +599,64 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
             assertPeerEof(sp_bad.b, "non-int-PID CC_OK socket closed (peer EOF)");
 
             # --- 4a-3: Socketless internal CC_ERR (no pid, no socket) must still abort startup and reap child ---
-            proxy.testPushCmdq({
-                "cmd": CC_ERR,
-                "ex": <ExceptionInfo>{"err": "INTERNAL-STARTUP-ERR", "desc": "simulated internal error"},
-            });
-            setenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE", "1");
-            assertThrows("SOCKET-NOT-OPEN", sub () {
-                proxy.getDynamicOptions(App, "js-action", NOTHING, NOTHING, NOTHING);
-            }, NOTHING, "socketless internal CC_ERR aborted restart cleanly");
-            assertEq(pid_b, proxy.getInfo()."proxy-pid", "failed restart did not replace child B");
+            {
+                Mutex m4a3();
+                *Process spawned_4a3;
+                Queue pw_4a3();
+                bool pw_4a3_ok = False;
+                on_exit {
+                    JavaScriptProgramProxy::setTestChildSpawnedHook();
+                    JavaScriptProgramProxy::setTestPostWaitHook();
+                    *Process fc;
+                    {
+                        AutoLock al(m4a3);
+                        fc = spawned_4a3;
+                    }
+                    if (fc && (!pw_4a3_ok || fc.running())) {
+                        cleanupOwnedChild(fc, "4a-3");
+                    }
+                }
+                JavaScriptProgramProxy::setTestChildSpawnedHook(sub (Process child) {
+                    AutoLock al(m4a3);
+                    spawned_4a3 = child;
+                });
+                JavaScriptProgramProxy::setTestPostWaitHook(sub (Process target, bool reaped, *string wait_err) {
+                    bool match = False;
+                    {
+                        AutoLock al(m4a3);
+                        if (spawned_4a3 && target.id() == spawned_4a3.id()) {
+                            match = True;
+                        }
+                    }
+                    if (match) {
+                        pw_4a3.push({"reaped": reaped, "wait_err": wait_err});
+                    }
+                });
+                proxy.testPushCmdq({
+                    "cmd": CC_ERR,
+                    "ex": <ExceptionInfo>{"err": "INTERNAL-STARTUP-ERR", "desc": "simulated internal error"},
+                });
+                setenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE", "1");
+                assertThrows("SOCKET-NOT-OPEN", sub () {
+                    proxy.getDynamicOptions(App, "js-action", NOTHING, NOTHING, NOTHING);
+                }, NOTHING, "socketless internal CC_ERR aborted restart cleanly");
+                assertEq(pid_b, proxy.getInfo()."proxy-pid", "failed restart did not replace child B");
+                bool pw_fired = False;
+                *hash<auto> pw;
+                try {
+                    pw = pw_4a3.get(2s);
+                    pw_fired = True;
+                } catch (hash<ExceptionInfo> ex) {
+                    if (ex.err != "QUEUE-TIMEOUT") {
+                        rethrow;
+                    }
+                }
+                if (pw_fired && pw.reaped) {
+                    pw_4a3_ok = True;
+                }
+                assertTrue(pw_fired && pw.reaped,
+                    sprintf("4a-3 production terminateAndWaitProc wait() confirmed reap: %y", pw));
+            }
         }
 
         # --- 4a-2: Continuous stale/missing-PID flood bounded by absolute startup_limit (Blocker 2 / D401 / A163) ---
@@ -589,32 +670,47 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
 
         Mutex ctrl_m();
         bool stop_flood = False;
-        bool master_released = False;
+        bool escaped_pushed = False;
         *int captured_real_pid;
         *Queue captured_q;
+        *Socket retained_real_sock;
+        hash<string, Process> spawned_procs();
+        *Process owned_child;
         *hash<auto> tail_to_clean;
         Queue spawned_q();
-        Queue release_master();
         Queue timeout_seen_q();
+        Queue post_wait_q();
         Queue worker_done();
         Queue feeder_done();
         bool worker_joined = False;
         bool feeder_joined = False;
+        bool prod_wait_confirmed = False;
 
-        code releaseMasterOnce = sub () {
-            bool do_push = False;
+        code pushEscapeOnce = sub () {
+            *Queue eq;
             {
                 AutoLock al(ctrl_m);
-                if (!master_released) {
-                    master_released = True;
-                    do_push = True;
+                if (!escaped_pushed && captured_q) {
+                    escaped_pushed = True;
+                    eq = captured_q;
                 }
             }
-            if (do_push) {
-                release_master.push(True);
+            if (eq) {
+                eq.push({
+                    "cmd": CC_ERR,
+                    "ex": <ExceptionInfo>{"err": "TEST-FLOOD-ESCAPE", "desc": "5s deadline-reset escape"},
+                });
             }
         };
 
+        JavaScriptProgramProxy::setTestChildSpawnedHook(sub (Process child) {
+            AutoLock al(ctrl_m);
+            string k = string(child.id());
+            spawned_procs{k} = child;
+            if (exists captured_real_pid && child.id() == captured_real_pid) {
+                owned_child = child;
+            }
+        });
         JavaScriptProgramProxy::setTestMasterHoldCcOkHook(*string sub (int cpid, Queue q, Socket real_sock) {
             {
                 AutoLock al(ctrl_m);
@@ -623,11 +719,17 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
                 }
                 captured_real_pid = cpid;
                 captured_q = q;
+                retained_real_sock = real_sock;
+                string k = string(cpid);
+                if (spawned_procs{k}) {
+                    owned_child = spawned_procs{k};
+                }
             }
             spawned_q.push({"pid": cpid, "q": q});
-            release_master.get(Guard);
-            return "close";
+            # Immediate retain keeps real_sock open (separated from tail_to_clean) without blocking masterListenerThread
+            return "retain";
         });
+        # Preserve original 1-argument PRE-wait barrier (records timeout-detection timestamp)
         JavaScriptProgramProxy::setTestAfterTerminateHook(sub (Process target) {
             bool match = False;
             {
@@ -639,7 +741,19 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
             }
             if (match) {
                 timeout_seen_q.push(now_us());
-                releaseMasterOnce();
+            }
+        });
+        # Distinct POST-wait notification for actual P2446-63 wait() result
+        JavaScriptProgramProxy::setTestPostWaitHook(sub (Process target, bool reaped, *string wait_err) {
+            bool match = False;
+            {
+                AutoLock al(ctrl_m);
+                if (exists captured_real_pid && target.id() == captured_real_pid) {
+                    match = True;
+                }
+            }
+            if (match) {
+                post_wait_q.push({"reaped": reaped, "wait_err": wait_err});
             }
         });
 
@@ -652,19 +766,21 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
                 AutoLock al(ctrl_m);
                 stop_flood = True;
             }
-            releaseMasterOnce();
+            JavaScriptProgramProxy::setTestChildSpawnedHook();
             JavaScriptProgramProxy::setTestMasterHoldCcOkHook();
             JavaScriptProgramProxy::setTestAfterTerminateHook();
+            JavaScriptProgramProxy::setTestPostWaitHook();
             if (!feeder_joined) {
                 try {
-                    *hash<auto> f_ex = feeder_done.get(Guard);
+                    *hash<auto> f_ex = feeder_done.get(5s);
                     if (f_ex && f_ex.unresolved_tail) {
                         tail_to_clean = f_ex.unresolved_tail;
                     }
                 } catch () {}
             }
             if (!worker_joined) {
-                try { worker_done.get(Guard); } catch () {}
+                pushEscapeOnce();
+                try { worker_done.get(5s); } catch () {}
             }
             # Run tail cleanup even on assertion failure
             if (captured_q) {
@@ -682,6 +798,18 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
             if (tail_to_clean) {
                 try { tail_to_clean.a.close(); } catch () {}
                 try { tail_to_clean.b.close(); } catch () {}
+            }
+            if (retained_real_sock) {
+                try { retained_real_sock.close(); } catch () {}
+            }
+            # Conditional fallback cleanup ONLY on owned child handle if production wait was not confirmed or still live
+            *Process fallback_child;
+            {
+                AutoLock al(ctrl_m);
+                fallback_child = owned_child;
+            }
+            if (fallback_child && (!prod_wait_confirmed || fallback_child.running())) {
+                cleanupOwnedChild(fallback_child, "4a-2");
             }
         }
 
@@ -713,7 +841,7 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
             int seq = 0;
             on_exit {
                 if (escaped || exists feeder_err) {
-                    releaseMasterOnce();
+                    pushEscapeOnce();
                 }
                 feeder_done.push({
                     "done": True,
@@ -832,21 +960,58 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
             AutoLock al(ctrl_m);
             stop_flood = True;
         }
-        releaseMasterOnce();
         hash<auto> f = feeder_done.get(Guard);
         feeder_joined = True;
         tail_to_clean = f.unresolved_tail;
 
-        date t_timeout = timeout_seen_q.get(Guard);
-        date detect_elapsed = t_timeout - t0;
-        date cleanup_elapsed = r1.t_end - t_timeout;
+        *Process target_child;
+        {
+            AutoLock al(ctrl_m);
+            target_child = owned_child;
+        }
 
         assertTrue(f.done, "feeder completed");
         assertNothing(f.err, sprintf("feeder had no error: %y", f));
+        # Check tagged escape BEFORE any timeout-hook read (catches M1 deadline-reset cleanly with rc=1)
         assertFalse(f.escaped, "feeder did not hit 5s escape (deadline was not reset)");
         assertTrue(r1.done, "timed-out constructor worker completed");
         assertEq("CHILD-ERROR", r1.err, sprintf("continuous flood timed out with CHILD-ERROR: %y", r1));
         assertRegex("did not start within", r1.desc, "timeout message reports startup timeout");
+        assertTrue(exists target_child, "spawn hook captured owned Process handle for real_pid");
+        assertEq(real_pid, target_child.id(), "owned Process handle matches correlated handshake PID");
+
+        # Bounded missing-hook waits so M3 (deleted terminateAndWaitProc) fails with rc=1 instead of hanging
+        bool pre_wait_fired = False;
+        *date t_timeout;
+        try {
+            t_timeout = timeout_seen_q.get(2s);
+            pre_wait_fired = True;
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err != "QUEUE-TIMEOUT") {
+                rethrow;
+            }
+        }
+        bool post_wait_fired = False;
+        *hash<auto> pw;
+        try {
+            pw = post_wait_q.get(2s);
+            post_wait_fired = True;
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err != "QUEUE-TIMEOUT") {
+                rethrow;
+            }
+        }
+        if (post_wait_fired && pw.reaped) {
+            prod_wait_confirmed = True;
+        }
+
+        assertTrue(pre_wait_fired, "terminateAndWaitProc pre-wait barrier fired for owned child");
+        assertTrue(post_wait_fired && pw.reaped,
+            sprintf("production terminateAndWaitProc wait() confirmed reap: %y", pw));
+        assertFalse(target_child.running(), "observed liveness: owned child is no longer running");
+
+        date detect_elapsed = t_timeout - t0;
+        date cleanup_elapsed = r1.t_end - t_timeout;
         assertGe(2s, detect_elapsed, sprintf("timeout detection >= 2s (actual %y)", detect_elapsed));
         assertLt(4s, detect_elapsed, sprintf("timeout detection < 4s despite continuous flood (actual %y)", detect_elapsed));
         assertLt(2s, cleanup_elapsed, sprintf("cleanup latency < 2s (actual %y)", cleanup_elapsed));
@@ -854,7 +1019,6 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         assertGe(2, f.missing_eof, sprintf("missing-PID messages processed (%d)", f.missing_eof));
         assertGe(1500ms, f.last_mismatched_t - t0, "mismatched-PID messages processed through near deadline");
         assertGe(1500ms, f.last_missing_t - t0, "missing-PID messages processed through near deadline");
-        assertFalse(Process::checkPid(real_pid), "timed-out real child was terminated and reaped");
     }
 
     #! Test 4b: Matching-PID socketed CC_ERR closes retained socket and actively reaps child (Blocker 3 / D402)
@@ -869,16 +1033,38 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
             Mutex hm();
             bool injected = False;
             *hash<auto> retained;
+            hash<string, Process> spawned_procs();
+            *Process owned_child;
             Queue term_seen();
+            Queue post_wait_q();
+            bool prod_wait_confirmed = False;
             on_exit {
+                JavaScriptProgramProxy::setTestChildSpawnedHook();
                 JavaScriptProgramProxy::setTestMasterHoldCcOkHook();
                 JavaScriptProgramProxy::setTestAfterTerminateHook();
+                JavaScriptProgramProxy::setTestPostWaitHook();
                 if (retained) {
                     try { retained.a.close(); } catch () {}
                     try { retained.b.close(); } catch () {}
                     try { retained.real_sock.close(); } catch () {}
                 }
+                *Process fc;
+                {
+                    AutoLock al(hm);
+                    fc = owned_child;
+                }
+                if (fc && (!prod_wait_confirmed || fc.running())) {
+                    cleanupOwnedChild(fc, "4b-ctor");
+                }
             }
+            JavaScriptProgramProxy::setTestChildSpawnedHook(sub (Process child) {
+                AutoLock al(hm);
+                string k = string(child.id());
+                spawned_procs{k} = child;
+                if (retained && child.id() == retained.pid) {
+                    owned_child = child;
+                }
+            });
             JavaScriptProgramProxy::setTestMasterHoldCcOkHook(*string sub (int cpid, Queue q, Socket real_sock) {
                 {
                     AutoLock al(hm);
@@ -886,13 +1072,17 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
                         return "push";
                     }
                     injected = True;
+                    hash<auto> sp = makeSocketPair();
+                    retained = {"pid": cpid, "a": sp.a, "b": sp.b, "real_sock": real_sock};
+                    string k = string(cpid);
+                    if (spawned_procs{k}) {
+                        owned_child = spawned_procs{k};
+                    }
                 }
-                hash<auto> sp = makeSocketPair();
-                retained = {"pid": cpid, "a": sp.a, "b": sp.b, "real_sock": real_sock};
                 q.push({
                     "cmd": CC_ERR,
                     "pid": cpid,
-                    "socket": sp.a,
+                    "socket": retained.a,
                     "ex": <ExceptionInfo>{"err": "MATCHING-PID-CC-ERR", "desc": "injected matching-pid startup error"},
                 });
                 # Retain real_sock open so child cannot exit spontaneously before terminateAndWaitProc()
@@ -903,17 +1093,43 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
                     term_seen.push(True);
                 }
             });
+            JavaScriptProgramProxy::setTestPostWaitHook(sub (Process target, bool reaped, *string wait_err) {
+                if (retained && target.id() == retained.pid) {
+                    post_wait_q.push({"reaped": reaped, "wait_err": wait_err});
+                }
+            });
 
             assertThrows("MATCHING-PID-CC-ERR", "injected matching-pid startup error", sub () {
                 JavaScriptProgramProxy p_err();
             }, NOTHING, "matching-PID socketed CC_ERR propagated exact error");
 
+            *Process target_child;
+            {
+                AutoLock al(hm);
+                target_child = owned_child;
+            }
             assertTrue(exists retained, "hook intercepted spawned child");
+            assertTrue(exists target_child, "spawn hook captured owned Process handle");
+            assertEq(retained.pid, target_child.id(), "owned Process matches correlated handshake PID");
             # Assert BEFORE closing retained references (catches binding-after-throw mutant!)
             assertFalse(retained.a.isOpen(), "on_exit explicitly closed handshake_sock (sp.a)");
             assertPeerEof(retained.b, "peer observed genuine remote EOF while sp.a reference is still retained");
-            assertTrue(term_seen.get(Guard), "terminateAndWaitProc entered while real_sock remained open");
-            assertFalse(Process::checkPid(retained.pid), "spawned child was terminated and reaped");
+            bool pre_fired = False;
+            try { pre_fired = term_seen.get(2s); } catch (hash<ExceptionInfo> ex) {
+                if (ex.err != "QUEUE-TIMEOUT") { rethrow; }
+            }
+            bool pw_fired = False;
+            *hash<auto> pw;
+            try { pw = post_wait_q.get(2s); pw_fired = True; } catch (hash<ExceptionInfo> ex) {
+                if (ex.err != "QUEUE-TIMEOUT") { rethrow; }
+            }
+            if (pw_fired && pw.reaped) {
+                prod_wait_confirmed = True;
+            }
+            assertTrue(pre_fired, "terminateAndWaitProc entered while real_sock remained open");
+            assertTrue(pw_fired && pw.reaped,
+                sprintf("production terminateAndWaitProc wait() confirmed reap: %y", pw));
+            assertFalse(target_child.running(), "observed liveness: spawned child is no longer running");
         }
 
         # --- Restart path (no commit; pid_a preserved) ---
@@ -923,16 +1139,38 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
             Mutex hm();
             bool injected = False;
             *hash<auto> retained;
+            hash<string, Process> spawned_procs();
+            *Process owned_child;
             Queue term_seen();
+            Queue post_wait_q();
+            bool prod_wait_confirmed = False;
             on_exit {
+                JavaScriptProgramProxy::setTestChildSpawnedHook();
                 JavaScriptProgramProxy::setTestMasterHoldCcOkHook();
                 JavaScriptProgramProxy::setTestAfterTerminateHook();
+                JavaScriptProgramProxy::setTestPostWaitHook();
                 if (retained) {
                     try { retained.a.close(); } catch () {}
                     try { retained.b.close(); } catch () {}
                     try { retained.real_sock.close(); } catch () {}
                 }
+                *Process fc;
+                {
+                    AutoLock al(hm);
+                    fc = owned_child;
+                }
+                if (fc && (!prod_wait_confirmed || fc.running())) {
+                    cleanupOwnedChild(fc, "4b-restart");
+                }
             }
+            JavaScriptProgramProxy::setTestChildSpawnedHook(sub (Process child) {
+                AutoLock al(hm);
+                string k = string(child.id());
+                spawned_procs{k} = child;
+                if (retained && child.id() == retained.pid) {
+                    owned_child = child;
+                }
+            });
             JavaScriptProgramProxy::setTestMasterHoldCcOkHook(*string sub (int cpid, Queue q, Socket real_sock) {
                 {
                     AutoLock al(hm);
@@ -940,13 +1178,17 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
                         return "push";
                     }
                     injected = True;
+                    hash<auto> sp = makeSocketPair();
+                    retained = {"pid": cpid, "a": sp.a, "b": sp.b, "real_sock": real_sock};
+                    string k = string(cpid);
+                    if (spawned_procs{k}) {
+                        owned_child = spawned_procs{k};
+                    }
                 }
-                hash<auto> sp = makeSocketPair();
-                retained = {"pid": cpid, "a": sp.a, "b": sp.b, "real_sock": real_sock};
                 q.push({
                     "cmd": CC_ERR,
                     "pid": cpid,
-                    "socket": sp.a,
+                    "socket": retained.a,
                     "ex": <ExceptionInfo>{"err": "MATCHING-PID-CC-ERR", "desc": "injected restart startup error"},
                 });
                 return "retain";
@@ -956,18 +1198,44 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
                     term_seen.push(True);
                 }
             });
+            JavaScriptProgramProxy::setTestPostWaitHook(sub (Process target, bool reaped, *string wait_err) {
+                if (retained && target.id() == retained.pid) {
+                    post_wait_q.push({"reaped": reaped, "wait_err": wait_err});
+                }
+            });
 
             setenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE", "1");
             assertThrows("SOCKET-NOT-OPEN", sub () {
                 proxy.getDynamicOptions(App, "js-action", NOTHING, NOTHING, NOTHING);
             }, NOTHING, "matching-PID CC_ERR aborted restart");
 
+            *Process target_child;
+            {
+                AutoLock al(hm);
+                target_child = owned_child;
+            }
             assertTrue(exists retained, "restart hook intercepted replacement child");
+            assertTrue(exists target_child, "spawn hook captured owned replacement Process handle");
+            assertEq(retained.pid, target_child.id(), "owned replacement Process matches correlated handshake PID");
             assertEq(pid_a, proxy.getInfo()."proxy-pid", "failed restart did not commit replacement child");
             assertFalse(retained.a.isOpen(), "on_exit explicitly closed restart handshake_sock (sp.a)");
             assertPeerEof(retained.b, "restart peer observed genuine remote EOF while sp.a retained");
-            assertTrue(term_seen.get(Guard), "terminateAndWaitProc entered for replacement child");
-            assertFalse(Process::checkPid(retained.pid), "replacement child was terminated and reaped");
+            bool pre_fired = False;
+            try { pre_fired = term_seen.get(2s); } catch (hash<ExceptionInfo> ex) {
+                if (ex.err != "QUEUE-TIMEOUT") { rethrow; }
+            }
+            bool pw_fired = False;
+            *hash<auto> pw;
+            try { pw = post_wait_q.get(2s); pw_fired = True; } catch (hash<ExceptionInfo> ex) {
+                if (ex.err != "QUEUE-TIMEOUT") { rethrow; }
+            }
+            if (pw_fired && pw.reaped) {
+                prod_wait_confirmed = True;
+            }
+            assertTrue(pre_fired, "terminateAndWaitProc entered for replacement child");
+            assertTrue(pw_fired && pw.reaped,
+                sprintf("production terminateAndWaitProc wait() confirmed replacement reap: %y", pw));
+            assertFalse(target_child.running(), "observed liveness: replacement child is no longer running");
         }
     }
 
@@ -995,20 +1263,36 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
                 cb_paused.push(True);
                 auto tok = release_cb.get(Guard);
                 if (tok !== True) {
-                    cb_lock_res.push({"done": True, "got_lock": False, "rc": -2});
+                    cb_lock_res.push({"done": True, "got_lock": False, "rc": -2, "err": NOTHING, "desc": NOTHING});
                     return;
                 }
-                # Bounded timed lock (3s < Guard=15s) so a held-lock mutant never strands shutdown
-                Mutex gl = JavaScriptProgramProxy::getGlobalLock();
-                int rc = gl.lock(3s);
-                bool got_lock = (rc == 0);
-                if (got_lock) {
-                    gl.unlock();
+                # Bounded timed lock (3s < Guard=15s) catching any lock exception into a tagged result
+                bool got_lock = False;
+                int rc = -1;
+                *string lerr;
+                *string ldesc;
+                try {
+                    Mutex gl = JavaScriptProgramProxy::getGlobalLock();
+                    rc = gl.lock(3s);
+                    got_lock = (rc == 0);
+                    if (got_lock) {
+                        gl.unlock();
+                    }
+                } catch (hash<ExceptionInfo> ex) {
+                    lerr = ex.err;
+                    ldesc = ex.desc;
                 }
-                cb_lock_res.push({"done": True, "got_lock": got_lock, "rc": rc});
+                cb_lock_res.push({"done": True, "got_lock": got_lock, "rc": rc, "err": lerr, "desc": ldesc});
             }
         });
         prov.registerObserver(obs);
+
+        Mutex sp_m();
+        list<Process> owned_children = ();
+        JavaScriptProgramProxy::setTestChildSpawnedHook(sub (Process child) {
+            AutoLock al(sp_m);
+            owned_children += child;
+        });
 
         JavaScriptThreadProcessPool pool();
         JavaScriptProgramProxy proxy = pool.setupEventSource(prov, App, Action, Key);
@@ -1017,6 +1301,7 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         *string mpath = JavaScriptProgramProxy::testGetMasterPath();
         assertTrue(mpath.val(), "master_path exists before shutdown");
 
+        bool cb_joined = False;
         JavaScriptProgramProxy::setTestStopEventListenerHook(sub () {
             stop_sent.push(True);
         });
@@ -1024,10 +1309,24 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
             if (!cb_released) {
                 release_cb.push(True);
             }
+            JavaScriptProgramProxy::setTestChildSpawnedHook();
             JavaScriptProgramProxy::setTestStopEventListenerHook();
             unsetenv("TS_PROXY_TEST_FORCE_MASTER_WAKE_ERROR");
+            if (!cb_joined) {
+                try { cb_lock_res.get(5s); } catch () {}
+            }
             if (!shut_joined) {
-                try { shut_done.get(Guard); } catch () {}
+                try { shut_done.get(5s); } catch () {}
+            }
+            list<Process> to_clean;
+            {
+                AutoLock al(sp_m);
+                to_clean = owned_children;
+            }
+            foreach Process c in (to_clean) {
+                if (c.running()) {
+                    cleanupOwnedChild(c, "5a");
+                }
             }
         }
 
@@ -1048,12 +1347,15 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         cb_released = True;
         release_cb.push(True);
 
+        # Join both callback probe and shutdown thread before asserting so M4a always unwinds cleanly (rc=1, never 124)
         hash<auto> lr = cb_lock_res.get(Guard);
-        assertTrue(lr.done, "callback lock probe completed");
-        assertTrue(lr.got_lock, sprintf("callback acquired global_lock while shutdown was draining (rc=%d)", lr.rc));
-
+        cb_joined = True;
         hash<auto> sr = shut_done.get(Guard);
         shut_joined = True;
+
+        assertTrue(lr.done, "callback lock probe completed");
+        assertTrue(lr.got_lock,
+            sprintf("callback acquired global_lock while shutdown was draining (rc=%d err=%y)", lr.rc, lr.err));
         assertTrue(sr.done, "shutdown completed");
         assertNothing(sr.err, sprintf("shutdown had no error: %y", sr));
 
@@ -1073,12 +1375,20 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         QueueObserver obs();
         prov.registerObserver(obs);
 
+        Mutex sp_m();
+        list<Process> owned_children = ();
+        JavaScriptProgramProxy::setTestChildSpawnedHook(sub (Process child) {
+            AutoLock al(sp_m);
+            owned_children += child;
+        });
+
         JavaScriptThreadProcessPool pool();
         JavaScriptProgramProxy p1 = pool.setupEventSource(prov, App, Action, Key);
         int pid1 = p1.getInfo()."proxy-pid";
         assertTrue(exists obs.events.get(Guard), "proxy 1 event listener is live");
-        # Pin actual es_cnt Counter before delete to verify 1 -> 0 post-drain outcome
-        Counter p1_es_cnt = p1.testGetEventListenerCounter();
+        # Pin actual es_cnt Counter before delete (debug-only handle) to verify 1 -> 0 post-drain outcome
+        *Counter p1_es_cnt = p1.testGetEventListenerCounter();
+        assertTrue(exists p1_es_cnt, "debug build exposes es_cnt Counter handle");
         assertEq(1, p1_es_cnt.getCount(), "es_cnt is 1 while proxy 1 event listener is live");
 
         JavaScriptProgramProxy p2();
@@ -1117,14 +1427,25 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
             if (!p1_released) {
                 release_p1.push(True);
             }
+            JavaScriptProgramProxy::setTestChildSpawnedHook();
             JavaScriptProgramProxy::setTestStopChildHook();
             JavaScriptProgramProxy::setTestShutdownWaiterRegisteredHook();
             JavaScriptProgramProxy::setTestShutdownWaiterResumedHook();
             if (!s1_joined) {
-                try { s1_done.get(Guard); } catch () {}
+                try { s1_done.get(5s); } catch () {}
             }
             if (!s2_joined) {
-                try { s2_done.get(Guard); } catch () {}
+                try { s2_done.get(5s); } catch () {}
+            }
+            list<Process> to_clean;
+            {
+                AutoLock al(sp_m);
+                to_clean = owned_children;
+            }
+            foreach Process c in (to_clean) {
+                if (c.running()) {
+                    cleanupOwnedChild(c, "5b");
+                }
             }
         }
 
@@ -1156,30 +1477,52 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
             s2_done.push({"done": True, "err": err, "desc": desc});
         }();
 
-        # Confirm overlapping shutdown 2 registered and entered shutdown_done_cond.wait(global_lock) via timed handoff
-        assertTrue(s2_waiter_reg.get(Guard), "overlapping shutdown 2 registered on shutdown_done_cond");
-        {
-            Mutex gl = JavaScriptProgramProxy::getGlobalLock();
-            int rc = gl.lock(3s);
-            on_exit if (rc == 0) {
-                gl.unlock();
+        # Bounded waiter registration check so M4b (waiter bypass) fails with tagged assertion rc=1 instead of QUEUE-TIMEOUT
+        bool waiter_registered = False;
+        try {
+            waiter_registered = s2_waiter_reg.get(2s);
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err != "QUEUE-TIMEOUT") {
+                rethrow;
             }
-            assertEq(0, rc, "timed global_lock handoff confirmed shutdown 2 entered cond.wait()");
         }
-        assertEq(0, s2_waiter_resumed.size(), "overlapping shutdown 2 did not resume before proxy 1 released");
-        assertEq(0, s2_done.size(), "overlapping shutdown 2 did not return early before proxy 1 released");
+        bool handoff_locked = False;
+        int handoff_rc = -1;
+        *string handoff_err;
+        if (waiter_registered) {
+            try {
+                Mutex gl = JavaScriptProgramProxy::getGlobalLock();
+                handoff_rc = gl.lock(3s);
+                handoff_locked = (handoff_rc == 0);
+                if (handoff_locked) {
+                    gl.unlock();
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                handoff_err = ex.err;
+            }
+        }
+        int s2_early_resumed_sz = s2_waiter_resumed.size();
+        int s2_early_done_sz = s2_done.size();
 
+        # Release proxy 1 and join both shutdown threads BEFORE asserting so M4b always unwinds cleanly
         p1_released = True;
         release_p1.push(True);
-
-        hash<auto> wr = s2_waiter_resumed.get(Guard);
-        assertEq(0, wr.active_del, "shutdown 2 resumed only after active_shutdown_deletes reached 0");
-        assertEq(0, wr.cmap_sz, "shutdown 2 resumed with empty cmap");
 
         hash<auto> r1 = s1_done.get(Guard);
         s1_joined = True;
         hash<auto> r2 = s2_done.get(Guard);
         s2_joined = True;
+
+        assertTrue(waiter_registered, "overlapping shutdown 2 registered on shutdown_done_cond");
+        assertTrue(handoff_locked,
+            sprintf("timed global_lock handoff confirmed shutdown 2 entered cond.wait() (rc=%d err=%y)",
+                handoff_rc, handoff_err));
+        assertEq(0, s2_early_resumed_sz, "overlapping shutdown 2 did not resume before proxy 1 released");
+        assertEq(0, s2_early_done_sz, "overlapping shutdown 2 did not return early before proxy 1 released");
+
+        hash<auto> wr = s2_waiter_resumed.get(2s);
+        assertEq(0, wr.active_del, "shutdown 2 resumed only after active_shutdown_deletes reached 0");
+        assertEq(0, wr.cmap_sz, "shutdown 2 resumed with empty cmap");
 
         assertTrue(r1.done, "shutdown 1 completed");
         assertEq("STOP-CHILD-ERROR", r1.err, "first shutdown propagated STOP-CHILD-ERROR after draining");
@@ -1187,10 +1530,17 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         assertNothing(r2.err, sprintf("overlapping shutdown 2 returned cleanly: %y", r2));
         assertFalse(pinned_sock.isOpen(), "pinned final_gen.sock closed by destructor fallback");
         assertEq(0, p1_es_cnt.getCount(), "actual es_cnt reached 0 after destructor drain");
-        assertFalse(Process::checkPid(pid1), "proxy 1 child terminated and reaped by guaranteed fallback");
-        assertFalse(Process::checkPid(pid2), "proxy 2 child drained and reaped");
+        list<Process> final_children;
+        {
+            AutoLock al(sp_m);
+            final_children = owned_children;
+        }
+        foreach Process c in (final_children) {
+            assertFalse(c.running(), sprintf("observed liveness: owned child PID %d is no longer running", c.id()));
+        }
         assertTrue(JavaScriptProgramProxy::testWaitMasterListenerStopped(Guard), "master listener stopped");
 
+        JavaScriptProgramProxy::setTestChildSpawnedHook();
         JavaScriptProgramProxy::setTestStopChildHook();
         JavaScriptProgramProxy::setTestShutdownWaiterRegisteredHook();
         JavaScriptProgramProxy::setTestShutdownWaiterResumedHook();
@@ -1340,6 +1690,41 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
 
         JavaScriptProgramProxy p_ok();
         assertGt(0, p_ok.getInfo()."proxy-pid", "next proxy recovered cleanly after master thread exited");
+    }
+
+    #! Test 5d: Non-debug build hides mutable testGetEventListenerCounter() handle (returns NOTHING)
+    testNonDebugCounterIsolation() {
+        string qlib_dir = get_script_dir() + DirSep + ".." + DirSep + "qlib";
+        string child_code = sprintf(
+            "%%modern\n"
+            "%%prepend-module-path %y\n"
+            "%%requires TypeScriptActionInterface\n"
+            "JavaScriptProgramProxy p();\n"
+            "on_exit delete p;\n"
+            "if (JavaScriptProgramProxy::testHooksActive() !== False) { stderr.printf('hooks active\\n'); exit(11); }\n"
+            "if (exists p.testGetEventListenerCounter()) { stderr.printf('counter exposed\\n'); exit(12); }\n"
+            "if (p.testGetEventListenerCount() !== 0) { stderr.printf('count != 0\\n'); exit(13); }\n"
+            "printf('NONDEBUG-COUNTER-ISOLATION-OK\\n');\n",
+            qlib_dir
+        );
+        string qore_bin = QORE_ARGV[0];
+        Process nondebug_child(qore_bin, ("-e", child_code), {
+            "env": ENV,
+        });
+        bool child_waited = False;
+        on_exit {
+            if (!child_waited || nondebug_child.running()) {
+                cleanupOwnedChild(nondebug_child, "5d-nondebug");
+            }
+        }
+        child_waited = nondebug_child.wait(Guard);
+        string out = nondebug_child.readStdout(4096) ?? "";
+        string err = nondebug_child.readStderr(4096) ?? "";
+        assertTrue(child_waited, sprintf("non-debug child exited within guard (stderr=%y)", err));
+        assertEq(0, nondebug_child.exitCode(),
+            sprintf("non-debug child verified testHooksActive==False and testGetEventListenerCounter==NOTHING (out=%y err=%y)",
+                out, err));
+        assertRegex("NONDEBUG-COUNTER-ISOLATION-OK", out, "non-debug child printed pass token");
     }
 }
 %else
