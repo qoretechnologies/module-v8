@@ -32,7 +32,10 @@
 #include "QoreV8Stdio.h"
 #include "restricted-bootstrap.js.h"
 
+// with default visibility; see v8-module.h
+#pragma GCC visibility push(default)
 #include <qore/QoreSandboxManager.h>
+#pragma GCC visibility pop
 
 #include <uv.h>
 
@@ -834,9 +837,9 @@ int QoreV8Program::initProgram(ExceptionSink* xsink) {
     }
     class InitOpcountHelper {
     public:
-        DLLLOCAL InitOpcountHelper(QoreV8Program* pgm, ExceptionSink* xsink) : pgm(pgm), xsink(xsink) {
+        InitOpcountHelper(QoreV8Program* pgm, ExceptionSink* xsink) : pgm(pgm), xsink(xsink) {
         }
-        DLLLOCAL ~InitOpcountHelper() {
+        ~InitOpcountHelper() {
             pgm->decrementOpcount(xsink);
         }
     private:
@@ -850,9 +853,9 @@ int QoreV8Program::initProgram(ExceptionSink* xsink) {
         // after the isolate lock, so that it runs before the lock is released
         class InitPendingResetHelper {
         public:
-            DLLLOCAL InitPendingResetHelper(QoreV8Program* pgm) : pgm(pgm) {
+            InitPendingResetHelper(QoreV8Program* pgm) : pgm(pgm) {
             }
-            DLLLOCAL ~InitPendingResetHelper() {
+            ~InitPendingResetHelper() {
                 pgm->resetPendingHandles();
             }
         private:

@@ -10,6 +10,9 @@
       a process, and every later load of the module now raises the error of the first initialization instead of
       initializing Node.js again
       (<a href="https://github.com/qoretechnologies/qore/issues/9326">issue 9326</a>)
+    - the module exports only the symbols that Qore needs: a copy of the module from another file no longer uses the
+      data of the copy that the process loaded first, which crashed the process at exit when both copies were loaded
+      (<a href="https://github.com/qoretechnologies/qore/issues/9388">issue 9388</a>)
     - Pipedrive: accepted the 2026-12-11 revision of the API, which keeps leads that were converted to a deal: the
       lead list action has a \c converted option that also returns them (they are still not returned by default),
       lead results give the deal a lead was converted to in \c deal_id, and activity results give the user who last

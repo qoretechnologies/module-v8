@@ -23,7 +23,10 @@
 
 #include "v8-module.h"
 
+// with default visibility; see v8-module.h
+#pragma GCC visibility push(default)
 #include <qore/QoreSandboxManager.h>
+#pragma GCC visibility pop
 
 DLLLOCAL extern qore_classid_t CID_SANDBOXCAPTURE;
 DLLLOCAL extern QoreClass* QC_SANDBOXCAPTURE;

@@ -40,14 +40,14 @@ class QoreV8Object;
 
 class QoreV8CallReference : public ResolvedCallReferenceNode {
 public:
-    DLLEXPORT QoreV8CallReference(const QoreV8Object* callable, v8::Local<v8::Value> parent);
+    DLLLOCAL QoreV8CallReference(const QoreV8Object* callable, v8::Local<v8::Value> parent);
 
-    DLLEXPORT ~QoreV8CallReference();
+    DLLLOCAL ~QoreV8CallReference();
 
-    DLLEXPORT virtual QoreValue execValue(const QoreListNode* args, ExceptionSink* xsink) const override;
+    DLLLOCAL virtual QoreValue execValue(const QoreListNode* args, ExceptionSink* xsink) const override;
 
     //! Returns the internal function object, if any; can return nullptr
-    DLLEXPORT virtual QoreFunction* getFunction() const override {
+    DLLLOCAL virtual QoreFunction* getFunction() const override {
         return nullptr;
     }
 
@@ -55,7 +55,7 @@ protected:
     QoreV8Object* callable;
     v8::Global<v8::Value> parent;
 
-    DLLEXPORT virtual bool derefImpl(ExceptionSink* xsink) override;
+    DLLLOCAL virtual bool derefImpl(ExceptionSink* xsink) override;
 };
 
 #endif

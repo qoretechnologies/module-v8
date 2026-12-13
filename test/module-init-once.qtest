@@ -69,12 +69,6 @@ try {
     printf(\"file: -\\n\");
 }
 printf(\"done\\n\");
-if (ARGV[0]) {
-    # two copies of the module cannot run their exit handlers in one process (qore#9388), so the process is ended
-    # without them
-    flush();
-    kill(getpid(), SIGKILL);
-}
 ";
     }
 
@@ -166,10 +160,10 @@ if (ARGV[0]) {
 
         out = runChild(sprintf("NODE_OPTIONS=%s ", BadNodeOption), \rc, other);
         # before the fix, the copy of the module initialized Node.js again when it was loaded, and the process aborted
-        # (SIGABRT) before it printed the result of the load.  The child ends itself with SIGKILL after it printed
-        # its results: the exported data of the two copies of the module are the same objects (the second copy binds
-        # to the first one's), which the exit handlers of both copies would destroy (qore#9388)
-        assertEq(128 + SIGKILL, rc, "the child process ends itself with SIGKILL: " + out);
+        # (SIGABRT) before it printed the result of the load.  The process then ends normally: before qore#9388 was
+        # fixed, the copy bound its references to the exported data of the first copy, and the exit handlers of both
+        # copies destroyed the same objects (a double free at exit, SIGABRT)
+        assertEq(0, rc, "the child process ends normally: " + out);
         assertRegex("(?m)^done$", out, "the child runs to its end: " + out);
         *list<*string> first = (out =~ x/^first: MODULE-INIT-ERROR: (.*)$/m);
         assertTrue(exists first && exists first[0], "the first load raises MODULE-INIT-ERROR: " + out);
