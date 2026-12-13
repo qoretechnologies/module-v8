@@ -29,6 +29,11 @@
 #include "QoreV8Program.h"
 #include "QoreV8Environment.h"
 
+#include <dlfcn.h>
+
+#include <mutex>
+#include <string>
+
 //static std::unique_ptr<v8::Platform> platform;
 std::unique_ptr<node::MultiIsolatePlatform> platform;
 std::shared_ptr<node::InitializationResult> init_result;
@@ -71,6 +76,7 @@ static void v8_module_delete();
 //static void v8_module_parse_cmd(const QoreString& cmd, ExceptionSink* xsink);
 
 static QoreStringNode* v8_module_init_intern(bool repeat);
+static bool qore_v8_node_init_called_here();
 
 // module declaration for Qore 0.9.5+
 void v8_qore_module_desc(QoreModuleInfo& mod_info) {
@@ -123,8 +129,13 @@ static sig_vec_t sig_vec = {
 };
 */
 
+static void qore_v8_node_torn_down();
+
 static void v8_module_shutdown() {
     //printd(5, "v8_module_shutdown()\n");
+    // the module cannot be used again in the process, also if V8 and Node.js are not torn down below; a later load
+    // of the module raises an error
+    qore_v8_node_torn_down();
     if (forked_child) {
         // V8 and Node.js are left as they are in a child process created with fork(); tearing them down would wait
         // for threads and locks that do not exist in the child; see qore_v8_forked_child()
@@ -149,16 +160,180 @@ static void v8_module_shutdown() {
 
 static void v8_module_init(QoreModuleInitContext& ctx, ExceptionSink& xsink) {
     QoreStringNode* err = v8_module_init_intern(false);
+    // the handler only marks a child process created with fork(); it takes no lock.  It is registered once, and also
+    // when the initialization of Node.js failed: libnode stays loaded then, and its exit-time code is not safe in a
+    // child process (see v8_fork_child()).  It is registered only when this copy of the module initialized Node.js,
+    // as only then is the module pinned (see qore_v8_pin_module()); otherwise a module whose initialization failed
+    // may be unloaded, and the handler would be left registered in unmapped code
+    if (!fork_reg && (!err || qore_v8_node_init_called_here())) {
+        fork_reg = qore_register_fork_handler(QFR_MODULE_LEAF, "v8_forked_child", nullptr, nullptr, v8_fork_child,
+            nullptr);
+        if (!fork_reg && !err) {
+            xsink.outOfMemory();
+        }
+    }
     if (err) {
         xsink.raiseException("MODULE-INIT-ERROR", err);
-        return;
     }
-    // the handler only marks a child process created with fork(); it takes no lock
-    fork_reg = qore_register_fork_handler(QFR_MODULE_LEAF, "v8_forked_child", nullptr, nullptr, v8_fork_child,
-        nullptr);
-    if (!fork_reg) {
-        xsink.outOfMemory();
+}
+
+//! The states of the initialization of Node.js in a process; see qore_v8_node_init_state_t
+enum qore_v8_node_init_t : int {
+    //! Node.js has not been initialized
+    QV8NI_NONE = 0,
+    //! Node.js was initialized
+    QV8NI_DONE = 1,
+    //! The initialization of Node.js failed
+    QV8NI_FAILED = 2,
+    //! Node.js was torn down
+    QV8NI_TORN_DOWN = 3,
+};
+
+//! The version of the layout of qore_v8_node_init_state_t; a new layout needs a new version
+#define QORE_V8_NODE_INIT_STATE_VERSION 1
+
+extern "C" {
+//! The state of the initialization of Node.js in the process, which every copy of the module finds (qore#9326)
+/** Node.js can be initialized only once in a process: a second call of node::InitializeOncePerProcess() aborts the
+    process, and libnode remains loaded when a module that uses it is unloaded.  A copy of this module from another
+    file (a build tree and an installed module, or modules of two versions, in the module paths of two Programs) has
+    its own data, so the state of the process is kept in this exported record, and a copy of the module uses the
+    record of the copy that the process loaded first, which it finds with dlsym(RTLD_DEFAULT) (Qore loads binary
+    modules with RTLD_GLOBAL).  A copy whose record is the first one is kept loaded (see qore_v8_pin_module()).
+
+    It is a plain C structure, as copies of the module of other versions read it; its layout is identified by
+    \c version, and a new layout needs a new version.  It is accessed only while a copy of the module is
+    initialized or torn down, which Qore serializes.
+*/
+struct qore_v8_node_init_state_t {
+    //! the version of the layout; QORE_V8_NODE_INIT_STATE_VERSION
+    int version;
+    //! the state of the initialization of Node.js; a qore_v8_node_init_t value
+    int state;
+    //! the file of the module that initialized Node.js
+    char module[1024];
+    //! the error of the initialization of Node.js, if it failed
+    char error[2048];
+};
+
+DLLEXPORT qore_v8_node_init_state_t qore_v8_node_init_state = {QORE_V8_NODE_INIT_STATE_VERSION, QV8NI_NONE, "", ""};
+}
+
+//! Serializes the initialization of Node.js by this copy of the module; see v8_module_init_intern()
+static std::mutex node_init_mutex;
+//! True once this copy of the module has called node::InitializeOncePerProcess(), whether or not it succeeded
+static bool node_init_called = false;
+
+//! Returns true if this copy of the module has called node::InitializeOncePerProcess(); see v8_module_init()
+static bool qore_v8_node_init_called_here() {
+    std::lock_guard<std::mutex> lck(node_init_mutex);
+    return node_init_called;
+}
+
+//! Copies a string to a fixed-size buffer of the state record, truncating it if needed
+static void qore_v8_node_init_set(char* buf, size_t size, const char* str) {
+    snprintf(buf, size, "%s", str);
+}
+
+//! Returns the file of this copy of the module, or an empty string if it cannot be found
+/** The address is that of a function with internal linkage: a reference of the module to one of its exported
+    symbols can be bound to the definition in another copy of the module that was loaded first
+*/
+static std::string qore_v8_module_file() {
+    Dl_info info;
+    if (!dladdr(reinterpret_cast<void*>(&qore_v8_module_file), &info) || !info.dli_fname) {
+        return std::string();
     }
+    return info.dli_fname;
+}
+
+//! Returns the state record of the process (see qore_v8_node_init_state_t), or nullptr with an error in \a err
+static qore_v8_node_init_state_t* qore_v8_get_node_init_state(std::string& err) {
+    qore_v8_node_init_state_t* st = static_cast<qore_v8_node_init_state_t*>(
+        dlsym(RTLD_DEFAULT, "qore_v8_node_init_state"));
+    if (!st) {
+        // this copy of the module is not in the global scope of the process: it uses its own record
+        return &qore_v8_node_init_state;
+    }
+    if (st->version != QORE_V8_NODE_INIT_STATE_VERSION) {
+        // a copy of the module of another version was loaded first; whether it initialized Node.js cannot be told
+        Dl_info info;
+        err = "another v8 module, of an incompatible version, is loaded in this process";
+        if (dladdr(st, &info) && info.dli_fname) {
+            err += " ('";
+            err += info.dli_fname;
+            err += "')";
+        }
+        err += "; Node.js can be initialized only once in a process";
+        return nullptr;
+    }
+    return st;
+}
+
+//! Keeps the module loaded until the process ends; returns 0 for success, -1 for an error, given in \a err
+/** Qore unloads a binary module whose initialization fails, or whose load fails after its initialization, and loads
+    it again for the next request for it, which would find fresh data in the module, without the result of the
+    initialization of Node.js (qore#9326).  The module therefore remains loaded once it initializes Node.js, so that
+    every later load of it finds the result of that initialization, as does every other copy of the module, which
+    reads its state record (see qore_v8_node_init_state_t); this also keeps the code that the threads of V8's
+    platform run mapped.  On glibc a module that defines unique symbols (STB_GNU_UNIQUE), as this one does, is never
+    unloaded anyway; dyld unloads it.
+*/
+static int qore_v8_pin_module(const std::string& file, std::string& err) {
+    if (file.empty()) {
+        err = "cannot find the file of the v8 module";
+        return -1;
+    }
+    // RTLD_NOLOAD returns a reference to the module that is already loaded, RTLD_NODELETE keeps it loaded when
+    // its last reference is closed
+    void* handle = dlopen(file.c_str(), RTLD_LAZY | RTLD_NOLOAD | RTLD_NODELETE);
+    if (!handle) {
+        const char* dl_err = dlerror();
+        err = "cannot keep the v8 module '";
+        err += file;
+        err += "' loaded: ";
+        err += dl_err ? dl_err : "unknown error";
+        return -1;
+    }
+    // the reference taken here is not needed: the module stays loaded with RTLD_NODELETE
+    dlclose(handle);
+    return 0;
+}
+
+//! Records that the module was shut down in the process, so that a later load of the module raises an error
+static void qore_v8_node_torn_down() {
+    std::lock_guard<std::mutex> init_lock(node_init_mutex);
+    std::string err;
+    qore_v8_node_init_state_t* st = qore_v8_get_node_init_state(err);
+    if (st) {
+        st->state = QV8NI_TORN_DOWN;
+    }
+}
+
+//! Returns the error for a later load of the module, when Node.js has already been initialized in the process
+static QoreStringNode* qore_v8_node_init_again_error(const qore_v8_node_init_state_t& st, bool same_module,
+        const std::string& file) {
+    SimpleRefHolder<QoreStringNode> err(new QoreStringNode);
+    switch (st.state) {
+        case QV8NI_FAILED:
+            err->concat(st.error);
+            err->sprintf(" (the initialization of Node.js failed earlier in this process, %s",
+                same_module ? "in a previous load of this module" : "in the v8 module ");
+            if (!same_module) {
+                err->sprintf("'%s'", st.module);
+            }
+            err->concat("; Node.js can be initialized only once in a process)");
+            break;
+        case QV8NI_TORN_DOWN:
+            err->concat("the v8 module has been shut down in this process, and Node.js cannot be initialized again");
+            break;
+        default:
+            err->sprintf("Node.js has already been initialized in this process by the v8 module '%s', and this v8 "
+                "module ('%s') cannot use it; Node.js can be initialized only once in a process", st.module,
+                file.c_str());
+            break;
+    }
+    return err.release();
 }
 
 //! Returns true if the Node.js options in the \c NODE_OPTIONS environment variable explicitly enable warnings
@@ -225,6 +400,33 @@ static QoreValue f_dbg_env_write_hook(const QoreListNode* args, RuntimeConfig& r
 #endif
 
 static QoreStringNode* v8_module_init_intern(bool repeat) {
+    // Node.js is initialized at most once in a process; a later load of the module (after a load that failed), and
+    // any other copy of the module, has the result of the first initialization (qore#9326)
+    std::lock_guard<std::mutex> init_lock(node_init_mutex);
+    std::string file = qore_v8_module_file();
+    qore_v8_node_init_state_t* st;
+    {
+        std::string err;
+        st = qore_v8_get_node_init_state(err);
+        if (!st) {
+            return new QoreStringNode(err.c_str());
+        }
+    }
+    if (st->state != QV8NI_NONE) {
+        // a later load of this copy of the module after Node.js was initialized by it succeeds
+        if (node_init_called && st->state == QV8NI_DONE) {
+            return nullptr;
+        }
+        return qore_v8_node_init_again_error(*st, node_init_called, file);
+    }
+    {
+        std::string err;
+        if (qore_v8_pin_module(file, err)) {
+            // Node.js has not been initialized: a later load of the module can try again
+            return new QoreStringNode(err.c_str());
+        }
+    }
+
     if (!V8NS) {
         V8NS = new QoreNamespace("V8");
         preinitJavaScriptObjectClass();
@@ -270,6 +472,11 @@ static QoreStringNode* v8_module_init_intern(bool repeat) {
     {
         // Node.js reads the environment when it initializes the process (NODE_OPTIONS, OpenSSL and ICU settings)
         QoreEnvironmentReadLock env_lock;
+        // from here on, Node.js counts the process as initialized, also if the call fails or throws
+        node_init_called = true;
+        st->state = QV8NI_FAILED;
+        qore_v8_node_init_set(st->module, sizeof st->module, file.c_str());
+        qore_v8_node_init_set(st->error, sizeof st->error, "the initialization of Node.js failed");
         init_result =
             node::InitializeOncePerProcess(args, {
                 node::ProcessInitializationFlags::kEnableStdioInheritance,
@@ -289,6 +496,7 @@ static QoreStringNode* v8_module_init_intern(bool repeat) {
             }
             err->concat(error.c_str());
         }
+        qore_v8_node_init_set(st->error, sizeof st->error, err->c_str());
         return err.release();
     }
 
@@ -302,6 +510,8 @@ static QoreStringNode* v8_module_init_intern(bool repeat) {
     v8::V8::InitializePlatform(platform.get());
     v8::V8::SetFlagsFromString("--no-hard-abort");
     v8::V8::Initialize();
+    st->state = QV8NI_DONE;
+    st->error[0] = '\0';
 
     //printd(5, "v8_module_init_intern()\n");
     return nullptr;

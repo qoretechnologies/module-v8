@@ -5,6 +5,11 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - fixed a crash of the process when the module was loaded again after its initialization had failed (for example
+      because of an option in \c NODE_OPTIONS that Node.js does not accept): Node.js can be initialized only once in
+      a process, and every later load of the module now raises the error of the first initialization instead of
+      initializing Node.js again
+      (<a href="https://github.com/qoretechnologies/qore/issues/9326">issue 9326</a>)
     - Pipedrive: accepted the 2026-12-11 revision of the API, which keeps leads that were converted to a deal: the
       lead list action has a \c converted option that also returns them (they are still not returned by default),
       lead results give the deal a lead was converted to in \c deal_id, and activity results give the user who last
