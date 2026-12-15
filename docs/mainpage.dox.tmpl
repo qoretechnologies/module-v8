@@ -32,6 +32,23 @@
     system-policy barrier (\c SandboxManager::createSystemPolicyCall()).  A host must never allow uncontrolled APIs to
     code that it does not trust, as such code can then reach anything in the process.
 
+    Node.js does its own file, network and process I/O, so the module cannot enforce the file-system, network or
+    external-process restrictions of the code that uses it, and it declares that it enforces none of them (see the
+    section "Restriction Classes of Uncontrolled APIs" of the sandboxing chapter in the %Qore language reference).
+    Therefore:
+    - a sandbox that allows uncontrolled APIs but whose file-system or network policy restricts the code
+      (\c SandboxManager::filesystemRestricts(), \c SandboxManager::networkRestricts(); a new \c SandboxManager
+      restricts both) refuses the module to the code that it governs at run time with \c INVALID-FUNCTION-ACCESS;
+      either policy alone refuses it.  A \c SandboxManager has no external-process policy
+    - separately, code whose parse options include \c PO_NO_FILESYSTEM, \c PO_NO_NETWORK or
+      \c PO_NO_EXTERNAL_PROCESS is refused the module as with \c PO_NO_UNCONTROLLED_APIS: usually at parse time, with
+      a parse error or \c ILLEGAL-CLASS-INSTANTIATION, otherwise at run time with \c INVALID-FUNCTION-ACCESS or
+      \c CREATE-OBJECT-ERROR
+
+    A host that trusts code with JavaScript therefore opens the file system and the network for it
+    (\c SandboxManager::setFilesystemDefaultPolicy() and \c SandboxManager::setNetworkDefaultPolicy()), and does not
+    give it \c PO_NO_FILESYSTEM, \c PO_NO_NETWORK or \c PO_NO_EXTERNAL_PROCESS.
+
     @subsection v8restricted Restricted Programs
 
     A program created with the option \c restricted

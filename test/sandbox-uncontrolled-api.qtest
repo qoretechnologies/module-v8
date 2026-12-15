@@ -49,12 +49,26 @@ string sub callHost(code c) { return attempt(c); }
         set_return_value(main());
     }
 
-    private Program tenant(*bool allow_uncontrolled) {
+    #! returns a tenant program under a new sandbox
+    /** @param allow_uncontrolled if the sandbox allows uncontrolled APIs
+        @param open_fs if a sandbox that allows uncontrolled APIs opens the file system (a new manager restricts it)
+        @param open_net if a sandbox that allows uncontrolled APIs opens the network (a new manager restricts it)
+    */
+    private Program tenant(*bool allow_uncontrolled, bool open_fs = True, bool open_net = True) {
         Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
         p.parse(TenantSource, "tenant");
         SandboxManager sm();
         if (allow_uncontrolled) {
             sm.setUncontrolledApiPolicy(True);
+            # the v8 runtime does not apply a sandbox's file-system and network policies, so a sandbox that allows
+            # uncontrolled APIs but restricts either refuses the module's APIs (qore#7832 step 1): a host that trusts
+            # the tenant with JavaScript opens both
+            if (open_fs) {
+                sm.setFilesystemDefaultPolicy(True);
+            }
+            if (open_net) {
+                sm.setNetworkDefaultPolicy(True);
+            }
         }
         p.setSandboxManager(sm);
         return p;
@@ -90,5 +104,18 @@ string sub callHost(code c) { return attempt(c); }
         Program p = tenant(True);
         assertEq("ran", p.callFunction("createJs"));
         assertEq("ran", p.callFunction("createTs"));
+        # a sandbox that allows uncontrolled APIs but keeps a new manager's file-system and network restrictions, or
+        # either of them: each refuses the module alone (qore#7832 step 1)
+        foreach hash<auto> row in ((
+            "open_fs": False, "open_net": False, "desc": "both restricted",
+        ), (
+            "open_fs": False, "open_net": True, "desc": "only the file system restricted",
+        ), (
+            "open_fs": True, "open_net": False, "desc": "only the network restricted",
+        )) {
+            p = tenant(True, row.open_fs, row.open_net);
+            assertEq("INVALID-FUNCTION-ACCESS", p.callFunction("createJs"), "createJs: " + row.desc);
+            assertEq("INVALID-FUNCTION-ACCESS", p.callFunction("createTs"), "createTs: " + row.desc);
+        }
     }
 }
