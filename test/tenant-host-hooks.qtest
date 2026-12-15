@@ -88,7 +88,7 @@ hash<auto> sub call(string what, *hash<auto> arg) {
         addTestCase("an unknown hook fails the module's initialization", \unknownHook());
         addTestCase("a hook that is not code fails the module's initialization", \notCodeHook());
         addTestCase("sandboxed code can neither read the limits nor apply the hooks", \sandboxedCaller());
-        addTestCase("a module loaded lazily by sandboxed code takes the host's hooks", \lazyLoadBySandboxedCode());
+        addTestCase("a module loaded lazily takes the host's hooks; sandboxed code cannot load it", \lazyLoad());
         set_return_value(main());
     }
 
@@ -212,20 +212,35 @@ hash<auto> sub call(string what, *hash<auto> arg) {
         }
     }
 
-    #! the case the registry exists for: sandboxed code asks for the module's factory first, which loads the module;
-    #! its initialization runs as the module's own code, not the sandboxed caller's, and takes the host's hooks
-    lazyLoadBySandboxedCode() {
+    #! the case the registry exists for: the module is loaded lazily, by whichever trusted code first asks for its
+    #! factory, and its initialization takes the host's hooks; sandboxed code cannot load it (DataProvider refuses
+    #! to load a factory's module for a sandboxed caller, qoretechnologies/qore#9062), and gets the factory once it is
+    #! loaded
+    lazyLoad() {
         list<string> out = runChild("DataProvider::setModuleHostHooks(\"TypeScriptActionInterface\", "
             + "{\"egress_meter\": sub () {}, \"tenant_limits\": {\"max_concurrent\": 6}});\n"
             + "Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);\n"
             + "p.parse(\"%modern\\n%requires DataProvider\\n"
-                + "bool sub f() { return exists DataProvider::getFactory(\\\"ts-actions\\\"); }\", \"tenant\");\n"
+                + "string sub f() { try { return sprintf(\\\"%y\\\", "
+                + "exists DataProvider::getFactory(\\\"ts-actions\\\")); } "
+                + "catch (hash<ExceptionInfo> ex) { return ex.err + \\\": \\\" + ex.desc; } }\", \"tenant\");\n"
             + "p.setSandboxManager(new SandboxManager());\n"
-            + "result(\"factory: %y\", p.callFunction(\"f\"));\n"
+            + "result(\"sandboxed before: %s\", p.callFunction(\"f\"));\n"
+            + "result(\"loaded: %y\", inlist(\"ts-actions\", DataProvider::listFactories()));\n"
+            # trusted code in another thread asks first: the module is loaded then
+            + "Counter c(1);\n"
+            + "background sub () { on_exit c.dec(); result(\"trusted: %y\", "
+                + "exists DataProvider::getFactory(\"ts-actions\")); }();\n"
+            + "c.waitForZero();\n"
+            + "result(\"sandboxed after: %s\", p.callFunction(\"f\"));\n"
             # the module is initialized already: this only imports it here, to read what its initialization set
             + "load_module(\"TypeScriptActionInterface\");\n"
             + "result(\"%s %d\", setters_set().join(\",\"), limits().max_concurrent);\n");
-        assertEq(("factory: True", "setEgressMeter 6"), out);
+        assertEq(5, out.size(), sprintf("%y", out));
+        # the refusal of DataProvider for a factory whose module is not loaded, not an unknown factory
+        assertRegex("^sandboxed before: PROVIDER-ERROR: data provider factory \"ts-actions\" is not loaded and "
+            "cannot be loaded from a sandbox", out[0]);
+        assertEq(("loaded: False", "trusted: True", "sandboxed after: True", "setEgressMeter 6"), out[1..]);
     }
 
     #! Returns a new Program with the code that calls the runner's host methods

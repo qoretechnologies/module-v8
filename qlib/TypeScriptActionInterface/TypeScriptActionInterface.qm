@@ -203,8 +203,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       \c connection_update_handler, \c egress_policy, \c egress_meter, \c trusted_call_sandbox and
       \c tenant_limits, a plain hash of
       @ref TypeScriptActionInterface::TsTenantLimits "TsTenantLimits"): the module's initialization applies them, so
-      that a module loaded lazily, in whichever thread first asks for an app, has them too; an unknown key, a value of
-      the wrong type or a limit that is not greater than 0 fails the initialization.  The host sets them at its
+      that a module loaded lazily, in whichever trusted thread first asks for an app, has them too (sandboxed code
+      cannot load the module: DataProvider refuses it, and gets the module's factory only once trusted code has
+      loaded it); an unknown key, a value of the wrong type or a limit that is not greater than 0 fails the
+      initialization.  The host sets them at its
       startup even if it gives none (<tt>{}</tt>): the module's entry of the registry can be set once, and other
       trusted code that set it first would give hooks the host did not choose.  Any trusted code can read the
       registry's hooks (<tt>DataProvider::getModuleHostHooks()</tt>)

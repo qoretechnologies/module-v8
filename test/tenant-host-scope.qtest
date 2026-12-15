@@ -438,7 +438,9 @@ class TenantHostScopeTest inherits QUnit::Test {
             "key": key, "cert": cert, "enable_h3": False}).port;
         url = sprintf("https://127.0.0.1:%d", port);
 
-        rest_app = "HostScopeRest_" + get_random_string(8);
+        # an app's connections have the URL scheme "tsrest-<app>": its name has only the characters of a URL scheme
+        # (RFC 3986 section 3.1: letters, digits, '+', '-' and '.'), which the URL parsers require
+        rest_app = "HostScopeRest-" + get_random_string(8);
         JavaScriptProgramPool pool("var exports = {};", "host-scope-rest.js", sub (JavaScriptProgram pgm) {});
         TypeScriptActionInterface::registerApp({"name": rest_app, "display_name": "Host scope REST",
             "short_desc": "Host scope REST", "desc": "A local REST app.", "groups": ("Other",),
@@ -474,7 +476,7 @@ class TenantHostScopeTest inherits QUnit::Test {
                     "responses": object_response}},
             }}));
         f.close();
-        schema_app = "HostScopeSchema_" + get_random_string(8);
+        schema_app = "HostScopeSchema-" + get_random_string(8);
         JavaScriptProgramPool schema_pool("var exports = {};", "host-scope-schema.js", sub (JavaScriptProgram pgm) {});
         TypeScriptActionInterface::registerApp({"name": schema_app, "display_name": "Host scope schema",
             "short_desc": "Host scope schema", "desc": "A local REST schema app.", "groups": ("Other",),
@@ -578,7 +580,7 @@ class TenantHostScopeTest inherits QUnit::Test {
     initErrorTest() {
         # an app whose initialization fails, as its schema file is missing: it stays pending, and is initialized
         # again on demand
-        pending_app = "HostScopePending_" + get_random_string(8);
+        pending_app = "HostScopePending-" + get_random_string(8);
         on_exit {
             TypeScriptActionInterface::deregisterDynamicApp(pending_app);
             remove pending_app;

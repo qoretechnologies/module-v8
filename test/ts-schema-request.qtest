@@ -83,7 +83,7 @@ class SchemaRequestTest inherits QUnit::Test {
                     "schema": {"type": "object", "properties": {"path": {"type": "string"}}}
                 }}}}
             }}}};
-        string app = "SchemaEncoding_" + get_random_string(8);
+        string app = "SchemaEncoding-" + get_random_string(8);
         JavaScriptProgramPool pool("var exports = {}; exports.convert = request => {"
             "if (!request || typeof request !== 'object') throw new Error('Expected a request object');"
             "return request; };", "schema-encoding.js", sub (JavaScriptProgram pgm) {});
