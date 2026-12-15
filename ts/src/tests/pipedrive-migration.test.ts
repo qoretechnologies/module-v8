@@ -565,15 +565,15 @@ describe('Pipedrive API migration', () => {
     }
   });
 
-  it('accepts every reviewed Pipedrive revision, including the converted leads revision', () => {
+  it('accepts every reviewed Pipedrive revision, including the address clearing revision', () => {
     const fingerprints: string[] = appCompatibility.apps.pipedrive;
     expect(new Set(fingerprints).size).toBe(fingerprints.length);
     expect(fingerprints.slice(-5)).toEqual([
-      'd87ed2fa0e195bb54bb0139c11c78c9de8c6df3e5ca5085469fcbd6c4ba788ab',
       '8015bee003c4e155f676a374a0b9025de15cf633bb7d94bc8bc4014f80ca3c09',
       '9b4969e36a9520377b6532e2fd246953fb1cf49e74b4a47f76ba297f014838c1',
       'b6e86650d1e355283772361c706719c9d65b102163666550f5a11b3f935056b3',
       'f1fad2cb12ca9037172ea7ee9f1db26ad17cc811fef06d352329a2435c90c3b8',
+      'b2dc9ec3832736f8ea97e53a066491fc1390829694e1ad87b6610fc3247656c5',
     ]);
   });
 
@@ -813,6 +813,96 @@ describe('Pipedrive API migration', () => {
     expect(await iterator(ctx, 1)).toBeNull();
     expect(get.mock.calls[0][0].path).toBe('/v1/leads');
     expect(Object.hasOwn(get.mock.calls[0][0].params ?? {}, 'converted')).toBe(false);
+  });
+
+  // The 2026-12-15 revision no longer documents null for the address, website, LinkedIn profile, industry, annual
+  // revenue and employee count of an organization update or the postal address of a person update: an address is
+  // cleared with an empty object, which the address schema (all of its fields optional) accepts. Creation, responses,
+  // routes, requiredness and the fields' types and properties are unchanged.
+  it('keeps the update fields of organizations and persons that are no longer nullable, with clearable addresses', () => {
+    const input = bundle();
+    const address = (title: string) => ({ type: 'object', title, properties: {
+      value: { type: 'string' }, country: { type: 'string', nullable: true }, postal_code: { type: 'string', nullable: true },
+    } });
+    const updates: Record<string, Record<string, any>> = {
+      organizations: { name: { type: 'string' }, address: address('OrganizationItemAddress'),
+        website: { type: 'string' }, linkedin: { type: 'string' }, industry: { type: 'integer' },
+        annual_revenue: { type: 'integer' }, employee_count: { type: 'integer' } },
+      persons: { name: { type: 'string' }, postal_address: address('PersonItemAddress') },
+    };
+    const reviewedFields: Record<string, string[]> = {
+      organizations: ['address', 'website', 'linkedin', 'industry', 'annual_revenue', 'employee_count'],
+      persons: ['postal_address'],
+    };
+    const body = (properties: Record<string, any>) =>
+      ({ content: { 'application/json': { schema: { type: 'object', properties } } } });
+    const revise = (reviewed: boolean) => {
+      for (const entity of Object.keys(updates)) {
+        const create = structuredClone(updates[entity]);
+        const update = structuredClone(updates[entity]);
+        for (const field of reviewedFields[entity]) {
+          create[field].nullable = true;
+          if (!reviewed) {
+            update[field].nullable = true;
+          } else if (update[field].type === 'object') {
+            update[field].title = 'Update' + update[field].title;
+          }
+        }
+        input.v2.paths[`/${entity}`].post.requestBody = body(create);
+        input.v2.paths[`/${entity}/{id}`].patch.requestBody = body(update);
+      }
+    };
+    revise(false);
+    const previous = normalizeSchema('pipedrive', input);
+    revise(true);
+    const original = structuredClone(input);
+    const doc = normalizeSchema('pipedrive', input);
+    expect(input).toEqual(original);
+    expect(Object.keys(doc.paths)).toEqual(Object.keys(previous.paths));
+    const properties = (document: Record<string, any>, path: string, method: string) =>
+      document.paths[path][method].requestBody.content['application/json'].schema;
+    for (const entity of Object.keys(updates)) {
+      // creation still accepts null
+      expect(properties(doc, `/api/v2/${entity}`, 'post')).toEqual(properties(previous, `/api/v2/${entity}`, 'post'));
+      const update = properties(doc, `/api/v2/${entity}/{id}`, 'patch');
+      expect(update.required).toBeUndefined();
+      for (const [field, schema] of Object.entries<any>(updates[entity])) {
+        const actual = update.properties[field];
+        expect(actual.nullable).toBeUndefined();
+        expect(actual.type).toBe(schema.type);
+        // an address keeps its fields, none of them required, so an empty object (which clears it) is valid
+        if (schema.type === 'object') {
+          expect(actual.properties).toEqual(schema.properties);
+          expect(actual.required).toBeUndefined();
+        }
+      }
+      for (const route of [`/${entity}`, `/${entity}/{id}`]) {
+        for (const method of Object.keys(doc.paths['/api/v2' + route]).filter(method => method !== 'parameters')) {
+          const operation = doc.paths['/api/v2' + route][method];
+          expect(operation.responses).toEqual(previous.paths['/api/v2' + route][method].responses);
+          expect(operation.security).toEqual(previous.paths['/api/v2' + route][method].security);
+          expect(operation.operationId).toBe(previous.paths['/api/v2' + route][method].operationId);
+        }
+      }
+    }
+    const reviewed = schemaCompatibilityDigest(doc);
+    expect(reviewed).not.toBe(schemaCompatibilityDigest(previous));
+    // a nullable update field again, a required address field or another type is a further change
+    for (const change of [
+      (changed: Record<string, any>) => {
+        properties(changed, '/api/v2/organizations/{id}', 'patch').properties.website.nullable = true;
+      },
+      (changed: Record<string, any>) => {
+        properties(changed, '/api/v2/persons/{id}', 'patch').properties.postal_address.required = ['value'];
+      },
+      (changed: Record<string, any>) => {
+        properties(changed, '/api/v2/organizations/{id}', 'patch').properties.employee_count.type = 'string';
+      },
+    ]) {
+      const changed = structuredClone(doc);
+      change(changed);
+      expect(schemaCompatibilityDigest(changed)).not.toBe(reviewed);
+    }
   });
 
   // The 2026-11-07 revision removes is_deleted from deal creation and documents that an update accepts only false.
