@@ -738,8 +738,10 @@ class HubspotOAuthTest inherits QUnit::Test {
         int calls = handler.count("/broker/token");
         assertCapability(client, "/cms/v3/domains", "introspection support");
         assertEq(calls, handler.count("/broker/token"), "missing signer must fail before any metadata request");
-        client.setAltTokenSigner(\HubspotOAuthHandler::sign(), "");
-        assertCapability(client, "/cms/v3/domains", "reauthorize");
+        # a signer needs a signature header: the client refuses an empty one when it is set (qore#8885) and keeps no
+        # signer, so the token request still fails before sending anything
+        assertThrows("SENSITIVE-HEADER-ERROR", sub () { client.setAltTokenSigner(\HubspotOAuthHandler::sign(), ""); });
+        assertCapability(client, "/cms/v3/domains", "introspection support");
         assertEq(calls, handler.count("/broker/token"), "missing signature header must fail before sending");
         client.setAltTokenSigner(string sub (hash<auto> info) { return "invalid-signature"; }, "X-Fixture-Signature");
         assertCapability(client, "/cms/v3/domains", "reauthorize");
