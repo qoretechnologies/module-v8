@@ -53,6 +53,8 @@ class ProvenanceTest inherits QUnit::Test {
         sm.setUncontrolledApiPolicy(True);
         sm.setFilesystemDefaultPolicy(True);
         sm.setNetworkDefaultPolicy(True);
+        # a sandbox that denies binds restricts the network
+        sm.setNetworkBindDefaultPolicy(True);
         sandbox.setSandboxManager(sm);
         code trusted = runtime.getGlobal().make(reader).toData();
         code restricted = sandbox.callFunction("make", runtime, reader);

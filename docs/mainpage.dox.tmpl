@@ -46,8 +46,9 @@
       \c CREATE-OBJECT-ERROR
 
     A host that trusts code with JavaScript therefore opens the file system and the network for it
-    (\c SandboxManager::setFilesystemDefaultPolicy() and \c SandboxManager::setNetworkDefaultPolicy()), and does not
-    give it \c PO_NO_FILESYSTEM, \c PO_NO_NETWORK or \c PO_NO_EXTERNAL_PROCESS.
+    (\c SandboxManager::setFilesystemDefaultPolicy(), \c SandboxManager::setNetworkDefaultPolicy() and
+    \c SandboxManager::setNetworkBindDefaultPolicy(): a sandbox that denies binds restricts the network), and does
+    not give it \c PO_NO_FILESYSTEM, \c PO_NO_NETWORK or \c PO_NO_EXTERNAL_PROCESS.
 
     @subsection v8restricted Restricted Programs
 
