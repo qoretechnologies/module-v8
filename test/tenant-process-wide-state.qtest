@@ -485,6 +485,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionDataProviderBase::setNewConnection": ROwnMethod,
             "TypeScriptActionDataProviderBase::connectionSet": ROwnMethod,
             "TypeScriptActionRecordBasedDataProvider::connectionSet": ROwnMethod,
+            "TypeScriptActionDataProviderBase::callDynamicType": ROwnMethod,
             "TypeScriptActionDataProviderBase::checkUpdateRestOptions": ROwnMethod,
             "TypeScriptActionDataProviderBase::getActionOptionsWithOptionsCached": ROwnMethod,
             "TypeScriptActionDataProviderBase::getActionOptionsWithOptionsIntern": ROwnMethod,

@@ -1128,6 +1128,9 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         implementation and its SDK are NOT loaded here; each app's JS is loaded from
         its directory only on first use (see initAppIntern()).
 
+        Invalid cached app names are logged and skipped. Each pending scheme is built from the validated
+        app name, even if the cached scheme is stale.
+
         @param apps_dir the directory holding the per-app subdirectories (its parent
         holds the \c ts-app-dirs.yaml map)
         @return the number of apps registered pending (0 if the map is missing/empty,
@@ -1178,6 +1181,15 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 # another module); skip
                 continue;
             }
+            try {
+                TypeScriptActionInterface::checkDynamicAppName(name);
+            } catch (hash<ExceptionInfo> ex) {
+                if (ex.err != "APP-ERROR") {
+                    rethrow;
+                }
+                TSAI::warn("Skipping cached TypeScript app: %s", ex.desc);
+                continue;
+            }
             string appname = name.lwr();
             if (exists appcasemap{appname} || initmap{name}) {
                 continue;
@@ -1196,7 +1208,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             };
             TsaiProcessState::app_load_paths{name} = apps_dir + DirSep + dname;
             appcasemap{appname} = name;
-            ConnectionSchemeCache::registerPendingScheme(info.scheme, sub () {
+            ConnectionSchemeCache::registerPendingScheme("tsrest-" + appname, sub () {
                 TypeScriptActionInterface::initAppUnchecked(name);
             });
             DataProviderActionCatalog::registerPendingApp(name, sub () {
@@ -1675,17 +1687,21 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
     #! Checks that a dynamic app's name can be used as the name of its directory
     /** A dynamic app's files are stored in a directory named after the app below the custom apps directory, so the
-        name must be a single path component.  It may contain only the characters that the action catalogue accepts
-        in an app name (\c A-Z, \c a-z, \c 0-9, \c _ and \c -), which excludes path separators and \c "..".
+        name must be a single path component.  It must also form a valid URL scheme after the \c tsrest- prefix.
+        The characters common to the action catalogue and URL schemes are ASCII letters, digits and hyphens.
 
         @param name the app name to check
 
         @throw APP-ERROR the name is not a valid dynamic app name
     */
     static checkDynamicAppName(string name) {
-        if (DataProviderActionCatalog::checkName(name)) {
-            throw "APP-ERROR", sprintf("dynamic app name %y is invalid; it must be a single path component made of "
-                "A-Z, a-z, 0-9, _ and - characters only", name);
+        if (name =~ / /) {
+            throw "APP-ERROR", sprintf("App name %y is invalid; it contains one or more spaces and must be "
+                "a single path component valid in the tsrest- URL scheme", name);
+        }
+        if (name !~ /\A[A-Za-z0-9-]+\z/) {
+            throw "APP-ERROR", sprintf("App name %y is invalid for the tsrest- URL scheme and catalogue; "
+                "use a single path component containing only ASCII letters, digits and hyphens", name);
         }
     }
 
@@ -1719,12 +1735,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             # registration succeeds (qore#8389)
             on_error TypeScriptActionInterface::reportRegistrationFailure(
                 "app", app.name, NOTHING, $1);
-            # Validation only needed for first registration
-            if (app.name =~ / /) {
-                throw "APP-ERROR", sprintf("App name %y is invalid; it contains one or more spaces", app.name);
-            }
-            # a dynamic app's name becomes the name of its directory: DynamicAppContextHelper::get() refuses a name
-            # that is not a single path component (getDynamicAppDir()) before the app is registered
+            TypeScriptActionInterface::checkDynamicAppName(app.name);
             *hash<auto> dynamic_info = DynamicAppContextHelper::get(app.name);
             if (dynamic_info && DynamicAppContextHelper::replacing()) {
                 # The JavaScript caller has already published the complete
@@ -2309,9 +2320,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
     private:internal static bool registerAppIntern(hash<auto> app, JavaScriptProgramPool pool) {
         #printf("TypeScriptActionInterface::registerApp() %y %y\n", now_us(), app.name);
-        if (app.name =~ / /) {
-            throw "APP-ERROR", sprintf("App name %y is invalid; it contains one or more spaces", app.name);
-        }
+        TypeScriptActionInterface::checkDynamicAppName(app.name);
         on_success TSAI::debug("TypeScriptActionInterface: registered app %y", app.name);
         on_error {
             DataProviderActionCatalog::reportInitializationFailure("app", app.name, NOTHING, $1,

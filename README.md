@@ -12,6 +12,19 @@ TypeScript execution uses Node's built-in compiler where available, or the
 
 ## Local builds and tests
 
+Use matching Node headers and libnode. For a separate Node 24 installation,
+set `NODE_INCLUDE_DIR` to its `include/node` directory and `NODE_LIB_DIR`
+to its `lib` directory before configuring. CMake looks for the library with
+the headers' `NODE_MODULE_VERSION` first. With `NODE_LIB_DIR` set it searches
+only that directory. Otherwise you can select a versioned library explicitly
+with `-DLIBNODE=/path/to/libnode.so.137`. A development symlink must resolve
+to a library whose name carries the matching ABI number. Configuration fails
+if the real file is unversioned (for example, a regular file named `libnode.so`),
+even with `-DLIBNODE`. Install a versioned libnode matching the headers so
+CMake can verify the ABI.
+On macOS, point `NODE_LIB_DIR` at the directory containing the matching
+versioned dylib (for example, `/opt/nodejs/lib/libnode.115.dylib` for ABI 115).
+
 Where the Node.js library that the module embeds is built without Amaro, its
 TypeScript type stripper (as Debian's and Ubuntu's are: there
 `module.stripTypeScriptTypes()` exists but throws `ERR_NO_TYPESCRIPT`), the

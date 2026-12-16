@@ -43,6 +43,7 @@ class PendingAppCatalogueDirTest inherits QUnit::Test {
     constructor() : Test("Pending app catalogue directory", "1.0") {
         addTestCase("paths of a pending app are relative to its catalogue directory", \catalogueDirTest());
         addTestCase("a schema missing from the catalogue directory still fails", \missingSchemaTest());
+        addTestCase("cached discovery skips invalid names and derives the pending scheme", \cachedNamesTest());
         set_return_value(main());
     }
 
@@ -61,6 +62,16 @@ class PendingAppCatalogueDirTest inherits QUnit::Test {
         assertFalse(out =~ /FILE-OPEN2-ERROR/, out);
     }
 
+    private cachedNamesTest() {
+        hash<auto> result = runChild(True, True);
+        string out = result.stdout + result.stderr;
+        assertEq(0, result.exit_code, out);
+        assertRegex("Skipping cached TypeScript app: .*Legacy_App", out, out);
+        assertRegex("pending=\\[\"" + AppName.lwr() + "\"\\]", result.stdout, out);
+        assertRegex("canonical=1 stale=0", result.stdout, out);
+        assertRegex("initialized", result.stdout, out);
+    }
+
     private missingSchemaTest() {
         hash<auto> result = runChild(False);
         string out = result.stdout + result.stderr;
@@ -72,14 +83,15 @@ class PendingAppCatalogueDirTest inherits QUnit::Test {
     }
 
     #! Runs the child in a catalogue directory with or without the schema file of the app
-    private hash<auto> runChild(bool with_schema) {
+    private hash<auto> runChild(bool with_schema, bool stale_index = False) {
         TmpDir tmp();
         string cat = tmp.path + "/cat";
         foreach string d in (cat, cat + "/apps", cat + "/apps/pending-dir-app", cat + "/schemas") {
             mkdir(d);
         }
         writeFile(cat + "/index.js", Master);
-        writeFile(cat + "/ts-app-dirs.yaml", "pending-dir-app: " + AppName + "\n");
+        writeFile(cat + "/ts-app-dirs.yaml", (stale_index ? "legacy: Legacy_App\n" : "")
+            + "pending-dir-app: " + AppName + "\n");
         if (with_schema) {
             writeFile(cat + "/schemas/PetStore.swagger.yaml",
                 File::readTextFile(get_script_dir() + "/PetStore.swagger.yaml"));
@@ -90,6 +102,7 @@ class PendingAppCatalogueDirTest inherits QUnit::Test {
         hash<auto> env = ENV - ("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT", "QORE_TYPESCRIPT_ACTION_SCRIPTS",
             "QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS", "QORE_DATA_PROVIDERS", "QORE_CONNECTION_PROVIDERS",
             "QORE_DATASOURCE_PROVIDERS", "QORE_PROVIDER_INDEX_DIR", "QORE_V8_CACHE_DIR");
+        env.QORE_V8_TEST_STALE_INDEX = stale_index ? "1" : "0";
         env.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT = cat + "/index.js";
         string module_dir = ENV.QORE_V8_TEST_QMOD_DIR ?? (get_script_dir() + "/../qlib");
         env.QORE_MODULE_DIR = module_dir + ":" + (ENV.QORE_MODULE_DIR ?? "");
