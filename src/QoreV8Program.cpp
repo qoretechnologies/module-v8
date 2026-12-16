@@ -2093,6 +2093,116 @@ QoreValue QoreV8Program::callFunction(const char* name, const QoreListNode* args
     return qpgm->callFunction(name, args, xsink);
 }
 
+namespace {
+// returns true if a variant of one of the functions takes the value as the argument at the given position
+bool function_takes_arg(const std::vector<const QoreExternalFunction*>& fv, size_t pos, QoreValue value) {
+    for (const QoreExternalFunction* f : fv) {
+        QoreExternalFunctionIterator i(*f);
+        while (i.next()) {
+            const type_vec_t& types = i.getVariant()->getParamTypeList();
+            if (pos < types.size() && qore_type_is_assignable_from(types[pos], value)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// returns true if the object is a plain JavaScript object: a record whose prototype is Object.prototype or null,
+// which is what a Qore hash becomes in JavaScript; the JavaScript objects of Qore objects and namespaces (which have
+// an internal field), proxies, and objects of other classes (Map, Set, typed arrays, class instances...) are not
+bool is_plain_object(v8::Isolate* isolate, v8::Local<v8::Object> obj) {
+    if (obj->IsProxy() || obj->InternalFieldCount() > 0) {
+        return false;
+    }
+    v8::Local<v8::Value> proto = obj->GetPrototypeV2();
+    if (proto->IsNull()) {
+        return true;
+    }
+    // the prototype of a new object is Object.prototype of the current context
+    return proto->StrictEquals(v8::Object::New(isolate)->GetPrototypeV2());
+}
+
+// adds the method of the given name of the class and of all its parent classes, whose variants a call can reach
+void add_class_methods(std::vector<const QoreExternalFunction*>& fv, std::set<const QoreClass*>& seen,
+        const QoreClass& cls, const char* name, bool is_static) {
+    if (!seen.insert(&cls).second) {
+        return;
+    }
+    const QoreMethod* m = is_static ? cls.findLocalStaticMethod(name) : cls.findLocalMethod(name);
+    if (m) {
+        fv.push_back(m->getFunction());
+    }
+    QoreParentClassIterator i(cls);
+    while (i.next()) {
+        add_class_methods(fv, seen, i.getParentClass(), name, is_static);
+    }
+}
+}
+
+int QoreV8Program::convertMethodArgs(ExceptionSink* xsink, const QoreClass& cls, const char* name, bool is_static,
+        const v8::FunctionCallbackInfo<v8::Value>& info, QoreListNode* args) {
+    if (!args) {
+        return 0;
+    }
+    std::vector<const QoreExternalFunction*> fv;
+    std::set<const QoreClass*> seen;
+    add_class_methods(fv, seen, cls, name, is_static);
+    return convertObjectArgs(xsink, fv, info, args);
+}
+
+int QoreV8Program::convertObjectArgs(ExceptionSink* xsink, const std::vector<const QoreExternalFunction*>& fv,
+        const v8::FunctionCallbackInfo<v8::Value>& info, QoreListNode* args) {
+    if (fv.empty() || !args) {
+        return 0;
+    }
+    // an empty hash with no value type, which any parameter that takes some hash accepts (qore#2647)
+    ReferenceHolder<QoreHashNode> empty_hash(xsink);
+    size_t len = args->size();
+    for (size_t pos = 0; pos < len; ++pos) {
+        v8::Local<v8::Value> v = info[static_cast<int>(pos)];
+        // only an object that getQoreValue() gave as a JavaScriptObject: arrays, Dates, functions and promises have
+        // conversions of their own
+        if (!v->IsObject() || v->IsArray() || v->IsDate() || v->IsFunction() || v->IsPromise()
+            || !is_plain_object(info.GetIsolate(), v.As<v8::Object>())) {
+            continue;
+        }
+        QoreValue arg = args->retrieveEntry(pos);
+        if (arg.getType() != NT_OBJECT || arg.get<const QoreObject>()->getClass() != QC_JAVASCRIPTOBJECT) {
+            continue;
+        }
+        // a parameter that takes the object gets it, as before
+        if (function_takes_arg(fv, pos, arg)) {
+            continue;
+        }
+        // the object is converted only where a variant takes a hash; the call then checks the converted hash as it
+        // checks any hash built at runtime (its values against a typed hash, for example)
+        if (!empty_hash) {
+            empty_hash = new QoreHashNode(autoTypeInfo);
+        }
+        if (!function_takes_arg(fv, pos, *empty_hash)) {
+            continue;
+        }
+        ValueHolder data(xsink);
+        {
+            ReferenceHolder<QoreV8Object> obj(new QoreV8Object(this, v.As<v8::Object>()), xsink);
+            QoreV8ProgramHelper ph(xsink, this);
+            if (!ph) {
+                return -1;
+            }
+            data = obj->toData(ph);
+        }
+        if (*xsink) {
+            return -1;
+        }
+        // setEntry() dereferences the object that it replaces
+        if (args->setEntry(pos, data.release(), xsink)) {
+            return -1;
+        }
+    }
+    return 0;
+}
+
 v8::Local<v8::FunctionTemplate> QoreV8Program::getClassTemplate(const QoreClass& cls) {
     auto it = classTemplateCache.find(&cls);
     if (it != classTemplateCache.end()) {

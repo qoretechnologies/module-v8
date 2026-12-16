@@ -359,6 +359,15 @@ void QoreV8ClassWrapper::constructor_callback(const v8::FunctionCallbackInfo<v8:
         }
     }
 
+    // a JavaScript object is passed as a hash where the constructor takes one (qoretechnologies/qore#9434)
+    {
+        const QoreMethod* ctor = cls->getConstructor();
+        if (pgm->convertObjectArgs(&xsink, ctor ? ctor->getFunction() : nullptr, info, *args)) {
+            QoreV8Program::raiseV8Exception(xsink, isolate);
+            return;
+        }
+    }
+
     // Create the Qore object
     QoreObject* qobj = cls->execConstructor(*args, &xsink);
     if (xsink) {
@@ -444,6 +453,12 @@ void QoreV8ClassWrapper::method_callback(const v8::FunctionCallbackInfo<v8::Valu
         }
     }
 
+    // a JavaScript object is passed as a hash where the method takes one (qoretechnologies/qore#9434)
+    if (pgm->convertMethodArgs(&xsink, *qobj->getClass(), mdata->method_name.c_str(), false, info, *args)) {
+        QoreV8Program::raiseV8Exception(xsink, isolate);
+        return;
+    }
+
     // Call the method
     ValueHolder rv(qobj->evalMethod(mdata->method_name.c_str(), *args, &xsink), &xsink);
     if (xsink) {
@@ -500,6 +515,12 @@ void QoreV8ClassWrapper::static_method_callback(const v8::FunctionCallbackInfo<v
             args->push(arg.release(), &xsink);
             assert(!xsink);
         }
+    }
+
+    // a JavaScript object is passed as a hash where the method takes one (qoretechnologies/qore#9434)
+    if (pgm->convertMethodArgs(&xsink, *cls, mdata->method_name.c_str(), true, info, *args)) {
+        QoreV8Program::raiseV8Exception(xsink, isolate);
+        return;
     }
 
     // Call the static method
