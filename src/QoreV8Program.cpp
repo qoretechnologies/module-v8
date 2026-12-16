@@ -199,6 +199,7 @@ void QoreV8Program::terminate() {
     cap is collected and checked again.  A program over its cap is terminated.
 */
 static bool qore_v8_check_heap(v8::Isolate* isolate, QoreV8Program* pgm, int64 cap) {
+    pgm->countHeapCheck();
     v8::HeapStatistics hs;
     isolate->GetHeapStatistics(&hs);
     if (static_cast<int64>(hs.used_heap_size()) <= cap) {
@@ -214,10 +215,101 @@ static bool qore_v8_check_heap(v8::Isolate* isolate, QoreV8Program* pgm, int64 c
     return true;
 }
 
-//! Checks the heap of the program, in an interrupt on the thread that runs its code
+//! Makes the pending heap check of the program, in an interrupt on the thread that runs its code
 static void qore_v8_heap_check(v8::Isolate* isolate, void* data) {
+    // no lock is taken and V8 is not used in a child created with fork() (see qore_v8_forked_child())
+    if (qore_v8_forked_child()) {
+        return;
+    }
     QoreV8Program* pgm = static_cast<QoreV8Program*>(data);
-    qore_v8_check_heap(isolate, pgm, pgm->getHeapCheckCap());
+    pgm->countHeapCheckInterrupt();
+    pgm->runPendingHeapCheck();
+}
+
+#ifdef DEBUG
+namespace {
+std::mutex heap_check_hook_lock;
+//! the code that a heap check calls after it read the cap; see qore_v8_dbg_set_heap_check_hook()
+/** atomic so that a child created with fork() can release it without the lock, which another thread of the parent
+    could have held when the process was copied
+*/
+std::atomic<ResolvedCallReferenceNode*> heap_check_hook{nullptr};
+
+//! Calls the hook of qore_v8_dbg_set_heap_check_hook(), if any, with the cap of the check
+void qore_v8_dbg_heap_check(int64 cap) {
+    ExceptionSink xsink;
+    {
+        ReferenceHolder<ResolvedCallReferenceNode> hook(&xsink);
+        {
+            std::lock_guard<std::mutex> l(heap_check_hook_lock);
+            ResolvedCallReferenceNode* h = heap_check_hook.load();
+            if (!h) {
+                return;
+            }
+            hook = h->refRefSelf();
+        }
+        ReferenceHolder<QoreListNode> args(new QoreListNode(autoTypeInfo), &xsink);
+        args->push(cap, &xsink);
+        ValueHolder rv(hook->execValue(*args, &xsink), &xsink);
+    }
+    if (xsink) {
+        printd(0, "qore_v8_dbg_heap_check(): the hook raised %s\n", xsink.getExceptionErr().getTypeName());
+        xsink.clear();
+    }
+}
+}
+
+void qore_v8_dbg_set_heap_check_hook(const ResolvedCallReferenceNode* hook, ExceptionSink* xsink) {
+    ResolvedCallReferenceNode* new_hook = hook ? hook->refRefSelf() : nullptr;
+    ReferenceHolder<ResolvedCallReferenceNode> old(xsink);
+    if (qore_v8_forked_child()) {
+        // the only thread of the child is the caller; a thread of the parent that was calling the hook held its own
+        // reference
+        old = heap_check_hook.exchange(new_hook);
+        return;
+    }
+    std::lock_guard<std::mutex> l(heap_check_hook_lock);
+    old = heap_check_hook.exchange(new_hook);
+}
+#endif
+
+void QoreV8Program::runPendingHeapCheck() {
+    // A request is pending until a check has answered it, and requests made meanwhile are merged into it
+    // (qoretechnologies/qore#9288): V8 runs every queued interrupt, also those queued while it runs them, before the
+    // code goes on, and a check collects the whole heap; with one interrupt per request, requests made faster than a
+    // check (a loaded machine, a large heap) kept the thread in the checks.  The cap is read when the check starts; no
+    // code of the program runs during a check, so a request made meanwhile with the same cap has the same answer, and
+    // one with another cap is answered by checking again before this returns.  A terminated program is not checked.
+    if (!heap_check_pending.load()) {
+        return;
+    }
+    bool checked = false;
+    int64 checked_cap = 0;
+    while (true) {
+        uint64_t seq = heap_check_seq.load();
+        int64 cap = heap_check_cap.load();
+        if ((!checked || cap != checked_cap) && !terminated.load()) {
+#ifdef DEBUG
+            qore_v8_dbg_heap_check(cap);
+            // the hook (Qore code) can call fork(): a child that returns from it does not use V8
+            if (qore_v8_forked_child()) {
+                return;
+            }
+#endif
+            qore_v8_check_heap(isolate, this, cap);
+            checked = true;
+            checked_cap = cap;
+        }
+        heap_check_pending.store(false);
+        if (heap_check_seq.load() == seq) {
+            break;
+        }
+        // a request made since the cap was read is answered here, unless it found no request pending and so is
+        // answered by its own interrupt or by the next thread that takes the lock
+        if (heap_check_pending.exchange(true)) {
+            break;
+        }
+    }
 }
 
 bool QoreV8Program::checkHeap(ExceptionSink* xsink, int64 cap) {
@@ -229,11 +321,178 @@ bool QoreV8Program::checkHeap(ExceptionSink* xsink, int64 cap) {
 }
 
 void QoreV8Program::requestHeapCheck(int64 cap) {
-    if (!isolate || cap <= 0) {
+    if (!isolate || cap <= 0 || qore_v8_forked_child()) {
         return;
     }
     heap_check_cap.store(cap);
+    ++heap_check_seq;
+    // one request at a time: a request made while one is pending is merged into it.  A request made while no thread
+    // holds the isolate lock is made by the next thread that takes it: an interrupt requested then would be lost when a
+    // thread takes the lock (V8 keeps the interrupt flag in the state of the thread that holds it) while its callback
+    // stayed queued.  enterHeapCheckScope() records the holder before it reads pending, and this sets pending before it
+    // reads the holder: either this request queues an interrupt for a thread that holds the lock, or that thread makes
+    // the check when it enters
+    if (heap_check_pending.exchange(true)) {
+        return;
+    }
+    // One interrupt is armed at a time (qoretechnologies/qore#9288): the thread that holds the lock runs it when its
+    // code reaches an interrupt point, or before it releases the lock (leaveHeapCheckScope()), so the callbacks that
+    // are queued and have not run stay bounded however often a thread that only pumps the event loop takes the lock
+    std::lock_guard<std::mutex> l(heap_check_sched_lock);
+    if (!heap_check_depth || heap_check_armed || heap_check_closing || heap_check_recovering) {
+        return;
+    }
+    heap_check_armed = true;
+    ++heap_check_enqueued;
     isolate->RequestInterrupt(qore_v8_heap_check, this);
+}
+
+void QoreV8Program::raiseHeapCheckFailedError(ExceptionSink* xsink) {
+    xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "the heap checks of the program cannot be run: the interrupts "
+        "that run them did not run twice in a row (a function that does nothing could not be called), so the program "
+        "was terminated");
+}
+
+bool QoreV8Program::enterHeapCheckScope() {
+    // a child created with fork() takes no lock that another thread of the parent could have held, and does not
+    // access V8 (see qore_v8_forked_child())
+    if (qore_v8_forked_child()) {
+        return true;
+    }
+    int64 target = 0;
+    {
+        std::lock_guard<std::mutex> l(heap_check_sched_lock);
+        // a thread that waited for the lock while a recovery failed runs no code
+        if (heap_check_failed.load()) {
+            ++heap_check_depth;
+            return false;
+        }
+        if (!heap_check_depth++ && heap_check_stranded) {
+            // A hold of the lock ended without running the callback of its interrupt (a failed drain): the callback
+            // is queued with no flag to run it (qoretechnologies/qore#9288).  An interrupt armed now (the reserved
+            // slot), before any code of the program runs, runs it with every other queued callback; requests made
+            // meanwhile arm nothing, and their check is made below
+            assert(!heap_check_armed);
+            heap_check_recovering = true;
+            heap_check_armed = true;
+            target = ++heap_check_enqueued;
+            isolate->RequestInterrupt(qore_v8_heap_check, this);
+        }
+    }
+    if (target) {
+        drainHeapCheckInterrupt();
+        // a hook that forked during the drain: the child returns with no lock taken
+        if (qore_v8_forked_child()) {
+            return true;
+        }
+        bool failed;
+        {
+            std::lock_guard<std::mutex> l(heap_check_sched_lock);
+            heap_check_recovering = false;
+            // every queued callback ran: the stranded ones and the recovery's
+            failed = heap_check_invoked < target;
+            if (!failed) {
+                heap_check_stranded = 0;
+            } else {
+                heap_check_failed.store(true);
+            }
+        }
+        if (failed) {
+            printd(1, "QoreV8Program::enterHeapCheckScope() %p: the recovery of a failed heap check drain failed; "
+                "terminating the program\n", this);
+            terminate();
+            return false;
+        }
+    }
+    runPendingHeapCheck();
+    return true;
+}
+
+void QoreV8Program::leaveHeapCheckScope() {
+    // a scope left in a child created with fork() (by the thread that called fork() from code that the program
+    // ran) takes no lock and runs no code
+    if (qore_v8_forked_child()) {
+        return;
+    }
+    bool drain = false;
+    {
+        std::lock_guard<std::mutex> l(heap_check_sched_lock);
+        assert(heap_check_depth > 0);
+        if (heap_check_depth == 1) {
+            // from now on a request arms no interrupt in this hold of the lock
+            heap_check_closing = true;
+            drain = heap_check_armed;
+        }
+    }
+    // the interrupt armed in this hold of the lock is run before the lock is released, or its callback would stay
+    // queued with no flag to run it (qoretechnologies/qore#9288)
+    bool attempted = false;
+    if (drain) {
+        attempted = drainHeapCheckInterrupt();
+        // a hook that forked during the drain: the child returns with no lock taken
+        if (qore_v8_forked_child()) {
+            return;
+        }
+    }
+    std::lock_guard<std::mutex> l(heap_check_sched_lock);
+    if (!--heap_check_depth) {
+        // a drain that was made but did not run the callback leaves it queued: the next entry recovers it; the
+        // callback of a skipped drain (a terminated program, which takes no further entries) is not counted
+        if (heap_check_armed && attempted) {
+            assert(!heap_check_stranded);
+            heap_check_stranded = 1;
+        }
+        heap_check_armed = false;
+        heap_check_closing = false;
+    }
+}
+
+bool QoreV8Program::drainHeapCheckInterrupt() {
+    if (terminated.load() || isolate->IsExecutionTerminating() || ctx.IsEmpty()) {
+        return false;
+    }
+#ifdef DEBUG
+    {
+        std::lock_guard<std::mutex> l(heap_check_sched_lock);
+        if (heap_check_fail_drains > 0) {
+            --heap_check_fail_drains;
+            return true;
+        }
+    }
+#endif
+    v8::HandleScope handle_scope(isolate);
+    v8::Local<v8::Context> context = ctx.Get(isolate);
+    v8::Context::Scope context_scope(context);
+    v8::TryCatch try_catch(isolate);
+    if (heap_check_drain.IsEmpty()) {
+        v8::Local<v8::Script> script;
+        v8::Local<v8::Value> fn;
+        if (!v8::Script::Compile(context, v8::String::NewFromUtf8Literal(isolate, "(function () {})"))
+                .ToLocal(&script)) {
+            return true;
+        }
+        // running the script reaches an interrupt point too, where the callback (and a debug hook that forks) can run
+        bool ran = script->Run(context).ToLocal(&fn);
+        if (qore_v8_forked_child()) {
+            return true;
+        }
+        if (!ran || !fn->IsFunction()) {
+            return true;
+        }
+        heap_check_drain.Reset(isolate, fn.As<v8::Function>());
+    }
+    // the call reaches the interrupt point at the entry of the function
+    v8::MaybeLocal<v8::Value> rv = heap_check_drain.Get(isolate)->Call(context, v8::Undefined(isolate), 0, nullptr);
+    (void)rv;
+    return true;
+}
+
+void QoreV8Program::countHeapCheckInterrupt() {
+    std::lock_guard<std::mutex> l(heap_check_sched_lock);
+    ++heap_check_invoked;
+    // the interrupt flag is consumed: a request made from now on arms another interrupt; one made before this is
+    // pending, and runPendingHeapCheck() makes its check after this returns
+    heap_check_armed = false;
 }
 
 int QoreV8Program::seal(ExceptionSink* xsink) {
@@ -864,6 +1123,10 @@ int QoreV8Program::initProgram(ExceptionSink* xsink) {
 
         v8::Isolate::Scope isolate_scope(isolate);
         v8::HandleScope handle_scope(isolate);
+        // a heap check requested while the program is created is made when its code runs; a new program has no
+        // failed drain to recover from, so the scope's result needs no check here
+        QoreV8HeapCheckScope heap_check_scope(this);
+        assert(heap_check_scope);
         // The v8::Context needs to be entered when node::CreateEnvironment() and
         // node::LoadEnvironment() are being called.
         v8::Context::Scope context_scope(setup->context());
@@ -880,6 +1143,7 @@ int QoreV8Program::initProgram(ExceptionSink* xsink) {
         if (setBootstrapData(xsink, tryCatch)) {
             valid = false;
             ctx.Reset();
+            heap_check_drain.Reset();
             global.Reset();
             env_object.Reset();
             return -1;
@@ -973,6 +1237,7 @@ int QoreV8Program::initProgram(ExceptionSink* xsink) {
                     }
                     valid = false;
                     ctx.Reset();
+                    heap_check_drain.Reset();
                     global.Reset();
                     env_object.Reset();
                     return -1;
@@ -982,6 +1247,7 @@ int QoreV8Program::initProgram(ExceptionSink* xsink) {
                     xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "Cannot convert the TypeScript compiler path");
                     valid = false;
                     ctx.Reset();
+                    heap_check_drain.Reset();
                     global.Reset();
                     env_object.Reset();
                     return -1;
@@ -1044,6 +1310,7 @@ int QoreV8Program::initProgram(ExceptionSink* xsink) {
             valid = false;
             // Reset ctx and global since init failed
             ctx.Reset();
+            heap_check_drain.Reset();
             global.Reset();
             env_object.Reset();
             return -1;
@@ -1057,6 +1324,7 @@ int QoreV8Program::initProgram(ExceptionSink* xsink) {
                     "JavaScript program called process.exit() during initialization");
             }
             ctx.Reset();
+            heap_check_drain.Reset();
             global.Reset();
             env_object.Reset();
             return -1;
@@ -1160,6 +1428,7 @@ void QoreV8Program::abandonInForkedChild() {
     forgetHandle(global);
     forgetHandle(env_object);
     forgetHandle(uncaught_error);
+    forgetHandle(heap_check_drain);
     for (auto& i : classTemplateCache) {
         forgetHandle(i.second);
     }
@@ -1264,6 +1533,8 @@ void QoreV8Program::deleteIntern(ExceptionSink* xsink) {
     memberHandlerDataRefs.clear();
 
     ctx.Reset();
+
+    heap_check_drain.Reset();
     global.Reset();
     env_object.Reset();
     uncaught_error.Reset();
@@ -1682,25 +1953,33 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
         resetPendingHandles();
         v8::Isolate::Scope isolate_scope(isolate);
         v8::HandleScope handle_scope(isolate);
-        v8::Context::Scope context_scope(ctx.Get(isolate));
-        v8::TryCatch tryCatch(isolate);
-
-        uv_loop_t* loop = setup->event_loop();
-        // NOTE: do not use UV_RUN_DEFAULT here; it runs the loop until no active handles remain, which over-runs
-        // when an upstream keeps the connection open after the response (keep-alive socket / persistent HTTP-2
-        // session - ex: slack.com, googleapis.com): the lingering socket handle stays active, so the loop will not
-        // return until the socket idles out (~15s) even though the response already arrived.  In waiting (polling)
-        // contexts use UV_RUN_ONCE, which blocks until at least one event is processed and then returns so the
-        // caller can re-check Promise state and flush microtasks; otherwise use UV_RUN_NOWAIT to drain any ready
-        // I/O without blocking (best-effort pump that must never re-introduce the keep-alive stall).
-        uv_run(loop, wait ? UV_RUN_ONCE : UV_RUN_NOWAIT);
-
-        rv = 0;
-        if (xsink && tryCatch.HasCaught()) {
-            checkException(xsink, tryCatch);
+        // a heap check requested while no thread held the lock is made now (qoretechnologies/qore#9288)
+        QoreV8HeapCheckScope heap_check_scope(this);
+        if (!heap_check_scope) {
+            // the heap checks of the program cannot be run: it was terminated, and no code is run
+            raiseHeapCheckFailedError(xsink);
             rv = -1;
-        } else if (raiseUncaughtError(xsink)) {
-            rv = -1;
+        } else {
+            v8::Context::Scope context_scope(ctx.Get(isolate));
+            v8::TryCatch tryCatch(isolate);
+
+            uv_loop_t* loop = setup->event_loop();
+            // NOTE: do not use UV_RUN_DEFAULT here; it runs the loop until no active handles remain, which over-runs
+            // when an upstream keeps the connection open after the response (keep-alive socket / persistent HTTP-2
+            // session - ex: slack.com, googleapis.com): the lingering socket handle stays active, so the loop will not
+            // return until the socket idles out (~15s) even though the response already arrived.  In waiting (polling)
+            // contexts use UV_RUN_ONCE, which blocks until at least one event is processed and then returns so the
+            // caller can re-check Promise state and flush microtasks; otherwise use UV_RUN_NOWAIT to drain any ready
+            // I/O without blocking (best-effort pump that must never re-introduce the keep-alive stall).
+            uv_run(loop, wait ? UV_RUN_ONCE : UV_RUN_NOWAIT);
+
+            rv = 0;
+            if (xsink && tryCatch.HasCaught()) {
+                checkException(xsink, tryCatch);
+                rv = -1;
+            } else if (raiseUncaughtError(xsink)) {
+                rv = -1;
+            }
         }
         resetPendingHandles();
     }
@@ -1721,16 +2000,24 @@ int QoreV8Program::spinEventLoop(ExceptionSink* xsink) {
         resetPendingHandles();
         v8::Isolate::Scope isolate_scope(isolate);
         v8::HandleScope handle_scope(isolate);
-        v8::Context::Scope context_scope(ctx.Get(isolate));
-        v8::TryCatch tryCatch(isolate);
-
-        rv = node::SpinEventLoop(env).FromMaybe(1);
-
-        if (xsink && tryCatch.HasCaught()) {
-            checkException(xsink, tryCatch);
+        // a heap check requested while no thread held the lock is made now (qoretechnologies/qore#9288)
+        QoreV8HeapCheckScope heap_check_scope(this);
+        if (!heap_check_scope) {
+            // the heap checks of the program cannot be run: it was terminated, and no code is run
+            raiseHeapCheckFailedError(xsink);
             rv = -1;
-        } else if (raiseUncaughtError(xsink)) {
-            rv = -1;
+        } else {
+            v8::Context::Scope context_scope(ctx.Get(isolate));
+            v8::TryCatch tryCatch(isolate);
+
+            rv = node::SpinEventLoop(env).FromMaybe(1);
+
+            if (xsink && tryCatch.HasCaught()) {
+                checkException(xsink, tryCatch);
+                rv = -1;
+            } else if (raiseUncaughtError(xsink)) {
+                rv = -1;
+            }
         }
         resetPendingHandles();
     }

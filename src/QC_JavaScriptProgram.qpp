@@ -107,6 +107,19 @@ nothing JavaScriptProgram::terminate() {
     exceeds \a cap bytes also after a garbage collection (the cap applies to live data, not to garbage that the
     collector did not reclaim yet), the code is terminated as by terminate(), and isOverHeap() returns @ref True
 
+    The check is made when the code next reaches an interrupt point; if the thread that holds the program reaches none
+    (it only pumps the event loop, or its code returns first), before that thread releases the program; and if no
+    thread holds the program, when a thread next enters it.  One request is pending at a time: a request made before
+    the check reads the cap is merged into it; one made while the check runs is answered by it if it gives the same
+    cap (no code of the program runs during a check), or else by a check with its cap made right after it, before the
+    code goes on.  A request made after a check ended is answered by a new check, which can be made before the
+    program's code runs again.  The cap of the newest request applies: a request whose cap a later request replaces
+    before a check reads it is answered by the check with the later cap.  A terminated program is not checked again
+
+    If the checks cannot be run (the function that the module calls to run them could not be called twice in a row,
+    for example when V8 is out of memory), the program is terminated, and the call that found it raises
+    \c JAVASCRIPT-PROGRAM-ERROR before any more of the program's code runs
+
     @param cap the heap cap in bytes
 
     @since v8 2.2

@@ -32,6 +32,8 @@ class V8ForkTest inherits Test {
         #! the source of the program of the script; startCompile() is from js-teardown.qtest
         const JsSource = "
 globalThis.add = (a, b) => a + b;
+// calls Qore code and returns before it reaches an interrupt point
+globalThis.callNow = (f) => { f(); return 1; };
 function app(a, b) { for (const x of b) { a.push(x); } return a; }
 function leb(n) {
     const out = [];
@@ -79,6 +81,49 @@ JavaScriptObject global = js.getGlobal();
 if (mode =~ /^compile/) {
     # the platform's worker threads compile the module when the process is copied
     global.startCompile();
+} else if (mode == \"hook-end\") {
+    # a debug hook of heap checks is set when the process is copied; the child's module shutdown releases it without
+    # the lock that another thread of the parent could have held
+    call_function(\"V8::dbg_heap_check_hook\", sub (int c) {});
+} else if (mode =~ /^hookfork/) {
+    # a debug hook forks while a heap check runs in a drain (qoretechnologies/qore#9288)
+    *int cpid;
+    call_function(\"V8::dbg_heap_check_hook\", sub (int c) {
+        if (exists cpid) {
+            return;
+        }
+        int p = fork();
+        if (!p) {
+            # the child exits in the hook; the scheduling lock is not taken there.  A child cannot return from the hook:
+            # V8 would go on with the parent's JavaScript frames, which a child cannot run
+            try {
+                call_function(\"V8::dbg_heap_check_stats\", js);
+                exit(51);
+            } catch (hash<ExceptionInfo> ex) {
+                exit(ex.desc =~ /fork\\(\\)/ ? 0 : 52);
+            }
+        }
+        cpid = p;
+    });
+    global.callNow(sub () { js.requestHeapCheck(1024 * 1024 * 1024); });
+    if (!exists cpid) {
+        printf(\"no check was made\\n\");
+        exit(4);
+    }
+    Process p(cpid);
+    p.detach();
+    if (!p.wait(HangGuard)) {
+        kill(cpid, SIGKILL);
+        printf(\"child: did not exit\\n\");
+        exit(2);
+    }
+    printf(\"child: %%d\\n\", p.exitCode());
+    printf(\"parent: %%d\\n\", global.add(1, 2));
+    exit(0);
+} else if (mode =~ /^heapcheck/) {
+    # a heap check requested by code that returns at once is made before the thread releases the program, by
+    # calling a function that the program keeps (qoretechnologies/qore#9288)
+    global.callNow(sub () { js.requestHeapCheck(1024 * 1024 * 1024); });
 } else if (mode =~ /^threadpool/) {
     # the threads of the libuv thread pool are started in the parent
     global.readFile(get_script_path());
@@ -98,6 +143,13 @@ if (!pid) {
             exit(0);
 
         case \"destroy\":
+        case \"heapcheck-destroy\":
+            delete js;
+            exit(0);
+
+        case \"heapcheck-request\":
+            # a request in the child does nothing
+            js.requestHeapCheck(1);
             delete js;
             exit(0);
 
@@ -168,6 +220,9 @@ printf(\"parent: %%d\\n\", global.add(1, 2));
         addTestCase("a child cannot run JavaScript code", \childUse());
         addTestCase("a child copied while V8 compiles in worker threads ends", \childCompile());
         addTestCase("a child copied after the libuv thread pool was started ends", \childThreadPool());
+        addTestCase("a child of a program that made a heap check before it released the lock ends",
+            \childHeapCheck());
+        addTestCase("a child forked by a debug hook of heap checks ends", \childHeapCheckHook());
 
         on_exit unlink(script);
         {
@@ -202,6 +257,23 @@ printf(\"parent: %%d\\n\", global.add(1, 2));
     childThreadPool() {
         runChild("threadpool-exit");
         runChild("threadpool");
+    }
+
+    childHeapCheckHook() {
+        # the debug functions exist only in debug builds of the module
+        try {
+            call_function("V8::dbg_heap_check_hook");
+        } catch (hash<ExceptionInfo> ex) {
+            testSkip(sprintf("this build has no heap check debug functions: %s: %s", ex.err, ex.desc));
+        }
+        runChild("hook-end");
+        runChild("hookfork-exit");
+    }
+
+    childHeapCheck() {
+        runChild("heapcheck-destroy");
+        runChild("heapcheck-request");
+        runChild("heapcheck");
     }
 
     #! runs the script for the given case and checks that the child exited with code 0

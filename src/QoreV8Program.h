@@ -160,6 +160,59 @@ public:
         return heap_check_cap.load();
     }
 
+    //! Makes the heap check that requestHeapCheck() requested, if one is pending; called with the isolate lock held and
+    //! the isolate entered, by the interrupt of the request or by a thread that has just taken the lock
+    DLLLOCAL void runPendingHeapCheck();
+
+    //! Called by a thread that has taken the isolate lock and entered the isolate: makes a pending heap check
+    /** @return false if the heap checks of the program cannot be run (it is then terminated, and the caller raises
+        the error of raiseHeapCheckFailedError() instead of running code); the caller calls leaveHeapCheckScope() in
+        either case
+    */
+    DLLLOCAL bool enterHeapCheckScope();
+
+    //! Raises the error of a program whose heap checks cannot be run
+    DLLLOCAL static void raiseHeapCheckFailedError(ExceptionSink* xsink);
+
+    //! Called by a thread before it releases the isolate lock
+    DLLLOCAL void leaveHeapCheckScope();
+
+    //! Counts a heap check
+    DLLLOCAL void countHeapCheck() {
+        ++heap_check_count;
+    }
+
+    //! Counts an interrupt callback of a heap check request that ran
+    DLLLOCAL void countHeapCheckInterrupt();
+
+    //! Runs the armed heap check interrupt by calling a function that does nothing
+    /** @return false if no call was made because the program is terminated or terminating, or has no context
+    */
+    DLLLOCAL bool drainHeapCheckInterrupt();
+
+#ifdef DEBUG
+    //! Makes the next drains of heap check interrupts fail without calling the function, for tests
+    DLLLOCAL void dbgFailHeapCheckDrains(int n) {
+        std::lock_guard<std::mutex> l(heap_check_sched_lock);
+        heap_check_fail_drains = n;
+    }
+#endif
+
+    //! Returns the interrupts requested for heap checks, their callbacks that ran, the checks made, and the
+    //! callbacks left queued by a failed drain, for tests
+    DLLLOCAL void getHeapCheckStats(int64& enqueued, int64& invoked, int64& checks, int& stranded) {
+        std::lock_guard<std::mutex> l(heap_check_sched_lock);
+        enqueued = heap_check_enqueued;
+        invoked = heap_check_invoked;
+        checks = heap_check_count.load();
+        stranded = heap_check_stranded;
+    }
+
+    //! Returns true if the heap checks of the program could not be run, which terminated it
+    DLLLOCAL bool isHeapCheckFailed() const {
+        return heap_check_failed.load();
+    }
+
     //! Marks the program as having exceeded its heap cap
     DLLLOCAL void setOverHeap(int64 used) {
         over_heap_size.store(used);
@@ -617,6 +670,41 @@ protected:
     std::atomic<int64> over_heap_size{0};
     //! the heap cap of the pending heap check, in bytes
     std::atomic<int64> heap_check_cap{0};
+    //! the number of heap check requests: a check that finds it changed since it read the cap reads it again
+    std::atomic<uint64_t> heap_check_seq{0};
+    //! set from a request until a check has answered it: requests made meanwhile are merged into it
+    //! (qoretechnologies/qore#9288)
+    std::atomic<bool> heap_check_pending{false};
+    //! protects the scheduling state of heap check interrupts below (qoretechnologies/qore#9288)
+    std::mutex heap_check_sched_lock;
+    //! how often the thread that holds the isolate lock entered the heap check scope
+    int heap_check_depth = 0;
+    //! set while an interrupt requested for a heap check in the current hold of the lock has not run: V8 runs its
+    //! callback, with every other queued callback, when the code reaches an interrupt point, but a top-level
+    //! v8::Locker discards the interrupt flag of the thread when it releases the lock, and the callback stays queued
+    bool heap_check_armed = false;
+    //! set while the thread that holds the lock leaves its outermost heap check scope: a request made then arms no
+    //! interrupt and is made by the next thread that enters
+    bool heap_check_closing = false;
+    //! set while the thread that entered the outermost heap check scope runs the recovery of a failed drain: a
+    //! request made then arms no interrupt; its check is made when the recovery ends
+    bool heap_check_recovering = false;
+    //! the callbacks queued by a hold of the lock that ended without running them (a drain that failed); a recovery at
+    //! the next entry runs them, or the program is terminated: never more than 1
+    int heap_check_stranded = 0;
+#ifdef DEBUG
+    //! the number of the next drains that fail without calling the function; see dbgFailHeapCheckDrains()
+    int heap_check_fail_drains = 0;
+#endif
+    //! set when a recovery failed: the program was terminated because its heap checks cannot be run
+    std::atomic<bool> heap_check_failed{false};
+    //! a function that does nothing, which a thread calls before it releases the lock to run an armed interrupt
+    v8::Global<v8::Function> heap_check_drain;
+    //! the interrupts requested for heap checks and their callbacks that ran
+    int64 heap_check_enqueued = 0;
+    int64 heap_check_invoked = 0;
+    //! the heap checks made
+    std::atomic<int64> heap_check_count{0};
 
     static QoreThreadLock global_lock;
     typedef std::set<QoreV8Program*> pset_t;
@@ -732,6 +820,31 @@ private:
     }
 };
 
+//! Enters the heap check scope of a program for a thread that holds its isolate lock and has entered the isolate
+#ifdef DEBUG
+//! Sets the code that a heap check of requestHeapCheck() calls with its cap after it read the cap; debug builds only
+DLLLOCAL void qore_v8_dbg_set_heap_check_hook(const ResolvedCallReferenceNode* hook, ExceptionSink* xsink);
+#endif
+
+class QoreV8HeapCheckScope {
+public:
+    DLLLOCAL QoreV8HeapCheckScope(QoreV8Program* pgm) : pgm(pgm), ok(pgm->enterHeapCheckScope()) {
+    }
+
+    //! Returns false if the heap checks of the program cannot be run; the caller raises the error and runs no code
+    DLLLOCAL operator bool() const {
+        return ok;
+    }
+
+    DLLLOCAL ~QoreV8HeapCheckScope() {
+        pgm->leaveHeapCheckScope();
+    }
+
+private:
+    QoreV8Program* pgm;
+    bool ok;
+};
+
 class QoreV8ProgramHelper {
 public:
     DLLLOCAL QoreV8ProgramHelper(ExceptionSink* xsink, QoreV8Program* pgm, bool silent = false) {
@@ -814,6 +927,15 @@ public:
         pgm->resetPendingHandles();
         isolate_scope.emplace(pgm->isolate);
         handle_scope.emplace(pgm->isolate);
+        // a heap check requested while no thread held the lock is made now (qoretechnologies/qore#9288); the scope is
+        // left by the destructor in either case
+        heap_check_scope = true;
+        if (!pgm->enterHeapCheckScope()) {
+            if (!silent) {
+                QoreV8Program::raiseHeapCheckFailedError(xsink);
+            }
+            return;
+        }
         tryCatch.emplace(pgm->isolate);
 
         {
@@ -850,6 +972,9 @@ public:
             // finds opcount 0 waits for the lock that this thread still holds, and before the deferred destruction
             context_scope.reset();
             tryCatch.reset();
+            if (heap_check_scope) {
+                pgm->leaveHeapCheckScope();
+            }
             handle_scope.reset();
             isolate_scope.reset();
             locker.reset();
@@ -892,6 +1017,8 @@ private:
     QoreV8Program* pgm = nullptr;
     ExceptionSink* xsink = nullptr;
     bool initialized = false;
+    //! set when the helper entered the heap check scope of the program
+    bool heap_check_scope = false;
 
     std::optional<v8::Locker> locker;
     std::optional<v8::Isolate::Scope> isolate_scope;
