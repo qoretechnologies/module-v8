@@ -1087,7 +1087,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     #! Run a type callback with the same connection context for the request and its individual options
     private auto callDynamicType(hash<AsyncCallInfo> api, *hash<auto> opts) {
         *RestConnection conn = self.conn ?? _thread_conn;
-        hash<auto> cinfo = {"opts": opts};
+        hash<auto!> cinfo = {"opts": opts};
         if (conn) {
             cinfo.conn_opts = conn.getRealOptions() + {"url": conn.real_url};
         }
