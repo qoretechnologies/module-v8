@@ -12,6 +12,7 @@ import sys
 import tempfile
 import dependency_notices
 import copyright_map
+import vendor_metadata
 
 ROOT = Path(__file__).resolve().parent.parent
 PRODUCTION = ROOT / '.debian-production'
@@ -66,6 +67,8 @@ def verify_inputs():
     # separately pinned upstream notices before using any vendor input.
     dependency_notices.verified_notices(ROOT)
     copyright_map.verify(ROOT)
+    # the four metadata files agree with yarn.lock and with each other (the check CI runs without the cache)
+    vendor_metadata.check(ROOT)
 
 
 def prune_runtime():
@@ -130,6 +133,7 @@ process.stdout.write(JSON.stringify(map));'''], cwd=PRODUCTION, stdout=output)
 
 def test():
     run(['python3', 'debian/tests/test_dependency_notices.py'])
+    run(['python3', 'debian/tests/test_vendor_metadata.py'])
     run(['node', '--experimental-vm-modules', 'node_modules/jest/bin/jest.js', '--ci',
          '--maxWorkers=2', '--config', 'src/jest.config.ts', '--runTestsByPath',
          *['src/tests/' + name + '.test.ts' for name in TESTS]])

@@ -47,6 +47,12 @@ make install
 python3 -I "${MODULE_SRC_DIR}/test/test_check_installed_catalogs.py"
 python3 -I "${MODULE_SRC_DIR}/test/test_check_dox_inputs.py"
 python3 -I "${MODULE_SRC_DIR}/test/test_libnode.py"
+# the catalogue's Debian vendored-dependency metadata (vendor manifest, copyright map, notice manifest and
+# debian/copyright) must describe exactly what yarn.lock selects; a dependency change regenerates it with
+# ts/debian/vendor_metadata.py refresh (see ts/debian/README.source)
+python3 -I -B -W error "${MODULE_SRC_DIR}/ts/debian/tests/test_vendor_metadata.py"
+python3 -I -B -W error "${MODULE_SRC_DIR}/ts/debian/tests/test_dependency_notices.py"
+python3 -I -B "${MODULE_SRC_DIR}/ts/debian/vendor_metadata.py" check
 python3 -I "${MODULE_SRC_DIR}/test/check_installed_catalogs.py" "${MODULE_SRC_DIR}" \
     "${MODULE_SRC_DIR}/build/install_manifest.txt"
 
