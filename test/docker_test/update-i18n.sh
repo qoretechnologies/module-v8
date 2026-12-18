@@ -32,5 +32,11 @@ echo "-- regenerating i18n catalogs in ${IMAGE} --"
 # Generate into a same-filesystem staging directory, retain only translations whose recorded
 # producer source still matches, validate the complete staged tree, and atomically replace the
 # committed tree. The container runs as the invoking user so regenerated files keep their owner.
-exec "${runtime}" run --rm --user "$(id -u):$(id -g)" -v "${src_dir}":/src "${IMAGE}" \
+# Rootless podman maps container user IDs to the invoking user's subordinate IDs, which cannot write
+# to the checkout; keep-id maps the invoking user to itself.
+user_args=(--user "$(id -u):$(id -g)")
+if [ "${runtime}" = podman ] && [ "$(podman info --format '{{.Host.Security.Rootless}}')" = true ]; then
+    user_args=(--userns=keep-id "${user_args[@]}")
+fi
+exec "${runtime}" run --rm "${user_args[@]}" -v "${src_dir}":/src "${IMAGE}" \
     bash /src/test/docker_test/regenerate-i18n-in-container.sh /src

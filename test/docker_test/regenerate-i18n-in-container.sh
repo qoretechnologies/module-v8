@@ -14,6 +14,7 @@ backup_dir=
 schema_inputs=
 hubspot_cache=
 app_schema_cache=
+module_build=
 
 cleanup() {
     rc=$?
@@ -38,6 +39,9 @@ cleanup() {
     if [[ -n "${schema_inputs}" && -d "${schema_inputs}" ]]; then
         rm -rf "${schema_inputs}" || rc=1
     fi
+    if [[ -n "${module_build}" && -d "${module_build}" ]]; then
+        rm -rf "${module_build}" || rc=1
+    fi
     exit "${rc}"
 }
 trap cleanup EXIT
@@ -46,7 +50,13 @@ trap cleanup EXIT
 # shellcheck disable=SC1091
 . /tmp/env.sh
 set -u
-export QORE_MODULE_DIR="${src_dir}/qlib${QORE_MODULE_DIR:+:${QORE_MODULE_DIR}}"
+
+# Like CI, load this checkout's binary module with its qlib: the module installed in the image can predate a change
+# to the binary module that the checkout's qlib uses. The build directory is outside the checkout.
+module_build=$(mktemp -d)
+NODE_LIB_DIR=/opt/nodejs/lib cmake -S "${src_dir}" -B "${module_build}" -DCMAKE_BUILD_TYPE=release >/dev/null
+make -C "${module_build}" -j"$(nproc)" >/dev/null
+export QORE_MODULE_DIR="${src_dir}/qlib:${module_build}${QORE_MODULE_DIR:+:${QORE_MODULE_DIR}}"
 export QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT="${src_dir}/ts/dist/index.js"
 
 # Regeneration explicitly retrieves the pinned schema documents that CI qualifies (schema-inputs.json) from
