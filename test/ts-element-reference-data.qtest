@@ -29,6 +29,7 @@ public class TsElementReferenceDataTest inherits QUnit::Test {
     }
 
     constructor() : Test("TypeScript element reference data", "1.0") {
+        addTestCase("dynamic request and option types without a connection", \connectionlessTest());
         addTestCase("a list option offers its elements as element reference data", \optionTest());
         addTestCase("a resolved dynamic list field takes its values for its elements", \resolvedFieldTest());
         addTestCase("a dynamic type gives a list field the values of its elements", \dynamicTypeTest());
@@ -96,6 +97,14 @@ async function runWithTimeout(promise, delay) {
             <AllowedValueInfo>{"display_name": "Red", "value": "red"},
             <AllowedValueInfo>{"display_name": "Green", "value": "green"},
         );
+    }
+
+    connectionlessTest() {
+        AbstractDataProvider provider = TypeScriptActionInterface::getRoot().getChildProviderEx("js-test")
+            .getChildProviderEx("test-api");
+        hash<string, AbstractDataField> fields = provider.getRequestType().getFields();
+        assertTrue(fields.hasKey("ax0"), "the request callback supplies ax0");
+        assertTrue(fields.dyn.getType().getFields().hasKey("o0"), "the option callback supplies o0");
     }
 
     optionTest() {

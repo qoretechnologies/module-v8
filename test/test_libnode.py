@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+"""Exercise libnode discovery without compiling or requiring a Node installation."""
+
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+class LibnodeTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.lib = self.root / "lib"
+        self.lib.mkdir()
+        inc = self.root / "include" / "node"
+        inc.mkdir(parents=True)
+        (inc / "node_version.h").write_text(
+            "#define NODE_MODULE_VERSION NODE_EMBEDDER_MODULE_VERSION\n#define NODE_MODULE_VERSION 137\n"
+        )
+        self.env = dict(os.environ, NODE_INCLUDE_DIR=str(inc), NODE_LIB_DIR=str(self.lib))
+        module = Path(__file__).resolve().parents[1] / "cmake" / "FindQoreLibnode.cmake"
+        (self.root / "CMakeLists.txt").write_text(
+            'cmake_minimum_required(VERSION 3.21)\nproject(probe NONE)\n'
+            f'include("{module}")\n'
+            'file(WRITE "${CMAKE_BINARY_DIR}/selected" "${LIBNODE}")\n'
+        )
+        self.build = self.root / "build"
+        self.old = self.lib / "libnode.so.127"
+        self.old.touch()
+        (self.lib / "libnode.so").symlink_to(self.old)
+        self.match = self.lib / "libnode.so.137"
+
+    def configure(self, *args):
+        return subprocess.run(
+            ["cmake", "-S", self.root, "-B", self.build, *args], env=self.env,
+            capture_output=True, text=True,
+        )
+
+    def test_retry_after_mismatch(self):
+        result = self.configure()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("NODE_MODULE_VERSION=137", result.stderr)
+        self.assertNotIn("LIBNODE:", (self.build / "CMakeCache.txt").read_text())
+        self.match.touch()
+        result = self.configure()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.build / "selected").read_text(), str(self.match))
+
+    def test_library_directory_selects_its_headers(self):
+        del self.env["NODE_INCLUDE_DIR"]
+        self.match.touch()
+        result = self.configure()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.build / "selected").read_text(), str(self.match))
+
+    def test_unversioned_real_file_override(self):
+        del self.env["NODE_LIB_DIR"]
+        unversioned = self.lib / "libnode.so"
+        unversioned.unlink()
+        unversioned.touch()
+        result = self.configure(f"-DLIBNODE={unversioned}")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Node header/library mismatch", result.stderr)
+        self.assertNotIn("LIBNODE:", (self.build / "CMakeCache.txt").read_text())
+
+    # find_library() treats a name as a file name only if it ends in a suffix of the platform, so a
+    # versioned .dylib is only found on macOS (and a Linux build never uses one)
+    @unittest.skipUnless(sys.platform == "darwin", "versioned .dylib names are only searched on macOS")
+    def test_versioned_dylib(self):
+        match = self.lib / "libnode.137.dylib"
+        match.touch()
+        result = self.configure()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.build / "selected").read_text(), str(match))
+
+    def test_override_and_automatic_search(self):
+        del self.env["NODE_LIB_DIR"]
+        self.match.touch()
+        result = self.configure(f"-DLIBNODE={self.old}")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("LIBNODE:", (self.build / "CMakeCache.txt").read_text())
+        result = self.configure()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.build / "selected").read_text(), str(self.match))
+
+
+if __name__ == "__main__":
+    unittest.main()

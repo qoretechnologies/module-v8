@@ -7,6 +7,7 @@
 %prepend-module-path "${SCRIPT_DIR}/../qlib"
 
 %requires QUnit
+%requires v8
 %requires TypeScriptActionInterface
 
 %exec-class TypeScriptDynamicAppNameTest
@@ -14,8 +15,7 @@
 #! A dynamic app's name must be a single path component
 /** A dynamic app uploaded as JavaScript is stored in a directory named after the app below the custom apps
     directory.  The name comes from the uploaded code, so it is checked before it is used to build that directory's
-    path: it may contain only the characters the action catalogue accepts in an app name, which excludes path
-    separators and "..".
+    path. It must also be valid in a tsrest- URL scheme, which excludes underscores.
 */
 class TypeScriptDynamicAppNameTest inherits QUnit::Test {
     public {
@@ -32,11 +32,14 @@ class TypeScriptDynamicAppNameTest inherits QUnit::Test {
             "dotted.name",
             "",
             "line\nbreak",
+            "trailing\n",
+            "custom-app_1",
         );
 
-        #! Names the catalogue accepts
+        #! Names accepted by both the catalogue and the generated scheme
         const ValidNames = (
-            "custom-app_1",
+            "custom-app-1",
+            "123",
             "App2",
             "x",
         );
@@ -44,8 +47,15 @@ class TypeScriptDynamicAppNameTest inherits QUnit::Test {
 
     constructor() : QUnit::Test("TypeScriptDynamicAppName", "1.0", \ARGV) {
         addTestCase("a name that is not a single path component is refused", \invalidNames());
-        addTestCase("a name made of the catalogue's characters is accepted", \validNames());
+        addTestCase("a name valid in the catalogue and connection scheme is accepted", \validNames());
+        addTestCase("registration rejects an invalid connection scheme", \registration());
         set_return_value(main());
+    }
+
+    registration() {
+        JavaScriptProgramPool pool("var exports = {};", "name.js", sub (JavaScriptProgram pgm) {});
+        assertThrows("APP-ERROR", "URL scheme", \TypeScriptActionInterface::registerApp(),
+            ({"name": "invalid_app"}, pool));
     }
 
     invalidNames() {

@@ -1084,6 +1084,17 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         return foldl $1 + $2, (map TypeScriptActionDataProviderBase::getAttributeIntern(attr, type, $1, attrl), v0);
     }
 
+    #! Run a type callback with the same connection context for the request and its individual options
+    private auto callDynamicType(hash<AsyncCallInfo> api, *hash<auto> opts) {
+        *RestConnection conn = self.conn ?? _thread_conn;
+        hash<auto!> cinfo = {"opts": opts};
+        if (conn) {
+            cinfo.conn_opts = conn.getRealOptions() + {"url": conn.real_url};
+        }
+        # The connection name goes to the callback but is not part of the cache key.
+        return getAsyncValueArgs(self, api, conn ? cinfo + {"conn_name": conn.name} : cinfo, cinfo, True);
+    }
+
     #! Processes a dynamic type and executes any dynamic type function to extend the type, if defined
     private *DataProvider::AbstractDataProviderType getDynamicTypeIntern(string dtype,
             reference<hash<DynamicTypeInfo>> type_info, *hash<auto> opts = DataProviderDataContextHelper::get(),
@@ -1091,19 +1102,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         on_error LoggerWrapper::error("Error acquiring dynamic %s type: %s", dtype, get_exception_string($1));
         bool new_type;
         if (type_info.get_dynamic_type && !type_info.dynamic_type_done) {
-            *RestConnection conn = self.conn ?? _thread_conn;
-            auto res = getAsyncValueArgs(self, type_info.get_dynamic_type, {
-                "conn_name": conn.name,
-                "conn_opts": conn.getRealOptions() + {
-                    "url": conn.real_url,
-                },
-                "opts": opts,
-            }, {
-                "conn_opts": conn.getRealOptions() + {
-                   "url": conn.real_url,
-                },
-                "opts": opts,
-            }, True);
+            auto res = callDynamicType(type_info.get_dynamic_type, opts);
             if (res) {
                 AbstractDataProviderType t = TypeScriptActionInterface::getType("get_dynamic_" + dtype + "_type", res,
                     NOTHING, NOTHING, self);
@@ -1143,18 +1142,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 }
 
                 try {
-                    auto res = getAsyncValueArgs(self, i.value, {
-                        "conn_name": conn.name,
-                        "conn_opts": conn.getRealOptions() + {
-                            "url": conn.real_url,
-                        },
-                        "opts": opts,
-                    }, {
-                        "conn_opts": conn.getRealOptions() + {
-                            "url": conn.real_url,
-                        },
-                        "opts": opts,
-                    }, True);
+                    auto res = callDynamicType(i.value, opts);
                     if (!res) {
                         continue;
                     }
