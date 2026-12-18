@@ -327,6 +327,15 @@ async function runWithTimeout(promise, delay) {
         assertTrue(exists t, "Request type must exist");
         *hash<string, AbstractDataField> fields = t.getFields();
         assertTrue(exists fields, "Request type must have fields");
+        # A connection is present even though getRequestType() was called without action options.
+        assertTrue(fields.hasKey("ax0"), "the connected request callback supplies ax0");
+        assertTrue(fields.dyn.getType().getFields().hasKey("o0"), "the connected option callback supplies o0");
+
+        # Supplying action options adds the dependent fields without losing either dynamic field.
+        fields = prov.getRequestTypeWithOptions({"key": "A"}).getFields();
+        assertTrue(fields.hasKey("a0"), "the dependent callback sees key A");
+        assertTrue(fields.hasKey("ax0"), "the request field survives option expansion");
+        assertTrue(fields.dyn.getType().getFields().hasKey("o0"), "the dynamic option field survives expansion");
 
         # test concurrent dispatch through the data provider
         int num_threads = 3;
