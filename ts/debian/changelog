@@ -1,3 +1,18 @@
+qore-v8-app-catalogue (0.1.0~git20261218.1-0qore1~ubuntu26.04) UNRELEASED; urgency=medium
+
+  * Regenerate the vendor manifest, copyright map, notice manifest and
+    copyright records from yarn.lock: 1398 archives, 6 new (handlebars
+    4.7.10, follow-redirects 1.16.3, cross-spawn 7.1.2, ts-toolkit 0.5.86,
+    nodemailer 10.6.1 and @types/nodemailer 8.0.2) and 92 removed.
+  * Record nodemailer's MIT No Attribution license and the MIT grant of its
+    bundled punycode copy; add the MIT-0 license text.
+  * Add vendor_metadata.py: CI checks that the records match yarn.lock, and
+    refresh regenerates them, keeping the reviews of unchanged archives.
+  * Not for upload: the licensing review and the Facebook SDK hosting hold
+    are still open.
+
+ -- David Nichols <david@qore.org>  Fri, 18 Dec 2026 12:30:50 +0100
+
 qore-v8-app-catalogue (0.1.0~git20261005.2-0qore1~ubuntu26.04) resolute; urgency=medium
 
   * Upgrade vulnerable dependencies and pin tested security backports.
