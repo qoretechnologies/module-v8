@@ -39,6 +39,9 @@
 
 #include <uv.h>
 
+#include <algorithm>
+#include <iterator>
+#include <set>
 #include <vector>
 #include <string>
 #include <memory>
@@ -2091,6 +2094,201 @@ QoreObject* QoreV8Program::getGlobal(ExceptionSink* xsink) {
 
 QoreValue QoreV8Program::callFunction(const char* name, const QoreListNode* args, ExceptionSink* xsink) {
     return qpgm->callFunction(name, args, xsink);
+}
+
+namespace {
+// returns true if the variant can take the arguments, with the given arguments replaced by a hash (\a converted
+// lists positions in \a args; \a hash is the stand-in value for each): each parameter accepts its argument, a
+// parameter with no argument has a default value or accepts no value, and arguments past the parameters are taken by
+// a variant that uses extra arguments or, without strict arguments, ignored
+bool variant_takes_args(const QoreExternalVariant* v, const QoreListNode* args,
+        const std::vector<size_t>& converted, QoreValue hash, bool strict_args) {
+    const type_vec_t& types = v->getParamTypeList();
+    const arg_vec_t& defaults = v->getDefaultArgList();
+    size_t len = args->size();
+    size_t nparams = types.size();
+    for (size_t i = 0; i < nparams; ++i) {
+        if (i >= len || args->retrieveEntry(i).isNothing()) {
+            if (i < defaults.size() && !defaults[i].isNothing()) {
+                continue;
+            }
+            if (!qore_type_is_assignable_from(types[i], QoreValue())) {
+                return false;
+            }
+            continue;
+        }
+        bool conv = std::find(converted.begin(), converted.end(), i) != converted.end();
+        if (!qore_type_is_assignable_from(types[i], conv ? hash : args->retrieveEntry(i))) {
+            return false;
+        }
+    }
+    if (len > nparams && strict_args && !(v->getCodeFlags() & QCF_USES_EXTRA_ARGS)) {
+        // a variant with strict arguments takes no argument with a value past its parameters
+        for (size_t i = nparams; i < len; ++i) {
+            if (!args->retrieveEntry(i).isNothing()) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+// returns the prototype of a JavaScript object
+v8::Local<v8::Value> get_prototype(v8::Local<v8::Object> obj) {
+#if V8_MAJOR_VERSION >= 13
+    return obj->GetPrototypeV2();
+#else
+    return obj->GetPrototype();
+#endif
+}
+
+// returns true if the object is a plain JavaScript object: a record whose prototype is Object.prototype or null,
+// which is what a Qore hash becomes in JavaScript; the JavaScript objects of Qore objects and namespaces (which have
+// an internal field), proxies, and objects of other classes (Map, Set, typed arrays, class instances...) are not
+bool is_plain_object(v8::Isolate* isolate, v8::Local<v8::Object> obj) {
+    if (obj->IsProxy() || obj->InternalFieldCount() > 0) {
+        return false;
+    }
+    v8::Local<v8::Value> proto = get_prototype(obj);
+    if (proto->IsNull()) {
+        return true;
+    }
+    // the prototype of a new object is Object.prototype of the current context
+    return proto->StrictEquals(get_prototype(v8::Object::New(isolate)));
+}
+
+// adds the method of the given name of the class and of all its parent classes, whose variants a call can reach
+void add_class_methods(std::vector<const QoreExternalFunction*>& fv, std::set<const QoreClass*>& seen,
+        const QoreClass& cls, const char* name, bool is_static) {
+    if (!seen.insert(&cls).second) {
+        return;
+    }
+    const QoreMethod* m = is_static ? cls.findLocalStaticMethod(name) : cls.findLocalMethod(name);
+    if (m) {
+        fv.push_back(m->getFunction());
+    }
+    QoreParentClassIterator i(cls);
+    while (i.next()) {
+        add_class_methods(fv, seen, i.getParentClass(), name, is_static);
+    }
+}
+}
+
+int QoreV8Program::convertMethodArgs(ExceptionSink* xsink, const QoreClass& cls, const char* name, bool is_static,
+        const v8::FunctionCallbackInfo<v8::Value>& info, QoreListNode* args) {
+    if (!args) {
+        return 0;
+    }
+    std::vector<const QoreExternalFunction*> fv;
+    std::set<const QoreClass*> seen;
+    add_class_methods(fv, seen, cls, name, is_static);
+    return convertObjectArgs(xsink, fv, info, args);
+}
+
+int QoreV8Program::convertObjectArgs(ExceptionSink* xsink, const std::vector<const QoreExternalFunction*>& fv,
+        const v8::FunctionCallbackInfo<v8::Value>& info, QoreListNode* args) {
+    if (fv.empty() || !args) {
+        return 0;
+    }
+    // the positions of the plain JavaScript objects that getQoreValue() gave as JavaScriptObjects: arrays, Dates,
+    // functions and promises have conversions of their own
+    std::vector<size_t> candidates;
+    size_t len = args->size();
+    for (size_t pos = 0; pos < len; ++pos) {
+        v8::Local<v8::Value> v = info[static_cast<int>(pos)];
+        if (!v->IsObject() || v->IsArray() || v->IsDate() || v->IsFunction() || v->IsPromise()
+            || !is_plain_object(info.GetIsolate(), v.As<v8::Object>())) {
+            continue;
+        }
+        QoreValue arg = args->retrieveEntry(pos);
+        if (arg.getType() != NT_OBJECT || arg.get<const QoreObject>()->getClass() != QC_JAVASCRIPTOBJECT) {
+            continue;
+        }
+        candidates.push_back(pos);
+    }
+    if (candidates.empty()) {
+        return 0;
+    }
+
+    bool strict_args = qpgm->getParseOptions64() & (PO_REQUIRE_TYPES | PO_STRICT_ARGS);
+    // the decision is made from the signatures and the arguments alone, before any object is read: a call that a
+    // variant takes as it is (with the objects, as before) is not changed
+    const std::vector<size_t> none;
+    for (const QoreExternalFunction* f : fv) {
+        QoreExternalFunctionIterator i(*f);
+        while (i.next()) {
+            if (variant_takes_args(i.getVariant(), args, none, QoreValue(), strict_args)) {
+                return 0;
+            }
+        }
+    }
+
+    // otherwise, for each variant that takes the call with some of the objects as hashes, the objects that it needs
+    // as hashes: an object whose parameter takes it stays an object; the call checks a converted hash as it checks
+    // any hash built at runtime (its values against a typed hash, for example).  An empty hash with no value type
+    // stands for the converted hashes, as any parameter that takes some hash accepts it (qore#2647)
+    ReferenceHolder<QoreHashNode> empty_hash(new QoreHashNode(autoTypeInfo), xsink);
+    std::vector<std::vector<size_t>> sets;
+    for (const QoreExternalFunction* f : fv) {
+        QoreExternalFunctionIterator i(*f);
+        while (i.next()) {
+            const QoreExternalVariant* var = i.getVariant();
+            const type_vec_t& types = var->getParamTypeList();
+            std::vector<size_t> converted;
+            bool viable = true;
+            for (size_t pos : candidates) {
+                if (pos >= types.size() || qore_type_is_assignable_from(types[pos], args->retrieveEntry(pos))) {
+                    continue;
+                }
+                if (!qore_type_is_assignable_from(types[pos], *empty_hash)) {
+                    viable = false;
+                    break;
+                }
+                converted.push_back(pos);
+            }
+            if (viable && !converted.empty()
+                && variant_takes_args(var, args, converted, *empty_hash, strict_args)) {
+                sets.push_back(std::move(converted));
+            }
+        }
+    }
+    if (sets.empty()) {
+        return 0;
+    }
+    // the objects that every such variant needs as hashes are converted, when they are the objects that one of them
+    // needs: variants that need different objects as hashes (f(hash, object) and f(object, hash)) leave the call as
+    // it is, for the runtime to report
+    std::vector<size_t> convert = sets[0];
+    for (size_t k = 1; k < sets.size(); ++k) {
+        std::vector<size_t> common;
+        std::set_intersection(convert.begin(), convert.end(), sets[k].begin(), sets[k].end(),
+            std::back_inserter(common));
+        convert = std::move(common);
+    }
+    if (convert.empty() || std::find(sets.begin(), sets.end(), convert) == sets.end()) {
+        return 0;
+    }
+
+    for (size_t pos : convert) {
+        v8::Local<v8::Value> v = info[static_cast<int>(pos)];
+        ValueHolder data(xsink);
+        {
+            ReferenceHolder<QoreV8Object> obj(new QoreV8Object(this, v.As<v8::Object>()), xsink);
+            QoreV8ProgramHelper ph(xsink, this);
+            if (!ph) {
+                return -1;
+            }
+            data = obj->toData(ph);
+        }
+        if (*xsink) {
+            return -1;
+        }
+        // setEntry() dereferences the object that it replaces
+        if (args->setEntry(pos, data.release(), xsink)) {
+            return -1;
+        }
+    }
+    return 0;
 }
 
 v8::Local<v8::FunctionTemplate> QoreV8Program::getClassTemplate(const QoreClass& cls) {

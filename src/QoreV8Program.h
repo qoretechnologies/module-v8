@@ -383,6 +383,53 @@ public:
     //! Calls a Qore function by fully-qualified name
     DLLLOCAL QoreValue callFunction(const char* name, const QoreListNode* args, ExceptionSink* xsink);
 
+    //! Converts the JavaScript objects among the arguments of a call to Qore to data where the callee takes data
+    /** @param xsink for Qore-language exceptions
+        @param fv the functions or methods whose variants the call can dispatch to
+        @param info the JavaScript arguments of the call
+        @param args the arguments converted by getQoreValue(), in which a converted argument is replaced
+
+        An argument that is a JavaScript object (not a function, an array, a Date or a promise) is a
+        V8::JavaScriptObject in Qore (see getQoreValue()).  A plain object (whose prototype is \c Object.prototype
+        or \c null, and that is not a proxy or the object of a %Qore object or namespace), where no variant of
+        \a fv takes that object at the
+        argument's position but a variant takes a hash there, the object is converted to Qore data (a hash, with its
+        arrays as lists, recursively; see QoreV8Object::toData()), so that a JavaScript object is passed as a hash to
+        a Qore API that takes one (qoretechnologies/qore#9434); the call then checks the hash as it checks any hash
+        built at runtime.  A parameter that takes the object (\c auto, \c object or \c V8::JavaScriptObject) gets
+        the object itself, as before.
+
+        @return 0 for OK, -1 if an exception was raised
+    */
+    DLLLOCAL int convertObjectArgs(ExceptionSink* xsink, const std::vector<const QoreExternalFunction*>& fv,
+            const v8::FunctionCallbackInfo<v8::Value>& info, QoreListNode* args);
+
+    //! Converts the JavaScript objects among the arguments of a call to the given function or method
+    /** see convertObjectArgs(); nothing is converted if \a f is nullptr
+    */
+    DLLLOCAL int convertObjectArgs(ExceptionSink* xsink, const QoreExternalFunction* f,
+            const v8::FunctionCallbackInfo<v8::Value>& info, QoreListNode* args) {
+        if (!f) {
+            return 0;
+        }
+        return convertObjectArgs(xsink, std::vector<const QoreExternalFunction*>{f}, info, args);
+    }
+
+    //! Converts the JavaScript objects among the arguments of a call to a method of the given class
+    /** The variants of the method in the class and in all its parent classes are considered, as the call can
+        dispatch to any of them; see convertObjectArgs()
+    */
+    DLLLOCAL int convertMethodArgs(ExceptionSink* xsink, const QoreClass& cls, const char* name, bool is_static,
+            const v8::FunctionCallbackInfo<v8::Value>& info, QoreListNode* args);
+
+    //! Converts the JavaScript objects among the arguments of a call to the Qore function of the given path
+    /** see convertObjectArgs()
+    */
+    DLLLOCAL int convertFunctionArgs(ExceptionSink* xsink, const char* path,
+            const v8::FunctionCallbackInfo<v8::Value>& info, QoreListNode* args) {
+        return convertObjectArgs(xsink, args ? qpgm->findFunction(path) : nullptr, info, args);
+    }
+
     //! Returns a cached class template for the given class, or an empty handle if not cached
     DLLLOCAL v8::Local<v8::FunctionTemplate> getClassTemplate(const QoreClass& cls);
 

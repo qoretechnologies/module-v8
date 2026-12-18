@@ -5,6 +5,10 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - a plain JavaScript object passed to a %Qore function, constructor or method that takes a \c hash is now passed as a
+      \c hash (see @ref v8javascript_javascript_objects_as_hashes); it was passed as a @ref V8::JavaScriptObject,
+      which no such parameter accepts, so JavaScript code could not call these %Qore APIs
+      (<a href="https://github.com/qoretechnologies/qore/issues/9434">issue 9434</a>)
     - fixed a crash of the process when the module was loaded again after its initialization had failed (for example
       because of an option in \c NODE_OPTIONS that Node.js does not accept): Node.js can be initialized only once in
       a process, and every later load of the module now raises the error of the first initialization instead of
