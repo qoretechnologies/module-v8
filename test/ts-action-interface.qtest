@@ -1898,7 +1898,7 @@ var obj = {
         TypeScriptActionInterface::registerAction(action, pool);
         DataProviderActionCatalog::getAppActionEx(app, "versioned-action");
 
-        app_info.name = app + "_unsupported";
+        app_info.name = app + "-unsupported";
         app_info.provider_schema_version = 2;
         assertThrows("TYPESCRIPT-PROVIDER-SCHEMA-VERSION-ERROR",
             "unsupported", sub () {
@@ -1938,7 +1938,7 @@ var obj = {
                 $1.app == invalid_app).size(),
             "deregistering a pre-materialization failure clears producer inventory");
 
-        app_info.name = app + "_null";
+        app_info.name = app + "-null";
         app_info.provider_schema_version = NOTHING;
         assertThrows("TYPESCRIPT-PROVIDER-SCHEMA-VERSION-ERROR",
             "unsupported", sub () {
