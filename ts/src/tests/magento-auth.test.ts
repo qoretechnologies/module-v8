@@ -1108,6 +1108,30 @@ describe('Magento authentication (qore#8616)', () => {
       const sig = computeOAuth1Signature(base, 'cs', 'ats');
       expect(hdr).toContain(`oauth_signature="${rfc5849PercentEncode(sig)}"`);
     });
+
+    it('rejects unsupported signature_method instead of signing with SHA-256 (qore#8738)', () => {
+      for (const badMethod of ['PLAINTEXT', 'RSA-SHA1', 'MD5', 'hmac-sha256']) {
+        expect(() =>
+          computeOAuth1Signature('GET&https%3A%2F%2Fh%2Fp&a%3D1', 'cs', 'ats', badMethod as any)
+        ).toThrow(/Unsupported OAuth 1\.0a signature_method/);
+      }
+      const longMethod = 'X'.repeat(64) + 'TAIL_OMITTED';
+      let longErr = '';
+      try {
+        computeOAuth1Signature('GET&https%3A%2F%2Fh%2Fp&a%3D1', 'cs', 'ats', longMethod as any);
+      } catch (e: any) {
+        longErr = String(e.message ?? e);
+      }
+      expect(longErr).toContain('X'.repeat(64) + '...');
+      expect(longErr).not.toContain('TAIL_OMITTED');
+
+      const sigDefault = computeOAuth1Signature('GET&https%3A%2F%2Fh%2Fp&a%3D1', 'cs', 'ats');
+      const sigEmpty = computeOAuth1Signature('GET&https%3A%2F%2Fh%2Fp&a%3D1', 'cs', 'ats', '' as any);
+      const sigSha1 = computeOAuth1Signature('GET&https%3A%2F%2Fh%2Fp&a%3D1', 'cs', 'ats', 'HMAC-SHA1');
+      const sigSha256 = computeOAuth1Signature('GET&https%3A%2F%2Fh%2Fp&a%3D1', 'cs', 'ats', 'HMAC-SHA256');
+      expect(sigEmpty).toEqual(sigDefault);
+      expect(sigSha1).not.toEqual(sigSha256);
+    });
   });
 
   describe('error mapping', () => {

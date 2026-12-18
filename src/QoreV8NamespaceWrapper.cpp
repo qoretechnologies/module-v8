@@ -393,6 +393,12 @@ void QoreV8NamespaceWrapper::call_function(const v8::FunctionCallbackInfo<v8::Va
         }
     }
 
+    // a JavaScript object is passed as a hash where the function takes one (qoretechnologies/qore#9434)
+    if (func_data->pgm->convertFunctionArgs(&xsink, func_data->func_path.c_str(), info, *args)) {
+        QoreV8Program::raiseV8Exception(xsink, isolate);
+        return;
+    }
+
     // Call the function
     ValueHolder rv(func_data->pgm->callFunction(func_data->func_path.c_str(), *args, &xsink), &xsink);
     if (xsink) {

@@ -5,6 +5,30 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - a plain JavaScript object passed to a %Qore function, constructor or method that takes a \c hash is now passed as a
+      \c hash (see @ref v8javascript_javascript_objects_as_hashes); it was passed as a @ref V8::JavaScriptObject,
+      which no such parameter accepts, so JavaScript code could not call these %Qore APIs
+      (<a href="https://github.com/qoretechnologies/qore/issues/9434">issue 9434</a>)
+    - Compatibility change for dynamic TypeScript apps: underscores are invalid in the generated \c tsrest-
+      URL scheme. Rename apps such as \c my_app to \c my-app and rebuild the index. Registration rejects
+      invalid names and cached discovery logs and skips them while continuing to register other apps
+      (<a href="https://github.com/qoretechnologies/qore/issues/9286">issue 9286</a>)
+    - fixed a crash of the process when the module was loaded again after its initialization had failed (for example
+      because of an option in \c NODE_OPTIONS that Node.js does not accept): Node.js can be initialized only once in
+      a process, and every later load of the module now raises the error of the first initialization instead of
+      initializing Node.js again
+      (<a href="https://github.com/qoretechnologies/qore/issues/9326">issue 9326</a>)
+    - the module exports only the symbols that Qore needs: a copy of the module from another file no longer uses the
+      data of the copy that the process loaded first, which crashed the process at exit when both copies were loaded
+      (<a href="https://github.com/qoretechnologies/qore/issues/9388">issue 9388</a>)
+    - Pipedrive: accepted the 2026-12-18 revision of the v2 API, which documents the value formats of custom fields
+      and the rules for activity types and addresses; the record types now give custom fields the formats that the API
+      accepts: a monetary field is a \c hash with the amount in \c value and an optional \c currency (a number was
+      rejected), single and multiple option fields take integer option IDs (the IDs their allowed values already
+      offered), a date range is a \c hash of \c value and \c until (not \c from and \c to), and user, person and
+      organization fields take integer IDs; the activity type picker no longer offers deactivated types, which the
+      API rejects, and organization and person record writes refuse address components without the full address in
+      \c value before sending them (an empty \c hash still clears an address on update)
     - Pipedrive: accepted the 2026-12-11 revision of the API, which keeps leads that were converted to a deal: the
       lead list action has a \c converted option that also returns them (they are still not returned by default),
       lead results give the deal a lead was converted to in \c deal_id, and activity results give the user who last
@@ -20,6 +44,7 @@
     - fixed the Monday, Outlook and Teams app logos: Monday's logo was not a valid SVG image, and Outlook's and
       Teams' logos were PNG images declared as SVG images, so none of them could be displayed; a test now checks that
       every app's logo is what its MIME type declares
+      (<a href="https://github.com/qoretechnologies/qore/issues/9009">issue 9009</a>)
     - security fix: TypeScript apps whose connection URL carries a secret in the path (declared via
       \c rest_modifiers.secret_url_path or a sensitive \c url option without a fixed base URL) now mask secret
       path segments and query strings in connection information, \c safe_url / \c getSafeUrl(), ping results,

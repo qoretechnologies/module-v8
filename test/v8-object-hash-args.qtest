@@ -1,0 +1,402 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+# A JavaScript object passed to a Qore function, constructor, method or static method that takes a hash is passed as
+# a hash, as a Qore hash is a JavaScript object (qoretechnologies/qore#9434); a parameter that takes the object
+# (auto, object or V8::JavaScriptObject) still gets the object itself
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires v8
+%requires QUnit
+%requires CsvUtil
+%requires FsUtil
+%requires json
+
+%exec-class V8ObjectHashArgsTest
+
+#! the value that the last call below received
+our auto last_arg;
+
+#! takes a hash
+hash<auto> sub take_hash(hash<auto> h) {
+    last_arg = h;
+    return h;
+}
+
+#! takes an optional hash
+string sub take_opt_hash(string name, *hash<auto> opts) {
+    last_arg = opts;
+    return name;
+}
+
+#! takes any value
+auto sub take_auto(auto v) {
+    last_arg = v;
+    return v;
+}
+
+#! takes an int
+int sub take_int(int i) {
+    return i;
+}
+
+#! overloaded: an object or a hash
+string sub take_object_or_hash(object o) {
+    return "object";
+}
+
+string sub take_object_or_hash(hash<auto> h) {
+    return "hash";
+}
+
+#! takes a hash of ints
+int sub take_int_hash(hash<string, int> h) {
+    last_arg = h;
+    return foldl $1 + $2, h.values();
+}
+
+#! a class whose constructor, method and static method take hashes
+# the calls of the overloads below; reset by each test
+our int calls;
+
+# a variadic variant takes a call that the hash variant cannot (the first argument is not a list)
+auto sub echo_arg(string tag, ...) { ++calls; return argv[0]; }
+auto sub echo_arg(list<auto> tag, hash<auto> h) { ++calls; last_arg = h; return h; }
+
+# object variants that cannot take the call (another parameter or the number of arguments) do not prevent the hash
+# variant
+string sub choose(int n, object o) { ++calls; return "object"; }
+string sub choose(string n, hash<auto> h) { ++calls; return "hash"; }
+string sub arity(object o, int n) { ++calls; return "object"; }
+string sub arity(hash<auto> h) { ++calls; return "hash"; }
+
+# a hash variant with a default value for a parameter after the hash
+string sub with_default(hash<auto> h, string sep = "-") { ++calls; return h.a + sep + h.b; }
+string sub with_default(object o, int n) { ++calls; return "object"; }
+
+# variants that need different objects as hashes: the call is left to the runtime
+string sub two_ways(hash<auto> h, object o) { ++calls; return "first"; }
+string sub two_ways(object o, hash<auto> h) { ++calls; return "second"; }
+
+# one variant converts the first object; the other both: the first object is converted, the second stays an object
+string sub nested_ways(hash<auto> h, auto v) { ++calls; return "auto:" + (v instanceof object ? "object" : "other"); }
+string sub nested_ways(hash<auto> h, hash<auto> g) { ++calls; return "hashes"; }
+
+class HashTaker {
+    public {
+        string name;
+        *hash<auto> opts;
+    }
+
+    constructor(string name, *hash<auto> opts) {
+        self.name = name;
+        self.opts = opts;
+        last_arg = opts;
+    }
+
+    hash<auto> setOpts(hash<auto> opts) {
+        self.opts = opts;
+        last_arg = opts;
+        return opts;
+    }
+
+    static int countKeys(hash<auto> h) {
+        last_arg = h;
+        return h.size();
+    }
+}
+
+#! a parent whose method takes any value
+class AutoParent {
+    string m(auto v) {
+        last_arg = v;
+        return "parent";
+    }
+
+    static string sm(auto v) {
+        last_arg = v;
+        return "parent";
+    }
+}
+
+#! a child whose overload of the method takes a hash: the parent's variant still takes the object
+class HashChild inherits AutoParent {
+    string m(hash<auto> h) {
+        last_arg = h;
+        return "child";
+    }
+
+    static string sm(hash<auto> h) {
+        last_arg = h;
+        return "child";
+    }
+}
+
+#! a parent whose method takes a hash
+class HashParent {
+    string m(hash<auto> h) {
+        last_arg = h;
+        return "parent";
+    }
+}
+
+#! a child whose overload of the method takes an int: the parent's variant takes the converted hash
+class IntChild inherits HashParent {
+    string m(int i) {
+        last_arg = i;
+        return "child";
+    }
+}
+
+class V8ObjectHashArgsTest inherits Test {
+    constructor() : Test("v8 JavaScript objects passed as hashes", "1.0") {
+        addTestCase("function", \functionTest());
+        addTestCase("optional hash", \optionalHashTest());
+        addTestCase("nested values", \nestedTest());
+        addTestCase("constructor", \constructorTest());
+        addTestCase("method", \methodTest());
+        addTestCase("static method", \staticMethodTest());
+        addTestCase("null prototype", \nullPrototypeTest());
+        addTestCase("objects that are not records", \notRecordTest());
+        addTestCase("inherited variants", \inheritedTest());
+        addTestCase("Qore hash round trip", \roundTripTest());
+        addTestCase("auto keeps the object", \autoTest());
+        addTestCase("an object variant is preferred", \overloadTest());
+        addTestCase("typed hashes", \typedHashTest());
+        addTestCase("not a hash parameter", \negativeTest());
+        addTestCase("cyclic object", \cycleTest());
+        addTestCase("options of a module class", \moduleClassTest());
+        addTestCase("a variadic call is kept", \variadicTest());
+        addTestCase("object variants that cannot take the call", \inapplicableObjectTest());
+        addTestCase("default values and missing arguments", \defaultTest());
+        addTestCase("variants that need different objects as hashes", \ambiguousTest());
+        set_return_value(main());
+    }
+
+    functionTest() {
+        JavaScriptProgram js("globalThis.rv = qore.take_hash({a: 1, b: 'x', c: true});", "function.js");
+        assertEq({"a": 1, "b": "x", "c": True}, last_arg);
+        assertEq("hash", last_arg.type());
+        # the returned hash is a JavaScript object again
+        assertEq("x", js.getGlobal().rv.b);
+    }
+
+    optionalHashTest() {
+        JavaScriptProgram js("globalThis.rv = qore.take_opt_hash('csv', {header_names: true});", "optional.js");
+        assertEq({"header_names": True}, last_arg);
+        assertEq("csv", js.getGlobal().rv);
+        # no argument: no hash
+        js = new JavaScriptProgram("qore.take_opt_hash('csv');", "optional-none.js");
+        assertNothing(last_arg);
+    }
+
+    nestedTest() {
+        JavaScriptProgram js("qore.take_hash({
+    list: [1, 2, {x: 1.5}],
+    inner: {s: 'y', deeper: {n: 2}},
+    when: new Date(Date.UTC(2026, 11, 16, 12, 0, 0)),
+    none: null,
+});", "nested.js");
+        assertEq((1, 2, {"x": 1.5}), last_arg.list);
+        assertEq({"s": "y", "deeper": {"n": 2}}, last_arg.inner);
+        assertEq("date", last_arg.when.type());
+        assertEq(2026-12-16T12:00:00Z, last_arg.when);
+        assertNothing(last_arg.none);
+    }
+
+    constructorTest() {
+        JavaScriptProgram js("globalThis.t = new qore.HashTaker('orders', {fields: {amount: 'int'}});
+globalThis.name = globalThis.t.name;", "constructor.js");
+        assertEq({"fields": {"amount": "int"}}, last_arg);
+        assertEq("orders", js.getGlobal().name);
+    }
+
+    methodTest() {
+        JavaScriptProgram js("const t = new qore.HashTaker('orders');
+globalThis.rv = t.setOpts({limit: 10});", "method.js");
+        assertEq({"limit": 10}, last_arg);
+        assertEq(10, js.getGlobal().rv.limit);
+    }
+
+    staticMethodTest() {
+        JavaScriptProgram js("globalThis.rv = qore.HashTaker.countKeys({a: 1, b: 2, c: 3});", "static.js");
+        assertEq(3, js.getGlobal().rv);
+        assertEq({"a": 1, "b": 2, "c": 3}, last_arg);
+    }
+
+    nullPrototypeTest() {
+        JavaScriptProgram js("const o = Object.create(null);
+o.a = 1;
+qore.take_hash(o);", "null-proto.js");
+        assertEq({"a": 1}, last_arg);
+    }
+
+    notRecordTest() {
+        # only plain objects are records: the objects of Qore objects and namespaces, objects of JavaScript classes,
+        # built-in collections and proxies are refused as before
+        foreach string expr in ((
+            "new qore.HashTaker('x')",
+            "qore",
+            "new (class Order { constructor() { this.id = 1; } })()",
+            "new Map([['a', 1]])",
+            "new Set([1])",
+            "new Uint8Array([7, 8])",
+            "new Error('x')",
+            "/x/",
+            "new Proxy({a: 1}, {})",
+        )) {
+            assertThrows("JAVASCRIPT-EXCEPTION", "take_hash\\(object<::V8::JavaScriptObject>\\)",
+                sub () { JavaScriptProgram js("qore.take_hash(" + expr + ");", "not-record.js"); }, NOTHING, expr);
+        }
+        # a spread copy of a class instance is a plain object
+        JavaScriptProgram js("class Order { constructor(id) { this.id = id; } }
+qore.take_hash({...new Order(7)});", "spread.js");
+        assertEq({"id": 7}, last_arg);
+    }
+
+    inheritedTest() {
+        # a parent's variant that takes the object gets it
+        JavaScriptProgram js("const o = {a: 1};
+const c = new qore.HashChild();
+globalThis.rv = c.m(o);
+globalThis.same = qore.take_auto(o) === o;", "inherited-auto.js");
+        assertEq("parent", js.getGlobal().rv);
+        assertTrue(last_arg instanceof JavaScriptObject);
+        js = new JavaScriptProgram("globalThis.rv = qore.HashChild.sm({a: 1});", "inherited-static.js");
+        assertEq("parent", js.getGlobal().rv);
+        assertTrue(last_arg instanceof JavaScriptObject);
+        # a parent's variant that takes a hash gets the converted object
+        js = new JavaScriptProgram("globalThis.rv = new qore.IntChild().m({a: 1});", "inherited-hash.js");
+        assertEq("parent", js.getGlobal().rv);
+        assertEq({"a": 1}, last_arg);
+    }
+
+    roundTripTest() {
+        # a hash that Qore gave to JavaScript is passed back as a hash
+        JavaScriptProgram js("const h = qore.take_hash({a: 1});
+h.b = 2;
+qore.take_hash(h);", "round-trip.js");
+        assertEq({"a": 1, "b": 2}, last_arg);
+    }
+
+    autoTest() {
+        # a parameter that takes any value gets the object itself, which comes back as the same object
+        JavaScriptProgram js("const o = {a: 1};
+globalThis.same = qore.take_auto(o) === o;", "auto.js");
+        assertTrue(js.getGlobal().same);
+        assertTrue(last_arg instanceof JavaScriptObject);
+    }
+
+    variadicTest() {
+        # the call that the variadic variant takes is unchanged: the object keeps its identity, and its getter is not
+        # read
+        calls = 0;
+        JavaScriptProgram js("let reads = 0; const o = {get x() { return ++reads; }};
+globalThis.same = qore.echo_arg('abc', o) === o; globalThis.reads = reads;", "variadic.js");
+        assertTrue(js.getGlobal().same);
+        assertEq(0, js.getGlobal().reads);
+        assertEq(1, calls);
+        # the hash variant takes a list first argument
+        calls = 0;
+        js = new JavaScriptProgram("let reads = 0; const o = {get x() { return ++reads; }};
+qore.echo_arg(['abc'], o); globalThis.reads = reads;", "variadic-hash.js");
+        assertEq({"x": 1}, last_arg);
+        assertEq(1, js.getGlobal().reads);
+        assertEq(1, calls);
+    }
+
+    inapplicableObjectTest() {
+        calls = 0;
+        JavaScriptProgram js("globalThis.a = qore.choose('abc', {x: 1}); globalThis.b = qore.arity({x: 1});
+globalThis.c = qore.choose(1, {x: 1}); globalThis.d = qore.arity({x: 1}, 2);", "inapplicable.js");
+        assertEq("hash", js.getGlobal().a);
+        assertEq("hash", js.getGlobal().b);
+        # the object variants take the calls that they can take
+        assertEq("object", js.getGlobal().c);
+        assertEq("object", js.getGlobal().d);
+        assertEq(4, calls);
+    }
+
+    defaultTest() {
+        calls = 0;
+        JavaScriptProgram js("globalThis.a = qore.with_default({a: 'x', b: 'y'});
+globalThis.b = qore.with_default({a: 'x', b: 'y'}, '+'); globalThis.c = qore.with_default({a: 'x'}, 1);",
+            "default.js");
+        assertEq("x-y", js.getGlobal().a);
+        assertEq("x+y", js.getGlobal().b);
+        assertEq("object", js.getGlobal().c);
+        assertEq(3, calls);
+        # too many arguments for every variant: nothing is converted, and the runtime reports the call
+        calls = 0;
+        assertThrows("JAVASCRIPT-EXCEPTION", "RUNTIME-OVERLOAD-ERROR", sub () {
+            JavaScriptProgram js1("let reads = 0; const o = {get a() { return ++reads; }};
+try { qore.arity(o, 1, 2); } finally { globalThis.reads = reads; }", "too-many.js");
+        });
+        assertEq(0, calls);
+    }
+
+    ambiguousTest() {
+        calls = 0;
+        assertThrows("JAVASCRIPT-EXCEPTION", "RUNTIME-OVERLOAD-ERROR", sub () {
+            JavaScriptProgram js("qore.two_ways({a: 1}, {b: 2});", "ambiguous.js");
+        });
+        assertEq(0, calls);
+        # the objects that every variant needs as hashes are converted when one variant needs just those
+        JavaScriptProgram js("globalThis.rv = qore.nested_ways({a: 1}, {b: 2});", "nested.js");
+        assertEq("auto:object", js.getGlobal().rv);
+        assertEq(1, calls);
+    }
+
+    overloadTest() {
+        # a variant that takes the object is chosen, as before
+        JavaScriptProgram js("globalThis.rv = qore.take_object_or_hash({a: 1});", "overload.js");
+        assertEq("object", js.getGlobal().rv);
+    }
+
+    typedHashTest() {
+        # a typed hash takes the converted hash where its values match
+        JavaScriptProgram js("globalThis.rv = qore.take_int_hash({a: 1, b: 2});", "typed.js");
+        assertEq(3, js.getGlobal().rv);
+        assertEq({"a": 1, "b": 2}, last_arg);
+        # values of the wrong type: the call refuses the hash as it refuses any hash built at runtime
+        assertThrows("JAVASCRIPT-EXCEPTION", "RUNTIME-OVERLOAD-ERROR.*take_int_hash\\(hash<auto>\\)",
+            sub () { JavaScriptProgram js1("qore.take_int_hash({a: 'x'});", "typed-wrong.js"); });
+    }
+
+    negativeTest() {
+        # a parameter that takes no hash refuses the object as before
+        assertThrows("JAVASCRIPT-EXCEPTION", "take_int.*JavaScriptObject",
+            sub () { JavaScriptProgram js("qore.take_int({a: 1});", "negative.js"); });
+    }
+
+    moduleClassTest() {
+        # the options of a Qore module's class, as a JavaScript object
+        TmpDir tmp();
+        string path = join_paths(tmp.path, "orders.csv");
+        File f();
+        f.open2(path, O_CREAT | O_WRONLY | O_TRUNC);
+        f.write("id,region,amount\n1,EU,120\n2,US,340\n");
+        f.close();
+        JavaScriptProgram js("const csv = new qore.CsvUtil.CsvFileIterator(" + make_json(path) + ",
+    {header_names: true, fields: {amount: 'int'}});
+const rows = [];
+while (csv.next()) {
+    const row = csv.getValue();
+    rows.push(row.region + ':' + (row.amount + 1));
+}
+globalThis.rows = rows.join(',');", "module-class.js");
+        assertEq("EU:121,US:341", js.getGlobal().rows);
+    }
+
+    cycleTest() {
+        # an object that contains itself is converted once: the repeated reference has no value
+        JavaScriptProgram js("const o = {a: 1};
+o.self = o;
+qore.take_hash(o);", "cycle.js");
+        assertEq(1, last_arg.a);
+        assertNothing(last_arg.self);
+    }
+}

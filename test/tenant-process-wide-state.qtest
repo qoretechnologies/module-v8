@@ -272,8 +272,6 @@ class TenantProcessWideStateTest inherits QUnit::Test {
                 "is enabled for the options/app (qoretechnologies/qore#8616)",
             "TypeScriptAppRestClient::extractOAuth1Options": "works on its arguments: extracts OAuth 1.0a options "
                 "from connection options (qoretechnologies/qore#8616)",
-            "TypeScriptAppRestClient::rfc5849PercentEncode": "works on its arguments: RFC 5849 percent-encoding "
-                "(qoretechnologies/qore#8616)",
             "TypeScriptAppRestClient::buildOAuth1AuthorizationHeader": "works on its arguments: builds OAuth 1.0a "
                 "Authorization header (qoretechnologies/qore#8616)",
             "TypeScriptAppRestClient::rethrowMappedCustomTokenError": "works on its arguments: maps custom token "
@@ -487,6 +485,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionDataProviderBase::setNewConnection": ROwnMethod,
             "TypeScriptActionDataProviderBase::connectionSet": ROwnMethod,
             "TypeScriptActionRecordBasedDataProvider::connectionSet": ROwnMethod,
+            "TypeScriptActionDataProviderBase::callDynamicType": ROwnMethod,
             "TypeScriptActionDataProviderBase::checkUpdateRestOptions": ROwnMethod,
             "TypeScriptActionDataProviderBase::getActionOptionsWithOptionsCached": ROwnMethod,
             "TypeScriptActionDataProviderBase::getActionOptionsWithOptionsIntern": ROwnMethod,

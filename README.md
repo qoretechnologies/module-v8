@@ -10,6 +10,42 @@ TypeScript execution uses Node's built-in compiler where available, or the
 `typescript` package (`node-typescript` on Debian/Ubuntu). The separately built
 `ts/` app catalogue is optional; see `debian/README.source` for package scope.
 
+## Local builds and tests
+
+Use matching Node headers and libnode. For a separate Node 24 installation,
+set `NODE_INCLUDE_DIR` to its `include/node` directory and `NODE_LIB_DIR`
+to its `lib` directory before configuring. CMake looks for the library with
+the headers' `NODE_MODULE_VERSION` first. With `NODE_LIB_DIR` set it searches
+only that directory. Otherwise you can select a versioned library explicitly
+with `-DLIBNODE=/path/to/libnode.so.137`. A development symlink must resolve
+to a library whose name carries the matching ABI number. Configuration fails
+if the real file is unversioned (for example, a regular file named `libnode.so`),
+even with `-DLIBNODE`. Install a versioned libnode matching the headers so
+CMake can verify the ABI.
+On macOS, point `NODE_LIB_DIR` at the directory containing the matching
+versioned dylib (for example, `/opt/nodejs/lib/libnode.115.dylib` for ABI 115).
+
+Where the Node.js library that the module embeds is built without Amaro, its
+TypeScript type stripper (as Debian's and Ubuntu's are: there
+`module.stripTypeScriptTypes()` exists but throws `ERR_NO_TYPESCRIPT`), the
+module loads the `typescript` package instead, and a local build must be able
+to find it, or the TypeScript programs and tests fail with
+`QORE_TYPESCRIPT_UNAVAILABLE`. A local CMake build loads the package by the name
+`typescript` (the CMake option `QORE_TYPESCRIPT_MODULE`), which the embedded
+Node.js does not resolve to a system package by itself. Either configure the
+build with the absolute path of the compiler, as the Debian package does:
+
+```bash
+cmake -DQORE_TYPESCRIPT_MODULE=/usr/share/nodejs/typescript/lib/typescript.js ..
+```
+
+or give the directory of the package in `NODE_PATH` when running the module and
+its tests, for example where TypeScript comes from Debian's `node-typescript`:
+
+```bash
+NODE_PATH=/usr/share/nodejs qore --enable-debug test/sandbox-uncontrolled-api.qtest -v
+```
+
 ## CI verification after merges
 
 For pushes to `develop`, the `tree-already-tested` preflight checks whether the

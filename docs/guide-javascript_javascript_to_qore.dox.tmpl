@@ -11,11 +11,43 @@
     |\c array|\c list
     |\c string|\c string
     |\c Date|absolute \c date in the local time zone, with millisecond precision (see below)
-    |\c object|@ref V8::JavaScriptObject
+    |\c object|@ref V8::JavaScriptObject; a \c hash where a %Qore parameter takes one (see @ref v8javascript_javascript_objects_as_hashes)
     |\c null, \c undefined|\c NOTHING
 
     @ref V8::JavaScriptObject::toData() "JavaScriptObject::toData()" converts a \c Date in an object or array in the
     same way; an invalid \c Date (whose time value is \c NaN) raises \c JAVASCRIPT-TYPE-ERROR.
+
+    @section v8javascript_javascript_objects_as_hashes JavaScript Objects as Hashes
+
+    A plain JavaScript object (one whose prototype is \c Object.prototype or \c null, such as an object literal or a
+    %Qore \c hash in JavaScript) passed to a %Qore function, constructor or method is passed as a \c hash when no
+    variant (of its own or of a parent class) takes the call as it is, and a variant takes it with the object as a
+    \c hash (\c hash, \c *hash or a typed hash such as \c hash<string, int>) at its position: all of the variant's
+    arguments are checked, its default values and the arguments past its parameters (taken by a variant with
+    \c ..., ignored without strict arguments), before the object is read.  The object is converted as returned by
+    @ref V8::JavaScriptObject::toData() "JavaScriptObject::toData()": its arrays become lists and its objects hashes,
+    recursively, and an object that contains itself is converted once (the repeated reference has no value).  The
+    call then checks the hash as it checks any hash built at runtime: a typed hash takes it only if its values have
+    the value type, and a hashdecl does not take it.  A parameter that takes the object itself (\c auto, \c object
+    or @ref V8::JavaScriptObject) gets the object, so that it can be returned to JavaScript unchanged, and a call
+    that a variant takes with the object, such as one with variadic arguments, is not changed; when variants of a
+    function take an object and a hash, the object variant is called.  Other objects are never converted: the
+    objects of %Qore objects and namespaces, objects of JavaScript classes (copy one into a plain object with
+    <tt>{...obj}</tt>), built-in objects such as \c Map, \c Set, typed arrays and \c Error, and proxies.  A getter of
+    the object runs when it is converted, and an exception that it throws ends the call (it reaches JavaScript as
+    a %Qore \c JAVASCRIPT-EXCEPTION).  When several variants take the call with objects as hashes, the objects that
+    all of them need as hashes are converted if one of them needs just those; otherwise (\c (hash, object) and
+    \c (object, hash) given two objects) no object is converted, and the call raises \c RUNTIME-OVERLOAD-ERROR.  For example, in a
+    @ref V8::JavaScriptProgram "JavaScriptProgram" of a %Qore program that loaded the \c CsvUtil module:
+    @code{.js}
+const csv = new qore.CsvUtil.CsvFileIterator("orders.csv", {header_names: true, fields: {amount: "int"}});
+while (csv.next()) {
+    console.log(csv.getValue().amount);
+}
+    @endcode
+
+    A %Qore \c hash is a JavaScript object (see @ref v8javascript_qore_to_javascriptguide), so a hash that %Qore
+    returned to JavaScript is passed back as a hash.
 
     Other JavaScript types cannot be converted to %Qore; attempting to convert an unsupported type will result in a
     runtime exception.

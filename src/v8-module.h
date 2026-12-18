@@ -37,7 +37,12 @@
 #include <v8-script.h>
 */
 
+// Qore's headers are included with default visibility: the module is built with -fvisibility=hidden, and the type
+// information of a class of libqore without a key function (AbstractException) must stay the one that libqore
+// exports, as exceptions thrown by libqore are caught here by type (qore#9388)
+#pragma GCC visibility push(default)
 #include <qore/Qore.h>
+#pragma GCC visibility pop
 
 //! the name of the module
 #define QORE_V8_MODULE_NAME "v8"
@@ -47,10 +52,10 @@
 #define QORE_V8_LANG_NAME "V8"
 
 // module registration function
-DLLEXPORT extern "C" void v8_qore_module_desc(QoreModuleInfo& mod_info);
+extern "C" DLLEXPORT void v8_qore_module_desc(QoreModuleInfo& mod_info);
 
 // export function for other language modules
-//DLLEXPORT extern "C" int v8_module_import(ExceptionSink* xsink, QoreProgram* pgm, const char* module,
+//extern "C" DLLEXPORT int v8_module_import(ExceptionSink* xsink, QoreProgram* pgm, const char* module,
 //    const char* symbol);
 
 DLLLOCAL extern QoreNamespace* V8NS;

@@ -38,6 +38,7 @@ make install
 # catalog root, and no catalog directory beside the installed module sources (qore#8869)
 python3 -I "${MODULE_SRC_DIR}/test/test_check_installed_catalogs.py"
 python3 -I "${MODULE_SRC_DIR}/test/test_check_dox_inputs.py"
+python3 -I "${MODULE_SRC_DIR}/test/test_libnode.py"
 python3 -I "${MODULE_SRC_DIR}/test/check_installed_catalogs.py" "${MODULE_SRC_DIR}" \
     "${MODULE_SRC_DIR}/build/install_manifest.txt"
 

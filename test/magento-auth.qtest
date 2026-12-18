@@ -154,6 +154,8 @@ class MagentoAuthTest inherits QUnit::Test {
         addTestCase("Independent Magento 2.4.9 Hmac::sign() SHA-256 test vectors and opt-in guard",
             \magento249VectorsTest());
         addTestCase("PHP 8 ksort() order of the signed parameters (qore#8681)", \phpKsortTest());
+        addTestCase("OAuth 1.0a signature_method validation, credential type checks, and no secret leakage (qore#8738)",
+            \oauth1ValidationAndSignatureMethodTest());
         if (hasMagentoAuthCatalogue()) {
             addTestCase("Connection-level: integration access token (sync + async + masking)", \connBearerTest());
             addTestCase("Connection-level: OAuth 1.0a HMAC-SHA256 (sync + async + raw + masking)", \connOAuth1Test());
@@ -206,9 +208,36 @@ class MagentoAuthTest inherits QUnit::Test {
         });
     }
 
+    #! Local RFC 5849 percent-encoder helper for formatting expected signatures in test assertions
+    private static string pctEncode(string str) {
+        binary b = str.toBinary();
+        string out = "";
+        int len = b.size();
+        for (int i = 0; i < len; ++i) {
+            int c = b[i];
+            if ((c >= 0x41 && c <= 0x5A)
+                || (c >= 0x61 && c <= 0x7A)
+                || (c >= 0x30 && c <= 0x39)
+                || c == 0x2D || c == 0x2E || c == 0x5F || c == 0x7E) {
+                out += chr(c);
+            } else {
+                out += sprintf("%%%02X", c);
+            }
+        }
+        return out;
+    }
+
     magento249VectorsTest() {
-        assertEq("abc-._~012%20%21%27%28%29%2A%5B%5D",
-            TypeScriptAppRestClient::rfc5849PercentEncode("abc-._~012 !'()*[]"));
+        # Verify RFC 5849 percent-encoding indirectly through buildOAuth1AuthorizationHeader()
+        string h_enc = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com", "/rest/V1/orders", {
+                "consumer_key": "ck",
+                "consumer_secret": "cs",
+                "access_token": "at",
+                "access_token_secret": "ats",
+            }, "1700000000", "abc-._~012 !'()*[]");
+        assertRegex('oauth_nonce="abc-._~012%20%21%27%28%29%2A%5B%5D"', h_enc,
+            "RFC 5849 percent-encoding encodes reserved/space chars and preserves unreserved chars");
 
         hash<string, string> vec_creds = {
             "consumer_key": "magento_ck_vec",
@@ -225,7 +254,7 @@ class MagentoAuthTest inherits QUnit::Test {
             "/rest/V1/orders?searchCriteria[pageSize]=10&searchCriteria[currentPage]=1",
             vec_creds, "1700000000", "fixednonce123456");
         assertRegex('oauth_signature="'
-            + TypeScriptAppRestClient::rfc5849PercentEncode("uKn56LG1qOasvuYQlC6TuqQmOTT0h7xq1WzG3bd0v0Y=") + '"', h1);
+            + pctEncode("uKn56LG1qOasvuYQlC6TuqQmOTT0h7xq1WzG3bd0v0Y=") + '"', h1);
 
         # Vector 2: array index >= 10 (Magento ksort on raw keys: [10] < [1])
         string h2 = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
@@ -235,7 +264,7 @@ class MagentoAuthTest inherits QUnit::Test {
             + "&searchCriteria[filter_groups][10][filters][0][field]=store_id",
             vec_creds, "1700000000", "fixednonce123456");
         assertRegex('oauth_signature="'
-            + TypeScriptAppRestClient::rfc5849PercentEncode("/RXWYz4JrHFZihn5hOtglyOSdxMXRlue2czC95oO6kY=") + '"', h2);
+            + pctEncode("/RXWYz4JrHFZihn5hOtglyOSdxMXRlue2czC95oO6kY=") + '"', h2);
 
         # Vector 3: duplicate keys (Magento associative array: last value wins)
         string h3 = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
@@ -243,7 +272,7 @@ class MagentoAuthTest inherits QUnit::Test {
             "/rest/V1/store/storeConfigs?storeCodes[]=a&storeCodes[]=b",
             vec_creds, "1700000000", "fixednonce123456");
         assertRegex('oauth_signature="'
-            + TypeScriptAppRestClient::rfc5849PercentEncode("6lHFBe6i6z0jWZ5BxdEiSyEgsmX7hu0xjAkrjsfpxLY=") + '"', h3);
+            + pctEncode("6lHFBe6i6z0jWZ5BxdEiSyEgsmX7hu0xjAkrjsfpxLY=") + '"', h3);
 
         # Vector 4: application/x-www-form-urlencoded POST body (with unanchored x_oauth_y excluded)
         string h4 = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
@@ -252,7 +281,7 @@ class MagentoAuthTest inherits QUnit::Test {
             vec_creds, "1700000000", "fixednonce123456",
             "a=hello%20world&b=1");
         assertRegex('oauth_signature="'
-            + TypeScriptAppRestClient::rfc5849PercentEncode("R6hQeY1+GvYB2hR9MWxiCX6im0IF0PduG9ZRPa+chMw=") + '"', h4);
+            + pctEncode("R6hQeY1+GvYB2hR9MWxiCX6im0IF0PduG9ZRPa+chMw=") + '"', h4);
 
         string h4_proto = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
             "POST", "https://store.example.com",
@@ -267,7 +296,7 @@ class MagentoAuthTest inherits QUnit::Test {
             "/rest/V1/orders?b=x+y",
             vec_creds, "1700000000", "fixednonce123456");
         assertRegex('oauth_signature="'
-            + TypeScriptAppRestClient::rfc5849PercentEncode("lDEv/LX4v8O2iN9LQCxHEKwhWPf25wHkzJJRSgtlPdk=") + '"', h5);
+            + pctEncode("lDEv/LX4v8O2iN9LQCxHEKwhWPf25wHkzJJRSgtlPdk=") + '"', h5);
 
         # Vector 6: raw '+' in bracketed query key -> preserved as literal '+' (removeNestedArrays drops parse_str array)
         string h6 = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
@@ -275,7 +304,7 @@ class MagentoAuthTest inherits QUnit::Test {
             "/rest/V1/orders?a[0]=x+y",
             vec_creds, "1700000000", "fixednonce123456");
         assertRegex('oauth_signature="'
-            + TypeScriptAppRestClient::rfc5849PercentEncode("+2z8NyESI8PCIoBRB48epELwHACZ8IFLQt0CVrUCjhU=") + '"', h6);
+            + pctEncode("+2z8NyESI8PCIoBRB48epELwHACZ8IFLQt0CVrUCjhU=") + '"', h6);
 
         # Vector 7: query key containing '.' -> parse_str adds q_x alongside q.x
         string h7 = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
@@ -283,7 +312,7 @@ class MagentoAuthTest inherits QUnit::Test {
             "/rest/V1/orders?q.x=1",
             vec_creds, "1700000000", "fixednonce123456");
         assertRegex('oauth_signature="'
-            + TypeScriptAppRestClient::rfc5849PercentEncode("vvU5y+ckTLPpM/pMYLPrLcUCmXnAa/io4Oo9clO84KY=") + '"', h7);
+            + pctEncode("vvU5y+ckTLPpM/pMYLPrLcUCmXnAa/io4Oo9clO84KY=") + '"', h7);
 
         # Edge cases pinned against Magento 2.4.9 (Magento\Framework\Oauth\Helper\Request::_processRequest() +
         # Oauth::processNonRequiredParams() + Hmac::sign() with vec_creds, ts=1700000000, nonce=fixednonce123456):
@@ -296,7 +325,7 @@ class MagentoAuthTest inherits QUnit::Test {
             "/rest/V1/orders?a[0]=&x=1",
             vec_creds, "1700000000", "fixednonce123456");
         assertRegex('oauth_signature="'
-            + TypeScriptAppRestClient::rfc5849PercentEncode("OzL8Vb/o5KTqvpryIsv4SDd9D019IyI11/tJq7UfnKU=") + '"',
+            + pctEncode("OzL8Vb/o5KTqvpryIsv4SDd9D019IyI11/tJq7UfnKU=") + '"',
             h_empty_bracket, "empty bracketed query value (?a[0]=&x=1) matches Magento 2.4.9");
 
         string h_empty_sc = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
@@ -304,11 +333,11 @@ class MagentoAuthTest inherits QUnit::Test {
             "/rest/V1/orders?searchCriteria[filter_groups][0][filters][0][value]=&x=1",
             vec_creds, "1700000000", "fixednonce123456");
         assertRegex('oauth_signature="'
-            + TypeScriptAppRestClient::rfc5849PercentEncode("+AzqMFM/1zxlqm+vxXtCYgGq9v1d2ppXBT5meao7Db8=") + '"',
+            + pctEncode("+AzqMFM/1zxlqm+vxXtCYgGq9v1d2ppXBT5meao7Db8=") + '"',
             h_empty_sc, "empty searchCriteria filter value matches Magento 2.4.9");
 
         string expected_x1_sig = 'oauth_signature="'
-            + TypeScriptAppRestClient::rfc5849PercentEncode("wtZcOYCl8EgFJEWk+lpTVabRF3ln3ZJjSpvAriu0Vfc=") + '"';
+            + pctEncode("wtZcOYCl8EgFJEWk+lpTVabRF3ln3ZJjSpvAriu0Vfc=") + '"';
         assertRegex(expected_x1_sig, TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
             "GET", "https://store.example.com",
             "/rest/V1/orders?a[0]=b=&x=1",
@@ -336,7 +365,7 @@ class MagentoAuthTest inherits QUnit::Test {
             vec_creds, "1700000000", "fixednonce123456",
             "q.x=1");
         assertRegex('oauth_signature="'
-            + TypeScriptAppRestClient::rfc5849PercentEncode("thtRRCK/z/OluWHkYXD0zKshqJxjgf11nM4j3ZoH7IA=") + '"',
+            + pctEncode("thtRRCK/z/OluWHkYXD0zKshqJxjgf11nM4j3ZoH7IA=") + '"',
             h_body_dot, "dotted form-body key (q.x=1) matches Magento 2.4.9 parse_str()");
 
         # Pass 1 protocol-parameter filter (/oauth_[a-z_-]+/):
@@ -350,7 +379,7 @@ class MagentoAuthTest inherits QUnit::Test {
             "/rest/V1/orders?x.oauth_y=1&x=1",
             vec_creds, "1700000000", "fixednonce123456");
         assertRegex('oauth_signature="'
-            + TypeScriptAppRestClient::rfc5849PercentEncode("7F4WacF5DKMhFtyDhPNxtdzVRCvmNTmwCPtWYUq2wPg=") + '"',
+            + pctEncode("7F4WacF5DKMhFtyDhPNxtdzVRCvmNTmwCPtWYUq2wPg=") + '"',
             h_dot_oauth, "dotted oauth_* query key (?x.oauth_y=1&x=1) is filtered in Pass 1 like Magento 2.4.9");
 
         # Repeated plain/bracketed key vectors (qore#8668):
@@ -520,7 +549,7 @@ class MagentoAuthTest inherits QUnit::Test {
                 v.method, "https://store.example.com", v.path,
                 vec_creds, "1700000000", "fixednonce123456", v.body);
             assertRegex('oauth_signature="'
-                + TypeScriptAppRestClient::rfc5849PercentEncode(v.sig) + '"',
+                + pctEncode(v.sig) + '"',
                 hdr, v.desc + " matches Magento 2.4.9");
         }
 
@@ -659,7 +688,7 @@ class MagentoAuthTest inherits QUnit::Test {
                 v.method, "https://store.example.com", v.path,
                 vec_creds, "1700000000", "fixednonce123456", v.body);
             assertRegex('oauth_signature="'
-                + TypeScriptAppRestClient::rfc5849PercentEncode(v.sig) + '"',
+                + pctEncode(v.sig) + '"',
                 hdr, v.desc + " matches Magento 2.4.9");
         }
 
@@ -673,6 +702,149 @@ class MagentoAuthTest inherits QUnit::Test {
         assertThrows("OAUTH1-ERROR", sub () {
             TypeScriptAppRestClient::buildOAuth1AuthorizationHeader("GET", "https://example.com", "/", {});
         });
+    }
+
+    private assertOAuth1ErrorNoSecret(code fn, list<string> secrets, string label) {
+        bool threw = False;
+        try {
+            fn();
+        } catch (hash<ExceptionInfo> ex) {
+            threw = True;
+            assertEq("OAUTH1-ERROR", ex.err, label + ": error code must be OAUTH1-ERROR (got " + ex.err + ": " + ex.desc + ")");
+            foreach string s in (secrets) {
+                assertFalse(index(ex.err, s) >= 0, label + ": error code must not leak secret");
+                assertFalse(index(ex.desc, s) >= 0, label + ": error desc must not leak secret: " + ex.desc);
+            }
+        }
+        assertTrue(threw, label + ": expected OAUTH1-ERROR exception");
+    }
+
+    oauth1ValidationAndSignatureMethodTest() {
+        list<string> secrets = ("SEC_CK_91827", "SEC_CS_82736", "SEC_AT_73645", "SEC_ATS_64554");
+        hash<auto> valid = {
+            "consumer_key": secrets[0],
+            "consumer_secret": secrets[1],
+            "access_token": secrets[2],
+            "access_token_secret": secrets[3],
+        };
+
+        # 1. Signature method: HMAC-SHA256 (default, empty string, and explicit) and HMAC-SHA1 must match their declared digest
+        string h_default = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com", "/rest/V1/orders", valid, "1700000000", "n1");
+        string h_empty_sig = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com", "/rest/V1/orders", valid + {"signature_method": ""},
+            "1700000000", "n1");
+        string h_sha256 = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com", "/rest/V1/orders", valid + {"signature_method": "HMAC-SHA256"},
+            "1700000000", "n1");
+        assertEq(h_default, h_sha256, "default signature_method is HMAC-SHA256");
+        assertEq(h_default, h_empty_sig, "empty signature_method maps to default HMAC-SHA256");
+        assertRegex('oauth_signature_method="HMAC-SHA256"', h_sha256);
+
+        # Pinned RFC 5849/3986 unreserved & reserved vector (computed independently in Python; does not use pctEncode)
+        string h_rfc3986 = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com", "/rest/V1/orders", {
+                "consumer_key": "ck a!*'();:@&=+$,/?#[]~._-",
+                "consumer_secret": "cs a!*'()~._-",
+                "access_token": "at b/c+d=e ~._-",
+                "access_token_secret": "ats ~._- !'()",
+            }, "1700000000", "abc-._~012 !'()*[]");
+        assertTrue(index(h_rfc3986, 'oauth_consumer_key="ck%20a%21%2A%27%28%29%3B%3A%40%26%3D%2B%24%2C%2F%3F%23%5B%5D~._-"') >= 0,
+            "RFC 3986 reserved/unreserved consumer_key encoding: " + h_rfc3986);
+        assertTrue(index(h_rfc3986, 'oauth_token="at%20b%2Fc%2Bd%3De%20~._-"') >= 0,
+            "RFC 3986 reserved/unreserved access_token encoding: " + h_rfc3986);
+        assertTrue(index(h_rfc3986, 'oauth_nonce="abc-._~012%20%21%27%28%29%2A%5B%5D"') >= 0,
+            "RFC 3986 reserved/unreserved nonce encoding: " + h_rfc3986);
+        assertTrue(index(h_rfc3986, 'oauth_signature="HoZp8Btm8NJ27sfkUsjSHtATl7pWXFjG3U%2BTkc6XZ4c%3D"') >= 0,
+            "pinned RFC 5849 signature with reserved chars and spaces in key, secret, token, and nonce: " + h_rfc3986);
+
+        string h_sha1 = TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+            "GET", "https://store.example.com", "/rest/V1/orders", valid + {"signature_method": "HMAC-SHA1"},
+            "1700000000", "n1");
+        assertRegex('oauth_signature_method="HMAC-SHA1"', h_sha1);
+        string expected_sha1_base = "GET&" + pctEncode("https://store.example.com/rest/V1/orders") + "&"
+            + pctEncode("oauth_consumer_key=" + secrets[0] + "&oauth_nonce=n1&oauth_signature_method=HMAC-SHA1"
+                "&oauth_timestamp=1700000000&oauth_token=" + secrets[2] + "&oauth_version=1.0");
+        string expected_sha1_sig = hmac(CRYPTO_DIGEST_SHA1, expected_sha1_base,
+            pctEncode(secrets[1]) + "&" + pctEncode(secrets[3])).toBase64();
+        assertRegex('oauth_signature="' + pctEncode(expected_sha1_sig) + '"', h_sha1,
+            "HMAC-SHA1 signs with CRYPTO_DIGEST_SHA1");
+        assertNeq(h_sha256, h_sha1, "HMAC-SHA1 and HMAC-SHA256 produce distinct headers");
+
+        # Unsupported signature_method values must be refused with OAUTH1-ERROR (never silently signed with SHA-256)
+        foreach string bad_method in (("PLAINTEXT", "RSA-SHA1", "MD5", "hmac-sha256", "hmac-sha1")) {
+            assertOAuth1ErrorNoSecret(sub () {
+                TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+                    "GET", "https://store.example.com", "/rest/V1/orders",
+                    valid + {"signature_method": bad_method}, "1700000000", "n1");
+            }, secrets, sprintf("unsupported signature_method %y", bad_method));
+        }
+
+        # Overlong unsupported signature_method must be truncated to 64 chars + "..." in the error message
+        string long_method = strmul("X", 64) + "TRUNCATED_TAIL_999";
+        bool long_threw = False;
+        try {
+            TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+                "GET", "https://store.example.com", "/rest/V1/orders",
+                valid + {"signature_method": long_method}, "1700000000", "n1");
+        } catch (hash<ExceptionInfo> ex) {
+            long_threw = True;
+            assertEq("OAUTH1-ERROR", ex.err);
+            assertTrue(index(ex.desc, strmul("X", 64) + "...") >= 0,
+                "overlong signature_method truncated to 64 chars + ellipsis: " + ex.desc);
+            assertFalse(index(ex.desc, "TRUNCATED_TAIL_999") >= 0,
+                "overlong signature_method tail omitted from error: " + ex.desc);
+        }
+        assertTrue(long_threw, "overlong unsupported signature_method must throw OAUTH1-ERROR");
+
+        # 2. Missing (omitted) and empty-string cases for each required credential field
+        list<string> req_fields = ("consumer_key", "consumer_secret", "access_token", "access_token_secret");
+        foreach string f in (req_fields) {
+            hash<auto> missing = valid - f;
+            assertOAuth1ErrorNoSecret(sub () {
+                TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+                    "GET", "https://store.example.com", "/rest/V1/orders", missing, "1700000000", "n1");
+            }, secrets, sprintf("missing field %y", f));
+
+            hash<auto> empty_val = valid + {f: ""};
+            assertOAuth1ErrorNoSecret(sub () {
+                TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+                    "GET", "https://store.example.com", "/rest/V1/orders", empty_val, "1700000000", "n1");
+            }, secrets, sprintf("empty field %y", f));
+        }
+
+        # 3. Wrongly typed values for every credential field and signature_method (must raise OAUTH1-ERROR, never
+        # RUNTIME-TYPE-ERROR or RUNTIME-OVERLOAD-ERROR, and must never leak secret values)
+        list<auto> bad_types = (NULL, 123, 3.14, 2026-01-01T00:00:00Z, True, ("list-secret",),
+            {"nested": "hash-secret"}, <0102>);
+        list<string> type_secrets = secrets + ("list-secret", "hash-secret");
+        foreach string f in (req_fields + ("signature_method",)) {
+            foreach auto bad_val in (bad_types) {
+                hash<auto> bad_opts = valid + {f: bad_val};
+                assertOAuth1ErrorNoSecret(sub () {
+                    TypeScriptAppRestClient::buildOAuth1AuthorizationHeader(
+                        "GET", "https://store.example.com", "/rest/V1/orders", bad_opts, "1700000000", "n1");
+                }, type_secrets, sprintf("wrong type %s for field %y", bad_val.fullType(), f));
+            }
+        }
+
+        # 4. extractOAuth1Options(): empty oauth1_signature_method maps to default HMAC-SHA256; non-string or
+        # unsupported values throw OAUTH1-ERROR
+        *hash<auto> extracted_empty_sig = TypeScriptAppRestClient::extractOAuth1Options(
+            valid + {"oauth1_signature_method": ""}, "Magento");
+        assertEq("HMAC-SHA256", extracted_empty_sig.signature_method,
+            "extractOAuth1Options maps empty oauth1_signature_method to default HMAC-SHA256");
+        foreach string f in (req_fields) {
+            assertOAuth1ErrorNoSecret(sub () {
+                TypeScriptAppRestClient::extractOAuth1Options(valid + {f: 42}, "Magento");
+            }, secrets, sprintf("extractOAuth1Options wrong type int for %y", f));
+        }
+        assertOAuth1ErrorNoSecret(sub () {
+            TypeScriptAppRestClient::extractOAuth1Options(valid + {"oauth1_signature_method": 42}, "Magento");
+        }, secrets, "extractOAuth1Options wrong type int for oauth1_signature_method");
+        assertOAuth1ErrorNoSecret(sub () {
+            TypeScriptAppRestClient::extractOAuth1Options(valid + {"oauth1_signature_method": "PLAINTEXT"}, "Magento");
+        }, secrets, "extractOAuth1Options unsupported oauth1_signature_method PLAINTEXT");
     }
 
     #! the sign of the PHP comparison of a and b, and of b and a, as a string for the assertion messages
@@ -720,10 +892,10 @@ class MagentoAuthTest inherits QUnit::Test {
 
     #! the oauth_signature of a GET of https://h/p whose normalized parameters (before encoding) are \a params
     private static string expectedSignature(string params) {
-        string base = "GET&" + TypeScriptAppRestClient::rfc5849PercentEncode("https://h/p") + "&"
-            + TypeScriptAppRestClient::rfc5849PercentEncode(params + "&oauth_consumer_key=ck&oauth_nonce=n&"
+        string base = "GET&" + pctEncode("https://h/p") + "&"
+            + pctEncode(params + "&oauth_consumer_key=ck&oauth_nonce=n&"
                 "oauth_signature_method=HMAC-SHA256&oauth_timestamp=1700000000&oauth_token=at&oauth_version=1.0");
-        return 'oauth_signature="' + TypeScriptAppRestClient::rfc5849PercentEncode(
+        return 'oauth_signature="' + pctEncode(
             hmac(CRYPTO_DIGEST_SHA256, base, "cs&ats").toBase64()) + '"';
     }
 
@@ -994,6 +1166,24 @@ class MagentoAuthTest inherits QUnit::Test {
             "POST", "/rest/V1/custom", "a=hello%20world&b=1",
             {"Content-Type": "application/x-www-form-urlencoded"});
         assertEq(200, r_raw.status_code);
+
+        # Unsupported oauth1_signature_method on sync and async clients must fail with OAUTH1-ERROR (no secret leakage)
+        list<string> conn_secrets = ("SEC_CONN_CK_1", "SEC_CONN_CS_2", "SEC_CONN_AT_3", "SEC_CONN_ATS_4");
+        hash<auto> bad_client_opts = {
+            "url": sprintf("https://127.0.0.1:%d", tls_port),
+            "app": "Magento",
+            "consumer_key": conn_secrets[0],
+            "consumer_secret": conn_secrets[1],
+            "access_token": conn_secrets[2],
+            "access_token_secret": conn_secrets[3],
+            "oauth1_signature_method": "PLAINTEXT",
+        };
+        assertOAuth1ErrorNoSecret(sub () {
+            new TypeScriptAppRestClient(conn, bad_client_opts, True);
+        }, conn_secrets, "sync client with unsupported oauth1_signature_method");
+        assertOAuth1ErrorNoSecret(sub () {
+            new TypeScriptAppRestClientIo(bad_client_opts, NOTHING, "Magento");
+        }, conn_secrets, "async client with unsupported oauth1_signature_method");
     }
 
     connPasswordTest() {
