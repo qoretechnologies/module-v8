@@ -26,17 +26,27 @@ const commonFields: Record<string, TQoreAppActionOption> = {
   update_time: { type: 'string' },
 };
 
+// The v2 value formats of custom fields, as the v2 API documents them for writes (2026-12-18 revision): a monetary value
+// is an object with its currency (a plain number is rejected), options are given by their integer IDs, a date range is
+// a value with an end date (until), and users, persons and organizations by their integer IDs. Time ranges are not
+// documented and keep their previous format.
 export const PipedriveTypeToQoreTypeMap: Record<string, TQoreType> = {
   varchar: 'string',
   varchar_auto: 'string',
   text: 'string',
   double: 'number',
-  monetary: 'number',
-  set: { type: 'list', element_type: 'string' },
-  enum: 'string',
-  user: 'number',
-  org: 'number',
-  people: 'number',
+  monetary: {
+    type: 'hash',
+    fields: {
+      value: { type: 'number', required: true },
+      currency: { type: 'string' },
+    },
+  },
+  set: { type: 'list', element_type: 'integer' },
+  enum: 'integer',
+  user: 'integer',
+  org: 'integer',
+  people: 'integer',
   phone: 'string',
   time: 'string',
   timerange: {
@@ -50,8 +60,8 @@ export const PipedriveTypeToQoreTypeMap: Record<string, TQoreType> = {
   daterange: {
     type: 'hash',
     fields: {
-      from: { type: 'string' },
-      to: { type: 'string' },
+      value: { type: 'string' },
+      until: { type: 'string' },
     },
   },
   stage: 'softstring',
