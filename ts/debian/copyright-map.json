@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "vendor_manifest_sha256": "6fa808644a9ba78aad5f40e6bf2cd2b9f055db61ded4506e4c3bb2dca50d05d0",
+  "vendor_manifest_sha256": "b37d9f05cfc4155eff8765791db1fb20c726bdafe54ee8e62177c7e22e5a12b4",
   "publication_cleared": false,
   "publication_hold": "Facebook SDK Launchpad hosting eligibility awaits confirmation. Copyright mapping does not grant hosting approval.",
   "archives": [
@@ -3080,29 +3080,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "@icons-material-npm-0.2.4-7c2363ec33-133518adf9.zip",
-      "sha256": "a5309691cdec9f6c1a9f9031c9efad1c3db344f4b5e21ba6913774af52ade23a",
-      "name": "@icons/material",
-      "version": "0.2.4",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "case <case@casesandberg.com>",
-      "evidence": [
-        "node_modules/@icons/material/package.json",
-        "node_modules/@icons/material/svg/copyright.svg"
-      ],
-      "file_count": 4516,
-      "members_sha256": "fbc0e54c088af2746cb6d48c705c3092719d63115c2a5092c1a4d8157f8ecd86",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "@internationalized-date-npm-3.10.1-2659269f89-2b7a8144a9.zip",
       "sha256": "0900f867351b69aedf7328648b386eec87ae8a3535c52832c8d26938139738de",
       "name": "@internationalized/date",
@@ -4921,35 +4898,10 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "@qoretechnologies-reqraft-npm-0.7.14-0519208d3c-229193117e.zip",
-      "sha256": "8fb76edf4b2a882b7487ca037bf631dc6d138b077225a79f53a54a6414051905",
-      "name": "@qoretechnologies/reqraft",
-      "version": "0.7.14",
-      "declared_license": "ISC",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2020 Qore Technologies, s.r.o."
-      ],
-      "author_metadata": {
-        "name": "Qore Technologies"
-      },
-      "evidence": [
-        "node_modules/@qoretechnologies/reqraft/package.json",
-        "node_modules/@qoretechnologies/reqraft/LICENSE"
-      ],
-      "file_count": 193,
-      "members_sha256": "da64ce388d718756cb4c48bd5ead2b765f81ce4d9791948cccc4570414497e04",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "@qoretechnologies-ts-toolkit-npm-0.5.81-5f2eafe581-fc99e2bafc.zip",
-      "sha256": "1f22acf29126e35d2033876ad9edfc1bfc605567755fc604612bc72497b057c7",
+      "archive": "@qoretechnologies-ts-toolkit-npm-0.5.86-40b8594cb9-50bcd62070.zip",
+      "sha256": "ba915322637c31b9fc8c2cb04d120842220a89d9f0f1cfba5c446f95bd3cc6c0",
       "name": "@qoretechnologies/ts-toolkit",
-      "version": "0.5.81",
+      "version": "0.5.86",
       "declared_license": "ISC",
       "license": "MIT",
       "archive_licenses": [
@@ -8727,53 +8679,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "@tanstack-query-core-npm-4.41.0-ab646162c6-e8a502c855.zip",
-      "sha256": "4b97de08f45e8554362abd8177c6be406566bbf95578c4d4db877ca63f550fd5",
-      "name": "@tanstack/query-core",
-      "version": "4.41.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2021-present Tanner Linsley"
-      ],
-      "author_metadata": "tannerlinsley",
-      "evidence": [
-        "node_modules/@tanstack/query-core/package.json",
-        "node_modules/@tanstack/query-core/LICENSE"
-      ],
-      "file_count": 210,
-      "members_sha256": "4bd5a5c3de6e4c2ff8d59621edff7bdfff587d33c5f27bd35a530c2008502b5b",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "@tanstack-react-query-npm-4.42.0-f9aa71b135-2258f4d592.zip",
-      "sha256": "4461121136aea179cb5cb0cec44e86fdc8a224c29c51b3340db7ceee89176588",
-      "name": "@tanstack/react-query",
-      "version": "4.42.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2021-present Tanner Linsley",
-        "Facebook, Inc. and its affiliates."
-      ],
-      "author_metadata": "tannerlinsley",
-      "evidence": [
-        "node_modules/@tanstack/react-query/package.json",
-        "node_modules/@tanstack/react-query/LICENSE"
-      ],
-      "file_count": 257,
-      "members_sha256": "48e1f356b0e1d053200a8f59bfcf1a8a59cf544681f60024e59b9302d358c8a0",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "@tootallnate-once-npm-2.0.1-cd8ffd9654-23b01a3414.zip",
       "sha256": "e01b60580fdb2aef5a6917f91f6372cddba559162d51e8637d345e6c90fca441",
       "name": "@tootallnate/once",
@@ -9108,29 +9013,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "@types-estree-jsx-npm-1.0.5-b8759e98c2-07b3543315.zip",
-      "sha256": "f13c134fcc70716ce146c6be037ae94ee3b39c2716bfbb46155e2c7e218c9e6d",
-      "name": "@types/estree-jsx",
-      "version": "1.0.5",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Microsoft Corporation."
-      ],
-      "author_metadata": null,
-      "evidence": [
-        "node_modules/@types/estree-jsx/package.json",
-        "node_modules/@types/estree-jsx/LICENSE"
-      ],
-      "file_count": 4,
-      "members_sha256": "bd2adb0fb9560a146d0ad1beebb3766fba00dfbf477458d3fee5237a123a0a05",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "@types-estree-npm-1.0.8-2195bac6d6-39d34d1afa.zip",
       "sha256": "16bcf9ac589d45f6f3e2938d9c2face4a5b8db44b8e6cd45efc5ffec743b1743",
       "name": "@types/estree",
@@ -9187,29 +9069,6 @@
       "sha256": "3af8831c14d161ff0cb67d41ee360564c83ff6e75e981d9f755301b6c618c07f",
       "name": "@types/hast",
       "version": "2.3.10",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Microsoft Corporation."
-      ],
-      "author_metadata": null,
-      "evidence": [
-        "node_modules/@types/hast/package.json",
-        "node_modules/@types/hast/LICENSE"
-      ],
-      "file_count": 4,
-      "members_sha256": "abcbdb6b30ee450f36745144487c345ca9b424640c7c4bff7478a69d72555b73",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "@types-hast-npm-3.0.4-640776a343-3249781a51.zip",
-      "sha256": "77e04d7d8ede7be8b9a086b2dae5fde40f3db13e3114a45721eeda5aa9ee9499",
-      "name": "@types/hast",
-      "version": "3.0.4",
       "declared_license": "MIT",
       "license": "MIT",
       "archive_licenses": [
@@ -9528,29 +9387,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "@types-mdast-npm-4.0.4-a4a0135eb0-84f403dbe5.zip",
-      "sha256": "1837eabe8e4e5b5cfdb6da49dc4befa0159d63deb5cc36a92bbcaa1830dce975",
-      "name": "@types/mdast",
-      "version": "4.0.4",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Microsoft Corporation."
-      ],
-      "author_metadata": null,
-      "evidence": [
-        "node_modules/@types/mdast/package.json",
-        "node_modules/@types/mdast/LICENSE"
-      ],
-      "file_count": 4,
-      "members_sha256": "489e8cdc761ef95c683163f25f8263ebf7c8fba8e9df26d219f2a5f7dbabb339",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "@types-mime-types-npm-3.0.1-846d03fc45-61c2056529.zip",
       "sha256": "1a2a3131ee2bc82673bfb73d0096513fa4f2e6d0fb2f763be4b619ed00d2eee6",
       "name": "@types/mime-types",
@@ -9710,6 +9546,29 @@
       ],
       "file_count": 4,
       "members_sha256": "c16385208616f3fcfd1b5c630a266e61ce857c81f75c42ae818c6832f4a8ae5a",
+      "exceptions": [],
+      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
+    },
+    {
+      "archive": "@types-nodemailer-npm-8.0.2-ff5ce51f00-1ad3f83ac1.zip",
+      "sha256": "3214d86ea146591bc62ef1e7c1ff28321b11d5f07cbb8633ece169e6de69602e",
+      "name": "@types/nodemailer",
+      "version": "8.0.2",
+      "declared_license": "MIT",
+      "license": "MIT",
+      "archive_licenses": [
+        "MIT"
+      ],
+      "copyright": [
+        "Microsoft Corporation."
+      ],
+      "author_metadata": null,
+      "evidence": [
+        "node_modules/@types/nodemailer/package.json",
+        "node_modules/@types/nodemailer/LICENSE"
+      ],
+      "file_count": 35,
+      "members_sha256": "38b91f64cc6aa2295678d4f8835e9f4d67628320d1eeede23c081827b64b0919",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -9921,29 +9780,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "@types-to-title-case-npm-1.0.2-5530304604-15104c3247.zip",
-      "sha256": "7d4714adeeac5cced25ae5bd47517a8594e0a196ca98967faf4dd31c7fc85dc2",
-      "name": "@types/to-title-case",
-      "version": "1.0.2",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Microsoft Corporation."
-      ],
-      "author_metadata": null,
-      "evidence": [
-        "node_modules/@types/to-title-case/package.json",
-        "node_modules/@types/to-title-case/LICENSE"
-      ],
-      "file_count": 4,
-      "members_sha256": "72971f9aa4a97966e1c9d2f5027a3f7cf4d43c2a2805e1bc8bc87aaa1e1497e9",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "@types-tough-cookie-npm-4.0.5-8c5e2162e1-68c6921721.zip",
       "sha256": "a7cbcba8d4499f67e2afaebabbd90ff405e30c7abec956c080d45ba58ddfa47c",
       "name": "@types/tough-cookie",
@@ -9971,29 +9807,6 @@
       "sha256": "4c97176ec176bfd7d6b19e0fb5a20e8eedfc950635430b46137b06200aadb07a",
       "name": "@types/unist",
       "version": "2.0.11",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Microsoft Corporation."
-      ],
-      "author_metadata": null,
-      "evidence": [
-        "node_modules/@types/unist/package.json",
-        "node_modules/@types/unist/LICENSE"
-      ],
-      "file_count": 4,
-      "members_sha256": "c8ce4922b6b6a6b26a51627347eb97b054d7076c0435c3c5bc23daefd6ed508a",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "@types-unist-npm-3.0.3-1c20461f2e-2b1e4adcab.zip",
-      "sha256": "9c7a3819a15dbe3280238997f25b375ce44aa74577f190c354c3f22b79aa559d",
-      "name": "@types/unist",
-      "version": "3.0.3",
       "declared_license": "MIT",
       "license": "MIT",
       "archive_licenses": [
@@ -12741,29 +12554,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "ccount-npm-2.0.1-f4b7827860-3939b16643.zip",
-      "sha256": "89e3d09d89ce07b92f5578ed26e206beb965c62d0703fe1df6cd5d2edcd2dd5b",
-      "name": "ccount",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2015 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/ccount/package.json",
-        "node_modules/ccount/license"
-      ],
-      "file_count": 5,
-      "members_sha256": "71a5a21e3420e8dcefd58dedba8ce116013b84c702f6aeef623082e00eab0ec1",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "chalk-npm-4.1.2-ba8b67ab80-4a3fef5cc3.zip",
       "sha256": "e8412573cf367cda07702163570f580589e3f990e6e0cd660a7d6a8d15cab4d0",
       "name": "chalk",
@@ -12810,29 +12600,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "character-entities-html4-npm-2.1.0-ff9355188e-fe61b553f0.zip",
-      "sha256": "71c94fccfba7edfa47d476eb66ee4250c4661d7eafaac6080efd4e58735b508e",
-      "name": "character-entities-html4",
-      "version": "2.1.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2015 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/character-entities-html4/package.json",
-        "node_modules/character-entities-html4/license"
-      ],
-      "file_count": 5,
-      "members_sha256": "a0496ce619078c9219abe07e6c4111e54582500cbed2d067147191fcf36127cc",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "character-entities-legacy-npm-1.1.4-e3e7c8ee55-ea4ca9c298.zip",
       "sha256": "76eb233d2ca47f1b0ee63a9354b24c76ae0efc7b0566b1ea50f259362281fe3b",
       "name": "character-entities-legacy",
@@ -12852,29 +12619,6 @@
       ],
       "file_count": 4,
       "members_sha256": "69d1eda7e66c7a266845e3b2e677b5d1bb7b2ba0b02b51c489e1dfbf7ca2ae86",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "character-entities-legacy-npm-3.0.0-ba39d6d541-ec4b430af8.zip",
-      "sha256": "51b848b91a6cb9095cc11472a02ff9562e5cbb1ec5c391a7ee48493f7cea3afc",
-      "name": "character-entities-legacy",
-      "version": "3.0.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2015 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/character-entities-legacy/package.json",
-        "node_modules/character-entities-legacy/license"
-      ],
-      "file_count": 5,
-      "members_sha256": "2a18c0769897141711c7fdc25ec962f852a69e9e9cf4a40e99ceb1d7423d63c6",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -12944,29 +12688,6 @@
       ],
       "file_count": 4,
       "members_sha256": "2e43582dc4791cd7a36fddac43ec6b4dbfeefed707ad6e06ba4e0fde8a441778",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "character-reference-invalid-npm-2.0.1-edca9dd17a-2ae0dec770.zip",
-      "sha256": "a210510422f76fad7ab10d0f317c971779df42c7d03dd60d2be5510e33cac601",
-      "name": "character-reference-invalid",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2015 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/character-reference-invalid/package.json",
-        "node_modules/character-reference-invalid/license"
-      ],
-      "file_count": 5,
-      "members_sha256": "0918a148ff22f42a2893d9f59b0f969e9c65a3cc531281e199ecbafb777ea4b3",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -13804,29 +13525,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "cronstrue-npm-2.61.0-2825f7eeb6-4c850b4440.zip",
-      "sha256": "12ff0f8cd8d4154381466a51cfe2fb389acd1143a7e2a73fce30c7ba83fd957c",
-      "name": "cronstrue",
-      "version": "2.61.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2017 Brady Holt"
-      ],
-      "author_metadata": "Brady Holt",
-      "evidence": [
-        "node_modules/cronstrue/package.json",
-        "node_modules/cronstrue/LICENSE"
-      ],
-      "file_count": 133,
-      "members_sha256": "ca9a6a194c6d3e16017b2c3d4d52e5c505f34579b32e26b7413a4c8a8931ca28",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "cross-env-npm-10.1.0-d2d02f62e5-834a862db4.zip",
       "sha256": "6153e93018412649f03caaabb2aca93aadeb5e7a18e5864674ddb73be40205a6",
       "name": "cross-env",
@@ -13850,10 +13548,10 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "cross-spawn-npm-7.0.6-264bddf921-053ea8b213.zip",
-      "sha256": "3ff46589aafe0cbb9786a910df1bbf28897066a0d824581da245bc53b825b3ed",
+      "archive": "cross-spawn-npm-7.1.2-245e411f90-cecdc14ace.zip",
+      "sha256": "de80fc5b920b545da792bbc1d10ae141be02a0642d5add4edf3f98e2b6a0581f",
       "name": "cross-spawn",
-      "version": "7.0.6",
+      "version": "7.1.2",
       "declared_license": "MIT",
       "license": "MIT",
       "archive_licenses": [
@@ -14579,29 +14277,6 @@
       ],
       "file_count": 5,
       "members_sha256": "b092ca2baee43ecc29c53e4d1f3a9f9c4878fe05a38e2aa2cf9b2f4bf7f63cd9",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "devlop-npm-1.1.0-d4a98d724c-e0928ab8f9.zip",
-      "sha256": "c0481c2df31cf013dc83090ac3eafd5cd050446da8dcd3824facacdf7de3eef3",
-      "name": "devlop",
-      "version": "1.1.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2023 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/devlop/package.json",
-        "node_modules/devlop/license"
-      ],
-      "file_count": 6,
-      "members_sha256": "a0e6d41f58e8741bf670e2975a2d687c45687bcd703ed72c919f5b2fc1bede75",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -15743,29 +15418,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "escape-regexp-component-npm-1.0.2-3da933fbe1-3af73e3a20.zip",
-      "sha256": "e339f8cd41a865f8964c6f60f219617821781c26742e5687fdfa624c4472cc40",
-      "name": "escape-regexp-component",
-      "version": "1.0.2",
-      "declared_license": null,
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": null,
-      "evidence": [
-        "node_modules/escape-regexp-component/package.json",
-        "node_modules/escape-regexp-component/Readme.md"
-      ],
-      "file_count": 7,
-      "members_sha256": "c0b215d1574445dbc4738df261429eaed6b82ee0f351980ae26c4c816e0bd465",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "escape-string-regexp-npm-2.0.0-aef69d2a25-2530479fe8.zip",
       "sha256": "dbe437836f3dc2ece68453f28b2b375270cde100d5286f76fcd99db56ad15c1e",
       "name": "escape-string-regexp",
@@ -16417,29 +16069,6 @@
       ],
       "file_count": 6,
       "members_sha256": "89ee88ae89503c53bcad4a491c722975565810697d83ec7d655d920e03bd13cc",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "estree-util-is-identifier-name-npm-3.0.0-7815ea9f20-d1881c6ed1.zip",
-      "sha256": "60ed92aa94f7408df42e1854993f07651ab349593362d6a41b1b968eb6a5a567",
-      "name": "estree-util-is-identifier-name",
-      "version": "3.0.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2020 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/estree-util-is-identifier-name/package.json",
-        "node_modules/estree-util-is-identifier-name/license"
-      ],
-      "file_count": 7,
-      "members_sha256": "e579a608feba53da36be8ea94a2a71edd869045e8f5a4843792fc6e5ee51d97f",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -17285,30 +16914,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "filesize-npm-10.1.6-d3358104ae-9a196d64da.zip",
-      "sha256": "da0e4f8b1ad5a6cb3aa35ae97090c5c12931d06ef2af217264a8f92092318467",
-      "name": "filesize",
-      "version": "10.1.6",
-      "declared_license": "BSD-3-Clause",
-      "license": "BSD-3-Clause",
-      "archive_licenses": [
-        "BSD-3-Clause"
-      ],
-      "copyright": [
-        "2024 Jason Mulligan",
-        "2024, Jason Mulligan"
-      ],
-      "author_metadata": "Jason Mulligan <jason.mulligan@avoidwork.com>",
-      "evidence": [
-        "node_modules/filesize/package.json",
-        "node_modules/filesize/LICENSE"
-      ],
-      "file_count": 6,
-      "members_sha256": "def920145b6e0e7b8fbf14ebab41db2156dde5c14e33c199e1ceef386c87d455",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "fill-range-npm-7.1.1-bf491486db-b75b691bbe.zip",
       "sha256": "3ce841d9aa58fe97fea35bc9fd3b95602239a9aae5a4102c1bafb4e9fdc3b703",
       "name": "fill-range",
@@ -17487,10 +17092,10 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "follow-redirects-npm-1.16.0-816e4f62d9-a1e2900163.zip",
-      "sha256": "5dc6796af5db1125f1350744e627441d5081a4ffb17d29481f4221a95ba152a4",
+      "archive": "follow-redirects-npm-1.16.3-4551c9ce14-0ad440d1d9.zip",
+      "sha256": "c86802749b4edfc877ec5657fa8d0bd9541c6558b5621487ca821f65f07411f0",
       "name": "follow-redirects",
-      "version": "1.16.0",
+      "version": "1.16.3",
       "declared_license": "MIT",
       "license": "MIT",
       "archive_licenses": [
@@ -26056,10 +25661,10 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "handlebars-npm-4.7.9-46c3c68605-22f8105a7e.zip",
-      "sha256": "0cbab30c833eb304f2d35f6774a835014b3f8f59bcc7ea013eb108a4eaa24da9",
+      "archive": "handlebars-npm-4.7.10-2577c6a17a-9b5573584a.zip",
+      "sha256": "9a21a8d6a4763a455794fc3614505bbf3b83b38adf64aeeff8b68a2c523a0b9c",
       "name": "handlebars",
-      "version": "4.7.9",
+      "version": "4.7.10",
       "declared_license": "MIT",
       "license": "MIT",
       "archive_licenses": [
@@ -26073,8 +25678,8 @@
         "node_modules/handlebars/package.json",
         "node_modules/handlebars/LICENSE"
       ],
-      "file_count": 115,
-      "members_sha256": "1aecff9e2ee96269d16e1d4089ab73e50efffb70c4a3bf51d5a29d29b605fd6b",
+      "file_count": 118,
+      "members_sha256": "441bda8b2b1e2a0d4e471b0a83ccdd98731304497c749c2f10c4d422c4c9137a",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -26371,29 +25976,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "hast-util-to-jsx-runtime-npm-2.3.6-66d3d660a9-27297e0284.zip",
-      "sha256": "34098d39c5182a5b7842662b8c0bb4dc4b466df1e5abe3d5b2db2d9ed33424ad",
-      "name": "hast-util-to-jsx-runtime",
-      "version": "2.3.6",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/hast-util-to-jsx-runtime/package.json",
-        "node_modules/hast-util-to-jsx-runtime/license"
-      ],
-      "file_count": 10,
-      "members_sha256": "2fc993767b8172b55d3bb85ef6df58307d684917da9981ee50f048da2a1542ff",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "hast-util-whitespace-npm-2.0.1-0cb2b36fdf-dcf6ebab09.zip",
       "sha256": "b0280c9b39e33d8cdb3a2ba9c79c13070560982bf8ce0eb07470822c1b351c93",
       "name": "hast-util-whitespace",
@@ -26413,29 +25995,6 @@
       ],
       "file_count": 5,
       "members_sha256": "5f296cbff819594087286fd5e1cb5455b33b5e9cd911607faa565aca9164b0ce",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "hast-util-whitespace-npm-3.0.0-215dd4954b-b898bc9fe2.zip",
-      "sha256": "e87732a03640bb470c31fa2f833bb20547acb25f59d88d4ff1de972f08f5ae0b",
-      "name": "hast-util-whitespace",
-      "version": "3.0.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2016 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/hast-util-whitespace/package.json",
-        "node_modules/hast-util-whitespace/license"
-      ],
-      "file_count": 7,
-      "members_sha256": "3b688ccc15574c9cb011b53fd35d53f05eb148bf1df9d7b5a99d8e8f10f04129",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -26531,29 +26090,6 @@
       ],
       "file_count": 10,
       "members_sha256": "a6106adcacf2bb26b6c504da62a5a4098bfe5769782814578d2c2a24fc664b0f",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "html-url-attributes-npm-3.0.1-cae1612822-496e4908aa.zip",
-      "sha256": "a872762764131a2e9a8c30e85bd1c6246fbdcd3e9d99d2e12a9310a2c6845fca",
-      "name": "html-url-attributes",
-      "version": "3.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/html-url-attributes/package.json",
-        "node_modules/html-url-attributes/license"
-      ],
-      "file_count": 9,
-      "members_sha256": "a781ce593c2b844b143adf84378defc1d5ae162b799c6a47cfa05f3332f85cc2",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -27130,29 +26666,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "inline-style-parser-npm-0.2.7-f6a53ea0a2-d884d76f84.zip",
-      "sha256": "c3ac0f2fd02c1e4e0beb3ac3901f8b3121be033ca53d414b447f34ac2cc22bea",
-      "name": "inline-style-parser",
-      "version": "0.2.7",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2012 TJ Holowaychuk <tj@vision-media.ca>"
-      ],
-      "author_metadata": null,
-      "evidence": [
-        "node_modules/inline-style-parser/package.json",
-        "node_modules/inline-style-parser/LICENSE"
-      ],
-      "file_count": 14,
-      "members_sha256": "5e875ca6d0b878baa9613af34694cf510dfa5dc7fbf7a6c5f20b3c9c6b8d01df",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "inline-style-prefixer-npm-7.0.1-8ec6009c17-15da5a396b.zip",
       "sha256": "8f1a734494121a8fb017b5e44b5bfa65212c4dbf5257338b0fff7e5bfe3b16ed",
       "name": "inline-style-prefixer",
@@ -27269,29 +26782,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "is-alphabetical-npm-2.0.1-054fa4f335-932367456f.zip",
-      "sha256": "e5278971f0111738a78637cffe0494ec74ce850815477c2eaafac42e25f10e8a",
-      "name": "is-alphabetical",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2016 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/is-alphabetical/package.json",
-        "node_modules/is-alphabetical/license"
-      ],
-      "file_count": 5,
-      "members_sha256": "3490256636e43d14214539bf8cbb12ea6cb9cb19cf07df7be4aa78b19ae07f97",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "is-alphanumerical-npm-1.0.4-c96dc6d674-d623abae71.zip",
       "sha256": "c15ef8ad8f29417c005b10cf5b1cb58aec17127282a4bc579c1051676d2fec7e",
       "name": "is-alphanumerical",
@@ -27311,29 +26801,6 @@
       ],
       "file_count": 4,
       "members_sha256": "9289c8ac46b6141991f4f08b7df67a5b1044e2071664741d96030a96b2782a54",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "is-alphanumerical-npm-2.0.1-33fafdbb47-4b35c42b18.zip",
-      "sha256": "d0b5a33f8127da769b7d69add7128cb563aa8646eca254360885cf58f6ee47c7",
-      "name": "is-alphanumerical",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2016 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/is-alphanumerical/package.json",
-        "node_modules/is-alphanumerical/license"
-      ],
-      "file_count": 5,
-      "members_sha256": "cbe4ca07da2f7c028155c668e495e7ab791d86aa62cdaa5a83af5bf2e4041401",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -27649,29 +27116,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "is-decimal-npm-2.0.1-828eaaadd3-8085dd66f7.zip",
-      "sha256": "bbd87c2204002dab0da9dd0ed0d3494560f55f08acd53997b4802551470315db",
-      "name": "is-decimal",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2016 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/is-decimal/package.json",
-        "node_modules/is-decimal/license"
-      ],
-      "file_count": 5,
-      "members_sha256": "1e9e919b7ce17f26761a375ebf089d8283be6be4072831e03d11889e8ce20132",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "is-electron-npm-2.2.2-f91452a3d8-327bb373f7.zip",
       "sha256": "48db4589b4c67b1f00411a24b7ab9c45feed1ef4245d69ecae8c1e67819ec3c6",
       "name": "is-electron",
@@ -27864,29 +27308,6 @@
       ],
       "file_count": 4,
       "members_sha256": "7bf4571946f4ba0a5c7cbeeb6c0f05ba74706968f1d4b2daa1b41c30c8f12f86",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "is-hexadecimal-npm-2.0.1-00f396bd63-3eb60fe2f1.zip",
-      "sha256": "e4896ff0ade40409384cae6665fc86d3be83cf9d1b8d4e31c38e53f6658fdf59",
-      "name": "is-hexadecimal",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2016 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/is-hexadecimal/package.json",
-        "node_modules/is-hexadecimal/license"
-      ],
-      "file_count": 5,
-      "members_sha256": "220cebc5b1a95800dd5e7f9fbc83fdff621965f9490c5577fb2101d25b1367aa",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -30231,29 +29652,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "lodash-es-npm-4.18.1-02cf41b912-35d4dcf87e.zip",
-      "sha256": "eb7bc6f18f6bd2957e6576a26e29328527cc27194e610bf9dca577cb5a22abb8",
-      "name": "lodash-es",
-      "version": "4.18.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "OpenJS Foundation and other contributors <https://openjsf.org/>"
-      ],
-      "author_metadata": "John-David Dalton <john.david.dalton@gmail.com>",
-      "evidence": [
-        "node_modules/lodash-es/package.json",
-        "node_modules/lodash-es/LICENSE"
-      ],
-      "file_count": 647,
-      "members_sha256": "e505ab4637678713190e137f95132f6bdd0e28bd954b0b76cf7aecf821d99313",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "lodash-npm-4.18.1-a64c3070ac-757228fc68.zip",
       "sha256": "b73602d44eded142598c0aff51faa63f63aaee1981c4e3e9250ab9ffe60b06ed",
       "name": "lodash",
@@ -30580,29 +29978,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "longest-streak-npm-3.1.0-e2ab1c40ee-7c2f02d045.zip",
-      "sha256": "5a31eadf5efcc3f74415ec8cefdaca67b2ac89ca886435e490eb7d95e878b11b",
-      "name": "longest-streak",
-      "version": "3.1.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2015 Titus Wormer <mailto:tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/longest-streak/package.json",
-        "node_modules/longest-streak/license"
-      ],
-      "file_count": 5,
-      "members_sha256": "029a9a834edec070c4e86394dc92d2b950c4704ff75edb2e42d75aa5303bb60e",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "loose-envify-npm-1.4.0-6307b72ccf-655d110220.zip",
       "sha256": "47f209a329c77f16f31044838130f40d291ec93ec0df556740aceb3534fa6708",
       "name": "loose-envify",
@@ -30870,32 +30245,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "material-colors-npm-1.2.6-38f7e3d1c1-6502ab25b2.zip",
-      "sha256": "de82047be571f7d09fe2f94d2493f23ecab2dc08669d05352fc07fa692851110",
-      "name": "material-colors",
-      "version": "1.2.6",
-      "declared_license": "ISC",
-      "license": "ISC",
-      "archive_licenses": [
-        "ISC"
-      ],
-      "copyright": [
-        "2014 Shuhei Kagawa"
-      ],
-      "author_metadata": {
-        "name": "Shuhei Kagawa",
-        "email": "shuhei.kagawa@gmail.com"
-      },
-      "evidence": [
-        "node_modules/material-colors/package.json",
-        "node_modules/material-colors/LICENSE"
-      ],
-      "file_count": 17,
-      "members_sha256": "8ed3940e170efa2bcb1cf0af6312c3cb0e369ea0e4b7a308350c9e137925860c",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "math-interval-parser-npm-2.0.1-332d42b62f-7e58389f60.zip",
       "sha256": "31b0fb93ba5524e30c54504aadf7b2a4b5ee98ba0f8b8a0883827cfeb3ad3dfd",
       "name": "math-interval-parser",
@@ -31061,29 +30410,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "mdast-util-from-markdown-npm-2.0.2-b327f875e3-76eb2bd2c6.zip",
-      "sha256": "1cc28bfc647bdd2d9630c75dcbd688bb1ac6d4128ac9c8b17fcc75f868b9cc02",
-      "name": "mdast-util-from-markdown",
-      "version": "2.0.2",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/mdast-util-from-markdown/package.json",
-        "node_modules/mdast-util-from-markdown/license"
-      ],
-      "file_count": 16,
-      "members_sha256": "22af6783f01a1b1ecc9b04b88a9b57873c37eb411998812b6626f6ac6b88f095",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "mdast-util-gfm-autolink-literal-npm-0.1.3-0519a9747b-155665a88a.zip",
       "sha256": "41b0c96fdf0e3e4784de5388d03ac61448dd311078de0bf5d988ab000c0431da",
       "name": "mdast-util-gfm-autolink-literal",
@@ -31222,99 +30548,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "mdast-util-mdx-expression-npm-2.0.1-366188f828-9a1e57940f.zip",
-      "sha256": "aa28dfca2f88e59d26648aff8bdf2c1216ec922c317c541844a8dbd389b0ce67",
-      "name": "mdast-util-mdx-expression",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2020 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/mdast-util-mdx-expression/package.json",
-        "node_modules/mdast-util-mdx-expression/license"
-      ],
-      "file_count": 8,
-      "members_sha256": "e1e57f9c5493737c4f7bfdd4a55ffaac1ae473b7c1a3c9034beb042ffcde67b4",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "mdast-util-mdx-jsx-npm-3.2.0-5ecac0b4b2-3acadaf3b9.zip",
-      "sha256": "c4d36c6b50d4e6ab4eedc78be1ff690e7acbf22f1dc8c95ecbbf2989ffcb9446",
-      "name": "mdast-util-mdx-jsx",
-      "version": "3.2.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2020 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/mdast-util-mdx-jsx/package.json",
-        "node_modules/mdast-util-mdx-jsx/license"
-      ],
-      "file_count": 8,
-      "members_sha256": "f983b0c0dab0732df70a63be00945ae02a9c3380ab31bf5e60a7e14e655667f2",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "mdast-util-mdxjs-esm-npm-2.0.1-4431068664-5bda92fc15.zip",
-      "sha256": "146d2400e2bc47bb5980a25fa41b88097d02b17fab93c37a4091137b6cd5bdca",
-      "name": "mdast-util-mdxjs-esm",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2020 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/mdast-util-mdxjs-esm/package.json",
-        "node_modules/mdast-util-mdxjs-esm/license"
-      ],
-      "file_count": 7,
-      "members_sha256": "708e7102a3e6f8b846213d5a28dd96ed7347121ec283e9d85216c555d961658b",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "mdast-util-phrasing-npm-4.1.0-30939ebbcd-bf6c31d513.zip",
-      "sha256": "cccd89c097a6f141ef453bad6a6d6c820afe6deb61a427ef061e3c5ed655ca89",
-      "name": "mdast-util-phrasing",
-      "version": "4.1.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2017 Titus Wormer <tituswormer@gmail.com>",
-        "2017 Victor Felder <victor@draft.li>"
-      ],
-      "author_metadata": "Victor Felder <victor@draft.li> (https://draft.li)",
-      "evidence": [
-        "node_modules/mdast-util-phrasing/package.json",
-        "node_modules/mdast-util-phrasing/license"
-      ],
-      "file_count": 7,
-      "members_sha256": "bd7ee945adb24a8b043a9c55fd139774071811fdbe0827114fcd4dedc6deea1d",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "mdast-util-to-hast-npm-12.3.0-4814ec4c82-0753e45bfc.zip",
       "sha256": "a9a18b8703eacb224521a97136daa69f220666ece3b243403aa5bc24c173dbda",
       "name": "mdast-util-to-hast",
@@ -31338,29 +30571,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "mdast-util-to-hast-npm-13.2.1-c34c4454f4-3eeaf28a5e.zip",
-      "sha256": "94a0513ba5ec12a83930d55b54d8c3e72250f76eac998e0ceebb9976833874e6",
-      "name": "mdast-util-to-hast",
-      "version": "13.2.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2016 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/mdast-util-to-hast/package.json",
-        "node_modules/mdast-util-to-hast/license"
-      ],
-      "file_count": 89,
-      "members_sha256": "533fdff06854b4fb78cd4dda03fd2f1546c574d8e97e3f7c2b5b1c92ddeb6ade",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "mdast-util-to-markdown-npm-0.6.5-6da59c9db9-716035b75a.zip",
       "sha256": "feacd602e0d8e6d42cb55095504c544b8418af5eaba0cabf56f86989103eb8fa",
       "name": "mdast-util-to-markdown",
@@ -31380,29 +30590,6 @@
       ],
       "file_count": 47,
       "members_sha256": "67d3dc1a2cb745d271b4df65a2435126e3dbeac61ba50605cc08e92d42200d55",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "mdast-util-to-markdown-npm-2.1.2-40d984eac3-4649722a60.zip",
-      "sha256": "c7f4a3d78345b2425ed39958510308c7e1a0e18d11dca15629803b7c88693778",
-      "name": "mdast-util-to-markdown",
-      "version": "2.1.2",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/mdast-util-to-markdown/package.json",
-        "node_modules/mdast-util-to-markdown/license"
-      ],
-      "file_count": 150,
-      "members_sha256": "dde94d7c1bd2daebba9ca52379bfe1ffe46eca017c67fa779f1329b72a850763",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -31434,29 +30621,6 @@
       "sha256": "275dd2dbecc5e449b80fd70202823f519408c6f19de79e062f8fd3e402e2c31b",
       "name": "mdast-util-to-string",
       "version": "3.2.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2015 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/mdast-util-to-string/package.json",
-        "node_modules/mdast-util-to-string/license"
-      ],
-      "file_count": 7,
-      "members_sha256": "e58143b829a705b08182275c8491c99b293d0e3ccaf7b42f5a121fa0f31cc510",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "mdast-util-to-string-npm-4.0.0-fc8d9714a5-2d3c1af29b.zip",
-      "sha256": "f966d2afb4a8926c055523f92c888c5e59f92142ee99ae60177e0daa081c5b63",
-      "name": "mdast-util-to-string",
-      "version": "4.0.0",
       "declared_license": "MIT",
       "license": "MIT",
       "archive_licenses": [
@@ -31588,29 +30752,6 @@
       ],
       "file_count": 94,
       "members_sha256": "36ca8032c2a0599ef2212b7e5c2093abe85d3b90048dbfcc3dc38376cb7a1eca",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "micromark-core-commonmark-npm-2.0.3-5e317c62b2-bd4a794fdc.zip",
-      "sha256": "8be17300b323c831a81c39285f5b7f28f6205c7cb24b3b53d437b63897240191",
-      "name": "micromark-core-commonmark",
-      "version": "2.0.3",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/micromark-core-commonmark/package.json",
-        "node_modules/micromark-core-commonmark/license"
-      ],
-      "file_count": 141,
-      "members_sha256": "599a257be1541109912fca95cde7c2d83e6b3f06d245e2f6378752cace3ba1ea",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -31800,29 +30941,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "micromark-factory-destination-npm-2.0.1-2b4ab89121-bbafcf869c.zip",
-      "sha256": "a4b03a95ecfcbfc63b3e969758ba70a8f145fc7126f3c4aa2537c5223f0bf766",
-      "name": "micromark-factory-destination",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/micromark-factory-destination/package.json",
-        "node_modules/micromark-factory-destination/license"
-      ],
-      "file_count": 9,
-      "members_sha256": "763eed75b274e62ea821ac5b27593a50eed49d59aa2018652e24e5c81b5b8ace",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "micromark-factory-label-npm-1.1.0-d8a5a37124-5e2cd2d821.zip",
       "sha256": "9fceb03a694dedc49733407f87160b9213c7cd9659884c407547a2444772f470",
       "name": "micromark-factory-label",
@@ -31843,29 +30961,6 @@
       ],
       "file_count": 6,
       "members_sha256": "18e732cbc4ef2862be644df63f2e2530e271a81545a65942ed9808cc38e4aa1b",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "micromark-factory-label-npm-2.0.1-2ce9fdcfd2-0137716b4e.zip",
-      "sha256": "9d234e8e60a644362634deb4a735e1ef809ace44a371216143d2b585a6bf5e85",
-      "name": "micromark-factory-label",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/micromark-factory-label/package.json",
-        "node_modules/micromark-factory-label/license"
-      ],
-      "file_count": 9,
-      "members_sha256": "a35b90035253152c4f42e51c37bdfad9112a923d6c6ec1afcc6624acde7caec2",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -31894,29 +30989,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "micromark-factory-space-npm-2.0.1-36b4717310-f9ed43f1c0.zip",
-      "sha256": "788ff21faa98e3afaf84b20e1c3fcb4777b18ed6d322564f71a7130094402136",
-      "name": "micromark-factory-space",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/micromark-factory-space/package.json",
-        "node_modules/micromark-factory-space/license"
-      ],
-      "file_count": 9,
-      "members_sha256": "c272e49b15fc6f9406144dae50af8e67bc6a49110d8f2879e7818ad7c79a0bf1",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "micromark-factory-title-npm-1.1.0-4af82ae5b2-cf8c687d1d.zip",
       "sha256": "8283920509cb9e0592da9a9554b46d11b8284427645c83f130669aae13c80575",
       "name": "micromark-factory-title",
@@ -31941,29 +31013,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "micromark-factory-title-npm-2.0.1-a5f7a4ac37-e72fad8d6e.zip",
-      "sha256": "eef6961be1fa57550b53774d1cf23a0b41f8d1478112640c24a59d6ab637c3f2",
-      "name": "micromark-factory-title",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/micromark-factory-title/package.json",
-        "node_modules/micromark-factory-title/license"
-      ],
-      "file_count": 9,
-      "members_sha256": "efb5bb18aec639fe2aa86f8355dee67bb9a9f2ba141c24531937bfa5a7bb5f4c",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "micromark-factory-whitespace-npm-1.1.0-8564d6a9a1-7248cc4534.zip",
       "sha256": "15ffca1ffcc7bc963f336b201e964fc3ef45ace63375a544ed6f9b2c4aafb8b6",
       "name": "micromark-factory-whitespace",
@@ -31984,29 +31033,6 @@
       ],
       "file_count": 6,
       "members_sha256": "ec47f4b1f979b56d36fed6c4f58d001d1399ecd99743ffaa0b65d2fb0a54d44b",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "micromark-factory-whitespace-npm-2.0.1-2d7cfaf8ae-20a1ec5869.zip",
-      "sha256": "601accaf29fa881bffa45de5e1ec86622f7f166cf52f2ca1053ab62191f2a21c",
-      "name": "micromark-factory-whitespace",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/micromark-factory-whitespace/package.json",
-        "node_modules/micromark-factory-whitespace/license"
-      ],
-      "file_count": 9,
-      "members_sha256": "481ff82ef007b962f883c5f698e23ba951cf2ea1d083122f4f1b9852a1295a25",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -32058,29 +31084,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "micromark-npm-4.0.2-99b2e4c11c-0746228725.zip",
-      "sha256": "a7986bd5240929fbe30e7fde44eda60b8b4dc0bbf0d10c82f510963ca8b57bce",
-      "name": "micromark",
-      "version": "4.0.2",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/micromark/package.json",
-        "node_modules/micromark/license"
-      ],
-      "file_count": 75,
-      "members_sha256": "b21c57a4b9cb7ef8d314c255e5522511bad063d310d20bd3c41155377700f6a3",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "micromark-util-character-npm-1.2.0-b42e3441af-3390a675a5.zip",
       "sha256": "f71b802ddefd3c1ae8bb735544fb833d2992e88ddfdbd1493708c03c4133b2a4",
       "name": "micromark-util-character",
@@ -32101,29 +31104,6 @@
       ],
       "file_count": 10,
       "members_sha256": "137c439d8c7633aa1909595154f81444a6766be4cdf39f3a2f5126a31214579e",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "micromark-util-character-npm-2.1.1-38b44c61db-d3fe7a5e2c.zip",
-      "sha256": "ee1cc0a040e9c0c1bad009cbfb64eac05397c109514112c5d535bcf89bd375db",
-      "name": "micromark-util-character",
-      "version": "2.1.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/micromark-util-character/package.json",
-        "node_modules/micromark-util-character/license"
-      ],
-      "file_count": 9,
-      "members_sha256": "d9271cc46b19e98fe6091679d2c4687504bf534debee164a72527639d72ba54b",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -32152,29 +31132,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "micromark-util-chunked-npm-2.0.1-27444b1e7b-b68c0c16fe.zip",
-      "sha256": "9eeabc1171574c3180fc5f6970255d6e10885681441dec51e5a72fdc97257d1c",
-      "name": "micromark-util-chunked",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/micromark-util-chunked/package.json",
-        "node_modules/micromark-util-chunked/license"
-      ],
-      "file_count": 9,
-      "members_sha256": "ccb6854a458351d7fa613c10e12eacb840baf1556029cf1580aee42b3c753af5",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "micromark-util-classify-character-npm-1.1.0-77b33fd18e-3266453dc0.zip",
       "sha256": "7b31e64b113c3bf2edbeb42950cd447d2d19c6622d671349bb79062779cb602f",
       "name": "micromark-util-classify-character",
@@ -32195,29 +31152,6 @@
       ],
       "file_count": 6,
       "members_sha256": "20bf7b3867f715e265eed9e18929496516549cc4796a34019452030469c59559",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "micromark-util-classify-character-npm-2.0.1-127a4a9c2a-8a02e59304.zip",
-      "sha256": "fa59c3121cf78e29e50020ea1fb5152910452cdabc619939d6cff40028c84b42",
-      "name": "micromark-util-classify-character",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/micromark-util-classify-character/package.json",
-        "node_modules/micromark-util-classify-character/license"
-      ],
-      "file_count": 9,
-      "members_sha256": "923d0b51a0f202b258971fc953bfb900421b9e049a65f3dc1e1b26ed9776aae7",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -32246,29 +31180,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "micromark-util-combine-extensions-npm-2.0.1-9810c0bf8d-f15e282af2.zip",
-      "sha256": "59d6b82717c717c1723e8025fb3af14c3528e91774ab7cdcfc47bee7aeb17edc",
-      "name": "micromark-util-combine-extensions",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/micromark-util-combine-extensions/package.json",
-        "node_modules/micromark-util-combine-extensions/license"
-      ],
-      "file_count": 6,
-      "members_sha256": "28bb645baa62329318a0ce7d20667a9747efd4f1f382f0130c3bdffc71fad3ae",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "micromark-util-decode-numeric-character-reference-npm-1.1.0-0381c1cb74-64ef2575e3.zip",
       "sha256": "637311e392af144807104f94b5689d49a1bf1f53f9734ce23782be8bb3cc9af9",
       "name": "micromark-util-decode-numeric-character-reference",
@@ -32289,29 +31200,6 @@
       ],
       "file_count": 6,
       "members_sha256": "b3c4b5db727bc1c56aacee4c8200fcf9428228467d73d3ae32a8533016c0cc42",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "micromark-util-decode-numeric-character-reference-npm-2.0.2-c2d481632e-9c8a9f2c79.zip",
-      "sha256": "f4801d1da3c4d8c192cc309425b2d94c445c871f10ea66b618d86c082e8b621d",
-      "name": "micromark-util-decode-numeric-character-reference",
-      "version": "2.0.2",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/micromark-util-decode-numeric-character-reference/package.json",
-        "node_modules/micromark-util-decode-numeric-character-reference/license"
-      ],
-      "file_count": 9,
-      "members_sha256": "c3464f9893cd07c1865d1f459698b3f7302cf799b2e7a1bbfbfe9b7421be474f",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -32340,29 +31228,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "micromark-util-decode-string-npm-2.0.1-72716f39ea-f24d75b2e5.zip",
-      "sha256": "068999e660dcb7bb6e211f1f037f078cd3cc198dd3bf64feadd75ad9d76c6336",
-      "name": "micromark-util-decode-string",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/micromark-util-decode-string/package.json",
-        "node_modules/micromark-util-decode-string/license"
-      ],
-      "file_count": 9,
-      "members_sha256": "15a7194c1840f7782f59cace23ed4b34053875bde560377357fad620d185d7b0",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "micromark-util-encode-npm-1.1.0-65f415c4fe-9878c9bc96.zip",
       "sha256": "1d4e5afcd3c837142fcee62232ed39c1b660a453f1b4017009f6f2680ed54578",
       "name": "micromark-util-encode",
@@ -32383,29 +31248,6 @@
       ],
       "file_count": 4,
       "members_sha256": "5133277f17240d30dc9af97c1d510a489a11cbe1c18d392f2c046d5d2e8e9f35",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "micromark-util-encode-npm-2.0.1-6586cf1670-b2b29f9010.zip",
-      "sha256": "260d9c6b4563aaf8974bf072d2ef4768559efb6e3b476524c7d71686880259a1",
-      "name": "micromark-util-encode",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/micromark-util-encode/package.json",
-        "node_modules/micromark-util-encode/license"
-      ],
-      "file_count": 6,
-      "members_sha256": "103db1b96fad3c246c5b0620d4e595420e327a3bff5122b5401044b98522d560",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -32434,29 +31276,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "micromark-util-html-tag-name-npm-2.0.1-eb560993c8-ae80444db7.zip",
-      "sha256": "af8e2d0c2775e6e3148d09d486e9704ca17f71fad7ac4807dc95bac9997dfdf1",
-      "name": "micromark-util-html-tag-name",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/micromark-util-html-tag-name/package.json",
-        "node_modules/micromark-util-html-tag-name/license"
-      ],
-      "file_count": 6,
-      "members_sha256": "2fc6f3a28ef1d6bc57dfa3d88d14f344a4dc6778fe045ab428ec4a7495d62813",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "micromark-util-normalize-identifier-npm-1.1.0-378d909800-a9657321a2.zip",
       "sha256": "fb1337cdd7130e77f9ec057376b2eb63d16ab64d08d036f6d0a83cfb94f771aa",
       "name": "micromark-util-normalize-identifier",
@@ -32477,29 +31296,6 @@
       ],
       "file_count": 6,
       "members_sha256": "72c5df40aecc429223ce6112882c27c2ac5328c50571cf006162cada2ba270c1",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "micromark-util-normalize-identifier-npm-2.0.1-336335e80e-5299265fa3.zip",
-      "sha256": "e9f4e7b8ff32c2b4050f79078ecc008ca3a79beb64f475b7a209d19acee48b87",
-      "name": "micromark-util-normalize-identifier",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/micromark-util-normalize-identifier/package.json",
-        "node_modules/micromark-util-normalize-identifier/license"
-      ],
-      "file_count": 9,
-      "members_sha256": "5e90513dc5e94e3a003756c560716ab54303ae67e0b4becf0f748726f6a0f0f9",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -32528,29 +31324,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "micromark-util-resolve-all-npm-2.0.1-50f997ec4c-bb6ca28764.zip",
-      "sha256": "21581535e3bd3a9786109d1ceb19766eaa1eef079ff5a3fd2dbb2046bb1e43e9",
-      "name": "micromark-util-resolve-all",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/micromark-util-resolve-all/package.json",
-        "node_modules/micromark-util-resolve-all/license"
-      ],
-      "file_count": 6,
-      "members_sha256": "15aa6da6ab09d35d37b18bd836e3a06ebf4e52ae503bfe4b36b36e6800ff52d1",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "micromark-util-sanitize-uri-npm-1.2.0-b14e5e159a-dbdb98248e.zip",
       "sha256": "3638e0e154d9233efb71c4de37408778b6eae64fb3db03c68b5e034ce8bd2d93",
       "name": "micromark-util-sanitize-uri",
@@ -32571,29 +31344,6 @@
       ],
       "file_count": 6,
       "members_sha256": "0ed09d7528fe5687cea059905c16f99ede49a2a56dc8dae12cd5bb74e68babf8",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "micromark-util-sanitize-uri-npm-2.0.1-4263be24eb-60e92166e1.zip",
-      "sha256": "d948308af801fa2f5bfcc9e2f47bce53ee9540988e2ac26955dd786a19de52be",
-      "name": "micromark-util-sanitize-uri",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/micromark-util-sanitize-uri/package.json",
-        "node_modules/micromark-util-sanitize-uri/license"
-      ],
-      "file_count": 9,
-      "members_sha256": "c9847f71785df131321d3aa9428c3331d5ec433f7bd9c1c1706c6e28905720bd",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -32622,29 +31372,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "micromark-util-subtokenize-npm-2.1.0-2452c9ae9b-bee69eece4.zip",
-      "sha256": "2a0fdab6997d6bc69722962048bb14349c1ed87f2276b0e4eae03ff08bc42f5d",
-      "name": "micromark-util-subtokenize",
-      "version": "2.1.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/micromark-util-subtokenize/package.json",
-        "node_modules/micromark-util-subtokenize/license"
-      ],
-      "file_count": 15,
-      "members_sha256": "da4a46a97768ce4c6c914e93874bddf7405c7565cb2b42e8d0e82605313981b5",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "micromark-util-symbol-npm-1.1.0-90b0865932-10ceaed33a.zip",
       "sha256": "e61a81fc0aa4004efda5a219873ff1918a2eb2833ed85e4ddd8ab9bf1c88dbf1",
       "name": "micromark-util-symbol",
@@ -32669,29 +31396,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "micromark-util-symbol-npm-2.0.1-3447180660-f2d1b20777.zip",
-      "sha256": "d67f2f3c24e1a7f3ff0e49fb6b34e60011dc3ec339600ee9ee233e36778748c6",
-      "name": "micromark-util-symbol",
-      "version": "2.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/micromark-util-symbol/package.json",
-        "node_modules/micromark-util-symbol/license"
-      ],
-      "file_count": 18,
-      "members_sha256": "957ff77ed7915a73adb618c3f64a7aecbbb98a5a11db5ae0117f0d07194f3286",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "micromark-util-types-npm-1.1.0-9df6df907c-a9749cb0a1.zip",
       "sha256": "accc7d1b075752bea89c701777ac7c65b74d532292932ff11e334dd218f9e002",
       "name": "micromark-util-types",
@@ -32712,29 +31416,6 @@
       ],
       "file_count": 4,
       "members_sha256": "fce445ff7943b50f8963abd98414b1709f38a11d7189027a4668eef47f2ffd7c",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "micromark-util-types-npm-2.0.2-ea8a969707-c8c15b96c8.zip",
-      "sha256": "c3fb00c8b0adfeaf8d385480b7bb7c8eeb836a4bb7cf5c637e874fc4060e3770",
-      "name": "micromark-util-types",
-      "version": "2.0.2",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/micromark-util-types/package.json",
-        "node_modules/micromark-util-types/license"
-      ],
-      "file_count": 5,
-      "members_sha256": "c264b36cc2a5c865e964458fd17e79fe339c6bb5d7aa55ca830976895d1d4e99",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -33927,6 +32608,42 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
+      "archive": "nodemailer-npm-10.6.1-ec57d6265d-a050116bf0.zip",
+      "sha256": "ab2f0aee07341a176ad506b36273b01be2f42e3a590a8dcacb7978db398de768",
+      "name": "nodemailer",
+      "version": "10.6.1",
+      "declared_license": "MIT-0",
+      "license": "MIT-0",
+      "archive_licenses": [
+        "(MIT-0) AND (MIT)",
+        "MIT-0"
+      ],
+      "copyright": [
+        "2011-2023 Andris Reinman",
+        "Mathias Bynens <https://mathiasbynens.be/>"
+      ],
+      "author_metadata": "Andris Reinman",
+      "evidence": [
+        "node_modules/nodemailer/package.json",
+        "node_modules/nodemailer/LICENSE",
+        "node_modules/nodemailer/dist/cjs/punycode/index.js",
+        "node_modules/nodemailer/dist/esm/punycode/index.js"
+      ],
+      "file_count": 165,
+      "members_sha256": "759793260b20ecee0c3b7b3942ee20a7c7e0c96d63b123d435c91fb4b6be7b32",
+      "exceptions": [
+        {
+          "files": [
+            "node_modules/nodemailer/dist/cjs/punycode/index.js",
+            "node_modules/nodemailer/dist/esm/punycode/index.js"
+          ],
+          "license": "(MIT-0) AND (MIT)",
+          "basis": "Verified the embedded grant or the bundled third-party notice; retain these terms for the identified members in addition to the package license."
+        }
+      ],
+      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. The package LICENSE is the MIT No Attribution text (package.json declares MIT-0; README.md states the MIT No Attribution license). The bundled punycode copy carries its own MIT grant and Mathias Bynens' copyright in both module builds. The dist/cjs and dist/esm package.json files only set the module type."
+    },
+    {
       "archive": "noms-npm-0.0.0-86eacf416e-7790dbbef4.zip",
       "sha256": "7b4b94580e6518f1f307744a834bb0e40b5de52d02b6d0e70b25f554e3cf1804",
       "name": "noms",
@@ -34290,32 +33007,6 @@
       ],
       "file_count": 17,
       "members_sha256": "9a50a5c9f5cc450f4b37edf57c3d1251003b8a6aa7ad35a3736f18ef300d0dd4",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "odoo-await-npm-3.4.1-d05a993e44-9d07232978.zip",
-      "sha256": "624f186392b4a2917cd5f5b20296f314df92d2bd77cc1f74ce0c8d78070a4852",
-      "name": "odoo-await",
-      "version": "3.4.1",
-      "declared_license": "ISC",
-      "license": "ISC",
-      "archive_licenses": [
-        "ISC"
-      ],
-      "copyright": [
-        "2020 Charlie Wettlaufer"
-      ],
-      "author_metadata": {
-        "name": "Charlie Wettlaufer",
-        "email": "chartechnology@gmail.com"
-      },
-      "evidence": [
-        "node_modules/odoo-await/package.json",
-        "node_modules/odoo-await/README.md"
-      ],
-      "file_count": 6,
-      "members_sha256": "5be77d8b3d388d1c9f1b8ae55d818d6a689e3b1e9d05d3610350906ab219d9ad",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -34799,29 +33490,6 @@
       ],
       "file_count": 7,
       "members_sha256": "473ac0174b56006710394b45dca066a5bb10641d7fd1cf426546c7fa5d879ae8",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "parse-entities-npm-4.0.2-e6f75f611a-a13906b115.zip",
-      "sha256": "525cba108d516b09e74f6a9580fba64711397bb460d76d7818237e1ee2322cd7",
-      "name": "parse-entities",
-      "version": "4.0.2",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/parse-entities/package.json",
-        "node_modules/parse-entities/license"
-      ],
-      "file_count": 8,
-      "members_sha256": "d6bac394fc01c3f28f64a9a873cea4ac826aa0588642e89164497215aa384026",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -35720,29 +34388,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "property-information-npm-7.1.0-72f32d46c5-e0fe22cff2.zip",
-      "sha256": "434ae55ad583b16197d54b9472a096701cfcc5b0a0e97ccdf3a1525c6bbb5abd",
-      "name": "property-information",
-      "version": "7.1.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/property-information/package.json",
-        "node_modules/property-information/license"
-      ],
-      "file_count": 56,
-      "members_sha256": "5e39b67d8663cf7332a3c07feed703e45bb988986aaa6553f0d822ebc0866084",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "proto3-json-serializer-npm-2.0.2-294a3146b1-802e6a34f6.zip",
       "sha256": "aece9a17a3d0ec60afa394abfc0db8e83dca4cd5fece09bd6296ef73da36ca30",
       "name": "proto3-json-serializer",
@@ -36249,29 +34894,6 @@
       ],
       "file_count": 79,
       "members_sha256": "b00d512760f31ab2d397f65c671980f76d192d035fb2090d7b9df3c9bb7f12a6",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "react-color-npm-2.19.3-d63f96d772-6f9fce9ff3.zip",
-      "sha256": "d75556ae9253db59a62d64fe8d5e0989f270dcbe0f51fa3d12410916974d60c4",
-      "name": "react-color",
-      "version": "2.19.3",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2015 Case Sandberg"
-      ],
-      "author_metadata": "case <case@casesandberg.com>",
-      "evidence": [
-        "node_modules/react-color/package.json",
-        "node_modules/react-color/LICENSE"
-      ],
-      "file_count": 199,
-      "members_sha256": "0f07f53db752791a114706f3a2518f5ccb7fb666baf11c7733c0ec791ad212ed",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -36791,29 +35413,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "react-markdown-npm-9.1.0-625e1980e6-5bd645d393.zip",
-      "sha256": "0c92b2bc2340635b1d437542b0c355dcafc706d2f0dea5a8ff96a7a2c003d38b",
-      "name": "react-markdown",
-      "version": "9.1.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Espen Hovlandsdal <espen@hovlandsdal.com>",
-      "evidence": [
-        "node_modules/react-markdown/package.json",
-        "node_modules/react-markdown/license"
-      ],
-      "file_count": 9,
-      "members_sha256": "baca88d7b9f2ac58c4ec8bdaa1099ab107f1b87447cc81df2203aad30d51dd8b",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "react-motion-npm-0.5.2-f01f53dd58-4ea6f1cc70.zip",
       "sha256": "5f2612bba6ae30b20e88d9ca09c464d58109b9cfc2da3c14318c35e4cf5f5bb3",
       "name": "react-motion",
@@ -37069,29 +35668,6 @@
       ],
       "file_count": 25,
       "members_sha256": "2ae081e6962f28828ec931c46e7ba74f121ab1f23f13270e26b78e1e13fef446",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "reactcss-npm-1.2.3-16f7947bcd-a3aceb0fbf.zip",
-      "sha256": "a8910fc753267976a732a894bb2e5003241da8a9e84911d138bb3c4fcebbae03",
-      "name": "reactcss",
-      "version": "1.2.3",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2015 Case Sandberg"
-      ],
-      "author_metadata": "case <case@casesandberg.com>",
-      "evidence": [
-        "node_modules/reactcss/package.json",
-        "node_modules/reactcss/LICENSE"
-      ],
-      "file_count": 25,
-      "members_sha256": "7efb13fcdea36503d6a5b90e772ce21f4e1bfbe8cf19e82c67cdd61da7a15943",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -37355,29 +35931,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "remark-parse-npm-11.0.0-6484fba69e-6eed15ddb8.zip",
-      "sha256": "8f9a2d0cc132e23af5482634e2fdf38b045a5ca46c7546cd77ea440eff484f96",
-      "name": "remark-parse",
-      "version": "11.0.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2014 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/remark-parse/package.json",
-        "node_modules/remark-parse/license"
-      ],
-      "file_count": 7,
-      "members_sha256": "2a4b9d7da314389db8dafe5a9748a230e88048d65b12de83063a2d134bfb0c88",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "remark-parse-npm-9.0.0-da1fe74019-7523b2a2e3.zip",
       "sha256": "85b754913759be096295c781ad89417e5cb3905f9e86ae95698dbfb00e039c87",
       "name": "remark-parse",
@@ -37420,29 +35973,6 @@
       ],
       "file_count": 7,
       "members_sha256": "a79108f440bc03f93b7f49915708dcff4df3831e23ae0108cdaa87113c048780",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "remark-rehype-npm-11.1.2-26f5ed7456-f9eccacfb5.zip",
-      "sha256": "be46486fd9e8f693b6149964f5ef844f58ee8b7fb0b3653ca4b9fa41a021965d",
-      "name": "remark-rehype",
-      "version": "11.1.2",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/remark-rehype/package.json",
-        "node_modules/remark-rehype/license"
-      ],
-      "file_count": 9,
-      "members_sha256": "7af736650d77f0cfbf69312a96ea4254cf689a57f07aadf6a3cb7239b4a6c3ea",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -38284,38 +36814,6 @@
       "file_count": 7,
       "members_sha256": "f832f1fb816e59ef55a9a0c93369cb4dcf6ba2d185bd72bf937845d92a5e2e4f",
       "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "sax-npm-1.2.4-178f05f12f-6e9b05ff44.zip",
-      "sha256": "10c5295d850719768843aaaf13fe2326768bc0c457007ac94eaafc44d3b93640",
-      "name": "sax",
-      "version": "1.2.4",
-      "declared_license": "ISC",
-      "license": "ISC",
-      "archive_licenses": [
-        "(ISC) AND (MIT)",
-        "ISC"
-      ],
-      "copyright": [
-        "Isaac Z. Schlueter and Contributors"
-      ],
-      "author_metadata": "Isaac Z. Schlueter <i@izs.me> (http://blog.izs.me/)",
-      "evidence": [
-        "node_modules/sax/package.json",
-        "node_modules/sax/LICENSE"
-      ],
-      "file_count": 4,
-      "members_sha256": "3da410f5e2319d56ea165421fd11e52c76a7484df94b53b1acaa0b5ad49c26d2",
-      "exceptions": [
-        {
-          "files": [
-            "node_modules/sax/LICENSE"
-          ],
-          "license": "(ISC) AND (MIT)",
-          "basis": "Verified the embedded grant or the bundled third-party notice; retain these terms for the identified members in addition to the package license."
-        }
-      ],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
@@ -39799,29 +38297,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "stringify-entities-npm-4.0.4-68e836e40b-537c7e6563.zip",
-      "sha256": "81455890f38e50ee32439dbd8cd9bf7872635ab0cf264edb1157670802184c99",
-      "name": "stringify-entities",
-      "version": "4.0.4",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2015 Titus Wormer <mailto:tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/stringify-entities/package.json",
-        "node_modules/stringify-entities/license"
-      ],
-      "file_count": 21,
-      "members_sha256": "3ab9bfeda98bb64c8f16db970d120823c3b9e14d1c4474ee6414d4f561762078",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "strip-ansi-npm-6.0.1-caddc7cb40-1ae5f212a1.zip",
       "sha256": "36c26ae7f317314a814f6f53aa2cafafc316172890d9467e5d97ef25c35f3001",
       "name": "strip-ansi",
@@ -40007,29 +38482,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "style-to-js-npm-1.1.21-dde24b7a46-94231aa80f.zip",
-      "sha256": "c4fe22d49c80190ad5ad7b14cc53f8f7a5b7ece2189be5b2018e07655dbc5859",
-      "name": "style-to-js",
-      "version": "1.1.21",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2020 Menglin \"Mark\" Xu <mark@remarkablemark.org>"
-      ],
-      "author_metadata": "Mark <mark@remarkablemark.org>",
-      "evidence": [
-        "node_modules/style-to-js/package.json",
-        "node_modules/style-to-js/LICENSE"
-      ],
-      "file_count": 19,
-      "members_sha256": "d8b3337275cef35c461573cacf729c5c9584b97e149d8d99ece686c8297f1df6",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "style-to-object-npm-0.4.4-703ebb5748-3a733080da.zip",
       "sha256": "b25df789b6a90aefcd27ea69cbb44d2f8454d508a0e49dc5b1e3c51c382813ed",
       "name": "style-to-object",
@@ -40049,29 +38501,6 @@
       ],
       "file_count": 10,
       "members_sha256": "d692f54d67e6ca4490b1fad7ee3bbf37bb99bac6a88ccd094848269e46e8ef49",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "style-to-object-npm-1.0.14-fd5f299af0-854d9e9b77.zip",
-      "sha256": "bf265c6a1edea43c8fde449bf751dd2f8a3f4df2d570e8cbb39ce5f8504ad528",
-      "name": "style-to-object",
-      "version": "1.0.14",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2017 Menglin \"Mark\" Xu <mark@remarkablemark.org>"
-      ],
-      "author_metadata": "Mark <mark@remarkablemark.org>",
-      "evidence": [
-        "node_modules/style-to-object/package.json",
-        "node_modules/style-to-object/LICENSE"
-      ],
-      "file_count": 18,
-      "members_sha256": "67935d4b3543522f078aa0f027524f565787039445e1b806a8b75878261fc67b",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -40513,29 +38942,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "tinycolor2-npm-1.6.0-8df41252c6-9aa79a36ba.zip",
-      "sha256": "ce5c70ca1987c6264338619c1ed9cc62000533143b6f42460da89b90ecbe8bd1",
-      "name": "tinycolor2",
-      "version": "1.6.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Brian Grinstead <briangrinstead@gmail.com> (http://briangrinstead.com)",
-      "evidence": [
-        "node_modules/tinycolor2/package.json",
-        "node_modules/tinycolor2/LICENSE"
-      ],
-      "file_count": 14,
-      "members_sha256": "99642e7c9d8c5c82f2f79326c72d91d7f1df3bcb6e1ff009ba2866c70a1e2e90",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "tinyglobby-npm-0.2.15-0e783aadbd-869c31490d.zip",
       "sha256": "44d516e3f8ccd0c76e129d13f5c939dd817bf880dca354d83849f38169d7baeb",
       "name": "tinyglobby",
@@ -40555,29 +38961,6 @@
       ],
       "file_count": 7,
       "members_sha256": "9bf7c2262688d06fb521ad47feaa3aa6fdedd89a80dd3fe8814b305a9100bfe1",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "title-case-minors-npm-1.0.0-8739d1d66f-b779fd9fc3.zip",
-      "sha256": "bd4a5d98e8768206d69f55e50d8dc97bec6a7260febf34e1c5dc29bf991a5814",
-      "name": "title-case-minors",
-      "version": "1.0.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "&copy; 2016, Ian Storm Taylor"
-      ],
-      "author_metadata": null,
-      "evidence": [
-        "node_modules/title-case-minors/package.json",
-        "node_modules/title-case-minors/Readme.md"
-      ],
-      "file_count": 8,
-      "members_sha256": "668906e198f14bc77a9ab3d96c109f68fc7056a5eda69307049e997f53c44145",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -40678,52 +39061,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "to-capital-case-npm-1.0.0-cb260bbf48-b99a76dbe5.zip",
-      "sha256": "db42a8ddcb5e38accca6cc58ad0e311cb3e78c3b52cdef4e4608e6a5eda92df1",
-      "name": "to-capital-case",
-      "version": "1.0.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "&copy; 2016, Ian Storm Taylor"
-      ],
-      "author_metadata": null,
-      "evidence": [
-        "node_modules/to-capital-case/package.json",
-        "node_modules/to-capital-case/Readme.md"
-      ],
-      "file_count": 8,
-      "members_sha256": "6d96a961c2bf11765c0f55e0997004dc02952df089cbbcd22100fc1453792971",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "to-no-case-npm-1.0.2-2d005c2291-c035b04e10.zip",
-      "sha256": "4f571760ae591c1d3928f6f1d347bd98852c52726347e36092405da7174fba73",
-      "name": "to-no-case",
-      "version": "1.0.2",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "&copy; 2016, Ian Storm Taylor"
-      ],
-      "author_metadata": null,
-      "evidence": [
-        "node_modules/to-no-case/package.json",
-        "node_modules/to-no-case/Readme.md"
-      ],
-      "file_count": 8,
-      "members_sha256": "d9788ce564bae169602aaf23fbe8a16600a22e41693a70e52030da2b12718e7d",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "to-regex-range-npm-5.0.1-f1e8263b00-487988b0a1.zip",
       "sha256": "9bbd36b77428687f2342c97ed8f0535d50fc143f41919de2d731b3985680bbe4",
       "name": "to-regex-range",
@@ -40744,75 +39081,6 @@
       ],
       "file_count": 4,
       "members_sha256": "bbee148ce71a3c9a7aa97128f6b72b828020826e5868f960d29f54dc748420ed",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "to-sentence-case-npm-1.0.0-7991506501-baccf55fb1.zip",
-      "sha256": "e037cc316f21e8e950d59867604b07de37390a80ca4eea6698d395a07bca786a",
-      "name": "to-sentence-case",
-      "version": "1.0.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": null,
-      "evidence": [
-        "node_modules/to-sentence-case/package.json",
-        "node_modules/to-sentence-case/Readme.md"
-      ],
-      "file_count": 7,
-      "members_sha256": "5a9d2fe7b840aecb285afdbbf5af1d5300acc5ee243688447e7201cd1645e0e0",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "to-space-case-npm-1.0.0-6bc33e5f5c-b99e1b5d0f.zip",
-      "sha256": "7773155d795f6758e2da8e25d2c845374793c79ab0c652f5273082b59eb4c9fc",
-      "name": "to-space-case",
-      "version": "1.0.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "&copy; 2016, Ian Storm Taylor"
-      ],
-      "author_metadata": null,
-      "evidence": [
-        "node_modules/to-space-case/package.json",
-        "node_modules/to-space-case/Readme.md"
-      ],
-      "file_count": 8,
-      "members_sha256": "7eb20d5ece1bd2dc2a5b83d172d0774467a757ae02f47c42b7214330985afe1f",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "to-title-case-npm-1.0.0-f8a76b09ac-cd40c4907d.zip",
-      "sha256": "6ae23fee5a72d24278be9c579f185c1a6e6a9db1a37d43c02a08db11bd4f7907",
-      "name": "to-title-case",
-      "version": "1.0.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "&copy; 2016, Ian Storm Taylor"
-      ],
-      "author_metadata": null,
-      "evidence": [
-        "node_modules/to-title-case/package.json",
-        "node_modules/to-title-case/Readme.md"
-      ],
-      "file_count": 7,
-      "members_sha256": "0c22fdab996adf7afc1280c27d5755f8a33d98813b1662e6afa0be80cff917e1",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -41971,29 +40239,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "unified-npm-11.0.5-ac5333017e-53c8e685f5.zip",
-      "sha256": "a10954f527e88c9b5c9760a5e0c0766d5e8625700b74cdc3c24cdd184d98434c",
-      "name": "unified",
-      "version": "11.0.5",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2015 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/unified/package.json",
-        "node_modules/unified/license"
-      ],
-      "file_count": 11,
-      "members_sha256": "cb1b01c440436cd4705228a9018f91f7118bdd8712377c6b472dcc69861aadef",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "unified-npm-9.2.2-65676eec78-a66d71b039.zip",
       "sha256": "9490a111fceaf40048281d2967f08b7c95cef01838bb22128401956cda5108dc",
       "name": "unified",
@@ -42132,56 +40377,10 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "unist-util-is-npm-6.0.1-fc17ba6acb-5a487d3901.zip",
-      "sha256": "b796db043fa83df73673de37d9668537df8e6ea5fdda0b85c3f1b9808ad19f42",
-      "name": "unist-util-is",
-      "version": "6.0.1",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2015 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/unist-util-is/package.json",
-        "node_modules/unist-util-is/license"
-      ],
-      "file_count": 9,
-      "members_sha256": "0f50bb34356b366d4dfa9c35ded006ff4cbc0bc93b1d692469f122c83626e163",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "unist-util-position-npm-4.0.4-833bfce46c-e506d702e2.zip",
       "sha256": "bace00113fbf3a741e7746e78cf2930a59cde0dcd1e01ecb9d768f7b820ba382",
       "name": "unist-util-position",
       "version": "4.0.4",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2015 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/unist-util-position/package.json",
-        "node_modules/unist-util-position/license"
-      ],
-      "file_count": 7,
-      "members_sha256": "c24ab65b6bda2b05b566ddf2b2a283827f60b0af5320c109b6321f8ba0857a90",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "unist-util-position-npm-5.0.0-38f216b0a0-dde3b31e31.zip",
-      "sha256": "d208f48b5a55ff6b8e667cc8904268f8e840a2853eefe2ef11e3535c75848131",
-      "name": "unist-util-position",
-      "version": "5.0.0",
       "declared_license": "MIT",
       "license": "MIT",
       "archive_licenses": [
@@ -42247,29 +40446,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "unist-util-stringify-position-npm-4.0.0-2362acd217-dfe1dbe79b.zip",
-      "sha256": "3e6e2efce198b8e4dbc7782fb6932567312c17a07e27030460a93fa2030ffa8a",
-      "name": "unist-util-stringify-position",
-      "version": "4.0.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2016 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/unist-util-stringify-position/package.json",
-        "node_modules/unist-util-stringify-position/license"
-      ],
-      "file_count": 7,
-      "members_sha256": "c15930dca7325631e96e33d75b58267cb44f1464a685810b9e49356a849685dc",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "unist-util-visit-npm-4.1.2-6b950e655a-56a1f49a4d.zip",
       "sha256": "0f24a99b17f82cabf9fd3a0b7d149ed2f0e35b03189a6d50093f94abac696afd",
       "name": "unist-util-visit",
@@ -42289,29 +40465,6 @@
       ],
       "file_count": 8,
       "members_sha256": "f5c0fa9a50a6d4257bc7573152b4133b79822e90d71d0d4ae00e36b44b6ffde6",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "unist-util-visit-npm-5.0.0-df56c75117-51434a1d80.zip",
-      "sha256": "c00fd6861f5b258bd5285d029a88aa2ca118c19b7e72a5024faa6cd09e29ee7a",
-      "name": "unist-util-visit",
-      "version": "5.0.0",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2015 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/unist-util-visit/package.json",
-        "node_modules/unist-util-visit/license"
-      ],
-      "file_count": 7,
-      "members_sha256": "e5b6d96896458ddce2211f249797cb65232e148e523ae1823330158f513877f1",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -42358,29 +40511,6 @@
       ],
       "file_count": 13,
       "members_sha256": "628d04b5d7817f475a4f9834b9c6e487a30014ef5566361350af75c08607ffc1",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "unist-util-visit-parents-npm-6.0.2-985c6332b5-f1e4019dbd.zip",
-      "sha256": "2fd4224ae72c16b430a6c3ca173c5165aa842cce71e7727d5aea24885f8a9525",
-      "name": "unist-util-visit-parents",
-      "version": "6.0.2",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2016 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/unist-util-visit-parents/package.json",
-        "node_modules/unist-util-visit-parents/license"
-      ],
-      "file_count": 14,
-      "members_sha256": "a94a2fe4cce8ed26e357ef745533b1233f2fe61cfd3632133c93f300887fa368",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -42868,29 +40998,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "vfile-message-npm-4.0.3-dee0694ee9-33d9f21961.zip",
-      "sha256": "ccd945b19c6c7c1739296bf43e7788283ef612e15c3e5908d5ab4de5a5c5e0f9",
-      "name": "vfile-message",
-      "version": "4.0.3",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "Not stated in the upstream archive"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/vfile-message/package.json",
-        "node_modules/vfile-message/license"
-      ],
-      "file_count": 7,
-      "members_sha256": "41ca136e8083e604d25928323aa129c37a35029269dad152aed4addad8d46481",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "vfile-npm-4.2.1-fb052a35e5-4816aecfed.zip",
       "sha256": "b0938f371c4b397a824364c1d9080a49f62178a36902e21b30626077ca4ed30d",
       "name": "vfile",
@@ -42937,31 +41044,6 @@
       ],
       "file_count": 21,
       "members_sha256": "25ac0102d359f5fcf192cd91d2c9e340122ee348958ad2563a368edfe5f68dcc",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "vfile-npm-6.0.3-a16e09914c-e5d9eb4810.zip",
-      "sha256": "17b907443ec2b75fdacf077b88a093a669f962b21eac212737932d6580b74e96",
-      "name": "vfile",
-      "version": "6.0.3",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2013 James Halliday",
-        "2015 Titus Wormer <tituswormer@gmail.com>",
-        "Joyent, Inc. and other Node contributors."
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/vfile/package.json",
-        "node_modules/vfile/license"
-      ],
-      "file_count": 29,
-      "members_sha256": "7e441323538e3181023529169c3b83784bbf20f3778200d53177a56b587d8ad2",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
@@ -43562,52 +41644,6 @@
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     },
     {
-      "archive": "xmlbuilder-npm-8.2.2-8c80bfd51d-5806a607e8.zip",
-      "sha256": "6bbf6deb9d362f8eb299c1c8697db48e2079ddbfc337dd00ccb6ce252620f38e",
-      "name": "xmlbuilder",
-      "version": "8.2.2",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2013 Ozgur Ozcitak"
-      ],
-      "author_metadata": "Ozgur Ozcitak <oozcitak@gmail.com>",
-      "evidence": [
-        "node_modules/xmlbuilder/package.json",
-        "node_modules/xmlbuilder/LICENSE"
-      ],
-      "file_count": 27,
-      "members_sha256": "c2aace0e67530b8b527c86946e3c0fd9ca5e67a134009f091e09ea75062b78d9",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "xmlrpc-npm-1.3.2-378fb632b7-3c0882cd76.zip",
-      "sha256": "acc6159514069fc264c8afe706980537768845c90b55197f6912dd2d5e0be934",
-      "name": "xmlrpc",
-      "version": "1.3.2",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2011-2016 Brandon Ace Alexander"
-      ],
-      "author_metadata": "Brandon Alexander <baalexander@gmail.com> (https://github.com/baalexander)",
-      "evidence": [
-        "node_modules/xmlrpc/package.json",
-        "node_modules/xmlrpc/LICENSE"
-      ],
-      "file_count": 21,
-      "members_sha256": "1e77323d764c03b81060b5820d1cb2330e6c273759d6e42e7d78b1656b307a82",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
       "archive": "xtend-npm-4.0.2-7f2375736e-366ae4783e.zip",
       "sha256": "7a84cd342691b8247473a57b075175407f1ec42be4c8f27a4cda9e19b545660b",
       "name": "xtend",
@@ -43936,29 +41972,6 @@
       "members_sha256": "a47e27eddcad7ceadb15f961d4def9bb719b80467eb246c82339792f97cbb15c",
       "exceptions": [],
       "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
-    },
-    {
-      "archive": "zwitch-npm-2.0.4-13220031e2-3c7830cdd3.zip",
-      "sha256": "71bbf498d5105d225acd4b052c9fb2f13ec3cfaa982def5a322c21606c3afc5d",
-      "name": "zwitch",
-      "version": "2.0.4",
-      "declared_license": "MIT",
-      "license": "MIT",
-      "archive_licenses": [
-        "MIT"
-      ],
-      "copyright": [
-        "2016 Titus Wormer <tituswormer@gmail.com>"
-      ],
-      "author_metadata": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
-      "evidence": [
-        "node_modules/zwitch/package.json",
-        "node_modules/zwitch/license"
-      ],
-      "file_count": 5,
-      "members_sha256": "3cbfbd58c4b81290e26c0fc90c1348e169ecb30695b211c1235937af264191a6",
-      "exceptions": [],
-      "review": "Package grant and embedded declarations reviewed; explicit file grants take precedence. An absent standalone notice does not override a declared license."
     }
   ],
   "scanner_review": [
@@ -44128,32 +42141,6 @@
       "detected": "MIT",
       "members": [
         "node_modules/@qoretechnologies/reqore/LICENSE"
-      ],
-      "reviewed": true,
-      "decision": "package-license-correction",
-      "license": "MIT",
-      "basis": "The full bundled license grant controls over inconsistent package.json metadata; preserve the original declaration as evidence."
-    },
-    {
-      "archive": "@qoretechnologies-reqraft-npm-0.7.14-0519208d3c-229193117e.zip",
-      "name": "@qoretechnologies/reqraft",
-      "declared": "ISC",
-      "detected": "MIT",
-      "members": [
-        "node_modules/@qoretechnologies/reqraft/LICENSE"
-      ],
-      "reviewed": true,
-      "decision": "package-license-correction",
-      "license": "MIT",
-      "basis": "The full bundled license grant controls over inconsistent package.json metadata; preserve the original declaration as evidence."
-    },
-    {
-      "archive": "@qoretechnologies-ts-toolkit-npm-0.5.81-5f2eafe581-fc99e2bafc.zip",
-      "name": "@qoretechnologies/ts-toolkit",
-      "declared": "ISC",
-      "detected": "MIT",
-      "members": [
-        "node_modules/@qoretechnologies/ts-toolkit/LICENSE"
       ],
       "reviewed": true,
       "decision": "package-license-correction",
@@ -44853,19 +42840,6 @@
       "basis": "The example bundle includes React 15.4.2, identified by its version literal, with BSD-style headers and the additional patent grant; retain the exact React release LICENSE and PATENTS alongside Apache/MIT notices."
     },
     {
-      "archive": "sax-npm-1.2.4-178f05f12f-6e9b05ff44.zip",
-      "name": "sax",
-      "declared": "ISC",
-      "detected": "ISC and/or MIT",
-      "members": [
-        "node_modules/sax/LICENSE"
-      ],
-      "reviewed": true,
-      "decision": "bundled-component",
-      "license": "MIT",
-      "basis": "Verified the embedded grant or the bundled third-party notice; retain these terms for the identified members in addition to the package license."
-    },
-    {
       "archive": "sha.js-npm-2.4.12-bc0424125d-9d36bdd762.zip",
       "name": "sha.js",
       "declared": "(MIT AND BSD-3-Clause)",
@@ -45107,6 +43081,19 @@
       "decision": "bundled-component",
       "license": "0BSD",
       "basis": "Verified the embedded grant or the bundled third-party notice; retain these terms for the identified members in addition to the package license."
+    },
+    {
+      "name": "@qoretechnologies/ts-toolkit",
+      "declared": "ISC",
+      "detected": "MIT",
+      "members": [
+        "node_modules/@qoretechnologies/ts-toolkit/LICENSE"
+      ],
+      "reviewed": true,
+      "decision": "package-license-correction",
+      "license": "MIT",
+      "basis": "The full bundled license grant controls over inconsistent package.json metadata; preserve the original declaration as evidence.",
+      "archive": "@qoretechnologies-ts-toolkit-npm-0.5.86-40b8594cb9-50bcd62070.zip"
     }
   ],
   "yarn": {
@@ -45119,7 +43106,7 @@
     "basis": "Exact release runtime closure and native build recipe; detailed notices and pinned provenance are installed.",
     "embedded_notices_sha256": "a28ad591febb769f939c11f82f89bacad0b0fac0c884d3b78fa2aaaee970907e"
   },
-  "copyright_sha256": "9c80d56efe1175a432088b9dca6edad390744e5f0c365d0fa601d442648f3ed4",
-  "license_texts_sha256": "74f9449a014c5bf1ff95da3fe1eaaf1b017468dd157415fe8c5edb9b16475182",
+  "copyright_sha256": "64cca9c6380e8cec9589e2574a8ed79e9d2648bc58c6d0a768db4807b563f563",
+  "license_texts_sha256": "6dade322a0b5232d208b78a5e16b8ecdd03a797200a28e66fe2554a0d6dcae9c",
   "provenance_sha256": "5db8687c0dca2bda3e893414f0b2dd723af058daa81d5c4cd73187b5045c8878"
 }

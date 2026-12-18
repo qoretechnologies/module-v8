@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "vendor_manifest_sha256": "6fa808644a9ba78aad5f40e6bf2cd2b9f055db61ded4506e4c3bb2dca50d05d0",
+  "vendor_manifest_sha256": "b37d9f05cfc4155eff8765791db1fb20c726bdafe54ee8e62177c7e22e5a12b4",
   "yarn_license_sha256": "238d933f5c226cc197bd1dae2ad0c468e157b4cba8ed844f81549ba6db777dc4",
   "bundled": {
     "@anthropic-ai-sdk-npm-0.62.0-bd66e6fc36-883a5e1d74.zip": {
@@ -360,9 +360,6 @@
     "@humanwhocodes-retry-npm-0.4.3-a8d7ca1663-3775bb3008.zip": {
       "node_modules/@humanwhocodes/retry/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
     },
-    "@icons-material-npm-0.2.4-7c2363ec33-133518adf9.zip": {
-      "node_modules/@icons/material/svg/copyright.svg": "39f1b9b8e70f84d4bd2fbe70cceb9ddade539734fe8edca70632a16c8631acd0"
-    },
     "@internationalized-date-npm-3.10.1-2659269f89-2b7a8144a9.zip": {
       "node_modules/@internationalized/date/LICENSE": "7dfe6526888bac51759c99f9a51262ba2711a8c12a067f2181609dd9a4066b84"
     },
@@ -588,10 +585,7 @@
     "@qoretechnologies-reqore-npm-0.55.13-c51e5647b1-6723fdaf8f.zip": {
       "node_modules/@qoretechnologies/reqore/LICENSE": "c052ddc04e6d729be249a29752300be0ffcadcbc4183fc35ac845e39afbc92e4"
     },
-    "@qoretechnologies-reqraft-npm-0.7.14-0519208d3c-229193117e.zip": {
-      "node_modules/@qoretechnologies/reqraft/LICENSE": "c052ddc04e6d729be249a29752300be0ffcadcbc4183fc35ac845e39afbc92e4"
-    },
-    "@qoretechnologies-ts-toolkit-npm-0.5.81-5f2eafe581-fc99e2bafc.zip": {
+    "@qoretechnologies-ts-toolkit-npm-0.5.86-40b8594cb9-50bcd62070.zip": {
       "node_modules/@qoretechnologies/ts-toolkit/LICENSE": "9f29890b23331b993d3b890f7d7e117e1340ef4aa730382d1535338fde6fd9b0"
     },
     "@radix-ui-number-npm-1.1.1-45006205e1-0570ad9228.zip": {},
@@ -1028,12 +1022,6 @@
     "@swc-helpers-npm-0.5.17-53974f71e8-fe1f33ebb9.zip": {
       "node_modules/@swc/helpers/LICENSE": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91"
     },
-    "@tanstack-query-core-npm-4.41.0-ab646162c6-e8a502c855.zip": {
-      "node_modules/@tanstack/query-core/LICENSE": "a405ee70c632bb938acb7ac5f210e814409b3760ea9d2329d8ed8ffcfd11a0e7"
-    },
-    "@tanstack-react-query-npm-4.42.0-f9aa71b135-2258f4d592.zip": {
-      "node_modules/@tanstack/react-query/LICENSE": "a405ee70c632bb938acb7ac5f210e814409b3760ea9d2329d8ed8ffcfd11a0e7"
-    },
     "@tootallnate-once-npm-2.0.1-cd8ffd9654-23b01a3414.zip": {
       "node_modules/@tootallnate/once/LICENSE": "737a723fe0ef2b0e337e330b9f42f6b9f50d13d9b1087c2b2c6fc2486b68f8c2"
     },
@@ -1074,9 +1062,6 @@
     "@types-debug-npm-4.1.12-82a3fc4905-5dcd465edb.zip": {
       "node_modules/@types/debug/LICENSE": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
     },
-    "@types-estree-jsx-npm-1.0.5-b8759e98c2-07b3543315.zip": {
-      "node_modules/@types/estree-jsx/LICENSE": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
-    },
     "@types-estree-npm-1.0.8-2195bac6d6-39d34d1afa.zip": {
       "node_modules/@types/estree/LICENSE": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
     },
@@ -1089,9 +1074,6 @@
       "node_modules/@types/facebook-nodejs-business-sdk/src/objects/copyright-reference-container.d.ts": "e697ed3edeb614c13624a5cb8f971fac71a712b05693816049de76f87b4ea070"
     },
     "@types-hast-npm-2.3.10-2f30349bb8-16daac35d0.zip": {
-      "node_modules/@types/hast/LICENSE": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
-    },
-    "@types-hast-npm-3.0.4-640776a343-3249781a51.zip": {
       "node_modules/@types/hast/LICENSE": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
     },
     "@types-is-base64-npm-1.1.3-7c73be6a0d-c9d94e9c34.zip": {
@@ -1131,9 +1113,6 @@
     "@types-mdast-npm-3.0.15-66e5bbbc2b-fcbf716c03.zip": {
       "node_modules/@types/mdast/LICENSE": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
     },
-    "@types-mdast-npm-4.0.4-a4a0135eb0-84f403dbe5.zip": {
-      "node_modules/@types/mdast/LICENSE": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
-    },
     "@types-mime-types-npm-3.0.1-846d03fc45-61c2056529.zip": {
       "node_modules/@types/mime-types/LICENSE": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
     },
@@ -1154,6 +1133,9 @@
     },
     "@types-node-telegram-bot-api-npm-0.64.13-9ad553bafe-0222ad051b.zip": {
       "node_modules/@types/node-telegram-bot-api/LICENSE": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+    },
+    "@types-nodemailer-npm-8.0.2-ff5ce51f00-1ad3f83ac1.zip": {
+      "node_modules/@types/nodemailer/LICENSE": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
     },
     "@types-phoenix-npm-1.6.7-b106a0dcf2-0ff8b6dc7d.zip": {
       "node_modules/@types/phoenix/LICENSE": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
@@ -1182,16 +1164,10 @@
     "@types-stack-utils-npm-2.0.3-48a0a03262-1f4658385a.zip": {
       "node_modules/@types/stack-utils/LICENSE": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
     },
-    "@types-to-title-case-npm-1.0.2-5530304604-15104c3247.zip": {
-      "node_modules/@types/to-title-case/LICENSE": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
-    },
     "@types-tough-cookie-npm-4.0.5-8c5e2162e1-68c6921721.zip": {
       "node_modules/@types/tough-cookie/LICENSE": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
     },
     "@types-unist-npm-2.0.11-44eea90bde-24dcdf25a1.zip": {
-      "node_modules/@types/unist/LICENSE": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
-    },
-    "@types-unist-npm-3.0.3-1c20461f2e-2b1e4adcab.zip": {
       "node_modules/@types/unist/LICENSE": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
     },
     "@types-webidl-conversions-npm-7.0.3-dab9692d39-ac2ccff93b.zip": {
@@ -1525,22 +1501,13 @@
     "ccount-npm-1.1.0-c87febc594-9ccfddfa45.zip": {
       "node_modules/ccount/license": "63cb98b3f6abfb3c3592c16f88253c1bdc834087bf52671e8ce5609e4eb693cf"
     },
-    "ccount-npm-2.0.1-f4b7827860-3939b16643.zip": {
-      "node_modules/ccount/license": "63cb98b3f6abfb3c3592c16f88253c1bdc834087bf52671e8ce5609e4eb693cf"
-    },
     "chalk-npm-4.1.2-ba8b67ab80-4a3fef5cc3.zip": {
       "node_modules/chalk/license": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
     },
     "char-regex-npm-1.0.2-ecade5f97f-57a09a8637.zip": {
       "node_modules/char-regex/LICENSE": "34239137535c0fee5a5b590310300f988fff92bbba6719889454eda410f536e3"
     },
-    "character-entities-html4-npm-2.1.0-ff9355188e-fe61b553f0.zip": {
-      "node_modules/character-entities-html4/license": "63cb98b3f6abfb3c3592c16f88253c1bdc834087bf52671e8ce5609e4eb693cf"
-    },
     "character-entities-legacy-npm-1.1.4-e3e7c8ee55-ea4ca9c298.zip": {
-      "node_modules/character-entities-legacy/license": "63cb98b3f6abfb3c3592c16f88253c1bdc834087bf52671e8ce5609e4eb693cf"
-    },
-    "character-entities-legacy-npm-3.0.0-ba39d6d541-ec4b430af8.zip": {
       "node_modules/character-entities-legacy/license": "63cb98b3f6abfb3c3592c16f88253c1bdc834087bf52671e8ce5609e4eb693cf"
     },
     "character-entities-npm-1.2.4-a5c359383c-ad015c3d71.zip": {
@@ -1550,9 +1517,6 @@
       "node_modules/character-entities/license": "63cb98b3f6abfb3c3592c16f88253c1bdc834087bf52671e8ce5609e4eb693cf"
     },
     "character-reference-invalid-npm-1.1.4-e5e17a1a38-29f05081c5.zip": {
-      "node_modules/character-reference-invalid/license": "63cb98b3f6abfb3c3592c16f88253c1bdc834087bf52671e8ce5609e4eb693cf"
-    },
-    "character-reference-invalid-npm-2.0.1-edca9dd17a-2ae0dec770.zip": {
       "node_modules/character-reference-invalid/license": "63cb98b3f6abfb3c3592c16f88253c1bdc834087bf52671e8ce5609e4eb693cf"
     },
     "chokidar-npm-3.6.0-3c413a828f-8361dcd013.zip": {
@@ -1656,13 +1620,10 @@
     "cron-validator-npm-1.4.0-83d925eb5e-fc81eb2dfd.zip": {
       "node_modules/cron-validator/LICENSE": "ab63d736d226ab437b8a4cf7a3a1bc66dfa2c330f06a87078a3754426bd8815c"
     },
-    "cronstrue-npm-2.61.0-2825f7eeb6-4c850b4440.zip": {
-      "node_modules/cronstrue/LICENSE": "80b0695c69ed300a023a560fe3d342e82d7015d0dde6a05c709bfdc072edfab2"
-    },
     "cross-env-npm-10.1.0-d2d02f62e5-834a862db4.zip": {
       "node_modules/cross-env/LICENSE": "4fd5a00dd96519f5015d7a749a8683d66d3b520deb84197c1debb0579c5dd749"
     },
-    "cross-spawn-npm-7.0.6-264bddf921-053ea8b213.zip": {
+    "cross-spawn-npm-7.1.2-245e411f90-cecdc14ace.zip": {
       "node_modules/cross-spawn/LICENSE": "aaa78451b6fecd1b9c4594c796c133c0e90cad100372ff8bc6de615e9ef9adf1"
     },
     "crypto-browserify-npm-3.12.1-bbc3a5d631-184a2def7b.zip": {
@@ -1753,9 +1714,6 @@
     },
     "detect-newline-npm-3.1.0-6d33fa8d37-c38cfc8eeb.zip": {
       "node_modules/detect-newline/license": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
-    },
-    "devlop-npm-1.1.0-d4a98d724c-e0928ab8f9.zip": {
-      "node_modules/devlop/license": "6f296a5eccc1dc96714bb94ebaa9cac25b0a1467d74cc5263ac4d0646ab01f62"
     },
     "diff-npm-4.0.4-e9ea573423-855fb70b09.zip": {
       "node_modules/diff/LICENSE": "152f0fb43e953fcf5c56c5bfa4c834bb96b1603e4026319c613dd3e734f305cf"
@@ -1893,7 +1851,6 @@
     "escalade-npm-3.2.0-19b50dd48f-ced4dd3a78.zip": {
       "node_modules/escalade/license": "9a9edad7baae52622bddf3c15b2ef8a33d2c89f2d25408ad13e8a7481c6b0c97"
     },
-    "escape-regexp-component-npm-1.0.2-3da933fbe1-3af73e3a20.zip": {},
     "escape-string-regexp-npm-2.0.0-aef69d2a25-2530479fe8.zip": {
       "node_modules/escape-string-regexp/license": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
     },
@@ -1974,9 +1931,6 @@
     "estraverse-npm-5.3.0-03284f8f63-1ff9447b96.zip": {
       "node_modules/estraverse/LICENSE.BSD": "0e74697a68cebdcd61502c30fe80ab7f9e341d995dcd452023654d57133534b1",
       "node_modules/estraverse/README.md": "623a48ac487901c20b18ff241617efb3adf6a3b8c077073fccdddc770404c991"
-    },
-    "estree-util-is-identifier-name-npm-3.0.0-7815ea9f20-d1881c6ed1.zip": {
-      "node_modules/estree-util-is-identifier-name/license": "536804b3adbff17dbbb9ed0d2bf9655b78f07640278581e37e3d7475282d5e61"
     },
     "esutils-npm-2.0.3-f865beafd5-9a2fe69a41.zip": {
       "node_modules/esutils/LICENSE.BSD": "0e74697a68cebdcd61502c30fe80ab7f9e341d995dcd452023654d57133534b1",
@@ -2084,9 +2038,6 @@
     "file-type-npm-3.9.0-fec2c20533-7ae074b350.zip": {
       "node_modules/file-type/license": "6fb9754611c20f6649f68805e8c990e83261f29316e29de9e6cedae607b8634c"
     },
-    "filesize-npm-10.1.6-d3358104ae-9a196d64da.zip": {
-      "node_modules/filesize/LICENSE": "a1ac0a1c975fdadf4a1b13fb4be3dff5083eb19ce4c396721e71676be401916f"
-    },
     "fill-range-npm-7.1.1-bf491486db-b75b691bbe.zip": {
       "node_modules/fill-range/LICENSE": "35bdd8a44339719441900fb50fbefc5e2dca1ca662cbaed7a687de842c8b70f2"
     },
@@ -2108,7 +2059,7 @@
     "flatted-npm-3.4.4-cd668a2d71-a3a52a88ea.zip": {
       "node_modules/flatted/LICENSE": "148718606d34f467fd08a2176bb4c1ab275f999576f779368503d8d3e3642861"
     },
-    "follow-redirects-npm-1.16.0-816e4f62d9-a1e2900163.zip": {
+    "follow-redirects-npm-1.16.3-4551c9ce14-0ad440d1d9.zip": {
       "node_modules/follow-redirects/LICENSE": "bfa8a54bb952ccda79f0f1889721d108f5b605babbb2b8a3705ffb52f4132eb7"
     },
     "for-each-npm-0.3.5-b74c5c5ba7-0e0b50f6a8.zip": {
@@ -2269,7 +2220,7 @@
     "gtoken-npm-8.0.0-865f1fed28-058538e5bb.zip": {
       "node_modules/gtoken/LICENSE": "ace51ee77a0c6ebf8885e3b1de75b410f77fbc76602b063fbfd74d96f8574296"
     },
-    "handlebars-npm-4.7.9-46c3c68605-22f8105a7e.zip": {
+    "handlebars-npm-4.7.10-2577c6a17a-9b5573584a.zip": {
       "node_modules/handlebars/LICENSE": "e1955f622a2386195a4b67a1f30b9e88fde5cfb3fa95da46afdc4093bb9d0c5c"
     },
     "has-bigints-npm-1.1.0-d481f8ed50-2de0cdc4a1.zip": {
@@ -2308,13 +2259,7 @@
     "hasown-npm-2.0.4-75e16c9c2a-2d8de939e2.zip": {
       "node_modules/hasown/LICENSE": "bf9b0d665be2a689851eea667ca9f42066ea1d903b38349c51e6a44b2577680a"
     },
-    "hast-util-to-jsx-runtime-npm-2.3.6-66d3d660a9-27297e0284.zip": {
-      "node_modules/hast-util-to-jsx-runtime/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "hast-util-whitespace-npm-2.0.1-0cb2b36fdf-dcf6ebab09.zip": {
-      "node_modules/hast-util-whitespace/license": "ca4662cb5d1b738fbe5350c0d5485ba11773b4b7208974082ae6e129a52d631d"
-    },
-    "hast-util-whitespace-npm-3.0.0-215dd4954b-b898bc9fe2.zip": {
       "node_modules/hast-util-whitespace/license": "ca4662cb5d1b738fbe5350c0d5485ba11773b4b7208974082ae6e129a52d631d"
     },
     "he-npm-1.2.0-3b73a2ff07-a27d478bef.zip": {
@@ -2328,9 +2273,6 @@
     },
     "html-escaper-npm-2.0.2-38e51ef294-208e8a12de.zip": {
       "node_modules/html-escaper/LICENSE.txt": "27d06bbb2eb031be8aa376868a2e1f11b6acba938d4cc8e1234b66b9739c54a3"
-    },
-    "html-url-attributes-npm-3.0.1-cae1612822-496e4908aa.zip": {
-      "node_modules/html-url-attributes/license": "e18cf5173e928f808f0cd208097fee8fbec9d28fc0255213938e4c559e29ff58"
     },
     "http-cache-semantics-npm-4.2.0-fadacfb3ad-45b66a945c.zip": {
       "node_modules/http-cache-semantics/LICENSE": "ab868ad5a2ef5068560d9cd3b2180ec63c140bb4c5cae1ba779d300a0ac74fa3"
@@ -2402,9 +2344,6 @@
       "node_modules/ini/LICENSE": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b"
     },
     "inline-style-parser-npm-0.1.1-702eac409f-08832a533f.zip": {},
-    "inline-style-parser-npm-0.2.7-f6a53ea0a2-d884d76f84.zip": {
-      "node_modules/inline-style-parser/LICENSE": "395c95f20598da653ff1eb1cb9d74947c7fac689697147f1d192fd0242a0e635"
-    },
     "inline-style-prefixer-npm-7.0.1-8ec6009c17-15da5a396b.zip": {
       "node_modules/inline-style-prefixer/LICENSE": "4345c259177dc1f552479360a7deed393207504d75603111c81efeba2202c559"
     },
@@ -2420,13 +2359,7 @@
     "is-alphabetical-npm-1.0.4-94e2e7f984-1505b1de5a.zip": {
       "node_modules/is-alphabetical/license": "ca4662cb5d1b738fbe5350c0d5485ba11773b4b7208974082ae6e129a52d631d"
     },
-    "is-alphabetical-npm-2.0.1-054fa4f335-932367456f.zip": {
-      "node_modules/is-alphabetical/license": "ca4662cb5d1b738fbe5350c0d5485ba11773b4b7208974082ae6e129a52d631d"
-    },
     "is-alphanumerical-npm-1.0.4-c96dc6d674-d623abae71.zip": {
-      "node_modules/is-alphanumerical/license": "ca4662cb5d1b738fbe5350c0d5485ba11773b4b7208974082ae6e129a52d631d"
-    },
-    "is-alphanumerical-npm-2.0.1-33fafdbb47-4b35c42b18.zip": {
       "node_modules/is-alphanumerical/license": "ca4662cb5d1b738fbe5350c0d5485ba11773b4b7208974082ae6e129a52d631d"
     },
     "is-array-buffer-npm-3.0.5-8f0828e156-c5c9f25606.zip": {
@@ -2468,9 +2401,6 @@
     "is-decimal-npm-1.0.4-e67dbd40dd-a4ad53c4c5.zip": {
       "node_modules/is-decimal/license": "ca4662cb5d1b738fbe5350c0d5485ba11773b4b7208974082ae6e129a52d631d"
     },
-    "is-decimal-npm-2.0.1-828eaaadd3-8085dd66f7.zip": {
-      "node_modules/is-decimal/license": "ca4662cb5d1b738fbe5350c0d5485ba11773b4b7208974082ae6e129a52d631d"
-    },
     "is-electron-npm-2.2.2-f91452a3d8-327bb373f7.zip": {
       "node_modules/is-electron/LICENSE": "204a107dc498856f1ba3d83e3e338ea0afada874af9bdc72f019dc2eb7006773"
     },
@@ -2493,9 +2423,6 @@
       "node_modules/is-glob/LICENSE": "4cd903859549d4b20b571041f96dfae1136ed079c476126268f9d7cc1b611150"
     },
     "is-hexadecimal-npm-1.0.4-b4091da09e-ec4c64e562.zip": {
-      "node_modules/is-hexadecimal/license": "ca4662cb5d1b738fbe5350c0d5485ba11773b4b7208974082ae6e129a52d631d"
-    },
-    "is-hexadecimal-npm-2.0.1-00f396bd63-3eb60fe2f1.zip": {
       "node_modules/is-hexadecimal/license": "ca4662cb5d1b738fbe5350c0d5485ba11773b4b7208974082ae6e129a52d631d"
     },
     "is-hotkey-npm-0.2.0-c11e0b0bdb-d6589159b6.zip": {
@@ -2773,9 +2700,6 @@
     "locate-path-npm-6.0.0-06a1e4c528-d3972ab70d.zip": {
       "node_modules/locate-path/license": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
     },
-    "lodash-es-npm-4.18.1-02cf41b912-35d4dcf87e.zip": {
-      "node_modules/lodash-es/LICENSE": "f71e8ed126b46346494aad5486874cd8f0aafe95092ed67d2e3cb6110f939abc"
-    },
     "lodash-npm-4.18.1-a64c3070ac-757228fc68.zip": {
       "node_modules/lodash/LICENSE": "f71e8ed126b46346494aad5486874cd8f0aafe95092ed67d2e3cb6110f939abc"
     },
@@ -2818,9 +2742,6 @@
     "longest-streak-npm-2.0.4-a83545ec19-918fb5104c.zip": {
       "node_modules/longest-streak/license": "9f084fac69d8cf1e6ce983ba5a3499c7695ed74a26ec625c38f0fd19fddd5e10"
     },
-    "longest-streak-npm-3.1.0-e2ab1c40ee-7c2f02d045.zip": {
-      "node_modules/longest-streak/license": "9f084fac69d8cf1e6ce983ba5a3499c7695ed74a26ec625c38f0fd19fddd5e10"
-    },
     "loose-envify-npm-1.4.0-6307b72ccf-655d110220.zip": {
       "node_modules/loose-envify/LICENSE": "4eb7543b08d955a6d23fcc224601d43ff566e775be918805e26210d7f6eb4893"
     },
@@ -2854,9 +2775,6 @@
     "markdown-table-npm-2.0.0-a9c10c8e83-f257e0781e.zip": {
       "node_modules/markdown-table/license": "9966260ba3ea9d6a5f839297dca80ddc99735a34b4ae82811cac7b956d2e3afd"
     },
-    "material-colors-npm-1.2.6-38f7e3d1c1-6502ab25b2.zip": {
-      "node_modules/material-colors/LICENSE": "cd949d595f2b2f5f9b3987908430d6c10388f37f9a2e8ea2a483e9de069a0d28"
-    },
     "math-interval-parser-npm-2.0.1-332d42b62f-7e58389f60.zip": {
       "node_modules/math-interval-parser/LICENSE": "a067a4a88a55c9e93abc8e400e393fff3f6fe21a72844340e819df37f2534c52"
     },
@@ -2878,9 +2796,6 @@
     "mdast-util-from-markdown-npm-1.3.1-dd1eea116a-f4e901bf2a.zip": {
       "node_modules/mdast-util-from-markdown/license": "536804b3adbff17dbbb9ed0d2bf9655b78f07640278581e37e3d7475282d5e61"
     },
-    "mdast-util-from-markdown-npm-2.0.2-b327f875e3-76eb2bd2c6.zip": {
-      "node_modules/mdast-util-from-markdown/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "mdast-util-gfm-autolink-literal-npm-0.1.3-0519a9747b-155665a88a.zip": {
       "node_modules/mdast-util-gfm-autolink-literal/license": "536804b3adbff17dbbb9ed0d2bf9655b78f07640278581e37e3d7475282d5e61"
     },
@@ -2899,37 +2814,16 @@
     "mdast-util-math-npm-0.1.2-dee8794f6f-43d5440d73.zip": {
       "node_modules/mdast-util-math/license": "536804b3adbff17dbbb9ed0d2bf9655b78f07640278581e37e3d7475282d5e61"
     },
-    "mdast-util-mdx-expression-npm-2.0.1-366188f828-9a1e57940f.zip": {
-      "node_modules/mdast-util-mdx-expression/license": "536804b3adbff17dbbb9ed0d2bf9655b78f07640278581e37e3d7475282d5e61"
-    },
-    "mdast-util-mdx-jsx-npm-3.2.0-5ecac0b4b2-3acadaf3b9.zip": {
-      "node_modules/mdast-util-mdx-jsx/license": "536804b3adbff17dbbb9ed0d2bf9655b78f07640278581e37e3d7475282d5e61"
-    },
-    "mdast-util-mdxjs-esm-npm-2.0.1-4431068664-5bda92fc15.zip": {
-      "node_modules/mdast-util-mdxjs-esm/license": "536804b3adbff17dbbb9ed0d2bf9655b78f07640278581e37e3d7475282d5e61"
-    },
-    "mdast-util-phrasing-npm-4.1.0-30939ebbcd-bf6c31d513.zip": {
-      "node_modules/mdast-util-phrasing/license": "b6d1a4e1831b177acc96f22a817d4f0f4c18419355badc3125754445fc69e3a7"
-    },
     "mdast-util-to-hast-npm-12.3.0-4814ec4c82-0753e45bfc.zip": {
-      "node_modules/mdast-util-to-hast/license": "ca4662cb5d1b738fbe5350c0d5485ba11773b4b7208974082ae6e129a52d631d"
-    },
-    "mdast-util-to-hast-npm-13.2.1-c34c4454f4-3eeaf28a5e.zip": {
       "node_modules/mdast-util-to-hast/license": "ca4662cb5d1b738fbe5350c0d5485ba11773b4b7208974082ae6e129a52d631d"
     },
     "mdast-util-to-markdown-npm-0.6.5-6da59c9db9-716035b75a.zip": {
       "node_modules/mdast-util-to-markdown/license": "536804b3adbff17dbbb9ed0d2bf9655b78f07640278581e37e3d7475282d5e61"
     },
-    "mdast-util-to-markdown-npm-2.1.2-40d984eac3-4649722a60.zip": {
-      "node_modules/mdast-util-to-markdown/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "mdast-util-to-string-npm-2.0.0-3a5d9c4970-a423108513.zip": {
       "node_modules/mdast-util-to-string/license": "63cb98b3f6abfb3c3592c16f88253c1bdc834087bf52671e8ce5609e4eb693cf"
     },
     "mdast-util-to-string-npm-3.2.0-4f9fa356be-112f4bf0f6.zip": {
-      "node_modules/mdast-util-to-string/license": "63cb98b3f6abfb3c3592c16f88253c1bdc834087bf52671e8ce5609e4eb693cf"
-    },
-    "mdast-util-to-string-npm-4.0.0-fc8d9714a5-2d3c1af29b.zip": {
       "node_modules/mdast-util-to-string/license": "63cb98b3f6abfb3c3592c16f88253c1bdc834087bf52671e8ce5609e4eb693cf"
     },
     "mdn-data-npm-2.0.14-0acd669f0d-67241f8708.zip": {
@@ -2945,9 +2839,6 @@
       "node_modules/merge2/LICENSE": "b2590e53ea6e050512c3993bfc746c394bbba9242fd6909245201bdc1dc6862a"
     },
     "micromark-core-commonmark-npm-1.1.0-6f0dca58f3-b3bf7b7004.zip": {},
-    "micromark-core-commonmark-npm-2.0.3-5e317c62b2-bd4a794fdc.zip": {
-      "node_modules/micromark-core-commonmark/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "micromark-extension-gfm-autolink-literal-npm-0.5.7-a11254fccb-4e56021641.zip": {
       "node_modules/micromark-extension-gfm-autolink-literal/license": "536804b3adbff17dbbb9ed0d2bf9655b78f07640278581e37e3d7475282d5e61"
     },
@@ -2970,88 +2861,28 @@
       "node_modules/micromark-extension-math/license": "536804b3adbff17dbbb9ed0d2bf9655b78f07640278581e37e3d7475282d5e61"
     },
     "micromark-factory-destination-npm-1.1.0-b520b52727-71ebd9089b.zip": {},
-    "micromark-factory-destination-npm-2.0.1-2b4ab89121-bbafcf869c.zip": {
-      "node_modules/micromark-factory-destination/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "micromark-factory-label-npm-1.1.0-d8a5a37124-5e2cd2d821.zip": {},
-    "micromark-factory-label-npm-2.0.1-2ce9fdcfd2-0137716b4e.zip": {
-      "node_modules/micromark-factory-label/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "micromark-factory-space-npm-1.1.0-30229d1b5d-3da81187ce.zip": {},
-    "micromark-factory-space-npm-2.0.1-36b4717310-f9ed43f1c0.zip": {
-      "node_modules/micromark-factory-space/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "micromark-factory-title-npm-1.1.0-4af82ae5b2-cf8c687d1d.zip": {},
-    "micromark-factory-title-npm-2.0.1-a5f7a4ac37-e72fad8d6e.zip": {
-      "node_modules/micromark-factory-title/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "micromark-factory-whitespace-npm-1.1.0-8564d6a9a1-7248cc4534.zip": {},
-    "micromark-factory-whitespace-npm-2.0.1-2d7cfaf8ae-20a1ec5869.zip": {
-      "node_modules/micromark-factory-whitespace/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "micromark-npm-2.11.4-f7ec94840a-67307cbaca.zip": {
       "node_modules/micromark/license": "536804b3adbff17dbbb9ed0d2bf9655b78f07640278581e37e3d7475282d5e61"
     },
     "micromark-npm-3.2.0-5351b5395d-f243e805d1.zip": {},
-    "micromark-npm-4.0.2-99b2e4c11c-0746228725.zip": {
-      "node_modules/micromark/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "micromark-util-character-npm-1.2.0-b42e3441af-3390a675a5.zip": {},
-    "micromark-util-character-npm-2.1.1-38b44c61db-d3fe7a5e2c.zip": {
-      "node_modules/micromark-util-character/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "micromark-util-chunked-npm-1.1.0-2b46b7c8a2-59534cf4aa.zip": {},
-    "micromark-util-chunked-npm-2.0.1-27444b1e7b-b68c0c16fe.zip": {
-      "node_modules/micromark-util-chunked/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "micromark-util-classify-character-npm-1.1.0-77b33fd18e-3266453dc0.zip": {},
-    "micromark-util-classify-character-npm-2.0.1-127a4a9c2a-8a02e59304.zip": {
-      "node_modules/micromark-util-classify-character/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "micromark-util-combine-extensions-npm-1.1.0-d7734a9ec8-0bc572fab3.zip": {},
-    "micromark-util-combine-extensions-npm-2.0.1-9810c0bf8d-f15e282af2.zip": {
-      "node_modules/micromark-util-combine-extensions/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "micromark-util-decode-numeric-character-reference-npm-1.1.0-0381c1cb74-64ef2575e3.zip": {},
-    "micromark-util-decode-numeric-character-reference-npm-2.0.2-c2d481632e-9c8a9f2c79.zip": {
-      "node_modules/micromark-util-decode-numeric-character-reference/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "micromark-util-decode-string-npm-1.1.0-d3fef9c9ba-757a0aaa5a.zip": {},
-    "micromark-util-decode-string-npm-2.0.1-72716f39ea-f24d75b2e5.zip": {
-      "node_modules/micromark-util-decode-string/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "micromark-util-encode-npm-1.1.0-65f415c4fe-9878c9bc96.zip": {},
-    "micromark-util-encode-npm-2.0.1-6586cf1670-b2b29f9010.zip": {
-      "node_modules/micromark-util-encode/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "micromark-util-html-tag-name-npm-1.2.0-d8309ab06f-1542186967.zip": {},
-    "micromark-util-html-tag-name-npm-2.0.1-eb560993c8-ae80444db7.zip": {
-      "node_modules/micromark-util-html-tag-name/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "micromark-util-normalize-identifier-npm-1.1.0-378d909800-a9657321a2.zip": {},
-    "micromark-util-normalize-identifier-npm-2.0.1-336335e80e-5299265fa3.zip": {
-      "node_modules/micromark-util-normalize-identifier/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "micromark-util-resolve-all-npm-1.1.0-c49b6d7c36-b5c95484c0.zip": {},
-    "micromark-util-resolve-all-npm-2.0.1-50f997ec4c-bb6ca28764.zip": {
-      "node_modules/micromark-util-resolve-all/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "micromark-util-sanitize-uri-npm-1.2.0-b14e5e159a-dbdb98248e.zip": {},
-    "micromark-util-sanitize-uri-npm-2.0.1-4263be24eb-60e92166e1.zip": {
-      "node_modules/micromark-util-sanitize-uri/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "micromark-util-subtokenize-npm-1.1.0-72005ae28b-f292b1b162.zip": {},
-    "micromark-util-subtokenize-npm-2.1.0-2452c9ae9b-bee69eece4.zip": {
-      "node_modules/micromark-util-subtokenize/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "micromark-util-symbol-npm-1.1.0-90b0865932-10ceaed33a.zip": {},
-    "micromark-util-symbol-npm-2.0.1-3447180660-f2d1b20777.zip": {
-      "node_modules/micromark-util-symbol/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "micromark-util-types-npm-1.1.0-9df6df907c-a9749cb0a1.zip": {},
-    "micromark-util-types-npm-2.0.2-ea8a969707-c8c15b96c8.zip": {
-      "node_modules/micromark-util-types/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "micromatch-npm-4.0.8-c9570e4aca-166fa6eb92.zip": {
       "node_modules/micromatch/LICENSE": "35bdd8a44339719441900fb50fbefc5e2dca1ca662cbaed7a687de842c8b70f2"
     },
@@ -3186,6 +3017,9 @@
     "node-telegram-bot-api-npm-0.66.0-e139786553-8e1ec1b5e6.zip": {
       "node_modules/node-telegram-bot-api/LICENSE.md": "76d69028e3376e91807143065095e7a927539e88d63ab04cd7094df5f6403755"
     },
+    "nodemailer-npm-10.6.1-ec57d6265d-a050116bf0.zip": {
+      "node_modules/nodemailer/LICENSE": "4f814dcacd2da618d62829ea1f6238701cf421f18a6b36c91c5d8212245e2c78"
+    },
     "noms-npm-0.0.0-86eacf416e-7790dbbef4.zip": {},
     "nopt-npm-9.0.0-81316ec15c-1822eb6f9b.zip": {
       "node_modules/nopt/LICENSE": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b"
@@ -3226,9 +3060,6 @@
     },
     "object.values-npm-1.2.1-cd21c82f2d-3c47814fdc.zip": {
       "node_modules/object.values/LICENSE": "c61652db3d2808f667b48af0a358f0d85fd07ad4a0d0b1a50882dec3b764c522"
-    },
-    "odoo-await-npm-3.4.1-d05a993e44-9d07232978.zip": {
-      "node_modules/odoo-await/README.md": "248963710dac9c23f672eb3b10f9c51cee2b44dc54b40cd9aad6f995b9868e18"
     },
     "once-npm-1.4.0-ccf03ef07a-5d48aca287.zip": {
       "node_modules/once/LICENSE": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b"
@@ -3287,9 +3118,6 @@
     },
     "parse-entities-npm-2.0.0-b7b4f46ff6-f85a22c0ea.zip": {
       "node_modules/parse-entities/license": "9f084fac69d8cf1e6ce983ba5a3499c7695ed74a26ec625c38f0fd19fddd5e10"
-    },
-    "parse-entities-npm-4.0.2-e6f75f611a-a13906b115.zip": {
-      "node_modules/parse-entities/license": "5d0698266086f217bb11ea0499d33453e401fe479fb9126ad04e625e63d3557b"
     },
     "parse-json-npm-5.2.0-00a63b1199-77947f2253.zip": {
       "node_modules/parse-json/license": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
@@ -3389,9 +3217,6 @@
     "property-information-npm-6.5.0-1c8c103bec-981e0f9cc2.zip": {
       "node_modules/property-information/license": "9f084fac69d8cf1e6ce983ba5a3499c7695ed74a26ec625c38f0fd19fddd5e10"
     },
-    "property-information-npm-7.1.0-72f32d46c5-e0fe22cff2.zip": {
-      "node_modules/property-information/license": "5d0698266086f217bb11ea0499d33453e401fe479fb9126ad04e625e63d3557b"
-    },
     "proto3-json-serializer-npm-2.0.2-294a3146b1-802e6a34f6.zip": {
       "node_modules/proto3-json-serializer/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
     },
@@ -3457,9 +3282,6 @@
     "react-aria-npm-3.45.0-ff2c73604a-f2a8a170f9.zip": {
       "node_modules/react-aria/LICENSE": "7dfe6526888bac51759c99f9a51262ba2711a8c12a067f2181609dd9a4066b84"
     },
-    "react-color-npm-2.19.3-d63f96d772-6f9fce9ff3.zip": {
-      "node_modules/react-color/LICENSE": "5fdf3097c104962f3457494ed48267e86ad2c6ea45e4d6edf6e0646eed7df6a7"
-    },
     "react-dom-npm-18.3.1-a805663f38-a752496c19.zip": {
       "node_modules/react-dom/LICENSE": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85"
     },
@@ -3483,9 +3305,6 @@
     },
     "react-markdown-npm-8.0.7-978c454c1c-016617fbd2.zip": {
       "node_modules/react-markdown/license": "b1683f31ae8586b92eb7e866ef545adc3098e697f65a4d3e2b1df2babcfa134b"
-    },
-    "react-markdown-npm-9.1.0-625e1980e6-5bd645d393.zip": {
-      "node_modules/react-markdown/license": "f6196c64e144f9a6fa9154c3a80bc8b89615a9567934b83a8951879f06ba2aef"
     },
     "react-motion-npm-0.5.2-f01f53dd58-4ea6f1cc70.zip": {
       "node_modules/react-motion/LICENSE": "b6668b94bd2da751d4441d406a86488f8f0f66a2af63bb48e9684d39ea68069b"
@@ -3516,9 +3335,6 @@
     },
     "react-window-npm-1.8.11-a1c126e8ef-5ae8da1bc5.zip": {
       "node_modules/react-window/LICENSE.md": "a8f1e0280bf14adcf5d017547db85eb5c3bac0feb1690ca98650874002eaa8ea"
-    },
-    "reactcss-npm-1.2.3-16f7947bcd-a3aceb0fbf.zip": {
-      "node_modules/reactcss/LICENSE": "5fdf3097c104962f3457494ed48267e86ad2c6ea45e4d6edf6e0646eed7df6a7"
     },
     "readable-stream-npm-1.0.34-db63158f3f-0227255139.zip": {
       "node_modules/readable-stream/LICENSE": "6239c6144c31e58cf925c34483606969c555574d64ffa96518ab5d7f45c75d43"
@@ -3551,15 +3367,9 @@
     "remark-parse-npm-10.0.2-9d19189a4e-30cb8f2790.zip": {
       "node_modules/remark-parse/license": "50b4b8729371c8224f2178cb293b438da44763ac98447e2f184231339dc46c78"
     },
-    "remark-parse-npm-11.0.0-6484fba69e-6eed15ddb8.zip": {
-      "node_modules/remark-parse/license": "413654b0a78b98661dce96d2aff2e4d075603d220b8483e28b1aa010ccc138b4"
-    },
     "remark-parse-npm-9.0.0-da1fe74019-7523b2a2e3.zip": {},
     "remark-rehype-npm-10.1.0-bd8e6f7d8b-803e658c9b.zip": {
       "node_modules/remark-rehype/license": "ca4662cb5d1b738fbe5350c0d5485ba11773b4b7208974082ae6e129a52d631d"
-    },
-    "remark-rehype-npm-11.1.2-26f5ed7456-f9eccacfb5.zip": {
-      "node_modules/remark-rehype/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
     },
     "repeat-string-npm-1.6.1-bc8e388655-87fa21bfdb.zip": {
       "node_modules/repeat-string/LICENSE": "3672fb6ef1c214578dfee689643516c2685f61ab08d130517ca8ea24f383a840"
@@ -3662,9 +3472,6 @@
     },
     "safer-buffer-npm-2.1.2-8d5c0b705e-7e3c8b2e88.zip": {
       "node_modules/safer-buffer/LICENSE": "4bc935e71be198c67ddf3c2b5fddb195f6edc182bfc155a96a6db61b44b494b9"
-    },
-    "sax-npm-1.2.4-178f05f12f-6e9b05ff44.zip": {
-      "node_modules/sax/LICENSE": "3098be2717081cfe2b88a0faa221cb4f2326720cb8ce869199a9d6234f219319"
     },
     "scheduler-npm-0.23.2-6d1dd9c2b7-26383305e2.zip": {
       "node_modules/scheduler/LICENSE": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85"
@@ -3838,9 +3645,6 @@
     "string_decoder-npm-1.3.0-2422117fd0-810614ddb0.zip": {
       "node_modules/string_decoder/LICENSE": "11f2aafb37d06b3ee5bdaf06e9811141d0da05263c316f3d627f45c20d43261b"
     },
-    "stringify-entities-npm-4.0.4-68e836e40b-537c7e6563.zip": {
-      "node_modules/stringify-entities/license": "9f084fac69d8cf1e6ce983ba5a3499c7695ed74a26ec625c38f0fd19fddd5e10"
-    },
     "strip-ansi-npm-6.0.1-caddc7cb40-1ae5f212a1.zip": {
       "node_modules/strip-ansi/license": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
     },
@@ -3860,13 +3664,7 @@
       "node_modules/strip-json-comments/license": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
     },
     "stubs-npm-3.0.0-22bb785265-841a4ab8c7.zip": {},
-    "style-to-js-npm-1.1.21-dde24b7a46-94231aa80f.zip": {
-      "node_modules/style-to-js/LICENSE": "bbb380e5c1a717079378d6ea4d33c8a5a81655d4612b749f882e34e46712aab5"
-    },
     "style-to-object-npm-0.4.4-703ebb5748-3a733080da.zip": {
-      "node_modules/style-to-object/LICENSE": "896c9fd6b5fc48ac31800b9d29a6e3ffcb0c2d534ed077ebfa5c2fa388cc38b7"
-    },
-    "style-to-object-npm-1.0.14-fd5f299af0-854d9e9b77.zip": {
       "node_modules/style-to-object/LICENSE": "896c9fd6b5fc48ac31800b9d29a6e3ffcb0c2d534ed077ebfa5c2fa388cc38b7"
     },
     "styled-components-npm-5.3.11-d45616b9af-90b7347977.zip": {},
@@ -3921,14 +3719,8 @@
     "tiny-warning-npm-1.0.3-750b7a07c4-ef8531f581.zip": {
       "node_modules/tiny-warning/LICENSE": "b1c501095de70182748cb8e8d97ac5577701a4ef3b755ba30d59fd87b24bdb0f"
     },
-    "tinycolor2-npm-1.6.0-8df41252c6-9aa79a36ba.zip": {
-      "node_modules/tinycolor2/LICENSE": "c6cb470a9ba0a50d57611aeec1f31da609c5aefdbee8eac7f289bcb0e30625fa"
-    },
     "tinyglobby-npm-0.2.15-0e783aadbd-869c31490d.zip": {
       "node_modules/tinyglobby/LICENSE": "22c68811e174cbbfb3813d4135918df4f540959c14d872e601d9abe83d3cde8f"
-    },
-    "title-case-minors-npm-1.0.0-8739d1d66f-b779fd9fc3.zip": {
-      "node_modules/title-case-minors/Readme.md": "50a2039397e02c5d6b0a14936de3de1f7f460a5c281088a089d6f4565baa7978"
     },
     "tldts-core-npm-6.1.86-540def5eb4-8133c29375.zip": {
       "node_modules/tldts-core/LICENSE": "c64182d48160db948b6aa97a984f1a32974ce4d2053900361264cd33853796cb"
@@ -3942,21 +3734,8 @@
     "to-buffer-npm-1.2.2-3687076133-56bc56352f.zip": {
       "node_modules/to-buffer/LICENSE": "6a134e51aa31496c15a741592fc5d782b2dbf8d8b6b8524e15c8520ae0cd6374"
     },
-    "to-capital-case-npm-1.0.0-cb260bbf48-b99a76dbe5.zip": {
-      "node_modules/to-capital-case/Readme.md": "1057a350e06b4f0129def67280db2428ba9ede349a9f9d714fd26e3efb41e8b9"
-    },
-    "to-no-case-npm-1.0.2-2d005c2291-c035b04e10.zip": {
-      "node_modules/to-no-case/Readme.md": "d25c074282ce074cff242686dfc3f9e9c3b2c1e7cbbcc1069bbb41d2117fbc84"
-    },
     "to-regex-range-npm-5.0.1-f1e8263b00-487988b0a1.zip": {
       "node_modules/to-regex-range/LICENSE": "e7d1fee7347ffddccc5fd03327ffdb50f8c112be0d5016d62388a92c4ae6e7a9"
-    },
-    "to-sentence-case-npm-1.0.0-7991506501-baccf55fb1.zip": {},
-    "to-space-case-npm-1.0.0-6bc33e5f5c-b99e1b5d0f.zip": {
-      "node_modules/to-space-case/Readme.md": "d3ae60527ccb836238b10edcd65b0ed2cd870a52c7a2785b7710dae2efa23e5b"
-    },
-    "to-title-case-npm-1.0.0-f8a76b09ac-cd40c4907d.zip": {
-      "node_modules/to-title-case/Readme.md": "f7c0e2697cd6dfb5cd511b8e8410b3a2e016ffc4d9af893e5acf5d588f390278"
     },
     "toggle-selection-npm-1.0.6-c506b73005-f2cf1f2c70.zip": {},
     "tough-cookie-npm-4.1.4-8293cc8bd5-aca7ff9605.zip": {
@@ -4090,9 +3869,6 @@
     "unified-npm-10.1.2-731093c9be-da9195e337.zip": {
       "node_modules/unified/license": "05811400116ed61f1a7693b78fe8ca6598c155a12f3978e609db4df648a4cb3d"
     },
-    "unified-npm-11.0.5-ac5333017e-53c8e685f5.zip": {
-      "node_modules/unified/license": "05811400116ed61f1a7693b78fe8ca6598c155a12f3978e609db4df648a4cb3d"
-    },
     "unified-npm-9.2.2-65676eec78-a66d71b039.zip": {
       "node_modules/unified/license": "05811400116ed61f1a7693b78fe8ca6598c155a12f3978e609db4df648a4cb3d"
     },
@@ -4111,13 +3887,7 @@
     "unist-util-is-npm-5.2.1-cacf6f78d5-a2376910b8.zip": {
       "node_modules/unist-util-is/license": "82974dbf2639d13edab95c32ed9cb6c0867ede272cd2e07ce47ce8548fe55c05"
     },
-    "unist-util-is-npm-6.0.1-fc17ba6acb-5a487d3901.zip": {
-      "node_modules/unist-util-is/license": "82974dbf2639d13edab95c32ed9cb6c0867ede272cd2e07ce47ce8548fe55c05"
-    },
     "unist-util-position-npm-4.0.4-833bfce46c-e506d702e2.zip": {
-      "node_modules/unist-util-position/license": "63cb98b3f6abfb3c3592c16f88253c1bdc834087bf52671e8ce5609e4eb693cf"
-    },
-    "unist-util-position-npm-5.0.0-38f216b0a0-dde3b31e31.zip": {
       "node_modules/unist-util-position/license": "63cb98b3f6abfb3c3592c16f88253c1bdc834087bf52671e8ce5609e4eb693cf"
     },
     "unist-util-stringify-position-npm-2.0.3-abaa9bf961-46fa03f840.zip": {
@@ -4126,22 +3896,13 @@
     "unist-util-stringify-position-npm-3.0.3-3ab0818239-1455002782.zip": {
       "node_modules/unist-util-stringify-position/license": "ca4662cb5d1b738fbe5350c0d5485ba11773b4b7208974082ae6e129a52d631d"
     },
-    "unist-util-stringify-position-npm-4.0.0-2362acd217-dfe1dbe79b.zip": {
-      "node_modules/unist-util-stringify-position/license": "ca4662cb5d1b738fbe5350c0d5485ba11773b4b7208974082ae6e129a52d631d"
-    },
     "unist-util-visit-npm-4.1.2-6b950e655a-56a1f49a4d.zip": {
-      "node_modules/unist-util-visit/license": "63cb98b3f6abfb3c3592c16f88253c1bdc834087bf52671e8ce5609e4eb693cf"
-    },
-    "unist-util-visit-npm-5.0.0-df56c75117-51434a1d80.zip": {
       "node_modules/unist-util-visit/license": "63cb98b3f6abfb3c3592c16f88253c1bdc834087bf52671e8ce5609e4eb693cf"
     },
     "unist-util-visit-parents-npm-3.1.1-a4bb258148-231c80c5ba.zip": {
       "node_modules/unist-util-visit-parents/license": "ca4662cb5d1b738fbe5350c0d5485ba11773b4b7208974082ae6e129a52d631d"
     },
     "unist-util-visit-parents-npm-5.1.3-3b6b34d916-f6829bfd8f.zip": {
-      "node_modules/unist-util-visit-parents/license": "ca4662cb5d1b738fbe5350c0d5485ba11773b4b7208974082ae6e129a52d631d"
-    },
-    "unist-util-visit-parents-npm-6.0.2-985c6332b5-f1e4019dbd.zip": {
       "node_modules/unist-util-visit-parents/license": "ca4662cb5d1b738fbe5350c0d5485ba11773b4b7208974082ae6e129a52d631d"
     },
     "universal-user-agent-npm-7.0.3-8e08ccfc46-6043be466a.zip": {
@@ -4200,16 +3961,10 @@
     "vfile-message-npm-3.1.4-47b355eba8-c4ccf9c0ce.zip": {
       "node_modules/vfile-message/license": "d8fc337aaf98fc7a0f5498edc18b47a9df8cdfcc1a0f013519105905722c7a4c"
     },
-    "vfile-message-npm-4.0.3-dee0694ee9-33d9f21961.zip": {
-      "node_modules/vfile-message/license": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
-    },
     "vfile-npm-4.2.1-fb052a35e5-4816aecfed.zip": {
       "node_modules/vfile/license": "05811400116ed61f1a7693b78fe8ca6598c155a12f3978e609db4df648a4cb3d"
     },
     "vfile-npm-5.3.7-3fe49f8a33-c36bd4c3f1.zip": {
-      "node_modules/vfile/license": "05811400116ed61f1a7693b78fe8ca6598c155a12f3978e609db4df648a4cb3d"
-    },
-    "vfile-npm-6.0.3-a16e09914c-e5d9eb4810.zip": {
       "node_modules/vfile/license": "05811400116ed61f1a7693b78fe8ca6598c155a12f3978e609db4df648a4cb3d"
     },
     "walker-npm-1.0.8-b0a05b9478-a17e037bcc.zip": {
@@ -4284,12 +4039,6 @@
     "xmlbuilder-npm-13.0.2-6582e71992-e703027bd1.zip": {
       "node_modules/xmlbuilder/LICENSE": "e368bc4263b466cf98c225af15e300549e00da8859416a4536109e9654d434a8"
     },
-    "xmlbuilder-npm-8.2.2-8c80bfd51d-5806a607e8.zip": {
-      "node_modules/xmlbuilder/LICENSE": "8ad16994acb18814fcd2ff6d0b559906b842047b995baf33fd0c55e4d24cbac8"
-    },
-    "xmlrpc-npm-1.3.2-378fb632b7-3c0882cd76.zip": {
-      "node_modules/xmlrpc/LICENSE": "5514711ea2e0503f71f602e29452d9bb393773d8360c4d51f5e7a75f63c29495"
-    },
     "xtend-npm-4.0.2-7f2375736e-366ae4783e.zip": {
       "node_modules/xtend/LICENSE": "82e67379203d5794e7c44549847d8d64ae6904591381682360470898bd306821"
     },
@@ -4330,9 +4079,6 @@
       "node_modules/zustand/LICENSE": "c1e6e266563517467b1bf874817d23e426f3149252bd7d42758cd697514b8417"
     },
     "zwitch-npm-1.0.5-5911cef6ce-26dc7d32e5.zip": {
-      "node_modules/zwitch/license": "ca4662cb5d1b738fbe5350c0d5485ba11773b4b7208974082ae6e129a52d631d"
-    },
-    "zwitch-npm-2.0.4-13220031e2-3c7830cdd3.zip": {
       "node_modules/zwitch/license": "ca4662cb5d1b738fbe5350c0d5485ba11773b4b7208974082ae6e129a52d631d"
     }
   },

@@ -57,6 +57,23 @@ Three upgrades address the following advisories:
 consumer's own resolution. Each check fails against the previously locked
 handlebars 4.7.9, follow-redirects 1.16.0 and cross-spawn 7.0.6.
 
+Two production dependencies changed after the 2026-10-05 qualification:
+
+- `nodemailer` 10.6.1 builds the MIME message of Outlook's send action
+  (`src/apps/outlook/helpers/build-alternative-message.ts`). Only its
+  `MailComposer` is used, never an SMTP transport, with `disableFileAccess` and
+  `disableUrlAccess` set; attachments are passed as bytes and recipients with
+  line breaks are refused. As of 2026-12-18, every published nodemailer
+  advisory is fixed in 10.1.4 or earlier. It is licensed under MIT No
+  Attribution (MIT-0); its bundled punycode copy keeps its own MIT grant.
+  `@types/nodemailer` is a development-only type package.
+- `@qoretechnologies/ts-toolkit` 0.5.86 is released to npm by the toolkit's
+  CI from a reviewed merge (pull request 125, commit `27a6ee4d`). Our own
+  packages are exempt from Yarn's minimum-age gate (`npmPreapprovedPackages`
+  in `.yarnrc.yml`), so each toolkit update must be traced to its release run
+  before its archive is vendored; npm's registry signature covers the tarball,
+  and Yarn's checksum covers the cache archive made from it.
+
 The catalogue registration and dependency regression tests run without service
 credentials or network access. Live integration tests require their respective
 service accounts and are separate qualification work.

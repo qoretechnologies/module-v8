@@ -51,7 +51,33 @@ component separately. Do not archive ts/ directly: it retains historical schema
 qualification inputs which are not cleared for this package. New source files
 must be tracked before export. The vendor directory is not committed to Git.
 Dependency updates require a newly prefetched and reviewed component,
-updated integrity records and the same offline qualification. The Yarn download
+updated integrity records and the same offline qualification. CI runs
+`python3 debian/vendor_metadata.py check`, which fails when vendor-manifest.json,
+copyright-map.json, notice-manifest.json or debian/copyright disagree with
+yarn.lock, package.json, .yarnrc.yml, the dependency patches or each other.
+To regenerate them after a dependency change:
+
+ 1. Prefetch into a new, isolated cache as an unprivileged user:
+    YARN_ENABLE_GLOBAL_CACHE=0 YARN_CACHE_FOLDER=/path/cache
+    YARN_ENABLE_SCRIPTS=0 yarn install --immutable --mode=skip-build
+ 2. Review every archive that is not in vendor-manifest.json: its license
+    files, embedded grants, nested manifests, install-time code and
+    advisories. Write a JSON file of review records keyed by archive name.
+    A new version can take {"from": "<previous archive>"}, which carries the
+    previous review forward only when the declared license, repository,
+    evidence files and notice bytes are unchanged and the previous record has
+    no file exceptions. Otherwise give "manifest" (license, repository,
+    notice_files) and "copyright" (license, archive_licenses, copyright,
+    author_metadata, evidence, exceptions, review). Add any new license text
+    to license-texts.json from the pinned SPDX revision first.
+ 3. python3 debian/vendor_metadata.py refresh --cache /path/cache
+    --reviews reviews.json
+    Unchanged archives keep their reviewed records and removed ones lose
+    them. The cache must match yarn.lock's checksums exactly. Lifecycle
+    scripts, binding.gyp files and nested install scripts need a "lifecycle"
+    review. A refresh without new archives changes nothing.
+ 4. Run the check, then the copyright and notice verifiers with vendor/
+    present. The Yarn download
 is https://repo.yarnpkg.com/4.18.1/packages/yarnpkg-cli/bin/yarn.js; its expected
 SHA-256 is in vendor-manifest.json and its packageManager SHA-512 is in package.json.
 All network prefetching happens before creating the source package. Upstream npm
@@ -95,7 +121,8 @@ patches and runs security regressions through the SDK dependency paths.
 Install declared Build-Depends, then run dpkg-buildpackage -b -us -uc from the
 extracted source directory. Native offline builds and installed-package checks
 are qualified on Debian 13 and Ubuntu 26.04, each on amd64 and arm64. Each build
-runs 142 JavaScript and 19 Python tests. Installed checks verify 81 apps and
+runs the Jest selection in build-catalogue.py and the Python tests in
+debian/tests. Installed checks verify 81 apps and
 1,426 actions in fresh Qore processes, exact notice bytes, security regressions
 and install/purge/reinstall behavior. Other build architectures have not been
 qualified. npm's optional development bindings are platform dependent even
