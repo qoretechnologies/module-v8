@@ -1,0 +1,10 @@
+{
+  // Jest-only config that compiles the ES-module-only dependencies (see src/jest.config.ts) to CommonJS. Jest can
+  // require() an ES module itself only on Node 24.9 and later; the catalogue package is built and tested on older
+  // Node 22 releases too, where Node loads these modules natively in production but Jest cannot.
+  "extends": "./tsconfig.jest.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false
+  }
+}

@@ -8,6 +8,20 @@ qore-v8-app-catalogue (0.1.0~git20261218.1-0qore1~ubuntu26.04) UNRELEASED; urgen
     bundled punycode copy; add the MIT-0 license text.
   * Add vendor_metadata.py: CI checks that the records match yarn.lock, and
     refresh regenerates them, keeping the reviews of unchanged archives.
+  * Clear the production advisories of the dependency tree (module-v8 issue
+    389): node-gyp 13.2.0 (tar 8.1.9), Google Ads 26.1.0 (stream-json 3.9.0,
+    Google auth 11), ws 8.23.3, qs 6.17.2, KaTeX 0.18.10, rimraf 6 for gaxios
+    and google-gax, and rewire 9 for Brevo's SDK; remove the unused
+    node-html-parser. The only remaining match, elliptic 6.6.1, keeps its
+    reviewed patch.
+  * The Jest configuration compiles the ES-module-only Google Ads SDK,
+    stream-json and stream-chain to CommonJS where Jest cannot load them
+    itself (Node before 24.9), so the package tests pass on Node 22.
+  * Retire the stream-json and http-cache-semantics patches: the fixed
+    upstream stream-json is used, and http-cache-semantics is no longer in the
+    dependency tree.
+  * Regenerate the records: 1364 archives, 103 new (30 reviewed again) and
+    137 removed; drop the 3 supplemental notices of removed archives.
   * Not for upload: the licensing review and the Facebook SDK hosting hold
     are still open.
 

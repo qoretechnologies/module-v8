@@ -21,6 +21,10 @@
     - the module exports only the symbols that Qore needs: a copy of the module from another file no longer uses the
       data of the copy that the process loaded first, which crashed the process at exit when both copies were loaded
       (<a href="https://github.com/qoretechnologies/qore/issues/9388">issue 9388</a>)
+    - TypeScript catalogue dependencies: updated to clear the known advisories of the production dependency tree;
+      Google Ads moves to \c google-ads-api 26.1.0 and API version \c v26, and the catalogue needs Node 22.12 or
+      later to load it (see \c ts/DEPENDENCIES.md)
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/389">issue 389</a>)
     - Pipedrive: accepted the 2026-12-18 revision of the v2 API, which documents the value formats of custom fields
       and the rules for activity types and addresses; the record types now give custom fields the formats that the API
       accepts: a monetary field is a \c hash with the amount in \c value and an optional \c currency (a number was

@@ -87,7 +87,7 @@ grants and separate copyright notices such as tslib's CopyrightNotice.txt.
 These files are copied verbatim into the binary package's dependency-notices
 directory. The separately reviewed notice-manifest.json binds this inventory
 to the entire vendor manifest and checks every retained notice's SHA-256.
-It also pins 43 supplemental upstream notices to the npm release's git revision
+It also pins 40 supplemental upstream notices to the npm release's git revision
 and includes Yarn's license. Supplemental notices are committed under
 debian/upstream-notices; builds never fetch them. The binary package contains
 an installed-notices.json digest inventory for verifying the installed bytes.

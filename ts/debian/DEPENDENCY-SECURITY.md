@@ -3,17 +3,26 @@
 The 2026-10-05 qualification upgrades Handlebars to 4.7.9, Browserslist to
 4.28.7, baseline-browser-mapping to 2.11.0, @humanfs/node to 0.16.8, Babel core
 to 7.29.6, UUID to 11.1.1 and @ungap/structured-clone to 1.3.1.
+
+The 2026-12-18 update (module-v8 issue 389) clears the production advisories
+that version-only scanners reported for the catalogue: node-gyp 13.2.0 (Yarn's
+build-only injection) brings tar 8.1.9; Google Ads 26.1.0 brings stream-json
+3.9.0 and Google auth 11; ws, pbkdf2, ip-address, semver and fast-copy move to
+fixed releases in their ranges; resolutions pin @cypress/request's qs to 6.17.2,
+KaTeX to 0.18 (0.18.2 or later), rimraf 6 for gaxios and google-gax, and rewire 9
+for Brevo's SDK (which lists it as a runtime dependency and brought ESLint 8).
+The unused node-html-parser dependency (css-select 5, css-what 6) is removed.
+The only remaining production match is elliptic 6.6.1, whose advisory the
+reviewed patch below addresses.
 The pinned build tool is upgraded from Yarn 4.12.0 to 4.18.1.
 
-Four dependencies have reviewed, checksum-pinned patches applied by Yarn in
+Two dependencies have reviewed, checksum-pinned patches applied by Yarn in
 both development and package builds:
 
 | Dependency | Advisory | Resolution |
 |---|---|---|
-| stream-json 1.9.1 | CVE-2026-71429 | Bound nesting in path filters while preserving Google Ads' CommonJS streaming API. |
 | elliptic 6.6.1 | CVE-2025-14505 | Retain the generated nonce's byte width during P-521 truncation. |
 | braces 3.0.3 | CVE-2026-93687 | Bound string parsing and direct recursive AST traversal. |
-| http-cache-semantics 4.2.0 | CVE-2026-93748 | Apply cache security restrictions before accepting stale responses. |
 
 See dependency-patches/README.md in the source package for advisory links and
 patch retirement criteria. Version-only scanners may report patched upstream
@@ -22,8 +31,12 @@ patch checksums and regression results. The original unpatched ZIPs remain
 source inputs for Yarn's patch mechanism and are never the selected installed
 packages for these resolutions.
 
-The UUID/stream-json/elliptic regressions run against the isolated production
-dependency tree and installed packages. Build-tool regressions additionally
+The UUID, qs, stream-json, KaTeX and elliptic regressions run against the
+isolated production dependency tree and installed packages. The stream-json
+backport was retired with Google Ads 26.1.0; its regression now checks the
+upstream 3.9.0 limits through the SDK's own copy. The http-cache-semantics
+patch was retired with node-gyp 13.2.0, which removed the package from the
+dependency tree. Build-tool regressions additionally
 exercise brace nesting, protected cache entries and structured cloning. The
 catalogue's complete offline test selection and app/action inventory must pass
 before publishing an update. Credentialed live API tests remain separate.

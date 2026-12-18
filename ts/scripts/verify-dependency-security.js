@@ -8,6 +8,7 @@ const { EventEmitter } = require('node:events');
 const { Readable, Writable } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
 const { runInNewContext } = require('node:vm');
+const fs = require('node:fs');
 const path = require('node:path');
 
 /** Headers that follow-redirects sends with the request that follows a redirect to location. Its documented
@@ -72,31 +73,75 @@ async function verifyDependencies(root, includeBuildDependencies = false) {
       assert.throws(() => uuid[method]('x', uuid[method].DNS, Buffer.alloc(15)), RangeError);
     }
   }
+  // @cypress/request's pinned qs: comma-format arrays of values without a primitive conversion no longer throw an
+  // uncaught TypeError (GHSA-6pq8-jhm2-2vcw, fixed after 6.16.0)
+  const requestQs = createRequire(fromRoot.resolve('@cypress/request'))('qs');
+  for (const value of [Object.create(null), Symbol('qore')]) {
+    assert.equal(typeof requestQs.stringify({ a: [value] }, { arrayFormat: 'comma' }), 'string');
+  }
+  assert.equal(requestQs.stringify({ a: ['x', 'y'] }, { arrayFormat: 'comma', encode: false }), 'a=x,y');
   // Exercise the request library itself, including its UUID-based MIME boundary.
   const { Multipart } = fromRoot('@cypress/request/lib/multipart');
   const multipart = new Multipart({});
   assert.match(multipart.boundary, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
 
+  // google-ads-api 26 streams search results through stream-json 3 (an ES module, loaded here with require(), as the
+  // catalogue's CommonJS code loads google-ads-api): its own copy must bound filter nesting (GHSA-528h-pc64-c93x) and
+  // assemble "__proto__" keys as own properties (GHSA-mjw6-4jj6-33hc)
   const adsRequire = createRequire(fromRoot.resolve('google-ads-api'));
+  const streamJsonVersion = JSON.parse(fs.readFileSync(path.join(path.dirname(adsRequire.resolve('stream-json')),
+    '..', 'package.json'), 'utf8')).version;
+  const [major, minor] = streamJsonVersion.split('.').map(Number);
+  assert.ok(major > 3 || (major === 3 && minor >= 6), 'stream-json ' + streamJsonVersion + ' is older than 3.6.0');
+  const { chain } = adsRequire('stream-chain');
   const { parser } = adsRequire('stream-json');
-  const { streamArray } = adsRequire('stream-json/streamers/StreamArray');
-  async function collect(input, transform) {
+  const { streamArray } = adsRequire('stream-json/streamers/stream-array.js');
+  const Assembler = adsRequire('stream-json/assembler.js').default;
+  async function collect(input, ...stages) {
     const rows = [];
-    await pipeline(Readable.from([input]), parser(), transform,
+    await pipeline(Readable.from([input]), chain([parser.asStream(), ...stages]),
       new Writable({ objectMode: true, write(item, _, done) { rows.push(item); done(); } }));
     return rows;
   }
-  assert.deepEqual((await collect('[{"results":[{"id":1}]}]', streamArray())).map(x => x.value),
+  // the consumer's own pipeline: a streamed array of result batches
+  assert.deepEqual((await collect('[{"results":[{"id":1}]}]', streamArray.asStream())).map(x => x.value),
     [{ results: [{ id: 1 }] }]);
-  for (const [name, options] of [['Pick', { filter: 'target' }], ['Ignore', { filter: /target/ }],
-    ['Filter', { filter: 'target' }], ['Replace', { filter: /target/ }]]) {
-    const Filter = adsRequire('stream-json/filters/' + name);
-    await assert.rejects(collect('{"nested":'.repeat(1025) + '0' + '}'.repeat(1025), new Filter(options)),
-      { name: 'RangeError', message: 'JSON nesting exceeds maxDepth' });
-    assert.throws(() => new Filter({ ...options, maxDepth: 0 }), RangeError);
+  for (const name of ['pick', 'ignore', 'filter', 'replace']) {
+    const filter = adsRequire('stream-json/filters/' + name + '.js').default;
+    const options = { filter: name === 'pick' || name === 'filter' ? 'target' : /target/ };
+    await assert.rejects(collect('{"nested":'.repeat(1025) + '0' + '}'.repeat(1025), filter.asStream(options)),
+      { name: 'RangeError', message: /exceeds maxDepth \(1024\)/ });
   }
-  const Pick = adsRequire('stream-json/filters/Pick');
-  assert.ok((await collect('{"target":42}', new Pick({ filter: 'target' }))).length);
+  const pick = adsRequire('stream-json/filters/pick.js').default;
+  assert.ok((await collect('{"target":42}', pick.asStream({ filter: 'target' }))).length);
+  const tokens = await collect('{"__proto__":{"polluted":true},"a":1}');
+  const assembler = new Assembler();
+  for (const token of tokens) {
+    assembler.consume(token);
+  }
+  assert.equal(Object.getPrototypeOf(assembler.current), Object.prototype);
+  assert.deepEqual(Object.keys(assembler.current), ['__proto__', 'a']);
+  assert.equal({}.polluted, undefined);
+  assert.equal(assembler.current.polluted, undefined);
+
+  // KaTeX, as Notion's Markdown conversion (martian -> remark-math -> micromark-extension-math) loads it: rendering
+  // math still works, and a polluted Object.prototype.trust no longer enables untrusted commands (GHSA-238p-pmpm-9mq7,
+  // fixed in 0.18.2; 0.16 renders the javascript: link below)
+  const martianRequire = createRequire(fromRoot.resolve('@tryfabric/martian'));
+  const remarkMathRequire = createRequire(martianRequire.resolve('remark-math'));
+  const mathRequire = createRequire(remarkMathRequire.resolve('micromark-extension-math'));
+  const katex = mathRequire('katex');
+  assert.match(katex.renderToString('x^2', { throwOnError: false }), /class="katex"/);
+  const renderLink = () => katex.renderToString('\\href{javascript:alert(1)}{x}', { throwOnError: false });
+  assert.doesNotMatch(renderLink(), /<a /);
+  Object.prototype.trust = true;
+  let pollutedLink;
+  try {
+    pollutedLink = renderLink();
+  } finally {
+    delete Object.prototype.trust;
+  }
+  assert.doesNotMatch(pollutedLink, /<a /);
 
   const webflowRequire = createRequire(fromRoot.resolve('webflow-api'));
   const cryptoRequire = createRequire(webflowRequire.resolve('crypto-browserify'));
@@ -166,27 +211,6 @@ async function verifyDependencies(root, includeBuildDependencies = false) {
     for (const method of ['compile', 'expand', 'stringify']) {
       assert.throws(() => braces[method](ast), { name: 'RangeError', message: 'Brace nesting exceeds 128 levels' });
     }
-    const CachePolicy = fromRoot('http-cache-semantics');
-    const request = { url: 'https://offline.invalid/resource', method: 'GET', headers: { host: 'offline.invalid' } };
-    for (const responseHeaders of [
-      { 'set-cookie': ['session=private'], 'cache-control': 'max-age=600' },
-      { 'cache-control': 'private, max-age=600' },
-      { 'cache-control': 'no-store' },
-      { 'cache-control': 'no-cache, stale-while-revalidate=600, stale-if-error=600' },
-      { 'cache-control': 'proxy-revalidate, max-age=600' },
-    ]) {
-      const policy = new CachePolicy(request, { status: 200, headers: responseHeaders });
-      policy.now = () => policy._responseTime + 1000;
-      for (const directive of ['max-stale', 'max-stale=999999']) {
-        const staleRequest = { ...request, headers: { ...request.headers, 'cache-control': directive } };
-        assert.equal(policy.satisfiesWithoutRevalidation(staleRequest), false);
-      }
-      assert.equal(policy.useStaleWhileRevalidate(), false);
-      assert.equal(policy.revalidatedPolicy(request, { status: 503, headers: {} }).modified, true);
-    }
-    const publicPolicy = new CachePolicy(request, { status: 200, headers: { 'cache-control': 'public, max-age=60' } });
-    publicPolicy.now = () => publicPolicy._responseTime + 61000;
-    assert.equal(publicPolicy.satisfiesWithoutRevalidation({ ...request, headers: { ...request.headers, 'cache-control': 'max-stale=30' } }), true);
     const clone = fromRoot('@ungap/structured-clone').default;
     const input = { values: [1, 'text'] };
     const copied = clone(input);
@@ -219,8 +243,8 @@ async function verifyDependencies(root, includeBuildDependencies = false) {
     assert.equal(handlebars.compile(inline)(), inline);
     assert.doesNotMatch(handlebars.precompile(inline), /<\/script/i, 'GHSA-xw65-4hp5-5hc7');
   }
-  return { uuid: 'PASS', stream_json: 'PASS', elliptic: 'PASS', follow_redirects: 'PASS', cross_spawn: 'PASS',
-    ...(includeBuildDependencies ? { braces: 'PASS', http_cache_semantics: 'PASS', structured_clone: 'PASS',
+  return { uuid: 'PASS', qs: 'PASS', stream_json: 'PASS', katex: 'PASS', elliptic: 'PASS', follow_redirects: 'PASS', cross_spawn: 'PASS',
+    ...(includeBuildDependencies ? { braces: 'PASS', structured_clone: 'PASS',
       handlebars: 'PASS' } : {}) };
 }
 module.exports = verifyDependencies;
