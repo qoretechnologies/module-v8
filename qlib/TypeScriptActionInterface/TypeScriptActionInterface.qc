@@ -6099,7 +6099,8 @@ class TSAI inherits TypeScriptActionInterface {
     */
     static logIntern(Logger::LoggerLevel level, string fmt, *list<auto> args, File out) {
         if (TSAI::forTenant()) {
-            string msg = vsprintf(fmt, TSAI::firstLines(args));
+            # the arguments are summarized first (see argSummary()): the message is formatted whatever the level
+            string msg = vsprintf(fmt, TSAI::firstLines(TSAI::argsSummary(args)));
             msg = TSAI::firstLine(msg);
             if (msg.length() > MaxTenantMessage) {
                 msg = msg.substr(0, MaxTenantMessage) + "...";
@@ -6112,6 +6113,79 @@ class TSAI inherits TypeScriptActionInterface {
         } else {
             out.vprintf(fmt + "\n", args);
         }
+    }
+
+    #! The most values that argSummary() walks in a value
+    const MaxSummaryValues = 100;
+
+    #! The most elements of a list or a hash that argSummary() gives
+    const MaxSummaryElements = 20;
+
+    #! The deepest nesting that argSummary() gives
+    const MaxSummaryDepth = 8;
+
+    #! Returns a summary of a value for a log message: at most 100 of its values, 20 elements of a list or a hash and
+    #! 8 levels of nesting
+    /** A value of a caller, such as a tenant's request, is logged with this summary: LoggerUtil::getArgSummary() and
+        a format such as \c "%y" walk every path of a value, and a value that holds its lists or hashes more than once
+        (n levels of a list that holds the level below it twice) has 2^n paths, which they would walk all, also when
+        the message is not logged; this summary walks at most 100 values (qoretechnologies/qore#9266).  Strings are
+        cut as LoggerUtil::getArgSummary() cuts them, and an object is given as the name of its class.
+
+        @param v the value
+
+        @return the summary: a list or a hash cut where a limit is reached, with a string that says what was left out
+    */
+    static auto argSummary(auto v) {
+        int budget = MaxSummaryValues;
+        return TSAI::argSummaryIntern(v, 0, \budget);
+    }
+
+    #! Returns the summary of each argument of a log message, with the limits of argSummary() for all of them
+    static *list<auto> argsSummary(*list<auto> args) {
+        int budget = MaxSummaryValues;
+        return map TSAI::argSummaryIntern($1, 0, \budget), args;
+    }
+
+    #! Returns the summary of a value (see argSummary()); \a budget is the number of values that may still be walked
+    private:internal static auto argSummaryIntern(auto v, int depth, reference<int> budget) {
+        switch (v.typeCode()) {
+            case NT_LIST: {
+                if (depth >= MaxSummaryDepth || budget <= 0) {
+                    return sprintf("list (%d elements)", v.size());
+                }
+                list<auto> rv = ();
+                int n = 0;
+                foreach auto e in (v) {
+                    if (n == MaxSummaryElements || budget <= 0) {
+                        push rv, sprintf("remaining %d elements omitted", v.size() - n);
+                        break;
+                    }
+                    ++n;
+                    --budget;
+                    push rv, TSAI::argSummaryIntern(e, depth + 1, \budget);
+                }
+                return rv;
+            }
+            case NT_HASH: {
+                if (depth >= MaxSummaryDepth || budget <= 0) {
+                    return sprintf("hash (%d keys)", v.size());
+                }
+                hash<auto> rv = {};
+                int n = 0;
+                foreach hash<auto> i in (v.pairIterator()) {
+                    if (n == MaxSummaryElements || budget <= 0) {
+                        rv."_info_" = sprintf("%d keys omitted", v.size() - n);
+                        break;
+                    }
+                    ++n;
+                    --budget;
+                    rv{LoggerUtil::getArgSummary(i.key)} = TSAI::argSummaryIntern(i.value, depth + 1, \budget);
+                }
+                return rv;
+            }
+        }
+        return LoggerUtil::getArgSummary(v);
     }
 
     #! Returns the value with each string, also in its lists and hashes (keys included), cut at its first line

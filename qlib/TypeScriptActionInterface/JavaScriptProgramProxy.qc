@@ -1202,9 +1202,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             where_cond ? Serializable::serialize(where_cond) : NOTHING, search_options));
         if (!rv.firstValue().lsize()) {
             remove search_id;
-            info("Search @%s: %y complete -> %y", app, id, LoggerUtil::getArgSummary(rv));
+            info("Search @%s: %y complete -> %y", app, id, TSAI::argSummary(rv));
         } else {
-            info("Search @%s: %y started -> %y", app, id, LoggerUtil::getArgSummary(rv));
+            info("Search @%s: %y started -> %y", app, id, TSAI::argSummary(rv));
         }
         return rv;
     }
@@ -1236,10 +1236,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         }
         auto rv = sendCommandArgs(NOTHING, PC_GET_RECORDS);
         if (!rv.firstValue().lsize()) {
-            info("Search %y complete -> %y", id, LoggerUtil::getArgSummary(rv));
+            info("Search %y complete -> %y", id, TSAI::argSummary(rv));
             remove search_id;
         } else {
-            info("Search %y continuing -> %y", id, LoggerUtil::getArgSummary(rv));
+            info("Search %y continuing -> %y", id, TSAI::argSummary(rv));
         }
         return rv;
     }
@@ -1587,7 +1587,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 error("Error in listener thread: %s; continuing to listen for events", get_exception_string(ex));
                 continue;
             }
-            debug("Got event message: %y", LoggerUtil::getArgSummary(v));
+            debug("Got event message: %y", TSAI::argSummary(v));
 
             if (v.cmd == CC_EVENT) {
                 if (!event.omap) {
@@ -2020,7 +2020,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             }
             rethrow;
         }
-        debug("getAsyncValue(%y): %y", LoggerUtil::getArgSummary(argv), LoggerUtil::getArgSummary(rv));
+        debug("getAsyncValue(%y): %y", TSAI::argSummary(argv), TSAI::argSummary(rv));
         return rv;
     }
 
@@ -2033,8 +2033,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         *binary bin = sendCommandArgs(NOTHING, cmd, (app, action, conn_name, conn_opts, req));
         *HashDataType rv = bin ? Serializable::deserialize(bin) : NOTHING;
         debug("getDynamicType(app %y action %y req %y conn_opts: %y): %y", app, action,
-            LoggerUtil::getArgSummary(req), LoggerUtil::getArgSummary(conn_opts),
-            LoggerUtil::getArgSummary(rv));
+            TSAI::argSummary(req), TSAI::argSummary(conn_opts),
+            TSAI::argSummary(rv));
         return rv;
     }
 
@@ -2046,8 +2046,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
         *binary bin = sendCommandArgs(NOTHING, PC_GET_DYNAMIC_OPTIONS, (app, action, conn_name, conn_opts, req));
         *hash<string, hash<ActionOptionInfo>> rv = bin ? Serializable::deserialize(bin) : NOTHING;
-        debug("getDynamicOptions(app %y action %y req %y): %y", app, action, LoggerUtil::getArgSummary(req),
-            LoggerUtil::getArgSummary(rv));
+        debug("getDynamicOptions(app %y action %y req %y): %y", app, action, TSAI::argSummary(req),
+            TSAI::argSummary(rv));
         return rv;
     }
 
@@ -2152,7 +2152,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                             v.pkey, keys qmap, v);
                         continue;
                     }
-                    TSAI::debug("Got message from proxy PID %d: %y for proxy: %y", v.pid, LoggerUtil::getArgSummary(v),
+                    TSAI::debug("Got message from proxy PID %d: %y for proxy: %y", v.pid, TSAI::argSummary(v),
                         v.pkey);
                     hash<auto> msg = {
                         "cmd": CC_OK,
@@ -2840,7 +2840,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                     yaml = makeSend(cmd, {"args": args});
                 }
                 reply_started = False;
-                debug("Sending command %y", LoggerUtil::getArgSummary(yaml));
+                debug("Sending command %y", TSAI::argSummary(yaml));
                 @debug {
                     # TEST: simulate the parent command send hitting the real Qore Socket::send()
                     # EPIPE shape (SOCKET-SEND-ERROR / "Broken pipe") that occurs when the child closes

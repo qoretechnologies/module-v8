@@ -262,7 +262,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         on_error rethrow $1.err, sprintf("%s (context: %s)", $1.desc, api.label);
 
         TSAI::debug("TypeScriptActionDataProviderBase::getAsyncValueArgs(): api: %y args: %y cache_opts keys: %y "
-            "use_cache: %y _ts_no_io: %y", api.label, LoggerUtil::getArgSummary(args), keys cache_opts,
+            "use_cache: %y _ts_no_io: %y", api.label, TSAI::argSummary(args), keys cache_opts,
             use_cache, _ts_no_io);
         # a tenant's call never uses the cache: its entries are shared by all callers
         if (_ts_no_io || _ts_tenant_calls || SandboxManager::isSandboxed() || (!cache_opts && !use_cache)) {
@@ -339,7 +339,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             return;
         }
         date start = now_us();
-        on_exit TSAI::debug("perf: %y get async value: %y (args: %y)", api.label, now_us() - start, args);
+        on_exit TSAI::debug("perf: %y get async value: %y (args: %y)", api.label, now_us() - start,
+            TSAI::argSummary(args));
         on_error TSAI::error("%s", get_exception_string($1));
 
         # sandboxed code: the call is made by TenantActionRunner, in the tenant's own program, or refused; this is the
@@ -770,7 +771,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             type = getDynamicOptionTypeIntern(rt, slice, req);
         } else if (TSAI::checkServer()) {
             TSAI::debug("Starting proxy for app %y action %y: dynamic type with args: %y", app, action,
-                LoggerUtil::getArgSummary(req));
+                TSAI::argSummary(req));
             JavaScriptProgramProxy proxy = TsaiProcessState::server.get();
             TSAI::debug("Proxy started for app %y action %y: dynamic type with args", app, action);
             on_exit TsaiProcessState::server.release(proxy);
@@ -790,7 +791,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         foreach hash<auto> i in (slice.pairIterator()) {
             auto val = req{i.key};
             debug("Retrieving options dependent on option %y, value %y for data provider %y type %y", i.key,
-                LoggerUtil::getArgSummary(val), getName(), type);
+                TSAI::argSummary(val), getName(), type);
             auto res = getAsyncValueWithCache(i.value, req, cinfo);
             if (!exists res) {
                 continue;
@@ -817,7 +818,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         foreach hash<auto> i in (slice.pairIterator()) {
             auto val = options{i.key};
             info("Retrieving options dependent on option %y = %y for dynamic options for data provider %y",
-                i.key, LoggerUtil::getArgSummary(val), getName());
+                i.key, TSAI::argSummary(val), getName());
             auto res = getAsyncValueWithCache(i.value, options, cinfo);
             if (!exists res) {
                 continue;
@@ -826,7 +827,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 throw "DATA-PROVIDER-DYNAMIC-TYPE-ERROR", sprintf("JavaScript 'get_dependent_options()' function "
                     "returned type %y; expecting \"hash\"", res.fullType());
             }
-            info("Got %y = %y", i.key, LoggerUtil::getArgSummary(res));
+            info("Got %y = %y", i.key, TSAI::argSummary(res));
             foreach hash<auto> j in (res.pairIterator()) {
                 TsaiProcessState::Internal.getOptionAllowedValuesFunction(\action, self, j.key, \j.value);
                 TsaiProcessState::Internal.getOptionElementAllowedValuesFunction(\action, self, j.key, \j.value);
@@ -901,10 +902,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         if (*hash<AsyncCallInfo> ref_api = omap{type}) {
             *hash<DataContextInfo> arg = getCallContextInfo(action_opts);
             debug("Retrieving %sreference data with JS for data provider %y type %y arg: %y (deps: %y)", rtype,
-                getName(), type, LoggerUtil::getArgSummary(arg), depmap);
+                getName(), type, TSAI::argSummary(arg), depmap);
             *softlist<auto> l = getAsyncValueWithCache(ref_api, action_opts, arg);
             debug("Got %sreference data for data provider %y type %y: %y", rtype, getName(), type,
-                LoggerUtil::getArgSummary(l));
+                TSAI::argSummary(l));
             if (!l) {
                 return ();
             }
@@ -975,7 +976,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             }
 
             debug("Got %sreference data with REST for data provider %y type %y: %y", rtype, getName(), type,
-                LoggerUtil::getArgSummary(resp));
+                TSAI::argSummary(resp));
             *softlist<hash<AllowedValueInfo>> rv = getAllowedValues(resp, ref_rest.values.split(".")) ?? ();
             if (rv && ref_rest.display_names.val()) {
                 getAttributes("display_name", type, resp, ref_rest.display_names.split("."), \rv);
@@ -987,7 +988,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 getAttributes("short_desc", type, resp, ref_rest.short_descs.split("."), \rv);
             }
             debug("Got %sreference data with REST for data provider %y type %y allowed values: %y", rtype, getName(),
-                type, LoggerUtil::getArgSummary(rv));
+                type, TSAI::argSummary(rv));
             return rv;
         }
     }
@@ -1007,10 +1008,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         if (*hash<AsyncCallInfo> ref_api = dvmap{type}) {
             *hash<DataContextInfo> arg = getCallContextInfo(action_opts);
             debug("Retrieving a reference data value with JS for data provider %y type %y arg: %y (deps: %y)",
-                getName(), type, LoggerUtil::getArgSummary(arg), depmap);
+                getName(), type, TSAI::argSummary(arg), depmap);
             auto rv = getAsyncValueWithCache(ref_api, action_opts, arg);
             debug("Reference data value for data provider %y type %y: %y", getName(), type,
-                LoggerUtil::getArgSummary(rv));
+                TSAI::argSummary(rv));
             if (rv.typeCode() == NT_LIST && (rv[0] instanceof JavaScriptObject)) {
                 rv = map $1.toData(), rv;
             }
@@ -1198,7 +1199,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             && (exists (auto v = action_opts{cuo.option}))) {
             *hash<DataContextInfo> arg = getCallContextInfo(action_opts);
             debug("Retrieving connection update data with JS for data provider %y option: %s = %y arg: %y",
-                getName(), cuo.option, LoggerUtil::getArgSummary(v), LoggerUtil::getArgSummary(arg));
+                getName(), cuo.option, TSAI::argSummary(v), TSAI::argSummary(arg));
             *string new_url = getAsyncValue(cuo."code", arg);
             debug("Connection update data with JS for data provider %y new URL: %y", getName(), new_url);
             if (exists new_url) {
