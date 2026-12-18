@@ -565,15 +565,15 @@ describe('Pipedrive API migration', () => {
     }
   });
 
-  it('accepts every reviewed Pipedrive revision, including the address clearing revision', () => {
+  it('accepts every reviewed Pipedrive revision, including the custom field format revision', () => {
     const fingerprints: string[] = appCompatibility.apps.pipedrive;
     expect(new Set(fingerprints).size).toBe(fingerprints.length);
     expect(fingerprints.slice(-5)).toEqual([
-      '8015bee003c4e155f676a374a0b9025de15cf633bb7d94bc8bc4014f80ca3c09',
       '9b4969e36a9520377b6532e2fd246953fb1cf49e74b4a47f76ba297f014838c1',
       'b6e86650d1e355283772361c706719c9d65b102163666550f5a11b3f935056b3',
       'f1fad2cb12ca9037172ea7ee9f1db26ad17cc811fef06d352329a2435c90c3b8',
       'b2dc9ec3832736f8ea97e53a066491fc1390829694e1ad87b6610fc3247656c5',
+      '9abd328851564b23530067615fdc68c5c5088940247dc3a596869102b544195c',
     ]);
   });
 
@@ -903,6 +903,71 @@ describe('Pipedrive API migration', () => {
       change(changed);
       expect(schemaCompatibilityDigest(changed)).not.toBe(reviewed);
     }
+  });
+
+  // The 2026-12-18 revision documents that address components are rejected without the full address in value (an
+  // empty object still clears an address on update); the request schemas are unchanged.
+  it('requires the full address in value when an organization or person address has components', async () => {
+    for (const [table, field] of [['organizations', 'address'], ['persons', 'postal_address']]) {
+      for (const value of [undefined, null]) {
+        for (const operation of ['create', 'update'] as const) {
+          expect(() => pipedriveRecordBody(table, { name: 'Ada', [field]: { value, country: 'CZ', postal_code: '11000' } },
+            operation)).toThrow(`${field} needs the full address in value when it has components (country, postal_code)`);
+        }
+      }
+      const full = { value: 'Main Street 1, Prague', country: 'CZ', postal_code: '11000' };
+      expect(pipedriveRecordBody(table, { name: 'Ada', [field]: full }, 'create')).toEqual({ name: 'Ada', [field]: full });
+      expect(pipedriveRecordBody(table, { [field]: { value: 'Main Street 1, Prague' } }, 'update'))
+        .toEqual({ [field]: { value: 'Main Street 1, Prague' } });
+      // an empty object clears the address on update; null and absent addresses are left to the API's own validation
+      expect(pipedriveRecordBody(table, { [field]: {} }, 'update')).toEqual({ [field]: {} });
+      expect(pipedriveRecordBody(table, { [field]: null }, 'update')).toEqual({ [field]: null });
+      expect(pipedriveRecordBody(table, { name: 'Ada' }, 'create')).toEqual({ name: 'Ada' });
+    }
+    // only each table's own address field is checked: another table's field name is not an address there
+    const other = { country: 'CZ' };
+    expect(pipedriveRecordBody('persons', { address: other }, 'update')).toEqual({ address: other });
+    expect(pipedriveRecordBody('organizations', { postal_address: other }, 'update')).toEqual({ postal_address: other });
+    expect(pipedriveRecordBody('deals', { address: other }, 'update')).toEqual({ address: other });
+    // every record is checked before any is created
+    const post = jest.spyOn(QorusRequest, 'post').mockResolvedValue({ data: { data: { id: 1 } } });
+    await expect(createPipedriveRecords(ctx, { name: ['Acme', 'Beta'], address: [{ value: 'Main 1' }, { country: 'CZ' }] },
+      { table: 'organizations' })).rejects.toThrow('address needs the full address in value');
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  // The 2026-12-18 revision documents the value formats of custom fields for v2 writes: a monetary value is an object
+  // with its currency, options are integer IDs, a date range is a value with an end date (until) and users, persons
+  // and organizations are integer IDs; the record types offer these formats.
+  it('types custom fields in the value formats the v2 API documents', async () => {
+    const key = (n: number) => n.toString(16).padStart(40, 'f');
+    const types = ['monetary', 'enum', 'set', 'daterange', 'user', 'org', 'people', 'double', 'date', 'varchar', 'address'];
+    const get = jest.spyOn(QorusRequest, 'get').mockResolvedValue(reply(types.map((field_type, i) => ({
+      id: 100 + i, key: key(i + 1), name: field_type, field_type, edit_flag: true,
+      ...(['enum', 'set'].includes(field_type) ? { options: [{ id: 7, label: 'Seven' }, { id: 9, label: 'Nine' }] } : {}),
+    }))));
+    const { fields } = await getPipedriveDealRecordType(ctx) as any;
+    expect(get.mock.calls[0][0].path).toBe('/v1/dealFields');
+    const typeOf = (field_type: string) => fields[key(types.indexOf(field_type) + 1)];
+    expect(typeOf('monetary').type).toEqual({ type: 'hash', fields: {
+      value: { type: 'number', required: true }, currency: { type: 'string' } } });
+    expect(typeOf('enum')).toMatchObject({ type: 'integer',
+      allowed_values: [{ value: 7, display_name: 'Seven' }, { value: 9, display_name: 'Nine' }] });
+    expect(typeOf('set')).toMatchObject({ type: { type: 'list', element_type: 'integer' },
+      element_allowed_values: [{ value: 7, display_name: 'Seven' }, { value: 9, display_name: 'Nine' }] });
+    expect(typeOf('daterange').type).toEqual({ type: 'hash', fields: { value: { type: 'string' }, until: { type: 'string' } } });
+    for (const field_type of ['user', 'org', 'people']) {
+      expect(typeOf(field_type).type).toBe('integer');
+      expect(typeOf(field_type).get_allowed_values).toEqual(expect.any(Function));
+    }
+    expect(typeOf('double').type).toBe('number');
+    expect(typeOf('date').type).toBe('string');
+    expect(typeOf('varchar').type).toBe('string');
+    expect(typeOf('address').type).toMatchObject({ type: 'hash', fields: { value: { type: 'string' } } });
+    // custom values are passed through unchanged, nested under custom_fields
+    const monetary = { value: 1500, currency: 'USD' };
+    expect(pipedriveRecordBody('deals', { title: 'Deal', [key(1)]: monetary, [key(3)]: [7, 9] }, 'create'))
+      .toEqual({ title: 'Deal', custom_fields: { [key(1)]: monetary, [key(3)]: [7, 9] } });
   });
 
   // The 2026-11-07 revision removes is_deleted from deal creation and documents that an update accepts only false.

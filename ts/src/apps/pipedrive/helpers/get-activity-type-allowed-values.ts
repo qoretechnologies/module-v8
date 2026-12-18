@@ -14,8 +14,14 @@ export type TPipedriveActivityTypeData = {
   key_string: string;
   icon_key?: string;
   is_custom_flag?: boolean;
+  // false for a deactivated type, which the activities API rejects
+  active_flag?: boolean;
   color?: string;
 };
+
+/** Only active types can be set on an activity: the activities API rejects a deactivated one. */
+export const isActivePipedriveActivityType = (activityType: TPipedriveActivityTypeData): boolean =>
+  activityType.active_flag !== false;
 
 export const mapPipedriveActivityType = (
   activityType: TPipedriveActivityTypeData
@@ -37,6 +43,7 @@ export const getPipedriveActivityTypeAllowedValues: TQoreGetAllowedValuesFunctio
 
   const activityTypes = await fetchPipedriveAllowedValues<TPipedriveActivityTypeData>({
     token,
+    filterItems: isActivePipedriveActivityType,
     mapItemToAllowedValue: mapPipedriveActivityType,
     path: 'v1/activityTypes',
   });
