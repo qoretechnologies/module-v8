@@ -5,6 +5,7 @@
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -67,6 +68,9 @@ class LibnodeTest(unittest.TestCase):
         self.assertIn("Node header/library mismatch", result.stderr)
         self.assertNotIn("LIBNODE:", (self.build / "CMakeCache.txt").read_text())
 
+    # find_library() treats a name as a file name only if it ends in a suffix of the platform, so a
+    # versioned .dylib is only found on macOS (and a Linux build never uses one)
+    @unittest.skipUnless(sys.platform == "darwin", "versioned .dylib names are only searched on macOS")
     def test_versioned_dylib(self):
         match = self.lib / "libnode.137.dylib"
         match.touch()
