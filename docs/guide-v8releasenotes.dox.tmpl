@@ -21,6 +21,11 @@
     - the module exports only the symbols that Qore needs: a copy of the module from another file no longer uses the
       data of the copy that the process loaded first, which crashed the process at exit when both copies were loaded
       (<a href="https://github.com/qoretechnologies/qore/issues/9388">issue 9388</a>)
+    - Odoo: the connection form lists its six options first, in their two pairs of alternatives (\c subdomain or
+      \c base_url with \c database, then \c api_key or \c username and \c password), and the internal options last;
+      a connection with only one of \c username and \c password now names the missing option in its
+      \c CONNECTION-OPTION-ERROR
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/390">issue 390</a>)
     - Pipedrive: accepted the 2026-12-18 revision of the v2 API, which documents the value formats of custom fields
       and the rules for activity types and addresses; the record types now give custom fields the formats that the API
       accepts: a monetary field is a \c hash with the amount in \c value and an optional \c currency (a number was
