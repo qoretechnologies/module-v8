@@ -119,6 +119,15 @@ exports.t = {
         addTestCase("a call is terminated from another thread", \terminateTest());
         addTestCase("a heap check terminates a call over its cap", \heapTest());
         addTestCase("a heap check counts live data, not garbage", \heapGarbageTest());
+        addTestCase("heap check requests made while no code runs are merged and made on entry", \heapCheckIdleTest());
+        addTestCase("a heap check request made while the code runs is made at its next interrupt point",
+            \heapCheckRunningTest());
+        addTestCase("a heap check answers a request made while it runs", \heapCheckDuringCheckTest());
+        addTestCase("heap check requests between reentrant pumps queue one interrupt", \heapCheckReentrantTest());
+        addTestCase("heap check requests overlapping idle pumps queue a bounded number of interrupts",
+            \heapCheckOverlapTest());
+        addTestCase("a failed heap check drain is recovered at the next entry", \heapCheckRecoveryTest());
+        addTestCase("a heap check drain that fails twice ends the program", \heapCheckRepeatedFailureTest());
         set_return_value(main());
     }
 
@@ -328,6 +337,410 @@ exports.t = {
         assertThrows("JAVASCRIPT-EXCEPTION", \call(), (p, "grow"));
         assertTrue(p.isOverHeap());
         assertTrue(p.isTerminated());
+    }
+
+    #! skips the test without the debug functions of the module
+    private checkHeapCheckHooks(V8::JavaScriptProgram p) {
+        try {
+            call_function("V8::dbg_heap_check_stats", p);
+        } catch (hash<ExceptionInfo> ex) {
+            testSkip(sprintf("this build has no heap check debug functions: %s: %s", ex.err, ex.desc));
+        }
+    }
+
+    private hash<auto> stats(V8::JavaScriptProgram p) {
+        return call_function("V8::dbg_heap_check_stats", p);
+    }
+
+    heapCheckIdleTest() {
+        # V8 runs every queued interrupt before the code goes on, and an interrupt requested while no thread holds
+        # the isolate lock is lost when a thread takes it, while its callback stays queued: requests made while no
+        # code runs queue no interrupt and are made, merged, by the next thread that enters the program
+        # (qoretechnologies/qore#9288)
+        V8::JavaScriptProgram p = restricted();
+        p.seal();
+        checkHeapCheckHooks(p);
+        int cap = 1024 * 1024 * 1024;
+        assertEq({"enqueued": 0, "invoked": 0, "checks": 0, "stranded": 0, "failed": False}, stats(p));
+        map p.requestHeapCheck(cap), xrange(1000);
+        assertEq({"enqueued": 0, "invoked": 0, "checks": 0, "stranded": 0, "failed": False}, stats(p), "no check before the code runs");
+        assertEq(199999990000000, call(p, "busy"));
+        assertEq({"enqueued": 0, "invoked": 0, "checks": 1, "stranded": 0, "failed": False}, stats(p), "1000 requests give one check");
+
+        # one request and many entries that run no code (event loop pumps): one check, no interrupt queued
+        p.requestHeapCheck(cap);
+        map p.spinOnce(), xrange(1000);
+        assertEq({"enqueued": 0, "invoked": 0, "checks": 2, "stranded": 0, "failed": False}, stats(p), "one check for 1000 pumps");
+
+        # a request made in one thread is made by another thread that takes the lock
+        p.requestHeapCheck(cap);
+        Queue q();
+        background sub () {
+            try {
+                map p.spinOnce(), xrange(100);
+                q.push(True);
+            } catch (hash<ExceptionInfo> ex) {
+                q.push(ex.desc);
+            }
+        }();
+        assertEq(True, q.get());
+        assertEq({"enqueued": 0, "invoked": 0, "checks": 3, "stranded": 0, "failed": False}, stats(p), "one check after a change of lock holder");
+        assertFalse(p.isTerminated());
+
+        # requests from another thread while this thread pumps the event loop of the sealed program: an interrupt
+        # armed in a pump is run before the pump releases the lock
+        Counter done(1);
+        background sub () {
+            on_exit done.dec();
+            for (int i = 0; i < 5000; ++i) {
+                p.requestHeapCheck(cap);
+                if (!(i % 10)) {
+                    usleep(100);
+                }
+            }
+        }();
+        for (int i = 0; i < 5000; ++i) {
+            p.spinOnce();
+        }
+        done.waitForZero();
+        hash<auto> st = stats(p);
+        assertEq(st.enqueued, st.invoked, "no callback is left queued in the sealed program: " + st.toString());
+        assertFalse(p.isTerminated());
+        assertEq(199999990000000, call(p, "busy"));
+    }
+
+    heapCheckRunningTest() {
+        # the program's code calls Qore code that requests checks: one interrupt is queued for them, and its check
+        # is made when the code goes on
+        V8::JavaScriptProgram p("globalThis.run = (f) => { f(); let x = 0; for (let i = 0; i < 20000000; ++i) "
+            "{ x += i; } return x; }; globalThis.later = (f) => { setTimeout(() => run(f), 0); }; "
+            "globalThis.twice = (f, g) => run(f) + run(g);",
+            "heap-check-running.js");
+        checkHeapCheckHooks(p);
+        int cap = 1024 * 1024 * 1024;
+        hash<auto> before = stats(p);
+        code req = sub () {
+            map p.requestHeapCheck(cap), xrange(1000);
+        };
+        assertEq(199999990000000, p.getGlobal().getProperty("run").callAsFunctionArgs(NOTHING, (req,)));
+        hash<auto> after = stats(p);
+        assertEq(1, after.enqueued - before.enqueued, "one interrupt for 1000 requests");
+        assertEq(1, after.invoked - before.invoked, "its callback ran");
+        assertEq(1, after.checks - before.checks, "one check");
+
+        # a second request in the same call, after the check of the first was made: it arms a new interrupt, whose
+        # check is made before the call ends
+        before = stats(p);
+        assertEq(399999980000000, p.getGlobal().getProperty("twice").callAsFunctionArgs(NOTHING, (req, req)));
+        after = stats(p);
+        assertEq(2, after.enqueued - before.enqueued, "one interrupt for each request in the call");
+        assertEq(2, after.invoked - before.invoked, "both callbacks ran");
+        assertEq(2, after.checks - before.checks, "two checks");
+
+        # the same in code that the event loop runs: a timer that calls Qore code that requests checks
+        p.getGlobal().getProperty("later").callAsFunctionArgs(NOTHING, (req,));
+        before = stats(p);
+        p.spinEventLoop();
+        after = stats(p);
+        assertEq(1, after.enqueued - before.enqueued, "one interrupt in the event loop");
+        assertEq(1, after.invoked - before.invoked, "its callback ran in the event loop");
+        assertEq(1, after.checks - before.checks, "one check in the event loop");
+    }
+
+    heapCheckDuringCheckTest() {
+        # a request with the cap of the running check is answered by it: no code runs during a check
+        V8::JavaScriptProgram p = restricted();
+        p.seal();
+        checkHeapCheckHooks(p);
+        int cap = 1024 * 1024 * 1024;
+        list<int> caps = ();
+        on_exit call_function("V8::dbg_heap_check_hook");
+        call_function("V8::dbg_heap_check_hook", sub (int c) {
+            caps += c;
+            if (caps.size() == 1) {
+                p.requestHeapCheck(cap);
+            }
+        });
+        p.requestHeapCheck(cap);
+        assertEq(199999990000000, call(p, "busy"));
+        assertEq((cap,), caps, "the same cap: one check");
+        assertEq(1, stats(p).checks);
+        assertFalse(p.isTerminated());
+
+        # a request made after the check ended is answered by a new check
+        p.requestHeapCheck(cap);
+        assertEq(199999990000000, call(p, "busy"));
+        assertEq((cap, cap), caps);
+        assertEq(2, stats(p).checks);
+
+        # several requests during the check: the cap of the last one applies (A, B, C: one more check, with C)
+        int cap_b = 1536 * 1024 * 1024;
+        int cap_c = 2048 * 1024 * 1024;
+        caps = ();
+        call_function("V8::dbg_heap_check_hook", sub (int c) {
+            caps += c;
+            if (caps.size() == 1) {
+                p.requestHeapCheck(cap_b);
+                p.requestHeapCheck(cap_c);
+            }
+        });
+        p.requestHeapCheck(cap);
+        assertEq(199999990000000, call(p, "busy"));
+        assertEq((cap, cap_c), caps, "B is superseded by C");
+        # A, B, A: the last cap is the one checked, so no second check
+        caps = ();
+        call_function("V8::dbg_heap_check_hook", sub (int c) {
+            caps += c;
+            if (caps.size() == 1) {
+                p.requestHeapCheck(cap_b);
+                p.requestHeapCheck(cap);
+            }
+        });
+        p.requestHeapCheck(cap);
+        assertEq(199999990000000, call(p, "busy"));
+        assertEq((cap,), caps, "B is superseded by A, which was checked");
+        assertFalse(p.isTerminated());
+
+        # another cap during the check: checked again with it before the code goes on, which ends the program
+        V8::JavaScriptProgram q = restricted();
+        q.seal();
+        caps = ();
+        call_function("V8::dbg_heap_check_hook", sub (int c) {
+            caps += c;
+            if (caps.size() == 1) {
+                q.requestHeapCheck(1);
+            }
+        });
+        q.requestHeapCheck(cap);
+        assertThrows("JAVASCRIPT-PROGRAM-ERROR", "terminated", \call(), (q, "busy"));
+        assertEq((cap, 1), caps, "checked again with the new cap");
+        assertEq({"enqueued": 0, "invoked": 0, "checks": 2, "stranded": 0, "failed": False}, stats(q));
+        assertTrue(q.isOverHeap());
+        assertTrue(q.isTerminated());
+
+        # a terminated program is not checked again
+        q.requestHeapCheck(cap);
+        try {
+            q.spinOnce();
+        } catch (hash<ExceptionInfo> ex) {
+        }
+        assertEq((cap, 1), caps, "no check after the program was terminated");
+        assertEq(2, stats(q).checks);
+    }
+
+    heapCheckReentrantTest() {
+        # the program's code calls Qore code that requests a check and pumps the event loop, again and again: the
+        # pumps make the checks, and the thread that holds the lock has one interrupt queued, whose callback runs when
+        # the code goes on (qoretechnologies/qore#9288)
+        V8::JavaScriptProgram p("globalThis.run = (f) => { f(); let x = 0; for (let i = 0; i < 20000000; ++i) "
+            "{ x += i; } return x; }; globalThis.quick = (f) => { f(); return 1; };", "heap-check-reentrant.js");
+        checkHeapCheckHooks(p);
+        int cap = 1024 * 1024 * 1024;
+        hash<auto> before = stats(p);
+        *hash<auto> inside;
+        code pump = sub () {
+            for (int i = 0; i < 200; ++i) {
+                p.requestHeapCheck(cap);
+                p.spinOnce();
+            }
+            inside = stats(p);
+        };
+        assertEq(199999990000000, p.getGlobal().getProperty("run").callAsFunctionArgs(NOTHING, (pump,)));
+        assertEq(1, inside.enqueued - before.enqueued, "one interrupt for 200 requests between pumps");
+        assertEq(0, inside.invoked - before.invoked, "its callback waits for the code");
+        assertEq(200, inside.checks - before.checks, "each pump makes the check requested before it");
+        hash<auto> after = stats(p);
+        assertEq(1, after.invoked - before.invoked, "the callback ran when the code went on");
+        assertEq(200, after.checks - before.checks, "the callback found no request left");
+
+        # a request in code that returns at once, before it reaches an interrupt point: V8 discards the interrupt
+        # flag when the thread releases the lock, so the interrupt is run before that, and its check is made
+        p.getGlobal().getProperty("quick").callAsFunctionArgs(NOTHING, (sub () { p.requestHeapCheck(cap); },));
+        hash<auto> quick = stats(p);
+        assertEq(after.enqueued + 1, quick.enqueued, "one interrupt");
+        assertEq(quick.enqueued, quick.invoked, "it ran before the lock was released");
+        assertEq(after.checks + 1, quick.checks, "its check was made");
+        # the next request in code that this thread runs arms a new interrupt, whose check is made
+        p.getGlobal().getProperty("run").callAsFunctionArgs(NOTHING, (sub () { p.requestHeapCheck(cap); },));
+        hash<auto> fresh = stats(p);
+        assertEq(quick.enqueued + 1, fresh.enqueued, "a fresh interrupt");
+        assertEq(fresh.enqueued, fresh.invoked, "its callback ran");
+        assertEq(quick.checks + 1, fresh.checks, "its check was made");
+    }
+
+    heapCheckOverlapTest() {
+        # requests from another thread while this thread pumps the event loop, which runs no code: whatever the
+        # interleaving, an interrupt armed in a pump is run before the pump releases the lock, so no callback is left
+        # queued without a flag to run it (qoretechnologies/qore#9288)
+        V8::JavaScriptProgram p("globalThis.run = () => { let x = 0; for (let i = 0; i < 20000000; ++i) { x += i; } "
+            "return x; }; globalThis.call = (f) => { f(); return run(); };", "heap-check-overlap.js");
+        checkHeapCheckHooks(p);
+        int cap = 1024 * 1024 * 1024;
+        Counter done(1);
+        background sub () {
+            on_exit done.dec();
+            for (int i = 0; i < 20000; ++i) {
+                p.requestHeapCheck(cap);
+                if (!(i % 10)) {
+                    usleep(100);
+                }
+            }
+        }();
+        for (int i = 0; i < 20000; ++i) {
+            p.spinOnce();
+        }
+        done.waitForZero();
+        hash<auto> st = stats(p);
+        assertEq(st.enqueued, st.invoked, "no callback is left queued after the pumps: " + st.toString());
+        assertGt(0, st.checks, "the pumps made checks: " + st.toString());
+
+        # code that another thread runs requests checks: one interrupt for that thread, which runs every queued
+        # callback
+        Queue q();
+        background sub () {
+            try {
+                q.push(p.getGlobal().getProperty("call").callAsFunctionArgs(NOTHING, (sub () {
+                    map p.requestHeapCheck(cap), xrange(1000);
+                },)));
+            } catch (hash<ExceptionInfo> ex) {
+                q.push(ex.desc);
+            }
+        }();
+        assertEq(199999990000000, q.get());
+        hash<auto> st2 = stats(p);
+        assertEq(1, st2.enqueued - st.enqueued, "one interrupt for 1000 requests in the other thread: "
+            + st2.toString());
+        assertEq(st2.enqueued, st2.invoked, "every queued callback ran: " + st2.toString());
+
+        # a fresh request in code that this thread runs is served again
+        assertEq(199999990000000, p.getGlobal().getProperty("call").callAsFunctionArgs(NOTHING, (sub () {
+            p.requestHeapCheck(cap);
+        },)));
+        hash<auto> st3 = stats(p);
+        assertEq(st2.enqueued + 1, st3.enqueued, "a fresh interrupt: " + st3.toString());
+        assertEq(st3.enqueued, st3.invoked, "its callback ran: " + st3.toString());
+        assertEq(st2.checks + 1, st3.checks, "its check was made: " + st3.toString());
+        assertFalse(p.isTerminated());
+    }
+
+    #! a program for the failed-drain cases: quick() returns before an interrupt point, and step() calls Qore code and
+    #! counts its calls
+    private V8::JavaScriptProgram drainProgram() {
+        return new V8::JavaScriptProgram("globalThis.n = 0; globalThis.quick = (f) => { f(); return 1; }; "
+            "globalThis.step = (f) => { if (f) f(); let x = 0; for (let i = 0; i < 20000000; ++i) { x += i; } "
+            "return ++globalThis.n; };", "heap-check-drain.js");
+    }
+
+    heapCheckRecoveryTest() {
+        # a drain that does not run the callback leaves it queued with no interrupt flag; the next entry arms an
+        # interrupt and runs it, with the pending check, before the program's code runs (qoretechnologies/qore#9288)
+        V8::JavaScriptProgram p = drainProgram();
+        checkHeapCheckHooks(p);
+        int cap = 1024 * 1024 * 1024;
+        on_exit call_function("V8::dbg_heap_check_hook");
+        list<string> order = ();
+        call_function("V8::dbg_heap_check_hook", sub (int c) { order += "check"; });
+        code req = sub () { p.requestHeapCheck(cap); };
+        code mark = sub () { order += "code"; };
+
+        call_function("V8::dbg_heap_check_fail_drains", p, 1);
+        assertEq(1, p.getGlobal().getProperty("quick").callAsFunctionArgs(NOTHING, (req,)));
+        hash<auto> st = stats(p);
+        assertEq(1, st.stranded, "the failed drain left a callback: " + st.toString());
+        assertEq(1, st.enqueued - st.invoked, "one callback is queued: " + st.toString());
+        assertEq((), order, "no check was made");
+
+        # same thread: the recovery runs the queued callback and the check before the code
+        assertEq(1, p.getGlobal().getProperty("step").callAsFunctionArgs(NOTHING, (mark,)));
+        assertEq(("check", "code"), order, "the check is made before the code");
+        st = stats(p);
+        assertEq(0, st.stranded, st.toString());
+        assertEq(st.enqueued, st.invoked, "every queued callback ran: " + st.toString());
+        assertFalse(st.failed);
+        assertFalse(p.isTerminated());
+
+        # a fresh request after the recovery arms an interrupt that runs in the call
+        hash<auto> before = stats(p);
+        assertEq(2, p.getGlobal().getProperty("step").callAsFunctionArgs(NOTHING, (req,)));
+        st = stats(p);
+        assertEq(before.enqueued + 1, st.enqueued, st.toString());
+        assertEq(st.enqueued, st.invoked, st.toString());
+        assertEq(before.checks + 1, st.checks, st.toString());
+
+        # a request made during the recovery's check arms no interrupt: the check that runs it answers it
+        call_function("V8::dbg_heap_check_fail_drains", p, 1);
+        p.getGlobal().getProperty("quick").callAsFunctionArgs(NOTHING, (req,));
+        assertEq(1, stats(p).stranded);
+        before = stats(p);
+        list<int> caps = ();
+        bool requested;
+        call_function("V8::dbg_heap_check_hook", sub (int c) {
+            caps += c;
+            if (!requested) {
+                requested = True;
+                p.requestHeapCheck(cap + 1);
+            }
+        });
+        assertEq(3, p.getGlobal().getProperty("step").callAsFunctionArgs(NOTHING, ()));
+        st = stats(p);
+        assertEq((cap, cap + 1), caps, "the request made during the recovery is answered by its check");
+        assertEq(before.enqueued + 1, st.enqueued, "only the recovery's interrupt was queued: " + st.toString());
+        assertEq(st.enqueued, st.invoked, st.toString());
+        assertEq(0, st.stranded, st.toString());
+        call_function("V8::dbg_heap_check_hook", sub (int c) { order += "check"; });
+
+        # handover: a callback left by a hold of this thread is recovered by another thread's call
+        call_function("V8::dbg_heap_check_fail_drains", p, 1);
+        p.getGlobal().getProperty("quick").callAsFunctionArgs(NOTHING, (req,));
+        assertEq(1, stats(p).stranded);
+        Queue q();
+        background sub () {
+            try {
+                q.push(p.getGlobal().getProperty("step").callAsFunctionArgs(NOTHING, ()));
+            } catch (hash<ExceptionInfo> ex) {
+                q.push(ex.desc);
+            }
+        }();
+        assertEq(4, q.get(), "the other thread's call runs");
+        st = stats(p);
+        assertEq(0, st.stranded, st.toString());
+        assertEq(st.enqueued, st.invoked, st.toString());
+
+        # a pump recovers too
+        call_function("V8::dbg_heap_check_fail_drains", p, 1);
+        p.getGlobal().getProperty("quick").callAsFunctionArgs(NOTHING, (req,));
+        assertEq(1, stats(p).stranded);
+        p.spinOnce();
+        st = stats(p);
+        assertEq(0, st.stranded, st.toString());
+        assertEq(st.enqueued, st.invoked, st.toString());
+        assertFalse(p.isTerminated());
+    }
+
+    heapCheckRepeatedFailureTest() {
+        # a recovery that fails too ends the program before more of its code runs
+        V8::JavaScriptProgram p = drainProgram();
+        checkHeapCheckHooks(p);
+        int cap = 1024 * 1024 * 1024;
+        list<string> order = ();
+        code req = sub () { p.requestHeapCheck(cap); };
+        code mark = sub () { order += "code"; };
+
+        call_function("V8::dbg_heap_check_fail_drains", p, 2);
+        p.getGlobal().getProperty("quick").callAsFunctionArgs(NOTHING, (req,));
+        assertEq(1, stats(p).stranded);
+        assertThrows("JAVASCRIPT-PROGRAM-ERROR", "heap checks of the program cannot be run",
+            sub () { p.getGlobal().getProperty("step").callAsFunctionArgs(NOTHING, (mark,)); });
+        assertEq((), order, "no code ran");
+        hash<auto> st = stats(p);
+        assertTrue(st.failed, st.toString());
+        assertTrue(p.isTerminated());
+
+        # later requests do nothing, and later calls are refused
+        p.requestHeapCheck(cap);
+        assertEq(st, stats(p));
+        assertThrows("JAVASCRIPT-PROGRAM-ERROR", "terminated", sub () { p.getGlobal(); });
+        assertThrows("JAVASCRIPT-PROGRAM-ERROR", sub () { p.spinOnce(); });
     }
 
     heapGarbageTest() {
