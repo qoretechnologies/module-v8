@@ -22,6 +22,10 @@ qore-v8-app-catalogue (0.1.0~git20261218.1-0qore1~ubuntu26.04) UNRELEASED; urgen
     dependency tree.
   * Regenerate the records: 1364 archives, 103 new (30 reviewed again) and
     137 removed; drop the 3 supplemental notices of removed archives.
+  * Add the 24 Odoo actions and triggers to the qualified app/action
+    inventory, which the runtime test requires and which had missed them;
+    module-v8 CI now checks the inventory against the catalogue
+    (debian/tests/catalogue-inventory.qr).
   * Not for upload: the licensing review and the Facebook SDK hosting hold
     are still open.
 

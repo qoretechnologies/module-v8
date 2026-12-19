@@ -149,7 +149,15 @@ responsibility.
 Build tests can be disabled with the usual nocheck option/profile. The installed
 runtime autopkgtest checks production-only dependencies and the exact qualified
 app/action inventory in fresh Qore tiered and AST processes, using installed
-modules and an unprivileged test user. Live service API operations require their
+modules and an unprivileged test user. That inventory is
+debian/expected-inventory.json; module-v8 CI checks it against the catalogue
+built from the checkout with debian/tests/catalogue-inventory.qr, which also
+regenerates it after an app, action or trigger is added or removed:
+
+    qore debian/tests/catalogue-inventory.qr write debian/expected-inventory.json
+
+(with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT naming the built dist/index.js and
+no ambient TypeScript or provider paths, as in debian/tests/runtime). Live service API operations require their
 own credentials and are not covered by these offline tests. Supplement with
 repeat-build comparison, source/payload parity, package inspection, Lintian,
 HubSpot's native bridge regression and install/purge/reinstall qualification.

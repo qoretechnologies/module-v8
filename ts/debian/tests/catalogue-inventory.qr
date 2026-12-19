@@ -1,0 +1,109 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# Keeps debian/expected-inventory.json, the app/action identities that debian/tests/runtime requires of the installed
+# catalogue, equal to what the catalogue registers. CI runs "check" on the catalogue built from the checkout.
+#
+#   catalogue-inventory.qr check EXPECTED      compare the catalogue's discovery inventory with EXPECTED
+#   catalogue-inventory.qr write EXPECTED      write the catalogue's discovery inventory to EXPECTED
+#   catalogue-inventory.qr compare ACTUAL EXPECTED   compare two inventory files (the catalogue is not loaded)
+#
+# The catalogue is TypeScriptActionInterface's, with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT naming its dist/index.js;
+# run it in the environment debian/tests/runtime uses (no ambient TypeScript or provider paths). The comparison is
+# that of debian/tests/runtime: the same identities in the same order. Exit status: 0 equal, 1 different, 2 usage.
+
+%requires json
+%requires DataProvider
+%requires TypeScriptActionInterface
+
+%exec-class CatalogueInventory
+
+class CatalogueInventory {
+    constructor() {
+        *string mode = ARGV[0];
+        switch (mode) {
+            case "check": {
+                if (ARGV.size() != 2) {
+                    CatalogueInventory::usage();
+                }
+                exit(CatalogueInventory::report(CatalogueInventory::discover(), CatalogueInventory::read(ARGV[1]),
+                    ARGV[1]));
+            }
+            case "write": {
+                if (ARGV.size() != 2) {
+                    CatalogueInventory::usage();
+                }
+                list<hash<auto>> inventory = CatalogueInventory::discover();
+                File f();
+                f.open2(ARGV[1], O_CREAT | O_TRUNC | O_WRONLY);
+                f.write(make_json(inventory, JGF_ADD_FORMATTING) + "\n");
+                printf("wrote %d identities to %s\n", inventory.size(), ARGV[1]);
+                exit(0);
+            }
+            case "compare": {
+                if (ARGV.size() != 3) {
+                    CatalogueInventory::usage();
+                }
+                exit(CatalogueInventory::report(CatalogueInventory::read(ARGV[1]), CatalogueInventory::read(ARGV[2]),
+                    ARGV[2]));
+            }
+        }
+        CatalogueInventory::usage();
+    }
+
+    static usage() {
+        stderr.printf("usage: %s check|write EXPECTED\n       %s compare ACTUAL EXPECTED\n", get_script_name(),
+            get_script_name());
+        exit(2);
+    }
+
+    static list<hash<auto>> discover() {
+        DataProvider::checkStaticInit();
+        return TypeScriptActionInterface::getDiscoveryInventory();
+    }
+
+    static list<hash<auto>> read(string path) {
+        auto inventory = parse_json(File::readTextFile(path));
+        if (!(inventory instanceof list<auto>)) {
+            throw "CATALOGUE-INVENTORY-ERROR", sprintf("%s: an inventory is a list of identities", path);
+        }
+        foreach auto identity in (inventory) {
+            if (identity.typeCode() != NT_HASH || identity.app.typeCode() != NT_STRING
+                || !(identity.size() == 1 || (identity.size() == 2 && identity.action.typeCode() == NT_STRING))) {
+                throw "CATALOGUE-INVENTORY-ERROR", sprintf("%s: entry %d is not an identity ({\"app\": name} or "
+                    "{\"app\": name, \"action\": name}): %y", path, $#, identity);
+            }
+        }
+        return inventory;
+    }
+
+    #! prints the differences; returns the exit status
+    static int report(list<hash<auto>> actual, list<hash<auto>> expected, string expected_path) {
+        if (actual == expected) {
+            printf("catalogue inventory matches %s: %d identities\n", expected_path, actual.size());
+            return 0;
+        }
+        hash<string, bool> actual_keys = map {CatalogueInventory::key($1): True}, actual;
+        hash<string, bool> expected_keys = map {CatalogueInventory::key($1): True}, expected;
+        list<string> added = select (keys actual_keys), !expected_keys{$1};
+        list<string> removed = select (keys expected_keys), !actual_keys{$1};
+        stderr.printf("CATALOGUE-INVENTORY-MISMATCH: the catalogue has %d identities, %s has %d\n", actual.size(),
+            expected_path, expected.size());
+        map stderr.printf("  + %s\n", $1), added;
+        map stderr.printf("  - %s\n", $1), removed;
+        if (actual.size() != actual_keys.size() || expected.size() != expected_keys.size()) {
+            stderr.printf("  duplicate identities: %d in the catalogue, %d in %s\n",
+                actual.size() - actual_keys.size(), expected.size() - expected_keys.size(), expected_path);
+        } else if (!added && !removed) {
+            stderr.printf("  the same identities in another order\n");
+        }
+        stderr.printf("regenerate it with: %s write %s\n", get_script_name(), expected_path);
+        return 1;
+    }
+
+    static string key(hash<auto> identity) {
+        return exists identity.action ? sprintf("%s/%s", identity.app, identity.action) : identity.app;
+    }
+}
