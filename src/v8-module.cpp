@@ -397,6 +397,67 @@ static QoreValue f_dbg_env_write_hook(const QoreListNode* args, RuntimeConfig& r
     qore_v8_dbg_set_env_write_hook(get_param_value(args, 0).get<const ResolvedCallReferenceNode>(), xsink);
     return QoreValue();
 }
+
+//! Sets the code that a heap check of JavaScriptProgram::requestHeapCheck() calls with its cap after it read the cap
+/** Debug builds only, for tests (qoretechnologies/qore#9288)
+
+    @param hook the code to call, or no value to remove it
+*/
+static QoreValue f_dbg_heap_check_hook(const QoreListNode* args, RuntimeConfig& rc, ExceptionSink* xsink) {
+    qore_v8_dbg_set_heap_check_hook(get_param_value(args, 0).get<const ResolvedCallReferenceNode>(), xsink);
+    return QoreValue();
+}
+
+//! Returns the heap check counts of a program: interrupts requested, their callbacks run, and checks made
+/** Debug builds only, for tests (qoretechnologies/qore#9288)
+*/
+static QoreValue f_dbg_heap_check_stats(const QoreListNode* args, RuntimeConfig&, ExceptionSink* xsink) {
+    // the scheduling lock is not taken in a child created with fork(): another thread of the parent could have held it
+    if (qore_v8_forked_child()) {
+        QoreV8Program::raiseForkedChildError(xsink);
+        return QoreValue();
+    }
+    const QoreObject* js = get_param_value(args, 0).get<const QoreObject>();
+    ReferenceHolder<QoreV8ProgramData> pgm(static_cast<QoreV8ProgramData*>(
+        js->getReferencedPrivateData(CID_JAVASCRIPTPROGRAM, xsink)), xsink);
+    if (!pgm) {
+        if (!*xsink) {
+            xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "The test JavaScript program has been deleted");
+        }
+        return QoreValue();
+    }
+    int64 enqueued, invoked, checks;
+    int stranded;
+    pgm->getHeapCheckStats(enqueued, invoked, checks, stranded);
+    ReferenceHolder<QoreHashNode> rv(new QoreHashNode(autoTypeInfo), xsink);
+    rv->setKeyValue("enqueued", enqueued, xsink);
+    rv->setKeyValue("invoked", invoked, xsink);
+    rv->setKeyValue("checks", checks, xsink);
+    rv->setKeyValue("stranded", stranded, xsink);
+    rv->setKeyValue("failed", pgm->isHeapCheckFailed(), xsink);
+    return rv.release();
+}
+
+//! Makes the next drains of heap check interrupts of a program fail without calling the function
+/** Debug builds only, for tests (qoretechnologies/qore#9288)
+*/
+static QoreValue f_dbg_heap_check_fail_drains(const QoreListNode* args, RuntimeConfig&, ExceptionSink* xsink) {
+    if (qore_v8_forked_child()) {
+        QoreV8Program::raiseForkedChildError(xsink);
+        return QoreValue();
+    }
+    const QoreObject* js = get_param_value(args, 0).get<const QoreObject>();
+    ReferenceHolder<QoreV8ProgramData> pgm(static_cast<QoreV8ProgramData*>(
+        js->getReferencedPrivateData(CID_JAVASCRIPTPROGRAM, xsink)), xsink);
+    if (!pgm) {
+        if (!*xsink) {
+            xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "The test JavaScript program has been deleted");
+        }
+        return QoreValue();
+    }
+    pgm->dbgFailHeapCheckDrains((int)get_param_value(args, 1).getAsBigInt());
+    return QoreValue();
+}
 #endif
 
 static QoreStringNode* v8_module_init_intern(bool repeat) {
@@ -444,6 +505,15 @@ static QoreStringNode* v8_module_init_intern(bool repeat) {
         V8NS->addBuiltinVariant("dbg_env_write_hook", f_dbg_env_write_hook, QCF_NO_FLAGS,
             QDOM_PROCESS | QDOM_UNCONTROLLED_API, nothingTypeInfo, 1, codeOrNothingTypeInfo, QORE_PARAM_NO_ARG,
             "hook");
+        V8NS->addBuiltinVariant("dbg_heap_check_hook", f_dbg_heap_check_hook, QCF_NO_FLAGS,
+            QDOM_PROCESS | QDOM_UNCONTROLLED_API, nothingTypeInfo, 1, codeOrNothingTypeInfo, QORE_PARAM_NO_ARG,
+            "hook");
+        V8NS->addBuiltinVariant("dbg_heap_check_stats", f_dbg_heap_check_stats, QCF_NO_FLAGS,
+            QDOM_EMBEDDED_LOGIC | QDOM_UNCONTROLLED_API, hashTypeInfo, 1,
+            QC_JAVASCRIPTPROGRAM->getTypeInfo(), QORE_PARAM_NO_ARG, "js");
+        V8NS->addBuiltinVariant("dbg_heap_check_fail_drains", f_dbg_heap_check_fail_drains, QCF_NO_FLAGS,
+            QDOM_EMBEDDED_LOGIC | QDOM_UNCONTROLLED_API, nothingTypeInfo, 2,
+            QC_JAVASCRIPTPROGRAM->getTypeInfo(), QORE_PARAM_NO_ARG, "js", bigIntTypeInfo, QORE_PARAM_NO_ARG, "n");
 #endif
     }
 
@@ -547,6 +617,7 @@ static void v8_module_delete() {
         // by the static destructors (see "Releasing Module State at Shutdown" in the Qore module guide)
         ExceptionSink xsink;
         qore_v8_dbg_set_env_write_hook(nullptr, &xsink);
+        qore_v8_dbg_set_heap_check_hook(nullptr, &xsink);
     }
 #endif
     if (V8NS) {
