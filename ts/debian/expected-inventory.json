@@ -3872,11 +3872,31 @@
   },
   {
     "app": "Odoo",
+    "action": "confirm_purchase_order"
+  },
+  {
+    "app": "Odoo",
+    "action": "confirm_sale_order"
+  },
+  {
+    "app": "Odoo",
     "action": "create_lead"
   },
   {
     "app": "Odoo",
     "action": "create_partner"
+  },
+  {
+    "app": "Odoo",
+    "action": "create_product"
+  },
+  {
+    "app": "Odoo",
+    "action": "create_purchase_order"
+  },
+  {
+    "app": "Odoo",
+    "action": "create_sale_order"
   },
   {
     "app": "Odoo",
@@ -3896,6 +3916,26 @@
   },
   {
     "app": "Odoo",
+    "action": "get_product"
+  },
+  {
+    "app": "Odoo",
+    "action": "get_purchase_order"
+  },
+  {
+    "app": "Odoo",
+    "action": "get_sale_order"
+  },
+  {
+    "app": "Odoo",
+    "action": "get_stock_on_hand"
+  },
+  {
+    "app": "Odoo",
+    "action": "get_transfer"
+  },
+  {
+    "app": "Odoo",
     "action": "list_companies"
   },
   {
@@ -3904,7 +3944,27 @@
   },
   {
     "app": "Odoo",
+    "action": "list_partner_bank_accounts"
+  },
+  {
+    "app": "Odoo",
     "action": "list_partners"
+  },
+  {
+    "app": "Odoo",
+    "action": "list_products"
+  },
+  {
+    "app": "Odoo",
+    "action": "list_purchase_orders"
+  },
+  {
+    "app": "Odoo",
+    "action": "list_sale_orders"
+  },
+  {
+    "app": "Odoo",
+    "action": "list_transfers"
   },
   {
     "app": "Odoo",
@@ -3916,11 +3976,47 @@
   },
   {
     "app": "Odoo",
+    "action": "new_purchase_order"
+  },
+  {
+    "app": "Odoo",
+    "action": "new_sale_order"
+  },
+  {
+    "app": "Odoo",
+    "action": "new_transfer"
+  },
+  {
+    "app": "Odoo",
     "action": "update_lead"
   },
   {
     "app": "Odoo",
+    "action": "update_partner"
+  },
+  {
+    "app": "Odoo",
     "action": "updated_lead"
+  },
+  {
+    "app": "Odoo",
+    "action": "updated_partner"
+  },
+  {
+    "app": "Odoo",
+    "action": "updated_purchase_order"
+  },
+  {
+    "app": "Odoo",
+    "action": "updated_sale_order"
+  },
+  {
+    "app": "Odoo",
+    "action": "updated_transfer"
+  },
+  {
+    "app": "Odoo",
+    "action": "validate_transfer"
   },
   {
     "app": "OpenRouter"

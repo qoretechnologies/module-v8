@@ -33,6 +33,7 @@ STANZA_COMMENT = (' Exact nested-file scopes, original metadata, evidence and ar
 LIFECYCLE_SCRIPTS = ('preinstall', 'install', 'postinstall')
 NATIVE_SUFFIXES = ('.node',)
 LICENSE_ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9.+-]*')
+SUPPLEMENTAL_DIR = 'debian/upstream-notices'
 MANIFEST_REVIEW = ('license', 'repository', 'notice_files')
 COPYRIGHT_REVIEW = ('license', 'archive_licenses', 'copyright', 'author_metadata', 'evidence', 'exceptions', 'review')
 
@@ -479,11 +480,25 @@ def refresh(root, cache, reviews=None):
                    scanner_review=scanner, copyright_sha256=sha256(copyright_bytes),
                    license_texts_sha256=sha256(read(root, LICENSE_TEXTS)),
                    provenance_sha256=sha256(read(root, PROVENANCE)))
-    notices = dict(old_notices, vendor_manifest_sha256=sha256(manifest_bytes), bundled=bundled)
+    # the supplemental upstream notices of removed archives go with them, files included
+    supplemental, dropped = [], []
+    for supplement in old_notices['supplemental']:
+        if supplement['archive'] in selected:
+            supplemental.append(supplement)
+            continue
+        relative = PurePosixPath(supplement['file'])
+        if relative.parent != PurePosixPath(SUPPLEMENTAL_DIR) or relative.name in ('', '.', '..'):
+            raise MetadataError('Invalid supplemental notice path: ' + supplement['file'])
+        dropped.append(str(relative))
+    notices = dict(old_notices, vendor_manifest_sha256=sha256(manifest_bytes), bundled=bundled,
+                   supplemental=supplemental)
     replace_files(root, {MANIFEST: manifest_bytes, COPYRIGHT: copyright_bytes, COPYRIGHT_MAP: dump_json(mapping),
                          NOTICES: dump_json(notices)})
+    # after the records no longer name them; a file that is already gone needs nothing
+    for relative in dropped:
+        (root / relative).unlink(missing_ok=True)
     return {'archives': len(manifest_records), 'added': added,
-            'removed': sorted(set(old_records) - set(selected))}
+            'removed': sorted(set(old_records) - set(selected)), 'dropped_notices': dropped}
 
 
 def validate_review(archive, review, texts):
@@ -501,8 +516,11 @@ def validate_review(archive, review, texts):
     missing += [key for key in COPYRIGHT_REVIEW if key not in mapping]
     if missing:
         raise MetadataError(f'{archive}: the review lacks {", ".join(missing)}')
-    if not mapping['copyright'] or not mapping['evidence'] or not mapping['review'] or not manifest['notice_files']:
-        raise MetadataError(f'{archive}: copyright holders, evidence, notice files and the review are required')
+    if not mapping['copyright'] or not mapping['evidence'] or not mapping['review']:
+        raise MetadataError(f'{archive}: copyright holders, evidence and the review are required')
+    # an archive without a license or notice file (such as a prebuilt binding) has an empty list
+    if not isinstance(manifest['notice_files'], list):
+        raise MetadataError(f'{archive}: notice_files must be a list of the archive\'s notice files')
     expressions = [mapping['license'], *mapping['archive_licenses'], *[e['license'] for e in mapping['exceptions']]]
     absent = set(license_ids(expressions)) - set(texts)
     if absent:
@@ -568,6 +586,8 @@ def main():
             summary = refresh(args.root, args.cache, reviews)
             print(f'refreshed {summary["archives"]} archives: {len(summary["added"])} added, '
                   f'{len(summary["removed"])} removed; run check, then the offline verifiers with the cache')
+            for relative in summary['dropped_notices']:
+                print('removed the supplemental notice of a removed archive: ' + relative)
     except MetadataError as error:
         raise SystemExit('VENDOR-METADATA-ERROR: ' + str(error))
 

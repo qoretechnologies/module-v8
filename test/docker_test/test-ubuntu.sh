@@ -131,6 +131,17 @@ for (const [id,dir] of Object.entries(JSON.parse(process.env.QORE_APP_SCHEMA_SNA
 # survives for an app that has been removed from the catalogue. Run this only
 # after rebuilding dist/index.js so the base image cannot hide source drift.
 python3 "$MODULE_SRC_DIR/test/test_connection_option_labels.py"
+# debian/tests/runtime requires the installed catalogue to register exactly the identities of
+# ts/debian/expected-inventory.json; check the record against the catalogue built from this checkout, in the
+# runtime test's environment
+python3 -I -B -W error "$MODULE_SRC_DIR/ts/debian/tests/test_catalogue_inventory.py"
+env -u NODE_PATH -u NODE_OPTIONS -u QORE_MODULE_DIR_ONLY -u QORE_INCLUDE_DIR -u QORE_TYPESCRIPT_ACTION_SCRIPTS \
+    -u QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS -u QORE_HUBSPOT_SCHEMA_SNAPSHOT -u QORE_APP_SCHEMA_SNAPSHOTS \
+    -u QORE_DATA_PROVIDERS -u QORE_CONNECTION_PROVIDERS -u QORE_DATASOURCE_PROVIDERS -u QORE_PROVIDER_INDEX_DIR \
+    QORE_MODULE_DIR="$MODULE_SRC_DIR/qlib:$MODULE_SRC_DIR/build${QORE_MODULE_DIR:+:$QORE_MODULE_DIR}" \
+    QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT="$MODULE_SRC_DIR/ts/dist/index.js" \
+    qore --enable-debug "$MODULE_SRC_DIR/ts/debian/tests/catalogue-inventory.qr" check \
+    "$MODULE_SRC_DIR/ts/debian/expected-inventory.json"
 # CI tree reuse: the develop skip decision and its GitHub status
 python3 "${MODULE_SRC_DIR}/test/docker_test/test_tree_tested.py"
 node --test \

@@ -7,13 +7,6 @@ builds. Both original and patched archives are pinned in the offline vendor
 manifest. Package version strings remain unchanged; version-only advisory
 scanners therefore still report the patched dependencies.
 
-* `stream-json` 1.9.1: backport the default nesting bound from the resolution of
-  [CVE-2026-71429](https://github.com/advisories/GHSA-528h-pc64-c93x).
-  Stop path-filter traversal before a stack exceeds 1024 containers; validate
-  an explicit positive integer limit and preserve the upstream Infinity opt-out.
-  Google Ads 24.1.0 and 25.1.0 still depend on the CommonJS 1.x API. Its
-  StreamArray path is unaffected, but the distributed filters must also be safe.
-  Remove this backport when the SDK supports a fixed upstream API.
 * `elliptic` 6.6.1: preserve the original DRBG output bit width when truncating
   a generated nonce for a curve whose order is not byte-aligned. A leading
   zero byte must not change that width. This addresses the nonce truncation
@@ -27,19 +20,25 @@ scanners therefore still report the patched dependencies.
   levels, including direct AST inputs, for
   [CVE-2026-93687](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm).
   Ordinary expansion and escaped/literal syntax retain their existing behavior.
-* `http-cache-semantics` 4.2.0: apply the existing security restrictions for
-  zero freshness before accepting max-stale, stale-while-revalidate or
-  stale-if-error. Private, no-store, no-cache and shared cookie responses cannot
-  bypass revalidation. Public cache entries still accept valid max-stale.
-  This addresses [CVE-2026-93748](https://github.com/advisories/GHSA-ch52-4w7c-c8xp).
-  The two additional advisories were found in the fresh npm audit; neither has
-  an upstream patched release listed. Replace these patches when one is available.
+  It was found in the fresh npm audit with no upstream patched release listed;
+  replace this patch when one is available.
 
 `scripts/verify-dependency-security.js` exercises the patched libraries through
 SDK resolution paths, UUID output-buffer checks after upgrading to 11.1.1,
 and the CommonJS APIs used by the consumers. It runs in Jest and against the
-isolated production dependency tree. All four patch regressions fail against the
+isolated production dependency tree. Both patch regressions fail against the
 original archives.
+
+The `stream-json` 1.9.1 backport of
+[CVE-2026-71429](https://github.com/advisories/GHSA-528h-pc64-c93x) was retired
+with Google Ads 26.1.0, which uses stream-json 3.9.0: its upstream filters bound
+nesting at 1024 levels, and its assembler keeps `__proto__` keys as own
+properties ([GHSA-mjw6-4jj6-33hc](https://github.com/advisories/GHSA-mjw6-4jj6-33hc)).
+The script checks both through the SDK's own copy.
+The `http-cache-semantics` 4.2.0 patch
+([CVE-2026-93748](https://github.com/advisories/GHSA-ch52-4w7c-c8xp)) was
+retired with node-gyp 13.2.0, which no longer depends on make-fetch-happen:
+nothing in the catalogue's dependency tree uses http-cache-semantics.
 
 Future updates must refresh `yarn.lock`, the offline archive and the vendor,
 notice and copyright manifests together. Re-run dependency advisories and

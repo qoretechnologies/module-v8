@@ -210,6 +210,48 @@ class VendorMetadataTests(unittest.TestCase):
         self.assertNotIn(self.scoped.archive, self.load(vm.NOTICES)['bundled'])
         self.assertNotIn('@scope/beta', (self.root / vm.COPYRIGHT).read_text())
 
+    def supplement(self, package, file):
+        return {'archive': package.archive, 'name': package.name, 'version': package.version, 'file': file,
+                'sha256': '0' * 64, 'url': 'https://raw.githubusercontent.com/example/x/' + 'a' * 40 + '/LICENSE',
+                'git_head': 'a' * 40}
+
+    def test_removed_packages_lose_their_supplemental_notices(self):
+        self.refresh()
+        notices = self.load(vm.NOTICES)
+        (self.root / 'debian/upstream-notices').mkdir()
+        kept, gone = 'debian/upstream-notices/alpha-LICENSE', 'debian/upstream-notices/beta-LICENSE'
+        for relative in (kept, gone):
+            (self.root / relative).write_text('license\n')
+        notices['supplemental'] = [self.supplement(self.alpha, kept), self.supplement(self.scoped, gone)]
+        self.save(vm.NOTICES, notices)
+        self.write_lock([p for p in self.packages if p is not self.scoped])
+        (self.cache / self.scoped.archive).unlink()
+        summary = self.refresh({'archives': {}})
+        self.assertEqual(summary['dropped_notices'], [gone])
+        self.assertEqual([s['file'] for s in self.load(vm.NOTICES)['supplemental']], [kept])
+        self.assertFalse((self.root / gone).exists())
+        self.assertTrue((self.root / kept).exists())
+        vm.check(self.root)
+        # nothing more to drop
+        self.assertEqual(self.refresh({'archives': {}})['dropped_notices'], [])
+
+    def test_a_supplemental_notice_outside_its_directory_is_never_removed(self):
+        self.refresh()
+        outside = self.root / 'package.json'
+        for file in ['package.json', 'debian/upstream-notices/../../package.json', 'debian/upstream-notices/x/y']:
+            notices = self.load(vm.NOTICES)
+            notices['supplemental'] = [self.supplement(self.scoped, file)]
+            self.save(vm.NOTICES, notices)
+            before = self.snapshot()
+            self.write_lock([p for p in self.packages if p is not self.scoped])
+            (self.cache / self.scoped.archive).unlink()
+            with self.assertRaisesRegex(vm.MetadataError, 'Invalid supplemental notice path'):
+                self.refresh({'archives': {}})
+            self.assertEqual(self.snapshot(), before)
+            self.assertTrue(outside.exists())
+            self.write_lock(self.packages)
+            self.cache_add(self.scoped)
+
     def test_refresh_refuses_unreviewed_changed_or_unselected_archives(self):
         with self.assertRaisesRegex(vm.MetadataError, 'needs a review record: ' + self.alpha.archive):
             self.refresh({'archives': {k: v for k, v in self.reviews['archives'].items() if k != self.alpha.archive}})
@@ -249,6 +291,8 @@ class VendorMetadataTests(unittest.TestCase):
             (lambda r: r['copyright'].update(copyright=[]), 'copyright holders'),
             (lambda r: r['copyright'].update(license='MIT-0'), 'add the license text first: MIT-0'),
             (lambda r: r['manifest'].update(notice_files=[root + 'NOTICE']), 'notice file .*NOTICE is not in'),
+            (lambda r: r['manifest'].update(notice_files=root + 'LICENSE'), 'notice_files must be a list'),
+            (lambda r: r['copyright'].update(review=''), 'evidence and the review are required'),
             (lambda r: r['copyright'].update(evidence=[root + 'missing.txt']), 'evidence .*missing.txt is not in'),
             (lambda r: r['copyright'].update(exceptions=[{'files': [root + 'missing.js'], 'license': 'MIT',
                                                           'basis': 'x'}]), 'Invalid copyright exception'),
@@ -262,6 +306,16 @@ class VendorMetadataTests(unittest.TestCase):
             with self.assertRaisesRegex(vm.MetadataError, message):
                 self.refresh({'archives': {**self.reviews['archives'], self.alpha.archive: review}})
         self.assertEqual(self.load(vm.MANIFEST)['archives'], [])
+
+    def test_an_archive_without_notice_files_can_be_reviewed(self):
+        # a prebuilt binding ships no license file: its review has no notice files, and nothing is bundled for it
+        review = self.alpha.review()
+        review['manifest']['notice_files'] = []
+        self.refresh({'archives': {**self.reviews['archives'], self.alpha.archive: review}})
+        record = {r['archive']: r for r in self.load(vm.MANIFEST)['archives']}[self.alpha.archive]
+        self.assertEqual(record['notice_files'], [])
+        self.assertEqual(self.load(vm.NOTICES)['bundled'][self.alpha.archive], {})
+        vm.check(self.root)
 
     def test_or_licenses_need_a_reviewed_license_line(self):
         review = self.alpha.review()

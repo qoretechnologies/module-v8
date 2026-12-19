@@ -74,6 +74,44 @@ Two production dependencies changed after the 2026-10-05 qualification:
   before its archive is vendored; npm's registry signature covers the tarball,
   and Yarn's checksum covers the cache archive made from it.
 
+The 2026-12-18 update ([module-v8 issue 389](https://github.com/qoretechnologies/module-v8/issues/389))
+clears the advisories that `yarn npm audit --environment production` reported:
+
+- `google-ads-api` 26.1.0 (Google Ads API v26) replaces 24.1.0. It brings
+  `stream-json` 3.9.0, whose filters bound nesting
+  ([GHSA-528h-pc64-c93x](https://github.com/advisories/GHSA-528h-pc64-c93x)) and
+  whose assembler keeps `__proto__` keys as own properties
+  ([GHSA-mjw6-4jj6-33hc](https://github.com/advisories/GHSA-mjw6-4jj6-33hc)), so
+  the 1.9.1 backport patch is retired. The SDK is an ES module and needs Node
+  22.12 or later, which loads it with `require()` from the catalogue's CommonJS
+  code. Jest can do the same only on Node 24.9 and later, so the Jest
+  configuration compiles it, `stream-json` and `stream-chain` to CommonJS where
+  Jest cannot load them as ES modules: the package tests also pass on Node 22.
+  `GOOGLE_ADS_API_VERSION` moves to `v26` with it.
+- Yarn injects `node-gyp` for packages that build native code; 13.2.0 brings
+  `tar` 8.1.9 (18 advisories against 7.5.22) and drops `make-fetch-happen`, so
+  `http-cache-semantics` and its patch are gone. Package builds run Yarn with
+  scripts disabled, and the Debian build prunes node-gyp from the runtime.
+- In-range updates: `ws` 8.23.3, `pbkdf2` 3.1.7, `ip-address`, `semver` 7.8.6,
+  `fast-copy` 3.1.0.
+- Resolutions: `@cypress/request/qs` 6.17.2
+  ([GHSA-6pq8-jhm2-2vcw](https://github.com/advisories/GHSA-6pq8-jhm2-2vcw)),
+  `katex` ^0.18.2 for Notion's Markdown conversion
+  ([GHSA-238p-pmpm-9mq7](https://github.com/advisories/GHSA-238p-pmpm-9mq7)),
+  `rimraf` ^6.1.5 for `gaxios` and `google-gax` (glob 13 and minimatch 11 in
+  place of the vulnerable glob 10 and minimatch 9), and `rewire` ^9.0.1 for
+  `@getbrevo/brevo`, which lists it as a runtime dependency and brought ESLint 8
+  (and glob 7) with it.
+- `node-html-parser`, which nothing imports, is removed with `css-select` 5 and
+  `css-what` 6.
+
+The only remaining production match is `elliptic` 6.6.1
+([GHSA-848j-6mx2-7j84](https://github.com/advisories/GHSA-848j-6mx2-7j84)),
+which has no fixed release and keeps its reviewed patch.
+`scripts/verify-dependency-security.js` checks qs, stream-json and KaTeX through
+their consumers' resolutions; the qs and KaTeX checks fail against the
+previously locked 6.16.0 and 0.16.27.
+
 The catalogue registration and dependency regression tests run without service
 credentials or network access. Live integration tests require their respective
 service accounts and are separate qualification work.

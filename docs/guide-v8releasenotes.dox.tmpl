@@ -21,6 +21,10 @@
     - the module exports only the symbols that Qore needs: a copy of the module from another file no longer uses the
       data of the copy that the process loaded first, which crashed the process at exit when both copies were loaded
       (<a href="https://github.com/qoretechnologies/qore/issues/9388">issue 9388</a>)
+    - TypeScript catalogue dependencies: updated to clear the known advisories of the production dependency tree;
+      Google Ads moves to \c google-ads-api 26.1.0 and API version \c v26, and the catalogue needs Node 22.12 or
+      later to load it (see \c ts/DEPENDENCIES.md)
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/389">issue 389</a>)
     - Odoo: the connection form lists its six options first, in their two pairs of alternatives (\c subdomain or
       \c base_url with \c database, then \c api_key or \c username and \c password), and the internal options last;
       a connection with only one of \c username and \c password now names the missing option in its
