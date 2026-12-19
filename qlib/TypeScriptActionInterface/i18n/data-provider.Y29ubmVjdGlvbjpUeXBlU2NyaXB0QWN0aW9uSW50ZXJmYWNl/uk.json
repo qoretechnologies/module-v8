@@ -1356,8 +1356,8 @@
           "message": "Для Odoo Online: якщо ви відкриваєте Odoo за адресою 'https://mycompany.odoo.com', введіть 'mycompany' або 'mycompany.odoo.com'. Для сервера з власним хостингом залиште порожнім і введіть натомість URL сервера."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.dXNlcm5hbWU.desc": {
-          "source": "The user name (usually the email address) of your Odoo user, when logging in with a password instead of an API key.",
-          "message": "Ім'я користувача (зазвичай адреса електронної пошти) вашого користувача Odoo при вході за паролем замість ключа API."
+          "source": "The user name (usually the email address) of your Odoo user, when logging in with a password instead of an API key. It needs the password too.",
+          "message": "Ім'я користувача (зазвичай адреса електронної пошти) вашого користувача Odoo при вході за паролем замість ключа API. Потрібен також пароль."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9wZW53ZWF0aGVybWFw.display_name": {
           "source": "OpenWeatherMap",
@@ -2070,6 +2070,14 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXpvb20.desc": {
           "source": "Zoom is a video conferencing and online meeting platform that allows users to host and join virtual meetings, webinars, and video conferences. It offers features such as screen sharing, recording, and chat functionalities to enhance collaboration and communication among participants.",
           "message": "Zoom — це платформа для відеоконференцій та онлайн-зустрічей, яка дозволяє користувачам проводити віртуальні зустрічі, вебінари та відеоконференції, а також приєднуватися до них. Вона пропонує такі можливості, як показ екрана, запис та чат для покращення співпраці та взаємодії між учасниками."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.dXNlcm5hbWU.short_desc": {
+          "source": "Your Odoo user name, with the password, when you do not use an API key.",
+          "message": "Ваше ім'я користувача Odoo разом із паролем, якщо ви не використовуєте ключ API."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.cGFzc3dvcmQ.short_desc": {
+          "source": "The password (or an API key) of the user name, when you do not use the API key field.",
+          "message": "Пароль (або ключ API) до імені користувача, якщо ви не використовуєте поле ключа API."
         }
       }
     }

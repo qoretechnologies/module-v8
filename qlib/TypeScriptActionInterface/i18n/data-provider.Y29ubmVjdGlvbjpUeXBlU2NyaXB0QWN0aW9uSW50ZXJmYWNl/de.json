@@ -1356,8 +1356,8 @@
           "message": "Für Odoo Online: Wenn Sie Odoo unter 'https://mycompany.odoo.com' öffnen, geben Sie 'mycompany' oder 'mycompany.odoo.com' ein. Für einen selbst gehosteten Server lassen Sie das Feld leer und geben stattdessen die Server-URL ein."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.dXNlcm5hbWU.desc": {
-          "source": "The user name (usually the email address) of your Odoo user, when logging in with a password instead of an API key.",
-          "message": "Der Benutzername (in der Regel die E-Mail-Adresse) Ihres Odoo-Benutzers, wenn die Anmeldung mit einem Passwort statt mit einem API-Schlüssel erfolgt."
+          "source": "The user name (usually the email address) of your Odoo user, when logging in with a password instead of an API key. It needs the password too.",
+          "message": "Der Benutzername (in der Regel die E-Mail-Adresse) Ihres Odoo-Benutzers, wenn die Anmeldung mit einem Passwort statt mit einem API-Schlüssel erfolgt. Er erfordert auch das Passwort."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9wZW53ZWF0aGVybWFw.display_name": {
           "source": "OpenWeatherMap",
@@ -2070,6 +2070,14 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXpvb20.desc": {
           "source": "Zoom is a video conferencing and online meeting platform that allows users to host and join virtual meetings, webinars, and video conferences. It offers features such as screen sharing, recording, and chat functionalities to enhance collaboration and communication among participants.",
           "message": "Zoom ist eine Videokonferenz- und Online-Meeting-Plattform, mit der Benutzer virtuelle Meetings, Webinare und Videokonferenzen hosten und daran teilnehmen können. Sie bietet Funktionen wie Bildschirmfreigabe, Aufzeichnung und Chat-Funktionen, um die Zusammenarbeit und Kommunikation zwischen den Teilnehmern zu verbessern."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.dXNlcm5hbWU.short_desc": {
+          "source": "Your Odoo user name, with the password, when you do not use an API key.",
+          "message": "Ihr Odoo-Benutzername, zusammen mit dem Passwort, wenn Sie keinen API-Schlüssel verwenden."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.cGFzc3dvcmQ.short_desc": {
+          "source": "The password (or an API key) of the user name, when you do not use the API key field.",
+          "message": "Das Passwort (oder ein API-Schlüssel) zum Benutzernamen, wenn Sie das Feld für den API-Schlüssel nicht verwenden."
         }
       }
     }

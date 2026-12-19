@@ -1356,8 +1356,8 @@
           "message": "Pro Odoo Online: pokud Odoo otevíráte na 'https://mycompany.odoo.com', zadejte 'mycompany' nebo 'mycompany.odoo.com'. Pro vlastní hostovaný server nechte prázdné a zadejte místo toho URL serveru."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.dXNlcm5hbWU.desc": {
-          "source": "The user name (usually the email address) of your Odoo user, when logging in with a password instead of an API key.",
-          "message": "Uživatelské jméno (obvykle e-mailová adresa) vašeho uživatele Odoo při přihlašování heslem místo klíče API."
+          "source": "The user name (usually the email address) of your Odoo user, when logging in with a password instead of an API key. It needs the password too.",
+          "message": "Uživatelské jméno (obvykle e-mailová adresa) vašeho uživatele Odoo při přihlašování heslem místo klíče API. Vyžaduje také heslo."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9wZW53ZWF0aGVybWFw.display_name": {
           "source": "OpenWeatherMap",
@@ -2070,6 +2070,14 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXpvb20.desc": {
           "source": "Zoom is a video conferencing and online meeting platform that allows users to host and join virtual meetings, webinars, and video conferences. It offers features such as screen sharing, recording, and chat functionalities to enhance collaboration and communication among participants.",
           "message": "Zoom je platforma pro videokonference a online schůzky, která uživatelům umožňuje pořádat virtuální schůzky, webináře a videokonference a připojovat se k nim. Nabízí funkce, jako je sdílení obrazovky, nahrávání a chat, které zlepšují spolupráci a komunikaci mezi účastníky."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.dXNlcm5hbWU.short_desc": {
+          "source": "Your Odoo user name, with the password, when you do not use an API key.",
+          "message": "Vaše uživatelské jméno Odoo spolu s heslem, pokud nepoužíváte klíč API."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.cGFzc3dvcmQ.short_desc": {
+          "source": "The password (or an API key) of the user name, when you do not use the API key field.",
+          "message": "Heslo (nebo klíč API) k uživatelskému jménu, pokud nepoužíváte pole klíče API."
         }
       }
     }

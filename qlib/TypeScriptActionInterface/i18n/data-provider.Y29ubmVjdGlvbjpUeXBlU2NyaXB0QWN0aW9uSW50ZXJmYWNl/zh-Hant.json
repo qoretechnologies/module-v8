@@ -1356,8 +1356,8 @@
           "message": "適用於 Odoo Online：如果您在 'https://mycompany.odoo.com' 開啟 Odoo，請輸入 'mycompany' 或 'mycompany.odoo.com'。自行託管的伺服器請留空，並改為輸入伺服器 URL。"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.dXNlcm5hbWU.desc": {
-          "source": "The user name (usually the email address) of your Odoo user, when logging in with a password instead of an API key.",
-          "message": "您的 Odoo 使用者的使用者名稱（通常是電子郵件地址），適用於使用密碼而非 API 金鑰登入時。"
+          "source": "The user name (usually the email address) of your Odoo user, when logging in with a password instead of an API key. It needs the password too.",
+          "message": "您的 Odoo 使用者的使用者名稱（通常是電子郵件地址），適用於使用密碼而非 API 金鑰登入時。也需要密碼。"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9wZW53ZWF0aGVybWFw.display_name": {
           "source": "OpenWeatherMap",
@@ -2070,6 +2070,14 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXpvb20.desc": {
           "source": "Zoom is a video conferencing and online meeting platform that allows users to host and join virtual meetings, webinars, and video conferences. It offers features such as screen sharing, recording, and chat functionalities to enhance collaboration and communication among participants.",
           "message": "Zoom 是一個視訊會議和線上會議平台，允許使用者主持和加入虛擬會議、網路研討會及視訊會議。它提供螢幕共享、錄製和聊天等功能，以增強參與者之間的協作與溝通。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.dXNlcm5hbWU.short_desc": {
+          "source": "Your Odoo user name, with the password, when you do not use an API key.",
+          "message": "不使用 API 金鑰時，搭配密碼使用的 Odoo 使用者名稱。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.cGFzc3dvcmQ.short_desc": {
+          "source": "The password (or an API key) of the user name, when you do not use the API key field.",
+          "message": "不使用 API 金鑰欄位時，使用者名稱的密碼（或 API 金鑰）。"
         }
       }
     }

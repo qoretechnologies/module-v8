@@ -72,7 +72,12 @@ Qore/Qorus installation both still pull in those foreign strings.
 **Always regenerate through `test/docker_test/update-i18n.sh`**, which runs the
 extraction inside the CI base image - the same module set CI verifies against.
 It requires a current `ts/dist/index.js` (`yarn build` in `ts/`) and docker or
-podman. For example:
+podman. Like CI, it builds this checkout's binary `v8` module (in a temporary
+directory in the container) and loads it with the checkout's `qlib`, because the
+module installed in the image can predate a binary-module change that `qlib`
+already uses. The container runs as the invoking user; with rootless podman,
+`--userns=keep-id` maps that user to itself so that it can write the checkout.
+For example:
 
 ```bash
 cd ts
