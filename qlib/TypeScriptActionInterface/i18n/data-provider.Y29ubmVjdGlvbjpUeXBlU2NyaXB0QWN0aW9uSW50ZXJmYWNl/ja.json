@@ -1356,8 +1356,8 @@
           "message": "Odoo Online の場合: 'https://mycompany.odoo.com' で Odoo を開くなら、'mycompany' または 'mycompany.odoo.com' を入力します。セルフホストのサーバーの場合は空のままにし、代わりにサーバー URL を入力します。"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.dXNlcm5hbWU.desc": {
-          "source": "The user name (usually the email address) of your Odoo user, when logging in with a password instead of an API key.",
-          "message": "API キーではなくパスワードでログインする場合の、Odoo ユーザーのユーザー名（通常はメールアドレス）です。"
+          "source": "The user name (usually the email address) of your Odoo user, when logging in with a password instead of an API key. It needs the password too.",
+          "message": "API キーではなくパスワードでログインする場合の、Odoo ユーザーのユーザー名（通常はメールアドレス）です。パスワードも必要です。"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9wZW53ZWF0aGVybWFw.display_name": {
           "source": "OpenWeatherMap",
@@ -2070,6 +2070,14 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXpvb20.desc": {
           "source": "Zoom is a video conferencing and online meeting platform that allows users to host and join virtual meetings, webinars, and video conferences. It offers features such as screen sharing, recording, and chat functionalities to enhance collaboration and communication among participants.",
           "message": "Zoomは、ユーザーがバーチャルミーティング、ウェビナー、ビデオ会議を主催および参加できるようにするビデオ会議およびオンラインミーティングプラットフォームです。画面共有、録画、チャットなどの機能を提供し、参加者間のコラボレーションとコミュニケーションを強化します。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.dXNlcm5hbWU.short_desc": {
+          "source": "Your Odoo user name, with the password, when you do not use an API key.",
+          "message": "API キーを使用しない場合の、パスワードと組み合わせて使用する Odoo のユーザー名です。"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.cGFzc3dvcmQ.short_desc": {
+          "source": "The password (or an API key) of the user name, when you do not use the API key field.",
+          "message": "API キーのフィールドを使用しない場合の、ユーザー名のパスワード（または API キー）です。"
         }
       }
     }

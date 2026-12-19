@@ -50,6 +50,9 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         const Action = "js-event-checkpoint-loop";
         const Key = sprintf("app-%s-%s-event_function", App, Action);
         const Guard = 15s;
+        #! bounds a complete child Qore run (start, module load, proxy start and teardown), not one race window: it
+        #! takes 6-11s on an idle CI runner and over 2.5 times as long on a loaded one, so this only detects a hang
+        const ChildRunGuard = 120s;
     }
 
     constructor() : Test("TsProxyShutdownRacesTest", "1.0") {
@@ -1723,10 +1726,13 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
                 cleanupOwnedChild(nondebug_child, "5d-nondebug");
             }
         }
-        child_waited = nondebug_child.wait(Guard);
+        date started = now_us();
+        child_waited = nondebug_child.wait(ChildRunGuard);
+        date elapsed = now_us() - started;
         string out = nondebug_child.readStdout(4096) ?? "";
         string err = nondebug_child.readStderr(4096) ?? "";
-        assertTrue(child_waited, sprintf("non-debug child exited within guard (stderr=%y)", err));
+        assertTrue(child_waited, sprintf("non-debug child exited within %y (after %y; stdout=%y stderr=%y)",
+            ChildRunGuard, elapsed, out, err));
         assertEq(0, nondebug_child.exitCode(),
             sprintf("non-debug child verified testHooksActive==False and testGetEventListenerCounter==NOTHING (out=%y err=%y)",
                 out, err));

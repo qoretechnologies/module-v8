@@ -173,7 +173,18 @@ export const getOdooEndpoint = (
   if (isSet(connection.api_key)) {
     return { url, database, api: 'json2' };
   }
-  if (!isSet(connection.username) || !isSet(connection.password)) {
+  // one of the user name and password: name the missing one
+  if (isSet(connection.username) !== isSet(connection.password)) {
+    const [missing, given] = isSet(connection.username)
+      ? ['password', 'username']
+      : ['username', 'password'];
+    throw new OdooOptionError(
+      `the Odoo connection needs the "${missing}" option with the "${given}" option, or the "api_key" option ` +
+        '(Odoo 19 and later) in their place',
+      missing
+    );
+  }
+  if (!isSet(connection.username)) {
     throw new OdooOptionError(
       'the Odoo connection needs the "api_key" option (Odoo 19 and later), or the "username" and "password" ' +
         'options'

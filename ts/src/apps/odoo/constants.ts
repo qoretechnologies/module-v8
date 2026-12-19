@@ -31,6 +31,13 @@ export class OdooOptionError extends OdooError {
   }
 }
 
+/**
+ * The options of an Odoo connection, in the order the connection form shows them
+ *
+ * The six user options come first, as two alternatives each (getOdooEndpoint() checks them when connecting):
+ * - the server: "subdomain" (Odoo Online) or "base_url" (a self-hosted server or Odoo.sh), with "database" when needed
+ * - the login: "api_key" (Odoo 19 and later), or "username" and "password"
+ */
 export const ODOO_CONN_OPTIONS = {
   subdomain: {
     display_name: 'Odoo Online subdomain',
@@ -71,15 +78,16 @@ export const ODOO_CONN_OPTIONS = {
   },
   username: {
     display_name: 'Username',
+    short_desc: 'Your Odoo user name, with the password, when you do not use an API key.',
     desc:
       `The user name (usually the email address) of your Odoo user, when logging in with a password ` +
-      `instead of an API key.`,
+      `instead of an API key. It needs the password too.`,
     type: 'string',
   },
-  url: { type: 'string' },
-  ping_body: { type: 'hash', sensitive: true },
   password: {
     display_name: 'Password',
+    short_desc:
+      'The password (or an API key) of the user name, when you do not use the API key field.',
     desc:
       `The password of your Odoo user, or an ` +
       `[API key](https://www.odoo.com/documentation/master/developer/reference/external_api.html) ` +
@@ -88,4 +96,7 @@ export const ODOO_CONN_OPTIONS = {
     type: 'string',
     sensitive: true,
   },
+  // internal options without a display name, set from the options above by the app's set_options_post_auth
+  url: { type: 'string' },
+  ping_body: { type: 'hash', sensitive: true },
 } satisfies TCustomConnOptions;

@@ -9,7 +9,7 @@ import {
   ODOO_REQUEST_TIMEOUT,
 } from '../apps/odoo/client';
 import { getOdooConnectionOptions } from '../apps/odoo/connection-options';
-import { OdooError, OdooOptionError } from '../apps/odoo/constants';
+import { ODOO_CONN_OPTIONS, OdooError, OdooOptionError } from '../apps/odoo/constants';
 import odoo from '../apps/odoo';
 import { getOdooConnection } from '../apps/odoo/helpers/constants';
 import { GetOdooLead, ListOdooLeads } from '../apps/odoo/actions';
@@ -162,13 +162,40 @@ describe('getOdooEndpoint', () => {
 
   it.each([
     [{ subdomain: 'mycompany' }],
-    [{ subdomain: 'mycompany', username: 'u' }],
-    [{ subdomain: 'mycompany', password: 'p' }],
-    [{ subdomain: 'mycompany', api_key: ' ', username: ' ', password: 'p' }],
+    [{ subdomain: 'mycompany', api_key: ' ', username: ' ', password: ' ' }],
+    [{ base_url: 'erp.example.com', database: 'erp' }],
   ])('needs an API key or a user name and password: %j', (connection) => {
     expect(() => getOdooEndpoint(connection)).toThrow(
       /needs the "api_key" option \(Odoo 19 and later\), or the "username" and "password" options/
     );
+  });
+
+  it.each([
+    ['password', 'username', { subdomain: 'mycompany', username: 'u' }],
+    ['password', 'username', { subdomain: 'mycompany', username: 'u', password: '  ' }],
+    ['username', 'password', { subdomain: 'mycompany', password: 'p' }],
+    [
+      'username',
+      'password',
+      { subdomain: 'mycompany', api_key: ' ', username: ' ', password: 'p' },
+    ],
+    ['username', 'password', { base_url: 'erp.example.com', database: 'erp', password: 'p' }],
+  ])('names the missing %s when only the %s is given: %j', (missing, given, connection) => {
+    expect(() => getOdooEndpoint(connection)).toThrow(
+      `the Odoo connection needs the "${missing}" option with the "${given}" option, or the "api_key" option ` +
+        '(Odoo 19 and later) in their place'
+    );
+  });
+
+  it.each([
+    [{ subdomain: 'mycompany', api_key: 'k', username: 'u' }],
+    [{ subdomain: 'mycompany', api_key: 'k', password: 'p' }],
+  ])('uses the API key in place of an incomplete user name and password: %j', (connection) => {
+    expect(getOdooEndpoint(connection)).toEqual({
+      url: 'https://mycompany.odoo.com',
+      database: 'mycompany',
+      api: 'json2',
+    });
   });
 
   it.each(['my db', 'db;drop', '_db', 'dé'])('refuses the database name %j', (database) => {
@@ -201,7 +228,14 @@ describe('the option errors of the connection', () => {
     expect(optionError(() => getOdooEndpoint(connection)).option).toBe(option);
   });
 
-  it.each([[{ username: 'u', password: 'p' }], [{ subdomain: 'mycompany', username: 'u' }]])(
+  it.each([
+    ['password', { subdomain: 'mycompany', username: 'u' }],
+    ['username', { base_url: 'erp.example.com', database: 'erp', password: 'p' }],
+  ])('name the missing %s of an incomplete user name and password', (option, connection) => {
+    expect(optionError(() => getOdooEndpoint(connection)).option).toBe(option);
+  });
+
+  it.each([[{ username: 'u', password: 'p' }], [{ subdomain: 'mycompany' }]])(
     'say which options are needed for %p',
     (connection) => {
       expect(optionError(() => getOdooEndpoint(connection)).option).toBeUndefined();
@@ -215,6 +249,65 @@ describe('the option errors of the connection', () => {
         conn_opts: { base_url: 'ftp://x', api_key: 'k' },
       } as any)
     ).toThrow(OdooOptionError);
+  });
+});
+
+describe('the connection options of the app', () => {
+  const USER_OPTIONS = ['subdomain', 'base_url', 'database', 'api_key', 'username', 'password'];
+
+  it('lists the six user options first, as their two alternatives, and the internal ones last', () => {
+    expect(Object.keys(ODOO_CONN_OPTIONS)).toEqual([...USER_OPTIONS, 'url', 'ping_body']);
+    // the app passes the same object, in the same order, to the connection form
+    expect(Object.keys(odoo('en').rest_modifiers.options)).toEqual(Object.keys(ODOO_CONN_OPTIONS));
+  });
+
+  it.each(USER_OPTIONS)('describes the user option %s', (name) => {
+    const option = ODOO_CONN_OPTIONS[name as keyof typeof ODOO_CONN_OPTIONS] as Record<
+      string,
+      unknown
+    >;
+    expect(option.type).toBe('string');
+    for (const key of ['display_name', 'short_desc', 'desc']) {
+      expect(typeof option[key]).toBe('string');
+      expect((option[key] as string).trim()).not.toBe('');
+    }
+  });
+
+  it('marks the secrets as sensitive', () => {
+    const sensitive = Object.entries(ODOO_CONN_OPTIONS)
+      .filter(([, option]) => (option as { sensitive?: boolean }).sensitive)
+      .map(([name]) => name);
+    expect(sensitive).toEqual(['api_key', 'password', 'ping_body']);
+  });
+
+  it.each(['url', 'ping_body'])('has no display name for the internal option %s', (name) => {
+    expect(ODOO_CONN_OPTIONS[name as keyof typeof ODOO_CONN_OPTIONS]).not.toHaveProperty(
+      'display_name'
+    );
+  });
+
+  it.each([
+    ['subdomain', 'base_url'],
+    ['base_url', 'subdomain'],
+    ['username', 'password'],
+    ['password', 'username'],
+  ])('names the alternative or partner of %s in its description', (name, other) => {
+    const option = ODOO_CONN_OPTIONS[name as keyof typeof ODOO_CONN_OPTIONS] as {
+      desc: string;
+      short_desc: string;
+    };
+    const text = `${option.short_desc} ${option.desc}`.toLowerCase();
+    const words: Record<string, RegExp> = {
+      subdomain: /subdomain/,
+      base_url: /server url/,
+      username: /user name/,
+      password: /password/,
+    };
+    expect(text).toMatch(words[other]);
+  });
+
+  it('says that the API key replaces the user name and password', () => {
+    expect(ODOO_CONN_OPTIONS.api_key.desc).toMatch(/user name and password are not used/);
   });
 });
 
@@ -747,6 +840,9 @@ describe('the JSON-RPC client', () => {
 
   it('refuses invalid options before sending a request', async () => {
     await expect(createOdooClient({ subdomain: 'mycompany', username: 'u' })).rejects.toThrow(
+      /needs the "password" option with the "username" option/
+    );
+    await expect(createOdooClient({ subdomain: 'mycompany' })).rejects.toThrow(
       /needs the "api_key" option/
     );
     expect(fetchMock).not.toHaveBeenCalled();
