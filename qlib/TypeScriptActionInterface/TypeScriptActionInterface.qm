@@ -771,6 +771,12 @@ rest_modifiers: {
       two override options (\c "from.kind" and \c "to.kind", or in the types of two options) use their own functions,
       where both used those of the last one
       (<a href="https://github.com/qoretechnologies/module-v8/issues/396">issue 396</a>)
+    - A new data provider of an action with a REST schema whose type was read before also gives the allowed values of
+      list elements, the default values by the name of the option and the dependent options of \c override_options,
+      which were missing without an error; only the allowed values were there.  A request with such a provider is
+      therefore also checked with the dependent options, whose functions are called before it is sent, as with the
+      provider that read the type first
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/396">issue 396</a>)
 
     @section TypeScriptActionInterface_v1_1 TypeScriptActionInterface v1.1
     - Added support for Google apps.

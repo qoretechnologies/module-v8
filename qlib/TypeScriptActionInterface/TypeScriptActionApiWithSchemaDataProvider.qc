@@ -722,6 +722,11 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             map omap{$1.key} = $1.value, source.omap.pairIterator(),
                 !omap{$1.key} && !AnswerFunctionsHelper::isAnswerKey($1.value.key);
             map romap{$1.key} = $1.value, source.romap.pairIterator(), !romap{$1.key};
+            # the other functions of the options are found by the names of the options too
+            map eomap{$1.key} = $1.value, source.eomap.pairIterator(), !eomap{$1.key};
+            map reomap{$1.key} = $1.value, source.reomap.pairIterator(), !reomap{$1.key};
+            map dvmap{$1.key} = $1.value, source.dvmap.pairIterator(), !dvmap{$1.key};
+            map dmap{$1.key} = $1.value, source.dmap.pairIterator(), !dmap{$1.key};
             return True;
         }
     }

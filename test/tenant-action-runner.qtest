@@ -239,6 +239,10 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
             \overrideTrustedPoolTest());
         addTestCase("a sandboxed caller gets its own values after trusted code has read the type",
             \overrideAfterTrustedTest());
+        addTestCase("a trusted caller's new provider gives every kind of value after the type was read",
+            \overrideCachedTypeTest());
+        addTestCase("a sandboxed caller's new provider gives every kind of value after the type was read",
+            \overrideCachedTypeSandboxedTest());
         addTestCase("fields with the same name in two override options have their own functions",
             \overrideSameNameTest());
         addTestCase("a builtin that tenants do not get is refused for the call that needs it", \unsupportedTest());
@@ -1118,13 +1122,26 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
             getOverrideCalls("restricted") + getNestedOverrideCalls("restricted"), CachedKinds);
     }
 
+    overrideCachedTypeTest() {
+        # trusted code has read the types, and each call makes a new provider
+        checkOverrideCalls(overrideTrusted(), overrideConn("trusted-cached"),
+            getOverrideCalls("full") + getNestedOverrideCalls("full"));
+    }
+
+    overrideCachedTypeSandboxedTest() {
+        checkOverrideCalls(overrideTenant("o7"), overrideConn("o7"),
+            getOverrideCalls("restricted") + getNestedOverrideCalls("restricted"));
+    }
+
     overrideSameNameTest() {
         foreach hash<auto> i in ({"full": overrideTrusted(), "restricted": overrideTenant("o6")}.pairIterator()) {
             TypeScriptAppRestConnection c = overrideConn(i.key == "full" ? "trusted-names" : "o6");
             list<list<auto>> calls = ();
+            # each kind of function that a field can have
             foreach string name in (("from", "to")) {
                 calls += (
                     ("route", "allowed", name + ".kind", NOTHING, (name + "-kind-" + i.key,)),
+                    ("route", "element", name + ".labels", NOTHING, (name + "-label-" + i.key,)),
                     ("route", "field-default", name + ".kind", NOTHING, name + "-kind-" + i.key),
                     ("route", "type", name + ".payload", NOTHING, (name + "_" + i.key,)),
                 );
