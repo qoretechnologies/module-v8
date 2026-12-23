@@ -29,8 +29,9 @@ class Child inherits TypeScriptProxy::TypeScriptProxy {
             if (h.cmd == PC_EXIT) {
                 break;
             }
-            if (mode == "event-end" && h.cmd == PC_SETUP_EVENT) {
-                # the event socket is closed, and the child runs until the parent waits for its end
+            if (mode =~ /^event-/ && h.cmd == PC_SETUP_EVENT) {
+                # the event socket is closed, and the child runs until the parent waits for its end; with "event-close"
+                # it goes on
                 Socket es();
                 es.connectUNIX(path);
                 string msg = makeSend(CC_EVENT_START, {"pkey": getenv("TS_PROXY_PROCESS_KEY"), "pid": getpid()});
@@ -38,6 +39,9 @@ class Child inherits TypeScriptProxy::TypeScriptProxy {
                 es.send(msg);
                 sendString(make_yaml(reply));
                 es.close();
+                if (mode == "event-close") {
+                    continue;
+                }
                 ReadOnlyFile f(getenv("TS_PROXY_TEST_CLOSE_COMMAND_SOCKET_RELEASE"));
                 f.read(1);
                 exit(0);

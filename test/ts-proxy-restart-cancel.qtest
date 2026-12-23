@@ -69,6 +69,7 @@ class TsProxyRestartCancelTest inherits QUnit::Test {
         addTestCase("the start message of a child that was started before", \lateStartTest());
         addTestCase("a restart that fails", \failedRestartTest());
         addTestCase("a child that still runs when its event socket is closed", \eventEndTest());
+        addTestCase("a child that goes on when its event socket is closed", \eventCloseTest());
         addTestCase("a program that is interrupted during a restart", \interruptTest());
         addTestCase("a new proxy whose start is cancelled", \cancelledConstructorTest());
         addTestCase("a pool whose threads are cancelled", \poolTest());
@@ -282,6 +283,51 @@ class TsProxyRestartCancelTest inherits QUnit::Test {
         pool.release(proxy);
         remove proxy;
         endPool(pool);
+    }
+
+    #! The child is ended for its event source only: once the event is released, it can run something else
+    eventCloseTest() {
+        foreach bool released in (True, False) {
+            JavaScriptThreadProcessPool pool();
+            JavaScriptProgramProxy proxy = getIdle(pool);
+            endChild(proxy);
+            setenv("TS_PROXY_UNANSWERED_MODE", "event-close");
+            Queue stages();
+            Queue go();
+            on_error go.push(True);
+            JavaScriptProgramProxy::setTestRestartThreadHook(sub (string stage, *bool v) {
+                stages.push(stage);
+                if (stage == "run") {
+                    go.get(Guard);
+                }
+            });
+            on_exit JavaScriptProgramProxy::setTestRestartThreadHook();
+            TypeScriptActionEventDataProvider prov = getEventProvider();
+            assertEq(proxy, pool.setupEventSource(prov, App, "event", "key"));
+            while (stages.get(Guard) != "run") {}
+            setenv("TS_PROXY_UNANSWERED_MODE", "right");
+            int pid = proxy.getInfo()."proxy-pid";
+            if (released) {
+                pool.releaseEventSource(proxy, prov, "key");
+                assertEq(pid, call(proxy), "the child after the release");
+            }
+            # the thread waits in vain for the end of the child
+            setenv("TS_PROXY_TEST_CHILD_END_TIMEOUT_MS", released ? "1" : "3000");
+            on_exit unsetenv("TS_PROXY_TEST_CHILD_END_TIMEOUT_MS");
+            go.push(True);
+            while (stages.get(Guard) != "told") {}
+            if (released) {
+                assertEq(pid, call(proxy), "the child after the wait");
+            } else {
+                # the event source is set up again on a new child
+                assertTrue(hasEnded(pid));
+                assertTrue(proxy.supportsEvent("key"));
+                assertNeq(pid, call(proxy));
+                pool.releaseEventSource(proxy, prov, "key");
+            }
+            remove proxy;
+            endPool(pool);
+        }
     }
 
     #! The event source is set up again, and does not stay silent

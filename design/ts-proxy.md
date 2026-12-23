@@ -68,6 +68,12 @@ event. When the setup after a restart does, there is no listener yet that could 
 that restarts it tries again, at most `RetryCounter::MaxRestarts` times in all, and then calls `terminated()` on the
 observers, as when the event function ends by itself (`startRestartThread()`).
 
+A child can close its event socket and go on. The restart thread waits for its end and ends it when the wait runs out, but
+only while the event source is still registered: that is decided, and the child is signalled, with the global lock held,
+with which an event source is released. After the release the proxy is back in the pool, with the same child, which can
+run something else. Each event source therefore has a number in its proxy (`EventSourceInfo::no`), by which a thread that
+acts for it later knows it.
+
 ## Commands that Are Sent Again
 When the child ends, or its command socket is closed, before a reply has arrived, the parent starts a new child and sends
 the command again, at most `RetryCounter::MaxRestarts` times, but not a call that can have changed something. This layer

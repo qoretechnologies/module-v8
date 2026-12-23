@@ -91,6 +91,9 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         #! Event source info
         hash<EventSourceInfo> event;
 
+        #! the number of event sources registered so far; protected by @ref global_lock
+        int event_count = 0;
+
         #! Bulk search request ID
         string search_id;
     }
@@ -1328,6 +1331,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 "omap": {
                     ekey: observable,
                 },
+                "no": ++event_count,
             };
             # the commit object with which the event listener stores the observer's checkpoints
             # (qoretechnologies/qore#7940)
@@ -1595,6 +1599,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         info("Started event thread for PID %d for @%s/%s %y", proc.id(), current_event.app, current_event.action,
             current_event.key);
         einfo = current_event{"app", "action", "key"};
+        int einfo_no = current_event.no;
 
         # the child of this listener, when it has closed the event socket: it ends then
         *Process ended;
@@ -1766,7 +1771,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         }
         if (restart) {
             info("Event listener thread terminated prematurely");
-            started = startRestartThread(ended);
+            started = startRestartThread(einfo_no, ended);
         }
     }
 
@@ -1778,12 +1783,16 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         Called with the count of the thread in @ref restart_cnt, which the thread releases when it ends; the caller
         releases it if the thread is not started
 
+        The thread does nothing more when the event source has been released: its proxy can be in use for something
+        else then, with the same child process.
+
+        @param event_no the number of the event source of the listener
         @param ended the child process that has closed its event socket, if that ended the listener; the end of the
         socket is seen before the child has been reaped, so its end is waited for before the restart is decided
 
         @return @ref True if the thread was started
     */
-    private:internal bool startRestartThread(*Process ended) {
+    private:internal bool startRestartThread(int event_no, *Process ended) {
         try {
             @debug {
                 # TEST: tells a test that a restart thread is started (see test/ts-proxy-event-races.qtest)
@@ -1825,10 +1834,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                         }
                     }
                     if (ended && ended.running() && !waitForChildEnd(ended)) {
-                        terminateAndWait(ended);
+                        endEventChild(ended, event_no);
                     }
                     *bool restarted;
-                    for (int i = 1;; ++i) {
+                    for (int i = 1; isEventRegistered(event_no); ++i) {
                         restarted = checkRestart();
                         # when the restart failed, or that of another thread that this one waited for, the child has
                         # been ended and its command socket is closed
@@ -1837,7 +1846,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                             break;
                         }
                         restarted = False;
-                        if (isEsClosing() || !event) {
+                        if (isEsClosing() || !isEventRegistered(event_no)) {
                             break;
                         }
                         if (i == RetryCounter::MaxRestarts) {
@@ -1867,6 +1876,38 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 get_exception_string(ex));
         }
         return False;
+    }
+
+    #! Returns True if the event source with the given number is still registered
+    private:internal bool isEventRegistered(int event_no) {
+        global_lock.lock();
+        on_exit global_lock.unlock();
+        return event && event.no == event_no;
+    }
+
+    #! Ends the child process of an event source, if the event source is still registered
+    /** Decided and done with the global lock held, with which an event source is released: the child process of a
+        released event source can be in use for something else already, and is not touched
+
+        @param child the child process
+        @param event_no the number of the event source
+    */
+    private:internal endEventChild(Process child, int event_no) {
+        {
+            global_lock.lock();
+            on_exit global_lock.unlock();
+            if (!event || event.no != event_no) {
+                info("Child process PID %d is not ended: its event source has been released", child.id());
+                return;
+            }
+            try {
+                # does not wait for the end of the child
+                child.terminate();
+            } catch (hash<ExceptionInfo> ex) {
+                error("Error terminating child PID %d: %s: %s", child.id(), ex.err, ex.desc);
+            }
+        }
+        terminateAndWait(child);
     }
 
     private:internal removeEventSource(string ekey) {
@@ -3629,6 +3670,8 @@ hashdecl EventSourceInfo {
     string key;
     *hash<auto> options;
     hash<string, TypeScriptActionEventDataProvider> omap;
+    #! the number of the registration in the proxy, which tells it from a later one with the same key
+    int no;
 }
 #! The control of an event listener thread of a JavaScriptProgramProxy
 /** Each listener thread has its own, so that a thread that ends by itself never removes the pipe or the stop flag of
