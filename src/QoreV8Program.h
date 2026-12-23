@@ -696,6 +696,16 @@ protected:
     //! The number of threads that wait for \c resetting to become false; protected by \c m
     unsigned reset_waiters = 0;
     bool to_destroy = false;
+    //! The state of the destruction of the program's V8 resources (see deleteIntern()); protected by \c m
+    enum class DestroyState {
+        NONE,
+        DESTROYING,
+        DONE,
+    } destroy_state = DestroyState::NONE;
+    //! The thread that destroys the program's V8 resources while \c destroy_state is DESTROYING; protected by \c m
+    int destroy_tid = 0;
+    //! Signaled when the destruction of the program's V8 resources is done
+    QoreCondition destroy_done;
     bool valid = true;
     bool heap_limit = false;
     bool fatal_error = false;
@@ -777,7 +787,26 @@ protected:
     DLLLOCAL int setRestrictedBootstrapData(ExceptionSink* xsink, v8::Local<v8::Context> context,
         v8::Local<v8::Object> data);
 
-    DLLLOCAL void deleteIntern(ExceptionSink* xsink);
+    //! Destroys the program's V8 resources unless JavaScript code of the program runs in another thread
+    /** @return false if the destruction was deferred, as a thread runs code of the program; true if the program's
+        resources are destroyed, by this thread or by another one that this thread waited for
+
+        @param xsink for exceptions that the release of the program's Qore values raises
+        @param wait_done if true (only shutdown()), a thread that finds another one destroying the program waits until
+        it is done; otherwise it returns at once, as it needs nothing from the destruction and can hold what the
+        destroying thread needs
+
+        Exactly one thread destroys the program; it holds a reference of its own until it is done, and the Qore values
+        that the program releases (which can run Qore code) are released after the destruction is marked as done.
+        While the module shuts down, the thread that destroys the program also frees its environment
+    */
+    DLLLOCAL bool deleteIntern(ExceptionSink* xsink, bool wait_done = false);
+
+    //! Frees the program's environment once its resources are destroyed, while the module shuts down
+    DLLLOCAL void freeEnvironmentForShutdown();
+
+    //! True once the module shuts down, when the thread that destroys a program also frees its environment
+    DLLLOCAL static std::atomic<bool> shutting_down;
 
     //! Releases the Qore references of the program in a child process created with fork()
     /** V8 and Node.js are not accessed, and no lock is acquired; see qore_v8_forked_child()
@@ -792,6 +821,11 @@ protected:
 
     //! Releases the data of the JavaScript functions made from Qore code for their functions
     DLLLOCAL void releaseOwnedFunctionData();
+
+    //! Resets the program's handles and frees the data of its callbacks; called with the isolate lock held
+    /** @param qobjs the Qore objects wrapped by JavaScript, which the caller releases after the isolate lock
+    */
+    DLLLOCAL void deleteHandles(std::vector<QoreObject*>& qobjs);
 
     //! Waits for all pending platform tasks to complete before the isolate is unregistered from the platform
     /** Must be called after node::Stop() and while the node environment is still alive

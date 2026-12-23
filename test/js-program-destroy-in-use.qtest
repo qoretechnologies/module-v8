@@ -15,9 +15,31 @@
 
     @note If this test hangs, the deferred destruction path is relocking the program lock again
 */
+#! holds a program, for programs that hold each other's objects
+class ProgramHolder {
+    public {
+        JavaScriptProgram pgm;
+    }
+
+    constructor(JavaScriptProgram pgm) {
+        self.pgm = pgm;
+    }
+}
+
 class JsProgramDestroyInUseTest inherits Test {
+    public {
+        #! a deadlock guard only: every wait ends on an event of the test
+        const GuardMs = 60000;
+    }
+
     constructor() : Test("js program destroy in use test", "1.0") {
         addTestCase("destroy while a call is in progress", \destroyWhileCallInProgress());
+        addTestCase("a program is destroyed once when the release of its last reference meets the thread that "
+            "leaves it", \destroyOnceTest());
+        addTestCase("a program is destroyed when a nested call leaves it while another thread destroys it",
+            \destroyNestedTest());
+        addTestCase("two programs that hold each other's objects are destroyed by two threads at once",
+            \destroyMutualTest());
 
         set_return_value(main());
     }
@@ -59,6 +81,125 @@ globalThis.run = function(signalStarted, waitGo) {
         done.waitForZero();
 
         assertEq("done", rv, "the call in progress completes after the program is destroyed");
+    }
+
+    #! Drops programs in several threads just as the thread that waits for each program's promise leaves it
+    /** The release of the object's last reference (its destructor, then its last dereference) and the deferred
+        destruction that the leaving thread starts each destroyed the program: two threads reset the same handles
+        and freed the same data, which crashed the process or hung it; exactly one thread destroys the program now
+    */
+    destroyOnceTest() {
+        const string Src = "var fns = []; function hold(f) { fns.push(f); } "
+            "function later(ms) { return new Promise((r) => setTimeout(() => r(1), ms)); }";
+        int threads = 8;
+        int programs = 40;
+        Counter c(threads);
+        Counter errors();
+        for (int t = 0; t < threads; ++t) {
+            background sub () {
+                on_exit c.dec();
+                for (int i = 0; i < programs; ++i) {
+                    try {
+                        Counter ready(1);
+                        {
+                            JavaScriptProgram pgm(Src, "destroy-once.js");
+                            JavaScriptObject g = pgm.getGlobal();
+                            # functions made from Qore code, whose data the program releases when it is destroyed
+                            for (int j = 0; j < 200; ++j) {
+                                g.hold(sub () {});
+                            }
+                            JavaScriptPromise p = g.later(3);
+                            p = p.then(sub (auto v) {});
+                            remove g;
+                            background sub (JavaScriptPromise p, Counter ready) {
+                                ready.dec();
+                                try {
+                                    p.wait();
+                                } catch (hash<ExceptionInfo> ex) {
+                                }
+                            }(p, ready);
+                            remove p;
+                            ready.waitForZero();
+                            # the program's last reference goes at about the time the waiting thread leaves it
+                            usleep(1000 + rand() % 4500);
+                        }
+                    } catch (hash<ExceptionInfo> ex) {
+                        printf("%s: %s\n", ex.err, ex.desc);
+                        errors.inc();
+                    }
+                }
+            }();
+        }
+        c.waitForZero();
+        assertEq(0, errors.getCount(), "programs were created and dropped without errors");
+    }
+
+    #! Destroys a program from another thread while a nested call (JavaScript -> Qore -> JavaScript) leaves it
+    /** The thread that leaves the outer call destroys the program; the release of the program's last reference in
+        the other thread returns at once; a hang fails the test (each wait has a limit)
+    */
+    destroyNestedTest() {
+        for (int i = 0; i < 50; ++i) {
+            JavaScriptProgram js("
+globalThis.inner = function() { return 'inner'; };
+globalThis.outer = function(cb) { return cb() + '-outer'; };
+", "destroy-nested.js");
+            JavaScriptObject g = js.getGlobal();
+            Counter in_nested(1);
+            Counter deleted(1);
+            Counter done(1);
+            auto rv;
+            background sub () {
+                on_exit done.dec();
+                rv = g.outer(string sub () {
+                    # a nested call into the same program
+                    string r = g.inner();
+                    in_nested.dec();
+                    # the program is released in another thread while this thread runs code of it
+                    deleted.waitForZero(GuardMs);
+                    return r;
+                });
+            }();
+            assertEq(0, in_nested.waitForZero(GuardMs), "the nested call is in progress");
+            background sub () {
+                on_exit deleted.dec();
+                delete js;
+            }();
+            assertEq(0, deleted.waitForZero(GuardMs), "the program's release returns while it is in use");
+            remove g;
+            assertEq(0, done.waitForZero(GuardMs), "the thread that leaves the program destroys it and returns");
+            assertEq("inner-outer", rv);
+        }
+    }
+
+    #! Destroys two programs in two threads at once, each holding (in JavaScript) an object that holds the other one
+    /** The destruction of each program releases the other one's last reference while the other one is being
+        destroyed by the other thread; neither waits for the other; a hang fails the test
+    */
+    destroyMutualTest() {
+        for (int i = 0; i < 100; ++i) {
+            JavaScriptProgram a("var held; function hold(o) { held = o; }", "mutual-a.js");
+            JavaScriptProgram b("var held; function hold(o) { held = o; }", "mutual-b.js");
+            # each program holds an object that holds the other program
+            a.getGlobal().hold(new ProgramHolder(b));
+            b.getGlobal().hold(new ProgramHolder(a));
+            Counter go(1);
+            Counter done(2);
+            background sub (JavaScriptProgram p) {
+                on_exit done.dec();
+                go.waitForZero();
+                delete p;
+            }(a);
+            background sub (JavaScriptProgram p) {
+                on_exit done.dec();
+                go.waitForZero();
+                delete p;
+            }(b);
+            remove a;
+            remove b;
+            go.dec();
+            assertEq(0, done.waitForZero(GuardMs), "both programs are destroyed without a hang");
+        }
     }
 
     # NOTE: there is no test with several calls in progress at once; a V8 isolate can only be entered by one

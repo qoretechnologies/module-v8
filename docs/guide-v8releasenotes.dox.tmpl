@@ -5,6 +5,11 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - a JavaScript program is destroyed by exactly one thread: when the release of the program's last reference met
+      the thread that left the program last, both destroyed it, which crashed the process or hung it; the handles of
+      the program are reset with the isolate's lock held, the Qore values that the program releases are released
+      after its destruction, and the module's shutdown waits for a destruction in progress before it frees the
+      program's environment
     - a plain JavaScript object passed to a %Qore function, constructor or method that takes a \c hash is now passed as a
       \c hash (see @ref v8javascript_javascript_objects_as_hashes); it was passed as a @ref V8::JavaScriptObject,
       which no such parameter accepts, so JavaScript code could not call these %Qore APIs
