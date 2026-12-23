@@ -76,7 +76,8 @@ A lock and a wait raise the pending error of a cancelled thread, so cleanup code
 - a child whose start fails or is cancelled is ended, and the proxy has no command socket. The next command finds that
   before it sends anything (`SOCKET-NOT-OPEN`) and starts a child
 - such a child can have connected before it was ended: a start message counts only with the PID of the child that is
-  being started
+  being started.  `ts-proxy` must therefore run in the process that the parent starts, not in a child process of a
+  wrapper
 - the master listener, which all proxies share, is started and stopped as a whole; Qore itself defers the cancellation
   while a destructor runs
 - the pool gets a proxy back from a cancelled thread (`giveBack()`, `releaseSearch()`, `setupEventSource()`,
@@ -354,7 +355,9 @@ not exist there); with an older process module, deleting it in the child waits f
 
 ## Operational Notes
 - The UNIX socket path is short to avoid the ~104-byte limit.
-- If the child dies mid-command, the parent retries based on `RetryCounter`
-  policy.
+- If the child ends before a reply arrived, the command is sent again to a new child, at most
+  `RetryCounter::MaxRestarts` times
+- A command whose reply has arrived is not sent again, also if the reply is an error, whatever its code or text is: an
+  app can report an error such as `write EPIPE` for a socket of its own
 - EPIPE or socket-close failures can occur when the child exits; the proxy
   should treat these as restart conditions.

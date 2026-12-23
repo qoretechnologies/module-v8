@@ -2923,7 +2923,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         reply leaves the child as it is, also a reply that reports an error (\c CC_ERR): when the command ends in any
         other way (the thread is cancelled or interrupted, the reply does not arrive in time, cannot be read or is
         the reply to another command), the child is ended, and the next command starts a new one.  Such a command is
-        not sent again.
+        not sent again, nor is a command whose reply has arrived, also if it reports an error.  Only a command whose
+        child ended, or whose socket was closed, before a reply arrived is sent again, to a new child.
 
         @param io_timeout the time limit of a call, which the child applies
         @param cmd the command
@@ -2963,6 +2964,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         while (True) {
             # True from the start of the send until the complete reply has been read
             bool pending = False;
+            # True when the complete reply has been read
+            bool answered = False;
             try {
                 command_in_progress = {
                     "cmd": cmd,
@@ -3001,14 +3004,15 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 pending = True;
                 sendString(cmd_sock, yaml);
                 on_exit remove command_in_progress;
-                h = waitForResponse(response_timeout, deadline, no, \pending);
+                h = waitForResponse(response_timeout, deadline, no, \pending, \answered);
             } catch (hash<ExceptionInfo> ex) {
                 out_reply_started = reply_started;
                 on_error if (pending) {
                     endUnansweredChild(cmd, cmd_proc, cmd_sock);
                 }
-                # only a command whose child has ended before it replied, or whose socket is closed, can be sent again
-                if (pending && ex.err != "SOCKET-NOT-OPEN" && (reply_started || !isChildEndError(ex))) {
+                # a command whose answer has arrived is not sent again, also if the answer is an error, whatever its code
+                # or text is: only a command whose child has ended before it replied, or whose socket is closed, can be
+                if (answered || (pending && (reply_started || (ex.err != "SOCKET-NOT-OPEN" && !isChildEndError(ex))))) {
                     error("Error running %y: %s", cmd, get_exception_string(ex));
                     rethrow;
                 }
@@ -3083,6 +3087,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         @param no the number of the command, which the reply must have; a status message has none, and is known by its
         type
         @param pending set to False when the complete reply has been read
+        @param answered set to True when the complete reply has been read
 
         @throw SOCKET-TIMEOUT no reply has arrived in time
         @throw CMD-ERROR the reply cannot be read, or is not the reply to the command
@@ -3090,8 +3095,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the proxies run
         the calls of trusted code in a child process with the host's catalogues
     */
-    hash<auto> waitForResponse(date to = DefaultIoTimeout, *bool deadline, *int no, *reference<bool> pending)
-            [dom=PROCESS_CONTROL] {
+    hash<auto> waitForResponse(date to = DefaultIoTimeout, *bool deadline, *int no, *reference<bool> pending,
+            *reference<bool> answered) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
         int pid = proc.id();
         auto v;
@@ -3178,6 +3183,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                             "module)", no);
             }
             pending = False;
+            answered = True;
         }
         if (v.cmd == CC_ERR) {
             logChildOutput();
@@ -3238,7 +3244,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         if ((restart_flags ?? 0) & RF_NO_RESTART) {
             return False;
         }
-        return rc ? rc.retry(ex, command_in_progress) : True;
+        return !rc;
     }
 
     #! Returns True if the error is how the end of the child shows on its command socket
@@ -3610,17 +3616,10 @@ class RetryCounter {
             respawning the child process forever at 100% CPU.
         */
         const MaxRestarts = 3;
-%ifdef RestartLogic
-        const MaxRetries = 3;
-%endif
     }
 
     private {
         int restarts;
-%ifdef RestartLogic
-        # error map: err hash -> count
-        hash<string, int> emap;
-%endif
     }
 
     #! Returns @ref True if the child may still be restarted for the current command
@@ -3630,30 +3629,6 @@ class RetryCounter {
 
     restart() {
         ++restarts;
-    }
-
-    # if this returns True, the operation will be retried
-    *bool retry(hash<ExceptionInfo> ex, *hash<auto> command_in_progress) {
-%ifdef RestartLogic
-        if (!command_in_progress) {
-            return False;
-        }
-        string k = command_in_progress.cmd;
-        if (exists command_in_progress.args) {
-            k += sprintf("-%s", TypeScriptActionDataProviderBase::getKeyValue(command_in_progress.args));
-        }
-        k = k.toSHA512();
-        if (++emap{k} < MaxRetries) {
-            return True;
-        }
-        TSAI::error("Not retrying cmd: %y args: %y that has failed %d times", command_in_progress.cmd,
-            command_in_progress.args, MaxRetries);
-%else
-        if (ex.desc =~ /EPIPE/) {
-            return True;
-        }
-        return False;
-%endif
     }
 }
 }

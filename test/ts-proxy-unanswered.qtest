@@ -20,6 +20,7 @@
 %define MISSING_EXTERNAL_MODULE
 %endtry
 %ifndef MISSING_EXTERNAL_MODULE
+%requires yaml
 %requires TypeScriptActionInterface
 %endif
 %requires HttpServer
@@ -36,6 +37,14 @@ class AnswerHandler inherits AbstractHttpRequestHandler {
         #! name -> releases its request
         static hash<string, Queue> release;
         static Mutex lck();
+        #! name -> how often the app has run the call that counts its runs
+        static hash<string, int> runs;
+    }
+
+    #! releases the request with the name
+    static setReleased(string name) {
+        Queue q = getRelease(name);
+        q.push();
     }
 
     static Queue getRelease(string name) {
@@ -49,6 +58,10 @@ class AnswerHandler inherits AbstractHttpRequestHandler {
         if (what == "hold") {
             held.push(name);
             getRelease(name).get(TsProxyUnansweredTest::Guard);
+        }
+        if (what == "count") {
+            AutoLock al(lck);
+            return makeResponse(200, (++runs{name}).toString(), {"Content-Type": MimeTypeText});
         }
         # a child must not reuse a connection that the server closes when it is idle
         hash<HttpResponseInfo> rv = makeResponse(200, what + " " + name, {"Content-Type": MimeTypeText});
@@ -84,10 +97,11 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         HttpServer server;
         int port;
         TmpDir dir();
+        int logs = 0;
         # removed or restored after each test
         const HookVars = ("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS", "TS_PROXY_TEST_HOLD_REPLY_RELEASE",
             "TS_PROXY_TEST_HOLD_COMMAND", "TS_PROXY_TEST_HOLD_COMMAND_READY", "TS_PROXY_TEST_HOLD_COMMAND_RELEASE",
-            "TS_PROXY_UNANSWERED_MODE");
+            "TS_PROXY_UNANSWERED_MODE", "TS_PROXY_UNANSWERED_LOG", "TS_PROXY_UNANSWERED_ERROR");
         string path = getenv("PATH");
     }
 
@@ -98,6 +112,9 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         addTestCase("a dynamic type or options call that times out", \timedOutTypeTest());
         addTestCase("a call that is cancelled before it is sent leaves the child", \notSentTest());
         addTestCase("an error of the app is a complete answer", \errorAnswerTest());
+        addTestCase("a command whose answer is an error is not sent again", \reportedErrorTest());
+        addTestCase("a command whose answer has started to arrive is not sent again", \cutAnswerTest());
+        addTestCase("a child that ends before its answer is restarted", \endedChildTest());
         addTestCase("a call that is cancelled while its answer is read", \cancelledReadTest());
         addTestCase("a reply with a wrong number, without a number or unreadable", \numberTest());
         addTestCase("a search whose command gets no reply", \searchTest());
@@ -180,8 +197,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         assertEq("a", AnswerHandler::held.get(Guard));
         cancel_thread(tid);
         assertEq("THREAD-CANCELLED", results.get(Guard));
-        Queue release = AnswerHandler::getRelease("a");
-        release.push();
+        AnswerHandler::setReleased("a");
         next.push();
         assertEq("quick b", results.get(Guard), "the same thread");
         assertEq("quick c", call("c"), "another thread");
@@ -193,8 +209,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         assertEq("a", AnswerHandler::held.get(Guard));
         cancel_thread(t.tid);
         assertEq("THREAD-CANCELLED", t.q.get(Guard).err);
-        Queue release = AnswerHandler::getRelease("a");
-        release.push();
+        AnswerHandler::setReleased("a");
         # the IDs are used again after all have been used
         Queue q();
         int count = 0;
@@ -241,8 +256,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
             assertThrows("SOCKET-TIMEOUT", get, (a, "hold"));
             unsetenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS");
             assertEq(a, AnswerHandler::held.get(Guard));
-            Queue release = AnswerHandler::getRelease(a);
-            release.push();
+            AnswerHandler::setReleased(a);
             assertEq("quick b", call("b"), what + ": the same thread");
             assertEq("quick c", start(auto sub () { return call("c"); }).q.get(Guard).rv, what + ": another thread");
         }
@@ -256,6 +270,72 @@ class TsProxyUnansweredTest inherits QUnit::Test {
             "label": "test",
             "key": sprintf("app-%s-%s-api_function", App, action),
         };
+    }
+
+    #! The error of the app is the caller's, whatever it looks like; the app counts its runs
+    reportedErrorTest() {
+        JavaScriptProgramProxy proxy();
+        int pid = proxy.getInfo()."proxy-pid";
+        assertThrows("JAVASCRIPT-ASYNC-ERROR", "write EPIPE", \call(), (proxy, "epipe", "epipe"));
+        assertEq(1, AnswerHandler::runs.epipe);
+        assertEq(pid, proxy.getInfo()."proxy-pid");
+        foreach hash<auto> i in ({
+            "SOCKET-NOT-OPEN": NOTHING,
+            "SOCKET-CLOSED": NOTHING,
+            "SOCKET-SEND-ERROR": EPIPE,
+            "SOCKET-RECV-ERROR": ECONNRESET,
+            "EPIPE": NOTHING,
+            "THREAD-CANCELLED": NOTHING,
+        }.pairIterator()) {
+            setenv("TS_PROXY_UNANSWERED_ERROR", make_yaml({"err": i.key, "desc": "Broken pipe: write EPIPE",
+                "arg": i.value}));
+            proxy = standIn("error");
+            pid = proxy.getInfo()."proxy-pid";
+            *hash<ExceptionInfo> err;
+            try {
+                call(proxy, "a");
+            } catch (hash<ExceptionInfo> ex) {
+                err = ex;
+            }
+            assertEq((i.key, "Broken pipe: write EPIPE", i.value), (err.err, err.desc, err.arg));
+            assertEq(("CALL",), getLog(), i.key);
+            # the child stays
+            setenv("TS_PROXY_UNANSWERED_MODE", "right");
+            assertEq(pid, proxy.getInfo()."proxy-pid", i.key);
+            assertThrows(i.key, "write EPIPE", \call(), (proxy, "b"));
+            assertEq(pid, proxy.getInfo()."proxy-pid", i.key);
+        }
+    }
+
+    #! The child ends, or closes the socket, after a part of its answer: it has run the command
+    cutAnswerTest() {
+        JavaScriptProgramProxy proxy = standIn("cut");
+        int pid = proxy.getInfo()."proxy-pid";
+        *hash<ExceptionInfo> err;
+        try {
+            call(proxy, "a");
+        } catch (hash<ExceptionInfo> ex) {
+            err = ex;
+        }
+        assertTrue(exists err);
+        assertEq(("CALL",), getLog(), err.err + ": " + err.desc);
+        setenv("TS_PROXY_UNANSWERED_MODE", "right");
+        assertNeq(pid, call(proxy, "b").answer[0]);
+    }
+
+    #! A child that ends without any answer: a new child gets the command
+    endedChildTest() {
+        JavaScriptProgramProxy proxy = standIn("end-once");
+        int pid = proxy.getInfo()."proxy-pid";
+        assertNeq(pid, call(proxy, "a").answer[0]);
+        assertEq(("CALL", "CALL"), getLog());
+    }
+
+    #! the commands that the children of standIn() got
+    private list<string> getLog() {
+        list<string> rv();
+        map rv += $1, ReadOnlyFile::readTextFile(getenv("TS_PROXY_UNANSWERED_LOG")).split("\n"), $1.val();
+        return rv;
     }
 
     #! a call with the given proxy
@@ -341,6 +421,10 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         }
         setenv("PATH", bin + ":" + path);
         setenv("TS_PROXY_UNANSWERED_MODE", mode);
+        string log = sprintf("%s/log-%d", dir.path, ++logs);
+        File f();
+        f.open2(log, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        setenv("TS_PROXY_UNANSWERED_LOG", log);
         return new JavaScriptProgramProxy();
     }
 
@@ -520,8 +604,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
                 if (what == 0) {
                     cancel();
                 }
-                Queue release = AnswerHandler::getRelease(name);
-                release.push();
+                AnswerHandler::setReleased(name);
                 if (what == 1) {
                     cancel();
                 }

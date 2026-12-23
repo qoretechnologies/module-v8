@@ -537,6 +537,8 @@ rest_modifiers: {
       options call exceeds its time) ends the \c ts-proxy child process, and the next command starts a new one; every
       answer has the number of its command
     - a thread that is cancelled while it starts or restarts a \c ts-proxy child process leaves the proxy usable
+    - a command whose answer has arrived is not sent again to the \c ts-proxy child process, also if the answer is an
+      error
     - when a restarted child process does not set up its event source, the restart is tried again, and the observers
       are told when it fails for good
     - an app's \c ping_response_errors REST modifier declares the errors that its API reports in a successful

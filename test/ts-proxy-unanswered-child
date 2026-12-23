@@ -35,7 +35,27 @@ class Child inherits TypeScriptProxy::TypeScriptProxy {
                 f.read(1);
                 exit(0);
             }
-            if (mode == "wrong") {
+            # the commands that this child and its successors got
+            int count;
+            if (*string log = getenv("TS_PROXY_UNANSWERED_LOG")) {
+                {
+                    File f();
+                    f.open2(log, O_CREAT | O_WRONLY | O_APPEND);
+                    f.write(h.cmd + "\n");
+                    f.close();
+                }
+                count = ReadOnlyFile::readTextFile(log).split("\n").size();
+            }
+            if (mode == "error" && count < 6) {
+                # one that is sent again and again is ended
+                reply = {"cmd": CC_ERR, "no": h.no, "ex": parse_yaml(getenv("TS_PROXY_UNANSWERED_ERROR"))};
+            } else if (mode == "cut") {
+                s.sendi8(100);
+                s.send("cmd: ");
+                exit(0);
+            } else if (mode == "end-once" && count < 2) {
+                exit(0);
+            } else if (mode == "wrong") {
                 --reply.no;
             } else if (mode == "missing") {
                 remove reply.no;

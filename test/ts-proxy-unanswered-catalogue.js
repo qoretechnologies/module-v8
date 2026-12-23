@@ -19,6 +19,11 @@ exports.actionsCatalogue = {
         api.registerAction({...base("call"), "action_code": 2, "options": {"path": opt("path")},
             "api_function": async (obj, opts, ctx) => {
                 if (obj.path === "error") { throw new Error("error for " + ctx.conn_opts.token); }
+                // an error of the app that looks like a closed socket; a call that is sent again and again is ended
+                if (obj.path === "epipe") {
+                    if (Number(await get(ctx, "/count")) > 5) { return "sent again"; }
+                    throw new Error("write EPIPE");
+                }
                 return await get(ctx, "/" + obj.path);
             }});
         // the options and the type depend on the path, and have a field with the name of the connection
