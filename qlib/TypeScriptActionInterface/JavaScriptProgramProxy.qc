@@ -1761,8 +1761,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         if (is_closing) {
             info("Event listener thread terminated while the proxy is being destroyed; not restarting");
         }
-        # the count is the restart thread's once the thread has started; it is released here on every other path, or
-        # the destructor would wait for it forever
+        # the count is released by startRestartThread(), or here on every other path, or the destructor would wait for it
+        # forever
         bool started = False;
         on_exit if (restart && !started) {
             restart_cnt.dec();
@@ -1776,7 +1776,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         }
         if (restart) {
             info("Event listener thread terminated prematurely");
-            started = startRestartThread(einfo_no, ended);
+            started = True;
+            startRestartThread(einfo_no, ended);
         }
     }
 
@@ -1785,8 +1786,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         RetryCounter::MaxRestarts times in all; then terminated() is called on the observers, as when the event
         function ends by itself.
 
-        Called with the count of the thread in @ref restart_cnt, which the thread releases when it ends; the caller
-        releases it if the thread is not started
+        Called with the count of the thread in @ref restart_cnt, which is released when the thread ends, or here if it is
+        not started; raises no exception
 
         The thread does nothing more when the event source has been released: its proxy can be in use for something
         else then, with the same child process.
@@ -1795,10 +1796,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         @param ended the child process that has closed its event socket, if that ended the listener; the end of the
         socket is seen before the child has been reaped, so its end is waited for before the restart is decided
         @param failed if True, the setup of the event source has failed on \a ended, which is ended without a wait
-
-        @return @ref True if the thread was started
     */
-    private:internal bool startRestartThread(int event_no, *Process ended, *bool failed) {
+    private:internal startRestartThread(int event_no, *Process ended, *bool failed) {
         try {
             @debug {
                 # TEST: tells a test that a restart thread is started (see test/ts-proxy-event-races.qtest)
@@ -1860,17 +1859,20 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                     defer_thread_cancel(sub () { lost = endEventSource(event_no); });
                 }
             }();
-            return True;
         } catch (hash<ExceptionInfo> ex) {
             # the thread was not started: when the destruction of the object began before it was marked as closing,
             # the closure cannot capture it (BACKGROUND-CLOSURE-INVALID-CAPTURE), and the child is not restarted
             error("Cannot start the restart of the child process after the end of the event listener: %s",
                 get_exception_string(ex));
+            # as in the thread: the observers are told when the count has been released
+            *hash<string, TypeScriptActionEventDataProvider> lost;
+            on_exit tellTerminated(lost);
+            on_exit restart_cnt.dec();
             if (!isEsClosing()) {
-                tellTerminated(endEventSource(event_no));
+                # also when the thread is cancelled
+                defer_thread_cancel(sub () { lost = endEventSource(event_no); });
             }
         }
-        return False;
     }
 
     #! Sets up the event source again for the observers that remain after the setup has failed
@@ -1883,12 +1885,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             # the destructor waits for the restart thread
             restart_cnt.inc();
         }
-        bool started = False;
-        on_exit if (!started) {
-            restart_cnt.dec();
-        }
         info("The setup of the event source has failed; it is set up again for its other observers");
-        started = startRestartThread(event_no, target, True);
+        startRestartThread(event_no, target, True);
     }
 
     #! Returns True if the event source with the given number is still registered and has not ended
