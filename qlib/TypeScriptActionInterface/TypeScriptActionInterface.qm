@@ -142,7 +142,7 @@ public sub ASSERT(*softbool b) {}
 
     @section typescriptactioninterfacecatalogs Schema-Backed Apps and Connections
 
-    Install matching versions of the Qore module and the JavaScript distribution. Catalogue protocol 2
+    Install matching versions of the Qore module and the JavaScript distribution. Catalogue protocol 3
     detects incompatible installations before registration. Apps without their required schemas report
     <tt>APP-SCHEMAS-UNAVAILABLE</tt>. Their identity and connection scheme remain available.
     The <tt>qore-app-schemas</tt> tool manages the schemas used by the installed distribution.
@@ -246,6 +246,16 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       its checkpoint; a subscription belongs to its tenant; a source that queues its limit of events is stopped and
       reported, never dropping events; every source stops when the process ends (an exit hook) or the module is
       unloaded; webhook events and the event data providers are not available to sandboxed code
+    - a trigger that asks its app for what is new can also run for single polls, with nothing kept in between:
+      @ref TypeScriptActionInterface::TenantActionRunner::startPoll() "startPoll()" runs the event function for one
+      pass, and @ref TypeScriptActionInterface::TenantActionRunner::waitPoll() "waitPoll()" returns its events with
+      the position after them. The host stores the position together with the events, and gives it to the next poll;
+      a poll that failed is repeated with the same position. The first poll returns the position, and only the
+      events since the time that the host gives in its options. A poll ends at its time limit, with
+      @ref TypeScriptActionInterface::TenantActionRunner::stopEvents() "stopEvents()", or when the program that
+      started it is interrupted.
+      @ref TypeScriptActionInterface::TenantActionRunner::supportsPoll() "supportsPoll()" tells which triggers can
+      run this way: an action declares it with <tt>single_poll: true</tt>
     - the host can learn up front which apps and actions tenants can run, when it builds its catalogue, with
       @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()": each app is loaded in a
       restricted program, and the module graph of the app and of the packages that it requires is scanned for the

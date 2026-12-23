@@ -19,9 +19,16 @@ hash<auto> sub run(string app, string action, auto req) {
         return {\"err\": ex.err, \"desc\": ex.desc, \"arg\": ex.arg};
     }
 }
-hash<auto> sub eventRefusal(string app) {
+hash<auto> sub pollRefusal(string app, string action) {
     try {
-        return {\"id\": TypeScriptActionInterface::TenantActionRunner::startEvents(<TypeScriptActionInterface::TsTenantContext>{\"tenant\": \"s\"}, app, \"events\")};
+        return {\"id\": TypeScriptActionInterface::TenantActionRunner::startPoll(<TypeScriptActionInterface::TsTenantContext>{\"tenant\": \"s\"}, app, action, NOTHING, NOTHING, <TypeScriptActionInterface::TsTenantPollOptions>{})};
+    } catch (hash<ExceptionInfo> ex) {
+        return {\"err\": ex.err, \"arg\": ex.arg, \"desc\": ex.desc};
+    }
+}
+hash<auto> sub eventRefusal(string app, string action = \"events\") {
+    try {
+        return {\"id\": TypeScriptActionInterface::TenantActionRunner::startEvents(<TypeScriptActionInterface::TsTenantContext>{\"tenant\": \"s\"}, app, action)};
     } catch (hash<ExceptionInfo> ex) {
         return {\"err\": ex.err, \"arg\": ex.arg, \"desc\": ex.desc};
     }
@@ -51,6 +58,7 @@ rv.vm_info_before = TypeScriptActionInterface::TenantActionRunner::getActionInfo
 # the host probes the apps when it builds its catalogue
 # the plain action of tenant-graph runs before the probe, which then refuses the lazy one
 rv.graph_plain_before = p.callFunction("run", "tenant-graph", "plain", NOTHING);
+rv.trigger_supported_before = TenantActionRunner::supportsPoll("tenant-graph", "trigger");
 # Registration has completed. Simulate a catalogue that fails the host's next build.
 {
     File f();
@@ -65,6 +73,9 @@ foreach string app in ("tenant-scan-error", "tenant-build-error") {
 }
 rv.graph_plain = p.callFunction("run", "tenant-graph", "plain", NOTHING);
 rv.graph_lazy = p.callFunction("run", "tenant-graph", "lazy", NOTHING);
+rv.trigger_supported = TenantActionRunner::supportsPoll("tenant-graph", "trigger");
+rv.trigger_poll = p.callFunction("pollRefusal", "tenant-graph", "trigger");
+rv.trigger_events = p.callFunction("eventRefusal", "tenant-graph", "trigger");
 rv.graph_lazy_info = TypeScriptActionInterface::TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "s"}, "tenant-graph", "lazy"){"tenant_available", "tenant_unsupported_builtin", "tenant_unsupported_package"};
 rv.graph_plain_info = {"tenant_available": TypeScriptActionInterface::TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "s"}, "tenant-graph", "plain").tenant_available};
 rv.vm_info = TypeScriptActionInterface::TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "s"}, "tenant-vm-app", "run"){"tenant_available", "tenant_unsupported_builtin"};

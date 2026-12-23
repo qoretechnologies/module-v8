@@ -62,6 +62,11 @@ public hashdecl AsyncCallInfo {
     */
     bool unlimited = False;
 
+    #! True if the call is the event function of a trigger that can run for single polls
+    /** See @ref TypeScriptActionInterface::TenantActionRunner::startPoll() "TenantActionRunner::startPoll()"
+    */
+    bool single_poll = False;
+
     #! Post-processing of successful call results
     *code post_processing;
 
@@ -256,8 +261,8 @@ public class TypeScriptActionInterface {
         #! Current canonical TypeScript provider-schema boundary version
         const ProviderSchemaVersion = 1;
 
-        #! Catalogue protocol supporting retryable schema metadata and connection-only registration
-        const CatalogueProtocolVersion = 2;
+        #! Catalogue protocol supporting retryable schema metadata, connection-only registration and single polls
+        const CatalogueProtocolVersion = 3;
 
         #! Stable owner identity for qualified discovery inventory
         const DiscoveryInventoryProviderName = "TypeScriptActionInterface";
@@ -3389,10 +3394,21 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         *hash<AsyncCallInfo> get_example_event_data = TypeScriptActionInterface::tryGetAsyncAttribute(\action,
             "get_example_event_data", "example event data", pool, call_timeout, action.app, action.action);
 
+        # whether the event function can run for single polls (see TenantActionRunner::startPoll())
+        auto single_poll = remove action.single_poll;
+        if (exists single_poll && single_poll.typeCode() != NT_BOOLEAN) {
+            throw "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y has an invalid \"single_poll\" attribute; got "
+                "type %y; expecting \"bool\"", action.app, action.action, single_poll.fullType());
+        }
+
         TypeScriptActionEventDataProviderBase child;
 
         string rv;
         if ((auto method = remove action.webhook_method).val()) {
+            if (single_poll) {
+                throw "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y has an invalid \"single_poll\" attribute: a "
+                    "webhook event cannot be polled", action.app, action.action);
+            }
             if (method.typeCode() != NT_STRING) {
                 throw "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y has an invalid \"webhook_method\" "
                     "attribute; got type %y; expecting \"string\"", action.app, action.action,
@@ -3519,6 +3535,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 "async_call": event_function,
                 # an event function runs until its events are stopped
                 "unlimited": True,
+                "single_poll": single_poll ?? False,
             };
             TsaiProcessState::registerAsyncCall(\event, "app", app.name, action.action);
             child = new TypeScriptActionEventDataProvider(action.action, event_id, event_info, get_example_event_data,

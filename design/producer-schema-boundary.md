@@ -15,7 +15,7 @@ version from labels, optional members, or JavaScript object shape.
 
 ## Catalogue handshake and optional schemas
 
-The bundled catalogue requires catalogue protocol **2**, returned by the Qore API's
+The bundled catalogue requires catalogue protocol **3**, returned by the Qore API's
 `getCatalogueProtocolVersion()` callback. This is separate from `provider_schema_version`: it describes
 registration capabilities, including connection availability during snapshot failures and schema refresh on retry.
 The catalogue checks this version before publishing any identity or registering any app, including custom and lazy
