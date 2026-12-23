@@ -133,6 +133,8 @@
         on error or stop via \c finally), so a hard process crash mid-poll can redeliver up to one poll's batch
         (50 items for non-Odoo triggers; up to 500 items plus overlap-sweep rows for Odoo; delivery remains
         at-least-once)
+      - a stored position with whole numbers that do not fit into 32 bits, such as the ids of Zoom meetings and
+        webinars, is recognized after a restart; before, the trigger delivered every listed item again
     - Odoo: incremental partner sync and shared list/filter improvements
       (<a href="https://github.com/qoretechnologies/qore/issues/8609">issue 8609</a>):
       - comparison and set operators (\c =, \c !=, \c <, \c <=, \c >, \c >=, \c like, \c ilike, \c in, \c not \c in)

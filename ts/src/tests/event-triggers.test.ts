@@ -9,6 +9,7 @@ import {
   ITriggerCheckpoint,
   runWithTriggerCheckpoint,
 } from '../global/helpers/trigger-checkpoint';
+import { throughHost } from './utils/through-host';
 
 jest.mock('../global/constants', () => ({
   ...jest.requireActual('../global/constants'),
@@ -878,5 +879,124 @@ describe('poll warnings', () => {
       server.closeAllConnections();
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
+  });
+});
+
+describe('a stored position with large numbers', () => {
+  // the numbers of many apps do not fit into 32 bits, and no time in milliseconds does
+  const KEY = 85_746_065_432;
+  const TIME = Date.parse('2026-12-05T10:00:00Z');
+
+  it('comes back from the host with integers of another type', () => {
+    expect(throughHost({ delivered: [KEY, 42, 'x'] })).toEqual({
+      delivered: [BigInt(KEY), 42, 'x'],
+    });
+  });
+
+  it('is resumed by created-item polling', async () => {
+    const delivered: number[] = [];
+    let polls = 0;
+
+    await runWithTriggerCheckpoint(
+      makeCheckpoint(throughHost({ version: 1, delivered: [KEY, KEY + 1] })),
+      () =>
+        pollCreatedItemsForTrigger<{ id: number }>({
+          trigger_name: 'test',
+          uniqueField: 'id',
+          getItems: async () => {
+            ++polls;
+            return [{ id: KEY + 2 }, { id: KEY + 1 }, { id: KEY }];
+          },
+          update: (item) => {
+            delivered.push(item.id);
+          },
+          should_stop: () => polls > 1,
+        })
+    );
+
+    expect(delivered).toEqual([KEY + 2]);
+  });
+
+  it('is resumed with keys that are larger than the safe integers', async () => {
+    // the app's id 9007199254740993 is this number in JavaScript, and is stored as such
+    const large = [2 ** 53, 2 ** 53 + 2, 2 ** 62];
+    const delivered: number[] = [];
+    let polls = 0;
+
+    await runWithTriggerCheckpoint(
+      makeCheckpoint(throughHost({ version: 1, delivered: large })),
+      () =>
+        pollCreatedItemsForTrigger<{ id: number }>({
+          trigger_name: 'test',
+          uniqueField: 'id',
+          getItems: async () => {
+            ++polls;
+            return [{ id: 2 ** 53 + 4 }, ...large.map((id) => ({ id }))];
+          },
+          update: (item) => {
+            delivered.push(item.id);
+          },
+          should_stop: () => polls > 1,
+        })
+    );
+
+    expect(delivered).toEqual([2 ** 53 + 4]);
+  });
+
+  it('is resumed by updated-item polling', async () => {
+    const delivered: number[] = [];
+    const cursors: unknown[] = [];
+    let polls = 0;
+    const item = (id: number, time: number) => ({ id, updated: new Date(time).toISOString() });
+    const checkpoint = makeCheckpoint(
+      throughHost({
+        version: 1,
+        edits: [
+          [KEY, TIME],
+          [KEY + 1, TIME + 5],
+        ],
+        evicted: [KEY - 1, TIME - 5],
+      })
+    );
+
+    await runWithTriggerCheckpoint(checkpoint, () =>
+      pollUpdatedItemsForTrigger<{ id: number; updated: string }>({
+        trigger_name: 'test',
+        uniqueField: 'id',
+        updatedDateField: 'updated',
+        getItems: async (cursor) => {
+          cursors.push(cursor);
+          ++polls;
+          return [item(KEY, TIME), item(KEY + 1, TIME + 10)];
+        },
+        update: ({ id }) => {
+          delivered.push(id);
+        },
+        should_stop: () => polls > 1,
+      })
+    );
+
+    expect(delivered).toEqual([KEY + 1]);
+    expect(cursors[0]).toMatchObject({ sinceMs: TIME + 5, lastId: KEY + 1 });
+  });
+
+  it('keeps a number that JavaScript cannot represent exactly', async () => {
+    const checkpoint = makeCheckpoint({ version: 1, delivered: [2n ** 60n + 1n, 'a'] });
+    let polls = 0;
+
+    await runWithTriggerCheckpoint(checkpoint, () =>
+      pollCreatedItemsForTrigger<any>({
+        trigger_name: 'test',
+        uniqueField: 'id',
+        getItems: async () => {
+          ++polls;
+          return [{ id: 'b' }];
+        },
+        update: () => undefined,
+        should_stop: () => polls > 1,
+      })
+    );
+
+    expect(checkpoint.saved.at(-1)?.delivered).toEqual([2n ** 60n + 1n, 'a', 'b']);
   });
 });

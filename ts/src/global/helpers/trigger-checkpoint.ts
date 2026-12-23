@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { isDate } from 'lodash';
 import { Debugger } from '../../utils/Debugger';
 
 /**
@@ -104,6 +105,28 @@ export const saveTriggerCheckpoint = async (
 };
 
 /**
+ * Returns a stored state with its numbers as the trigger wrote them.
+ *
+ * The host stores a whole number as an integer and hands one that does not fit into 32 bits back as a `BigInt`,
+ * which equals no number in a `Set` or a `Map`: every item with a long numeric key would look new. A number that
+ * JavaScript cannot represent exactly stays a `BigInt`; one that a trigger wrote is always exact, however large.
+ */
+const restoreNumbers = (value: unknown): unknown => {
+  if (typeof value === 'bigint') {
+    const number = Number(value);
+    return BigInt(number) === value ? number : value;
+  }
+
+  if (Array.isArray(value)) {
+    return value.map(restoreNumbers);
+  }
+
+  return value && typeof value === 'object' && !isDate(value)
+    ? Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, restoreNumbers(entry)]))
+    : value;
+};
+
+/**
  * Returns the state stored by the previous run of the current trigger, if any.
  *
  * The stored state crosses a restart and the host's storage, so `T` states what the caller wrote rather
@@ -121,7 +144,7 @@ export const loadTriggerCheckpoint = <T = Record<string, any>>(
   }
 
   try {
-    return checkpoint.get() as T | undefined;
+    return restoreNumbers(checkpoint.get()) as T | undefined;
   } catch (error) {
     Debugger.log(`Could not read the delivery checkpoint for trigger: ${trigger_name}`, error);
     return undefined;
