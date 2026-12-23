@@ -49,6 +49,12 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 # the module's own functions as trusted builds, with names only (qoretechnologies/qore#9872)
                 "return call_function(init_app_registration, app, do_actions);": "the registration of an app",
             },
+            "TypeScriptActionApiWithSchemaDataProvider.qc": {
+                # the module's own functions as trusted builds, with names only (qoretechnologies/qore#9872)
+                "Counter done = call_function(start_request_type_build, app, action);":
+                    "the start of the build of a request type",
+                "call_function(build_request_type, app, action);": "the build of a request type",
+            },
             "TypeScriptAppRestConnection.qc": {
                 "cache{key} = call_function_args(get, argv);": "the caller's own code",
             },

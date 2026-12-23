@@ -72,6 +72,8 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         static bool internal_set = TsaiProcessState::setInternal({
             "appRegisterChild": \TypeScriptActionAppDataProvider::registerChildInternal(),
             "appDeregisterChild": \TypeScriptActionAppDataProvider::deregisterChildInternal(),
+            "appRemoveRequestTypes": \TypeScriptActionAppDataProvider::removeRequestTypesInternal(),
+            "appBuildRequestType": \TypeScriptActionAppDataProvider::buildRequestTypeInternal(),
             "appRegisterGoogleAppActions": \TypeScriptActionAppDataProvider::registerGoogleAppActionsInternal(),
             "appShared": \TypeScriptActionAppDataProvider::getShared(),
         });
@@ -187,7 +189,25 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
     #! Deregisters a child for the module's own code
     private:internal static *AbstractDataProvider deregisterChildInternal(TypeScriptActionAppDataProvider p,
             string child) {
-        return remove p.childMap{child};
+        *AbstractDataProvider prov = remove p.childMap{child};
+        if (prov instanceof TypeScriptActionApiWithSchemaDataProvider) {
+            TsaiProcessState::Internal.removeRequestType(prov);
+        }
+        return prov;
+    }
+
+    #! Removes the request types that are kept for the process of the app's actions, for the module's own code
+    private:internal static removeRequestTypesInternal(TypeScriptActionAppDataProvider p) {
+        map TsaiProcessState::Internal.removeRequestType($1), p.childMap.iterator(),
+            $1 instanceof TypeScriptActionApiWithSchemaDataProvider;
+    }
+
+    #! Builds the request type of an action in its process-wide provider, for the module's own code
+    private:internal static buildRequestTypeInternal(string app, string action) {
+        TypeScriptActionAppDataProvider p = TsaiProcessState::Internal.getSharedAppDataProvider(app);
+        if (*AbstractDataProvider prov = p.childMap{action}) {
+            prov.getRequestType();
+        }
     }
 
     #! Registers the actions of a Google app for the module's own code
@@ -233,7 +253,7 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
     *AbstractDataProvider deregisterChild(string child) {
         # process-wide (qoretechnologies/qore#6749)
         TsaiProcessState::checkHostScope("deregister a child of the provider of a TypeScript app");
-        return remove childMap{child};
+        return deregisterChildInternal(self, child);
     }
 
     #! Return data provider summary info

@@ -96,8 +96,8 @@ class TypeScriptActionRootDataProvider inherits AbstractDataProvider {
     }
 
     #! Deregisters a child for the module's own code
-    private:internal static deregisterChildInternal(string pathname) {
-        remove childMap{pathname};
+    private:internal static *AbstractDataProvider deregisterChildInternal(string pathname) {
+        return remove childMap{pathname};
     }
 
     #! Return data provider summary info

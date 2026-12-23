@@ -184,6 +184,7 @@ public class TypeScriptActionInterface {
             "getPendingAppSummaryInfo": \TypeScriptActionInterface::getPendingAppSummaryInfoUnchecked(),
             "getDiscoveryInventory": \TypeScriptActionInterface::getDiscoveryInventoryUnchecked(),
             "initApp": \TypeScriptActionInterface::initAppUnchecked(),
+            "getSharedAppDataProvider": \TypeScriptActionInterface::getSharedAppDataProvider(),
             "checkAppActions": \TypeScriptActionInterface::checkAppActionsUnchecked(),
             "getSchemaDataProvider": \TypeScriptActionInterface::getSchemaDataProviderUnchecked(),
             "deregisterFailedDynamicApp": \TypeScriptActionInterface::deregisterFailedDynamicAppUnchecked(),
@@ -663,7 +664,9 @@ TypeScriptActionInterface::setCallTimeout(1h);
         remove app_connection_registered{name};
         remove app_schema_error_map{name};
         remove actionmap{name};
-        TsaiProcessState::Internal.rootDeregisterChild(appname);
+        if (*AbstractDataProvider prov = TsaiProcessState::Internal.rootDeregisterChild(appname)) {
+            TsaiProcessState::Internal.appRemoveRequestTypes(prov);
+        }
 
         string sname = "tsrest-" + appname;
         remove samap{sname};
