@@ -158,7 +158,10 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         addTestCase("with the module's in-process pool, a sandboxed caller's calls still run in its program",
             \inProcessPoolTest());
         addTestCase("the meter gets the bytes that were sent: none for a refused request", \egressMeterTest());
-        addTestCase("nested option functions run in the caller's program", \nestedOptionFunctionsTest());
+        # the sandboxed caller first, in a case of its own, so that a failure of the trusted one cannot hide it
+        addTestCase("nested option functions run in a sandboxed caller's program",
+            \nestedOptionFunctionsSandboxedTest());
+        addTestCase("nested option functions run in trusted code's program", \nestedOptionFunctionsTrustedTest());
         addTestCase("the requests of nested option functions after an await have the call's context",
             \nestedEgressTest());
         addTestCase("a nested option function that throws", \nestedErrorTest());
@@ -701,7 +704,19 @@ hash<auto> sub fields(TypeScriptActionInterface::TypeScriptAppRestConnection con
             p.callFunction("fields", c), c.name);
     }
 
-    nestedOptionFunctionsTest() {
+    #! a tenant's sandboxed caller gets the values of its own restricted program
+    nestedOptionFunctionsSandboxedTest() {
+        # with the module's in-process pool, whose programs call the functions of trusted code
+        TypeScriptActionInterface::startInProcessServerOnDemand(catalogue_pool, 2);
+        on_exit {
+            TypeScriptActionInterface::shutdownInProcessServer();
+            TypeScriptActionInterface::disableInProcessServerOnDemand();
+        }
+        checkFieldValues("restricted", conn("fields"), "conn-fields");
+    }
+
+    #! trusted code gets the values of the full runtime
+    nestedOptionFunctionsTrustedTest() {
         # with the module's in-process pool, whose programs call the functions of trusted code
         TypeScriptActionInterface::startInProcessServerOnDemand(catalogue_pool, 2);
         on_exit {
@@ -709,7 +724,6 @@ hash<auto> sub fields(TypeScriptActionInterface::TypeScriptAppRestConnection con
             TypeScriptActionInterface::disableInProcessServerOnDemand();
         }
         checkFieldValues("full", conn("trusted-fields"));
-        checkFieldValues("restricted", conn("fields"), "conn-fields");
     }
 
     public {
