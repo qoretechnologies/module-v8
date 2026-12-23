@@ -258,6 +258,9 @@ public class TenantActionRunner {
         #! created when the module is initialized
         static code stop_call;
 
+        #! ends a request of a tenant's event source as trusted code (it clears the cancellation of the stop); created
+        #! when the module is initialized
+        static code leave_call;
 
 
         #! the event sources, by subscription ID
@@ -334,6 +337,9 @@ public class TenantActionRunner {
         # an event source's thread is started as trusted code too, so that it inherits no sandbox of the caller
         events_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::startEventThread());
         stop_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::stopSource());
+        # a request runs under the caller's sandbox, where the thread cannot clear the cancellation of the stop, which
+        # is a request of trusted code
+        leave_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::leaveSourceRequest());
         # every event source stops before the library waits for the threads of the process when it ends: an event
         # function runs until it is stopped, and its thread would keep the process from ending
         register_exit_hook(\TenantActionRunner::exitHook());
@@ -1156,6 +1162,11 @@ public class TenantActionRunner {
         # a source that is no longer listed is always told to stop, also if this thread is cancelled or interrupted
         defer_thread_cancel(\TenantActionRunner::endSource(), src);
         src.stop();
+    }
+
+    #! Ends a request of an event source; runs as trusted code (see init())
+    private:internal static leaveSourceRequest(TenantEventSource src) {
+        src.leaveRequest();
     }
 
     #! Tells an event source to stop, without waiting for it, and removes it from the list
@@ -2379,16 +2390,13 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                 bytes_out += body ? body.size() : 0;
                 resp = hc.send(body, method, ui.path ?? "/", headers, False, \info);
                 if (src) {
-                    src.leaveRequest();
+                    call_function(leave_call, src);
                 }
             } catch (hash<ExceptionInfo> ex) {
                 if (src) {
                     # the stop's cancellation request is cleared at once, before any other wait of the thread
-                    if (ex.err == "THREAD-CANCELLED") {
-                        clear_thread_cancel();
-                    }
                     # also if the tenant's sandbox is interrupted: a later stop would cancel this thread otherwise
-                    defer_thread_cancel(\src.leaveRequest());
+                    defer_thread_cancel(leave_call, src);
                     if (ex.err == "THREAD-CANCELLED") {
                         throw ErrorContext, "the event source was stopped";
                     }
@@ -2564,12 +2572,27 @@ class TenantEventSource {
         return True;
     }
 
-    #! Called by the bridge after a request of the function
+    #! Called by the bridge after a request of the function, as trusted code: clears the cancellation of a stop
+    /** A stop cancels the thread at most once, and only as long as it is in a request.  The cancellation can come at
+        any time before the lock is taken here, also when the request has just ended by itself; one that stays pending
+        would fail the next wait of the thread, and so its cleanup, which gives back the program and the call of the
+        tenant
+    */
     leaveRequest() {
-        m.lock();
+        clear_thread_cancel();
+        try {
+            m.lock();
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err != "THREAD-CANCELLED") {
+                rethrow;
+            }
+            clear_thread_cancel();
+            m.lock();
+        }
         on_exit m.unlock();
         in_request = False;
         request_tid = 0;
+        clear_thread_cancel();
     }
 
     #! Runs the event function; called in the thread's trusted call
