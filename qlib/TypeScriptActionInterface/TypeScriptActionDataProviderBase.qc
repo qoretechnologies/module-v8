@@ -277,7 +277,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         bool new_entry;
         CacheEntry entry = cache.get(key, \new_entry, api.app);
         if (new_entry) {
-            on_error entry.cancel($1);
+            # also when the thread is cancelled: every reader of the entry waits for its value or its error
+            on_error defer_thread_cancel(\entry.cancel(), $1);
             TSAI::debug("Executing; cache key: %y", key);
             entry.setValue(TypeScriptActionDataProviderBase::execAsyncValueArgs(logger, api, args));
             TSAI::debug("GOT: %N", entry.getValue());
@@ -1005,7 +1006,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 bool new_entry;
                 CacheEntry entry = cache.get(key, \new_entry, app);
                 if (new_entry) {
-                    on_error entry.cancel($1);
+                    on_error defer_thread_cancel(\entry.cancel(), $1);
 
                     hash<auto> info;
                     debug("Retrieving %sreference data with REST for data provider %y type %y: %s %s", rtype,

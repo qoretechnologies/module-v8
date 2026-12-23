@@ -1,0 +1,225 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o. SPDX-License-Identifier: MIT
+
+%modern
+
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires HttpServer
+%requires Logger
+
+%exec-class TsReferenceDataCancelTest
+
+#! The lookups of the test: the first one waits until the test ends it, the others return at once
+class Lookups {
+    public {
+        #! counted down when the first lookup waits
+        Counter waits(1);
+        #! counted down by the test to end the first lookup
+        Counter end(1);
+        #! the error of the next lookups, if any
+        *string error;
+    }
+
+    private {
+        Sequence count(1);
+    }
+
+    #! Makes a lookup
+    look() {
+        if (count.next() == 1) {
+            waits.dec();
+            end.waitForZero();
+        }
+        if (error) {
+            throw error, "the lookup failed";
+        }
+    }
+
+    #! Returns the number of lookups
+    int size() {
+        return count.getCurrent() - 1;
+    }
+}
+
+class ValuesHandler inherits AbstractHttpRequestHandler {
+    public {
+        Lookups lookups();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        try {
+            lookups.look();
+        } catch (hash<ExceptionInfo> ex) {
+            return makeResponse(404, "{}", {"Content-Type": "application/json"});
+        }
+        return makeResponse(200, '{"items": ["one", "two"]}', {"Content-Type": "application/json"});
+    }
+}
+
+# The allowed values of an option are looked up once for all callers, which wait for the caller that makes the lookup
+public class TsReferenceDataCancelTest inherits QUnit::Test {
+    private {
+        HttpServer server;
+        ValuesHandler handler();
+        int port;
+        #! the lookups that the function of the app makes
+        Lookups lookups;
+
+        const App = "ReferenceDataCancelFixture";
+        const Values = ("one", "two");
+    }
+
+    constructor() : Test("TypeScript reference data lookups in cancelled threads", "1.0") {
+        addTestCase("the thread that calls the app's function is cancelled", \cancelTest(), "function");
+        addTestCase("the thread that makes the REST request is cancelled", \cancelTest(), "rest");
+        addTestCase("a lookup fails for a caller that may not control threads", \restrictedTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        server = new HttpServer(<HttpServerOptionInfo>{
+            "logger": new Logger("ts-reference-data-cancel", LoggerLevel::getLevelFatal()),
+        });
+        server.setDefaultHandler("values", handler);
+        # the connection of an app uses TLS
+        string pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+            "-out /dev/stdout -days 1 -nodes -subj /CN=127.0.0.1 2>/dev/null");
+        port = server.addListener(<HttpListenerOptionInfo>{
+            "node": "127.0.0.1",
+            "service": 0,
+            "key": new SSLPrivateKey((pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0]),
+            "cert": new SSLCertificate((pem =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0]),
+            "enable_h3": False,
+        }).port;
+
+        JavaScriptProgramPool pool("var exports = {};", App + ".js", sub (JavaScriptProgram pgm) {});
+        TypeScriptActionInterface::registerApp({
+            "name": App,
+            "display_name": App,
+            "short_desc": App,
+            "desc": "Local fixture app",
+            "groups": ("Other",),
+            "logo": make_base64_string(<00>),
+            "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml",
+            "dynamic": True,
+            "rest": {
+                "data": "json",
+                "oauth2_grant_type": "none",
+            },
+        }, pool);
+        TypeScriptActionInterface::registerAction({
+            "app": App,
+            "action": "values",
+            "display_name": "Values",
+            "short_desc": "Values",
+            "desc": "Values",
+            "action_code": DPAT_API,
+            "api_function": hash<auto> sub (auto obj, *hash<auto> opts) { return {}; },
+            "options": {
+                "rest": {
+                    "type": "string",
+                    "display_name": "REST",
+                    "short_desc": "REST",
+                    "desc": "REST",
+                    "rest_get_allowed_values": {"method": "GET", "path": "values", "values": "body.items"},
+                },
+                "function": {
+                    "type": "string",
+                    "display_name": "Function",
+                    "short_desc": "Function",
+                    "desc": "Function",
+                    "get_allowed_values": list<auto> sub (auto ctx) {
+                        lookups.look();
+                        return Values;
+                    },
+                },
+            },
+        }, pool);
+        TypeScriptActionInterface::initApp(App, True);
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::deregisterDynamicApp(App);
+        delete server;
+    }
+
+    #! Returns the provider of the action with a connection of its own, and drops the values that are kept
+    private AbstractDataProvider getProvider(string name) {
+        TypeScriptActionDataProviderBase::clearAppCache(App);
+        TypeScriptAppRestConnection conn({
+            "name": name,
+            "url": sprintf("tsrest-%s://127.0.0.1:%d/", App.lwr(), port),
+            "opts": {"ssl_verify_cert": False},
+        });
+        return conn.getDataProvider().getChildProviderEx("values");
+    }
+
+    #! Starts a reader in a thread of its own, which reports its values or its error
+    private static int startReader(AbstractDataProvider prov, string option, Queue result) {
+        return background sub () {
+            try {
+                result.push(map $1.value, prov.getReferenceData(option));
+            } catch (hash<ExceptionInfo> ex) {
+                result.push(ex.desc);
+            }
+        }();
+    }
+
+    private cancelTest(string option) {
+        Lookups current();
+        lookups = handler.lookups = current;
+        on_exit current.end.dec();
+        AbstractDataProvider prov = getProvider("cancel-" + option);
+        Queue first();
+        Queue second();
+        int tid = TsReferenceDataCancelTest::startReader(prov, option, first);
+        assertEq(0, current.waits.waitForZero(30s), "the first lookup waits");
+        cancel_thread(tid);
+        assertRegex("THREAD-CANCELLED", first.get(30s), "the lookup ends with the error of its thread");
+        # this reader does not wait for the lookup that has ended: it makes another one
+        tid = TsReferenceDataCancelTest::startReader(prov, option, second);
+        # a reader that waits for good does not keep the process alive
+        on_error cancel_thread(tid);
+        assertEq(Values, second.get(30s), "the next reader gets the values");
+        assertEq(2, current.size(), "it made a lookup of its own");
+        assertEq(Values, (map $1.value, prov.getReferenceData(option)), "the values are kept");
+        assertEq(2, current.size(), "for the readers after it");
+    }
+
+    #! The cleanup of a failed lookup works for code that may not control threads itself, such as a service
+    private restrictedTest() {
+        foreach string option in ("function", "rest") {
+            Lookups current();
+            lookups = handler.lookups = current;
+            # the first lookup does not wait here
+            current.end.dec();
+            current.error = "LOOKUP-ERROR";
+            AbstractDataProvider prov = getProvider("restricted-" + option);
+            Program p(PO_NEW_STYLE | PO_NO_THREAD_CONTROL);
+            p.parse("auto sub values(object prov, string option) { return map $1.value, prov.getReferenceData(option); }",
+                "restricted");
+            Queue result();
+            code read = sub () {
+                background sub () {
+                    try {
+                        result.push(p.callFunction("values", prov, option));
+                    } catch (hash<ExceptionInfo> ex) {
+                        result.push(ex.desc);
+                    }
+                }();
+            };
+            read();
+            assertRegex(option == "rest" ? "404" : "LOOKUP-ERROR", result.get(30s),
+                option + ": the error of the lookup");
+            current.error = NOTHING;
+            read();
+            assertEq(Values, result.get(30s), option + ": the next lookup gets the values");
+        }
+    }
+}
