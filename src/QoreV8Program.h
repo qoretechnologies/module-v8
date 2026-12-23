@@ -35,6 +35,81 @@
 
 #include "v8-module.h"
 
+//! the size of the part of a thread's stack in kilobytes that V8 takes for JavaScript frames (V8's --stack-size)
+/** Larger than the stack of any thread; the real limit is set at each entry (see QoreV8Program::setStackLimit())
+*/
+#define QORE_V8_STACK_WINDOW_KB 1048576
+#define QORE_V8_STACK_WINDOW_KB_STR "1048576"
+//! the part of a thread's stack below the limit of JavaScript that V8 takes for its own frames
+/** V8's wasm::StackMemory::kJSLimitOffsetKB: V8 takes the frames of a thread to lie between the limit of JavaScript
+    less this margin and the start of the thread's stack; QoreV8Program::setStackLimit() puts the limit this much above
+    the end of the stack that Qore allows, so that every call into V8 that Qore code makes lies in that part
+*/
+#define QORE_V8_STACK_MARGIN (40 * 1024)
+
+//! the stack that a thread must have left before the end that Qore allows it to enter V8 or convert a level
+/** Qore code can run a little past the end of the stack that Qore allows (Qore checks it when code calls a function),
+    and V8's own frames lie below the frame that calls it; with this margin each call into V8 lies in the part of the
+    stack that V8 takes for the thread's frames (see QORE_V8_STACK_MARGIN)
+*/
+#define QORE_V8_ENTRY_STACK_MARGIN (64 * 1024)
+
+//! Checks that the current thread has QORE_V8_ENTRY_STACK_MARGIN bytes of stack left before calling into V8
+/** @return 0 if OK, -1 if not, in which case \c STACK-LIMIT-EXCEEDED is raised if \a xsink is not null
+*/
+static inline int qore_v8_check_stack(ExceptionSink* xsink) {
+    if (q_check_stack(xsink)) {
+        return -1;
+    }
+    size_t remaining = q_thread_stack_remaining();
+    // 0: Qore has no stack management
+    if (remaining && remaining < QORE_V8_ENTRY_STACK_MARGIN) {
+        if (xsink) {
+            xsink->raiseException("STACK-LIMIT-EXCEEDED", "the stack of this thread has %lu bytes left, which is not "
+                "enough to call JavaScript or to convert a value (%d bytes are needed)", (unsigned long)remaining,
+                QORE_V8_ENTRY_STACK_MARGIN);
+        }
+        return -1;
+    }
+    return 0;
+}
+
+//! the maximum number of levels of a value converted between Qore and JavaScript in either direction
+#define QORE_V8_MAX_VALUE_DEPTH 1000
+
+//! Counts the levels of the value being converted in the current thread, and checks the thread's stack
+/** A conversion of a list, a hash, an array or an object creates one for each level; a value nested more than
+    QORE_V8_MAX_VALUE_DEPTH levels deep is refused with \c JAVASCRIPT-VALUE-ERROR, and a thread whose stack is nearly
+    used up refuses it with \c STACK-LIMIT-EXCEEDED, as the conversions recurse; what was converted so far is freed
+    by the caller
+*/
+class QoreV8ValueDepthHelper {
+public:
+    DLLLOCAL QoreV8ValueDepthHelper(ExceptionSink* xsink) {
+        if (++depth > QORE_V8_MAX_VALUE_DEPTH) {
+            xsink->raiseException("JAVASCRIPT-VALUE-ERROR", "the value is nested more than %d levels deep, which is "
+                "not supported", QORE_V8_MAX_VALUE_DEPTH);
+            ok = false;
+        } else if (qore_v8_check_stack(xsink)) {
+            ok = false;
+        }
+    }
+
+    DLLLOCAL ~QoreV8ValueDepthHelper() {
+        --depth;
+    }
+
+    //! True if the level can be converted
+    DLLLOCAL operator bool() const {
+        return ok;
+    }
+
+private:
+    //! the levels of the value being converted in this thread
+    DLLLOCAL static thread_local int depth;
+    bool ok = true;
+};
+
 #include <atomic>
 #include <mutex>
 #include <set>
@@ -568,6 +643,7 @@ public:
             if (reset_now) {
                 {
                     v8::Locker locker(isolate);
+                    setStackLimit();
                     resetPendingHandles();
                 }
                 endResets();
@@ -832,6 +908,16 @@ protected:
     */
     DLLLOCAL void drainPlatformTasks();
 
+public:
+    //! Sets the limit of JavaScript on the stack of the current thread; called with the isolate lock held
+    /** The limit lies QORE_V8_STACK_MARGIN bytes above the end of the stack that Qore allows the thread, so that
+        JavaScript code that recurses too deeply gets a RangeError at the real end of the thread's stack, with room
+        left for the error's handling, instead of at a fixed distance from the start of the stack
+    */
+    DLLLOCAL void setStackLimit();
+
+protected:
+
     DLLLOCAL int saveQoreReferenceDefault(const QoreValue& rv, ExceptionSink& xsink);
 
     DLLLOCAL static void escapeSingle(QoreString& str);
@@ -937,6 +1023,10 @@ public:
             }
             return;
         }
+        // a thread whose stack is nearly used up does not enter V8 (see qore_v8_check_stack())
+        if (qore_v8_check_stack(silent ? nullptr : xsink)) {
+            return;
+        }
         // Acquire the mutex FIRST to check validity and increment opcount atomically.
         // This prevents deleteIntern() from destroying the isolate between our validity
         // check and V8 object creation (race condition that caused intermittent SIGSEGV
@@ -1007,6 +1097,7 @@ public:
         // the handles of the objects destroyed while another thread held the lock (qoretechnologies/qore#7963)
         pgm->resetPendingHandles();
         isolate_scope.emplace(pgm->isolate);
+        pgm->setStackLimit();
         handle_scope.emplace(pgm->isolate);
         // a heap check requested while no thread held the lock is made now (qoretechnologies/qore#9288); the scope is
         // left by the destructor in either case

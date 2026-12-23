@@ -5,6 +5,11 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - deeply nested values are refused with an error: a value with more than 1,000 levels of lists, hashes, arrays
+      or objects in one conversion between %Qore and JavaScript raises \c JAVASCRIPT-VALUE-ERROR, and a thread whose
+      stack is nearly used up raises \c STACK-LIMIT-EXCEEDED instead of calling JavaScript or converting a level;
+      JavaScript's stack limit is set at the end of each thread's stack, so that deep recursion of JavaScript code, or
+      between JavaScript and %Qore, raises an exception
     - a JavaScript program is destroyed by exactly one thread: when the release of the program's last reference met
       the thread that left the program last, both destroyed it, which crashed the process or hung it; the handles of
       the program are reset with the isolate's lock held, the Qore values that the program releases are released

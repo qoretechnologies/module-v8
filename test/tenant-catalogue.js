@@ -268,6 +268,8 @@ exports.actionsCatalogue = {
         api.registerAction(eventAction("hog-events", async (ctx, emit) => { emit({"n": 0}); const a = []; for (;;) { a.push(new Array(100000).fill(1)); } }));
         // fails after one event
         api.registerAction(eventAction("throw-events", async (ctx, emit) => { emit({"n": 0}); throw new Error('ev-boom'); }));
+        // emits a value nested ctx.opts.depth levels deep after one event
+        api.registerAction(eventAction("deep-events", async (ctx, emit) => { emit({"n": 0}); let v = 1; for (let i = 0; i < ctx.opts.depth; ++i) { v = {"a": v}; } emit({"n": 1, "deep": v}); }));
 
         // a response with a connection update (refreshed token fields)
         api.registerAction({

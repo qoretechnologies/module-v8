@@ -1125,6 +1125,7 @@ int QoreV8Program::initProgram(ExceptionSink* xsink) {
         } init_pending_reset_helper(this);
 
         v8::Isolate::Scope isolate_scope(isolate);
+        setStackLimit();
         v8::HandleScope handle_scope(isolate);
         // a heap check requested while the program is created is made when its code runs; a new program has no
         // failed drain to recover from, so the scope's result needs no check here
@@ -1343,6 +1344,8 @@ int QoreV8Program::initProgram(ExceptionSink* xsink) {
 
 std::atomic<bool> QoreV8Program::shutting_down(false);
 
+thread_local int QoreV8ValueDepthHelper::depth = 0;
+
 void QoreV8Program::freeEnvironmentForShutdown() {
     std::unique_ptr<node::CommonEnvironmentSetup> s;
     {
@@ -1410,6 +1413,7 @@ void QoreV8Program::drainPlatformTasks() {
     // foreground tasks are run outside of a node callback scope, which would otherwise drain the tick queue
     v8::Locker locker(isolate);
     v8::Isolate::Scope isolate_scope(isolate);
+    setStackLimit();
     v8::Isolate::DisallowJavascriptExecutionScope disallow_js(isolate,
         v8::Isolate::DisallowJavascriptExecutionScope::THROW_ON_FAILURE);
     v8::HandleScope handle_scope(isolate);
@@ -1593,6 +1597,9 @@ bool QoreV8Program::deleteIntern(ExceptionSink* xsink, bool wait_done) {
             if (isolate) {
                 locker.emplace(isolate);
                 isolate_scope.emplace(isolate);
+                // V8 keeps the part of the stack that it takes for a thread's frames with the isolate: the last thread
+                // that ran code can have had a smaller stack than this one
+                setStackLimit();
             }
             if (stop_env) {
                 drainPlatformTasks();
@@ -1878,6 +1885,10 @@ QoreValue QoreV8Program::getQoreValue(ExceptionSink* xsink, v8::Local<v8::Value>
     }
 
     if (val->IsArray()) {
+        QoreV8ValueDepthHelper depth_helper(xsink);
+        if (!depth_helper) {
+            return QoreValue();
+        }
         v8::Local<v8::Array> array = v8::Local<v8::Array>::Cast(val);
         if (!qore_v8_check_array_length(array->Length(), xsink)) {
             return QoreValue();
@@ -2062,6 +2073,7 @@ void QoreV8Program::decrementOpcount(ExceptionSink* xsink) {
             // the isolate lock is taken without the program lock
             {
                 v8::Locker locker(isolate);
+                setStackLimit();
                 resetPendingHandles();
             }
             endResets();
@@ -2075,6 +2087,33 @@ void QoreV8Program::decrementOpcount(ExceptionSink* xsink) {
     }
 }
 
+void QoreV8Program::setStackLimit() {
+    assert(v8::Locker::IsLocked(isolate));
+    // the bytes left on the stack of this thread before the end that Qore allows it
+    // NOTE: Isolate::SetStackLimit() also sets the part of the stack that V8 takes for the thread's frames (to the
+    // start of the stack less the limit, plus QORE_V8_STACK_MARGIN), which V8 checks in each garbage collection and
+    // when it unwinds an exception; a call into V8 below it aborts or crashes the process
+    size_t remaining = q_thread_stack_remaining();
+    // Qore has no stack management: V8's own limit is kept
+    if (!remaining && !q_thread_get_this_stack_size()) {
+        return;
+    }
+    // the end of the thread's stack that Qore allows is the same at each entry of the thread
+    uintptr_t sp = reinterpret_cast<uintptr_t>(__builtin_frame_address(0));
+    uintptr_t limit = sp - remaining + QORE_V8_STACK_MARGIN;
+    // the destruction of a program and the reset of handles are not refused for their stack (an entry is refused with
+    // less than QORE_V8_ENTRY_STACK_MARGIN left): with less than QORE_V8_STACK_MARGIN left, the limit is put at this
+    // frame, so that JavaScript run there (an exit handler) gets a RangeError at once, and V8's own frames below it
+    // lie in the part that V8 takes, which then ends within Qore's stack guard (QORE_STACK_GUARD) at the end of the
+    // thread's stack
+    if (limit > sp) {
+        limit = sp;
+    }
+    // set again each time a thread takes the isolate's lock, as the part of the stack that V8 takes is kept by the
+    // isolate, not by the thread (no code of this module gives the lock up with a v8::Unlocker while it is used)
+    isolate->SetStackLimit(limit);
+}
+
 int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
     if (checkSpinValid(xsink)) {
         return -1;
@@ -2086,6 +2125,7 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
         // the handles of the objects destroyed while another thread held the lock (qoretechnologies/qore#7963)
         resetPendingHandles();
         v8::Isolate::Scope isolate_scope(isolate);
+        setStackLimit();
         v8::HandleScope handle_scope(isolate);
         // a heap check requested while no thread held the lock is made now (qoretechnologies/qore#9288)
         QoreV8HeapCheckScope heap_check_scope(this);
@@ -2133,6 +2173,7 @@ int QoreV8Program::spinEventLoop(ExceptionSink* xsink) {
         // the handles of the objects destroyed while another thread held the lock (qoretechnologies/qore#7963)
         resetPendingHandles();
         v8::Isolate::Scope isolate_scope(isolate);
+        setStackLimit();
         v8::HandleScope handle_scope(isolate);
         // a heap check requested while no thread held the lock is made now (qoretechnologies/qore#9288)
         QoreV8HeapCheckScope heap_check_scope(this);
@@ -2373,6 +2414,10 @@ v8::Local<v8::Value> QoreV8Program::getV8Value(const QoreValue val_arg, Exceptio
         }
 
         case NT_LIST: {
+            QoreV8ValueDepthHelper depth_helper(xsink);
+            if (!depth_helper) {
+                return v8::Null(isolate);
+            }
             const QoreListNode* l = val.get<const QoreListNode>();
             std::vector<v8::Local<v8::Value>> vec;
             vec.reserve(l->size());
@@ -2389,6 +2434,10 @@ v8::Local<v8::Value> QoreV8Program::getV8Value(const QoreValue val_arg, Exceptio
         }
 
         case NT_HASH: {
+            QoreV8ValueDepthHelper depth_helper(xsink);
+            if (!depth_helper) {
+                return v8::Null(isolate);
+            }
             const QoreHashNode* h = val.get<const QoreHashNode>();
             v8::Local<v8::Context> context = ctx.Get(isolate);
             v8::Local<v8::Object> obj = v8::Object::New(isolate);

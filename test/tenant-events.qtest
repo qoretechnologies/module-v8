@@ -90,6 +90,7 @@ hash<auto> sub call(string what, hash<auto> ctx, *list<auto> args) {
             \noDomainSourceTest());
         addTestCase("a sandboxed caller cannot dispatch a call as trusted code", \dispatchTrustedTest());
         addTestCase("a failed function's error comes after its events", \errorTest());
+        addTestCase("an event nested too deeply ends the source with an error", \deepEventTest());
         addTestCase("a source that queues its limit of events is stopped and reported", \overflowTest());
         addTestCase("a source over the memory limit is stopped and reported", \heapTest());
         addTestCase("a function in a busy loop is stopped", \spinStopTest());
@@ -310,6 +311,29 @@ hash<auto> sub call(string what, hash<auto> ctx, *list<auto> args) {
         assertEq((0,), (map $1.n, rv.events), sprintf("%y", rv));
         assertEq("TS-TENANT-ACTION-ERROR", rv.err);
         assertEq("ev-boom", rv.desc);
+    }
+
+    deepEventTest() {
+        # an event of 100 levels is pulled as it was emitted
+        string id = start("c", "deep-events", {"depth": 100});
+        on_exit call("stop", "c", (id,));
+        hash<auto> rv = pollFor("c", id, 2);
+        assertEq((0, 1), (map $1.n, rv.events), sprintf("%y", rv));
+        auto v = rv.events[1].deep;
+        int n = 0;
+        while (v.typeCode() == NT_HASH) {
+            v = v.a;
+            ++n;
+        }
+        assertEq(100, n);
+        # one of 10,000 levels is refused in emit(), which ends the function with the error after the first event
+        string id2 = start("c", "deep-events", {"depth": 10000});
+        on_exit call("stop", "c", (id2,));
+        # the error comes after the event (asking for one more than there is)
+        rv = pollFor("c", id2, 2);
+        assertEq((0,), (map $1.n, rv.events), sprintf("%y", rv));
+        # the source ends with the call's error (its text is not kept through the rejected promise yet)
+        assertEq("TS-TENANT-ACTION-ERROR", rv.err);
     }
 
     overflowTest() {
