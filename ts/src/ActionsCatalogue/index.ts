@@ -22,6 +22,7 @@ import {
   runWithTriggerCheckpoint,
 } from '../global/helpers/trigger-checkpoint';
 import { Debugger, DebugLevels } from '../utils/Debugger';
+import { supportsSinglePoll } from './single-poll-triggers';
 
 if (process.env.TS_DEBUG) {
   Debugger.level = DebugLevels.Verbose;
@@ -230,6 +231,9 @@ if (process.env.CUSTOM_APPS_DIR) {
  * The original function is also called with the checkpoint as its fourth argument, so a trigger that wants
  * to drive the cursor itself can simply declare the parameter.
  *
+ * An action that the host can also run for single polls gets `single_poll: true`, which the module reads and
+ * takes out of the registered action.
+ *
  * @param action - the action being registered.
  * @returns the action, with its event function wrapped when it has one.
  */
@@ -242,6 +246,7 @@ export const withCheckpointSupport = (action: TQoreAppAction): TQoreAppAction =>
 
   return {
     ...action,
+    ...(supportsSinglePoll(action.app, action.action) && { single_poll: true }),
     // the original's return value is propagated: an async event function returns a promise that the
     // Qore side awaits, so discarding it here would let the host treat the function as already
     // finished and would swallow a rejection

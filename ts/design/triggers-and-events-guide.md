@@ -111,7 +111,11 @@ This tracks the last seen update timestamp per item and fires when it changes.
 
 A host can also run an event function for one poll instead of keeping it running. The checkpoint then has a
 `poll` member with `max_events` and, if the host knows it, `since`, the time at which the trigger was set up.
-Both helpers handle it, so a trigger that uses one of them needs no code of its own:
+Both helpers handle it, so a trigger that uses one of them needs no code of its own. A host runs only the
+triggers that are listed in `src/ActionsCatalogue/single-poll-triggers.ts`, so **add the trigger there** once the
+points below hold for it; without that it can only be kept running.
+
+In a single poll:
 
 - `getItems` runs once, what is new is delivered (at most `max_events` items), and the function returns
   without waiting.
