@@ -70,7 +70,8 @@ exports.actionsCatalogue = {registerAppActions: function(api) {
         return {
             login_server: o.login_server,
             oauth2_token_url: o.login_server + '/token',
-            seen: JSON.stringify([o.login_server, a.login_server || null, o.note || null, o.token]),
+            seen: JSON.stringify([o.login_server, a.login_server || null, o.note || null, o.token,
+                o.region || null, a.region || null]),
         };
     };
     api.registerApp({name: 'OAuth2AnswerFixture', display_name: 'Fixture', short_desc: 'Fixture', desc: 'A local app.',
@@ -80,6 +81,7 @@ exports.actionsCatalogue = {registerAppActions: function(api) {
         rest_modifiers: {
             options: {
                 login_server: {display_name: 'Login server', short_desc: 'Login', desc: 'The server', type: 'string'},
+                region: {display_name: 'Region', short_desc: 'Region', desc: 'The region', type: 'string'},
                 seen: {display_name: 'Seen', short_desc: 'Seen', desc: 'What the function was given', type: 'string'},
             },
             set_options_post_auth_code: f,
@@ -137,13 +139,15 @@ exports.actionsCatalogue = {registerAppActions: function(api) {
     #! an answer with a value that has the name of an option, and one with a name of its own
     private hash<auto> answer() {
         return {"token_type": "Bearer", "access_token": "second-token", "refresh_token": "refresh",
-            "login_server": url + "/second", "note": "text"};
+            "login_server": url + "/second", "region": "second", "note": "text"};
     }
 
     connectionTest() {
         hash<auto> rv = connection().processOAuth2TokenResponse(answer());
         assertEq("second-token", rv.token);
-        assertEq((url + "/login", url + "/second", "text", "second-token"), parse_json(rv.seen));
+        assertEq((url + "/login", url + "/second", "text", "second-token", NOTHING, "second"),
+            parse_json(rv.seen), "also not in place of an option that is not set");
+        assertNothing(rv.region);
         assertEq(url + "/login", rv.login_server);
         assertEq(url + "/login/token", rv.oauth2_token_url);
     }
