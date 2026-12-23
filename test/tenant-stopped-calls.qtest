@@ -342,6 +342,9 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
                         File f();
                         # returns when the build has opened the FIFO
                         f.open2(fifo, O_WRONLY);
+                        # a stopped build closes the FIFO at once: it keeps a reader until the script is written
+                        File keep();
+                        keep.open2(fifo, O_RDONLY | O_NONBLOCK);
                         stop();
                         f.write("throw new Error('cannot be built');\n");
                     }, sub () {
