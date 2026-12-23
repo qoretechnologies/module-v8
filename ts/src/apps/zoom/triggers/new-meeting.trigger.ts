@@ -1,10 +1,10 @@
 import { withRequestStatus } from '../../../global/helpers/poll-report';
-import { EQoreAppActionCode, QoreAppCreator, QorusRequest } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
+import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
-import { ZOOM_APP_NAME, ZOOM_TRIGGER_KEY_VERSION, ZoomEndpointData, ZoomError } from '../constants';
+import { ZOOM_APP_NAME, ZOOM_TRIGGER_KEY_VERSION, ZoomError } from '../constants';
 import { toZoomDate } from '../helpers/dates';
+import { listZoomItemsForTrigger } from '../helpers/list-for-trigger';
 
 type ZoomMeeting = {
   agenda: string;
@@ -99,6 +99,9 @@ const ZoomNewMeetingTrigger = QoreAppCreator.createLocalizedTrigger({
     await pollCreatedItemsForTrigger({
       trigger_name: 'zoom_new_meeting',
       uniqueField: meetingUniqueField(meeting_event_type),
+      // Zoom lists the coming six months: an old meeting that enters them is not a new one. When a meeting was
+      // created says nothing about when it starts or ends
+      createdDateField: meeting_event_type === 'upcoming' ? 'created_at' : undefined,
       keyVersion: ZOOM_TRIGGER_KEY_VERSION,
       getItems,
       update,
@@ -186,40 +189,30 @@ const fetchLatestMeetings = async (options: {
   from?: Date;
   meeting_event_type?: string;
 }) => {
-  const limit = DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
-
   try {
-    const response = await QorusRequest.get<{ data: { meetings: ZoomMeeting[] } }>(
-      {
-        path: `/users/me/meetings`,
-        params: {
-          page_size: limit.toString(),
-          ...(options.from && {
-            from: toZoomDate(new Date(options.from.getTime() - MEETINGS_FROM_LOOKBACK_MS)),
-            timezone: 'UTC',
-          }),
-          ...(options.meeting_event_type && { type: options.meeting_event_type }),
-        },
-        headers: {
-          Authorization: `Bearer ${options.token}`,
-        },
+    const meetings = await listZoomItemsForTrigger<ZoomMeeting>({
+      path: `/users/me/meetings`,
+      object: 'meetings',
+      label: 'meetings',
+      token: options.token,
+      params: {
+        ...(options.from && {
+          from: toZoomDate(new Date(options.from.getTime() - MEETINGS_FROM_LOOKBACK_MS)),
+          timezone: 'UTC',
+        }),
+        ...(options.meeting_event_type && { type: options.meeting_event_type }),
       },
-      ZoomEndpointData
-    );
+    });
 
-    const meetings = response?.data?.meetings || [];
-
-    if (meetings.length === 0) {
-      return [];
+    return meetings.map((meeting) => ({
+      ...meeting,
+      meeting_type_name: meetingTypeNames[meeting.type] || 'Unknown Meeting Type',
+    }));
+  } catch (error) {
+    if (error instanceof ZoomError) {
+      throw error;
     }
 
-    return meetings.map((meeting: ZoomMeeting) => {
-      return {
-        ...meeting,
-        meeting_type_name: meetingTypeNames[meeting.type] || 'Unknown Meeting Type',
-      };
-    });
-  } catch (error) {
     throw withRequestStatus(
       new ZoomError(`Failed to fetch latest meetings: ${error.message || error}`),
       error

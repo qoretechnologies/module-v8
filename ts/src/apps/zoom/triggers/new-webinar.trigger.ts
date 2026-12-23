@@ -1,9 +1,9 @@
 import { withRequestStatus } from '../../../global/helpers/poll-report';
-import { EQoreAppActionCode, QoreAppCreator, QorusRequest } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
+import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
-import { ZOOM_APP_NAME, ZoomEndpointData, ZoomError } from '../constants';
+import { ZOOM_APP_NAME, ZoomError } from '../constants';
+import { listZoomItemsForTrigger } from '../helpers/list-for-trigger';
 
 type ZoomWebinar = {
   agenda: string;
@@ -44,6 +44,7 @@ const ZoomNewWebinarTrigger = QoreAppCreator.createLocalizedTrigger({
     await pollCreatedItemsForTrigger({
       trigger_name: 'zoom_new_webinar',
       uniqueField: 'id',
+      createdDateField: 'created_at',
       getItems,
       update,
       should_stop,
@@ -115,36 +116,24 @@ const ZoomNewWebinarTrigger = QoreAppCreator.createLocalizedTrigger({
 export default ZoomNewWebinarTrigger;
 
 const fetchLatestWebinars = async (token: string) => {
-  const limit = DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
-
   try {
-    const response = await QorusRequest.get<{ data: { webinars: ZoomWebinar[] } }>(
-      {
-        path: `/users/me/webinars`,
-        params: {
-          page_size: limit.toString(),
-          type: 'upcoming',
-        },
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      },
-      ZoomEndpointData
-    );
+    const webinars = await listZoomItemsForTrigger<ZoomWebinar>({
+      path: `/users/me/webinars`,
+      object: 'webinars',
+      label: 'webinars',
+      token,
+      params: { type: 'upcoming' },
+    });
 
-    const webinars = response?.data?.webinars || [];
-
-    if (webinars.length === 0) {
-      return [];
+    return webinars.map((webinar) => ({
+      ...webinar,
+      webinar_type_name: webinarTypeNames[webinar.type] || 'Unknown Webinar Type',
+    }));
+  } catch (error) {
+    if (error instanceof ZoomError) {
+      throw error;
     }
 
-    return webinars.map((webinar: ZoomWebinar) => {
-      return {
-        ...webinar,
-        webinar_type_name: webinarTypeNames[webinar.type] || 'Unknown Webinar Type',
-      };
-    });
-  } catch (error) {
     throw withRequestStatus(
       new ZoomError(`Failed to fetch latest webinars: ${error.message || error}`),
       error

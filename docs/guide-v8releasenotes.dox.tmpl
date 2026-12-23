@@ -135,6 +135,8 @@
         at-least-once)
       - a stored position with whole numbers that do not fit into 32 bits, such as the ids of Zoom meetings and
         webinars, is recognized after a restart; before, the trigger delivered every listed item again
+      - a first poll that fails is tried again after the usual interval; before, the next poll delivered every listed
+        item as new
     - Odoo: incremental partner sync and shared list/filter improvements
       (<a href="https://github.com/qoretechnologies/qore/issues/8609">issue 8609</a>):
       - comparison and set operators (\c =, \c !=, \c <, \c <=, \c >, \c >=, \c like, \c ilike, \c in, \c not \c in)

@@ -1,4 +1,5 @@
 import { createPollReporter, withRequestStatus } from '../global/helpers/poll-report';
+import { runInNewContext } from 'node:vm';
 import {
   pollCreatedItemsForTrigger,
   pollUpdatedItemsForTrigger,
@@ -6,9 +7,12 @@ import {
 import { withCheckpointSupport } from '../ActionsCatalogue';
 import {
   getTriggerCheckpoint,
+  getTriggerPoll,
   ITriggerCheckpoint,
   runWithTriggerCheckpoint,
+  toEpochMs,
 } from '../global/helpers/trigger-checkpoint';
+import { PollHost } from './utils/poll-host';
 import { throughHost } from './utils/through-host';
 
 jest.mock('../global/constants', () => ({
@@ -998,5 +1002,901 @@ describe('a stored position with large numbers', () => {
     );
 
     expect(checkpoint.saved.at(-1)?.delivered).toEqual([2n ** 60n + 1n, 'a', 'b']);
+  });
+});
+
+describe('a failed first poll', () => {
+  const failure = new Error('unavailable');
+
+  it.each([
+    ['without a checkpoint', undefined],
+    ['with a checkpoint', makeCheckpoint()],
+  ])('is tried again before created items are delivered, %s', async (_, checkpoint) => {
+    const delivered: string[] = [];
+    let polls = 0;
+
+    await runWithTriggerCheckpoint(checkpoint, () =>
+      pollCreatedItemsForTrigger<ITestItem>({
+        trigger_name: 'test',
+        uniqueField: 'id',
+        getItems: async () => {
+          if (++polls <= 2) {
+            throw failure;
+          }
+
+          // the third poll is the first good one: what it lists was there before
+          return [
+            ...(polls > 3 ? [{ id: 'new', created: 30 }] : []),
+            { id: 'old-2', created: 20 },
+            { id: 'old-1', created: 10 },
+          ];
+        },
+        update: (item) => {
+          delivered.push(item.id);
+        },
+        should_stop: () => polls > 4,
+      })
+    );
+
+    expect(delivered).toEqual(['new']);
+
+    if (checkpoint) {
+      expect(checkpoint.saved[0]).toEqual({ version: 1, delivered: ['old-2', 'old-1'] });
+    }
+  });
+
+  it.each([
+    ['created', pollCreatedItemsForTrigger],
+    ['updated', pollUpdatedItemsForTrigger],
+  ])('is tried again after the usual interval, for %s items', async (_, run: any) => {
+    jest.useFakeTimers();
+
+    try {
+      let stopped = false;
+      const getItems = jest.fn().mockRejectedValue(failure);
+      const done = run({
+        trigger_name: 'test',
+        uniqueField: 'id',
+        updatedDateField: 'updated',
+        getItems,
+        update: jest.fn(),
+        should_stop: () => stopped,
+      });
+
+      // the interval is 5 ms in these tests
+      for (const polls of [1, 2, 3]) {
+        await jest.advanceTimersByTimeAsync(polls === 1 ? 0 : 1);
+        expect(getItems).toHaveBeenCalledTimes(polls);
+        await jest.advanceTimersByTimeAsync(4);
+        expect(getItems).toHaveBeenCalledTimes(polls);
+      }
+
+      stopped = true;
+      await jest.advanceTimersByTimeAsync(1);
+      await done;
+      expect(getItems).toHaveBeenCalledTimes(3);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('is tried again before updated items are delivered', async () => {
+    const delivered: string[] = [];
+    const cursors: unknown[] = [];
+    let polls = 0;
+
+    await pollUpdatedItemsForTrigger<ITestItem>({
+      trigger_name: 'test',
+      uniqueField: 'id',
+      updatedDateField: 'updated',
+      getItems: async (cursor) => {
+        cursors.push(cursor?.sinceMs);
+
+        if (++polls <= 2) {
+          throw failure;
+        }
+
+        return [
+          { id: 'a', created: 0, updated: new Date(1000).toISOString() },
+          { id: 'b', created: 0, updated: new Date(polls > 3 ? 3000 : 2000).toISOString() },
+        ];
+      },
+      update: (item) => {
+        delivered.push(item.id);
+      },
+      should_stop: () => polls > 4,
+    });
+
+    expect(delivered).toEqual(['b']);
+    // each try is a first poll, which has no cursor
+    expect(cursors.slice(0, 4)).toEqual([undefined, undefined, undefined, 2000]);
+  });
+
+  it('is not tried again once the trigger is stopped', async () => {
+    let polls = 0;
+    let stopped = false;
+
+    await pollCreatedItemsForTrigger<ITestItem>({
+      trigger_name: 'test',
+      uniqueField: 'id',
+      getItems: async () => {
+        ++polls;
+        stopped = true;
+        throw failure;
+      },
+      update: jest.fn(),
+      should_stop: () => stopped,
+    });
+
+    expect(polls).toBe(1);
+  });
+
+  it('ends when the trigger is stopped during the wait', async () => {
+    let polls = 0;
+    let checks = 0;
+
+    await pollCreatedItemsForTrigger<ITestItem>({
+      trigger_name: 'test',
+      uniqueField: 'id',
+      getItems: async () => {
+        ++polls;
+        throw failure;
+      },
+      update: jest.fn(),
+      // the first check follows the failure, the second one the wait
+      should_stop: () => ++checks > 1,
+    });
+
+    expect(polls).toBe(1);
+  });
+});
+
+describe('the request for a single poll', () => {
+  const requestOf = (poll: unknown) =>
+    runWithTriggerCheckpoint({ get: () => undefined, set: () => undefined, poll } as any, () =>
+      getTriggerPoll()
+    );
+
+  it('is absent without a checkpoint and when the host keeps polling', () => {
+    expect(getTriggerPoll()).toBeUndefined();
+    expect(requestOf(undefined)).toBeUndefined();
+    expect(requestOf(null)).toBeUndefined();
+  });
+
+  it('takes the start as a date, a string or a number', () => {
+    const at = Date.parse('2026-12-23T10:00:00Z');
+
+    expect(requestOf({ max_events: 5 })).toEqual({ maxEvents: 5 });
+    expect(requestOf({ max_events: 5, since: null })).toEqual({ maxEvents: 5 });
+    expect(requestOf({ max_events: 5, since: new Date(at) })).toEqual({
+      maxEvents: 5,
+      sinceMs: at,
+    });
+    expect(requestOf({ max_events: 5, since: at })).toEqual({ maxEvents: 5, sinceMs: at });
+    expect(requestOf({ max_events: 5, since: '2026-12-23T11:00:00+01:00' })).toEqual({
+      maxEvents: 5,
+      sinceMs: at,
+    });
+  });
+
+  it.each([undefined, 0, -1, 1.5, NaN, '10'])('is refused with max_events %p', (max_events) => {
+    expect(() => requestOf({ max_events })).toThrow(
+      'A single poll needs a positive number of events'
+    );
+  });
+
+  it.each(['', 'yesterday', {}, true])('is refused with the start %p', (since) => {
+    expect(() => requestOf({ max_events: 1, since })).toThrow('is not a time');
+  });
+
+  it('reads a stored time as a string, a date or a number, and nothing else', () => {
+    expect(toEpochMs('1970-01-01T00:00:01.000Z')).toBe(1000);
+    expect(toEpochMs(new Date(1000))).toBe(1000);
+    expect(toEpochMs(1000)).toBe(1000);
+    // a date that was made in another context is a date too
+    expect(toEpochMs(runInNewContext('new Date(1000)'))).toBe(1000);
+    // the host states its times with microseconds and an offset
+    expect(toEpochMs('2026-12-23T13:00:00.123456+01:00')).toBe(
+      Date.parse('2026-12-23T12:00:00.123Z')
+    );
+
+    for (const value of [undefined, null, '', 'x', {}, [], true, new Date(NaN)]) {
+      expect(toEpochMs(value)).toBeNaN();
+    }
+  });
+});
+
+describe('single polls of created items', () => {
+  const HOUR = 60 * 60 * 1000;
+  const NOW = Date.parse('2026-12-23T12:00:00.500Z');
+  let now = NOW;
+
+  /** An item created `minutes` before the noon of the test's day. */
+  const itemAt = (id: string, minutes: number) => ({
+    id,
+    created: 0,
+    created_at: new Date(NOW - 500 - minutes * 60_000).toISOString(),
+  });
+  const ids = (events: any[]) => events.map(({ id }) => id);
+
+  beforeEach(() => {
+    now = NOW;
+    jest.spyOn(Date, 'now').mockImplementation(() => now);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  /** Runs one poll over `items`; `opts` are further options of the helper. */
+  const poll = (
+    host: PollHost,
+    items: any[] | (() => any[] | Promise<any[]>),
+    request?: { max_events?: number; since?: any },
+    opts: Record<string, any> = {}
+  ) =>
+    host.poll(
+      (update, should_stop) =>
+        pollCreatedItemsForTrigger<any>({
+          trigger_name: 'test',
+          uniqueField: 'id',
+          getItems: async () => (typeof items === 'function' ? items() : items),
+          update,
+          should_stop,
+          ...opts,
+        }),
+      request
+    );
+
+  it('delivers nothing in the first poll and only what is new in the second', async () => {
+    const host = new PollHost();
+    const getItems = jest.fn(() => [itemAt('b', 1), itemAt('a', 2)]);
+
+    const first = await poll(host, getItems);
+    expect(first).toEqual({ events: [], emitted: [], more: false, stores: 1 });
+    expect(getItems).toHaveBeenCalledTimes(1);
+    expect(host.position).toEqual({
+      version: 1,
+      delivered: ['b', 'a'],
+      lastPollTime: '2026-12-23T12:00:00.500Z',
+      since: '2026-12-23T12:00:00.500Z',
+    });
+
+    now += 10 * 60_000;
+    // newest first, as a "latest N" API returns
+    const second = await poll(host, [
+      itemAt('d', -2),
+      itemAt('c', -1),
+      itemAt('b', 1),
+      itemAt('a', 2),
+    ]);
+    expect(ids(second.events)).toEqual(['c', 'd']);
+    expect(second).toMatchObject({ more: false, stores: 1 });
+    expect(host.position).toMatchObject({
+      delivered: ['b', 'a', 'c', 'd'],
+      lastPollTime: '2026-12-23T12:10:00.500Z',
+      since: '2026-12-23T12:00:00.500Z',
+    });
+
+    const third = await poll(host, [
+      itemAt('d', -2),
+      itemAt('c', -1),
+      itemAt('b', 1),
+      itemAt('a', 2),
+    ]);
+    expect(third).toMatchObject({ events: [], more: false, stores: 1 });
+  });
+
+  it('delivers an item that is listed twice once', async () => {
+    const host = new PollHost();
+
+    await poll(host, []);
+    const { events } = await poll(host, [itemAt('a', -1), itemAt('b', -1), itemAt('a', -1)]);
+
+    expect(ids(events).sort()).toEqual(['a', 'b']);
+  });
+
+  it('delivers an item without a key once, also after its position was stored', async () => {
+    const host = new PollHost();
+
+    await poll(host, []);
+    expect((await poll(host, [{ name: 'no key' }])).events).toHaveLength(1);
+    expect((await poll(host, [{ name: 'no key' }])).events).toHaveLength(0);
+  });
+
+  it('orders by the ordering key, then by the creation time, then by the listing', async () => {
+    const items = [
+      { ...itemAt('x', 3), rank: 1 },
+      { ...itemAt('no-time', 0), created_at: undefined, rank: 2 },
+      { ...itemAt('y', 5), rank: 3 },
+    ];
+    const order = async (opts: Record<string, any>) => {
+      const host = new PollHost();
+      await poll(host, [], undefined, opts);
+      return ids((await poll(host, items, undefined, opts)).events);
+    };
+
+    expect(await order({ orderKey: (item: any) => item.rank })).toEqual(['x', 'no-time', 'y']);
+    expect(await order({ createdDateField: 'created_at' })).toEqual(['y', 'x', 'no-time']);
+    expect(await order({})).toEqual(['y', 'no-time', 'x']);
+  });
+
+  it('cuts a poll at max_events and loses and repeats nothing', async () => {
+    const host = new PollHost();
+    const asked: number[] = [];
+    let from = 0;
+    const opts = {
+      createdDateField: 'created_at',
+      updateLastPollTime: (time: Date) => {
+        from = time.getTime();
+        asked.push(from);
+      },
+    };
+    const items = Array.from({ length: 250 }, (_, i) => itemAt(`i${i}`, -1 - i / 10));
+    // as an app that lists only what was created since the last poll
+    const listed = () => items.filter(({ created_at }) => Date.parse(created_at) >= from).reverse();
+
+    await poll(host, [], { since: new Date(NOW) }, opts);
+
+    const all: string[] = [];
+    const counts: [number, boolean | undefined][] = [];
+    for (let i = 0; i < 4; ++i) {
+      now += 30 * 60_000;
+      const { events, more } = await poll(host, listed, { max_events: 100 }, opts);
+      all.push(...ids(events));
+      counts.push([events.length, more]);
+    }
+
+    expect(counts).toEqual([
+      [100, true],
+      [100, true],
+      [50, false],
+      [0, false],
+    ]);
+    expect(all).toEqual(ids(items));
+    // the time moves on only after the poll that delivered the rest
+    expect(asked).toEqual([NOW, NOW, NOW, NOW, NOW + 90 * 60_000]);
+  });
+
+  it('is complete when it delivers exactly max_events items', async () => {
+    const host = new PollHost();
+
+    await poll(host, []);
+    const { events, more } = await poll(host, [itemAt('b', -1), itemAt('a', -2)], {
+      max_events: 2,
+    });
+
+    expect(events).toHaveLength(2);
+    expect(more).toBe(false);
+  });
+
+  it('stores what was delivered before an error, and goes on after it', async () => {
+    const host = new PollHost();
+    const failure = new Error('failed');
+    const items = ['e', 'd', 'c', 'b', 'a'].map((id) => itemAt(id, -1));
+
+    await poll(host, []);
+    const before = host.position.lastPollTime;
+    now += HOUR;
+
+    let updates = 0;
+    const cut = await host.poll((update, should_stop) =>
+      pollCreatedItemsForTrigger<any>({
+        trigger_name: 'test',
+        uniqueField: 'id',
+        getItems: async () => items,
+        update: (item) => {
+          if (++updates > 3) {
+            throw failure;
+          }
+          return update(item);
+        },
+        should_stop,
+      })
+    );
+
+    expect(ids(cut.events)).toEqual(['a', 'b', 'c']);
+    expect(cut).toMatchObject({ more: true, stores: 1, error: failure });
+    expect(host.position.lastPollTime).toBe(before);
+
+    expect(ids((await poll(host, items)).events)).toEqual(['d', 'e']);
+  });
+
+  it('throws an error before the first event and stores no position', async () => {
+    const failure = new Error('failed');
+    const failing = () => {
+      throw failure;
+    };
+    const host = new PollHost();
+
+    // the first poll
+    expect(await poll(host, failing)).toMatchObject({ events: [], stores: 0, error: failure });
+    expect(host.position).toBeUndefined();
+
+    await poll(host, []);
+    const before = host.position;
+
+    // a later poll, and its first delivery
+    expect(await poll(host, failing)).toMatchObject({ events: [], stores: 0, error: failure });
+    expect(await poll(host, [itemAt('a', -1)], undefined, { update: failing })).toMatchObject({
+      events: [],
+      stores: 0,
+      error: failure,
+    });
+    expect(host.position).toBe(before);
+  });
+
+  it('ends with its position when the host stops it', async () => {
+    const host = new PollHost();
+
+    await poll(host, []);
+    let updates = 0;
+    const { emitted, more } = await poll(host, [itemAt('b', -1), itemAt('a', -1)], undefined, {
+      update: () => {
+        ++updates;
+      },
+      should_stop: () => updates > 0,
+    });
+
+    expect(emitted).toEqual([]);
+    expect(updates).toBe(1);
+    expect(more).toBe(true);
+  });
+
+  it('hands the time of the last poll to the trigger before it lists', async () => {
+    const host = new PollHost();
+    const calls: string[] = [];
+    const opts = { updateLastPollTime: (time: Date) => calls.push(time.toISOString()) };
+    const list = () => {
+      calls.push('list');
+      return [];
+    };
+
+    // without a start there is no time to hand over
+    await poll(host, list, undefined, opts);
+    now += 8 * HOUR;
+    await poll(host, list, undefined, opts);
+    now += HOUR;
+    await poll(host, list, undefined, opts);
+
+    expect(calls).toEqual([
+      'list',
+      '2026-12-23T12:00:00.500Z',
+      'list',
+      '2026-12-23T20:00:00.500Z',
+      'list',
+    ]);
+
+    calls.length = 0;
+    await poll(new PollHost(), list, { since: new Date(NOW - HOUR) }, opts);
+    expect(calls).toEqual(['2026-12-23T11:00:00.500Z', 'list']);
+  });
+
+  it('takes the time of a poll before it lists', async () => {
+    const host = new PollHost();
+
+    await poll(host, () => {
+      now += 5 * 60_000;
+      return [];
+    });
+
+    expect(host.position.lastPollTime).toBe('2026-12-23T12:00:00.500Z');
+  });
+
+  it('reports no unchanged item, however many are listed', async () => {
+    const host = new PollHost();
+    const items = Array.from({ length: 1200 }, (_, i) => itemAt(`i${i}`, i));
+
+    for (let i = 0; i < 5; ++i) {
+      expect(await poll(host, items)).toMatchObject({ events: [], more: false });
+    }
+  });
+
+  it('keeps the latest 1000 keys of items that are no longer listed', async () => {
+    const host = new PollHost();
+    const page = (from: number, count: number) =>
+      Array.from({ length: count }, (_, i) => itemAt(`i${from + i}`, 0));
+
+    await poll(host, page(0, 1200));
+    await poll(host, page(1100, 100));
+
+    const { delivered } = host.position;
+    expect(delivered).toHaveLength(1100);
+    expect(delivered[0]).toBe('i100');
+    expect(delivered.slice(-100)).toEqual(ids(page(1100, 100)));
+  });
+
+  describe('with the time of the start', () => {
+    const since = new Date(NOW);
+    const created = { createdDateField: 'created_at' };
+    const items = [
+      { ...itemAt('after', -1) },
+      { ...itemAt('same-second', 0) },
+      { ...itemAt('just-before', 1) },
+      { ...itemAt('none', 0), created_at: undefined },
+      { ...itemAt('null', 0), created_at: null },
+      { ...itemAt('bad', 0), created_at: 'soon' },
+    ];
+
+    it('delivers in the first poll what was created since then', async () => {
+      const host = new PollHost();
+      now += 5 * 60_000;
+
+      const { events, more } = await poll(host, items, { since }, created);
+
+      // the app states whole seconds, the start has half a second more
+      expect(ids(events)).toEqual(['same-second', 'after']);
+      expect(more).toBe(false);
+      expect(host.position.since).toBe('2026-12-23T12:00:00.500Z');
+      expect((await poll(host, items, { since }, created)).events).toEqual([]);
+    });
+
+    it('delivers nothing in the first poll without a start or a creation time', async () => {
+      expect((await poll(new PollHost(), items, undefined, created)).events).toEqual([]);
+      expect((await poll(new PollHost(), items, { since })).events).toEqual([]);
+    });
+
+    it('counts a start in the future as now', async () => {
+      const host = new PollHost();
+
+      await poll(host, [], { since: new Date(NOW + HOUR) }, created);
+      expect(host.position.since).toBe('2026-12-23T12:00:00.500Z');
+    });
+
+    it('keeps the start of the first poll', async () => {
+      const host = new PollHost();
+
+      await poll(host, [], { since }, created);
+
+      for (let i = 0; i < 2; ++i) {
+        now += 3 * HOUR;
+        await poll(host, [], { since: new Date(now) }, created);
+        expect(host.position.since).toBe('2026-12-23T12:00:00.500Z');
+      }
+
+      // created half an hour after that start, and listed only now
+      const page = [itemAt('late', -30), itemAt('old', 61)];
+      const { events } = await poll(host, page, { since: new Date(now) }, created);
+      expect(ids(events)).toEqual(['late']);
+    });
+
+    it('cuts the first poll as any other', async () => {
+      const host = new PollHost();
+      const page = [itemAt('c', -3), itemAt('b', -2), itemAt('a', -1), itemAt('old', 1)];
+      now += 10 * 60_000;
+
+      const first = await poll(host, page, { since, max_events: 2 }, created);
+      expect(ids(first.events)).toEqual(['a', 'b']);
+      expect(first.more).toBe(true);
+      // nothing before the start is asked for again, and nothing after it is skipped
+      expect(host.position.lastPollTime).toBe('2026-12-23T12:00:00.500Z');
+
+      const second = await poll(host, page, { since, max_events: 2 }, created);
+      expect(ids(second.events)).toEqual(['c']);
+      expect(second.more).toBe(false);
+    });
+
+    it('does not report an old item that is listed later, and does not store it', async () => {
+      const host = new PollHost();
+
+      await poll(host, [], { since }, created);
+      const page = [itemAt('within-the-hour', 59), itemAt('old', 61)];
+
+      expect(ids((await poll(host, page, undefined, created)).events)).toEqual(['within-the-hour']);
+      expect(host.position.delivered).toEqual(['within-the-hour']);
+    });
+  });
+
+  describe('with a position under another key version', () => {
+    it('starts again at the last complete poll', async () => {
+      const host = new PollHost();
+      const opts = { createdDateField: 'created_at' };
+
+      await poll(host, [itemAt('a', 5)], undefined, { ...opts, keyVersion: 1 });
+      now += HOUR;
+
+      const page = [
+        { ...itemAt('b', -30), key: 'B' },
+        { ...itemAt('a', 5), key: 'A' },
+      ];
+      const asked: string[] = [];
+      const { events } = await poll(host, page, undefined, {
+        ...opts,
+        uniqueField: 'key',
+        keyVersion: 2,
+        updateLastPollTime: (time: Date) => asked.push(time.toISOString()),
+      });
+
+      expect(ids(events)).toEqual(['b']);
+      expect(asked).toEqual(['2026-12-23T12:00:00.500Z']);
+      expect(host.position).toEqual({
+        version: 1,
+        keyVersion: 2,
+        delivered: ['A', 'B'],
+        lastPollTime: '2026-12-23T13:00:00.500Z',
+        since: '2026-12-23T12:00:00.500Z',
+      });
+    });
+  });
+
+  it.each([
+    ['another version', { version: 2 }],
+    ['no version', { version: undefined }],
+    ['no keys', { delivered: undefined }],
+    ['keys that are not a list', { delivered: 'a' }],
+    ['no time of the last poll', { lastPollTime: undefined }],
+    ['a time of the last poll that is none', { lastPollTime: 'x' }],
+    ['no start', { since: undefined }],
+  ])('refuses a position with %s', async (_, change) => {
+    const host = new PollHost();
+    await poll(host, []);
+    host.position = { ...host.position, ...change };
+    const getItems = jest.fn(() => []);
+
+    const { error, stores } = await poll(host, getItems);
+
+    expect(error).toEqual(new Error('The stored position of trigger test is not readable'));
+    expect(stores).toBe(0);
+    expect(getItems).not.toHaveBeenCalled();
+  });
+
+  it('reads a position whose times came back as dates', async () => {
+    const host = new PollHost();
+    await poll(host, [itemAt('a', 1)]);
+    const { lastPollTime, since } = host.position;
+    host.read = (position) => ({
+      ...position,
+      lastPollTime: new Date(lastPollTime),
+      since: new Date(since),
+    });
+
+    expect(ids((await poll(host, [itemAt('b', -1), itemAt('a', 1)])).events)).toEqual(['b']);
+  });
+
+  it('throws when the position cannot be read or stored', async () => {
+    const failure = new Error('storage');
+    const host = new PollHost();
+    await poll(host, []);
+
+    host.store = () => {
+      throw failure;
+    };
+    expect(await poll(host, [itemAt('a', -1)])).toMatchObject({ events: [], error: failure });
+
+    host.read = () => {
+      throw failure;
+    };
+    expect(await poll(host, [itemAt('a', -1)])).toMatchObject({ emitted: [], error: failure });
+  });
+
+  it('leaves the position of a trigger that keeps polling as it was', async () => {
+    const checkpoint = makeCheckpoint();
+    let polls = 0;
+
+    await runWithTriggerCheckpoint(checkpoint, () =>
+      pollCreatedItemsForTrigger<any>({
+        trigger_name: 'test',
+        uniqueField: 'id',
+        createdDateField: 'created_at',
+        keyVersion: 3,
+        getItems: async () => (++polls > 1 ? [itemAt('b', -1), itemAt('a', 1)] : [itemAt('a', 1)]),
+        update: () => undefined,
+        should_stop: () => polls > 2,
+      })
+    );
+
+    expect(JSON.stringify(checkpoint.saved)).toBe(
+      JSON.stringify([
+        { version: 1, keyVersion: 3, delivered: ['a'] },
+        { version: 1, keyVersion: 3, delivered: ['a', 'b'] },
+      ])
+    );
+  });
+});
+
+describe('single polls of updated items', () => {
+  const NOW = Date.parse('2026-12-23T12:00:00.000Z');
+  let now = NOW;
+
+  const edited = (id: string, seconds: number) => ({
+    id,
+    updated: new Date(NOW + seconds * 1000).toISOString(),
+  });
+  const ids = (events: any[]) => events.map(({ id }) => id);
+
+  beforeEach(() => {
+    now = NOW;
+    jest.spyOn(Date, 'now').mockImplementation(() => now);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  const poll = (
+    host: PollHost,
+    getItems: any[] | ((cursor?: any) => any[]),
+    request?: { max_events?: number; since?: any },
+    opts: Record<string, any> = {}
+  ) =>
+    host.poll(
+      (update, should_stop) =>
+        pollUpdatedItemsForTrigger<any>({
+          trigger_name: 'test',
+          uniqueField: 'id',
+          updatedDateField: 'updated',
+          getItems: async (cursor) =>
+            typeof getItems === 'function' ? getItems(cursor) : getItems,
+          update,
+          should_stop,
+          ...opts,
+        }),
+      request
+    );
+
+  it('delivers nothing in the first poll and only later edits after it', async () => {
+    const host = new PollHost();
+    const cursors: any[] = [];
+    const list = (items: any[]) => (cursor?: any) => {
+      cursors.push(cursor);
+      return items;
+    };
+
+    expect(await poll(host, list([edited('a', -20), edited('b', -10)]))).toMatchObject({
+      events: [],
+      more: false,
+      stores: 1,
+    });
+    expect(host.position).toEqual({
+      version: 1,
+      edits: [
+        ['a', NOW - 20_000],
+        ['b', NOW - 10_000],
+      ],
+      lastPollTime: '2026-12-23T12:00:00.000Z',
+    });
+
+    now += 60_000;
+    const second = await poll(host, list([edited('a', 30), edited('b', -10), edited('c', 20)]));
+    expect(ids(second.events)).toEqual(['c', 'a']);
+    expect(second).toMatchObject({ more: false, stores: 1 });
+    expect(cursors).toEqual([undefined, { sinceMs: NOW - 10_000, lastId: 'b' }]);
+    expect(host.position.lastPollTime).toBe('2026-12-23T12:01:00.000Z');
+
+    expect((await poll(host, [edited('a', 30), edited('c', 20)])).events).toEqual([]);
+  });
+
+  it('delivers in the first poll what was edited since the start', async () => {
+    const host = new PollHost();
+    const items = [edited('before', -1), edited('same', 0), edited('after', 1), { id: 'none' }];
+
+    const { events } = await poll(host, items, { since: new Date(NOW + 700) });
+
+    expect(ids(events)).toEqual(['same', 'after']);
+    expect((await poll(host, items)).events).toEqual([]);
+  });
+
+  it('cuts a poll at max_events and goes on after it', async () => {
+    const host = new PollHost();
+    const items = Array.from({ length: 5 }, (_, i) => edited(`i${i}`, 10 + i));
+    // as an app that lists only what was edited since the cursor
+    const listed = (cursor?: any) =>
+      items.filter(({ updated }) => !cursor || Date.parse(updated) >= cursor.sinceMs);
+
+    await poll(host, [edited('z', 0)]);
+    now += 60_000;
+
+    const first = await poll(host, listed, { max_events: 2 });
+    expect([ids(first.events), first.more]).toEqual([['i0', 'i1'], true]);
+    expect(host.position.lastPollTime).toBe('2026-12-23T12:00:00.000Z');
+
+    const second = await poll(host, listed, { max_events: 3 });
+    expect([ids(second.events), second.more]).toEqual([['i2', 'i3', 'i4'], false]);
+    expect(host.position.lastPollTime).toBe('2026-12-23T12:01:00.000Z');
+  });
+
+  it('stores what was delivered before an error', async () => {
+    const host = new PollHost();
+    const failure = new Error('failed');
+    const items = [edited('a', 1), edited('b', 2)];
+
+    await poll(host, []);
+    const emitted: string[] = [];
+    const cut = await poll(host, items, undefined, {
+      update: (item: any) => {
+        if (emitted.length) {
+          throw failure;
+        }
+        emitted.push(item.id);
+      },
+    });
+
+    expect(emitted).toEqual(['a']);
+    expect(cut).toMatchObject({ more: true, stores: 1, error: failure });
+    expect(ids((await poll(host, items)).events)).toEqual(['b']);
+  });
+
+  it('throws an error before the first event and stores no position', async () => {
+    const failure = new Error('failed');
+    const host = new PollHost();
+
+    const result = await poll(host, () => {
+      throw failure;
+    });
+
+    expect(result).toMatchObject({ stores: 0, error: failure });
+    expect(host.position).toBeUndefined();
+  });
+
+  it('reports no unchanged item, however many are listed', async () => {
+    const host = new PollHost();
+    const items = Array.from({ length: 1200 }, (_, i) => edited(`i${i}`, -i));
+
+    for (let i = 0; i < 5; ++i) {
+      expect(await poll(host, items)).toMatchObject({ events: [], more: false });
+    }
+  });
+
+  it('delivers an item without an edit time once, and again when it has one', async () => {
+    const host = new PollHost();
+
+    await poll(host, []);
+    expect(ids((await poll(host, [{ id: 'a' }])).events)).toEqual(['a']);
+    expect(host.position.edits).toEqual([['a', 0]]);
+    expect((await poll(host, [{ id: 'a' }])).events).toEqual([]);
+    expect(ids((await poll(host, [edited('a', 1)])).events)).toEqual(['a']);
+    expect((await poll(host, [{ id: 'a' }])).events).toEqual([]);
+  });
+
+  it('starts again at the last complete poll when the key version changes', async () => {
+    const host = new PollHost();
+
+    await poll(host, [edited('a', -5)], undefined, { keyVersion: 1 });
+    now += 60_000;
+    const { events } = await poll(host, [edited('A', -5), edited('B', 5)], undefined, {
+      keyVersion: 2,
+    });
+
+    expect(ids(events)).toEqual(['B']);
+    expect(host.position.keyVersion).toBe(2);
+  });
+
+  it('keeps the newest evicted edit of a retained window', async () => {
+    const host = new PollHost();
+    const opts = { retainWindowMs: 3600_000, maxRetainedItems: 1000 };
+    const cursors: any[] = [];
+    const items = Array.from({ length: 1500 }, (_, i) => edited(`i${i}`, i / 10));
+
+    await poll(host, items, undefined, opts);
+    await poll(host, [], undefined, opts);
+    await poll(
+      host,
+      (cursor) => {
+        cursors.push(cursor);
+        return [];
+      },
+      undefined,
+      opts
+    );
+
+    expect(host.position.edits).toHaveLength(1000);
+    expect(cursors[0].evictedCursor).toEqual({ sinceMs: NOW + 49_900, lastId: 'i499' });
+  });
+
+  it.each([
+    ['another version', { version: 2 }],
+    ['no edits', { edits: undefined }],
+    ['an edit without a time', { edits: [['a']] }],
+    ['an edit whose time is none', { edits: [['a', null]] }],
+    ['an evicted edit that is none', { evicted: 'a' }],
+    ['no time of the last poll', { lastPollTime: undefined }],
+  ])('refuses a position with %s', async (_, change) => {
+    const host = new PollHost();
+    await poll(host, []);
+    host.position = { ...host.position, ...change };
+
+    expect((await poll(host, [])).error).toEqual(
+      new Error('The stored position of trigger test is not readable')
+    );
   });
 });

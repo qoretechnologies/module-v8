@@ -1,10 +1,10 @@
 import { withRequestStatus } from '../../../global/helpers/poll-report';
-import { EQoreAppActionCode, QoreAppCreator, QorusRequest } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
+import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
-import { ZOOM_APP_NAME, ZOOM_TRIGGER_KEY_VERSION, ZoomEndpointData, ZoomError } from '../constants';
+import { ZOOM_APP_NAME, ZOOM_TRIGGER_KEY_VERSION, ZoomError } from '../constants';
 import { toZoomDateTime } from '../helpers/dates';
+import { listZoomItemsForTrigger } from '../helpers/list-for-trigger';
 
 type ZoomMeetingSummary = {
   meeting_end_time: string;
@@ -18,17 +18,6 @@ type ZoomMeetingSummary = {
   summary_end_time: string;
   summary_last_modified_time: string;
   summary_start_time: string;
-};
-
-/**
- * The body of `GET /users/{userId}/meeting_summaries`. On an account without the feature Zoom answers
- * with a 200 that carries only `code` and `message` ("Only available for Paid account.").
- */
-type ZoomMeetingSummariesResponse = {
-  summaries?: ZoomMeetingSummary[];
-  next_page_token?: string;
-  code?: number;
-  message?: string;
 };
 
 /**
@@ -67,6 +56,7 @@ const ZoomNewMeetingSummaryTrigger = QoreAppCreator.createLocalizedTrigger({
       // every instance of a recurring or personal-meeting-room meeting gets its own summary, and all of
       // them share `meeting_id`: the instance's UUID tells them apart
       uniqueField: 'meeting_uuid',
+      createdDateField: 'summary_created_time',
       keyVersion: ZOOM_TRIGGER_KEY_VERSION,
       getItems,
       update,
@@ -137,48 +127,34 @@ export default ZoomNewMeetingSummaryTrigger;
  * @param from - the time of the last poll; the request lists the summaries created from an hour before
  * it, see {@link SUMMARIES_FROM_LOOKBACK_MS}. Without it the latest summaries are listed.
  */
-const fetchLatestMeetingSummaries = async (token: string, from?: Date) => {
-  const limit = DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
-  let response: { data?: ZoomMeetingSummariesResponse } | undefined;
-
+const fetchLatestMeetingSummaries = async (
+  token: string,
+  from?: Date
+): Promise<ZoomMeetingSummary[]> => {
   try {
-    response = await QorusRequest.get<{ data: ZoomMeetingSummariesResponse }>(
-      {
-        // the user's own summaries: `/meetings/meeting_summaries` lists the whole account's and needs an
-        // admin scope, which a user-managed app cannot hold
-        path: `/users/me/meeting_summaries`,
-        params: {
-          page_size: limit.toString(),
-          ...(from && {
-            from: toZoomDateTime(new Date(from.getTime() - SUMMARIES_FROM_LOOKBACK_MS)),
-            time_filter_field: 'summary_created_time',
-          }),
-        },
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+    return await listZoomItemsForTrigger<ZoomMeetingSummary>({
+      // the user's own summaries: `/meetings/meeting_summaries` lists the whole account's and needs an
+      // admin scope, which a user-managed app cannot hold
+      path: `/users/me/meeting_summaries`,
+      object: 'summaries',
+      label: 'meeting summaries',
+      token,
+      params: from && {
+        from: toZoomDateTime(new Date(from.getTime() - SUMMARIES_FROM_LOOKBACK_MS)),
+        time_filter_field: 'summary_created_time',
       },
-      ZoomEndpointData
-    );
+      // on an account without the feature Zoom answers with a 200 that carries only `code` and `message`
+      // ("Only available for Paid account.")
+      requireList: true,
+    });
   } catch (error) {
+    if (error instanceof ZoomError) {
+      throw error;
+    }
+
     throw withRequestStatus(
       new ZoomError(`Failed to fetch latest meeting summaries: ${error.message || error}`),
       error
     );
   }
-
-  const summaries = response?.data?.summaries;
-
-  if (!Array.isArray(summaries)) {
-    const message = response?.data?.message;
-
-    if (typeof message === 'string' && message) {
-      // say what Zoom said rather than report an empty feed: the account has no summaries to list
-      throw new ZoomError(`Zoom did not list the meeting summaries: ${message}`);
-    }
-
-    return [];
-  }
-
-  return summaries;
 };
