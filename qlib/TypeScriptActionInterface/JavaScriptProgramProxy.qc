@@ -118,6 +118,9 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         #! Current command in progress
         hash<auto> command_in_progress;
 
+        #! The number of commands sent; each command has its number, which its reply must repeat
+        int command_count = 0;
+
         #! Whether the reply to the current command has started to arrive
         bool reply_started;
 
@@ -1747,11 +1750,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     }
 
     private:internal removeEventSource(string ekey) {
-        bool stop;
-        {
-            global_lock.lock();
-            on_exit global_lock.unlock();
-
+        bool stop = False;
+        # also when the thread is cancelled: the child has been ended then, and a restarted child must not start the
+        # event for an observer whose registration failed
+        defer_thread_cancel(sub () {
+            AutoLock al(global_lock);
             remove event.omap{ekey};
             remove event_commits{ekey};
             if (!event.omap) {
@@ -1760,11 +1763,16 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 remove emap{self.uniqueHash()};
                 stop = True;
             }
-        }
+        });
         # stopEventListener() must run without global_lock held: the listener thread can call notify() callbacks
         # that need global_lock through the JS proxy pool, which would deadlock
         if (stop) {
-            stopEventListener();
+            try {
+                stopEventListener();
+            } catch (hash<ExceptionInfo> ex) {
+                # the thread is cancelled: the listener ends with its child, and the error of the setup counts
+                info("Not waiting for the event listener: %s: %s", ex.err, ex.desc);
+            }
         }
     }
 
@@ -1868,14 +1876,15 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             }
             # the reply is waited for until the deadline with no wake-up before it (module-v8#298)
             *Process target = proc;
+            # as the command failed: a command of another thread can change self.reply_started while the pinned child is
+            # ended and waited for
+            bool cmd_reply_started = False;
             try {
                 sendCommandArgs(NOTHING, PC_RELEASE_EVENT, key, limit, True, RF_NO_EVENT | RF_NO_RESTART, True,
-                    \target);
+                    \target, \cmd_reply_started);
             } catch (hash<ExceptionInfo> ex) {
-                # capture reply_started before killChild() so a concurrent restart/command on another thread
-                # cannot overwrite self.reply_started while we terminate and wait on the pinned child
-                bool cmd_reply_started = reply_started;
-                if (target && target.running()) {
+                # a child that has not answered in time has been ended by sendCommandArgs()
+                if (target && (target.running() || ex.err == "SOCKET-TIMEOUT")) {
                     int pid = target.id();
                     # the event function owns the JavaScript state of the child and cannot be stopped safely inside
                     # it: the child process is terminated and bounded-waited, and the next command starts a new child
@@ -2005,21 +2014,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         # longer, by the time it allows any other command, to detect a child that does not answer at all.  Event
         # functions, which have no limit, are never sent this way; they are started with PC_SETUP_EVENT
         date limit = api.to ?? TsaiProcessState::Internal.getCallTimeout();
-        auto rv;
-        *Process target;
-        try {
-            rv = sendCommandArgs(limit, PC_CALL, args, limit + DefaultRequestTimeout, NOTHING, NOTHING, NOTHING,
-                \target);
-        } catch (hash<ExceptionInfo> ex) {
-            if (ex.err == "SOCKET-TIMEOUT" && target && target.running()) {
-                # the child did not answer, and an answer it sent later would be read as the answer to the next
-                # command; terminate it, so that the next command starts a new child
-                error("Child PID %d did not answer call %y within %y; terminating it", target.id(), api.label,
-                    limit + DefaultRequestTimeout);
-                terminateAndWait(target);
-            }
-            rethrow;
-        }
+        auto rv = sendCommandArgs(limit, PC_CALL, args, limit + DefaultRequestTimeout);
         debug("getAsyncValue(%y): %y", TSAI::argSummary(argv), TSAI::argSummary(rv));
         return rv;
     }
@@ -2796,7 +2791,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     }
 
     #! Sends a command from the parent to the child with a response
-    /** @param io_timeout the time limit of a call, which the child applies
+    /** A command has a number, which its reply repeats.  Once the command has begun to be sent, only its complete
+        reply leaves the child as it is, also a reply that reports an error (\c CC_ERR): when the command ends in any
+        other way (the thread is cancelled or interrupted, the reply does not arrive in time, cannot be read or is
+        the reply to another command), the child is ended, and the next command starts a new one.  Such a command is
+        not sent again.
+
+        @param io_timeout the time limit of a call, which the child applies
         @param cmd the command
         @param args the arguments of the command
         @param response_timeout the time the parent waits for the reply
@@ -2807,7 +2808,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     */
     private:internal auto sendCommandArgs(*date io_timeout, string cmd, *softlist<auto> args,
             date response_timeout = DefaultRequestTimeout, *bool no_restart_event, *int restart_flags,
-            *bool deadline, *reference<*Process> out_proc) {
+            *bool deadline, *reference<*Process> out_proc, *reference<bool> out_reply_started) {
         @debug {
             *string response_timeout_ms = getenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS");
             if (response_timeout_ms && response_timeout_ms.val()) {
@@ -2822,13 +2823,18 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             }
         }
         checkNotInherited();
-        string yaml = makeSend(cmd, {"args": args});
+        int no = ++command_count;
+        string yaml = makeSend(cmd, {"no": no, "args": args});
         hash<auto> h;
         RetryCounter rc();
         int flags = restart_flags ?? (no_restart_event ? RF_NO_EVENT : 0);
 
+        # the child that gets the command: another thread can replace it by a new one meanwhile
         *Process cmd_proc;
+        *Socket cmd_sock;
         while (True) {
+            # True from the start of the send until the complete reply has been read
+            bool pending = False;
             try {
                 command_in_progress = {
                     "cmd": cmd,
@@ -2837,7 +2843,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                     "start": now_us(),
                 };
                 if (!yaml.val()) {
-                    yaml = makeSend(cmd, {"args": args});
+                    yaml = makeSend(cmd, {"no": no, "args": args});
                 }
                 reply_started = False;
                 debug("Sending command %y", TSAI::argSummary(yaml));
@@ -2857,16 +2863,27 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                     }
                 }
                 cmd_proc = proc;
+                cmd_sock = s;
                 if (exists out_proc) {
                     out_proc = cmd_proc;
                 }
-                if (!s || !s.isOpen()) {
+                if (!cmd_sock || !cmd_sock.isOpen()) {
                     throw "SOCKET-NOT-OPEN", "command socket is closed";
                 }
+                pending = True;
                 sendString(yaml);
                 on_exit remove command_in_progress;
-                h = waitForResponse(response_timeout, deadline);
+                h = waitForResponse(response_timeout, deadline, no, \pending);
             } catch (hash<ExceptionInfo> ex) {
+                out_reply_started = reply_started;
+                on_error if (pending) {
+                    endUnansweredChild(cmd, cmd_proc, cmd_sock);
+                }
+                # only a command whose child has ended before it replied, or whose socket is closed, can be sent again
+                if (pending && ex.err != "SOCKET-NOT-OPEN" && (reply_started || !isChildEndError(ex))) {
+                    error("Error running %y: %s", cmd, get_exception_string(ex));
+                    rethrow;
+                }
                 # a command with RF_NO_EVENT is retried when this call restarted the child: the restart has not set
                 # up the event source again, so the retried command is the only one that runs; an event setup sent
                 # to a child that had ended, such as one ended by a release whose event function did not return in
@@ -2876,6 +2893,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 bool own_restart;
                 bool restarted = retryIntern(ex, rc, flags, \own_restart);
                 if (restarted && (!(flags & RF_NO_EVENT) || own_restart)) {
+                    if (pending && proc == cmd_proc) {
+                        endUnansweredChild(cmd, cmd_proc, cmd_sock);
+                    }
                     info("Restarting command due to error");
                     continue;
                 }
@@ -2892,18 +2912,34 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             int cmd_pid = cmd_proc ? cmd_proc.id() : -1;
             error("Child PID %d sent a message of unknown type %y in reply to %y (valid replies: %y); terminating "
                 "it", cmd_pid, h.cmd, cmd, keys ValidResponses);
-            try {
-                if (cmd_proc && cmd_proc.running()) {
-                    terminateAndWait(cmd_proc);
-                }
-            } catch (hash<ExceptionInfo> ex) {
-                # the child can end meanwhile; the error of the command is the unknown message
-                error("Error terminating child PID %d: %s", cmd_pid, get_exception_string(ex));
-            }
+            endUnansweredChild(cmd, cmd_proc, cmd_sock);
             throw "CMD-ERROR", sprintf("Unknown response %y to command %y; valid responses: %y; the child process "
                 "has been terminated", h.cmd, cmd, keys ValidResponses);
         }
         return h.rv;
+    }
+
+    #! Ends a child that can still send the reply to a command that has ended; see sendCommandArgs()
+    /** The socket is closed first, so that nothing is read from it any more even if the child cannot be ended.  Runs
+        to its end also when the thread is cancelled, and raises no exception, as the error of the command counts.  A
+        search that the child ran is lost.  For an event source, its listener sees the end of the child and restarts
+        it, as when a child ends by itself
+    */
+    private:internal endUnansweredChild(string cmd, *Process target, *Socket sock) {
+        defer_thread_cancel(sub () {
+            try {
+                remove search_id;
+                if (sock) {
+                    sock.close();
+                }
+                # its end is waited for, so that nothing runs any more when the command fails
+                terminateAndWait(target);
+                error("Command %y ended without its complete reply; child process PID %d has been ended", cmd,
+                    target ? target.id() : -1);
+            } catch (hash<ExceptionInfo> ex) {
+                error("Error ending the child process after command %y: %s: %s", cmd, ex.err, ex.desc);
+            }
+        });
     }
 
     #! Waits for the reply to the command that has been sent and returns it
@@ -2915,13 +2951,18 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         since the call, so that the wait ends when the reply arrives or at the deadline, and the text of the reply,
         which follows its size at once, is read with \c DefaultIoTimeout; otherwise the size of the reply is read
         once a second, and the output of the child is logged in between
+        @param no the number of the command, which the reply must have; a status message has none, and is known by its
+        type
+        @param pending set to False when the complete reply has been read
 
         @throw SOCKET-TIMEOUT no reply has arrived in time
+        @throw CMD-ERROR the reply cannot be read, or is not the reply to the command
 
         @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the proxies run
         the calls of trusted code in a child process with the host's catalogues
     */
-    hash<auto> waitForResponse(date to = DefaultIoTimeout, *bool deadline) [dom=PROCESS_CONTROL] {
+    hash<auto> waitForResponse(date to = DefaultIoTimeout, *bool deadline, *int no, *reference<bool> pending)
+            [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
         int pid = proc.id();
         auto v;
@@ -2998,6 +3039,16 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 continue;
             }
             break;
+        }
+        if (v.cmd == CC_OK || v.cmd == CC_ERR) {
+            if (exists no && v.no !== no) {
+                throw "CMD-ERROR", sprintf("The child process with PID %d sent a reply %s instead of the reply to "
+                    "command %d", pid, exists v.no
+                        ? sprintf("to command %y", v.no)
+                        : "without a command number (it may have loaded another version of the TypeScriptProxy "
+                            "module)", no);
+            }
+            pending = False;
         }
         if (v.cmd == CC_ERR) {
             logChildOutput();

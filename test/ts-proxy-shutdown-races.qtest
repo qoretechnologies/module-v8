@@ -253,10 +253,14 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         Queue release();
         Queue closing_hit();
         int publish_calls = 0;
+        int hit = 0;
 
         JavaScriptProgramProxy::setTestAfterTerminateHook(sub (Process target) {
-            paused.push(target.id());
-            release.get(Guard);
+            # the shutdown ends the child as well: only the first call waits
+            if (!hit++) {
+                paused.push(target.id());
+                release.get(Guard);
+            }
         });
         JavaScriptProgramProxy::setTestClosingHook(sub () {
             closing_hit.push(True);

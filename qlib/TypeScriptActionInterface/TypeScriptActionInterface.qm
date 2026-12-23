@@ -533,6 +533,9 @@ rest_modifiers: {
       connection went on without its options; a connection created with a configuration without options no longer
       fails with \c RUNTIME-TYPE-ERROR (see @ref typescriptactioninterface_connection_errors)
       (<a href="https://github.com/qoretechnologies/qore/issues/8493">issue 8493</a>)
+    - a command that ends without its complete answer (its thread is cancelled, for example, or a dynamic type or
+      options call exceeds its time) ends the \c ts-proxy child process, and the next command starts a new one; every
+      answer has the number of its command
     - an app's \c ping_response_errors REST modifier declares the errors that its API reports in a successful
       response; the connection's ping, synchronous or polled, fails with the rule's message, where a connection with
       a refused login (Odoo's JSON-RPC answers a wrong password with HTTP 200) passed its test (see

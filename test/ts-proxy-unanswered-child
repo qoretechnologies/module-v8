@@ -1,0 +1,46 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# Stands for the ts-proxy child process in ts-proxy-unanswered.qtest, which installs it as "ts-proxy" in a directory of
+# its own: it answers each command as TS_PROXY_UNANSWERED_MODE says
+%modern
+%requires yaml
+%requires TypeScriptProxy
+%exec-class Child
+
+class Child inherits TypeScriptProxy::TypeScriptProxy {
+    constructor() : TypeScriptProxy(False) {
+        string mode = getenv("TS_PROXY_UNANSWERED_MODE");
+        string path = (map regex_subst($1, "^-s=", ""), ARGV, $1 =~ /^-s=/)[0];
+        s.connectUNIX(path);
+        sendString(makeSend(CC_STARTED, {"pkey": getenv("TS_PROXY_PROCESS_KEY"), "pid": getpid()}));
+        while (True) {
+            hash<auto> h = getCommand(-1);
+            hash<auto> reply = {"cmd": CC_OK, "no": h.no, "rv": {"answer": (getpid(),)}};
+            if (h.cmd == PC_EXIT) {
+                break;
+            }
+            if (mode == "wrong") {
+                --reply.no;
+            } else if (mode == "missing") {
+                remove reply.no;
+            } else if (mode == "status") {
+                # a message without a number that is no reply
+                sendString(makeSend(CC_STATUS, {"info": "status"}));
+            } else if (mode == "garbage") {
+                sendString("[");
+                continue;
+            } else if (mode == "silent-records" && h.cmd == PC_GET_RECORDS) {
+                continue;
+            }
+            sendString(make_yaml(reply));
+        }
+        exit(0);
+    }
+
+    private info(string fmt, ...) {}
+    private error(string fmt, ...) {}
+    private fatal(string fmt, ...) {}
+}

@@ -36,11 +36,35 @@ manage event listeners without blocking core worker threads.
 3) Child executes and replies with `CC_OK` or `CC_ERR`. A `CALL` is run with its
    time limit (the action's `io_timeout_secs`, or the module's call time limit),
    and the child reports a call that exceeds it. The parent waits for the limit
-   plus `DefaultRequestTimeout` (90s); a child that has not answered by then is
-   terminated, because its late answer would be read as the answer to the next
-   command, and the next command starts a new child. Other commands wait
+   plus `DefaultRequestTimeout` (90s). Other commands wait
    `DefaultRequestTimeout`, except `RELEASE-EVENT` (see Event Release below).
 4) Parent validates responses and propagates errors.
+5) A command that ends without its complete reply ends the child (see Commands
+   without a Reply below).
+
+## Commands without a Reply
+The child answers the commands in their order. Two rules keep the commands and their replies together:
+- `sendCommandArgs()` counts a command as unanswered from the start of its send until its complete reply has been read
+  (`CC_OK`, or `CC_ERR`, an error that the child reports itself). When the command ends in that time, whatever the
+  reason (the thread is cancelled or interrupted, the reply is late, cannot be read or parsed, or is the reply to
+  another command), `endUnansweredChild()` closes the command socket and terminates the child, and the next command
+  starts a new one. This runs with the cancellation deferred (`defer_thread_cancel()`), waits for the end of the process
+  (`terminateAndWait()`), and raises no exception, so the first error stays. It ends the process and the socket that
+  got the command, never a child that another thread has started meanwhile. The command is not sent again; only one
+  whose child had ended by itself, or whose socket was closed, before a reply arrived is retried after a restart, as
+  before (see Restart Logic).
+- Each command has a number (`no`), which `TypeScriptProxy::makeSend()` repeats in its reply. A reply with another
+  number, or with none, is not accepted: the command fails with `CMD-ERROR`, and the child is ended.
+
+The parent and the child must therefore load the same version of the `TypeScriptProxy` module. A child of an older
+version sends no numbers: the first command fails with an error that says so. A new child of an older parent repeats a
+number that it did not get, which that parent ignores, so a process that runs during an upgrade can go on starting
+children.
+
+What is lost with the child: a record search ends with `SEARCH-ERROR` when its next records are read. For an event
+source, the listener sees the end of the child and restarts it with its events, as when a child ends by itself; when
+the setup of an event ends without a reply, its observer is removed, and a restarted child does not start the event.
+The pool gets a proxy back also from a cancelled thread (`JavaScriptThreadProcessPool::giveBack()`).
 
 ## Event Listener Flow
 Event actions require a dedicated event socket. The child notifies the parent
@@ -153,7 +177,8 @@ socket, which has no other sender.
 The child sends two kinds of message on the command socket: the replies to the commands (`CC_OK` and `CC_ERR`, one
 for each command, in the order of the commands; and `CC_STARTED`, the first message, which the master listener reads
 as the startup message), and the status message (`CC_STATUS`), which the `SIGUSR1` handler sends of its own accord at
-any time after the startup message. The parent tells them apart only by their type; no field marks a reply.
+any time after the startup message. The parent tells them apart by their type; a reply also has the number of its
+command (`no`), and a status message has none.
 - the parent reads the command socket only in `waitForResponse()`, while a command waits for its reply, and does not
   read it between commands; a status message sent while no command runs therefore waits in the socket and is read by
   the next command

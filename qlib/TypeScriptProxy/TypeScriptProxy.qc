@@ -123,6 +123,9 @@ public class TypeScriptProxy {
 
         #! Is this a server?
         bool server;
+
+        #! The number of the last command received by getCommand()
+        *int command_no;
     }
 
     #! Creates the object
@@ -144,13 +147,16 @@ public class TypeScriptProxy {
     }
 
     #! Creates a hash for sending
+    /** A reply (\c CC_OK, \c CC_ERR) has the number of the command that it answers (\c no), which the
+        parent checks
+    */
     private string makeSend(string cmd, *hash<auto> info) {
         # the names only: the values of a call's arguments hold the options of a connection, its secret and
         # tokens among them, and this text is logged as an error
         on_error rethrow $1.err, sprintf("%s (cannot serialize: cmd: %y info: %y)", $1.desc, cmd, keys info);
         return make_yaml({
             "cmd": cmd,
-        } + info);
+        } + (cmd == CC_OK || cmd == CC_ERR ? {"no": command_no} : NOTHING) + info);
     }
 
     #! Reads a string and returns the corresponding hash
@@ -165,6 +171,7 @@ public class TypeScriptProxy {
         if (v.cmd.typeCode() != NT_STRING) {
             throw "CMD-ERROR", sprintf("Expecting \"cmd\" as a string; got %y", v.cmd.fullType());
         }
+        command_no = v.no;
         return v;
     }
 

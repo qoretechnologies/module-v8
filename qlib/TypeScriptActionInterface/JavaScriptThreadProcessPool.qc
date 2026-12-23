@@ -112,10 +112,17 @@ public class JavaScriptThreadProcessPool {
     */
     release(JavaScriptProgramProxy p) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use the TypeScript action process pool");
-        m.lock();
-        on_exit m.unlock();
+        giveBack(p);
+    }
 
-        releaseIntern(p);
+    #! Gives a proxy back to the pool, also when the thread is cancelled
+    /** The proxy can be used by any thread again: a command that ended without its complete reply has ended the child
+    */
+    private:internal giveBack(JavaScriptProgramProxy p) {
+        defer_thread_cancel(sub () {
+            AutoLock al(m);
+            releaseIntern(p);
+        });
     }
 
     private:internal releaseIntern(JavaScriptProgramProxy p) {
@@ -156,11 +163,7 @@ public class JavaScriptThreadProcessPool {
             amap{pkey} = info;
             proxy = info.p;
         }
-        on_error {
-            m.lock();
-            on_exit m.unlock();
-            releaseIntern(remove proxy);
-        }
+        on_error giveBack(proxy);
         *hash<auto> rv = proxy.searchRecords(app, id, conn_name, conn_opts, block_size, where_cond, search_options,
             options);
         if (!rv.firstValue().lsize()) {

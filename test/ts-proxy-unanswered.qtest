@@ -1,0 +1,494 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# A command that ends without its complete reply, because its thread is cancelled for example, ends the ts-proxy child
+# process, and every reply has the number of its command
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+%requires HttpServer
+%requires v8
+
+%exec-class TsProxyUnansweredTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! answers with the path and the name in the request; "/hold" is answered when the test releases it
+class AnswerHandler inherits AbstractHttpRequestHandler {
+    public {
+        #! the names of the held requests, in the order of their arrival
+        static Queue held();
+        #! name -> releases its request
+        static hash<string, Queue> release;
+        static Mutex lck();
+    }
+
+    static Queue getRelease(string name) {
+        AutoLock al(lck);
+        return release{name} ?? (release{name} = new Queue());
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        string name = hdr."x-name";
+        string what = regex_subst(hdr.path, "^/", "");
+        if (what == "hold") {
+            held.push(name);
+            getRelease(name).get(TsProxyUnansweredTest::Guard);
+        }
+        # a child must not reuse a connection that the server closes when it is idle
+        hash<HttpResponseInfo> rv = makeResponse(200, what + " " + name, {"Content-Type": MimeTypeText});
+        rv.close = True;
+        return rv;
+    }
+}
+
+class TsProxyUnansweredTest inherits QUnit::Test {
+    public {
+        #! Safety ceiling for each wait: no wait is expected to take it
+        const Guard = 2m;
+
+        const App = "answer-test";
+
+        #! The threads and calls of the random test
+        const Threads = 6;
+        const Calls = 60;
+    }
+
+    private {
+        HttpServer server;
+        int port;
+        TmpDir dir();
+        # removed or restored after each test
+        const HookVars = ("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS", "TS_PROXY_TEST_HOLD_REPLY_RELEASE",
+            "TS_PROXY_TEST_HOLD_COMMAND", "TS_PROXY_TEST_HOLD_COMMAND_READY", "TS_PROXY_TEST_HOLD_COMMAND_RELEASE",
+            "TS_PROXY_UNANSWERED_MODE");
+        string path = getenv("PATH");
+    }
+
+    constructor() : Test("TsProxyUnanswered", "1.0") {
+        DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+        addTestCase("calls after a cancelled call", \cancelledCallTest());
+        addTestCase("a call of a new thread with the ID of a cancelled one", \reusedIdTest());
+        addTestCase("a dynamic type or options call that times out", \timedOutTypeTest());
+        addTestCase("a call that is cancelled before it is sent leaves the child", \notSentTest());
+        addTestCase("an error of the app is a complete answer", \errorAnswerTest());
+        addTestCase("a call that is cancelled while its answer is read", \cancelledReadTest());
+        addTestCase("a reply with a wrong number, without a number or unreadable", \numberTest());
+        addTestCase("a search whose command gets no reply", \searchTest());
+        addTestCase("the setup of an event that is cancelled", \cancelledSetupTest());
+        addTestCase("many threads with random cancellations", \randomTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/ts-proxy-unanswered-catalogue.js";
+        # the child process loads the app, and the module of this source tree
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("QORE_MODULE_DIR", get_script_dir() + "/../qlib"
+            + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""));
+        JavaScriptProgramPool pool("var exports = {};\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (JavaScriptProgram pgm) {});
+        pool.getProgram().getGlobal().exports.actionsCatalogue.registerAppActions(
+            TypeScriptActionInterface::getInterface());
+        TypeScriptActionInterface::initApp(App, True);
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("answer", new AnswerHandler());
+        port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+        assertTrue(TypeScriptActionInterface::startServer());
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+        if (server) {
+            server.stop();
+        }
+    }
+
+    tearDown() {
+        map unsetenv($1), HookVars;
+        setenv("PATH", path);
+    }
+
+    private AbstractDataProvider provider(string name, string action) {
+        TypeScriptAppRestConnection conn({"name": name, "url": "tsrest-answer-test://conn.example.com",
+            "opts": {"token": name, "addr": sprintf("http://127.0.0.1:%d", port)}});
+        return conn.getDataProvider().getChildProviderEx(action);
+    }
+
+    #! a call through the pool of child processes
+    private auto call(string name, string what = "quick") {
+        return provider(name, "call").doRequest({"path": what});
+    }
+
+    #! runs the code in a thread; returns its result or its error
+    private hash<auto> start(code c) {
+        Queue q();
+        int tid = background sub () {
+            try {
+                q.push({"rv": c()});
+            } catch (hash<ExceptionInfo> ex) {
+                q.push({"err": ex.err, "desc": ex.desc});
+            }
+        }();
+        return {"tid": tid, "q": q};
+    }
+
+    cancelledCallTest() {
+        Queue next();
+        Queue results();
+        int tid = background sub () {
+            try {
+                results.push(call("a", "hold"));
+            } catch (hash<ExceptionInfo> ex) {
+                results.push(ex.err);
+            }
+            clear_thread_cancel();
+            next.get(Guard);
+            try {
+                results.push(call("b"));
+            } catch (hash<ExceptionInfo> ex) {
+                results.push(ex.err + ": " + ex.desc);
+            }
+        }();
+        assertEq("a", AnswerHandler::held.get(Guard));
+        cancel_thread(tid);
+        assertEq("THREAD-CANCELLED", results.get(Guard));
+        Queue release = AnswerHandler::getRelease("a");
+        release.push();
+        next.push();
+        assertEq("quick b", results.get(Guard), "the same thread");
+        assertEq("quick c", call("c"), "another thread");
+        assertEq("quick d", call("d"));
+    }
+
+    reusedIdTest() {
+        hash<auto> t = start(auto sub () { return call("a", "hold"); });
+        assertEq("a", AnswerHandler::held.get(Guard));
+        cancel_thread(t.tid);
+        assertEq("THREAD-CANCELLED", t.q.get(Guard).err);
+        Queue release = AnswerHandler::getRelease("a");
+        release.push();
+        # the IDs are used again after all have been used
+        Queue q();
+        int count = 0;
+        while (True) {
+            bool same = False;
+            background sub () {
+                if (gettid() != t.tid) {
+                    q.push(False);
+                    return;
+                }
+                try {
+                    q.push(call("b"));
+                } catch (hash<ExceptionInfo> ex) {
+                    q.push(ex.err + ": " + ex.desc);
+                }
+            }();
+            auto rv = q.get(Guard);
+            if (rv) {
+                assertEq("quick b", rv);
+                break;
+            }
+            if (++count > 100000) {
+                testSkip("the thread ID is not used again");
+            }
+        }
+        assertEq("quick c", call("c"));
+    }
+
+    timedOutTypeTest() {
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks need the module with debugging enabled (--enable-debug)");
+        }
+        foreach string what in ("type", "options") {
+            code get = *list<string> sub (string name, string p) {
+                AbstractDataProvider prov = provider(name, "typed");
+                *hash<auto> h = what == "type"
+                    ? prov.getRequestTypeWithOptions({"path": p}).getFields()
+                    : prov.tryGetActionOptionsWithOptions(DataProviderActionCatalog::getAppActionEx(App, "typed"),
+                        {"path": p});
+                return select keys h, $1 != "path";
+            };
+            setenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS", "1000");
+            string a = what + "-a";
+            assertThrows("SOCKET-TIMEOUT", get, (a, "hold"));
+            unsetenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS");
+            assertEq(a, AnswerHandler::held.get(Guard));
+            Queue release = AnswerHandler::getRelease(a);
+            release.push();
+            assertEq("quick b", call("b"), what + ": the same thread");
+            assertEq("quick c", start(auto sub () { return call("c"); }).q.get(Guard).rv, what + ": another thread");
+        }
+    }
+
+    private static hash<AsyncCallInfo> getCallInfo(string action = "call") {
+        return <AsyncCallInfo>{
+            "app": App,
+            "action": action,
+            "type": "api_function",
+            "label": "test",
+            "key": sprintf("app-%s-%s-api_function", App, action),
+        };
+    }
+
+    #! a call with the given proxy
+    private auto call(JavaScriptProgramProxy proxy, string name, string what = "quick") {
+        hash<auto> obj = {"path": what};
+        return proxy.getAsyncValue(getCallInfo(), (obj, NOTHING, {
+            "conn_name": name,
+            "conn_opts": {"token": name, "addr": sprintf("http://127.0.0.1:%d", port)},
+        }));
+    }
+
+    notSentTest() {
+        JavaScriptProgramProxy proxy();
+        assertEq("quick a", call(proxy, "a"));
+        int pid = proxy.getInfo()."proxy-pid";
+        Counter c(1);
+        hash<auto> t = start(auto sub () {
+            c.waitForZero();
+            return call(proxy, "b");
+        });
+        cancel_thread(t.tid);
+        assertEq("THREAD-CANCELLED", t.q.get(Guard).err);
+        assertEq("quick c", call(proxy, "c"));
+        assertEq(pid, proxy.getInfo()."proxy-pid");
+    }
+
+    errorAnswerTest() {
+        JavaScriptProgramProxy proxy();
+        assertEq("quick a", call(proxy, "a"));
+        int pid = proxy.getInfo()."proxy-pid";
+        assertThrows("JAVASCRIPT-ASYNC-ERROR", "error for b", \call(), (proxy, "b", "error"));
+        assertEq("quick c", call(proxy, "c"));
+        assertEq(pid, proxy.getInfo()."proxy-pid");
+    }
+
+    #! Returns the FIFO when the other side has opened it; the test fails and does not wait for ever otherwise
+    private File openFifo(string fifo, int flags) {
+        Queue q();
+        background sub () {
+            File f();
+            f.open2(fifo, flags);
+            q.push(f);
+        }();
+        on_error {
+            # the thread ends
+            File f();
+            f.open2(fifo, O_RDWR | O_NONBLOCK);
+            q.get(Guard);
+        }
+        return q.get(Guard);
+    }
+
+    cancelledReadTest() {
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks need the module with debugging enabled (--enable-debug)");
+        }
+        string fifo = dir.path + "/reply";
+        mkfifo(fifo);
+        setenv("TS_PROXY_TEST_HOLD_REPLY_RELEASE", fifo);
+        JavaScriptProgramProxy proxy();
+        unsetenv("TS_PROXY_TEST_HOLD_REPLY_RELEASE");
+        int pid = proxy.getInfo()."proxy-pid";
+        hash<auto> t = start(auto sub () { return call(proxy, "a"); });
+        # opened when the child has sent the size of the answer, and holds its text
+        File f = openFifo(fifo, O_WRONLY);
+        cancel_thread(t.tid);
+        assertEq("THREAD-CANCELLED", t.q.get(Guard).err);
+        assertEq("quick b", call(proxy, "b"));
+        assertNeq(pid, proxy.getInfo()."proxy-pid");
+    }
+
+    #! a proxy whose child is ts-proxy-unanswered-child
+    private JavaScriptProgramProxy standIn(string mode) {
+        string bin = dir.path + "/bin";
+        if (!is_dir(bin)) {
+            mkdir(bin);
+            symlink(realpath(get_script_dir()) + "/ts-proxy-unanswered-child", bin + "/ts-proxy");
+        }
+        setenv("PATH", bin + ":" + path);
+        setenv("TS_PROXY_UNANSWERED_MODE", mode);
+        return new JavaScriptProgramProxy();
+    }
+
+    numberTest() {
+        foreach hash<auto> i in ({
+            "wrong": "to command 0",
+            "missing": "without a command number",
+            "garbage": NOTHING,
+        }.pairIterator()) {
+            JavaScriptProgramProxy proxy = standIn(i.key);
+            int pid = proxy.getInfo()."proxy-pid";
+            *hash<ExceptionInfo> err;
+            try {
+                call(proxy, "a");
+            } catch (hash<ExceptionInfo> ex) {
+                err = ex;
+            }
+            assertTrue(exists err, i.key);
+            if (i.value) {
+                assertEq("CMD-ERROR", err.err, i.key);
+                assertTrue(err.desc.find(i.value) >= 0, i.key + ": " + err.desc);
+            }
+            # the next command starts a new child
+            setenv("TS_PROXY_UNANSWERED_MODE", "right");
+            int answer = call(proxy, "b").answer[0];
+            assertNeq(pid, answer, i.key);
+            assertEq(answer, call(proxy, "c").answer[0], i.key);
+        }
+        # a status message is no reply, and has no number
+        JavaScriptProgramProxy proxy = standIn("status");
+        int pid = proxy.getInfo()."proxy-pid";
+        assertEq(pid, call(proxy, "a").answer[0]);
+        assertEq(pid, call(proxy, "b").answer[0]);
+    }
+
+    searchTest() {
+        JavaScriptProgramProxy proxy = standIn("silent-records");
+        int pid = proxy.getInfo()."proxy-pid";
+        assertEq({"answer": (pid,)}, proxy.searchRecords(App, "s1", "a", {}, 1, NOTHING, {}));
+        setenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS", "1000");
+        assertThrows("SOCKET-TIMEOUT", \proxy.getRecords(), "s1");
+        unsetenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS");
+        # the search is lost with its child
+        assertThrows("SEARCH-ERROR", \proxy.getRecords(), "s1");
+        proxy.releaseSearch("s1");
+        assertNeq(pid, proxy.searchRecords(App, "s2", "b", {}, 1, NOTHING, {}).answer[0]);
+    }
+
+    cancelledSetupTest() {
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks need the module with debugging enabled (--enable-debug)");
+        }
+        map mkfifo(dir.path + "/" + $1), ("ready", "release");
+        setenv("TS_PROXY_TEST_HOLD_COMMAND", TypeScriptProxy::PC_SETUP_EVENT);
+        setenv("TS_PROXY_TEST_HOLD_COMMAND_READY", dir.path + "/ready");
+        setenv("TS_PROXY_TEST_HOLD_COMMAND_RELEASE", dir.path + "/release");
+        JavaScriptProgramProxy proxy();
+        map unsetenv($1), HookVars;
+        int pid = proxy.getInfo()."proxy-pid";
+        TypeScriptActionEventDataProvider prov = provider("a", "event");
+        string key = sprintf("app-%s-event-event_function", App);
+        hash<auto> t = start(auto sub () { proxy.setupEventSource(prov, App, "event", key); });
+        # the child has the command
+        openFifo(dir.path + "/ready", O_RDONLY).read(1);
+        cancel_thread(t.tid);
+        assertEq("THREAD-CANCELLED", t.q.get(Guard).err);
+        # the observer is not registered, and the next command starts a new child
+        assertFalse(proxy.supportsEvent(key));
+        assertEq("quick b", call(proxy, "b"));
+        assertNeq(pid, proxy.getInfo()."proxy-pid");
+    }
+
+    randomTest() {
+        # the thread that makes the call with the name
+        hash<string, int> tids;
+        Mutex lck();
+        Queue results();
+        Counter done(Threads);
+        for (int i = 0; i < Threads; ++i) {
+            background sub (int thread) {
+                on_exit done.dec();
+                for (int j = 0; j < Calls / Threads; ++j) {
+                    string name = sprintf("t%d-%d", thread, j);
+                    hash<auto> r = {"name": name};
+                    try {
+                        # only the call can be cancelled, not the loop: a name without a thread is not cancelled
+                        on_exit defer_thread_cancel(sub () {
+                            AutoLock al(lck);
+                            remove tids{name};
+                            clear_thread_cancel();
+                        });
+                        {
+                            AutoLock al(lck);
+                            tids{name} = gettid();
+                        }
+                        r.rv = call(name, "hold");
+                    } catch (hash<ExceptionInfo> ex) {
+                        r += {"err": ex.err, "desc": ex.desc};
+                    }
+                    results.push(r);
+                }
+            }(i);
+        }
+        # each request that arrives is answered; its thread is cancelled before, after or not at all
+        int cancelled = 0;
+        int wrong = 0;
+        int answered = 0;
+        int n = 0;
+        hash<string, bool> seen;
+        while (n < Calls) {
+            if (*string name = AnswerHandler::held.empty() ? NOTHING : AnswerHandler::held.get()) {
+                if (seen{name}) {
+                    continue;
+                }
+                seen{name} = True;
+                int what = rand() % 3;
+                code cancel = sub () {
+                    AutoLock al(lck);
+                    if (*int tid = tids{name}) {
+                        cancel_thread(tid);
+                    }
+                };
+                if (what == 0) {
+                    cancel();
+                }
+                Queue release = AnswerHandler::getRelease(name);
+                release.push();
+                if (what == 1) {
+                    cancel();
+                }
+                continue;
+            }
+            *hash<auto> r;
+            try {
+                r = results.get(100ms);
+            } catch (hash<ExceptionInfo> ex) {
+                continue;
+            }
+            ++n;
+            if (r.err) {
+                assertEq("THREAD-CANCELLED", r.err, r.name + ": " + r.desc);
+                ++cancelled;
+            } else if (r.rv == "hold " + r.name) {
+                ++answered;
+            } else {
+                ++wrong;
+                assertEq("hold " + r.name, r.rv);
+            }
+        }
+        done.waitForZero();
+        assertEq(0, wrong);
+        assertGt(0, cancelled);
+        assertGt(0, answered);
+        # every proxy of the pool is in order afterwards
+        map assertEq("quick z" + $1, call("z" + $1)), xrange(1, 3);
+        if (m_options.verbose) {
+            printf("cancelled %d answered %d\n", cancelled, answered);
+        }
+    }
+}
+%else
+class TsProxyUnansweredTest inherits QUnit::Test {
+    constructor() : Test("TsProxyUnanswered", "1.0") {
+        addTestCase("external dependencies", sub () { testSkip("json, process and uuid modules are required"); });
+        set_return_value(main());
+    }
+}
+%endif
