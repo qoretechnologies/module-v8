@@ -170,13 +170,13 @@ async function runWithTimeout(promise, delay) {
 
         hash<auto> config = {
             "name": "test",
-            "url": "discord://x",
+            "url": "discord://discord.com/api",
             "opts": {
                 "token": "x",
             },
         };
         DiscordRestConnection conn(config);
-        assertEq("discord://x", conn.getUrl());
+        assertEq("discord://discord.com/api", conn.getUrl());
 
         DataProviderDataContextHelper dch({"name": "Fred"});
         AbstractDataProvider prov =
