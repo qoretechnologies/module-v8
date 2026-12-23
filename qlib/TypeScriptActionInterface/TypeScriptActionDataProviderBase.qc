@@ -387,8 +387,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             # the length of a summary is no protection; the arguments are in the module's debug messages
             TSAI::info("%y: acquiring proxy for %y", api.label, api.key);
             JavaScriptProgramProxy proxy = TsaiProcessState::server.get();
-            TSAI::info("%y: proxy (%y) acquired for %y", api.label, proxy.getInfo(), api.key);
             on_exit TsaiProcessState::server.release(proxy);
+            TSAI::info("%y: proxy (%y) acquired for %y", api.label, proxy.getInfo(), api.key);
             return proxy.getAsyncValue(api, args);
         }
 
@@ -766,8 +766,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         } else if (TSAI::checkServer()) {
             TSAI::debug("Starting proxy for app %y action %y: plain dynamic type with args: %y", app, action, options);
             JavaScriptProgramProxy proxy = TsaiProcessState::server.get();
-            TSAI::debug("Proxy started for app %y action %y: plain dynamic type with args", app, action);
             on_exit TsaiProcessState::server.release(proxy);
+            TSAI::debug("Proxy started for app %y action %y: plain dynamic type with args", app, action);
             rv = proxy.getDynamicOptions(app, action, conn.name, conn.getRealOptions(), options);
         } else {
             TSAI::debug("getActionOptionsWithOptions() exec options: %y slice: %y", options, keys slice);
@@ -815,8 +815,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             TSAI::debug("Starting proxy for app %y action %y: dynamic type with args: %y", app, action,
                 TSAI::argSummary(req));
             JavaScriptProgramProxy proxy = TsaiProcessState::server.get();
-            TSAI::debug("Proxy started for app %y action %y: dynamic type with args", app, action);
             on_exit TsaiProcessState::server.release(proxy);
+            TSAI::debug("Proxy started for app %y action %y: dynamic type with args", app, action);
             type = proxy.getDynamicType(cmd, app, action, conn.name, conn.getRealOptions(), req);
         } else {
             type = getDynamicOptionTypeIntern(rt, slice, req);

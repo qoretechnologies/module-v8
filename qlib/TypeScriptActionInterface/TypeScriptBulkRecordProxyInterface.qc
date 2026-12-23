@@ -53,10 +53,7 @@ public class TypeScriptBulkRecordProxyInterface inherits AbstractDataProviderBul
     }
 
     destructor() {
-        if (proxy) {
-            TSAI::info("Releasing search %y", id);
-            TsaiProcessState::server.releaseSearch(proxy, id);
-        }
+        release();
     }
 
     #! Returns the record description, if available
@@ -86,9 +83,18 @@ public class TypeScriptBulkRecordProxyInterface inherits AbstractDataProviderBul
         *hash<auto> rv = proxy.getRecords(id);
         if (!rv.firstValue().lsize()) {
             TSAI::info("Search %y complete", id);
-            remove proxy;
+            release();
         }
         return rv;
+    }
+
+    #! Gives the proxy back to the pool, once: at the end of the search or when the object is destroyed
+    private:internal release() {
+        if (proxy) {
+            TSAI::info("Releasing search %y", id);
+            # nothing can raise an exception between the two: the pool gets the proxy back whatever the release raises
+            TsaiProcessState::server.releaseSearch(remove proxy, id);
+        }
     }
 }
 }

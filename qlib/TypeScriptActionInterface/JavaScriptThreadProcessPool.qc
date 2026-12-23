@@ -186,9 +186,11 @@ public class JavaScriptThreadProcessPool {
         on_exit defer_thread_cancel(sub () {
             AutoLock al(m);
             string pkey = proxy.uniqueHash();
-            hash<ProxyCacheInfo> info = remove amap{pkey};
-            info.atime = now_us();
-            imap{pkey} = info;
+            # a proxy that is not in use has been given back already
+            if (*hash<ProxyCacheInfo> info = remove amap{pkey}) {
+                info.atime = now_us();
+                imap{pkey} = info;
+            }
         });
         proxy.releaseSearch(id);
     }
