@@ -68,10 +68,10 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         #! Query option set
         *hash<string, bool> query_set;
 
-        #! Request type created?
+        #! Request type created? Set only when the type is complete, after everything that belongs to it
         bool request_type_done;
 
-        #! Response type created?
+        #! Response type created? Set only when the type is complete, after everything that belongs to it
         bool response_type_done;
 
         #! Saved option override info
@@ -103,8 +103,16 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         #! Reverse map for flattened request types: request key -> dotted location -> top-level key
         static hash<string, *hash<string, string>> rreqmap = {};
 
-        #! Mutex for global request type info
+        #! Mutex for global request type info; held while a request type is built
+        /** A reader that comes while the type is built waits here.  The locks of the app's schema and @ref provlock
+            can be taken while it is held, never the other way around
+        */
         static Mutex gtlock();
+
+        #! The state of this provider from before the request type is built; set only while it is built
+        /** A build that fails is undone with it, and a copy that is made while the type is built starts from it
+        */
+        *hash<auto> before_request_type;
 
         #! The request-key maps of this provider: top-level key -> actual location
         /** The process-wide maps (@ref reqmap, @ref rreqmap) are changed only by trusted code and the module's
@@ -121,7 +129,7 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             setting of its own (the request type check) uses a copy, which shares the schema and its types
             (qoretechnologies/qore#7185)
         */
-        bool own_prov;
+        bool own_prov = False;
 
         #! Lock for setting @ref prov the first time: host callers on several threads can share this provider
         /** Taken only to store the finished request provider; no other code is called while it is held
@@ -215,6 +223,32 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             response_type_done = True;
             response_type_info.type = response_type;
         }
+    }
+
+    #! Copies the object
+    /** A copy that is made while another thread builds the request type gets nothing of the unfinished build
+    */
+    copy() {
+        if (!before_request_type) {
+            return;
+        }
+        if (!request_type_done) {
+            undoRequestType();
+            # what is restored is the host's
+            if (!SandboxManager::isProcessWideRegistrationAllowed()) {
+                omap = TsaiProcessState::callsForCaller(omap);
+                eomap = TsaiProcessState::callsForCaller(eomap);
+                dmap = TsaiProcessState::callsForCaller(dmap);
+                drmap = TsaiProcessState::callsForCaller(drmap);
+                dtmap = TsaiProcessState::callsForCaller(dtmap);
+                dvmap = TsaiProcessState::callsForCaller(dvmap);
+                request_type_info.type = TsaiProcessState::typeForCaller(request_type_info.type);
+                if (request_type_info.get_dynamic_type) {
+                    request_type_info.get_dynamic_type.post_processing = NOTHING;
+                }
+            }
+        }
+        remove before_request_type;
     }
 
     #! Initialize data provider if necessary
@@ -451,11 +485,13 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
     }
 
     #! Creates the request type for this API
+    /** If the type cannot be created, the exception is raised and the provider is left as it was, so that the next
+        reader creates the type; a provider without a request type therefore means that the action has none
+    */
     private createRequestType() {
         if (request_type_done) {
             return;
         }
-        request_type_done = True;
 
         checkDataProviderIntern();
 
@@ -468,10 +504,69 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             gtlock.lock();
             on_exit gtlock.unlock();
 
-            if (!checkRequestType(request_key)) {
-                createRequestTypeIntern();
+            # another thread may have built the type of this provider in the meantime
+            if (!request_type_done && !checkRequestType(request_key)) {
+                buildRequestType();
             }
         }
+        request_type_done = True;
+    }
+
+    #! Builds the request type, or leaves the provider as it was; @ref gtlock is held
+    private:internal buildRequestType() {
+        before_request_type = {
+            "request_type_info": request_type_info,
+            "prov": prov,
+            "own_prov": own_prov,
+            "action_save": action_save,
+            "omap": omap,
+            "eomap": eomap,
+            "dmap": dmap,
+            "drmap": drmap,
+            "dtmap": dtmap,
+            "dvmap": dvmap,
+            "romap": romap,
+            "reomap": reomap,
+            "depmap": depmap,
+            "own_reqmap": own_reqmap,
+            "own_rreqmap": own_rreqmap,
+        };
+        bool shared = TsaiProcessState::canChangeProcessState();
+        *hash<string, list<string>> shared_reqmap = reqmap{request_key};
+        *hash<string, string> shared_rreqmap = rreqmap{request_key};
+        {
+            on_error {
+                undoRequestType();
+                remove before_request_type;
+                if (shared) {
+                    reqmap{request_key} = shared_reqmap;
+                    rreqmap{request_key} = shared_rreqmap;
+                }
+            }
+            createRequestTypeIntern();
+        }
+        request_type_done = True;
+        remove before_request_type;
+    }
+
+    #! Restores the state from before the request type was built
+    private:internal undoRequestType() {
+        hash<auto> h = before_request_type;
+        request_type_info = h.request_type_info;
+        prov = h.prov;
+        own_prov = h.own_prov;
+        action_save = h.action_save;
+        omap = h.omap;
+        eomap = h.eomap;
+        dmap = h.dmap;
+        drmap = h.drmap;
+        dtmap = h.dtmap;
+        dvmap = h.dvmap;
+        romap = h.romap;
+        reomap = h.reomap;
+        depmap = h.depmap;
+        own_reqmap = h.own_reqmap;
+        own_rreqmap = h.own_rreqmap;
     }
 
     #! Checks the request type and merges any reference data maps from the source provider if found
@@ -651,20 +746,27 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
     }
 
     #! Creates the response type for this API
+    /** If the type cannot be created, the exception is raised and the provider is left as it was, so that the next
+        reader creates the type; a provider without a response type therefore means that the action has none
+    */
     private createResponseType() {
         if (response_type_done) {
             return;
         }
-        response_type_done = True;
         checkDataProviderIntern();
-        response_type_info.type = prov.getResponseType();
+        *AbstractDataProviderType type = prov.getResponseType();
         # If include_response_headers is False, unwrap the body even when headers field is present
         # This allows apps to opt-out of the {body, headers} wrapper when the OpenAPI schema defines response headers
-        if (response_type_info.type && (*hash<string, AbstractDataField> fields = response_type_info.type.getFields())
+        bool only_body = False;
+        if (type && (*hash<string, AbstractDataField> fields = type.getFields())
             && fields.body && (fields.size() == 1 || !include_response_headers)) {
-            res_only_body = True;
-            response_type_info.type = fields.body.getType();
+            only_body = True;
+            type = fields.body.getType();
         }
+        # threads that create the type at the same time store the same result
+        response_type_info.type = type;
+        res_only_body = only_body;
+        response_type_done = True;
     }
 
     #! Returns the request provider of the API's REST schema

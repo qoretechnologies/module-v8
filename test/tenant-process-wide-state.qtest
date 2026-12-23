@@ -303,6 +303,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionApiDataProvider::constructor": "the caller's own provider",
             "TypeScriptActionApiDataProvider::copy": "a copy for a sandboxed caller has types of its own and no "
                 "post-processing reference (also for a schema-only action, which has no call)",
+            "TypeScriptActionApiWithSchemaDataProvider::copy": "a copy that is made while the request type is "
+                "built has nothing of the unfinished build, and nothing of the host's for a sandboxed caller",
             "TypeScriptActionApiDataProvider::makeNormalizedRequest": "a request with the caller's own copy and "
                 "connection; the call of sandboxed code is made by the tenant runner",
             "TypeScriptActionApiDataProvider::tryGetActionOptionsWithOptions": "sandboxed callers get copies of the "

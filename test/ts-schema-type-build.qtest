@@ -1,0 +1,423 @@
+#!/usr/bin/env qore
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+# Run with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT, QORE_TYPESCRIPT_ACTION_SCRIPTS and
+# QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS unset: the apps of a catalogue are not needed, and take minutes to initialize.
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires QUnit
+%requires HttpServer
+%requires reflection
+%requires v8
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%requires RestSchemaDataProvider
+%endif
+%exec-class SchemaTypeBuildTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! Answers each request with its method, path and body
+class RequestEchoHandler inherits AbstractHttpRequestHandler {
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        return makeResponse(200, make_json({"id": hdr.method + " " + hdr.path + " " + (body ? body.toString() : "")}),
+            {"Content-Type": "application/json"});
+    }
+}
+
+#! A request or response type that cannot be built is an error for its reader, never "no type", and is built again
+/** (qoretechnologies/qore#9872) */
+class SchemaTypeBuildTest inherits QUnit::Test {
+    private {
+        #! Options whose processing changes the maps of the provider before the build ends
+        const Override = {
+            "extra": {"type": "string", "required": False, "rest_get_allowed_values": {
+                "path": "/values", "method": "GET", "values": "body.id"}},
+        };
+
+        #! An option that the module refuses when it processes it, after the ones of @ref Override
+        const Invalid = Override + {"wrong": {"type": "string", "required": False, "no_such_attribute": True}};
+
+        const Request = {"customer": "C-17", "older_than": 30};
+
+        JavaScriptProgramPool pool("", "schema-type-build.js", sub (JavaScriptProgram pgm) {});
+        string dir = tmp_location() + DirSep + "ts-schema-type-build-" + get_random_string(24);
+        string file = dir + DirSep + "schema.json";
+        HttpServer server();
+        int port;
+        #! The class that builds the types, and the class that it inherits
+        list<Class> classes = map Class::forName($1), ("TypeScriptActionApiWithSchemaDataProvider",
+            "TypeScriptActionApiDataProvider");
+    }
+
+    constructor() : Test("TypeScriptSchemaTypeBuild", "1.0", \ARGV) {
+        addTestCase("the first read of the request type is cancelled", \cancelRequestTest());
+        addTestCase("the first read of the response type is cancelled", \cancelResponseTest());
+        addTestCase("a build fails once", \failOnceTest());
+        addTestCase("a build fails each time", \failAlwaysTest());
+        addTestCase("a copy after a failed build", \copyTest());
+        addTestCase("a copy during a build", \copyDuringBuildTest());
+        addTestCase("eight threads read first", \threadTest());
+        addTestCase("a reader that waits for a build is cancelled", \cancelWaitTest());
+        addTestCase("an action without arguments", \noArgumentsTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        mkdir(dir, 0700);
+        hash<auto> responses = {"200": {"description": "OK", "content": {"application/json": {"schema": {
+            "type": "object", "required": ("id",), "properties": {"id": {"type": "string"}}}}}}};
+        File f();
+        f.open2(file, O_CREAT | O_EXCL | O_WRONLY, 0600);
+        f.write(make_json({
+            "openapi": "3.0.3",
+            "info": {"title": "test", "version": "1"},
+            "servers": ({"url": "https://example.invalid"},),
+            "paths": {
+                # the body is optional: a request without its fields is valid
+                "/purge": {"post": {"requestBody": {"content": {"application/json": {"schema": {"type": "object",
+                    "properties": {"customer": {"type": "string"}, "older_than": {"type": "integer"}}}}}},
+                    "responses": responses}},
+                "/ping": {"post": {"responses": responses}},
+            },
+        }));
+        server.setDefaultHandler("echo", new RequestEchoHandler());
+        # the module's connections use TLS
+        f.open2(dir + DirSep + "openssl.cnf", O_CREAT | O_WRONLY | O_TRUNC);
+        f.write("[req]\ndistinguished_name = dn\n[dn]\n");
+        f.close();
+        string key = dir + DirSep + "key.pem";
+        string cert = dir + DirSep + "cert.pem";
+        system(sprintf("openssl req -config %s -x509 -newkey rsa:2048 -keyout %s -out %s -days 1 -nodes "
+            "-subj /CN=localhost 2>/dev/null", dir + DirSep + "openssl.cnf", key, cert));
+        port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0,
+            "key": new SSLPrivateKey(ReadOnlyFile::readTextFile(key)),
+            "cert": new SSLCertificate(ReadOnlyFile::readTextFile(cert)), "enable_h3": False}).port;
+    }
+
+    globalTearDown() {
+        delete server;
+        map unlink(dir + DirSep + $1), ("schema.json", "openssl.cnf", "key.pem", "cert.pem");
+        rmdir(dir);
+    }
+
+    #! Registers an app of its own for a test case, with one action
+    private string registerApp(*hash<auto> override_options, string action = "purge") {
+        string app = "TypeBuild-" + get_random_string(8);
+        TypeScriptActionInterface::registerApp({
+            "name": app, "display_name": app, "short_desc": app, "desc": app, "groups": ("Other",),
+            "logo": make_base64_string(<00>), "logo_file_name": "test.svg", "logo_mime_type": "image/svg+xml",
+            "dynamic": True, "rest": {"url": sprintf("https://127.0.0.1:%d", port), "data": "json"}, "openapi": file,
+        }, pool);
+        DataProviderActionCatalog::getAppEx(app);
+        TypeScriptActionInterface::registerAction({
+            "app": app, "action": action, "display_name": action, "short_desc": action, "desc": action,
+            "action_code": DPAT_API, "openapi_path": "/" + action + "/POST",
+        } + (override_options ? {"override_options": override_options} : {}), pool);
+        return app;
+    }
+
+    #! Returns the action's provider of the app, which every host caller shares
+    private AbstractDataProvider sharedProvider(string app, string action = "purge") {
+        return TypeScriptActionInterface::getAppDataProvider(app).getChildProviderEx(action);
+    }
+
+    #! Returns the action's provider of a new connection
+    private AbstractDataProvider connectionProvider(string app, string action = "purge") {
+        TypeScriptAppRestConnection conn({"name": "test", "url": "tsrest-" + app.lwr() + "://",
+            "opts": {"ssl_verify_cert": False}});
+        return conn.getDataProvider().getChildProviderEx(action);
+    }
+
+    #! Calls code in this thread while the thread is cancelled
+    private callCancelled(code c) {
+        Counter never(1);
+        int tid = gettid();
+        background cancel_thread(tid);
+        # the wait ends with the cancellation, which stays set
+        assertThrows("THREAD-CANCELLED", \never.waitForZero());
+        on_exit clear_thread_cancel();
+        c();
+    }
+
+    #! Makes a request as a caller does that takes the fields of the request from the request type
+    /** A request type without fields means that the request is the value of the option "data"
+    */
+    private string send(AbstractDataProvider prov, *hash<auto> request = Request) {
+        *AbstractDataProviderType type = prov.getRequestTypeWithOptions(request);
+        auto options = request;
+        if (!(type ? type.getFields() : NOTHING)) {
+            options = options."data";
+        }
+        return prov.doRequest(options).id;
+    }
+
+    #! Two requests of the app arrive with all their fields
+    private checkRequests(string app) {
+        foreach int i in ((1, 2)) {
+            string answer = send(connectionProvider(app));
+            assertEq("POST purge " + make_json(Request), answer, "request " + i);
+        }
+        assertEq(("customer", "extra", "older_than"),
+            sort(keys DataProviderActionCatalog::checkAppActionOptions(app, "purge").options));
+    }
+
+    private NormalMember findMember(string name) {
+        foreach Class cls in (classes) {
+            try {
+                return cls.getNormalMember(name);
+            } catch () {
+                # a member of a class that is inherited
+            }
+        }
+        throw "MEMBER-ERROR", name;
+    }
+
+    private auto member(AbstractDataProvider prov, string name) {
+        return findMember(name).getValue(prov);
+    }
+
+    private setMember(AbstractDataProvider prov, string name, auto value) {
+        findMember(name).setValue(prov, value);
+    }
+
+    private cancelRequestTest() {
+        string app = registerApp(Override);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        AbstractDataProvider prov = sharedProvider(app);
+        callCancelled(sub () {
+            assertThrows("THREAD-CANCELLED", \prov.getRequestType());
+            assertThrows("THREAD-CANCELLED", \prov.getRequestTypeWithOptions(), Request);
+        });
+        checkRequests(app);
+        assertEq(("customer", "extra", "older_than"), sort(keys prov.getRequestType().getFields()));
+    }
+
+    private cancelResponseTest() {
+        string app = registerApp(Override);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        AbstractDataProvider prov = sharedProvider(app);
+        # the registration builds the type; the provider gets the state of one whose response type nobody read, with
+        # the schema of another app, whose types are not built
+        string other = registerApp(NOTHING, "ping");
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(other);
+        setMember(prov, "prov", TypeScriptActionInterface::getSchemaDataProvider(other)
+            .getChildProviderPath("purge/POST"));
+        setMember(prov, "response_type_info", member(prov, "response_type_info") - "type");
+        setMember(prov, "res_only_body", False);
+        setMember(prov, "response_type_done", False);
+        callCancelled(sub () {
+            assertThrows("THREAD-CANCELLED", \prov.getResponseType());
+            assertThrows("THREAD-CANCELLED", \prov.getResponseType());
+        });
+        assertEq(("id",), keys connectionProvider(app).getResponseType().getFields());
+        assertEq(("id",), keys prov.getResponseType().getFields());
+        assertTrue(member(prov, "res_only_body"));
+        checkRequests(app);
+    }
+
+    private failOnceTest() {
+        string app = registerApp(Override);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        AbstractDataProvider prov = sharedProvider(app);
+        hash<auto> before = map {$1: member(prov, $1)}, ("own_reqmap", "own_rreqmap", "own_prov", "action_save",
+            "request_type_info");
+        hash<auto> maps = map {$1: prov{$1}}, ("omap", "romap", "depmap");
+        setMember(prov, "override_options_save", Invalid);
+        assertThrows("FIELD-ERROR", "no_such_attribute", \prov.getRequestType());
+        assertEq(before, map {$1: member(prov, $1)}, keys before, "a failed build leaves nothing");
+        assertEq(maps, map {$1: prov{$1}}, keys maps, "a failed build leaves no option functions");
+        *hash<auto> shared = classes[0].getStaticMember("reqmap").getValue(){app + "-purge"};
+        assertNothing(shared, "a failed build leaves nothing for other providers");
+        setMember(prov, "override_options_save", Override);
+        assertEq(("customer", "extra", "older_than"), sort(keys prov.getRequestType().getFields()));
+        checkRequests(app);
+    }
+
+    private failAlwaysTest() {
+        string app = registerApp(Invalid);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        AbstractDataProvider shared = sharedProvider(app);
+        AbstractDataProvider prov = connectionProvider(app);
+        foreach int round in ((1, 2)) {
+            foreach AbstractDataProvider p in ((shared, prov, connectionProvider(app))) {
+                assertThrows("FIELD-ERROR", "no_such_attribute", \p.getRequestType());
+                assertThrows("FIELD-ERROR", "no_such_attribute", \p.getRequestTypeWithOptions(), Request);
+                assertThrows("FIELD-ERROR", "no_such_attribute", \p.getRequestTypeWithData(), Request);
+                assertThrows("FIELD-ERROR", "no_such_attribute", \p.doRequest(), Request);
+                # the request without its fields, as a caller sends it that takes the error for "no request type"
+                assertThrows("FIELD-ERROR", "no_such_attribute", \p.doRequest());
+                assertThrows("FIELD-ERROR", "no_such_attribute",
+                    \cast<TypeScriptActionApiWithSchemaDataProvider>(p).makeNormalizedRequest(), Request);
+                assertThrows("FIELD-ERROR", "no_such_attribute",
+                    \cast<TypeScriptActionApiWithSchemaDataProvider>(p).init());
+            }
+            assertThrows("FIELD-ERROR", "no_such_attribute",
+                \DataProviderActionCatalog::checkAppActionOptions(), (app, "purge"), "round " + round);
+        }
+    }
+
+    private copyTest() {
+        string app = registerApp(Override);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        AbstractDataProvider prov = sharedProvider(app);
+        AbstractDataProvider before = connectionProvider(app);
+        callCancelled(sub () {
+            assertThrows("THREAD-CANCELLED", \prov.getRequestType());
+        });
+        AbstractDataProvider after = connectionProvider(app);
+        AbstractDataProvider copied = after.copy();
+        foreach AbstractDataProvider p in ((copied, after, before)) {
+            assertEq("POST purge " + make_json(Request), send(p));
+        }
+        checkRequests(app);
+    }
+
+    private copyDuringBuildTest() {
+        string app = registerApp(Override);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        AbstractDataProvider prov = sharedProvider(app);
+        list<string> names = ("action_save", "own_reqmap", "own_rreqmap", "own_prov", "request_type_info");
+        hash<auto> before = map {$1: member(prov, $1)}, names;
+        before += map {$1: prov{$1}}, ("omap", "eomap", "dmap", "drmap", "dtmap", "dvmap", "romap", "reomap",
+            "depmap");
+        cast<TypeScriptActionApiWithSchemaDataProvider>(prov).checkDataProvider();
+        before.prov = member(prov, "prov");
+        prov.getRequestType();
+        # the state of the last moment of a build
+        setMember(prov, "before_request_type", before);
+        setMember(prov, "request_type_done", False);
+        AbstractDataProvider copied = connectionProvider(app);
+        assertEq(before{names}, map {$1: member(copied, $1)}, names, "the copy has nothing of the build");
+        assertNothing(cast<TypeScriptActionApiWithSchemaDataProvider>(copied).romap);
+        assertNothing(member(copied, "before_request_type"));
+        assertEq("POST purge " + make_json(Request), send(copied));
+
+        SandboxManager manager();
+        manager.setNetworkDefaultPolicy(False);
+        manager.setFilesystemDefaultPolicy(True);
+        manager.setEnforcementLevel(QSEL_TENANT_ISOLATION);
+        manager.setIsolationDomain("tenant");
+        Program p(PO_MODERN | PO_NO_EXTERNAL_INFO);
+        p.setSandboxManager(manager);
+        p.parse("%requires TypeScriptActionInterface
+AbstractDataProvider sub provider(string app) {
+    TypeScriptAppRestConnection conn({'name': 'test', 'url': 'tsrest-' + app.lwr() + '://'});
+    return conn.getDataProvider().getChildProviderEx('purge');
+}
+list<string> sub fields(string app) {
+    return keys provider(app).getRequestType().getFields();
+}", "tenant");
+        assertEq(("customer", "extra", "older_than"), sort(p.callFunction("fields", app)));
+        # the calls of the host's state that the copy starts from do not get to the sandbox
+        hash<AsyncCallInfo> call(<AsyncCallInfo>{"key": "test", "app": app, "type": "test", "label": "test",
+            "pool": pool, "async_call": sub () {}, "post_processing": sub () {}});
+        list<string> maps = ("omap", "eomap", "dmap", "drmap", "dtmap", "dvmap");
+        setMember(prov, "before_request_type", before + map {$1: {"test": call}}, maps);
+        AbstractDataProvider restricted = p.callFunction("provider", app);
+        foreach string name in (maps) {
+            hash<auto> copied_call = restricted{name}.test;
+            assertEq("test", copied_call.key, name);
+            assertNothing(copied_call.pool, name);
+            assertNothing(copied_call.post_processing, name);
+        }
+        hash<auto> type_info = before.request_type_info;
+        type_info.get_dynamic_type = call;
+        setMember(prov, "before_request_type", before + {"request_type_info": type_info});
+        restricted = p.callFunction("provider", app);
+        assertEq("test", member(restricted, "request_type_info").get_dynamic_type.key);
+        assertNothing(member(restricted, "request_type_info").get_dynamic_type.post_processing);
+        # the state of the end of the build
+        setMember(prov, "request_type_done", True);
+        assertEq(("customer", "extra", "older_than"),
+            sort(keys member(connectionProvider(app), "request_type_info").type.getFields()));
+    }
+
+    private threadTest() {
+        string app = registerApp(Override);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        Counter ready(8);
+        Counter go(1);
+        Queue results();
+        AbstractDataProvider shared = sharedProvider(app);
+        Queue types();
+        code read = sub (bool connection) {
+            ready.dec();
+            go.waitForZero();
+            try {
+                # half of the threads read the type of the shared provider; the others copy that provider for a
+                # connection, also in the middle of a build
+                if (!connection) {
+                    *AbstractDataProviderType type = shared.getRequestType();
+                    types.push(type ? type.uniqueHash() : "no request type");
+                }
+                results.push(send(connectionProvider(app)));
+            } catch (hash<ExceptionInfo> ex) {
+                results.push(ex.err + ": " + ex.desc);
+            }
+        };
+        foreach int i in (xrange(8)) {
+            background read(boolean(i % 2));
+        }
+        ready.waitForZero();
+        go.dec();
+        map assertEq("POST purge " + make_json(Request), results.get()), xrange(8);
+        # a thread that waited for the build uses its result
+        string type = shared.getRequestType().uniqueHash();
+        map assertEq(type, types.get()), xrange(4);
+        checkRequests(app);
+    }
+
+    private cancelWaitTest() {
+        string app = registerApp(Override);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        AbstractDataProvider prov = sharedProvider(app);
+        Mutex lock = classes[0].getStaticMember("gtlock").getValue();
+        Queue result();
+        lock.lock();
+        {
+            on_exit lock.unlock();
+            int tid = background sub () {
+                try {
+                    result.push(prov.getRequestType() ? "type" : "no type");
+                } catch (hash<ExceptionInfo> ex) {
+                    result.push(ex.err);
+                }
+            }();
+            cancel_thread(tid);
+            assertEq("THREAD-CANCELLED", result.get());
+        }
+        checkRequests(app);
+    }
+
+    private noArgumentsTest() {
+        string app = registerApp(NOTHING, "ping");
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        foreach AbstractDataProvider p in ((sharedProvider(app, "ping"), connectionProvider(app, "ping"))) {
+            *AbstractDataProviderType type = p.getRequestType();
+            assertNothing(type ? type.getFields() : NOTHING);
+            type = p.getRequestTypeWithOptions({});
+            assertNothing(type ? type.getFields() : NOTHING);
+        }
+        assertEq("POST ping", trim(send(connectionProvider(app, "ping"), NOTHING)));
+        assertNothing(DataProviderActionCatalog::checkAppActionOptions(app, "ping").options);
+    }
+}
+%else
+class SchemaTypeBuildTest inherits QUnit::Test {
+    constructor() : Test("TypeScriptSchemaTypeBuild", "1.0", \ARGV) {
+        addTestCase("the modules", sub () {
+            testSkip("missing json, process or uuid module");
+        });
+        set_return_value(main());
+    }
+}
+%endif
