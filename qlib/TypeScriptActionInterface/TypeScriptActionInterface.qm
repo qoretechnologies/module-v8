@@ -469,6 +469,10 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - the server that the user gives in an app's \c url connection option is the URL of the connection for the
+      connection test and for the app's actions alike, with its scheme, port and path; this applies to the Baserow,
+      Craft, NocoDB and SeaTable apps and to any app that has this option and no post-auth function; without the
+      option, a connection uses the app's own server
     - calls for a tenant's connection are always made in the tenant's context: record searches, dynamic options and
       types, event functions and the post-auth function that is called while a connection is created; a host with a
       tenant context resolver gives the configuration of every connection of an app the key \c sandboxed, and that of a

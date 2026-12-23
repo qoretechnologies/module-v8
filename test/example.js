@@ -120,6 +120,8 @@ exports.actionsCatalogue = {
                 - options?: object -> describes connection options supported by connections for this application; keys
                   are option names; values are converted to option hashes described by the COnnectionOptionInfo
                   hashdecl: https://qoretechnologies.com/manual/qorus/gitlab-docs/develop/qore/modules/ConnectionProvider/html/struct_connection_provider_1_1_connection_option_info.html
+                  an option "url" is the address of the user's server: it is the URL of the connection for the
+                  connection test and in 'conn_opts.url', unless the app has a post-auth function, which then sets it
                 - required_options?: string -> required options for connections for this app; required option names
                   are separated by commas (","); if there are multiple possibilities, they should be separated by pipe
                   chars ("|"); ex: "client_id,client_secret,tenant|token"; all strings must be valid option names in

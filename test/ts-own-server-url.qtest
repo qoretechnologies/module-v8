@@ -1,0 +1,269 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# The server that the user gives in the "url" option of an app is the one that the connection test and the actions use.
+%modern
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires DataProvider
+%requires HttpServer
+%requires Mime
+%requires json
+%exec-class TsOwnServerUrlTest
+
+#! Records each request with its login, and answers in the form that each app reads
+class OwnServerHandler inherits AbstractHttpRequestHandler {
+    private {
+        Mutex m();
+        list<string> requests = ();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        {
+            AutoLock al(m);
+            requests += sprintf("%s:%d /%s %s", cx.ssl ? "https" : "http", cx."socket-info".port, hdr.path,
+                (hdr.authorization ?? hdr."xc-token") =~ /made-up/ ? "login" : "no login");
+        }
+        auto rv = {"list": ({"id": "t", "title": "t"},), "count": 3, "items": (), "access_token": "made-up-2",
+            "dtable_uuid": "u", "metadata": {"tables": ({"_id": "t", "name": "t"},)}};
+        if (hdr.path =~ /all-tables/) {
+            rv = ({"id": 1, "name": "t"},);
+        }
+        return makeResponse(200, make_json(rv), {"Content-Type": MimeTypeJson});
+    }
+
+    #! Returns the requests since the last call
+    list<string> take() {
+        AutoLock al(m);
+        on_exit requests = ();
+        return requests;
+    }
+}
+
+class TsOwnServerUrlTest inherits QUnit::Test {
+    public {
+        #! calls an app's function with a time limit, as the module's own scripts do
+        const RunWithTimeout = "var exports = {};
+async function runWithTimeout(p, delay) {
+    let timer;
+    const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), delay); });
+    try {
+        return await Promise.race([typeof p === 'function' ? p() : p, limit]);
+    } finally {
+        clearTimeout(timer);
+    }
+}
+";
+
+        #! the shipped apps with a server of the user: the connection test's path, an action and its requests' paths
+        const Shipped = {
+            "Baserow": {"default": "https://api.baserow.io", "ping": "/api/database/tables/all-tables/",
+                "action": "list_tables", "options": {}, "paths": ("/api/database/tables/all-tables/",)},
+            "NocoDB": {"default": "https://app.nocodb.com", "ping": "/api/v3/meta/workspaces",
+                "action": "count_records", "options": {"workspaceId": "w", "baseId": "b", "table": "t"},
+                "paths": ("/api/v3/meta/bases/b/tables", "/api/v3/data/b/t/count")},
+            "SeaTable": {"default": "https://cloud.seatable.io", "ping": "/api/v2.1/dtable/app-access-token/",
+                "tables": ("t",), "paths": ("/api/v2.1/dtable/app-access-token/",
+                "/api-gateway/api/v2/dtables/u/metadata/")},
+        };
+    }
+
+    private {
+        # static: the host's code that the module keeps must not hold the test object
+        static JavaScriptProgramPool catalogue_pool;
+
+        OwnServerHandler handler();
+        HttpServer server;
+        int port;
+    }
+
+    constructor() : QUnit::Test("TsOwnServerUrl", "1.0", \ARGV) {
+        addTestCase("the user's server is used by the connection test and the action", \ownServerTest());
+        addTestCase("each form of the server's address", \formsTest());
+        addTestCase("without the option, the app's own server is used", \defaultTest());
+        addTestCase("a URL that an app sets itself is the client's only", \setByAppTest());
+        addTestCase("an app without the option", \noOptionTest());
+        addTestCase("a tenant's action gets the user's server", \tenantTest());
+        foreach string app in (keys Shipped) {
+            addTestCase("the shipped app " + app, \shippedTest(), (app,));
+        }
+        addTestCase("the shipped app Craft", \craftTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("own", handler);
+        port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+
+        string script = get_script_dir() + "/ts-own-server-url.js";
+        catalogue_pool = new JavaScriptProgramPool(RunWithTimeout + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        map TypeScriptActionInterface::initApp($1, True), ("own-server", "own-server-set", "own-server-code",
+            "own-server-none");
+    }
+
+    globalTearDown() {
+        if (server) {
+            server.stop();
+        }
+    }
+
+    setUp() {
+        handler.take();
+    }
+
+    private TypeScriptAppRestConnection connect(string app, hash<auto> opts, string name = "own") {
+        return new TypeScriptAppRestConnection({"name": name, "url": "tsrest-" + app + "://",
+            "opts": {"token": "made-up"} + opts});
+    }
+
+    #! Returns the URL that the action "go" gets
+    private string goUrl(AbstractConnection conn) {
+        return conn.getDataProvider().getChildProviderEx("go").doRequest({"request": False}).url;
+    }
+
+    ownServerTest() {
+        foreach string path in ("", "/", "/own", "/own/", "/a/b") {
+            string url = sprintf("http://127.0.0.1:%d%s", port, path);
+            string base = regex_subst(path, "/+$", "");
+            TypeScriptAppRestConnection conn = connect("own-server", {"url": url});
+            assertEq(url, conn.real_url);
+            hash<PingInfo> info = conn.ping();
+            assertTrue(info.ok, sprintf("%y: %y", url, info));
+            assertEq((sprintf("http:%d %s/api/ping login", port, base),), handler.take(), url);
+            assertEq({"url": url, "status": 200}, conn.getDataProvider().getChildProviderEx("go").doRequest({
+                "request": True}), url);
+            assertEq((sprintf("http:%d %s/api/items login", port, base),), handler.take(), url);
+        }
+    }
+
+    formsTest() {
+        hash<string, string> forms = {
+            "https://own.example.com": "https://own.example.com",
+            "https://own.example.com:8443/x": "https://own.example.com:8443/x",
+            "http://own.example.com": "http://own.example.com",
+            "HTTPS://own.example.com": "HTTPS://own.example.com",
+            # the client takes "https" without a scheme
+            "own.example.com": "https://own.example.com",
+            "own.example.com:8443/x": "https://own.example.com:8443/x",
+        };
+        foreach hash<auto> i in (forms.pairIterator()) {
+            TypeScriptAppRestConnection conn = connect("own-server", {"url": i.key});
+            assertEq(i.value, conn.real_url, i.key);
+            assertEq(i.value, goUrl(conn), i.key);
+        }
+        # a server without a scheme is reached with https, by the client too
+        assertEq(0, handler.take().size());
+    }
+
+    defaultTest() {
+        TypeScriptAppRestConnection conn = connect("own-server", {});
+        assertEq("https://default.invalid", conn.real_url);
+        assertEq("https://default.invalid", goUrl(conn));
+        assertFalse(conn.pingInheritsConnectionPath());
+    }
+
+    setByAppTest() {
+        string url = sprintf("http://127.0.0.1:%d/v3", port);
+        TypeScriptAppRestConnection conn = connect("own-server-set", {"server": url});
+        assertEq(url, conn.getRealOptions().url);
+        # the connection test's path is the app's own for this URL
+        assertFalse(conn.pingInheritsConnectionPath());
+        assertTrue(conn.ping().ok);
+        assertEq((sprintf("http:%d /api/ping login", port),), handler.take());
+        assertEq(sprintf("https://127.0.0.1:%d/v3", port), conn.real_url);
+
+        # an app that sets the option when it logs in
+        conn = connect("own-server-code", {"url": url});
+        assertEq("https://default.invalid", conn.real_url);
+        assertFalse(conn.pingInheritsConnectionPath());
+    }
+
+    noOptionTest() {
+        TypeScriptAppRestConnection conn = connect("own-server-none", {"other": "x"});
+        assertEq("https://default.invalid", conn.real_url);
+        assertEq("https://default.invalid", goUrl(conn));
+        assertFalse(conn.pingInheritsConnectionPath());
+        # an option that the app does not have is not taken
+        assertThrows("CONNECTION-OPTION-ERROR", \connect(), ("own-server-none", {"url": "https://own.example.com"}));
+    }
+
+    tenantTest() {
+        string script = get_script_dir() + "/ts-own-server-url.js";
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), catalogue_pool);
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            return conn.name == "tenant-own" ? {"tenant": "a", "connection": conn.name,
+                "conn_opts": conn.getRealOptions() + {"url": conn.real_url}} : NOTHING;
+        });
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse("%modern\n%requires TypeScriptActionInterface\nauto sub run(TypeScriptActionInterface"
+            "::TypeScriptAppRestConnection conn) { return conn.getDataProvider().getChildProviderEx(\"go\")"
+            ".doRequest({\"request\": True}); }\n", "run");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            call_object_method(sm, "setIsolationDomain", "a");
+        }
+        p.setSandboxManager(sm);
+        string url = sprintf("http://127.0.0.1:%d/own", port);
+        assertEq({"url": url, "status": 200}, p.callFunction("run", connect("own-server", {"url": url}, "tenant-own")));
+        assertEq((sprintf("http:%d /own/api/items login", port),), handler.take());
+    }
+
+    shippedTest(string app) {
+        hash<auto> h = Shipped{app};
+        *hash<auto> info = DataProviderActionCatalog::getApp(app);
+        if (!info.scheme.val()) {
+            testSkip("the apps are not loaded (QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT=ts/dist/index.js)");
+        }
+        foreach string path in ("", "/", "/own") {
+            string url = sprintf("http://127.0.0.1:%d%s", port, path);
+            string base = regex_subst(path, "/+$", "");
+            TypeScriptAppRestConnection conn = connect(app.lwr(), {"url": url});
+            assertEq(url, conn.real_url);
+            assertTrue(conn.ping().ok, url);
+            assertEq((sprintf("http:%d %s%s login", port, base, h.ping),), handler.take(), url);
+            if (h.action) {
+                conn.getDataProvider().getChildProviderEx(h.action).doRequest(h.options);
+            } else {
+                assertEq(h.tables, conn.getDataProvider().getChildProviderEx("tables").getChildProviderNames());
+            }
+            assertEq((map sprintf("http:%d %s%s login", port, base, $1), h.paths), handler.take(), url);
+        }
+        # the app's own server is the default
+        assertEq(h."default", connect(app.lwr(), {}).real_url);
+        assertEq(h."default", connect(app.lwr(), {"url": h."default"}).real_url);
+        assertEq(0, handler.take().size());
+    }
+
+    #! the app has no server of its own: the option is not required, the URL of the connection is
+    craftTest() {
+        if (!DataProviderActionCatalog::getApp("Craft").scheme.val()) {
+            testSkip("the apps are not loaded (QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT=ts/dist/index.js)");
+        }
+        foreach *string own in (NOTHING, "/links/b", "/links/b/") {
+            TypeScriptAppRestConnection conn({"name": "own", "url": "tsrest-craft://links.invalid/links/a",
+                "opts": {"token": "made-up"} + (own ? {"url": sprintf("http://127.0.0.1:%d%s", port, own)} : {})});
+            if (!own) {
+                assertEq("https://links.invalid/links/a", conn.real_url);
+                assertFalse(conn.pingInheritsConnectionPath());
+                continue;
+            }
+            assertEq(sprintf("http://127.0.0.1:%d%s", port, own), conn.real_url);
+            assertTrue(conn.ping().ok, own);
+            assertEq((sprintf("http:%d /links/b/collections login", port),), handler.take(), own);
+            conn.getDataProvider().getChildProviderEx("list_blocks").doRequest({"id": "1"});
+            list<string> l = handler.take();
+            assertEq(1, l.size(), sprintf("%y", l));
+            assertEq(0, l[0].find(sprintf("http:%d /links/b/blocks?id=1&", port)), l[0]);
+            assertRegex("login$", l[0]);
+        }
+    }
+}

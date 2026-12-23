@@ -2070,6 +2070,38 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             : opts.ping_path;
     }
 
+    #! Called by the constructor to set the real URL
+    /** The server that the user gives in the \c url option of the app is the one that the connection's client uses;
+        the actions of the app get it as the URL of the connection as well
+
+        @param url the URL of the connection
+    */
+    private setRealUrl(*string url) {
+        RestConnection::setRealUrl(url);
+        if (*string server_url = getServerUrl()) {
+            real_url = server_url;
+        }
+    }
+
+    #! Returns the server that the user gave in the \c url option, if the app declares this option for the user
+    /** An app with a post-auth function sets its \c url option itself, as the URL of its client only
+    */
+    private:internal *string getServerUrl() {
+        if (!info.options.url || !opts.url.val() || TsaiProcessState::getPostAuthCall(app)
+            || TsaiProcessState::getPostAuthCodeCall(app)) {
+            return;
+        }
+        # the client takes "https" for a URL without a scheme
+        return opts.url =~ /^[a-z][a-z0-9+.-]*:\/\//i ? opts.url : "https://" + opts.url;
+    }
+
+    #! Returns @ref True if the ping path is appended to the path of the connection's URL
+    /** The path of a server that the user gives in the \c url option is a part of its address
+    */
+    bool pingInheritsConnectionPath() {
+        return exists getServerUrl();
+    }
+
     #! Sets child data provider capabilities
     private setChildCapabilities() {
         children_can_support_apis = True;
