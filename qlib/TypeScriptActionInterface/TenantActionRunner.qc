@@ -2416,10 +2416,23 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             }
             int status = resp.status_code ?? 0;
             if (status >= 300 && status < 400 && resp.location && req.redirect != "manual") {
-                url = normalize_url(url, resp.location);
-                if (status == 303 || ((status == 301 || status == 302) && method == "POST")) {
+                if (req.redirect == "error") {
+                    throw ErrorEgress, "the request does not allow redirects, and the server redirected it";
+                }
+                string next = normalize_url(url, resp.location);
+                # the credentials are for the origin that the program sends them to: they are removed for the rest of
+                # the redirects, as fetch() does it, also if a later one leads back to that origin; Qore's HTTP
+                # clients define which headers carry them, except the one for a proxy, which the bridge has no use for
+                if (TenantActionRunner::getOrigin(next) != TenantActionRunner::getOrigin(url)) {
+                    headers -= (map $1, keys headers, HTTPClient::isOriginBoundHeader($1)
+                        || $1.lwr() == "proxy-authorization");
+                }
+                url = next;
+                if ((status == 303 && method != "HEAD") || ((status == 301 || status == 302) && method == "POST")) {
                     method = "GET";
                     body = NOTHING;
+                    # the headers that describe the body
+                    headers -= (map $1, keys headers, $1 =~ /^(content-|transfer-encoding$)/i);
                 }
                 continue;
             }
@@ -2440,6 +2453,13 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             });
         }
         throw ErrorEgress, "too many redirects";
+    }
+
+    #! Returns the origin of a URL: its scheme, host and port
+    static private:internal string getOrigin(string url) {
+        hash<UrlInfo> ui = parse_url(url);
+        string scheme = (ui.protocol ?? "http").lwr();
+        return sprintf("%s://%s:%d", scheme, (ui.host ?? "").lwr(), ui.port ?? (scheme == "https" ? 443 : 80));
     }
 
     #! Returns the addresses of a host

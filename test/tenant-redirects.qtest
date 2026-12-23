@@ -1,0 +1,379 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+%modern
+%no-child-restrictions
+%requires qore >= 3.0
+%requires QUnit
+%requires FsUtil
+%requires Mime
+%requires json
+%requires v8
+%requires TypeScriptActionInterface
+%requires HttpServer
+%requires ConnectionProvider
+%requires DataProvider
+%exec-class TenantRedirectsTest
+
+#! records each request; "/hop/<status>/<the location in hexadecimal>" redirects
+class RedirectHandler inherits AbstractHttpRequestHandler {
+    public {
+        static list<hash<auto>> received = ();
+        static Mutex lck();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        {
+            AutoLock al(lck);
+            received += {
+                "origin": sprintf("%s://%s", cx.ssl ? "https" : "http", hdr.host),
+                "method": hdr.method,
+                "path": hdr.path,
+                "body": body ? body.toString() : NOTHING,
+                "hdr": hdr,
+            };
+        }
+        if (*list<*string> m = (hdr.path =~ x/\/?hop\/(\d+)\/([^\/?]+)/)) {
+            return makeResponse(m[0].toInt(), "moved", {
+                "Location": binary_to_string(parse_hex_string(m[1])),
+            });
+        }
+        return makeResponse(200, "end", {"Content-Type": MimeTypeText});
+    }
+
+    static list<hash<auto>> take() {
+        AutoLock al(lck);
+        on_exit received = ();
+        return received;
+    }
+}
+
+#! The bridge of the tenants' programs follows a redirect as fetch() does it
+/** A request's credentials are for the origin (the scheme, the host and the port) that the program sends them to
+*/
+class TenantRedirectsTest inherits QUnit::Test {
+    public {
+        const Source = "%modern
+%requires TypeScriptActionInterface
+auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
+    return conn.getDataProvider().getChildProviderEx(\"go\").doRequest();
+}
+";
+        #! the headers of the requests, with names in upper and lower case
+        const Credentials = {
+            "Authorization": "Bearer secret-token",
+            "COOKIE": "session=secret",
+            "proxy-authorization": "Basic secret",
+            # the headers in which the shipped apps send their tokens and keys
+            "X-Shopify-Access-Token": "secret-shopify",
+            "Api-Token": "secret-api-token",
+            "xc-token": "secret-nocodb",
+            "apiKey": "secret-supabase",
+            "api-key": "secret-brevo",
+            "X-API-KEY": "secret-x-api-key",
+        };
+        const Names = ("authorization", "cookie", "proxy-authorization", "x-shopify-access-token", "api-token",
+            "xc-token", "apikey", "api-key", "x-api-key");
+    }
+
+    private {
+        # static: the host's code that the module keeps must not hold the test object
+        static JavaScriptProgramPool catalogue_pool;
+
+        HttpServer server;
+        #! the first origin
+        string origin;
+        #! the same host with another port
+        string other_port;
+        #! another host
+        string other_host;
+        #! another host with the port number of the first origin, if that port was free there
+        *string same_port;
+        #! the first host with TLS, if a certificate could be created
+        *string secure;
+        *SSLCertificate ssl_cert;
+        *SSLPrivateKey ssl_key;
+        string dir;
+        *string old_cert_file;
+    }
+
+    constructor() : QUnit::Test("TenantRedirects", "1.0", \ARGV) {
+        addTestCase("the same origin gets the credentials", \sameOriginTest());
+        addTestCase("another origin does not get them", \otherOriginTest());
+        addTestCase("they are not sent again when a redirect leads back", \returnTest());
+        addTestCase("another host with the same port", \samePortTest());
+        addTestCase("https to http", \downgradeTest());
+        addTestCase("https to http at the same host and port", \schemeTest());
+        addTestCase("the URL of the next request", \urlTest());
+        addTestCase("the method and the body", \bodyTest());
+        addTestCase("the modes manual and error", \modeTest());
+        addTestCase("requests of http and https", \httpModuleTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        dir = make_tmp_dir("v8-redirects-");
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("redirects", new RedirectHandler());
+        origin = listen("127.0.0.1");
+        other_port = listen("127.0.0.1");
+        other_host = listen("127.0.0.2");
+        try {
+            same_port = listen("127.0.0.2", origin.split(":")[2].toInt());
+        } catch (hash<ExceptionInfo> ex) {
+            # the port is in use there
+        }
+
+        # a certificate that the bridge's client accepts: its issuer is in the file of the trusted certificates
+        string pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+            "-out /dev/stdout -days 1 -nodes -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 2>/dev/null");
+        *string cert = (pem =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0];
+        *string key = (pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0];
+        if (cert && key) {
+            File f();
+            f.open2(dir + "/cert.pem", O_CREAT | O_WRONLY | O_TRUNC);
+            f.write(cert + "\n");
+            f.close();
+            old_cert_file = ENV.SSL_CERT_FILE;
+            setenv("SSL_CERT_FILE", dir + "/cert.pem");
+            ssl_cert = new SSLCertificate(cert);
+            ssl_key = new SSLPrivateKey(key);
+            secure = sprintf("https://127.0.0.1:%d", server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1",
+                "service": 0, "cert": ssl_cert, "key": ssl_key, "enable_h3": False}).port);
+        }
+
+        string script = get_script_dir() + "/tenant-redirects.js";
+        catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), catalogue_pool);
+        TypeScriptActionInterface::initApp("redirect-test", True);
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            return {"tenant": "a", "connection": conn.name,
+                "conn_opts": conn.getRealOptions() + {"url": "https://conn.example.com"}};
+        });
+    }
+
+    globalTearDown() {
+        if (server) {
+            server.stop();
+        }
+        if (exists old_cert_file) {
+            setenv("SSL_CERT_FILE", old_cert_file);
+        } else {
+            unsetenv("SSL_CERT_FILE");
+        }
+        if (dir) {
+            remove_tree(dir);
+        }
+    }
+
+    setUp() {
+        RedirectHandler::take();
+    }
+
+    private string listen(string node, int port = 0) {
+        return sprintf("http://%s:%d", node, server.addListener(<HttpListenerOptionInfo>{"node": node,
+            "service": port}).port);
+    }
+
+    #! the URL at the origin that redirects to the location with the status
+    private static string hop(string origin, int status, string location) {
+        return sprintf("%s/hop/%d/%s", origin, status, make_hex_string(location));
+    }
+
+    #! makes the request as a tenant's code
+    private hash<auto> run(string url, hash<auto> init = {}, string via = "fetch") {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(Source, "run");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            call_object_method(sm, "setIsolationDomain", "a");
+        }
+        p.setSandboxManager(sm);
+        TypeScriptAppRestConnection conn({"name": "a-one", "url": "tsrest-redirect-test://conn.example.com",
+            "opts": {"request": make_json({"via": via, "url": url, "init": {"headers": Credentials} + init})}});
+        return p.callFunction("run", conn);
+    }
+
+    #! the names of the credential headers of a request, with the values that were given
+    private static list<string> credentials(hash<auto> request) {
+        hash<auto> given = map {$1.key.lwr(): $1.value}, Credentials.pairIterator();
+        return select Names, request.hdr{$1} == given{$1};
+    }
+
+    #! checks the requests that the servers received: the origin, and whether it got the credentials (all or none)
+    private list<hash<auto>> check(list<list<auto>> expected, string label) {
+        list<hash<auto>> got = RedirectHandler::take();
+        assertEq((map $1[0], expected), (map $1.origin, got), label);
+        foreach list<auto> e in (expected) {
+            hash<auto> request = got[$#];
+            string request_label = sprintf("%s: request %d", label, $# + 1);
+            assertEq(e[1] ? Names : (), credentials(request), request_label);
+            # none is sent with another value either
+            if (!e[1]) {
+                assertEq((), (select Names, exists request.hdr{$1}), request_label);
+            }
+        }
+        return got;
+    }
+
+    sameOriginTest() {
+        foreach int status in (301, 302, 303, 307, 308) {
+            assertEq("end", run(hop(origin, status, origin + "/end")).text);
+            check(((origin, True), (origin, True)), sprintf("absolute %d", status));
+            assertEq("end", run(hop(origin, status, "/end")).text);
+            check(((origin, True), (origin, True)), sprintf("relative %d", status));
+        }
+    }
+
+    otherOriginTest() {
+        foreach string other in (other_port, other_host) {
+            foreach int status in (301, 302, 303, 307, 308) {
+                hash<auto> r = run(hop(origin, status, other + "/end"),
+                    {"headers": Credentials + {"X-Request": "kept", "Accept": "text/plain"}});
+                assertEq("end", r.text);
+                assertEq(other + "/end", r.url);
+                list<hash<auto>> got = check(((origin, True), (other, False)), sprintf("%s %d", other, status));
+                # the other headers are sent
+                assertEq(("kept", "text/plain"), (got[1].hdr."x-request", got[1].hdr.accept));
+            }
+        }
+    }
+
+    returnTest() {
+        run(hop(origin, 302, hop(other_host, 302, origin + "/end")));
+        check(((origin, True), (other_host, False), (origin, False)), "back to the first origin");
+        # the same origin before the other one
+        run(hop(origin, 302, hop(origin, 302, hop(other_port, 302, "/end"))));
+        check(((origin, True), (origin, True), (other_port, False), (other_port, False)), "two hops, then another");
+    }
+
+    samePortTest() {
+        if (!same_port) {
+            testSkip("the port of the first server is in use on 127.0.0.2");
+        }
+        assertEq("end", run(hop(origin, 302, same_port + "/end")).text);
+        check(((origin, True), (same_port, False)), "same port");
+    }
+
+    downgradeTest() {
+        if (!secure) {
+            testSkip("openssl cannot create a certificate");
+        }
+        hash<auto> r = run(secure + "/end");
+        if (r.error) {
+            testSkip("the client does not take the trusted certificates from SSL_CERT_FILE: " + r.error);
+        }
+        check(((secure, True),), "https");
+        run(hop(secure, 302, origin + "/end"));
+        check(((secure, True), (origin, False)), "https to http");
+        run(hop(origin, 302, secure + "/end"));
+        check(((origin, True), (secure, False)), "http to https");
+    }
+
+    #! only the scheme differs: one server answers the first connection with TLS and the second one without it
+    schemeTest() {
+        if (!secure || run(secure + "/end").error) {
+            testSkip("no certificate that the client accepts");
+        }
+        Socket listener();
+        listener.bindINET("127.0.0.1", "0", True);
+        listener.listen();
+        int port = listener.getSocketInfo().port;
+        Queue result();
+        background sub () {
+            try {
+                Socket s = listener.accept(20s);
+                s.setCertificate(ssl_cert);
+                s.setPrivateKey(ssl_key);
+                s.upgradeServerToSSL(20s);
+                result.push(s.readHTTPHeader(20s));
+                s.sendHTTPResponse(302, "moved", "1.1", {"Location": sprintf("http://127.0.0.1:%d/end", port),
+                    "Connection": "close", "Content-Length": 0});
+                s.close();
+                s = listener.accept(20s);
+                result.push(s.readHTTPHeader(20s));
+                s.sendHTTPResponse(200, "OK", "1.1", {"Connection": "close"}, "end");
+                s.close();
+            } catch (hash<ExceptionInfo> ex) {
+                result.push({"error": sprintf("%s: %s", ex.err, ex.desc)});
+            }
+        }();
+        hash<auto> r = run(sprintf("https://127.0.0.1:%d/start", port));
+        hash<auto> first = result.get(30s);
+        assertEq(Names, credentials({"hdr": first}), sprintf("%y", r));
+        hash<auto> second = result.get(30s);
+        assertEq(NOTHING, second.error);
+        assertEq("/end", second.path);
+        assertEq((), (select Names, exists second{$1}));
+        assertEq("end", r.text);
+        listener.close();
+    }
+
+    #! the location alone gives the next URL: nothing of the query of the request before it is sent, also not as the
+    #! referrer
+    urlTest() {
+        foreach list<auto> l in ((("/end", origin, "/end"), ("/end?b=2", origin, "/end?b=2"),
+                ("end?b=2", origin, NOTHING), ("?b=2", origin, NOTHING), (other_host + "/end", other_host,
+                "/end"), (other_host, other_host, "/"))) {
+            RedirectHandler::take();
+            run(hop(origin, 302, l[0]) + "?key=query-secret");
+            list<hash<auto>> got = RedirectHandler::take();
+            assertRegex("query-secret", got[0].path, l[0]);
+            assertEq(l[1], got[1].origin, l[0]);
+            if (l[2]) {
+                assertEq(l[2], "/" + regex_subst(got[1].path, "^/", ""), l[0]);
+            }
+            foreach hash<auto> r in (got) {
+                assertEq(NOTHING, r.hdr.referer, l[0]);
+                assertTrue($# == 0 || make_json(r) !~ /query-secret/, l[0]);
+            }
+        }
+    }
+
+    bodyTest() {
+        hash<auto> init = {"method": "POST", "body": "the body",
+            "headers": Credentials + {"Content-Type": "text/x-test", "Content-Language": "en"}};
+        # 307 and 308 repeat the request, also at another origin
+        foreach int status in (307, 308) {
+            run(hop(origin, status, other_host + "/end"), init);
+            list<hash<auto>> got = check(((origin, True), (other_host, False)), sprintf("%d", status));
+            assertEq(("POST", "the body", "text/x-test"), (got[1].method, got[1].body, got[1].hdr."content-type"));
+        }
+        # the others make a GET request without the body and the headers that describe it
+        foreach int status in (301, 302, 303) {
+            run(hop(origin, status, origin + "/end"), init);
+            list<hash<auto>> got = check(((origin, True), (origin, True)), sprintf("%d", status));
+            assertEq("the body", got[0].body);
+            assertEq(("GET", NOTHING, NOTHING, NOTHING), (got[1].method, got[1].body, got[1].hdr."content-type",
+                got[1].hdr."content-language"));
+        }
+        # only POST is changed by 301 and 302
+        run(hop(origin, 302, origin + "/end"), init + {"method": "PUT"});
+        assertEq(("PUT", "the body"), RedirectHandler::take()[1]{"method", "body"}.values());
+        run(hop(origin, 303, origin + "/end"), {"method": "HEAD"});
+        assertEq(("HEAD", "HEAD"), (map $1.method, RedirectHandler::take()));
+    }
+
+    modeTest() {
+        hash<auto> r = run(hop(origin, 302, other_host + "/end"), {"redirect": "manual"});
+        assertEq((302, other_host + "/end"), (r.status, r.location));
+        check(((origin, True),), "manual");
+        r = run(hop(origin, 302, other_host + "/end"), {"redirect": "error"});
+        assertRegex("does not allow redirects", r.error ?? "no error");
+        check(((origin, True),), "error");
+        # an answer that is no redirect
+        assertEq("end", run(origin + "/end", {"redirect": "error"}).text);
+    }
+
+    httpModuleTest() {
+        assertEq("end", run(hop(origin, 302, other_host + "/end"), {}, "http").text);
+        check(((origin, True), (other_host, False)), "http");
+        run(hop(origin, 302, "/end"), {}, "http");
+        check(((origin, True), (origin, True)), "http, the same origin");
+    }
+}
