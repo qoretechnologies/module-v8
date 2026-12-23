@@ -106,6 +106,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         addTestCase("https to http at the same host and port", \schemeTest());
         addTestCase("the URL of the next request", \urlTest());
         addTestCase("the method and the body", \bodyTest());
+        addTestCase("a body at another origin", \otherOriginBodyTest());
         addTestCase("the modes manual and error", \modeTest());
         addTestCase("requests of http and https", \httpModuleTest());
         set_return_value(main());
@@ -338,10 +339,10 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
     bodyTest() {
         hash<auto> init = {"method": "POST", "body": "the body",
             "headers": Credentials + {"Content-Type": "text/x-test", "Content-Language": "en"}};
-        # 307 and 308 repeat the request, also at another origin
+        # 307 and 308 repeat the request at the same origin
         foreach int status in (307, 308) {
-            run(hop(origin, status, other_host + "/end"), init);
-            list<hash<auto>> got = check(((origin, True), (other_host, False)), sprintf("%d", status));
+            run(hop(origin, status, "/end"), init);
+            list<hash<auto>> got = check(((origin, True), (origin, True)), sprintf("%d", status));
             assertEq(("POST", "the body", "text/x-test"), (got[1].method, got[1].body, got[1].hdr."content-type"));
         }
         # the others make a GET request without the body and the headers that describe it
@@ -357,6 +358,33 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         assertEq(("PUT", "the body"), RedirectHandler::take()[1]{"method", "body"}.values());
         run(hop(origin, 303, origin + "/end"), {"method": "HEAD"});
         assertEq(("HEAD", "HEAD"), (map $1.method, RedirectHandler::take()));
+    }
+
+    #! a body can carry credentials (a client's secret in a request for a token): another origin does not get it
+    otherOriginBodyTest() {
+        hash<auto> init = {"method": "POST", "body": "client_secret=secret"};
+        foreach string other in (other_port, other_host) {
+            foreach list<auto> l in (((307, "POST"), (308, "POST"), (301, "PUT"), (302, "PUT"), (302, "PATCH"),
+                    (307, "DELETE"))) {
+                string label = sprintf("%s %d %s", other, l[0], l[1]);
+                hash<auto> r = run(hop(origin, l[0], other + "/end"), init + {"method": l[1]});
+                assertRegex("redirected the " + l[1] + " request to another origin", r.error ?? "no error", label);
+                check(((origin, True),), label);
+            }
+        }
+        # also when the redirect before it is at the same origin
+        hash<auto> r = run(hop(origin, 307, hop(origin, 307, other_host + "/end")), init);
+        assertRegex("to another origin", r.error ?? "no error");
+        check(((origin, True), (origin, True)), "the second redirect");
+        # the redirects that repeat no body are followed
+        foreach list<auto> l in (((301, "POST"), (302, "POST"), (303, "POST"), (303, "PUT"))) {
+            string label = sprintf("%d %s", l[0], l[1]);
+            assertEq("end", run(hop(origin, l[0], other_host + "/end"), init + {"method": l[1]}).text, label);
+            list<hash<auto>> got = check(((origin, True), (other_host, False)), label);
+            assertEq(("GET", NOTHING), (got[1].method, got[1].body), label);
+        }
+        assertEq("end", run(hop(origin, 307, other_host + "/end"), {"method": "DELETE"}).text);
+        assertEq(("DELETE", "DELETE"), (map $1.method, RedirectHandler::take()));
     }
 
     modeTest() {

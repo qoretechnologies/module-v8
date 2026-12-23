@@ -2423,7 +2423,8 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                 # the credentials are for the origin that the program sends them to: they are removed for the rest of
                 # the redirects, as fetch() does it, also if a later one leads back to that origin; Qore's HTTP
                 # clients define which headers carry them, except the one for a proxy, which the bridge has no use for
-                if (TenantActionRunner::getOrigin(next) != TenantActionRunner::getOrigin(url)) {
+                bool other_origin = TenantActionRunner::getOrigin(next) != TenantActionRunner::getOrigin(url);
+                if (other_origin) {
                     headers -= (map $1, keys headers, HTTPClient::isOriginBoundHeader($1)
                         || $1.lwr() == "proxy-authorization");
                 }
@@ -2433,6 +2434,12 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                     body = NOTHING;
                     # the headers that describe the body
                     headers -= (map $1, keys headers, $1 =~ /^(content-|transfer-encoding$)/i);
+                }
+                # a body can carry credentials (the client's secret in a request for a token), and nothing tells
+                # which ones do: it is not repeated at another origin
+                if (other_origin && body) {
+                    throw ErrorEgress, sprintf("the server redirected the %s request to another origin (status %d): "
+                        "its body is not sent there", method, status);
                 }
                 continue;
             }
