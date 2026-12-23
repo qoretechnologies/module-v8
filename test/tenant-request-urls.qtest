@@ -1,0 +1,195 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires QUnit
+%requires json
+%requires v8
+%requires TypeScriptActionInterface
+%exec-class TenantRequestUrlsTest
+
+#! A server that records each request as it arrives, and answers with the request's target
+class RawServer {
+    public {
+        string origin;
+    }
+
+    private {
+        Socket listener();
+        Mutex m();
+        Counter done();
+        list<string> requests;
+        bool quit = False;
+    }
+
+    constructor() {
+        listener.bindINET("127.0.0.1", "0", True);
+        listener.listen();
+        origin = sprintf("http://127.0.0.1:%d", listener.getSocketInfo().port);
+        done.inc();
+        on_error done.dec();
+        background serve();
+    }
+
+    #! returns the request heads that arrived since the last call
+    list<string> take() {
+        AutoLock al(m);
+        on_exit requests = ();
+        return requests;
+    }
+
+    stop() {
+        {
+            AutoLock al(m);
+            quit = True;
+        }
+        # ends the wait for a connection
+        Socket s();
+        s.connectINET("127.0.0.1", origin.split(":")[2], 10s);
+        done.waitForZero();
+    }
+
+    private serve() {
+        on_exit done.dec();
+        while (True) {
+            Socket s = listener.accept();
+            {
+                AutoLock al(m);
+                if (quit) {
+                    return;
+                }
+            }
+            try {
+                string head;
+                while (head !~ /\r\n\r\n$/) {
+                    head += s.recv(1, 10s);
+                }
+                {
+                    AutoLock al(m);
+                    requests += head;
+                }
+                string target = (head =~ x/^[A-Z]+ (.*) HTTP\/1\.1\r\n/)[0] ?? "malformed";
+                if (*list<*string> l = (target =~ x/^\/hop\/(\d+)\/([0-9a-f]+)$/)) {
+                    s.send(sprintf("HTTP/1.1 %s Moved\r\nLocation: %s\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                        l[0], binary_to_string(parse_hex_string(l[1]))));
+                } else {
+                    s.send(sprintf("HTTP/1.1 200 OK\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s", target.size(),
+                        target));
+                }
+                s.close();
+            } catch (hash<ExceptionInfo> ex) {
+                AutoLock al(m);
+                requests += sprintf("%s: %s", ex.err, ex.desc);
+            }
+        }
+    }
+}
+
+#! The bridge of the tenants' programs sends the URL that Node.js sends: nothing is percent-encoded a second time
+class TenantRequestUrlsTest inherits QUnit::Test {
+    private {
+        # static: the host's code that the module keeps must not hold the test object
+        static JavaScriptProgramPool catalogue_pool;
+        static list<hash<UrlInfo>> asked = ();
+        static Mutex lck();
+
+        RawServer server;
+        string script = get_script_dir() + "/tenant-request-urls.js";
+    }
+
+    constructor() : QUnit::Test("TenantRequestUrls", "1.0", \ARGV) {
+        addTestCase("the URLs are those of Node.js", \nodeTest());
+        addTestCase("characters that no URI has are encoded", \encodedTest());
+        addTestCase("the egress policy gets the URL that is sent", \policyTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        server = new RawServer();
+        catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await p; }\n" + ReadOnlyFile::readTextFile(script), script, sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), catalogue_pool);
+        TenantActionRunner::setEgressPolicy(bool sub (string tenant, *string connection, hash<UrlInfo> url,
+                list<string> ips) {
+            AutoLock al(TenantRequestUrlsTest::lck);
+            TenantRequestUrlsTest::asked += url;
+            return True;
+        });
+    }
+
+    globalTearDown() {
+        server.stop();
+    }
+
+    nodeTest() {
+        # plain Node.js: an unrestricted program
+        JavaScriptProgram pgm(ReadOnlyFile::readTextFile(script), script);
+        auto p = pgm.getGlobal().runRequestUrls(server.origin, "same");
+        p.wait();
+        hash<auto> node = parse_json(p.getResult());
+        server.take();
+
+        hash<auto> tenant = run("same");
+        assertGt(45, tenant.size());
+        assertEq(node.keys(), tenant.keys());
+        map assertEq($1.value, tenant{$1.key}, $1.key), node.pairIterator();
+        # the expected form of some, whatever the version of Node.js
+        assertEq("/x?q=a%40b%20c%2B", tenant."encoded query");
+        assertEq("/dir%2Fmy%20file%23.txt", tenant."encoded path");
+        assertEq("/a%20b?c%20d", tenant."raw space");
+        assertEq("/a%2Fb%20c?s=x%2By%3D", tenant."redirect encoded");
+        assertEq("error ERR_UNESCAPED_CHARACTERS", tenant."http options, CR LF");
+        checkHeads(server.take());
+    }
+
+    encodedTest() {
+        hash<auto> r = run("encoded");
+        assertEq({
+            "empty query": "/x?",
+            "brackets and braces": "/%5Ba%5D%7Bb%7D%7Cc%5Ed%60e?%5Ba%5D%7Bb%7D%7Cc%5Ed%60e%5Cf",
+            "percent sign": "/%25zz?a=100%25",
+            "http options, brackets": "/x%5B1%5D?a%5Bb%5D=%22%3C%7B%7C%7D%3E%22%5E%60%5C%23c%25",
+            "http options, Latin-1 and DEL": "/%C3%A9%7F",
+            "redirect brackets": "/%5Ba%5D?b%5Bc%5D=%7Bd%7D",
+            "no scheme, no path": "/",
+            "no scheme": "/a%20b%0D%0AX-Injected:%201",
+        }, r);
+        checkHeads(server.take());
+    }
+
+    policyTest() {
+        foreach string kind in (("same", "encoded")) {
+            {
+                AutoLock al(lck);
+                asked = ();
+            }
+            run(kind);
+            list<string> heads = server.take();
+            list<string> sent = map (($1 =~ x/^[A-Z]+ (\S+) /)[0] ?? $1), heads;
+            AutoLock al(lck);
+            assertEq(sent, (map $1.path, asked), kind);
+            assertEq((server.origin.split("/")[2],), keys (map {sprintf("%s:%d", $1.host, $1.port): True}, asked));
+        }
+    }
+
+    #! each request is one request: nothing of a URL became a header or a second request
+    private checkHeads(list<string> heads) {
+        assertGt(0, heads.size());
+        assertEq((), (select heads, $1 !~ /^GET \/[!-~]* HTTP\/1\.1\r\n/ || $1 =~ /\nx-injected/i));
+    }
+
+    private hash<auto> run(string kind) {
+        hash<auto> r = TenantActionRunner::exec(<TsTenantContext>{
+            "tenant": "a",
+            "conn_opts": {"url": "https://conn.example.com", "origin": server.origin, "kind": kind},
+            "timeout": 60000,
+        }, "request-urls-test", "go", {});
+        return parse_json(r.json);
+    }
+}

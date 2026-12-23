@@ -2366,7 +2366,14 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             call_function(egress_meter, call.tenant, call.connection, bytes_out, bytes_in);
         }
         for (int hop = 0; hop <= MaxRedirects; ++hop) {
-            hash<UrlInfo> ui = parse_url(url);
+            # the URL is sent as the program gave it: percent-encoded octets are never encoded again.  Only the authority
+            # is given to Qore's URL parser and client, as the parser refuses some URLs with an "@" in the path or the
+            # query; the policy gets the request target that is sent.  The fragment is for the program only: no client
+            # sends it (RFC 9110 section 7.1), and it can hold a token
+            (string base, string target) = TenantActionRunner::splitUrl(url);
+            url = base + target;
+            hash<UrlInfo> ui = parse_url(base);
+            ui.path = target;
             # Qore's clients connect to a UNIX domain socket when the URL's host is a path, which no host name is; it is
             # never a destination of a program, whatever the sandbox and the host's policy allow
             if (ui.host =~ /\//) {
@@ -2381,13 +2388,9 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                     throw ErrorEgress, "the host's egress policy refused the request";
                 }
             }
-            # the fragment is for the program only: no client sends it (RFC 9110 section 7.1), and it can hold a token
-            string path = regex_subst(ui.path ?? "", "#.*$", "", RE_DotAll);
-            if (!path.val()) {
-                path = "/";
-            }
             HTTPClient hc({
-                "url": url,
+                "url": base,
+                "pre_encoded_urls": True,
                 "redirect_passthru": True,
                 "timeout": req.timeout_ms ?? 60000,
                 "connect_timeout": 30000,
@@ -2403,7 +2406,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                 # a request that the sandbox refuses, or whose connection fails, sends nothing
                 hc.connect();
                 bytes_out += body ? body.size() : 0;
-                resp = hc.send(body, method, path, headers, False, \info);
+                resp = hc.send(body, method, target, headers, False, \info);
                 if (src) {
                     src.leaveRequest();
                 }
@@ -2442,7 +2445,8 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                     url = "http://" + url;
                 }
                 # the Location value is a reference relative to the URL of this request (RFC 9110 section 10.2.2)
-                string next = resolve_url(url, resp.location, RESOLVE_URL_NO_FRAGMENT);
+                string next = resolve_url(url, TenantActionRunner::normalizeLocation(resp.location),
+                    RESOLVE_URL_NO_FRAGMENT);
                 # also a value as "name:80/path", which has a scheme and no host, but which Qore's URL parser takes for a
                 # host and its port
                 if (next !~ /^https?:\/\//i) {
@@ -2484,15 +2488,55 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                 "headers": (map {$1.key: $1.value}, resp.pairIterator(), $1.key != "body"
                     && $1.key != "status_code" && $1.key != "status_message"),
                 "body_b64": make_base64_string(b),
-                "url": url,
+                # the program's own URL as it gave it, if the request was not redirected
+                "url": hop ? url : req.url,
             });
         }
         throw ErrorEgress, "too many redirects";
     }
 
+    #! Returns the scheme and the authority of a URL, and its request target without the fragment
+    /** The authority ends at the first \c "/", \c "?" or \c "#" (RFC 3986 section 3.2).  The target is at least \c "/"
+    */
+    static private:internal list<string> splitUrl(string url) {
+        list<*string> l = regex_extract(url, "^((?:[a-z][a-z0-9+.-]*://)?[^/?#]*)([^#]*)", RE_Caseless);
+        if (l[0] =~ /^(?:.*:\/\/)?$/) {
+            throw ErrorEgress, "a request to a URL without a host is refused";
+        }
+        string target = TenantActionRunner::encodeTarget(l[1] ?? "");
+        return (l[0] ?? "", target =~ /^\// ? target : "/" + target);
+    }
+
+    #! Percent-encodes the octets of a request target that cannot appear in a URI (RFC 3986), and only those
+    /** An octet that is percent-encoded already stays as it is; a \c "%" that starts no such octet is encoded
+    */
+    static private:internal string encodeTarget(string target) {
+        if (target !~ /[^A-Za-z0-9._~!$&'()*+,;=:@\/?%-]|%(?![0-9A-Fa-f]{2})/) {
+            return target;
+        }
+        string rv;
+        foreach string part in (regex_extract(target,
+                "((?:[A-Za-z0-9._~!$&'()*+,;=:@/?-]|%[0-9A-Fa-f]{2})+|[\\s\\S])", RE_Global)) {
+            rv += part =~ /^(?:[A-Za-z0-9._~!$&'()*+,;=:@\/?-]|%[0-9A-Fa-f]{2})/
+                ? part
+                : regex_subst(make_hex_string(binary(convert_encoding(part, "UTF-8"))).upr(), "(..)", "%$1", RE_Global);
+        }
+        return rv;
+    }
+
+    #! Returns a \c Location value with what \c fetch() changes in a URL that it is given (WHATWG URL Standard)
+    /** Encoded dots of a path's dot segments are dots, and an apostrophe in the query is encoded
+    */
+    static private:internal string normalizeLocation(string location) {
+        list<*string> l = regex_extract(location, "^([^?#]*)([\\s\\S]*)$");
+        string path = regex_subst(l[0] ?? "", "(?<=^|/)(\\.|%2e)(?=/|$)", ".", RE_Caseless | RE_Global);
+        path = regex_subst(path, "(?<=^|/)(\\.|%2e){2}(?=/|$)", "..", RE_Caseless | RE_Global);
+        return path + replace(l[1] ?? "", "'", "%27");
+    }
+
     #! Returns the origin of a URL: its scheme, host and port
     static private:internal string getOrigin(string url) {
-        hash<UrlInfo> ui = parse_url(url);
+        hash<UrlInfo> ui = parse_url(TenantActionRunner::splitUrl(url)[0]);
         string scheme = (ui.protocol ?? "http").lwr();
         return sprintf("%s://%s:%d", scheme, (ui.host ?? "").lwr(), ui.port ?? (scheme == "https" ? 443 : 80));
     }

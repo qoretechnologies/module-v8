@@ -382,6 +382,31 @@ const _qoreR = (() => {
         return JSON.parse(out);
     };
 
+    // the URL that Node.js requests for a URL given as a string or a URL object (WHATWG URL Standard): the host sends its
+    // path and query as they are.  A value that is not an http or https URL is given to the host unchanged, which
+    // refuses it or takes a value without a scheme as a host
+    const toRequestUrl = (input) => {
+        const s = String(input);
+        let u;
+        try {
+            u = new URL(s);
+        } catch (e) {
+            return s;
+        }
+        return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : s;
+    };
+
+    // the path option of http.request() is sent as it is; Node.js refuses the same characters.  It has no fragment
+    const toRequestPath = (input) => {
+        const s = String(input || '/');
+        if (/[^\u0021-\u00ff]/.test(s)) {
+            const e = new TypeError('Request path contains unescaped characters');
+            e.code = 'ERR_UNESCAPED_CHARACTERS';
+            throw e;
+        }
+        return s.replace(/#/g, '%23');
+    };
+
     const toBuffer = (body) => {
         if (body === undefined || body === null) return undefined;
         if (typeof body === 'string') return Buffer.from(body, 'utf8');
@@ -468,7 +493,7 @@ const _qoreR = (() => {
     class Request {
         constructor(input, init = {}) {
             const base = input instanceof Request ? input : null;
-            this.url = base ? base.url : String(input);
+            this.url = base ? base.url : toRequestUrl(input);
             this.method = (init.method || (base && base.method) || 'GET').toUpperCase();
             this.headers = new Headers(init.headers || (base && base.headers));
             this.body = init.body !== undefined ? init.body : (base ? base.body : undefined);
@@ -610,12 +635,12 @@ const _qoreR = (() => {
     const makeHttp = (protocol) => {
         const toUrl = (input, options) => {
             if (typeof input === 'string' || input instanceof URL) {
-                return {url: String(input), options: options || {}};
+                return {url: toRequestUrl(input), options: options || {}};
             }
             const o = input || {};
             const host = o.hostname || o.host || 'localhost';
             const port = o.port ? ':' + o.port : '';
-            return {url: (o.protocol || protocol) + '//' + host + port + (o.path || '/'), options: o};
+            return {url: (o.protocol || protocol) + '//' + host + port + toRequestPath(o.path), options: o};
         };
         const request = (input, options, cb) => {
             if (typeof options === 'function') { cb = options; options = undefined; }

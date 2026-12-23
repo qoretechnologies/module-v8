@@ -208,6 +208,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     - the \c Location of a redirect is resolved with @ref Qore::resolve_url() "resolve_url()"; one of another scheme than
       \c http or \c https, or with user information (ex: <tt>https://user:password\@host/path</tt>), is an error, and
       the fragment of a URL is never sent
+    - the URL of a request is sent as Node.js sends it: \c fetch() and \c http.request() with a URL encode only what the
+      URL has raw (a space, a character that is not ASCII), and what is percent-encoded already stays as it is; the
+      \c path option of \c http.request() is sent as given, and a character that Node.js refuses there is an error;
+      characters that no URI has (such as <tt>[</tt> or a \c % without two hex digits) are always percent-encoded; the
+      host's egress policy gets the path and the query that are sent
     - every request of a call is made with the call's own context (its sandbox, the host's egress policy and meter,
       and its stop), on whichever thread the program's code makes it: code that an \c await, a timer or a promise
       resumes runs on other threads than the call's own; a request of a program that serves no call is refused
@@ -501,6 +506,9 @@ rest_modifiers: {
       a path of the root; <tt>//host/path</tt> goes to that host, redirects of a server with an IPv6 address work, a
       redirect to a URL with user information or of another scheme than \c http or \c https is an error, and the fragment
       of a URL is not sent to the server
+    - the percent-encoded characters of the URL of a tenant's request, such as an e-mail address in a query or a slash in
+      a file name, are sent as they are, where they were encoded a second time (see
+      @ref typescriptactioninterface_tenants)
     - the error of an app's post-auth function (\c set_options_post_auth, \c set_options_post_auth_code) is raised
       as \c CONNECTION-OPTION-ERROR or \c TYPESCRIPT-POST-AUTH-ERROR with the app's display name and the function's
       own message, where it was only logged and the connection went on without the function's options, so that an
