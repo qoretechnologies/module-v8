@@ -164,6 +164,7 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         addTestCase("with the module's in-process pool, a sandboxed caller's calls still run in its program",
             \inProcessPoolTest());
         addTestCase("the meter gets the bytes that were sent: none for a refused request", \egressMeterTest());
+        addTestCase("a value nested too deeply is refused with an error", \deepValueTest());
         addTestCase("a builtin that tenants do not get is refused for the call that needs it", \unsupportedTest());
         addTestCase("the error of a call changes nothing for other calls", \errorTextTest());
         set_return_value(main());
@@ -260,6 +261,29 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
     private hash<auto> run(Program p, string tenant, string action, auto req, *hash<auto> ctx, *string app) {
         return p.callFunction("run", {"tenant": tenant, "conn_opts": {"url": "https://api.example.com"}} + ctx,
             action, req, app);
+    }
+
+    deepValueTest() {
+        Program p = tenant("a");
+        foreach string kind in (("hash", "list")) {
+            auto v = 1;
+            for (int i = 0; i < 500; ++i) {
+                v = kind == "hash" ? {"a": v} : (v,);
+            }
+            # 500 levels go to the action and back as they are
+            assertEq({"req": {"opt": v}, "url": "https://api.example.com"}, run(p, "a", "echo", {"opt": v}).result,
+                kind);
+            for (int i = 500; i < 10000; ++i) {
+                v = kind == "hash" ? {"a": v} : (v,);
+            }
+            # 10,000 levels are refused with an error by the check of a call's values before they are converted; the
+            # process goes on
+            hash<auto> rv = run(p, "a", "echo", {"opt": v});
+            assertEq("TS-TENANT-ERROR", rv.err, kind);
+            assertEq("depth", rv.arg.limit, kind);
+        }
+        # the tenant's next call works
+        assertEq({"req": {"x": 1}, "url": "https://api.example.com"}, run(p, "a", "echo", {"x": 1}).result);
     }
 
     runTest() {

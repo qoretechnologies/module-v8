@@ -1,0 +1,362 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires v8
+%requires QUnit
+
+%exec-class JsDeepValuesTest
+
+#! Values nested too deeply and recursion between JavaScript and Qore end with an error, never with a dead process
+/** The conversions between Qore and JavaScript recurse for each level of a value: a value nested more than 1,000
+    levels deep is refused with \c JAVASCRIPT-VALUE-ERROR, and a thread whose stack is nearly used up refuses a call
+    into JavaScript or a level with \c STACK-LIMIT-EXCEEDED.  JavaScript's own limit lies at the real end of each
+    thread's stack, so that recursion of JavaScript code or between JavaScript and Qore ends with an exception; V8 used
+    to take the frames of a thread to lie in the top 1 MB of its stack, and a garbage collection or an exception below
+    that part ended the process.
+
+    @note a failure of this test can end the process; every case says what it checks before it starts
+*/
+class JsDeepValuesTest inherits QUnit::Test {
+    public {
+        const Src = "
+function depth(v) { let n = 0; while (v !== null && typeof v === 'object') { v = Array.isArray(v) ? v[0] : v.a; ++n; } return n; }
+function mk(k, n) { let v = 1; for (let i = 0; i < n; ++i) { v = k === 'hash' ? {a: v} : [v]; } return v; }
+// a value whose every level allocates a lot while it is read, so that garbage collections run in the conversion
+function mkAlloc(n) {
+    let v = 1;
+    for (let i = 0; i < n; ++i) {
+        const inner = v;
+        v = { get a() { globalThis.junk = new Array(20000).fill(i); return inner; } };
+    }
+    return v;
+}
+// a value with wide data beside each level
+function mkWide(n) { let v = 1; for (let i = 0; i < n; ++i) { v = {a: v, w: Array.from({length: 200}, (_, j) => 'w' + i + '-' + j)}; } return v; }
+let q;
+function setq(x) { q = x; }
+function give(k, n) { q(mk(k, n)); return 'given'; }
+function f(n) { return f(n + 1) + 1; }
+function recurse() { try { return f(0); } catch (e) { return String(e); } }
+function g(n) { return q(n + 1) + 1; }
+function mutual() { try { return g(0); } catch (e) { return 'caught: ' + String(e).substr(0, 60); } }
+function mkGetter() { return {get n() { q(mkGetter()); return 1; }}; }
+function getter() { try { q(mkGetter()); return 'returned'; } catch (e) { return 'caught'; } }
+// a thrown object whose getter throws another such object
+function throwGetter() { const t = () => ({get a() { throw t(); }}); throw t(); }
+function throwDeep(k, n) { throw mk(k, n); }
+async function amk(k, n) { await 0; return mk(k, n); }
+var prop;
+";
+        #! the error of a value nested too deeply
+        const DepthErr = "JAVASCRIPT-VALUE-ERROR";
+        #! the smallest stack of a thread that Qorus supports
+        const SmallStack = 512 * 1024;
+    }
+
+    constructor() : Test("js deep values test", "1.0") {
+        addTestCase("values of 1,000 levels are converted from Qore", \fromQoreTest());
+        addTestCase("values of 1,000 levels are converted from JavaScript", \fromJavaScriptTest());
+        addTestCase("a callback's argument of more than 1,000 levels is an exception in JavaScript", \callbackTest());
+        addTestCase("garbage collections in a conversion of 1,000 levels", \gcTest());
+        addTestCase("recursion of JavaScript code ends with a RangeError", \recursionTest());
+        addTestCase("recursion between JavaScript and Qore ends with an error", \mutualTest());
+        addTestCase("a getter that calls the Qore function that reads it ends with an error", \getterTest());
+        addTestCase("JavaScript called from deep Qore code", \deepQoreTest());
+        addTestCase("other places where a value crosses", \crossingsTest());
+        addTestCase("a thread with a small stack", \smallStackTest());
+        addTestCase("a program last used by a thread with a small stack is used and destroyed by deep Qore code",
+            \smallThenDeepTest());
+        addTestCase("a program whose exit handler runs away is destroyed at the end of the stack",
+            \destroyAtStackEndTest());
+        set_return_value(main());
+    }
+
+    #! returns a value of the given kind and depth
+    static auto mk(string kind, int n) {
+        auto v = 1;
+        for (int i = 0; i < n; ++i) {
+            v = kind == "hash" ? {"a": v} : (v,);
+        }
+        return v;
+    }
+
+    #! runs the code in a new thread with the given stack size and returns its result or its exception's name
+    static auto inThread(code c, *int stack) {
+        if (stack) {
+            set_default_thread_stack_size(stack);
+        }
+        on_exit if (stack) {
+            set_default_thread_stack_size(8 * 1024 * 1024);
+        }
+        auto rv;
+        Counter done(1);
+        background sub () {
+            on_exit done.dec();
+            try {
+                rv = c();
+            } catch (hash<ExceptionInfo> ex) {
+                rv = ex.err;
+            }
+        }();
+        done.waitForZero();
+        return rv;
+    }
+
+    fromQoreTest() {
+        JavaScriptProgram pgm(Src, "deep.js");
+        JavaScriptObject g = pgm.getGlobal();
+        foreach string kind in (("hash", "list")) {
+            assertEq(1000, g.depth(mk(kind, 1000)), kind);
+            assertThrows(DepthErr, sub () { g.depth(mk(kind, 1001)); }, NOTHING, kind);
+            assertThrows(DepthErr, sub () { g.depth(mk(kind, 100000)); }, NOTHING, kind);
+            # in another thread
+            assertEq(1000, inThread(auto sub () { return g.depth(mk(kind, 1000)); }), kind);
+            assertEq(DepthErr, inThread(auto sub () { return g.depth(mk(kind, 100000)); }), kind);
+        }
+    }
+
+    fromJavaScriptTest() {
+        JavaScriptProgram pgm(Src, "deep.js");
+        JavaScriptObject g = pgm.getGlobal();
+        # objects are converted by toData(), arrays when they are returned
+        JavaScriptObject o = g.mk("hash", 1000);
+        assertEq(mk("hash", 1000), o.toData());
+        assertEq(mk("list", 1000), g.mk("list", 1000));
+        foreach int n in ((1001, 100000)) {
+            o = g.mk("hash", n);
+            assertThrows(DepthErr, sub () { o.toData(); });
+            assertThrows(DepthErr, sub () { g.mk("list", n); });
+        }
+        # in another thread
+        assertEq(mk("list", 1000), inThread(auto sub () { return g.mk("list", 1000); }));
+        assertEq(DepthErr, inThread(auto sub () { return g.mk("list", 100000); }));
+    }
+
+    callbackTest() {
+        JavaScriptProgram pgm(Src, "deep.js");
+        JavaScriptObject g = pgm.getGlobal();
+        auto arg;
+        # the closure is kept while JavaScript can call it
+        code q = sub (auto v) { arg = v; };
+        g.setq(q);
+        assertEq("given", g.give("list", 1000));
+        assertEq(mk("list", 1000), arg);
+        # the callback's error reaches JavaScript as an exception, which ends the call
+        foreach list<auto> args in ((("list", 100000), ("list", 1001))) {
+            try {
+                g.give(args[0], args[1]);
+                assertTrue(False, "no exception");
+            } catch (hash<ExceptionInfo> ex) {
+                assertEq("JAVASCRIPT-EXCEPTION", ex.err);
+                assertRegex(DepthErr, ex.desc);
+            }
+        }
+        # an object is given to the callback as a JavaScriptObject, which converts it when asked
+        assertEq("given", g.give("hash", 1001));
+        assertEq("JavaScriptObject", arg.className());
+        assertThrows(DepthErr, sub () { arg.toData(); });
+    }
+
+    gcTest() {
+        JavaScriptProgram pgm(Src, "deep.js");
+        JavaScriptObject g = pgm.getGlobal();
+        # each level's getter allocates while toData() reads it
+        JavaScriptObject o = g.mkAlloc(1000);
+        assertEq(mk("hash", 1000), o.toData());
+        # wide data beside each level, in both directions
+        o = g.mkWide(900);
+        hash<auto> h = o.toData();
+        assertEq(200, h.w.size());
+        assertEq(900, g.depth(h));
+        # many conversions, so that collections fall into different levels
+        for (int i = 0; i < 20; ++i) {
+            assertEq(1000, g.depth(mk(i % 2 ? "hash" : "list", 1000)));
+        }
+    }
+
+    recursionTest() {
+        JavaScriptProgram pgm(Src, "deep.js");
+        JavaScriptObject g = pgm.getGlobal();
+        assertRegex("RangeError", g.recurse());
+        assertRegex("RangeError", inThread(auto sub () { return g.recurse(); }));
+    }
+
+    mutualTest() {
+        JavaScriptProgram pgm(Src, "deep.js");
+        JavaScriptObject g = pgm.getGlobal();
+        code q = auto sub (auto n) { return g.g(n); };
+        g.setq(q);
+        # the exception reaches the outermost caller, in JavaScript or in Qore
+        auto rv;
+        try {
+            rv = g.mutual();
+        } catch (hash<ExceptionInfo> ex) {
+            rv = ex.err;
+        }
+        assertRegex("^(caught|JAVASCRIPT-EXCEPTION|STACK-LIMIT-EXCEEDED)", rv);
+        assertRegex("^(caught|JAVASCRIPT-EXCEPTION|STACK-LIMIT-EXCEEDED)",
+            inThread(auto sub () { return g.mutual(); }));
+        # the program still works
+        assertEq(3, g.depth(mk("list", 3)));
+    }
+
+    getterTest() {
+        JavaScriptProgram pgm(Src, "deep.js");
+        JavaScriptObject g = pgm.getGlobal();
+        int n = 0;
+        code q = sub (auto v) { ++n; auto x = v.n; };
+        g.setq(q);
+        auto rv;
+        try {
+            rv = g.getter();
+        } catch (hash<ExceptionInfo> ex) {
+            rv = ex.err;
+        }
+        assertRegex("^(caught|JAVASCRIPT-EXCEPTION|STACK-LIMIT-EXCEEDED)", rv);
+        assertGt(1, n);
+    }
+
+    #! calls JavaScript from Qore code that has used much of the thread's stack
+    static auto deepQore(JavaScriptObject g, int n) {
+        if (n) {
+            return JsDeepValuesTest::deepQore(g, n - 1);
+        }
+        return g.recurse();
+    }
+
+    deepQoreTest() {
+        JavaScriptProgram pgm(Src, "deep.js");
+        JavaScriptObject g = pgm.getGlobal();
+        # Qore recursion that uses more than V8's former part of the stack (1 MB) before it calls JavaScript
+        # (1,000 Qore calls use several MB of an 8 MB stack; 8,000 exceed Qore's own limit)
+        foreach list<auto> t in (((1000, "^RangeError"), (8000, "^STACK-LIMIT-EXCEEDED"))) {
+            auto rv;
+            try {
+                rv = deepQore(g, t[0]);
+            } catch (hash<ExceptionInfo> ex) {
+                rv = ex.err;
+            }
+            assertRegex(t[1], rv, sprintf("Qore depth %d", t[0]));
+        }
+    }
+
+    crossingsTest() {
+        JavaScriptProgram pgm(Src, "deep.js");
+        JavaScriptObject g = pgm.getGlobal();
+        # a thrown value is converted for the Qore exception: a getter that throws again counts its levels
+        assertThrows(DepthErr, sub () { g.throwGetter(); });
+        assertThrows(DepthErr, sub () { g.throwDeep("list", 10000); });
+        assertThrows(DepthErr, sub () { g.throwDeep("hash", 10000); });
+        # a promise's result
+        JavaScriptPromise p = g.amk("list", 1000);
+        p.wait();
+        assertEq(mk("list", 1000), p.getResult());
+        p = g.amk("list", 10000);
+        assertThrows(DepthErr, sub () { p.wait(); p.getResult(); });
+        # setting and reading a property
+        g.setProperty("prop", mk("list", 1000));
+        assertEq(mk("list", 1000), g.getProperty("prop"));
+        assertThrows(DepthErr, sub () { g.setProperty("prop", mk("hash", 10000)); });
+        # the program still works
+        assertEq(3, g.depth(mk("list", 3)));
+    }
+
+    #! runs the code at the given depth of Qore calls
+    static auto atDepth(int n, code c) {
+        if (n) {
+            return JsDeepValuesTest::atDepth(n - 1, c);
+        }
+        return c();
+    }
+
+    #! a program whose destruction collects garbage: a large heap and an exit handler that allocates
+    const ExitGcSrc = "
+function f(n) { return f(n + 1) + 1; }
+function recurse() { try { return f(0); } catch (e) { return String(e); } }
+function alloc() { const a = []; for (let i = 0; i < 200; ++i) a.push(new Array(20000).fill(i)); return a.length; }
+let t = {}; for (let i = 0; i < 50000; ++i) t['k' + i] = {i, s: 'v' + i};
+process.on('exit', () => { alloc(); });
+";
+
+    smallThenDeepTest() {
+        # V8 keeps the part of the stack that it takes for a thread's frames with the isolate: each thread that takes
+        # the isolate's lock sets its own, also to destroy the program or to reset handles; each step below directly
+        # follows a use by a thread with a small stack
+        for (int i = 0; i < 3; ++i) {
+            JavaScriptProgram pgm(ExitGcSrc, "exit-gc.js");
+            JavaScriptObject g = pgm.getGlobal();
+            # used from deep Qore code in a thread with a large stack
+            assertRegex("RangeError", inThread(auto sub () { return g.recurse(); }, SmallStack));
+            assertRegex("^RangeError", inThread(auto sub () {
+                return atDepth(1000, auto sub () { return g.recurse(); });
+            }));
+            # objects of the program released from deep Qore code
+            list<auto> l = map pgm.getGlobal(), xrange(200);
+            assertRegex("RangeError", inThread(auto sub () { return g.recurse(); }, SmallStack));
+            assertEq(1, inThread(auto sub () { return atDepth(1000, auto sub () { l = (); return 1; }); }));
+            # destroyed from deep Qore code
+            assertRegex("RangeError", inThread(auto sub () { return g.recurse(); }, SmallStack));
+            remove g;
+            assertEq("destroyed", inThread(auto sub () {
+                return atDepth(1000, auto sub () { delete pgm; return "destroyed"; });
+            }));
+        }
+    }
+
+    #! exit handlers that recurse without end, catch that, or collect garbage
+    const ExitSrcs = {
+        "recurse": "function f(n) { return f(n + 1) + 1; } process.on('exit', () => { f(0); });",
+        "recurse-caught": "function f(n) { return f(n + 1) + 1; } "
+            "process.on('exit', () => { try { f(0); } catch (e) { globalThis.r = String(e); } });",
+        "alloc": "let t = {}; for (let i = 0; i < 50000; ++i) t['k' + i] = {i, s: 'v' + i}; "
+            "process.on('exit', () => { const a = []; for (let i = 0; i < 200; ++i) "
+            "a.push(new Array(20000).fill(i)); });",
+    };
+
+    #! recurses until Qore refuses the next call, then destroys the program in the deepest frame that runs
+    static int destroyAtEnd(reference<*JavaScriptProgram> p, int n) {
+        try {
+            return JsDeepValuesTest::destroyAtEnd(\p, n + 1);
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err != "STACK-LIMIT-EXCEEDED" || !p) {
+                rethrow;
+            }
+            delete p;
+            return n;
+        }
+    }
+
+    destroyAtStackEndTest() {
+        foreach string kind in (keys ExitSrcs) {
+            foreach *int stack in ((NOTHING, SmallStack)) {
+                string label = sprintf("%s, %s stack", kind, stack ? "small" : "default");
+                auto rv = inThread(auto sub () {
+                    *JavaScriptProgram p = new JavaScriptProgram(ExitSrcs{kind}, "exit.js");
+                    p.getGlobal();
+                    int depth = destroyAtEnd(\p, 0);
+                    return exists p ? "not destroyed" : depth;
+                }, stack);
+                assertEq(Type::Int, rv.type(), label);
+                assertGt(0, rv, label);
+            }
+        }
+    }
+
+    smallStackTest() {
+        JavaScriptProgram pgm(Src, "deep.js");
+        JavaScriptObject g = pgm.getGlobal();
+        assertRegex("RangeError", inThread(auto sub () { return g.recurse(); }, SmallStack));
+        # a deep value works or is refused with an error
+        assertRegex("^(1000|STACK-LIMIT-EXCEEDED)$", inThread(auto sub () { return g.depth(mk("list", 1000)); },
+            SmallStack).toString());
+        assertRegex("^(caught|JAVASCRIPT-EXCEPTION|STACK-LIMIT-EXCEEDED)", inThread(auto sub () {
+            code q = auto sub (auto n) { return g.g(n); };
+            g.setq(q);
+            return g.mutual();
+        }, SmallStack));
+    }
+}

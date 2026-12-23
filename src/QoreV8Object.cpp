@@ -183,6 +183,11 @@ AbstractQoreNode* QoreV8Object::toData(QoreV8ProgramHelper& v8h, v8::Local<v8::V
     if (!v8h) {
         return nullptr;
     }
+    // a value nested too deeply is refused before each level
+    QoreV8ValueDepthHelper depth_helper(v8h.getExceptionSink());
+    if (!depth_helper) {
+        return nullptr;
+    }
     v8::Local<v8::Object> obj = get();
     {
         v8::Maybe<bool> b = objset.Has(v8h.getContext(), obj);
