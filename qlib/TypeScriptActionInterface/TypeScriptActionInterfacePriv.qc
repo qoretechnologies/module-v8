@@ -715,6 +715,25 @@ class TsaiProcessState {
         return CatalogueRegistrationHelper::get() || SandboxManager::isProcessWideRegistrationAllowed();
     }
 
+    #! Publishes the REST schema of an app for the whole process and returns it
+    /** Every caller of the process uses the schema.  It is published before a type is built from it: a published schema
+        does not keep the types that it builds for code in a sandbox, which the host and other sandboxes could not use
+        (qoretechnologies/qore#9872).
+
+        @param schema the schema, which no other code uses yet
+
+        @return \a schema
+
+        @throw SANDBOX-CAPABILITY-ERROR the calling code is restricted or acts for restricted code, so the schema cannot be
+        published; it must not be used for every caller then
+        @throw SANDBOX-REGISTRATION-ERROR the schema has an object that code in a sandbox created
+    */
+    static AbstractRestSchemaValidator publishSchema(AbstractRestSchemaValidator schema) {
+        LazySharedValue value(AbstractRestSchemaValidator sub () { return schema; }, True);
+        value.setPublicationClasses(DataProvider::PublishedObjectClasses);
+        return value.get();
+    }
+
     #! Returns a call of the interface of tenants' programs that is refused outside pool clone mode
     static code cloneOnly(string name, code c) {
         return auto sub (...) {

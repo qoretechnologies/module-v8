@@ -28,8 +28,9 @@
 # allow the weak reference operator (:=)
 %allow-weak-references
 
-# 3.12: DataProvider::getModuleHostHooks()
-%requires(reexport) DataProvider >= 3.12
+# 3.12: DataProvider::getModuleHostHooks(); 3.31: a published REST schema keeps no types that it builds for code in a
+# sandbox
+%requires(reexport) DataProvider >= 3.31
 %requires(reexport) TypeScriptProxy
 %requires ConnectionProvider
 %requires ProviderIndexUtil
@@ -468,6 +469,10 @@ rest_modifiers: {
       (see @ref typescriptactioninterface_oauth2_answer)
     - actions can override nested request fields and use JSON when an operation declares no media type, without
       changing the published REST schema or the request types of other actions
+    - the REST schema of an app is published for the whole process when the app is registered, so that the options and
+      the request types of the app's actions are complete for every caller also after code in a sandbox read them first;
+      an app that is registered on its first use is registered as the module's own code, whoever uses it first
+      (<a href="https://github.com/qoretechnologies/qore/issues/9872">issue 9872</a>)
     - a request or response type of an action with a REST schema that cannot be built (for example because the thread
       that reads it is cancelled) is an error for that reader, and the next reader builds it again; before, the action
       had no such type from then on, so that a request could be sent without its fields and without an error

@@ -425,6 +425,13 @@ public class TypeScriptActionInterface {
         #! Condition used to wait for a concurrent initialization of the same app to complete
         static Condition app_init_cond();
 
+        #! Runs initAppRegistration() as the module's own code for any caller
+        /** An app is registered for every caller of the process, whoever uses it first: what the registration creates
+            must not record a sandbox or the restrictions of that caller (qoretechnologies/qore#9872)
+        */
+        static code init_app_registration
+            = SandboxManager::createTrustedBuildCall(\TypeScriptActionInterface::initAppRegistration());
+
         #! Time limit for calls of app and action functions; see setCallTimeout()
         static date call_timeout = TypeScriptActionInterfacePriv::getEnvTimeout(CallTimeoutEnv, DefaultCallTimeout);
     }
@@ -673,6 +680,8 @@ TypeScriptActionInterface::setCallTimeout(1h);
         remove app_include_response_headers_map{appname};
         remove app_schema_map{appname};
         remove app_schema_schema_map{appname};
+        remove app_schema_dp{appname};
+        remove app_schema_schema_dp{appname};
         remove google_app_map{appname};
         remove atmap{appname};
         ConnectionSchemeCache::deregisterScheme(sname);
@@ -2126,7 +2135,19 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         # run registration with NO global lock held; finishAppInit() clears the marker and wakes any
         # waiters on both normal return and exception unwind (exception-safe)
         on_exit TypeScriptActionInterface::finishAppInit(app);
-        return TypeScriptActionInterface::initAppIntern(app, do_actions, dynamic_path);
+        if (dynamic_path && !appmap{app}) {
+            # the directory is the caller's: its code is loaded with the caller's rights, not as the module's own code
+            TypeScriptActionInterface::loadDynamicApp(app, dynamic_path);
+        }
+        return call_function(init_app_registration, app, do_actions);
+    }
+
+    #! Registers an app; run only through @ref init_app_registration
+    /** The caller passes only the name of an app that is registered for initialization: nothing of the caller selects a
+        file or an address
+    */
+    private:internal static bool initAppRegistration(string app, *bool do_actions) {
+        return TypeScriptActionInterface::initAppIntern(app, do_actions);
     }
 
     #! Clears the in-progress marker for the given app and wakes any threads waiting on it
@@ -2159,13 +2180,22 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         return info;
     }
 
+    #! Loads a dynamic app from the directory given to initApp(), if it has one
+    private:internal static loadDynamicApp(string app, string dynamic_path) {
+        string fname = sprintf("%s/index.js", dynamic_path);
+        if (is_readable(fname)) {
+            TSAI::debug("Loading dynamic app %y from path %y", app, fname);
+            TypeScriptActionInterface::registerDynamicAppsFromJavaScriptIntern(dynamic_path, File::readTextFile(fname));
+        }
+    }
+
     #! Performs app initialization; must be called only with this app's in-progress marker held (see initApp())
     /** No global serialization lock is held here so that the module loads performed during app
         registration cannot deadlock against a concurrent module load that calls back into initApp().
         Per-app serialization is provided by the caller's in-progress marker; individual shared static
         map mutations are atomic under each variable's own runtime lock.
     */
-    private:internal static bool initAppIntern(string app, *bool do_actions, *string dynamic_path) {
+    private:internal static bool initAppIntern(string app, *bool do_actions) {
         if (initmap{app}) {
             return False;
         }
@@ -2188,17 +2218,6 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             return info.app."module"
                 ? TypeScriptActionInterface::initExistingAppIntern(info, do_actions)
                 : TypeScriptActionInterface::initAppIntern(info, do_actions);
-        }
-        if (dynamic_path) {
-            string fname = sprintf("%s/index.js", dynamic_path);
-            if (is_readable(fname)) {
-                TSAI::debug("Loading dynamic app %y from path %y", app, fname);
-                # try to load the dynamic app from the given path
-                if (*list<string> apps = TypeScriptActionInterface::registerDynamicAppsFromJavaScriptIntern(
-                    dynamic_path, File::readTextFile(fname))) {
-                    return TypeScriptActionInterface::initAppIntern(app, do_actions);
-                }
-            }
         }
         throw "APP-ERROR", sprintf("No app %y has been registered for deferred initialization by the "
             "TypeScriptActionInterface module", app);
@@ -2415,10 +2434,20 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         }
 
         if (schema) {
-            app_schema_map{appname} = schema;
+            app_schema_map{appname} = TsaiProcessState::publishSchema(schema);
         }
         if (schema_schema_map) {
-            app_schema_schema_map{appname} = schema_schema_map;
+            app_schema_schema_map{appname} = map {$1.key: TsaiProcessState::publishSchema($1.value)},
+                schema_schema_map.pairIterator();
+        }
+        # the providers of the schemas are kept for every caller too: they are created here, not for the first caller,
+        # which can be code in a sandbox (qoretechnologies/qore#9872)
+        if (schema) {
+            app_schema_dp{appname} = new RestSchemaDataProvider(app_schema_map{appname});
+        }
+        if (schema_schema_map) {
+            app_schema_schema_dp{appname} = map {$1.key: new RestSchemaDataProvider($1.value)},
+                app_schema_schema_map{appname}.pairIterator();
         }
         # Store include_response_headers flag if explicitly set (only store if False to save memory)
         if (exists include_response_headers && !include_response_headers) {
