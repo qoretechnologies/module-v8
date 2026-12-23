@@ -1358,29 +1358,58 @@ int QoreV8Program::initProgram(ExceptionSink* xsink) {
     return 0;
 }
 
+std::atomic<bool> QoreV8Program::shutting_down(false);
+
+void QoreV8Program::freeEnvironmentForShutdown() {
+    std::unique_ptr<node::CommonEnvironmentSetup> s;
+    {
+        AutoLocker al(m);
+        s = std::move(setup);
+    }
+}
+
 bool QoreV8Program::shutdown() {
+    shutting_down.store(true);
     // NOTE: a snapshot of the program set is taken under the global lock rather than iterating the set
     // directly; other threads insert entries in init() and erase them in the destructor, and iterating the
     // set while another thread modifies it invalidates the iterator.  The global lock cannot be held across
     // deleteIntern(), because the program destructor acquires the global lock with the program lock held
-    pset_t progs;
+    // a reference is taken to each program, so that a thread that destroys it or releases it meanwhile cannot free
+    // it while it is used here; a program whose count is already 0 is being freed (its destructor waits for the
+    // global lock to remove it from the set), and it is left out
+    std::vector<QoreV8Program*> progs;
     {
         AutoLocker al(global_lock);
-        progs = pset;
+        progs.reserve(pset.size());
+        for (QoreV8Program* i : pset) {
+            if (i->weakRefs.optRef()) {
+                progs.push_back(i);
+            }
+        }
     }
 
     bool rv = true;
     ExceptionSink xsink;
-    for (auto& i : progs) {
-        i->deleteIntern(&xsink);
-        if (i->hasPendingOps()) {
+    for (QoreV8Program* i : progs) {
+        // the reference is released after the call, also if it throws
+        class WeakDerefHelper {
+        public:
+            DLLLOCAL WeakDerefHelper(QoreV8Program* pgm) : pgm(pgm) {
+            }
+
+            DLLLOCAL ~WeakDerefHelper() {
+                pgm->weakDeref();
+            }
+
+        private:
+            QoreV8Program* pgm;
+        } weak_deref_helper(i);
+        if (!i->deleteIntern(&xsink, true)) {
             // JavaScript code is still being executed in this program in another thread; deleteIntern() has
             // flagged the program for destruction when the operation in progress completes.  The node
             // environment must not be torn down here, as it is still in use
             rv = false;
-            continue;
         }
-        i->setup = nullptr;
     }
     return rv;
 }
@@ -1462,62 +1491,159 @@ void QoreV8Program::abandonInForkedChild() {
     }
 }
 
-void QoreV8Program::deleteIntern(ExceptionSink* xsink) {
+bool QoreV8Program::deleteIntern(ExceptionSink* xsink, bool wait_done) {
     printd(5, "QoreV8Program::deleteIntern() this: %p\n", this);
     if (qore_v8_forked_child()) {
         deleteInForkedChild(xsink);
-        return;
-    }
-    bool deferred = false;
-    QoreObject* old_self = nullptr;
-    ResolvedCallReferenceNode* old_save_cb = nullptr;
-    ResolvedCallReferenceNode* old_bridge = nullptr;
-    {
-        AutoLocker al(m);
-        std::lock_guard<std::mutex> guard(values_m);
-        old_self = self;
-        self = nullptr;
-        if (opcount) {
-            if (!to_destroy) {
-                to_destroy = true;
-            }
-            deferred = true;
-        } else {
-            if (valid) {
-                valid = false;
-                if (to_destroy) {
-                    to_destroy = false;
-                }
-            }
-            old_save_cb = save_ref_callback.release();
-            old_bridge = restricted_bridge;
-            restricted_bridge = nullptr;
-        }
-    }
-    if (old_self) {
-        old_self->tDeref();
-    }
-    if (deferred) {
-        return;
-    }
-    if (old_save_cb) {
-        old_save_cb->deref(xsink);
-    }
-    if (old_bridge) {
-        old_bridge->deref(xsink);
-    }
-    // the environment is taken under its lock, so that terminate() in another thread never stops one being freed
-    node::Environment* stop_env;
-    {
-        std::lock_guard<std::mutex> guard(env_lock);
-        stop_env = env;
-        env = nullptr;
-    }
-    if (stop_env) {
-        node::Stop(stop_env);
-        drainPlatformTasks();
+        return true;
     }
 
+    // the destroying thread's own reference to the program, released last: a thread that finds the destruction
+    // claimed returns at once and can release the program's last reference (see weakDeref())
+    class WeakRefHolder {
+    public:
+        DLLLOCAL ~WeakRefHolder() {
+            if (pgm) {
+                pgm->weakDeref();
+            }
+        }
+
+        QoreV8Program* pgm = nullptr;
+    } weak_holder;
+
+    // the Qore values that the program releases, which can run Qore code: they are released after the destruction
+    // is marked as done (declared before the helper that marks it, so that they are destroyed after it), so that no
+    // thread that waits for the destruction (shutdown()) depends on Qore code
+    ReferenceHolder<ResolvedCallReferenceNode> save_ref(xsink);
+    ReferenceHolder<ResolvedCallReferenceNode> bridge(xsink);
+    class QoreObjectsHolder {
+    public:
+        DLLLOCAL ~QoreObjectsHolder() {
+            for (QoreObject* qobj : qobjs) {
+                qobj->tDeref();
+            }
+            if (self) {
+                self->tDeref();
+            }
+        }
+
+        std::vector<QoreObject*> qobjs;
+        // the program's own object
+        QoreObject* self = nullptr;
+    } qobjs_holder;
+
+    // the environment of a program destroyed before, freed after the program's lock while the module shuts down
+    std::unique_ptr<node::CommonEnvironmentSetup> done_setup;
+    {
+        AutoLocker al(m);
+        {
+            // values_m is a leaf lock: it is not held while this thread waits for the destruction below
+            std::lock_guard<std::mutex> guard(values_m);
+            qobjs_holder.self = self;
+            self = nullptr;
+            if (opcount) {
+                to_destroy = true;
+            }
+        }
+        if (opcount) {
+            return false;
+        }
+        // exactly one thread destroys the program's V8 resources: the destruction can be started at the same time by
+        // the last thread that leaves the isolate (a deferred destruction; see decrementOpcount()) and by the release
+        // of the program's last reference (destructor() and deref() each call this function)
+        if (destroy_state == DestroyState::DESTROYING) {
+            // a thread that releases a reference needs nothing from the destruction, and it returns at once, as it can
+            // hold what the destroying thread needs; only shutdown() waits, as it frees the environment after the
+            // destruction (its caller holds a reference to the program); the destroying thread itself never waits for
+            // its own destruction
+            if (!wait_done || destroy_tid == q_gettid()) {
+                return true;
+            }
+            while (destroy_state == DestroyState::DESTROYING) {
+                destroy_done.wait(m);
+            }
+            // the destroying thread can have missed the shutdown, so the environment is freed below if it is left
+        }
+        if (destroy_state == DestroyState::DONE) {
+            // a program destroyed before the module shuts down keeps its environment until then
+            // (freed after the program's lock is released)
+            if (shutting_down.load() && setup) {
+                done_setup = std::move(setup);
+            }
+            return true;
+        }
+        destroy_state = DestroyState::DESTROYING;
+        destroy_tid = q_gettid();
+        weakRef();
+        weak_holder.pgm = this;
+        std::lock_guard<std::mutex> guard(values_m);
+        if (valid) {
+            valid = false;
+            if (to_destroy) {
+                to_destroy = false;
+            }
+        }
+        // the callbacks are taken out under the locks and released after the destruction
+        save_ref = save_ref_callback.release();
+        bridge = restricted_bridge;
+        restricted_bridge = nullptr;
+    }
+
+    {
+        // the destruction is marked as done however this block is left, and the threads that wait for it are woken
+        class DestroyDoneHelper {
+        public:
+            DLLLOCAL DestroyDoneHelper(QoreV8Program* pgm) : pgm(pgm) {
+            }
+
+            DLLLOCAL ~DestroyDoneHelper() {
+                AutoLocker al(pgm->m);
+                pgm->destroy_state = DestroyState::DONE;
+                pgm->destroy_tid = 0;
+                pgm->destroy_done.broadcast();
+            }
+
+        private:
+            QoreV8Program* pgm;
+        } destroy_done_helper(this);
+
+        // the environment is taken under its lock, so that terminate() in another thread never stops one being freed
+        node::Environment* stop_env;
+        {
+            std::lock_guard<std::mutex> guard(env_lock);
+            stop_env = env;
+            env = nullptr;
+        }
+        if (stop_env) {
+            node::Stop(stop_env);
+        }
+
+        {
+            // the handles are reset with the isolate lock held, as V8 requires of an isolate that more than one
+            // thread uses; no thread runs code of the isolate (opcount is 0 and the program is no longer valid),
+            // and no thread that releases a reference waits for this one (see above)
+            std::optional<v8::Locker> locker;
+            std::optional<v8::Isolate::Scope> isolate_scope;
+            if (isolate) {
+                locker.emplace(isolate);
+                isolate_scope.emplace(isolate);
+            }
+            if (stop_env) {
+                drainPlatformTasks();
+            }
+            deleteHandles(qobjs_holder.qobjs);
+        }
+
+        // the environment is freed before the destruction is marked as done, so that shutdown() never frees it while
+        // this thread destroys the program
+        if (shutting_down.load()) {
+            freeEnvironmentForShutdown();
+        }
+    }
+    return true;
+}
+
+void QoreV8Program::deleteHandles(std::vector<QoreObject*>& qobjs) {
     // Clean up tracked object references (deref QoreObjects wrapped by JS)
     std::set<QoreV8ObjectRef*> refs_to_clean;
     {
@@ -1526,7 +1652,8 @@ void QoreV8Program::deleteIntern(ExceptionSink* xsink) {
     }
     for (auto* ref : refs_to_clean) {
         if (ref->qobj) {
-            ref->qobj->tDeref();
+            qobjs.push_back(ref->qobj);
+            ref->qobj = nullptr;
         }
         ref->persistent.Reset();
         delete ref;
