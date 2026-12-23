@@ -2137,7 +2137,9 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         }
         # run registration with NO global lock held; finishAppInit() clears the marker and wakes any
         # waiters on both normal return and exception unwind (exception-safe)
-        on_exit TypeScriptActionInterface::finishAppInit(app);
+        # a cancellation of the thread that ended the registration is still pending here: it is deferred, or it would
+        # end finishAppInit() at its lock, and every later user of the app would wait for the marker for good
+        on_exit defer_thread_cancel(\TypeScriptActionInterface::finishAppInit(), app);
         if (dynamic_path && !appmap{app}) {
             # the directory is the caller's: its code is loaded with the caller's rights, not as the module's own code
             TypeScriptActionInterface::loadDynamicApp(app, dynamic_path);

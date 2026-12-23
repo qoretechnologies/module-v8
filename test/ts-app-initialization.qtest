@@ -45,6 +45,7 @@ class AppInitializationTest inherits QUnit::Test {
         }
         addTestCase("bulk failures remain isolated and retryable", \bulkTest());
         addTestCase("action failures retain their action identity", \actionFailureTest());
+        addTestCase("an app is usable after its initialization is cancelled", \cancelTest());
         addTestCase("module loading survives app initialization failure", \moduleLoadTest());
         addTestCase("HubSpot without a schema snapshot", \hubspotTest());
         set_return_value(main());
@@ -140,6 +141,79 @@ class AppInitializationTest inherits QUnit::Test {
             hash<string, int> previous_calls = calls;
             TypeScriptActionInterface::initAllApps(do_actions);
             assertEq(previous_calls, calls, "an empty pending set does not repeat initialization");
+        }
+    }
+
+    #! The thread that initializes an app is cancelled: by the callback of the app, then at moments all over the call
+    private cancelTest() {
+        JavaScriptProgramPool pool("", "cancelled-initialization.js", sub (JavaScriptProgram pgm) {});
+        date max_time;
+        # the first round takes the time of an initialization that is not cancelled
+        foreach int i in (xrange(41)) {
+            string app = "Cancelled-" + get_random_string(8);
+            on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+            int calls = 0;
+            hash<auto> info = appInfo(app);
+            info.schema_metadata = hash<auto> sub () {
+                if (++calls == 1 && i == 1) {
+                    int tid = gettid();
+                    Counter cancelled(1);
+                    background sub () {
+                        cancel_thread(tid);
+                        cancelled.dec();
+                    }();
+                    cancelled.waitForZero();
+                }
+                return {};
+            };
+            TypeScriptActionInterface::registerApp(info, pool);
+            TypeScriptActionInterface::registerAction(actionInfo(app), pool);
+            Counter started(1);
+            Queue result();
+            code init = sub () {
+                started.dec();
+                *string err;
+                try {
+                    TypeScriptActionInterface::initApp(app);
+                } catch (hash<ExceptionInfo> ex) {
+                    err = ex.err;
+                }
+                clear_thread_cancel();
+                result.push({"err": err});
+            };
+            date start = now_us();
+            int tid = background init();
+            started.waitForZero();
+            if (i > 1) {
+                # not a wait for a state: the moment of the cancellation is what the test varies
+                usleep(max_time * (i - 1) / 39);
+                try {
+                    cancel_thread(tid);
+                } catch (hash<ExceptionInfo> ex) {
+                    # the thread has ended
+                    assertEq("INVALID-THREAD", ex.err);
+                }
+            }
+            *string err = result.get(60s).err;
+            switch (i) {
+                case 0:
+                    max_time = now_us() - start;
+                    assertNothing(err);
+                    break;
+                case 1:
+                    assertEq("THREAD-CANCELLED", err);
+                    break;
+                default:
+                    assertTrue(!err || err == "THREAD-CANCELLED", err);
+                    break;
+            }
+            started.inc();
+            int next = background init();
+            # a thread that waits for good would keep the process from ending
+            on_error cancel_thread(next);
+            assertNothing(result.get(30s).err, sprintf("the next initialization in round %d", i));
+            TypeScriptActionInterface::checkAppActions(app);
+            assertEq("read", DataProviderActionCatalog::getAppActionEx(app, "read").action);
         }
     }
 
