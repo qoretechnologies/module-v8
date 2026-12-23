@@ -25,9 +25,7 @@ describe('values of an OAuth2 answer', () => {
     expect(id('')).toBeUndefined();
     expect(id(null)).toBeUndefined();
     for (const value of ['12a', '1\n', ' 1', ['1'], { a: 1 }, true, 1.5]) {
-      expect(() => id(value)).toThrow(
-        /connection option "id" has the value .*, which is not an account ID/
-      );
+      expect(() => id(value)).toThrow(/the value .* of "id" is not an account ID/);
     }
   });
 });
@@ -80,7 +78,7 @@ describe('Zoho CRM data centers', () => {
     [undefined],
   ])('refuses the location %j', (location) => {
     expect(() => postAuth({ location, 'accounts-server': 'https://accounts.zoho.eu' })).toThrow(
-      /connection option "location" has the value .*, which is not a data center of Zoho/
+      /the value .* of "location" is not a data center of Zoho/
     );
   });
 
@@ -99,7 +97,7 @@ describe('Zoho CRM data centers', () => {
     [undefined],
   ])('refuses the accounts server %j for the location "eu"', (server) => {
     expect(() => postAuth({ location: 'eu', 'accounts-server': server })).toThrow(
-      /connection option "accounts-server" has the value .*, which is not the accounts server of the location/
+      /the value .* of "accounts-server" is not the accounts server of the location/
     );
   });
 });
@@ -131,7 +129,7 @@ describe('account IDs', () => {
     [['1']],
   ])('refuses the NetSuite company %j', (company) => {
     expect(() => app(netsuiteApp)({ conn_opts: {}, oauth2_answer: { company } })).toThrow(
-      /connection option "company" has the value .*, which is not an account ID/
+      /the value .* of "company" is not an account ID/
     );
   });
 

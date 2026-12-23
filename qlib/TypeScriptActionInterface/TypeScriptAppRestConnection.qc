@@ -24,6 +24,24 @@
 
 #! Main namespace for the TypeScriptActionInterface module
 public namespace TypeScriptActionInterface {
+#! Returns the options and the token answer for a call of an app's post-auth function
+/** @param info the description of the app's connections
+    @param opts the options of the connection, with those taken from the answer
+    @param answer the token answer
+
+    @return a hash with two keys:
+    - \c conn_opts: the options of the connection, and the values of the answer whose names are not names of
+      connection options: a value of the answer never takes the place of an option
+    - \c oauth2_answer: the token answer; an app whose provider names an option there, such as the location of the
+      account, reads it from here and checks it
+*/
+hash<auto> sub get_post_auth_args(hash<ConnectionSchemeInfo> info, hash<auto> opts, hash<auto> answer) {
+    return {
+        "conn_opts": (answer - (keys info.options)) + opts,
+        "oauth2_answer": answer,
+    };
+}
+
 #! Generic REST client class for apps provided by the TypeScript API
 public class TypeScriptAppRestClient inherits RestClient {
     public {
@@ -1164,7 +1182,7 @@ hash<auto> metadata = client.introspectOAuth2Token(
         try {
             rv = TypeScriptActionDataProviderBase::getAsyncValueArgs(self, call, {
                 "conn_name": conn.name,
-            } + TypeScriptAppRestConnection::getPostAuthArgs(conn.getConnectionSchemeInfo(), {
+            } + get_post_auth_args(conn.getConnectionSchemeInfo(), {
                 "url": getURL(),
             } + conn.getRealOptions() + new_opts, h));
             # We have to use the connection scheme if a URL was returned
@@ -1836,24 +1854,6 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         }
     }
 
-    #! Returns the options and the token answer for a call of an app's post-auth function
-    /** @param info the description of the app's connections
-        @param opts the options of the connection, with those taken from the answer
-        @param answer the token answer
-
-        @return a hash with two keys:
-        - \c conn_opts: the options of the connection, and the values of the answer whose names are not names of
-          connection options: a value of the answer never takes the place of an option
-        - \c oauth2_answer: the token answer; an app whose provider names an option there, such as the location of the
-          account, reads it from here and checks it
-    */
-    static hash<auto> getPostAuthArgs(hash<ConnectionSchemeInfo> info, hash<auto> opts, hash<auto> answer) {
-        return {
-            "conn_opts": (answer - (keys info.options)) + opts,
-            "oauth2_answer": answer,
-        };
-    }
-
     #! Processes the OAuth2 token response
     private *hash<auto> processOAuth2TokenResponseImpl(hash<auto> resp) {
         # the URL of the connection is given by its options and by the app's post-auth function
@@ -1878,7 +1878,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         try {
             *hash<auto> rv = TypeScriptActionDataProviderBase::getAsyncValueArgs(self, call, {
                 "conn_name": name,
-            } + TypeScriptAppRestConnection::getPostAuthArgs(info, {
+            } + get_post_auth_args(info, {
                 "url": real_url,
             } + real_opts + new_opts, resp));
             # We have to use the connection scheme if a URL was returned

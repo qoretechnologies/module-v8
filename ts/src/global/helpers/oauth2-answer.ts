@@ -43,7 +43,7 @@ export const getOAuth2AnswerId = (
   const id = typeof value === 'number' ? String(value) : value;
   if (typeof id !== 'string' || !pattern.test(id)) {
     throw new ConnectionOptionError(
-      `connection option "${name}" has the value ${JSON.stringify(value)}, which is not an account ID`,
+      `the value ${JSON.stringify(value)} of "${name}" is not an account ID`,
       name
     );
   }

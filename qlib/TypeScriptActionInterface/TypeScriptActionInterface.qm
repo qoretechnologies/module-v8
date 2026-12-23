@@ -366,8 +366,8 @@ rest_modifiers: {
     @section typescriptactioninterfaceupcoming Upcoming release
     - an app's post-auth function is given the token answer in \c context.oauth2_answer, and \c context.conn_opts has
       the connection's own options also when the answer has a value of the same name; the Zoho CRM, NetSuite and
-      QuickBooks apps check the form of the account values, and a Zoho CRM connection takes every data center of Zoho
-      by the code that Zoho's answer names, such as \c "us"
+      QuickBooks apps check the form of the account values, and a Zoho CRM connection takes the data center by the
+      code that Zoho's answer names, such as \c "us"
       (see @ref typescriptactioninterface_oauth2_answer)
     - the error of an app's post-auth function (\c set_options_post_auth, \c set_options_post_auth_code) is raised
       as \c CONNECTION-OPTION-ERROR or \c TYPESCRIPT-POST-AUTH-ERROR with the app's display name and the function's

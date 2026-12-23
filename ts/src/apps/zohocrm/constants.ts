@@ -74,7 +74,7 @@ export const setZohoCrmOptionsPostAuth: IQoreRestConnectionModifiers['set_option
   )?.[1];
   if (!dataCenter) {
     throw new ConnectionOptionError(
-      `connection option "location" has the value ${JSON.stringify(location)}, which is not a data center of Zoho; ` +
+      `the value ${JSON.stringify(location)} of "location" is not a data center of Zoho; ` +
         `enter one of ${Object.values(ZOHO_DATA_CENTERS)
           .map(({ domain }) => domain)
           .join(', ')}`,
@@ -86,7 +86,7 @@ export const setZohoCrmOptionsPostAuth: IQoreRestConnectionModifiers['set_option
     accountsServer.replace(/\/$/, '') !== dataCenter.accounts
   ) {
     throw new ConnectionOptionError(
-      `connection option "accounts-server" has the value ${JSON.stringify(accountsServer)}, which is not the ` +
+      `the value ${JSON.stringify(accountsServer)} of "accounts-server" is not the ` +
         `accounts server of the location; enter ${dataCenter.accounts}`,
       'accounts-server'
     );
