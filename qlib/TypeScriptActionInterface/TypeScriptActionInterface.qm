@@ -355,6 +355,9 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
+      \c sandbox-quickbooks, and reject unknown instance types
+      (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)
     - Mautic and ActiveCampaign connections use the instance URL directly, and the post-auth functions of Quickbooks
       and ZohoCRM leave the URL to the connection template
       (<a href="https://github.com/qoretechnologies/qore/issues/9852">issue 9852</a>)
