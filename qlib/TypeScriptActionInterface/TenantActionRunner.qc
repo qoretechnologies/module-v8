@@ -191,10 +191,17 @@ public class TenantActionRunner {
             "runnerReleaseConcurrency": \TenantActionRunner::releaseConcurrencyInternal(),
             "runnerReleaseEventProgram": \TenantActionRunner::releaseEventProgramInternal(),
             "runnerSetProgramCall": \TenantActionRunner::setProgramCall(),
+            "runnerIsHostCode": \TenantActionRunner::isHostCode(),
+            "runnerIsTenantSource": \TenantActionRunner::isTenantSource(),
+            "runnerHostPostAuth": \TenantActionRunner::callHostPostAuth(),
         });
 
         #! runs a call in a tenant's program as trusted code; created when the module is initialized
         static code exec_call;
+
+        #! calls the post-auth function of an app for a connection of the host as trusted code; created when the module
+        #! is initialized
+        static code host_post_auth_call;
 
         #! starts a tenant's event source as trusted code; created when the module is initialized
         static code events_call;
@@ -275,6 +282,8 @@ public class TenantActionRunner {
         # a call runs as trusted code too: the program is the module's, and the caller's sandbox governs only the
         # requests that the program makes through the bridge (captured when the call enters)
         exec_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::execCall());
+        # the host's own code under a sandbox creates a connection of the host as other code of the host does
+        host_post_auth_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::execHostPostAuth());
         # an event source's thread is started as trusted code too, so that it inherits no sandbox of the caller
         events_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::startEventThread());
         stop_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::stopSource());
@@ -512,6 +521,10 @@ public class TenantActionRunner {
         the connection itself (who owns it), never from the calling thread; a tenant's event actions are refused on
         trusted threads too.
 
+        A connection that trusted code creates is given to the resolver before it exists, if its app calls a function
+        in the constructor: see @ref typescriptactioninterface_connection_owner for the configuration keys that tell
+        its owner.
+
         @throw TS-TENANT-ERROR the resolver is set already, or the calling code is sandboxed
     */
     static setTenantContextResolver(code resolver) [dom=PROCESS_CONTROL] {
@@ -581,7 +594,8 @@ public class TenantActionRunner {
             throw ErrorContext, sprintf("%s: no tenant context resolver is set for calls of sandboxed code",
                 api.label);
         }
-        *hash<auto> rctx = call_function(resolver, conn);
+        # the owner that the connection was created with decides, as for a call of trusted code
+        *hash<auto> rctx = TsaiProcessState::Internal.resolveTenant(resolver, conn);
         if (!rctx) {
             throw ErrorContext, sprintf("%s: connection %y has no tenant context", api.label, conn.name);
         }
@@ -637,12 +651,12 @@ public class TenantActionRunner {
             return;
         }
         # a connection that its host marked as a sandboxed caller's: never run as trusted code
-        bool marked = conn.internal_info.sandboxed.toBool();
         *code resolver;
         {
             AutoLock al(lock);
             resolver = context_resolver;
         }
+        bool marked = TsaiProcessState::Internal.isTenantMarked(conn, exists resolver);
         if (!resolver) {
             if (marked) {
                 tenant = True;
@@ -652,10 +666,14 @@ public class TenantActionRunner {
             }
             return;
         }
-        *hash<auto> ctx = call_function(resolver, conn);
+        *hash<auto> ctx = TsaiProcessState::Internal.resolveTenant(resolver, conn);
         if (!ctx) {
             if (marked) {
                 tenant = True;
+                if (TsaiProcessState::Internal.hasGroupKey(conn)) {
+                    throw ErrorContext, sprintf("%s: connection %y is not used: its configuration has the key "
+                        "\"group_namespace\", but the host gives it no tenant context", api.label, conn.name);
+                }
                 throw ErrorContext, sprintf("%s: connection %y belongs to a sandboxed caller, but the host's resolver "
                     "gives it no tenant context; the call is refused", api.label, conn.name);
             }
@@ -713,6 +731,125 @@ public class TenantActionRunner {
             TenantActionRunner::applyConnectionUpdate(conn, remove rv.connection_update);
         }
         return rv;
+    }
+
+    #! Returns @ref True if a call must be made on the direct path, which gives it to dispatch() or dispatchTrusted()
+    /** The module asks before it uses the process server or a cache for a call: the calls of sandboxed code and the
+        calls for a tenant's connection are always made in the tenant's context, and their results are not shared
+
+        @param src the object that makes the call: a data provider or a connection of the module, or its REST client
+
+        @return @ref True for sandboxed code, for a connection marked as a tenant's and for a connection that the
+        host's resolver gives a tenant context; an exception of the resolver is raised to the caller
+    */
+    static bool isTenantCall(*object src) {
+        if (_ts_tenant_calls || SandboxManager::isSandboxed()) {
+            return True;
+        }
+        return TenantActionRunner::isTenantSource(src);
+    }
+
+    #! Returns @ref True if a call can get an answer that a data provider keeps from an earlier call
+    /** The answers are those of calls for connections that are not a tenant's (isTenantCall()).  The host's own code
+        that a sandbox governs gets them too: it may use uncontrolled APIs and has no isolation domain.
+
+        @param src the data provider
+
+        @return @ref False for other sandboxed code and for a tenant's connection; an exception of the resolver is
+        raised to the caller
+    */
+    static bool canUseKeptAnswer(object src) {
+        if (_ts_tenant_calls || SandboxManager::isRestricted()
+            || (SandboxManager::isSandboxed() && (new V8::SandboxCapture()).getIsolationDomain().val())) {
+            return False;
+        }
+        return !TenantActionRunner::isTenantSource(src);
+    }
+
+    #! Refuses a connection that restricted code gives a data provider, unless it was created as its own tenant's
+    /** The provider can be one that the host uses too, whose calls are made for the connection that it has then
+
+        @throw TS-TENANT-ERROR the calling code is restricted, and the connection was not created as its tenant's
+    */
+    static checkGivenConnection(AbstractConnection conn) {
+        if (!SandboxManager::isRestricted()) {
+            return;
+        }
+        *code resolver;
+        {
+            AutoLock al(lock);
+            resolver = context_resolver;
+        }
+        if (!TsaiProcessState::Internal.isOwnTenant(resolver, conn)) {
+            throw ErrorContext, "sandboxed code can give a data provider only a connection that was created as its own "
+                "tenant's";
+        }
+    }
+
+    #! Returns @ref True if the connection of a call is a tenant's
+    private:internal static bool isTenantSource(*object src) {
+        *AbstractConnection conn = TenantActionRunner::getCallConnection(src);
+        if (!conn) {
+            return False;
+        }
+        *code resolver;
+        {
+            AutoLock al(lock);
+            resolver = context_resolver;
+        }
+        if (TsaiProcessState::Internal.isTenantMarked(conn, exists resolver)) {
+            return True;
+        }
+        return resolver && TsaiProcessState::Internal.resolveTenant(resolver, conn) ? True : False;
+    }
+
+    #! Returns @ref True if the calling code is the host's own, which a sandbox governs
+    /** Such code may use uncontrolled APIs (SandboxManager::isRestricted()) and has no isolation domain.  It is known
+        only if the host has set a tenant context resolver.
+    */
+    private:internal static bool isHostCode() {
+        if (!SandboxManager::isSandboxed() || SandboxManager::isRestricted()
+            || (new V8::SandboxCapture()).getIsolationDomain().val()) {
+            return False;
+        }
+        AutoLock al(lock);
+        return exists context_resolver;
+    }
+
+    #! Calls the post-auth function of an app for a connection of the host that the host's own code creates
+    /** Called by the constructor of the connection when it has checked the owner
+
+        @param app the name of the app
+        @param type the type of the function: \c "post_auth" or \c "post_auth_code"
+        @param args the arguments of the function
+
+        @throw TS-TENANT-ERROR the calling code is not the host's own (isHostCode())
+    */
+    private:internal static auto callHostPostAuth(string app, string type, hash<auto> args) {
+        if (!TenantActionRunner::isHostCode()) {
+            throw ErrorContext, "the calling code is not the host's own";
+        }
+        return call_function(host_post_auth_call, app, type, args);
+    }
+
+    #! Calls the post-auth function of an app as trusted code: the function is the app's own, found by its name
+    private:internal static auto execHostPostAuth(string app, string type, hash<auto> args) {
+        *hash<AsyncCallInfo> call = type == "post_auth"
+            ? TsaiProcessState::getPostAuthCall(app)
+            : TsaiProcessState::getPostAuthCodeCall(app);
+        if (!call) {
+            throw ErrorContext, sprintf("app %y has no function of type %y", app, type);
+        }
+        return TypeScriptActionDataProviderBase::getAsyncValueArgs(NOTHING, call, args);
+    }
+
+    #! Returns @ref True if the host has set a tenant context resolver
+    /** @throw TS-TENANT-ERROR the calling code is sandboxed
+    */
+    static bool hasTenantContextResolver() [dom=PROCESS_CONTROL] {
+        TenantActionRunner::checkTrusted("hasTenantContextResolver");
+        AutoLock al(lock);
+        return exists context_resolver;
     }
 
     #! Refuses sandboxed code: the module's pools and proxies run an app's code in the full runtime

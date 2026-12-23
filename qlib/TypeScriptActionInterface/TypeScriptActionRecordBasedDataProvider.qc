@@ -260,9 +260,10 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
             "table": name,
         });
         where_cond = cast<*hash<DataProviderExpression>>(getSearchExpression(where_cond, search_options));
-        if (SandboxManager::isSandboxed() || TSAI::checkInProcessServer()) {
-            # in-process pool uses the same path as direct execution; a sandboxed caller's calls are dispatched to the
-            # tenant runner (TenantActionRunner::dispatch())
+        bool tenant = TenantActionRunner::isTenantCall(self);
+        if (SandboxManager::isSandboxed() || tenant || TSAI::checkInProcessServer()) {
+            # in-process pool uses the same path as direct execution; a sandboxed caller's calls and the calls for a
+            # tenant's connection are dispatched to the tenant runner
             *code get_records = getAsyncValue(search_records, cctx,
                 info.expressions ? convertExpression(where_cond) : NOTHING,
                 info.expressions ? search_options : NOTHING);
@@ -299,9 +300,10 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
             "table": name,
         });
         where_cond = processSearchParameters(where_cond, search_options);
-        if (SandboxManager::isSandboxed() || TSAI::checkInProcessServer()) {
-            # in-process pool uses the same path as direct execution; a sandboxed caller's calls are dispatched to the
-            # tenant runner (TenantActionRunner::dispatch())
+        bool tenant = TenantActionRunner::isTenantCall(self);
+        if (SandboxManager::isSandboxed() || tenant || TSAI::checkInProcessServer()) {
+            # in-process pool uses the same path as direct execution; a sandboxed caller's calls and the calls for a
+            # tenant's connection are dispatched to the tenant runner
             *code get_records = getAsyncValue(search_records, cctx,
                 info.expressions ? convertExpression(where_cond) : NOTHING,
                 info.expressions ? search_options : NOTHING);

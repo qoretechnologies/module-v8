@@ -65,6 +65,9 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 "TenantEventSource src = call_function(events_call, c.tenant, info.app, pgm, lim.max_queued_events,":
                     "the trusted start of an event source",
                 "call_function(stop_call, src);": "the trusted stop of an event source",
+                "return call_function(host_post_auth_call, app, type, args);":
+                    "the function of an app that is called while the host's own code creates a connection of the host; "
+                    "refused to restricted code and to a tenant's code first",
                 "JavaScriptObject catalogue = pgm.getGlobal().exports.actionsCatalogue;": "the load of a tenant's program",
                 "call_function(egress_meter, call.tenant, call.connection, bytes_out, bytes_in);": "the host's meter",
                 "if (!call_function(egress_policy, call.tenant, call.connection, ui, ips)) {": "the host's hook",

@@ -239,8 +239,13 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
     #! Update any connection used by the data provider
     /** @param conn the new AbstractConnection object
         @param connobj the new connection object itself (ex: RestClient for a "rest" connection)
+
+        @throw TS-TENANT-ERROR the calling code is restricted; the host updates the connection
     */
     updateConnectionObjects(object conn, object connobj) {
+        if (SandboxManager::isRestricted()) {
+            throw "TS-TENANT-ERROR", "sandboxed code cannot update the connection of an event data provider";
+        }
         if (!(connobj instanceof RestClient)) {
             throw "UPDATE-CONNECTION-ERROR", sprintf("Data provider %y requires a \"RestClient\" object; got "
                 "%y instead", self.className(), connobj.className());
@@ -642,11 +647,18 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         stopped again
     */
     private startEvent(*bool restart) {
+        # the host's resolver is called without the lock
+        bool tenant = !SandboxManager::isSandboxed() && TenantActionRunner::isTenantCall(self);
+
         m.lock();
         on_exit m.unlock();
 
         # events are not available to sandboxed code yet (qoretechnologies/qore#6845 P4)
         TenantActionRunner::refuseSandboxed("an event data provider");
+        # nor for a tenant's connection
+        if (tenant) {
+            throw "TS-TENANT-ERROR", sprintf("events are not available for a tenant's connection %y", conn.name);
+        }
 
         TypeScriptEventCheckpointCommit commit = startRun(restart);
         on_error invalidateCommit(commit);

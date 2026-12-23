@@ -586,9 +586,20 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         assertEq({"limit": "records", "max": 10000}, rv.arg);
     }
 
-    private TypeScriptAppRestConnection conn(string name) {
-        return new TypeScriptAppRestConnection({"name": name, "url": "tsrest-tenant-conn://conn.example.com",
-            "opts": {"token": "x"}});
+    private TypeScriptAppRestConnection conn(string name, *string probe) {
+        hash<auto> config = {"name": name, "url": "tsrest-tenant-conn://conn.example.com",
+            "opts": {"token": "x"} + (exists probe ? {"probe": probe} : NOTHING), "sandboxed": False};
+        if (name == "no-ctx" || name =~ /trusted/) {
+            # the host's own
+            return new TypeScriptAppRestConnection(config);
+        }
+        # this host has no sandbox for the calls of trusted code, so that the app's function cannot be called for a
+        # tenant's connection that trusted code creates: the tenant's code creates it
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse("%modern\n%requires TypeScriptActionInterface\nobject sub conn(hash<auto> config) { "
+            "return new TypeScriptActionInterface::TypeScriptAppRestConnection(config); }", "conn");
+        p.setSandboxManager(TenantActionRunnerTest::domainSandbox("conn-" + name));
+        return p.callFunction("conn", config);
     }
 
     #! returns the Program of the tenant that the host's resolver gives a connection: "conn-" + its name
@@ -670,7 +681,7 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         # never run as trusted code
         TypeScriptAppRestConnection marked = conn("trusted-marked");
         marked.internal_info.sandboxed = True;
-        assertThrows("TS-TENANT-ERROR", "gives it no tenant context",
+        assertThrows("TS-TENANT-ERROR", "with False, but its internal_info has another value",
             \marked.getDataProvider().getChildProviderEx("info").doRequest());
         AutoLock al(meter_lock);
         assertTrue(resolved.contains("host-thread"));
@@ -778,8 +789,7 @@ auto sub fields(TypeScriptActionInterface::TypeScriptAppRestConnection conn, str
 
     #! a connection whose nested functions request the URLs
     private TypeScriptAppRestConnection probeConn(string name, list<string> urls) {
-        return new TypeScriptAppRestConnection({"name": name, "url": "tsrest-tenant-conn://conn.example.com",
-            "opts": {"token": "x", "probe": urls.join(" ")}});
+        return conn(name, urls.join(" "));
     }
 
     nestedEgressTest() {

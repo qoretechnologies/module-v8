@@ -248,6 +248,76 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       the app unavailable if its shared code reaches it, and otherwise each action whose own code reaches it;
       @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" reports both
 
+    @section typescriptactioninterface_connection_owner The Owner of a Connection
+
+    Calls for a tenant's connection are always made in the tenant's context, by
+    @ref TypeScriptActionInterface::TenantActionRunner "TenantActionRunner": the calls of sandboxed code, and the calls
+    of trusted code for a connection that the host's resolver
+    (@ref TypeScriptActionInterface::TenantActionRunner::setTenantContextResolver() "setTenantContextResolver()") gives
+    a tenant context.  They are never given to the process server, and their results are not kept in the caches that
+    the calls for other connections use.  The host's own connections use the process server and the caches.  If the
+    resolver raises an exception, the call is not made and the exception is raised to the caller.  A tenant's event
+    actions are refused (see @ref typescriptactioninterface_tenants).
+
+    An app without OAuth2 can have a post-auth function, which is called while the connection is created.  A host with
+    a resolver tells the owner of such a connection with two keys of the configuration hash of
+    @ref TypeScriptActionInterface::TypeScriptAppRestConnection::constructor() "TypeScriptAppRestConnection", next to
+    \c name and \c url:
+    - \c sandboxed (bool): @ref True for a tenant's connection, @ref False for the host's own; required
+    - \c group_namespace (any type): the host's own identification of the tenant; not set for the host's own
+      connection; any value but @ref nothing and @ref null counts, also 0 or an empty string
+
+    The resolver gets them, as they are, in \c internal_info of a connection with the same configuration.  The host
+    writes them itself; keys of these names in the options or the URL of the connection have no meaning here:
+    |!Resolver|!Keys|!Result
+    |a tenant context|\c sandboxed is @ref False, no \c group_namespace|the connection is not created
+    |a tenant context|any other|the function is called in the tenant's context
+    |@ref nothing|\c sandboxed is @ref False, no \c group_namespace|the function is called as the host's own
+    |@ref nothing|any other|the connection is not created
+    |an exception|any|the connection is not created; the exception is raised
+    |none is set|\c sandboxed is true or \c group_namespace is set|the connection is not created
+    |none is set|any other|the function is called as the host's own
+
+    A connection that is not created for its owner raises \c TS-TENANT-ERROR with "the connection's owner is not known"
+    and the name of the key, or \c TYPESCRIPT-POST-AUTH-ERROR with the reason if it is marked as a tenant's; the first
+    is also logged.
+
+    @par Example
+    @code{.py}
+# the host creates a connection for the tenant that its own code identified
+TypeScriptAppRestConnection conn({"name": "crm", "url": "tsrest-freshdesk://x", "opts": opts,
+    "sandboxed": True, "group_namespace": group_id});
+# the host's own connection
+TypeScriptAppRestConnection own({"name": "crm", "url": "tsrest-freshdesk://x", "opts": opts, "sandboxed": False});
+    @endcode
+
+    A host with tenants gives both keys for every connection of an app, also for an app without a post-auth function.
+    The connection keeps them for its lifetime, also in a copy: the resolver gets a tenant's connection as a copy with
+    these keys in \c internal_info for each call, whatever the \c internal_info of the connection is then, and a call is
+    refused (\c TS-TENANT-ERROR) if the resolver gives a tenant's connection no context.
+
+    The calls for a connection that was created with \c sandboxed @ref False and no \c group_namespace are the host's
+    own.  A call is refused (\c TS-TENANT-ERROR), and an error logged, if the resolver gives such a connection a tenant
+    context, or if the \c internal_info of the connection has a \c group_namespace or another value than @ref False for
+    \c sandboxed then.
+
+    The serialized form of a connection does not have its owner.  If the host has a resolver, a deserialized connection
+    is refused (\c TS-TENANT-ERROR), except for a tenant's own sandboxed code, if the resolver gives the connection the
+    context of the isolation domain of that code.  A host creates its connections from their configuration.
+
+    The keys of a connection that restricted code creates (see
+    @ref Qore::SandboxManager::isRestricted() "SandboxManager::isRestricted()") are not read: the connection is a
+    tenant's, the resolver gets the connection itself, and the context must be the one of the isolation domain of that
+    code; without an isolation domain, the calls for the connection are refused.  A sandbox that governs the host's own
+    code does not make it restricted: the connection that such code creates has the owner that the keys give.  The
+    function that is called while a connection of the host is created is then called as for other code of the host, not
+    under that sandbox, if a resolver is set and gives the connection no context.  Any other call of an app's function
+    by code that a sandbox governs needs a tenant context.  The host's code gets the options and types that depend on
+    option values if a data provider of the host's own connection has them from an earlier call.
+
+    Restricted code can give a data provider only a connection that was created as its own tenant's
+    (@ref TypeScriptActionInterface::TypeScriptActionDataProviderBase::setConnection() "setConnection()").
+
     @section typescriptactioninterface_data_terms Data Processing and Billing Declarations
 
     A %JavaScript app or action declares where it processes customer data with a \c processing object and how its
@@ -371,6 +441,11 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - calls for a tenant's connection are always made in the tenant's context: record searches, dynamic options and
+      types, event functions and the post-auth function that is called while a connection is created; a host with a
+      tenant context resolver gives the configuration of every connection of an app the key \c sandboxed, and that of a
+      tenant's also \c group_namespace (see @ref typescriptactioninterface_connection_owner)
+    - record searches work with the in-process pool
     - every request of a tenant's action uses its call's context, also one that the action's code makes after an
       \c await or from a timer, and a request of a program that serves no call is refused; each call and each event
       source of a tenant runs in a new program, which is terminated and discarded when it ends, so a tenant's

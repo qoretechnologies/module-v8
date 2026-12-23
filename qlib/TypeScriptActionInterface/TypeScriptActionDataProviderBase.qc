@@ -147,8 +147,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         sandboxed or acts for sandboxed code whose sandbox did not create the provider (such as a copy that the module
         made for it, which copyForConnection() gives a connection), with a %Qore library whose setLogger() refuses
         such code (qoretechnologies/qore#6842)
+        @throw TS-TENANT-ERROR the calling code is restricted, and the connection was not created as its tenant's
     */
     setConnection(RestConnection conn) {
+        TenantActionRunner::checkGivenConnection(conn);
         if (!logger && (*LoggerInterface clogger = conn.getLogger())) {
             setLogger(clogger);
         }
@@ -265,7 +267,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             "use_cache: %y _ts_no_io: %y", api.label, TSAI::argSummary(args), keys cache_opts,
             use_cache, _ts_no_io);
         # a tenant's call never uses the cache: its entries are shared by all callers
-        if (_ts_no_io || _ts_tenant_calls || SandboxManager::isSandboxed() || (!cache_opts && !use_cache)) {
+        if (_ts_no_io || (!cache_opts && !use_cache) || TenantActionRunner::isTenantCall(logger)) {
             TSAI::debug("Executing; no cache");
             return TypeScriptActionDataProviderBase::execAsyncValueArgs(logger, api, args);
         }
@@ -366,6 +368,11 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 # a get_records() function is returned by the tenant's own search function
                 throw "TS-TENANT-ERROR", sprintf("the tenant's program has no function %y", api.key);
             }
+            return execAsyncValueDirectUnchecked(logger, api, args);
+        }
+
+        # the records function that a search returned exists only in this process
+        if (api.type == "get_records") {
             return execAsyncValueDirectUnchecked(logger, api, args);
         }
 
@@ -739,21 +746,23 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             TSAI::debug("getActionOptionsWithOptions() options: %y dmap: %y no data in slice", options, keys dmap);
             return;
         }
+        # a tenant's call is made on the direct path, and its result is not kept with those of other calls
+        bool tenant = TenantActionRunner::isTenantCall(self);
         # cache key (opt[|opt...]=val[|val])
         string ckey = getCacheKey(keys slice, options);
-        if (docache.hasKey(ckey)) {
+        if (docache.hasKey(ckey) && (!tenant || TenantActionRunner::canUseKeptAnswer(self))) {
             return docache{ckey};
         }
 
         *hash<string, hash<ActionOptionInfo>> rv;
-        if (TSAI::checkInProcessServer()) {
+        if (tenant || TSAI::checkInProcessServer()) {
             # in-process pool uses the same path as direct execution
             TSAI::debug("getActionOptionsWithOptions() in-process pool exec options: %y slice: %y", options,
                 keys slice);
             rv = getActionOptionsWithOptionsIntern({
                 "app": app,
                 "action": action,
-            }, slice, options);
+            }, slice, options, tenant);
         } else if (TSAI::checkServer()) {
             TSAI::debug("Starting proxy for app %y action %y: plain dynamic type with args: %y", app, action, options);
             JavaScriptProgramProxy proxy = TsaiProcessState::server.get();
@@ -767,7 +776,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 "action": action,
             }, slice, options);
         }
-        return exists ckey
+        return !tenant
             ? docache{ckey} = rv
             : rv;
     }
@@ -790,14 +799,16 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         if (!slice) {
             return rt;
         }
+        # a tenant's call is made on the direct path, and its result is not kept with those of other calls
+        bool tenant = TenantActionRunner::isTenantCall(self);
         # cache key (opt[|opt...]=val[|val])
         string ckey = getCacheKey(keys slice, req);
-        if (*AbstractDataProviderType rv = dtcache{ckey}) {
-            return rv;
+        if (dtcache{ckey} && (!tenant || TenantActionRunner::canUseKeptAnswer(self))) {
+            return dtcache{ckey};
         }
 
         *HashDataType type;
-        if (TSAI::checkInProcessServer()) {
+        if (tenant || TSAI::checkInProcessServer()) {
             # in-process pool uses the same path as direct execution
             type = getDynamicOptionTypeIntern(rt, slice, req);
         } else if (TSAI::checkServer()) {
@@ -811,7 +822,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             type = getDynamicOptionTypeIntern(rt, slice, req);
         }
         AbstractDataProviderType rv = type ?? rt;
-        return !_ts_no_io
+        return !_ts_no_io && !tenant
             ? dtcache{ckey} = rv
             : rv;
     }
@@ -842,7 +853,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     }
 
     private *hash<string, hash<ActionOptionInfo>> getActionOptionsWithOptionsIntern(hash<auto> action,
-            hash<auto> slice, hash<auto> options) {
+            hash<auto> slice, hash<auto> options, *bool tenant) {
         DataProviderDataContextHelper dch(options);
         *hash<DataContextInfo> cinfo = getCallContextInfo(options);
         *hash<string, hash<ActionOptionInfo>> rv;
@@ -863,7 +874,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 TsaiProcessState::Internal.getOptionAllowedValuesFunction(\action, self, j.key, \j.value);
                 TsaiProcessState::Internal.getOptionElementAllowedValuesFunction(\action, self, j.key, \j.value);
                 TsaiProcessState::Internal.getOptionDefaultValueFunction(\action, self, j.key, \j.value);
-                rv{j.key} = TypeScriptActionInterface::getOptionInfo("option", j.value, self, True);
+                # an option of strings only is a hash<string, string> in the result of a tenant's call
+                hash<auto!> wide_opt = j.value;
+                rv{j.key} = TypeScriptActionInterface::getOptionInfo("option", tenant ? wide_opt : j.value, self,
+                    True);
                 if (j.value.ref_data) {
                     rv{j.key}.allowed_values = getReferenceDataSafe(j.value.ref_data, options);
                 }

@@ -277,6 +277,9 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptAppRestClient::rethrowMappedCustomTokenError": "works on its arguments: maps custom token "
                 "authentication errors (qoretechnologies/qore#8616)",
             "TenantActionRunner::refuseSandboxed": "only raises an exception for sandboxed code",
+            "TenantActionRunner::isTenantCall": "returns True for sandboxed code, before the host is asked",
+            "TenantActionRunner::canUseKeptAnswer": "returns False for restricted code, before the host is asked",
+            "TenantActionRunner::checkGivenConnection": "only raises an exception for restricted code",
             # calls of sandboxed code are made by TenantActionRunner in the tenant's own program, without the shared
             # cache
             "TypeScriptActionDataProviderBase::getAsyncValueArgs": "dispatches sandboxed code to the tenant runner",
@@ -295,7 +298,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
                 "types",
             "TypeScriptActionDataProviderBase::getLogger": "a sandboxed caller's copy has no logger of the host's",
             "TypeScriptActionDataProviderBase::getConnection": "the caller's own connection",
-            "TypeScriptActionDataProviderBase::setConnection": "sets the connection of the caller's own copy",
+            "TypeScriptActionDataProviderBase::setConnection": "refuses restricted code a connection that is not its own "
+                "tenant's",
             "TypeScriptActionDataProviderBase::getName": "the provider's name",
             "TypeScriptActionDataProviderBase::getAsyncValue": "calls of sandboxed code are made by the tenant runner",
             "TypeScriptActionDataProviderBase::getAsyncValueWithCache": "calls of sandboxed code are made by the "
