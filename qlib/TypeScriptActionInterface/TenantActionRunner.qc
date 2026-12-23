@@ -677,6 +677,7 @@ public class TenantActionRunner {
                 throw ErrorContext, sprintf("%s: connection %y belongs to a sandboxed caller, but the host's resolver "
                     "gives it no tenant context; the call is refused", api.label, conn.name);
             }
+            TsaiProcessState::Internal.warnMissingOwner(conn);
             return;
         }
         tenant = True;
@@ -800,7 +801,14 @@ public class TenantActionRunner {
         if (TsaiProcessState::Internal.isTenantMarked(conn, exists resolver)) {
             return True;
         }
-        return resolver && TsaiProcessState::Internal.resolveTenant(resolver, conn) ? True : False;
+        if (!resolver) {
+            return False;
+        }
+        if (TsaiProcessState::Internal.resolveTenant(resolver, conn)) {
+            return True;
+        }
+        TsaiProcessState::Internal.warnMissingOwner(conn);
+        return False;
     }
 
     #! Returns @ref True if the calling code is the host's own, which a sandbox governs

@@ -1669,6 +1669,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             connection is not known
         */
         transient bool constructed = False;
+        #! @ref True for a connection that getProbe() made, whose configuration is checked by the code that uses it
+        transient bool probe = False;
         #! the owner if restricted code created or deserialized the connection: used in place of \c owner
         transient *hash<auto> restricted_owner = TypeScriptAppRestConnection::getRestrictedOwner();
 
@@ -1678,7 +1680,14 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             "resolveTenant": \TypeScriptAppRestConnection::resolveTenant(),
             "isOwnTenant": \TypeScriptAppRestConnection::isOwnTenant(),
             "hasGroupKey": \TypeScriptAppRestConnection::hasGroupKey(),
+            "warnMissingOwner": \TypeScriptAppRestConnection::warnMissingOwner(),
         });
+
+        #! the names of the connections that warnMissingOwner() has logged; under missing_owner_lock
+        static hash<string, bool> missing_owner = {};
+        static Mutex missing_owner_lock();
+        #! the most connections that warnMissingOwner() logs in a process
+        const MaxMissingOwners = 1000;
     }
 
     #! Creates the object
@@ -1859,6 +1868,42 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             throw "TS-TENANT-ERROR", desc;
         }
         return ctx;
+    }
+
+    #! Logs an error, once for each connection name in a process, for a connection that is used without an owner
+    /** Called for a call of the host's own code if the host has a resolver, the resolver gives the connection no tenant
+        context and the connection is not marked as a tenant's.  A connection that was created as the host's own is not
+        logged.  The call never fails for the log entry: if the logger refuses it, the next call logs it.
+    */
+    private:internal static warnMissingOwner(AbstractConnection conn) {
+        if (!(conn instanceof TypeScriptAppRestConnection) || cast<TypeScriptAppRestConnection>(conn).probe) {
+            return;
+        }
+        if (TypeScriptAppRestConnection::isHostOwner(TypeScriptAppRestConnection::getOwner(conn))) {
+            return;
+        }
+        string name = conn.name;
+        try {
+            bool last;
+            {
+                AutoLock al(missing_owner_lock);
+                if (missing_owner{name} || missing_owner.size() >= MaxMissingOwners) {
+                    return;
+                }
+                missing_owner{name} = True;
+                last = missing_owner.size() == MaxMissingOwners;
+            }
+            on_error {
+                AutoLock al(missing_owner_lock);
+                remove missing_owner{name};
+            }
+            TSAI::error("connection %y has no known owner: it was created without the key \"sandboxed\" in its "
+                "configuration, and the host gives it no tenant context; it is used as the host's own, but a later "
+                "version will refuse it: create the host's own connections with \"sandboxed\": False%s", name,
+                last ? "; other connections without the key are no longer logged" : "");
+        } catch (hash<ExceptionInfo> ex) {
+            # the logger can refuse the entry of the calling code (qoretechnologies/qore#8934)
+        }
     }
 
     #! Refuses the use of a connection that was created as the host's own, but has the mark of a tenant's
@@ -2459,7 +2504,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     private:internal static TypeScriptAppRestConnection getProbe(hash<auto> config) {
         _tsrc_probe = True;
         on_exit remove _tsrc_probe;
-        return new TypeScriptAppRestConnection(config);
+        TypeScriptAppRestConnection rv(config);
+        rv.probe = True;
+        return rv;
     }
 
     #! Calls an app's post-auth function for a connection being created and adds the options it returns

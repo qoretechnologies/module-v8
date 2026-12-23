@@ -313,6 +313,15 @@ TypeScriptAppRestConnection own({"name": "crm", "url": "tsrest-freshdesk://x", "
     these keys in \c internal_info for each call, whatever the \c internal_info of the connection is then, and a call is
     refused (\c TS-TENANT-ERROR) if the resolver gives a tenant's connection no context.
 
+    A connection of an app without a post-auth function is also created without the keys.  If the host has a resolver
+    that gives such a connection no tenant context, the calls for it are made as the host's own, and an error that names
+    the connection and the key \c sandboxed is logged once for each connection name in a process (for at most 1000
+    names).
+
+    @warning A later version will refuse these calls with \c TS-TENANT-ERROR.  A host with a resolver creates each of
+    its own connections with the constructor that takes a configuration, and with \c sandboxed @ref False in it, the
+    boolean value.
+
     The calls for a connection that was created with \c sandboxed @ref False and no \c group_namespace are the host's
     own.  A call is refused (\c TS-TENANT-ERROR), and an error logged, if the resolver gives such a connection a tenant
     context, or if the \c internal_info of the connection has a \c group_namespace or another value than @ref False for
@@ -462,6 +471,9 @@ rest_modifiers: {
       types, event functions and the post-auth function that is called while a connection is created; a host with a
       tenant context resolver gives the configuration of every connection of an app the key \c sandboxed, and that of a
       tenant's also \c group_namespace (see @ref typescriptactioninterface_connection_owner)
+    - if the host has a tenant context resolver, an error is logged once for each connection that is used without a
+      tenant context and was not created with \c sandboxed @ref False; a later version will refuse the calls for such a
+      connection (see @ref typescriptactioninterface_connection_owner)
     - record searches work with the in-process pool
     - every request of a tenant's action uses its call's context, also one that the action's code makes after an
       \c await or from a timer, and a request of a program that serves no call is refused; each call and each event

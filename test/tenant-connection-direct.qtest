@@ -43,6 +43,25 @@ class CaptureAppender inherits LoggerAppenderWithLayout {
     }
 }
 
+#! A logger that refuses every error entry, as one that the calling code may not write to (qoretechnologies/qore#8934)
+class RefusingLogger inherits Logger {
+    public {
+        int count = 0;
+    }
+
+    constructor() : Logger("refusing", LoggerLevel::getLevelError()) {
+    }
+
+    logArgs(LoggerLevel level, string message, *softlist<auto> args) {
+        # this logger has no entries of lower levels
+        if (!level.isGreaterOrEqual(LoggerLevel::getLevelError())) {
+            return;
+        }
+        ++count;
+        throw "TEST-LOGGER-ERROR", "the entry is refused";
+    }
+}
+
 class QueueObserver inherits DataProvider::Observer {
     public {
         Queue q();
@@ -136,6 +155,7 @@ async function runWithTimeout(promise, delay) {
             addTestCase(mode + ": the host's connection is created", \createHostTest(), mode);
             addTestCase(mode + ": an unknown owner is refused", \unknownOwnerTest());
             addTestCase(mode + ": the resolver throws", \resolverThrowsTest());
+            addTestCase(mode + ": the host's calls for a connection without an owner", \missingOwnerTest(), mode);
             addTestCase(mode + ": the resolver changes its answer", \resolverChangesTest());
             addTestCase(mode + ": records", \recordsTest(), mode);
             addTestCase(mode + ": requests to a refused address", \refusedAddressTest());
@@ -159,6 +179,7 @@ async function runWithTimeout(promise, delay) {
             addTestCase(mode + ": stop again", \stopModeTest(), mode);
         }
         addTestCase("the host's own code under a sandbox", \hostInterfaceTest());
+        addTestCase("the number of logged connections is limited", \missingOwnerLimitTest());
         set_return_value(main());
     }
 
@@ -298,6 +319,12 @@ async function runWithTimeout(promise, delay) {
         TypeScriptAppRestConnection c = conn("plain");
         assertEq(("full", "full"), (c.getRealOptions().marker, c.getRealOptions().code_marker));
         assertEq("full", conn("plain", {"sandboxed": False}).getRealOptions().marker);
+        # also for a call
+        {
+            TypeScriptAppRestConnection plain = plainConn("no-resolver");
+            assertEq("full", plain.getDataProvider().getChildProviderEx("types").doRequest().runtime);
+            assertEq(0, ownerEntries("no-resolver"));
+        }
         # a tenant's connection
         *hash<ExceptionInfo> ex;
         foreach hash<auto> hkeys in (({"sandboxed": True}, {"group_namespace": 7}, {"sandboxed": False,
@@ -490,6 +517,155 @@ async function runWithTimeout(promise, delay) {
             assertEq("TYPESCRIPT-POST-AUTH-ERROR", ex.err, sprintf("%y", mark));
             assertEq("TS-TENANT-ERROR", ex.arg.cause, sprintf("%y", mark));
         }
+    }
+
+    #! Returns a connection of an app without a post-auth function, which is created whatever its keys are
+    private static TypeScriptAppRestConnection plainConn(string name, *hash<auto> hkeys) {
+        return new TypeScriptAppRestConnection({"name": name, "url": "tsrest-tenant-direct-plain://conn.example.com",
+            "opts": {"token": "x"}} + hkeys);
+    }
+
+    #! Returns the number of log entries for a connection that is used without an owner
+    private int ownerEntries(string name) {
+        *list<auto> names = log.get() =~ x/connection "([^"]*)" has no known owner/g;
+        return (select names, $1 == name).size();
+    }
+
+    #! The calls for a connection without a tenant context and without the host's key are the host's; one entry is logged
+    missingOwnerTest(string mode) {
+        hash<string, code> calls = {
+            "request": auto sub (object c) { return c.getDataProvider().getChildProviderEx("run").doRequest().runtime; },
+            "search": auto sub (object c) { return search(c)[0]; },
+            "options": auto sub (object c) { return replace(optionDependent(c), "dep_", ""); },
+            "type": auto sub (object c) {
+                string rv = hostTypeDependent(c.getDataProvider().getChildProviderEx("types"), mode);
+                # see hostTypeDependent(): the call was made in the server
+                return mode == "server" && rv == "" ? "full" : replace(rv, "dep_", "");
+            },
+            "events": auto sub (object c) {
+                QueueObserver obs();
+                AbstractDataProvider p = c.getDataProvider().getChildProviderEx("events");
+                cast<Observable>(p).registerObserver(obs);
+                cast<DelayedObservable>(p).observersReady();
+                on_exit cast<TypeScriptActionEventDataProvider>(p).stopEvents();
+                return obs.q.get(HangGuard).runtime;
+            },
+        };
+        # each kind of call is the first one of a connection
+        foreach hash<auto> i in (calls.pairIterator()) {
+            string name = mode + "-first-" + i.key;
+            TypeScriptAppRestConnection c = plainConn(name);
+            # it is shown without an entry
+            assertEq(name, c.getInfo().name);
+            assertTrue(c.getDataProvider().getChildProviderNames().contains("types"));
+            assertEq(0, ownerEntries(name), name);
+            assertEq("full", call_function(i.value, c), name);
+            assertEq(1, ownerEntries(name), name);
+            # not again: for another kind of call, a copy or another connection of the name
+            map assertEq("full", call_function($1, c), name), calls.iterator();
+            assertEq("full", calls.request(c.copy()), name);
+            assertEq("full", calls.request(plainConn(name)), name);
+            assertEq(1, ownerEntries(name), name);
+        }
+        assertRegex("connection \"" + mode + "-first-request\" has no known owner: it was created without the key "
+            "\"sandboxed\" in its configuration", log.get());
+
+        # only the boolean value False that the host gives at the creation tells that the connection is its own
+        foreach *hash<auto> hkeys in (({"sandboxed": NOTHING}, {"sandboxed": NULL}, {"sandboxed": 0},
+                {"sandboxed": ""}, {"group_namespace": NOTHING}, {"group_namespace": NULL})) {
+            string name = sprintf("%s-key-%d", mode, $#);
+            assertEq("full", calls.request(plainConn(name, hkeys)), name);
+            assertEq(1, ownerEntries(name), sprintf("%y", hkeys));
+        }
+        {
+            string name = mode + "-other-constructor";
+            TypeScriptAppRestConnection c(name, "x", "tsrest-tenant-direct-plain://conn.example.com", {},
+                {"token": "x"});
+            c.internal_info = {"sandboxed": False};
+            assertEq("full", calls.request(c));
+            assertEq(1, ownerEntries(name));
+        }
+
+        # no entry for the host's own, also not from the call of the post-auth function, for a tenant's, for one that
+        # the resolver gives a context, for one that is refused, and if the resolver throws
+        TypeScriptAppRestConnection own = plainConn(mode + "-own", {"sandboxed": False});
+        map assertEq("full", call_function($1, own)), calls.iterator();
+        assertEq("full", conn(mode + "-own-auth", {"sandboxed": False}).getRealOptions().marker);
+        assertEq("restricted", calls.request(plainConn(mode + "-tenant", {"sandboxed": True, "group_namespace": 7})));
+        assertEq("restricted", calls.request(plainConn("late")));
+        TypeScriptAppRestConnection marked = plainConn(mode + "-marked");
+        marked.internal_info = {"sandboxed": True};
+        assertThrows("TS-TENANT-ERROR", calls.request, marked);
+        assertThrows("TEST-RESOLVER-ERROR", calls.request, plainConn("throw-" + mode));
+        map assertEq(0, ownerEntries($1), $1), (mode + "-own", mode + "-own-auth", mode + "-tenant", "late",
+            mode + "-marked", "throw-" + mode);
+
+        # many calls of several threads at once: one entry
+        {
+            string name = mode + "-threads";
+            TypeScriptAppRestConnection c = plainConn(name);
+            Counter ready(8);
+            Counter start(1);
+            Queue q();
+            for (int t = 0; t < 8; ++t) {
+                background sub () {
+                    ready.dec();
+                    start.waitForZero();
+                    for (int n = 0; n < 5; ++n) {
+                        try {
+                            q.push(calls.request(c));
+                        } catch (hash<ExceptionInfo> ex) {
+                            q.push(ex.err + ": " + ex.desc);
+                        }
+                    }
+                }();
+            }
+            ready.waitForZero();
+            start.dec();
+            hash<string, int> results;
+            for (int n = 0; n < 40; ++n) {
+                ++results{q.get(HangGuard)};
+            }
+            assertEq({"full": 40}, results);
+            assertEq(1, ownerEntries(name));
+        }
+
+        # a logger that refuses the entry does not make the call fail; the next call logs it
+        {
+            string name = mode + "-refused-entry";
+            TypeScriptAppRestConnection c = plainConn(name);
+            RefusingLogger refusing();
+            *LoggerInterface logger = DataProvider::getGlobalLogger();
+            {
+                DataProvider::setGlobalLogger(refusing);
+                on_exit DataProvider::setGlobalLogger(logger);
+                assertEq("full", calls.request(c));
+            }
+            assertEq(1, refusing.count);
+            assertEq(0, ownerEntries(name));
+            assertEq("full", calls.request(c));
+            assertEq("full", calls.request(c));
+            assertEq(1, ownerEntries(name));
+        }
+    }
+
+    #! After 1000 connections, no other one is logged; the last entry says so
+    /** The last test: the limit is one of the process
+    */
+    missingOwnerLimitTest() {
+        TypeScriptAppRestConnection c = plainConn("limit");
+        for (int n = 0; n < 1001; ++n) {
+            c.name = "limit-" + n;
+            if (TenantActionRunner::isTenantCall(c)) {
+                fail(c.name);
+            }
+        }
+        assertEq(1000, (log.get() =~ x/connection "[^"]*" (has no known owner)/g).size());
+        assertEq(1, (log.get() =~ x/(other connections without the key are no longer logged)/g).size());
+        assertEq(0, ownerEntries("limit-1000"));
+        # the calls are made
+        assertEq("full", c.getDataProvider().getChildProviderEx("run").doRequest().runtime);
+        assertEq(0, ownerEntries("limit-1000"));
     }
 
     #! Checks that a connection is refused, and what its error and log entry say
