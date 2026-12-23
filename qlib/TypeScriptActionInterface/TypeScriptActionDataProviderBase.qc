@@ -1088,7 +1088,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
 
         *HashDataType type;
         if (tenant || TSAI::checkInProcessServer()) {
-            # in-process pool uses the same path as direct execution
+            # in-process pool uses the same path as direct execution; a sandboxed caller's calls are dispatched to the
+            # tenant runner (TenantActionRunner::dispatch())
             type = getDynamicOptionTypeIntern(rt, slice, req);
         } else if (TSAI::checkServer()) {
             TSAI::debug("Starting proxy for app %y action %y: dynamic type with args: %y", app, action,

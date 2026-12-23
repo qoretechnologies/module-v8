@@ -231,6 +231,8 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
             \overrideNewProviderTest());
         addTestCase("each kind of function of the override options runs in the tenant's program",
             \overrideKindsTest());
+        addTestCase("a sandboxed caller gets dependent options while the in-process pool is enabled but not started",
+            \dependentOptionsPoolTest());
         addTestCase("two tenants that read override options at the same time get their own values",
             \overrideConcurrentTest());
         addTestCase("a trusted caller gets the values of override options from trusted code",
@@ -1056,6 +1058,19 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
 
     overrideKindsTest() {
         checkOverrideCalls(overrideTenant("o2"), overrideConn("o2"), getOverrideCalls("restricted"));
+    }
+
+    dependentOptionsPoolTest() {
+        # the pool is started by the first call of trusted code; there is none here
+        TypeScriptActionInterface::startInProcessServerOnDemand(catalogue_pool, 2);
+        on_exit {
+            TypeScriptActionInterface::shutdownInProcessServer();
+            TypeScriptActionInterface::disableInProcessServerOnDemand();
+        }
+        # of an override option, and of an option of the action
+        checkOverrideCalls(overrideTenant("o9"), overrideConn("o9"), getOverrideCalls("restricted"), ("dependent",));
+        hash<auto> rv = connTenant("dep").callFunction("kind", conn("dep"), "option");
+        assertEq(True, (rv.result ?? ()).contains("dep_restricted"), sprintf("%y", rv));
     }
 
     overrideConcurrentTest() {

@@ -777,6 +777,9 @@ rest_modifiers: {
       therefore also checked with the dependent options, whose functions are called before it is sent, as with the
       provider that read the type first
       (<a href="https://github.com/qoretechnologies/module-v8/issues/396">issue 396</a>)
+    - Sandboxed code gets the dependent options of an action also while the in-process pool is enabled but not
+      started; the call failed with \c SANDBOX-REGISTRATION-ERROR
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/396">issue 396</a>)
 
     @section TypeScriptActionInterface_v1_1 TypeScriptActionInterface v1.1
     - Added support for Google apps.
