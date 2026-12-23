@@ -196,6 +196,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       resolution and for each redirect; the host can refuse more with
       @ref TypeScriptActionInterface::TenantActionRunner::setEgressPolicy() "setEgressPolicy()" and meter the bytes
       with @ref TypeScriptActionInterface::TenantActionRunner::setEgressMeter() "setEgressMeter()"
+    - every request of a call is made with the call's own context (its sandbox, the host's egress policy and meter,
+      and its stop), on whichever thread the program's code makes it: code that an \c await, a timer or a promise
+      resumes runs on other threads than the call's own; a request of a program that serves no call is refused
+    - each call, and each event source, runs in a new program of the tenant, which is terminated and discarded when
+      it ends, also after an error, its time limit or its stop: work that a call leaves (a timer, a promise, a request
+      in flight) never runs in a later call, and nothing of a program (its globals, its caches) is kept from one call
+      of a tenant to the next
     - a call has a time limit, a heap cap and a limit of concurrent calls per tenant
       (@ref TypeScriptActionInterface::TenantActionRunner::setTenantLimits() "setTenantLimits()")
     - the host gives the runner its hooks and limits before anything loads the module, with
@@ -364,6 +371,10 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - every request of a tenant's action uses its call's context, also one that the action's code makes after an
+      \c await or from a timer, and a request of a program that serves no call is refused; each call and each event
+      source of a tenant runs in a new program, which is terminated and discarded when it ends, so a tenant's
+      JavaScript globals no longer persist from one call to the next (see @ref typescriptactioninterface_tenants)
     - an app's post-auth function is given the token answer in \c context.oauth2_answer, and \c context.conn_opts has
       the connection's own options also when the answer has a value of the same name; the Zoho CRM, NetSuite and
       QuickBooks apps check the form of the account values, and a Zoho CRM connection takes the data center by the

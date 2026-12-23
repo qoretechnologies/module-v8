@@ -97,6 +97,8 @@ hash<auto> sub call(string what, hash<auto> ctx, *list<auto> args) {
         addTestCase("a spinning tenant does not block another tenant's calls", \fairnessTest());
         addTestCase("a tenant runs at most its limit of event sources", \sourceLimitTest());
         addTestCase("shutting the runner down stops every source", \shutdownTest());
+        addTestCase("every request of an event function is checked, also one after an await",
+            \egressAfterAwaitTest());
         addTestCase("the module's unload stops every source", \unloadTest());
         set_return_value(main());
     }
@@ -128,6 +130,10 @@ hash<auto> sub call(string what, hash<auto> ctx, *list<auto> args) {
         p.parse(TenantSource, "tenant");
         SandboxManager sm();
         sm.setNetworkDefaultPolicy(True);
+        # tenant "deny" refuses the addresses of 10.0.0.0/8
+        if (tenant == "deny") {
+            sm.addNetworkDeniedIPRange("10.0.0.0/8");
+        }
         if (V8::SandboxCapture::hasIsolationDomains()) {
             call_object_method(sm, "setIsolationDomain", tenant);
         }
@@ -204,6 +210,16 @@ hash<auto> sub call(string what, hash<auto> ctx, *list<auto> args) {
         assertEq((3, 4), (map $1.n, pollFor("a", id, 2).events));
         call("stop", "a", (id,));
         assertEq("TS-TENANT-ERROR", call("poll", "a", (id,)).err);
+    }
+
+    #! every request of an event function is checked, also one after an await, which runs on another thread
+    egressAfterAwaitTest() {
+        string ok = sprintf("http://127.0.0.1:%d/ok", port);
+        string id = start("deny", "fetch-events", {"urls": (ok, "http://10.1.2.3/")});
+        on_exit call("stop", "deny", (id,));
+        hash<auto> rv = pollFor("deny", id, 2);
+        assertEq(({"status": 200},), rv.events, sprintf("%y", rv));
+        assertEq("TS-TENANT-EGRESS-DENIED", rv.err, sprintf("%y", rv));
     }
 
     ownerTest() {

@@ -100,9 +100,11 @@ class TenantTrustedSandboxTest inherits QUnit::Test {
             .contains("dep_restricted"));
         AbstractDataProvider t = prov.getChildProviderPath("tables/items");
         t.createRecord({"id": 7, "name": "n"});
+        # the search runs in a new program, whose table starts with records 1 and 2: the record that the call before
+        # created is not kept
         AbstractDataProviderRecordIterator i = t.searchRecords();
         assertTrue(i.next());
-        assertEq({"id": 7, "name": "n", "url": "https://conn.example.com"}, i.getValue());
+        assertEq({"id": 1, "name": "a", "url": "https://conn.example.com"}, i.getValue());
         AutoLock al(m);
         assertTrue(sandboxed_for.contains("t-h"), "the hook got the tenant's context");
     }
