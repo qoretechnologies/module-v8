@@ -35,6 +35,7 @@ class TenantTrustedSandboxTest inherits QUnit::Test {
 
     constructor() : QUnit::Test("TenantTrustedSandbox", "1.0", \ARGV) {
         addTestCase("the host's sandbox governs the requests of trusted code's tenant calls", \hostSandboxTest());
+        addTestCase("the options of the app's post-auth function are stored for trusted code's login", \loginTest());
         addTestCase("the hook is set once and refused to sandboxed code", \setOnceTest());
         set_return_value(main());
     }
@@ -107,6 +108,20 @@ class TenantTrustedSandboxTest inherits QUnit::Test {
         assertEq({"id": 1, "name": "a", "url": "https://conn.example.com"}, i.getValue());
         AutoLock al(m);
         assertTrue(sandboxed_for.contains("t-h"), "the hook got the tenant's context");
+    }
+
+    #! the function runs in the tenant's program, and trusted code's callback gets its options as well as the token
+    /** sandboxed code's callback gets the token only from RestClient 2.20 on (see tenant-action-runner.qtest)
+    */
+    loginTest() {
+        TypeScriptAppRestConnection c({"name": "h", "url": "tsrest-tenant-conn://conn.example.com",
+            "opts": {"token": "x"}});
+        *hash<auto> updated;
+        c.setUpdateOptionsCode(sub (hash<auto> opts) { updated = opts; });
+        TypeScriptAppRestClient client = c.get(False);
+        client.gotOAuth2LoginInfo({"token_type": "Bearer", "access_token": "t"});
+        assertEq({"token": "t", "marker": "restricted"}, updated{"token", "marker"}, sprintf("%y", updated));
+        assertEq("t", client.getToken());
     }
 
     setOnceTest() {
