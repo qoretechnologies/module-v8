@@ -47,6 +47,43 @@ QoreObject* QoreV8Object::getReferencedProgram() {
     return pgm->getReferencedObject();
 }
 
+QoreListNode* QoreV8Object::getValuesForCheck() const {
+    if (qore_v8_forked_child()) {
+        return nullptr;
+    }
+    try {
+        ReferenceHolder<QoreListNode> rv(new QoreListNode(autoTypeInfo), nullptr);
+        if (!pgm) {
+            return rv.release();
+        }
+        QoreObject* pgm_obj = nullptr;
+        bool pgm_valid = false;
+        bool pgm_destroying = false;
+        pgm->getObjectForCheck(pgm_obj, pgm_valid, pgm_destroying);
+        if (pgm_destroying) {
+            return nullptr;
+        }
+        if (pgm_obj) {
+            rv->push(pgm_obj, nullptr);
+            return rv.release();
+        }
+        if (pgm_valid) {
+            // program is valid but has no live QoreObject wrapper: fail closed
+            return nullptr;
+        }
+        // program has already been destroyed and cannot run code or hold Qore values
+        return rv.release();
+    } catch (std::bad_alloc&) {
+        return nullptr;
+    }
+}
+
+#ifdef QORE_HAVE_PRIVATE_DATA_VALUE_CHECK
+QoreListNode* qore_v8_object_check_values(AbstractPrivateData* pd) {
+    return static_cast<QoreV8Object*>(pd)->getValuesForCheck();
+}
+#endif
+
 static constexpr uint32_t max_array_element = 50000000;
 
 bool qore_v8_check_array_length(uint32_t length, ExceptionSink* xsink) {

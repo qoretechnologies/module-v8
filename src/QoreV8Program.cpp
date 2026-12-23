@@ -548,15 +548,27 @@ QoreV8Program::QoreV8Program(ExceptionSink* xsink, const QoreV8Program& old, Qor
     // a copy of a restricted program is restricted as well (qoretechnologies/qore#6845)
     restricted = old.restricted;
     restricted_roots = old.restricted_roots;
-    restricted_bridge = old.restricted_bridge ? old.restricted_bridge->refRefSelf() : nullptr;
+    {
+        std::lock_guard<std::mutex> guard(old.values_m);
+        restricted_bridge = old.restricted_bridge ? old.restricted_bridge->refRefSelf() : nullptr;
+    }
 
     if (!initProgram(xsink)) {
-        this->self = self;
+        setObject(self);
     }
 }
 
 QoreV8Program::QoreV8Program(const QoreV8Program& old, QoreProgram* qpgm) : QoreV8Program() {
-    self = old.self;
+    QoreObject* old_self;
+    {
+        std::lock_guard<std::mutex> guard(old.values_m);
+        old_self = old.self;
+        if (old_self) {
+            old_self->tRef();
+        }
+    }
+    std::lock_guard<std::mutex> guard(values_m);
+    self = old_self;
 }
 
 QoreV8Program::~QoreV8Program() {
@@ -567,8 +579,13 @@ QoreV8Program::~QoreV8Program() {
         // nothing is destroyed in a child process created with fork(), and the global lock is not acquired: a
         // thread that does not exist in the child could have held it when the process was copied; the program set
         // is not used in the child
+        self = nullptr;
         abandonInForkedChild();
         return;
+    }
+    if (self) {
+        self->tDeref();
+        self = nullptr;
     }
 
     AutoLocker al(global_lock);
@@ -1400,8 +1417,13 @@ void QoreV8Program::deleteInForkedChild(ExceptionSink* xsink) {
     }
     valid = false;
     to_destroy = false;
+    self = nullptr;
     if (save_ref_callback) {
         save_ref_callback.release()->deref(xsink);
+    }
+    if (restricted_bridge) {
+        restricted_bridge->deref(xsink);
+        restricted_bridge = nullptr;
     }
     // the Qore objects referenced by JavaScript are released; the persistent handles of the references are not
     // accessed, so the references themselves are never freed
@@ -1446,27 +1468,43 @@ void QoreV8Program::deleteIntern(ExceptionSink* xsink) {
         deleteInForkedChild(xsink);
         return;
     }
+    bool deferred = false;
+    QoreObject* old_self = nullptr;
+    ResolvedCallReferenceNode* old_save_cb = nullptr;
+    ResolvedCallReferenceNode* old_bridge = nullptr;
     {
         AutoLocker al(m);
+        std::lock_guard<std::mutex> guard(values_m);
+        old_self = self;
+        self = nullptr;
         if (opcount) {
             if (!to_destroy) {
                 to_destroy = true;
             }
-            return;
-        }
-        if (valid) {
-            valid = false;
-            if (to_destroy) {
-                to_destroy = false;
+            deferred = true;
+        } else {
+            if (valid) {
+                valid = false;
+                if (to_destroy) {
+                    to_destroy = false;
+                }
             }
-        }
-        if (save_ref_callback) {
-            save_ref_callback.release()->deref(xsink);
-        }
-        if (restricted_bridge) {
-            restricted_bridge->deref(xsink);
+            old_save_cb = save_ref_callback.release();
+            old_bridge = restricted_bridge;
             restricted_bridge = nullptr;
         }
+    }
+    if (old_self) {
+        old_self->tDeref();
+    }
+    if (deferred) {
+        return;
+    }
+    if (old_save_cb) {
+        old_save_cb->deref(xsink);
+    }
+    if (old_bridge) {
+        old_bridge->deref(xsink);
     }
     // the environment is taken under its lock, so that terminate() in another thread never stops one being freed
     node::Environment* stop_env;
@@ -1481,14 +1519,18 @@ void QoreV8Program::deleteIntern(ExceptionSink* xsink) {
     }
 
     // Clean up tracked object references (deref QoreObjects wrapped by JS)
-    for (auto* ref : objectRefs) {
+    std::set<QoreV8ObjectRef*> refs_to_clean;
+    {
+        std::lock_guard<std::mutex> guard(values_m);
+        refs_to_clean.swap(objectRefs);
+    }
+    for (auto* ref : refs_to_clean) {
         if (ref->qobj) {
             ref->qobj->tDeref();
         }
         ref->persistent.Reset();
         delete ref;
     }
-    objectRefs.clear();
 
     // release the data of the JavaScript functions made from Qore code for the functions
     releaseOwnedFunctionData();
@@ -1555,7 +1597,15 @@ int QoreV8Program::saveQoreReference(const QoreValue& rv, ExceptionSink& xsink) 
     //printd(5, "QorePythonProgram::saveQoreReference() this: %p val: %s soc: %p\n", this,
     //    rv.getFullTypeName(), *save_ref_callback);
 
-    if (save_ref_callback) {
+    ReferenceHolder<ResolvedCallReferenceNode> cb(&xsink);
+    {
+        std::lock_guard<std::mutex> guard(values_m);
+        if (save_ref_callback) {
+            cb = save_ref_callback->refRefSelf();
+        }
+    }
+
+    if (cb) {
         // Check if isolate is valid before creating helper
         // (isolate can be nullptr if program initialization failed)
         if (!isolate) {
@@ -1572,7 +1622,7 @@ int QoreV8Program::saveQoreReference(const QoreValue& rv, ExceptionSink& xsink) 
         }
         QoreV8StackLocationHelper slh(v8h);
 
-        save_ref_callback->execValue(*args, &xsink);
+        cb->execValue(*args, &xsink);
         if (xsink) {
             // the exception is left in xsink for the caller (qoretechnologies/qore#7961): a caller that converts a
             // value for Qore code raises it there, and one that runs for a JavaScript callback raises it in JavaScript
@@ -2042,11 +2092,68 @@ void QoreV8OwnedFunctionData::weakCallback(const v8::WeakCallbackInfo<QoreV8Owne
 }
 
 void QoreV8Program::releaseOwnedFunctionData() {
-    for (QoreV8OwnedFunctionData* fdata : ownedFunctionDataRefs) {
+    std::set<QoreV8OwnedFunctionData*> to_release;
+    {
+        std::lock_guard<std::mutex> guard(values_m);
+        to_release.swap(ownedFunctionDataRefs);
+    }
+    for (QoreV8OwnedFunctionData* fdata : to_release) {
         fdata->releaseFunction();
     }
-    ownedFunctionDataRefs.clear();
 }
+
+QoreListNode* QoreV8Program::getValuesForCheck() const {
+    // no lock is acquired in a child process created with fork(): a thread that does not exist in the child could
+    // have held it when the process was copied; fail closed
+    if (qore_v8_forked_child()) {
+        return nullptr;
+    }
+    try {
+        ReferenceHolder<QoreListNode> rv(new QoreListNode(autoTypeInfo), nullptr);
+        std::lock_guard<std::mutex> guard(values_m);
+        if (to_destroy) {
+            // deferred destruction in progress while JavaScript runs; fail closed
+            return nullptr;
+        }
+        if (save_ref_callback) {
+            rv->push(save_ref_callback->refRefSelf(), nullptr);
+        }
+        if (restricted_bridge) {
+            rv->push(restricted_bridge->refRefSelf(), nullptr);
+        }
+        for (const QoreV8ObjectRef* ref : objectRefs) {
+            if (ref->qobj) {
+                rv->push(ref->qobj->objectRefSelf(), nullptr);
+            }
+        }
+        for (QoreV8OwnedFunctionData* fdata : ownedFunctionDataRefs) {
+            ResolvedCallReferenceNode* call = fdata->getCallForCheck();
+            if (call) {
+                rv->push(call, nullptr);
+            }
+        }
+        return rv.release();
+    } catch (std::bad_alloc&) {
+        return nullptr;
+    }
+}
+
+void QoreV8Program::getObjectForCheck(QoreObject*& obj, bool& is_valid, bool& is_destroying) const {
+    std::lock_guard<std::mutex> guard(values_m);
+    is_destroying = to_destroy;
+    is_valid = valid;
+    if (!to_destroy && valid && self && self->isCurrent()) {
+        obj = self->objectRefSelf();
+    } else {
+        obj = nullptr;
+    }
+}
+
+#ifdef QORE_HAVE_PRIVATE_DATA_VALUE_CHECK
+QoreListNode* qore_v8_program_check_values(AbstractPrivateData* pd) {
+    return static_cast<QoreV8ProgramData*>(pd)->getValuesForCheck();
+}
+#endif
 
 // The data of a JavaScript function made from a Qore call reference
 /* The Qore-side owner is the dereferencer saved in the thread data of the thread that made the function, which
@@ -2095,6 +2202,14 @@ public:
         if (!ref->optRef()) {
             xsink->raiseException("CALL-REFERENCE-ERROR", "Cannot access a call reference that has already been "
                 "deleted");
+            return nullptr;
+        }
+        return ref;
+    }
+
+    DLLLOCAL ResolvedCallReferenceNode* getCallForCheck() override {
+        std::lock_guard<std::mutex> guard(m);
+        if (!ref || !ref->optRef()) {
             return nullptr;
         }
         return ref;

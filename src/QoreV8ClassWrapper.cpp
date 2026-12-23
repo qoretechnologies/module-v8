@@ -574,10 +574,11 @@ v8::Local<v8::Object> QoreV8ClassWrapper::wrapExistingObject(v8::Isolate* isolat
 
 void QoreV8ClassWrapper::weak_callback(const v8::WeakCallbackInfo<QoreV8ObjectRef>& data) {
     QoreV8ObjectRef* ref = data.GetParameter();
+    // untrack before releasing qobj and deleting ref so getValuesForCheck() never sees a freed QoreV8ObjectRef
+    ref->pgm->untrackObjectRef(ref);
     if (ref->qobj) {
         ref->qobj->tDeref();
     }
-    ref->pgm->untrackObjectRef(ref);
     ref->persistent.Reset();
     delete ref;
 }
