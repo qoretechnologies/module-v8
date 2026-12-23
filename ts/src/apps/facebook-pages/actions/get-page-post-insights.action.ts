@@ -1,7 +1,8 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { FacebookAdsApi, Page, Post } from 'facebook-nodejs-business-sdk';
+import { Page, Post } from 'facebook-nodejs-business-sdk';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { FACEBOOK_PAGES_APP_NAME, FacebookPagesError } from '../constants';
+import { createFacebookClient } from '../helpers/constants';
 import { getFacebookPageIdAllowedValues } from '../helpers/get-page-id-allowed-values';
 import { getFacebookPostIdAllowedValues } from '../helpers/get-post-id-allowed-values';
 import { FacebookPostMetricsAllowedValues } from '../helpers/get-post-metrics-allowed-values';
@@ -66,10 +67,10 @@ const getPagePostInsights = QoreAppCreator.createLocalizedAction<typeof options>
     }
 
     try {
-      let fb = FacebookAdsApi.init(token);
+      let fb = createFacebookClient(token);
       const page = new Page(page_id);
       const pageInfo = await page.read(['id', 'name', 'access_token']);
-      fb = FacebookAdsApi.init(pageInfo._data.access_token);
+      fb = createFacebookClient(pageInfo._data.access_token);
       const post = new Post(post_id, undefined, undefined, fb);
       const postInfo = await post.read([
         'id',
