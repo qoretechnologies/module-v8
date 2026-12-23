@@ -553,6 +553,18 @@ AbstractDataProviderType sub own() {
         }
     }
 
+    #! Returns the error of a reader of the request type
+    /** The reader handles its error.  An exceeded time limit stays exceeded, so the call can also end with it: when the
+        reader's connection is released while the reader returns, its destructor takes a lock
+    */
+    private static string requestError(Program reader, string app) {
+        try {
+            return reader.callFunction("request_error", app);
+        } catch (hash<ExceptionInfo> ex) {
+            return ex.err;
+        }
+    }
+
     #! Readers that are stopped while the build waits leave one thread, not one each
     private stoppedReadersTest() {
         Mutex lock = Class::forName("TypeScriptActionApiWithSchemaDataProvider").getStaticMember("gtlock").getValue();
@@ -570,7 +582,7 @@ AbstractDataProviderType sub own() {
                 managers.first.setWallTimeLimit(300);
                 Queue result();
                 background sub () {
-                    result.push(p.callFunction("request_error", app));
+                    result.push(SchemaSandboxFirstTest::requestError(p, app));
                 }();
                 assertEq("SANDBOX-TIMEOUT", result.get(30s), "reader " + i);
                 object running = builds.getValue(){app + "-orders"};
@@ -733,7 +745,7 @@ AbstractDataProviderType sub own() {
             managers.first.setWallTimeLimit(1000);
             Queue result();
             background sub () {
-                result.push(reader.callFunction("request_error", app));
+                result.push(SchemaSandboxFirstTest::requestError(reader, app));
             }();
             assertEq("SANDBOX-TIMEOUT", result.get(30s));
             build = Class::forName("TypeScriptActionApiWithSchemaDataProvider").getStaticMember("request_type_builds")
