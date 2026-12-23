@@ -1242,7 +1242,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     */
     bool supportsEvent(string key) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
-        return event.key == key ? True : False;
+        return event && event.key == key && !event.ended;
     }
 
     /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the proxies run
@@ -1319,10 +1319,12 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
         ASSERT(!event && !search_id);
         string ekey = observable.uniqueHash();
+        int event_no;
         {
             global_lock.lock();
             on_exit global_lock.unlock();
 
+            event_no = ++event_count;
             event = <EventSourceInfo>{
                 "key": key,
                 "app": app,
@@ -1331,7 +1333,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 "omap": {
                     ekey: observable,
                 },
-                "no": ++event_count,
+                "no": event_no,
             };
             # the commit object with which the event listener stores the observer's checkpoints
             # (qoretechnologies/qore#7940)
@@ -1342,11 +1344,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             # the proxy is kept while it has an event source; the master listener starts its event listener
             emap{self.uniqueHash()} = self;
         }
-        on_error removeEventSource(ekey);
-        setupEventSourceIntern();
+        # the child process that got the setup command last
+        *Process target = proc;
+        on_error removeEventSource(ekey, event_no, target);
+        setupEventSourceIntern(NOTHING, \target);
     }
 
-    private:internal setupEventSourceIntern(*int restart_flags) {
+    private:internal setupEventSourceIntern(*int restart_flags, *reference<*Process> target) {
         *hash<EventSourceInfo> current_event = event;
         if (!current_event) {
             info("Skipping event source setup for PID %d; event source was released", proc.id());
@@ -1359,7 +1363,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         auto checkpoint_state = current_event.omap.firstValue().getCheckpointState();
         sendCommandArgs(NOTHING, PC_SETUP_EVENT,
             (current_event.app, current_event.action, current_event.key, current_event.options, checkpoint_state),
-            NOTHING, True, restart_flags);
+            NOTHING, True, restart_flags, NOTHING, \target);
         info("Event source for @%s/%s %y ready", current_event.app, current_event.action, current_event.key);
     }
 
@@ -1713,10 +1717,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                         hook();
                     }
                 }
-                if (!event.omap) {
+                *hash<string, TypeScriptActionEventDataProvider> observers = endEventSource(einfo_no);
+                if (!observers) {
                     error("No observers for event for key %y; ignoring", v.key);
                 }
-                foreach hash<auto> obs in (event.omap.pairIterator()) {
+                foreach hash<auto> obs in (observers.pairIterator()) {
                     try {
                         obs.value.terminated(self);
                     } catch (hash<ExceptionInfo> ex) {
@@ -1789,10 +1794,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         @param event_no the number of the event source of the listener
         @param ended the child process that has closed its event socket, if that ended the listener; the end of the
         socket is seen before the child has been reaped, so its end is waited for before the restart is decided
+        @param failed if True, the setup of the event source has failed on \a ended, which is ended without a wait
 
         @return @ref True if the thread was started
     */
-    private:internal bool startRestartThread(int event_no, *Process ended) {
+    private:internal bool startRestartThread(int event_no, *Process ended, *bool failed) {
         try {
             @debug {
                 # TEST: tells a test that a restart thread is started (see test/ts-proxy-event-races.qtest)
@@ -1806,23 +1812,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 *hash<string, TypeScriptActionEventDataProvider> lost;
                 # called when the count has been released: an observer takes locks that a thread that destroys the
                 # object, and waits for the count, can hold
-                on_exit {
-                    foreach hash<auto> obs in (lost.pairIterator()) {
-                        try {
-                            obs.value.terminated(self);
-                        } catch (hash<ExceptionInfo> ex) {
-                            TSAI::error("Error notifying observer %y of the end of its event source: %s", obs.key,
-                                get_exception_string(ex));
-                        }
-                    }
-                    @debug {
-                        # TEST: tells a test that the observers have been told (see test/ts-proxy-unanswered.qtest)
-                        *code hook = test_restart_thread_hook;
-                        if (hook) {
-                            hook("told", lost ? True : False);
-                        }
-                    }
-                }
+                on_exit tellTerminated(lost);
                 # released before the closure releases the object, whose destructor waits for it
                 on_exit restart_cnt.dec();
                 try {
@@ -1833,7 +1823,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                             hook("run");
                         }
                     }
-                    if (ended && ended.running() && !waitForChildEnd(ended)) {
+                    if (ended && ended.running() && (failed || !waitForChildEnd(ended))) {
                         endEventChild(ended, event_no);
                     }
                     *bool restarted;
@@ -1850,9 +1840,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                             break;
                         }
                         if (i == RetryCounter::MaxRestarts) {
-                            error("The event source %y has not been set up again after %d attempts; its observers "
-                                "are told that it has ended", event.key, i);
-                            lost = event.omap;
+                            error("The event source has not been set up again after %d attempts; its observers are "
+                                "told that it has ended", i);
+                            lost = endEventSource(event_no);
                             break;
                         }
                     }
@@ -1866,6 +1856,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                     }
                 } catch (hash<ExceptionInfo> ex) {
                     error("Error restarting proxy after event listener error: %s", get_exception_string(ex));
+                    # also when the thread is cancelled
+                    defer_thread_cancel(sub () { lost = endEventSource(event_no); });
                 }
             }();
             return True;
@@ -1874,15 +1866,70 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             # the closure cannot capture it (BACKGROUND-CLOSURE-INVALID-CAPTURE), and the child is not restarted
             error("Cannot start the restart of the child process after the end of the event listener: %s",
                 get_exception_string(ex));
+            if (!isEsClosing()) {
+                tellTerminated(endEventSource(event_no));
+            }
         }
         return False;
     }
 
-    #! Returns True if the event source with the given number is still registered
+    #! Sets up the event source again for the observers that remain after the setup has failed
+    private:internal restartForObservers(int event_no, *Process target) {
+        {
+            AutoLock al(es_ctl_m);
+            if (es_closing) {
+                return;
+            }
+            # the destructor waits for the restart thread
+            restart_cnt.inc();
+        }
+        bool started = False;
+        on_exit if (!started) {
+            restart_cnt.dec();
+        }
+        info("The setup of the event source has failed; it is set up again for its other observers");
+        started = startRestartThread(event_no, target, True);
+    }
+
+    #! Returns True if the event source with the given number is still registered and has not ended
     private:internal bool isEventRegistered(int event_no) {
         global_lock.lock();
         on_exit global_lock.unlock();
-        return event && event.no == event_no;
+        return event && event.no == event_no && !event.ended;
+    }
+
+    #! Marks the event source with the given number as ended and returns the observers that must be told
+    /** An observer that comes later gets an event source of its own
+
+        @return the observers; nothing if the event source has been released or had ended already
+    */
+    private:internal *hash<string, TypeScriptActionEventDataProvider> endEventSource(int event_no) {
+        global_lock.lock();
+        on_exit global_lock.unlock();
+        if (!event || event.no != event_no || event.ended) {
+            return;
+        }
+        event.ended = True;
+        return event.omap;
+    }
+
+    #! Tells observers that their event source has ended; called with no lock held
+    private:internal tellTerminated(*hash<string, TypeScriptActionEventDataProvider> observers) {
+        foreach hash<auto> obs in (observers.pairIterator()) {
+            try {
+                obs.value.terminated(self);
+            } catch (hash<ExceptionInfo> ex) {
+                TSAI::error("Error notifying observer %y of the end of its event source: %s", obs.key,
+                    get_exception_string(ex));
+            }
+        }
+        @debug {
+            # TEST: tells a test that the observers have been told (see test/ts-proxy-unanswered.qtest)
+            *code hook = test_restart_thread_hook;
+            if (hook) {
+                hook("told", observers ? True : False);
+            }
+        }
     }
 
     #! Ends the child process of an event source, if the event source is still registered
@@ -1910,8 +1957,18 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         terminateAndWait(child);
     }
 
-    private:internal removeEventSource(string ekey) {
+    #! Removes the observer whose setup of the event source has failed
+    /** Other observers can have been added while the setup ran; they have been told that the event source is ready, and
+        cannot see the error.  The event source is set up for them on a new child process, or they are told that it has
+        ended (see startRestartThread())
+
+        @param ekey the key of the observer
+        @param event_no the number of the event source
+        @param target the child process that got the setup command
+    */
+    private:internal removeEventSource(string ekey, int event_no, *Process target) {
         bool stop = False;
+        bool others = False;
         # also when the thread is cancelled: the child has been ended then, and a restarted child must not start the
         # event for an observer whose registration failed
         defer_thread_cancel(sub () {
@@ -1923,8 +1980,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 event_commits = {};
                 remove emap{self.uniqueHash()};
                 stop = True;
+            } else {
+                others = True;
             }
         });
+        if (others) {
+            defer_thread_cancel(sub () { restartForObservers(event_no, target); });
+        }
         # stopEventListener() must run without global_lock held: the listener thread can call notify() callbacks
         # that need global_lock through the JS proxy pool, which would deadlock
         if (stop) {
@@ -3672,6 +3734,8 @@ hashdecl EventSourceInfo {
     hash<string, TypeScriptActionEventDataProvider> omap;
     #! the number of the registration in the proxy, which tells it from a later one with the same key
     int no;
+    #! set when the event source has ended and its observers are told; no other observer is added then
+    bool ended = False;
 }
 #! The control of an event listener thread of a JavaScriptProgramProxy
 /** Each listener thread has its own, so that a thread that ends by itself never removes the pipe or the stop flag of

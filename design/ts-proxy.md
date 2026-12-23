@@ -64,15 +64,24 @@ children.
 What is lost with the child: a record search ends with `SEARCH-ERROR` when its next records are read. For an event
 source, the listener sees the end of the child and restarts it with its events, as when a child ends by itself. When
 the first setup of an event ends without a reply, its observer is removed, and a restarted child does not start the
-event. When the setup after a restart does, there is no listener yet that could see the end of the child: the thread
-that restarts it tries again, at most `RetryCounter::MaxRestarts` times in all, and then calls `terminated()` on the
-observers, as when the event function ends by itself (`startRestartThread()`).
+event, unless other observers were added while the setup ran (see below). When the setup after a restart does, there is
+no listener yet that could see the end of the child: the thread that restarts it tries again, at most
+`RetryCounter::MaxRestarts` times in all, and then calls `terminated()` on the observers, as when the event function
+ends by itself (`startRestartThread()`).
 
-A child can close its event socket and go on. The restart thread waits for its end and ends it when the wait runs out, but
-only while the event source is still registered: that is decided, and the child is signalled, with the global lock held,
-with which an event source is released. After the release the proxy is back in the pool, with the same child, which can
-run something else. Each event source therefore has a number in its proxy (`EventSourceInfo::no`), by which a thread that
-acts for it later knows it.
+A child can close its event socket and go on. The restart thread waits for its end and ends it when the wait runs out,
+but only while the event source is still registered: that is decided, and the child is signalled, with the global lock
+held, with which an event source is released. After the release the proxy is back in the pool, with the same child,
+which can run something else. Each event source therefore has a number in its proxy (`EventSourceInfo::no`), by which a
+thread that acts for it later knows it.
+
+An observer of an event that is already registered is added to its proxy at once, also while the setup of the event
+still runs, and is told that the event source is ready. When that setup fails, for any reason, only the first observer
+gets the error. For the others, the child is ended if it still runs, and the restart thread sets up the event on a new
+one (`restartForObservers()`). When all attempts have failed, when the thread fails, or when the event function ends by
+itself, the event source is marked as ended with the global lock held (`endEventSource()`), and the observers that it
+has then are told with `terminated()`. A later observer of the same event gets a proxy of its own: `supportsEvent()`
+returns False for one that has ended.
 
 ## Commands that Are Sent Again
 When the child ends, or its command socket is closed, before a reply has arrived, the parent starts a new child and sends

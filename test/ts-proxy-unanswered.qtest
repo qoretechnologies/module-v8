@@ -124,6 +124,8 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         addTestCase("a search whose command gets no reply", \searchTest());
         addTestCase("the setup of an event that is cancelled", \cancelledSetupTest());
         addTestCase("the setup of an event after a restart that gets no reply", \restartedSetupTest());
+        addTestCase("an observer added during a setup that fails", \joinedSetupTest());
+        addTestCase("an event whose restart thread fails", \failedThreadTest());
         addTestCase("many threads with random cancellations", \randomTest());
         set_return_value(main());
     }
@@ -616,6 +618,113 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         assertFalse(proxy.supportsEvent(key));
         assertEq("quick b", call(proxy, "b"));
         assertNeq(pid, proxy.getInfo()."proxy-pid");
+    }
+
+    #! An observer that was told that the event source is ready gets the events, or is told that it has ended
+    joinedSetupTest() {
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks need the module with debugging enabled (--enable-debug)");
+        }
+        string key = sprintf("app-%s-event-event_function", App);
+        # the first setup is cancelled and the second one works; is cancelled and no other works; fails with an error
+        # of the child, as all others
+        foreach string i in ("works", "silent", "error") {
+            JavaScriptThreadProcessPool pool();
+            JavaScriptProgramProxy proxy = pool.get();
+            pool.release(proxy);
+            string ready = sprintf("%s/joined-ready-%s", dir.path, i);
+            string release = sprintf("%s/joined-release-%s", dir.path, i);
+            map mkfifo($1), (ready, release);
+            setenv("TS_PROXY_TEST_HOLD_COMMAND", TypeScriptProxy::PC_SETUP_EVENT);
+            setenv("TS_PROXY_TEST_HOLD_COMMAND_READY", ready);
+            setenv("TS_PROXY_TEST_HOLD_COMMAND_RELEASE", release);
+            on_exit map unsetenv($1), HookVars;
+            # the next child holds the setup
+            Process::terminate(proxy.getInfo()."proxy-pid");
+            TypeScriptActionEventDataProvider first = provider("a", "event");
+            hash<auto> t = start(auto sub () {
+                pool.setupEventSource(first, App, i == "error" ? "unknown" : "event", key);
+            });
+            openFifo(ready, O_RDONLY).read(1);
+            int pid = proxy.getInfo()."proxy-pid";
+            TypeScriptActionEventDataProvider second = provider("a", "event");
+            PidObserver observer();
+            second.registerObserver(observer);
+            assertEq(proxy, pool.setupEventSource(second, App, "event", key));
+            if (i == "silent") {
+                setenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS", "1000");
+            } else {
+                map unsetenv($1), HookVars;
+            }
+            int restarts = 0;
+            JavaScriptProgramProxy::setTestChildStartHook(sub (string stage, *int p) {
+                if (stage == "restart") {
+                    ++restarts;
+                }
+            });
+            on_exit JavaScriptProgramProxy::setTestChildStartHook();
+            Queue told();
+            JavaScriptProgramProxy::setTestRestartThreadHook(sub (string stage, *bool v) {
+                if (stage == "told") {
+                    told.push(v);
+                }
+            });
+            on_exit JavaScriptProgramProxy::setTestRestartThreadHook();
+            if (i == "error") {
+                openFifo(release, O_WRONLY).write("1");
+                assertTrue(exists t.q.get(Guard).err);
+            } else {
+                cancel_thread(t.tid);
+                assertEq("THREAD-CANCELLED", t.q.get(Guard).err);
+            }
+            assertEq(i != "works", told.get(Guard), i);
+            assertEq(i == "works" ? 1 : 3, restarts, i);
+            map unsetenv($1), HookVars;
+            assertEq(i == "works", proxy.supportsEvent(key));
+            if (i == "works") {
+                int new_pid = observer.pids.get(Guard);
+                assertNeq(pid, new_pid);
+                assertEq(new_pid, proxy.getInfo()."proxy-pid");
+            } else {
+                # the event source has ended: another observer gets one of its own
+                TypeScriptActionEventDataProvider third = provider("a", "event");
+                PidObserver other();
+                third.registerObserver(other);
+                JavaScriptProgramProxy event = pool.setupEventSource(third, App, "event", key);
+                assertNeq(proxy, event);
+                assertEq(event.getInfo()."proxy-pid", other.pids.get(Guard));
+                pool.releaseEventSource(event, third, key);
+            }
+            pool.releaseEventSource(proxy, second, key);
+            assertEq("quick b", call(proxy, "b"));
+        }
+    }
+
+    #! The provider is told that its events have ended also when the thread for the restart fails or is not started
+    failedThreadTest() {
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks need the module with debugging enabled (--enable-debug)");
+        }
+        foreach string i in ("run", "start") {
+            TypeScriptActionEventDataProvider prov = provider("a", "event");
+            PidObserver observer();
+            prov.registerObserver(observer);
+            prov.observersReady();
+            on_exit prov.stopEvents();
+            Queue told();
+            JavaScriptProgramProxy::setTestRestartThreadHook(sub (string stage, *bool v) {
+                if (stage == i) {
+                    throw "TEST-ERROR", "test";
+                }
+                if (stage == "told") {
+                    told.push(v);
+                }
+            });
+            on_exit JavaScriptProgramProxy::setTestRestartThreadHook();
+            Process::terminate(observer.pids.get(Guard));
+            assertTrue(told.get(Guard), i);
+            assertFalse(prov.isActive(), i);
+        }
     }
 
     #! The restart is tried again; when it fails each time, the provider is told that its events have ended

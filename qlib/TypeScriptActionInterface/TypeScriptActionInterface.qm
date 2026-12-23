@@ -549,6 +549,8 @@ rest_modifiers: {
       are told when it fails for good
     - sandboxed code can call the actions of a Google app with a %Qore library that lets only the owner of a data
       provider set its client
+    - an observer of an event that is added while the setup of the event fails gets its events from a new child process
+      or is told that they have ended
     - an app's \c ping_response_errors REST modifier declares the errors that its API reports in a successful
       response; the connection's ping, synchronous or polled, fails with the rule's message, where a connection with
       a refused login (Odoo's JSON-RPC answers a wrong password with HTTP 200) passed its test (see
