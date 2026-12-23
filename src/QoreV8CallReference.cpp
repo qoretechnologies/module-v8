@@ -4,7 +4,7 @@
 
     Qore Programming Language
 
-    Copyright (C) 2024 Qore Technologies, s.r.o.
+    Copyright (C) 2024 - 2026 Qore Technologies, s.r.o.
 
     Permission is hereby granted, free of charge, to any person obtaining a
     copy of this software and associated documentation files (the "Software"),
@@ -63,6 +63,17 @@ QoreValue QoreV8CallReference::execValue(const QoreListNode* args, ExceptionSink
     }
     return callable->callAsFunction(v8h, this->parent.Get(v8h.getIsolate()), 0, args);
 }
+
+QoreListNode* QoreV8CallReference::getValuesForCheck() const {
+    // the function can reach whatever its program holds
+    return callable->getValuesForCheck();
+}
+
+#ifdef QORE_HAVE_CALL_REFERENCE_VALUE_CHECK
+QoreListNode* qore_v8_call_reference_check_values(const ResolvedCallReferenceNode* ref) {
+    return static_cast<const QoreV8CallReference*>(ref)->getValuesForCheck();
+}
+#endif
 
 bool QoreV8CallReference::derefImpl(ExceptionSink* xsink) {
     QoreSandboxProvenanceHelper provenance(this);

@@ -51,11 +51,19 @@ public:
         return nullptr;
     }
 
+    //! Returns the JavaScriptProgram object of the function for value-aware registration checks
+    DLLLOCAL QoreListNode* getValuesForCheck() const;
+
 protected:
     QoreV8Object* callable;
     v8::Global<v8::Value> parent;
 
     DLLLOCAL virtual bool derefImpl(ExceptionSink* xsink) override;
 };
+
+#ifdef QORE_HAVE_CALL_REFERENCE_VALUE_CHECK
+//! Gives the values of a QoreV8CallReference to value-aware registration checks
+DLLLOCAL QoreListNode* qore_v8_call_reference_check_values(const ResolvedCallReferenceNode* ref);
+#endif
 
 #endif

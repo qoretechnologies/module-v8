@@ -59,12 +59,14 @@ QoreListNode* QoreV8Object::getValuesForCheck() const {
         QoreObject* pgm_obj = nullptr;
         bool pgm_has_object = false;
         bool pgm_destroying = false;
-        pgm->getObjectForCheck(pgm_obj, pgm_has_object, pgm_destroying);
+        pushReferenced(**rv, [&]() -> QoreValue {
+            pgm->getObjectForCheck(pgm_obj, pgm_has_object, pgm_destroying);
+            return pgm_obj;
+        });
         if (pgm_destroying) {
             return nullptr;
         }
         if (pgm_obj) {
-            rv->push(pgm_obj, nullptr);
             return rv.release();
         }
         if (pgm_has_object) {

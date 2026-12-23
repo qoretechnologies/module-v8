@@ -33,6 +33,18 @@
     objects: a %Promise that settles after those objects were destroyed runs no callback, and the %Promise returned
     by the call is rejected with \c CALLBACK-ERROR.
 
+    @section v8_js_function_registration JavaScript Functions in Process-Wide Registrations
+
+    A %JavaScript function that @ref V8::JavaScriptObject::toData() "JavaScriptObject::toData()" converts to a call
+    reference can reach whatever its program holds.  When %Qore code registers such a call reference for the whole
+    process (as a function of a data provider application, for example), %Qore checks the values of the function's
+    @ref V8::JavaScriptProgram "JavaScriptProgram" as well: the registration is refused with
+    \c SANDBOX-REGISTRATION-ERROR if the program holds a closure, a call reference, or an object of sandboxed code.  The
+    function of a program that was destroyed is accepted, as it can call nothing.
+
+    The values are checked when the call reference is registered.  A value that the program is given afterwards is not
+    checked again, so code that registers such a function must not give its program values of sandboxed code later.
+
     @section v8_qore_referene_explicit Explicit Qore Reference Management
 
     References to %Qore data can be managed explicitly by using the

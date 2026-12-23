@@ -2636,21 +2636,19 @@ QoreListNode* QoreV8Program::getValuesForCheck() const {
             return nullptr;
         }
         if (save_ref_callback) {
-            rv->push(save_ref_callback->refRefSelf(), nullptr);
+            QoreV8Object::pushReferenced(**rv, [&]() { return QoreValue(save_ref_callback->refRefSelf()); });
         }
         if (restricted_bridge) {
-            rv->push(restricted_bridge->refRefSelf(), nullptr);
+            QoreV8Object::pushReferenced(**rv, [&]() { return QoreValue(restricted_bridge->refRefSelf()); });
         }
         for (const QoreV8ObjectRef* ref : objectRefs) {
             if (ref->qobj) {
-                rv->push(ref->qobj->objectRefSelf(), nullptr);
+                QoreV8Object::pushReferenced(**rv, [&]() { return QoreValue(ref->qobj->objectRefSelf()); });
             }
         }
         for (QoreV8OwnedFunctionData* fdata : ownedFunctionDataRefs) {
-            ResolvedCallReferenceNode* call = fdata->getCallForCheck();
-            if (call) {
-                rv->push(call, nullptr);
-            }
+            // the entry stays empty if the call reference has been released
+            QoreV8Object::pushReferenced(**rv, [&]() { return QoreValue(fdata->getCallForCheck()); });
         }
         return rv.release();
     } catch (std::bad_alloc&) {

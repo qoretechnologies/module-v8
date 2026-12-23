@@ -107,6 +107,15 @@ public:
     //! Returns the parent JavaScriptProgram object for value-aware registration checks (qore#9853)
     DLLLOCAL QoreListNode* getValuesForCheck() const;
 
+    //! Adds an entry to \a l and then stores the node that \a take returns with a reference, if any, in it
+    /** The entry is allocated before the reference is taken, so that a failed allocation leaks no reference
+    */
+    template <typename F>
+    DLLLOCAL static void pushReferenced(QoreListNode& l, F take) {
+        l.push(QoreValue(), nullptr);
+        l.setEntry(l.size() - 1, take(), nullptr);
+    }
+
 protected:
     DLLLOCAL AbstractQoreNode* toData(QoreV8ProgramHelper& v8h, v8::Local<v8::Value> parent, v8::Set& objset) const;
 
