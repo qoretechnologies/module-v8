@@ -107,6 +107,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         addTestCase("the URL of the next request", \urlTest());
         addTestCase("a relative location", \relativeTest());
         addTestCase("a location of another scheme", \otherSchemeTest());
+        addTestCase("a location with user information", \userInfoTest());
         addTestCase("the fragment of a URL", \fragmentTest());
         addTestCase("the method and the body", \bodyTest());
         addTestCase("a body at another origin", \otherOriginBodyTest());
@@ -411,6 +412,18 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         # no scheme starts with a digit: this is a path
         run(hop(origin, 302, other_host.split("//")[1] + "/end"));
         check(((origin, True), (origin, True)), "a path with a colon");
+    }
+
+    #! it is refused whether Qore's client masks it or not, and also where Qore's parser takes a host before "\@" for it
+    userInfoTest() {
+        string other = other_host.split("//")[1];
+        foreach string location in ("http://user:pwd@" + other + "/end", "//user:pwd@" + other + "/end",
+                "http://user@" + other + "/end", "http://127.0.0.1\\@" + other + "/end") {
+            hash<auto> r = run(hop(origin, 302, location));
+            assertEq((NOTHING, True), (r.status, exists r.error), location);
+            assertNRegex("pwd", r.error ?? "", location);
+            check(((origin, True),), location);
+        }
     }
 
     #! it is for the program only

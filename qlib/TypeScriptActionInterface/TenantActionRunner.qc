@@ -2460,6 +2460,11 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                 if (next !~ /^https?:\/\//i) {
                     throw ErrorEgress, "the server redirected the request to a URL that is not an http or https URL";
                 }
+                # a Qore client that does not mask it: the next request would send it as credentials
+                hash<UrlInfo> next_info = parse_url(TenantActionRunner::splitUrl(next)[0]);
+                if (exists next_info.username || exists next_info.password) {
+                    throw ErrorEgress, "the server redirected the request to a URL with user information";
+                }
                 # the credentials are for the origin that the program sends them to: they are removed for the rest of
                 # the redirects, as fetch() does it, also if a later one leads back to that origin; Qore's HTTP
                 # clients define which headers carry them, except the one for a proxy, which the bridge has no use for
