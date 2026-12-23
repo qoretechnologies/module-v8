@@ -203,6 +203,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       another name is sent on: use <tt>redirect: "manual"</tt> for it
     - a redirect that would repeat the request's body at another origin (the status 307 or 308, or 301 or 302 for
       another method than \c POST) is an error, as a body can carry credentials too
+    - a request to a UNIX domain socket is refused
     - every request of a call is made with the call's own context (its sandbox, the host's egress policy and meter,
       and its stop), on whichever thread the program's code makes it: code that an \c await, a timer or a promise
       resumes runs on other threads than the call's own; a request of a program that serves no call is refused
@@ -474,6 +475,7 @@ rest_modifiers: {
       \c https:// therefore arrives there without credentials: give the app the final address
     - a redirect that would repeat the body of a tenant's request at another origin is an error, also one from
       \c http:// to \c https:// (see @ref typescriptactioninterface_tenants)
+    - a request of a tenant's program to a UNIX domain socket is refused
     - the error of an app's post-auth function (\c set_options_post_auth, \c set_options_post_auth_code) is raised
       as \c CONNECTION-OPTION-ERROR or \c TYPESCRIPT-POST-AUTH-ERROR with the app's display name and the function's
       own message, where it was only logged and the connection went on without the function's options, so that an

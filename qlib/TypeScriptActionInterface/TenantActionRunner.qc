@@ -2367,6 +2367,11 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         }
         for (int hop = 0; hop <= MaxRedirects; ++hop) {
             hash<UrlInfo> ui = parse_url(url);
+            # Qore's clients connect to a UNIX domain socket when the URL's host is a path, which no host name is; it is
+            # never a destination of a program, whatever the sandbox and the host's policy allow
+            if (ui.host =~ /\//) {
+                throw ErrorEgress, "a request to a UNIX domain socket is refused";
+            }
             if (call && egress_policy) {
                 list<string> ips = TenantActionRunner::resolve(ui.host);
                 if (!call_function(egress_policy, call.tenant, call.connection, ui, ips)) {
