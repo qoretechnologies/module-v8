@@ -58,6 +58,12 @@ var prop;
     }
 
     constructor() : Test("js deep values test", "1.0") {
+        # first: glibc gives a new thread the cached stack of a thread that has ended if it is less than about 4
+        # times the size asked for (counting the static TLS block, which is large with Node), and Qore measures the
+        # stack the thread gets; before any thread of this test has ended, a thread gets the small stack it asks for
+        addTestCase("creating a program and running its event loop are refused at the end of the stack",
+            \entriesAtStackEndTest());
+        addTestCase("the event loop is refused with less stack left than it needs", \loopStackTest());
         addTestCase("values of 1,000 levels are converted from Qore", \fromQoreTest());
         addTestCase("values of 1,000 levels are converted from JavaScript", \fromJavaScriptTest());
         addTestCase("a callback's argument of more than 1,000 levels is an exception in JavaScript", \callbackTest());
@@ -70,8 +76,11 @@ var prop;
         addTestCase("a thread with a small stack", \smallStackTest());
         addTestCase("a program last used by a thread with a small stack is used and destroyed by deep Qore code",
             \smallThenDeepTest());
-        addTestCase("a program whose exit handler runs away is destroyed at the end of the stack",
+        addTestCase("a program is destroyed at the end of the stack",
             \destroyAtStackEndTest());
+        addTestCase("the environment of a program is freed by another thread from deep Qore code",
+            \freedElsewhereTest());
+
         set_return_value(main());
     }
 
@@ -273,13 +282,11 @@ var prop;
         return c();
     }
 
-    #! a program whose destruction collects garbage: a large heap and an exit handler that allocates
-    const ExitGcSrc = "
+    #! a program whose destruction collects garbage: a large heap (exit handlers do not run at destruction)
+    const HeapSrc = "
 function f(n) { return f(n + 1) + 1; }
 function recurse() { try { return f(0); } catch (e) { return String(e); } }
-function alloc() { const a = []; for (let i = 0; i < 200; ++i) a.push(new Array(20000).fill(i)); return a.length; }
 let t = {}; for (let i = 0; i < 50000; ++i) t['k' + i] = {i, s: 'v' + i};
-process.on('exit', () => { alloc(); });
 ";
 
     smallThenDeepTest() {
@@ -287,7 +294,7 @@ process.on('exit', () => { alloc(); });
         # the isolate's lock sets its own, also to destroy the program or to reset handles; each step below directly
         # follows a use by a thread with a small stack
         for (int i = 0; i < 3; ++i) {
-            JavaScriptProgram pgm(ExitGcSrc, "exit-gc.js");
+            JavaScriptProgram pgm(HeapSrc, "heap.js");
             JavaScriptObject g = pgm.getGlobal();
             # used from deep Qore code in a thread with a large stack
             assertRegex("RangeError", inThread(auto sub () { return g.recurse(); }, SmallStack));
@@ -307,14 +314,12 @@ process.on('exit', () => { alloc(); });
         }
     }
 
-    #! exit handlers that recurse without end, catch that, or collect garbage
-    const ExitSrcs = {
-        "recurse": "function f(n) { return f(n + 1) + 1; } process.on('exit', () => { f(0); });",
-        "recurse-caught": "function f(n) { return f(n + 1) + 1; } "
-            "process.on('exit', () => { try { f(0); } catch (e) { globalThis.r = String(e); } });",
-        "alloc": "let t = {}; for (let i = 0; i < 50000; ++i) t['k' + i] = {i, s: 'v' + i}; "
-            "process.on('exit', () => { const a = []; for (let i = 0; i < 200; ++i) "
-            "a.push(new Array(20000).fill(i)); });",
+    #! programs whose destruction has work to do: a large heap, and timers, a promise and a WebAssembly compilation
+    #! that are pending
+    const EndSrcs = {
+        "heap": "let t = {}; for (let i = 0; i < 50000; ++i) t['k' + i] = {i, s: 'v' + i};",
+        "pending": "setTimeout(() => {}, 100000); setInterval(() => {}, 100000); new Promise(() => {}); "
+            "WebAssembly.compile(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])).catch(() => {});",
     };
 
     #! recurses until Qore refuses the next call, then destroys the program in the deepest frame that runs
@@ -331,11 +336,11 @@ process.on('exit', () => { alloc(); });
     }
 
     destroyAtStackEndTest() {
-        foreach string kind in (keys ExitSrcs) {
+        foreach string kind in (keys EndSrcs) {
             foreach *int stack in ((NOTHING, SmallStack)) {
                 string label = sprintf("%s, %s stack", kind, stack ? "small" : "default");
                 auto rv = inThread(auto sub () {
-                    *JavaScriptProgram p = new JavaScriptProgram(ExitSrcs{kind}, "exit.js");
+                    *JavaScriptProgram p = new JavaScriptProgram(EndSrcs{kind}, "end.js");
                     p.getGlobal();
                     int depth = destroyAtEnd(\p, 0);
                     return exists p ? "not destroyed" : depth;
@@ -343,6 +348,115 @@ process.on('exit', () => { alloc(); });
                 assertEq(Type::Int, rv.type(), label);
                 assertGt(0, rv, label);
             }
+        }
+    }
+
+    freedElsewhereTest() {
+        # the program is destroyed by a thread with a small stack, while an object of it is kept; the environment is
+        # freed when that object is released, from deep Qore code in a thread with a large stack
+        for (int i = 0; i < 3; ++i) {
+            *JavaScriptProgram pgm = new JavaScriptProgram(HeapSrc, "heap.js");
+            *JavaScriptObject g = pgm.getGlobal();
+            assertRegex("RangeError", inThread(auto sub () {
+                string rv = g.recurse();
+                delete pgm;
+                return rv;
+            }, SmallStack));
+            assertNothing(pgm);
+            assertEq(1, inThread(auto sub () { return atDepth(1000, auto sub () { remove g; return 1; }); }));
+            assertNothing(g);
+        }
+    }
+
+    #! a thread stack with less usable space than calling JavaScript needs (Qore reserves 80 KB at its end on x86_64
+    #! and aarch64)
+    const TinyStack = (80 + 48) * 1024;
+
+    entriesAtStackEndTest() {
+        JavaScriptProgram pgm(Src, "deep.js");
+        JavaScriptObject g = pgm.getGlobal();
+        JavaScriptPromise p = g.amk("list", 3);
+        # Qore code can still run in such a thread, but no entry into V8: a new program, waiting for a promise (which
+        # runs the event loop), a call, and running the event loop directly
+        hash<string, code> entries = {
+            "create": auto sub () { JavaScriptProgram p2(Src, "deep2.js"); return "created"; },
+            "wait": auto sub () { p.wait(); return "waited"; },
+            "call": auto sub () { return g.depth(1); },
+            # these run the event loop without a call of the program
+            "spinOnce": auto sub () { return pgm.spinOnce(); },
+            "spinEventLoop": auto sub () { return pgm.spinEventLoop(); },
+        };
+        foreach hash<auto> i in (entries.pairIterator()) {
+            code c = i.value;
+            auto rv = inThread(auto sub () {
+                try {
+                    return c();
+                } catch (hash<ExceptionInfo> ex) {
+                    return ex.err + ": " + ex.desc;
+                }
+            }, TinyStack);
+            assertRegex("^STACK-LIMIT-EXCEEDED: .*not enough to call JavaScript", rv.toString(), i.key);
+        }
+        # the program works afterwards
+        p.wait();
+        assertEq(mk("list", 3), p.getResult());
+        assertEq(0, g.depth(1));
+    }
+
+    #! a thread stack with enough usable space for a call, but not for the event loop (Qore reserves 80 KB at its end
+    #! on x86_64 and aarch64)
+    const LoopStack = (80 + 100) * 1024;
+
+    loopStackTest() {
+        JavaScriptProgram pgm(Src, "deep.js");
+        JavaScriptObject g = pgm.getGlobal();
+        JavaScriptPromise p = g.amk("list", 3);
+        hash<string, code> entries = {
+            "spinOnce": auto sub () { return pgm.spinOnce(); },
+            "spinEventLoop": auto sub () { return pgm.spinEventLoop(); },
+            # waiting for a promise runs the event loop
+            "wait": auto sub () { p.wait(); return "waited"; },
+            # a call does not run the event loop, and it works in such a thread
+            "call": auto sub () { return g.depth(mk("list", 3)); },
+        };
+        foreach hash<auto> i in (entries.pairIterator()) {
+            code c = i.value;
+            auto rv = inThread(auto sub () {
+                try {
+                    return c();
+                } catch (hash<ExceptionInfo> ex) {
+                    return ex.err + ": " + ex.desc;
+                }
+            }, LoopStack);
+            if (i.key == "call") {
+                assertEq(3, rv, i.key);
+            } else {
+                assertRegex("^STACK-LIMIT-EXCEEDED: .*131072 bytes are needed", rv.toString(), i.key);
+            }
+        }
+        # the program works afterwards
+        p.wait();
+        assertEq(mk("list", 3), p.getResult());
+
+        # a refused run of the event loop leaves no use of the program counted: it is destroyed when it is deleted
+        *JavaScriptProgram p2 = new JavaScriptProgram(Src, "deep2.js");
+        JavaScriptObject g2 = p2.getGlobal();
+        foreach string f in (("spinOnce", "spinEventLoop")) {
+            auto rv = inThread(auto sub () {
+                try {
+                    return call_object_method(p2, f);
+                } catch (hash<ExceptionInfo> ex) {
+                    return ex.err;
+                }
+            }, LoopStack);
+            assertEq("STACK-LIMIT-EXCEEDED", rv, f);
+        }
+        delete p2;
+        try {
+            g2.depth(1);
+            assertTrue(False, "the program was not destroyed");
+        } catch (hash<ExceptionInfo> ex) {
+            assertRegex("has been destroyed", ex.desc);
         }
     }
 

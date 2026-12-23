@@ -78,8 +78,8 @@ QoreV8Program::QoreV8Program() : save_ref_callback(nullptr) {
         // Node.js reads the environment while it creates the environment and runs its own bootstrap code, which
         // runs no code of the program
         QoreEnvironmentReadLock env_lock;
-        setup = node::CommonEnvironmentSetup::Create(platform.get(), &errors, init_result->args(),
-            init_result->exec_args(), node::EnvironmentFlags::kNoCreateInspector);
+        setup = qore_v8_setup_t(node::CommonEnvironmentSetup::Create(platform.get(), &errors, init_result->args(),
+            init_result->exec_args(), node::EnvironmentFlags::kNoCreateInspector).release());
     }
     if (!setup) {
         for (const std::string& err : errors) {
@@ -1084,6 +1084,10 @@ int QoreV8Program::initProgram(ExceptionSink* xsink) {
             "created with fork(): the V8 and Node.js threads of the parent process do not exist in the child");
         return -1;
     }
+    // the program's own code runs while it is created
+    if (qore_v8_check_stack(xsink)) {
+        return -1;
+    }
     if (!valid || !isolate) {
         xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "Could not initialize JavaScript program");
         return -1;
@@ -1347,7 +1351,7 @@ std::atomic<bool> QoreV8Program::shutting_down(false);
 thread_local int QoreV8ValueDepthHelper::depth = 0;
 
 void QoreV8Program::freeEnvironmentForShutdown() {
-    std::unique_ptr<node::CommonEnvironmentSetup> s;
+    qore_v8_setup_t s;
     {
         AutoLocker al(m);
         s = std::move(setup);
@@ -1510,7 +1514,7 @@ bool QoreV8Program::deleteIntern(ExceptionSink* xsink, bool wait_done) {
     } qobjs_holder;
 
     // the environment of a program destroyed before, freed after the program's lock while the module shuts down
-    std::unique_ptr<node::CommonEnvironmentSetup> done_setup;
+    qore_v8_setup_t done_setup;
     {
         AutoLocker al(m);
         if (opcount) {
@@ -2087,7 +2091,18 @@ void QoreV8Program::decrementOpcount(ExceptionSink* xsink) {
     }
 }
 
-void QoreV8Program::setStackLimit() {
+void QoreV8SetupDeleter::operator()(node::CommonEnvironmentSetup* setup) const {
+    {
+        v8::Isolate* isolate = setup->isolate();
+        v8::Locker locker(isolate);
+        QoreV8Program::setStackLimit(isolate);
+    }
+    // the lock cannot be held here, as the destructor disposes of the isolate after giving its own lock back; the
+    // program has been destroyed, so no other thread uses the isolate in between
+    delete setup;
+}
+
+void QoreV8Program::setStackLimit(v8::Isolate* isolate) {
     assert(v8::Locker::IsLocked(isolate));
     // the bytes left on the stack of this thread before the end that Qore allows it
     // NOTE: Isolate::SetStackLimit() also sets the part of the stack that V8 takes for the thread's frames (to the
@@ -2101,11 +2116,11 @@ void QoreV8Program::setStackLimit() {
     // the end of the thread's stack that Qore allows is the same at each entry of the thread
     uintptr_t sp = reinterpret_cast<uintptr_t>(__builtin_frame_address(0));
     uintptr_t limit = sp - remaining + QORE_V8_STACK_MARGIN;
-    // the destruction of a program and the reset of handles are not refused for their stack (an entry is refused with
-    // less than QORE_V8_ENTRY_STACK_MARGIN left): with less than QORE_V8_STACK_MARGIN left, the limit is put at this
-    // frame, so that JavaScript run there (an exit handler) gets a RangeError at once, and V8's own frames below it
-    // lie in the part that V8 takes, which then ends within Qore's stack guard (QORE_STACK_GUARD) at the end of the
-    // thread's stack
+    // the destruction of a program, the freeing of its environment and the reset of handles run no JavaScript and are
+    // not refused for their stack (each entry that runs code is refused with less than QORE_V8_ENTRY_STACK_MARGIN
+    // left): with less than QORE_V8_STACK_MARGIN left, the limit is put at this frame, so that V8's checked recursion
+    // stays above it and V8's own frames below it (QORE_V8_STACK_MARGIN, as V8 reserves for them) lie in the part
+    // that V8 takes, which then ends within Qore's stack guard (QORE_STACK_GUARD) at the end of the thread's stack
     if (limit > sp) {
         limit = sp;
     }
@@ -2141,17 +2156,20 @@ int QoreV8Program::runPromiseJobs(ExceptionSink* xsink) {
 }
 
 int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
-    if (checkSpinValid(xsink)) {
+    // the event loop needs more stack than a call (see QORE_V8_LOOP_STACK_MARGIN); checked before checkSpinValid(),
+    // which counts the program's use when it succeeds
+    if (qore_v8_check_stack(xsink, QORE_V8_LOOP_STACK_MARGIN) || checkSpinValid(xsink)) {
         return -1;
     }
 
     int rv;
     {
         v8::Locker locker(isolate);
+        // the limit of this thread is set before V8 is used in any way
+        setStackLimit();
         // the handles of the objects destroyed while another thread held the lock (qoretechnologies/qore#7963)
         resetPendingHandles();
         v8::Isolate::Scope isolate_scope(isolate);
-        setStackLimit();
         v8::HandleScope handle_scope(isolate);
         // a heap check requested while no thread held the lock is made now (qoretechnologies/qore#9288)
         QoreV8HeapCheckScope heap_check_scope(this);
@@ -2189,17 +2207,20 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
 }
 
 int QoreV8Program::spinEventLoop(ExceptionSink* xsink) {
-    if (checkSpinValid(xsink)) {
+    // the event loop needs more stack than a call (see QORE_V8_LOOP_STACK_MARGIN); checked before checkSpinValid(),
+    // which counts the program's use when it succeeds
+    if (qore_v8_check_stack(xsink, QORE_V8_LOOP_STACK_MARGIN) || checkSpinValid(xsink)) {
         return -1;
     }
 
     int rv;
     {
         v8::Locker locker(isolate);
+        // the limit of this thread is set before V8 is used in any way
+        setStackLimit();
         // the handles of the objects destroyed while another thread held the lock (qoretechnologies/qore#7963)
         resetPendingHandles();
         v8::Isolate::Scope isolate_scope(isolate);
-        setStackLimit();
         v8::HandleScope handle_scope(isolate);
         // a heap check requested while no thread held the lock is made now (qoretechnologies/qore#9288)
         QoreV8HeapCheckScope heap_check_scope(this);

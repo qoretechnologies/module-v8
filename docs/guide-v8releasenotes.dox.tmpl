@@ -12,7 +12,8 @@
     - @ref V8::JavaScriptProgram::terminate() "JavaScriptProgram::terminate()" also ends the promise jobs that are queued
       when it is called; a wait for a promise could run them afterwards, without an end if they had none
     - deeply nested values are refused with an error: a value with more than 1,000 levels of lists, hashes, arrays
-      or objects in one conversion between %Qore and JavaScript raises \c JAVASCRIPT-VALUE-ERROR, and a thread whose
+      or objects in a conversion between %Qore and JavaScript (the levels of conversions nested in one thread are
+      counted together) raises \c JAVASCRIPT-VALUE-ERROR, and a thread whose
       stack is nearly used up raises \c STACK-LIMIT-EXCEEDED instead of calling JavaScript or converting a level;
       JavaScript's stack limit is set at the end of each thread's stack, so that deep recursion of JavaScript code, or
       between JavaScript and %Qore, raises an exception

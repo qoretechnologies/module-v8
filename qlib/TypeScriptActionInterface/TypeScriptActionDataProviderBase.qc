@@ -464,8 +464,16 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             # upstream keep-alive idle timeout (~15s) when the connection is left open after the response
             # a terminated program (the call was stopped or timed out) is not spun again: it refuses every entry, and
             # the error that ended the wait is the one reported (qoretechnologies/qore#7284)
+            # a thread with too little stack left for the event loop skips this pump: it never turns a call that has its
+            # result into an error
             on_exit if (!js.isTerminated()) {
-                js.spinOnce();
+                try {
+                    js.spinOnce();
+                } catch (hash<ExceptionInfo> ex) {
+                    if (ex.err != "STACK-LIMIT-EXCEEDED") {
+                        rethrow;
+                    }
+                }
             }
 
             try {

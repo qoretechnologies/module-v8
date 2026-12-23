@@ -47,6 +47,11 @@ v8::Local<v8::Promise> QoreV8Promise::get() const {
 int QoreV8Promise::wait(QoreV8ProgramHelper& v8h) {
     v8::Local<v8::Promise> p = get();
     while (p->State() == v8::Promise::kPending) {
+        // the queued jobs and the event loop need more stack than a call (see QORE_V8_LOOP_STACK_MARGIN); checked
+        // first, and on each turn
+        if (qore_v8_check_stack(v8h.getExceptionSink(), QORE_V8_LOOP_STACK_MARGIN)) {
+            return -1;
+        }
         // jobs and process.nextTick() callbacks that are queued already run before the loop can block: they make no event
         // that would wake it, for example after a fetch() that the bridge of a restricted program has answered, or an
         // await before a request, so that they would run only after an unrelated event, such as the call's own timer
