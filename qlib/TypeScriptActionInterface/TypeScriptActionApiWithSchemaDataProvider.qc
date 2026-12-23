@@ -123,8 +123,10 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         */
         bool own_prov;
 
-        #! The request provider holds its operation by weak reference. Keep an action-specific copy alive.
-        *AbstractOperationObject own_operation;
+        #! Lock for setting @ref prov the first time: host callers on several threads can share this provider
+        /** Taken only to store the finished request provider; no other code is called while it is held
+        */
+        static Mutex provlock();
     }
 
     # the calls of the app are not readable by subclasses (qoretechnologies/qore#6749)
@@ -477,10 +479,9 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         if (grtmap{key}) {
             request_type_info.type = TsaiProcessState::typeForCaller(grtmap{key}.type);
             # the request provider of the provider that created the type: with its request type check setting
-            auto cached = cast<TypeScriptActionApiWithSchemaDataProvider>(grtmap{key}.prov);
-            if (cached.prov) {
-                prov = cached.prov;
-                own_operation = cached.own_operation;
+            if (*RestSchemaRequestDataProvider p
+                = cast<TypeScriptActionApiWithSchemaDataProvider>(grtmap{key}.prov).prov) {
+                prov = p;
             }
             map omap{$1.key} = $1.value, grtmap{key}.prov.omap.pairIterator(), !omap{$1.key};
             map romap{$1.key} = $1.value, grtmap{key}.prov.romap.pairIterator(), !romap{$1.key};
@@ -688,18 +689,25 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
                 throw "ACTION-ERROR", sprintf("App %y action %y: REST schema path %y is not an API endpoint (%s -> %y)", app,
                     action, schema_path, p.className(), p.getChildProviderNames());
             }
-            prov = cast<RestSchemaRequestDataProvider>(p);
-            if (override_options_save && !prov.getConsumes()) {
+            RestSchemaRequestDataProvider rp = cast<RestSchemaRequestDataProvider>(p);
+            bool own = False;
+            if (override_options_save && !rp.getConsumes()) {
                 # An action may supply a body that its schema did not declare. Give just this action JSON
                 # serialization. The published operation belongs to all actions and cannot be changed.
-                AbstractRestSchemaValidator schema = prov.getSchema();
+                AbstractRestSchemaValidator schema = rp.getSchema();
                 object paths = schema instanceof SwaggerSchema ? cast<SwaggerSchema>(schema).paths
                     : cast<OpenApi3Schema>(schema).paths;
-                own_operation = prov.getOperation().copy();
-                prov = new RestSchemaRequestDataProvider(schema, prov.tryGetRestClient(), prov.uri_path,
-                    paths.match(prov.uri_path), own_operation);
-                prov.setConsumes(MimeTypeJson);
-                own_prov = True;
+                rp = new OwnOperationRequestDataProvider(schema, rp.tryGetRestClient(), rp.uri_path,
+                    paths.match(rp.uri_path), rp.getOperation().copy());
+                rp.setConsumes(MimeTypeJson);
+                own = True;
+            }
+            # the provider is stored only when it is complete, and once: another thread may have been faster, and may
+            # already have changed the settings of its provider
+            AutoLock al(provlock);
+            if (!prov) {
+                own_prov = own;
+                prov = rp;
             }
         }
         return prov;
@@ -896,6 +904,23 @@ class ActionProviderContextHelper {
         } else if (prov) {
             TSAI::warn("IGNORING %y", prov.className());
         }
+    }
+}
+
+#! A request provider with an operation of its own
+/** The base class refers to its operation by a weak reference, as the operation belongs to the schema. This class keeps
+    the operation, so that it lives as long as every provider and copy that uses it.
+*/
+class OwnOperationRequestDataProvider inherits RestSchemaRequestDataProvider {
+    private:internal {
+        #! The operation, which is not part of the schema
+        AbstractOperationObject own_operation;
+    }
+
+    #! Creates the object; the other arguments are those of the base class
+    constructor(AbstractRestSchemaValidator schema, *AbstractRestClient rest, string uri_path, object pio,
+            AbstractOperationObject op) : RestSchemaRequestDataProvider(schema, rest, uri_path, pio, op) {
+        own_operation = op;
     }
 }
 

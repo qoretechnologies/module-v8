@@ -105,6 +105,27 @@ class SchemaRequestTest inherits QUnit::Test {
                 assertFalse(!!read.getConsumes());
             }
         }
+
+        # the request provider and its copies keep the operation made for the action when the action provider is gone
+        TypeScriptActionInterface::registerAction({
+            "app": app, "action": "get-items-2", "display_name": "get-items-2", "short_desc": "get-items-2",
+            "desc": "get-items-2", "action_code": DPAT_API, "openapi_path": "/items/GET",
+            "override_options": {"extra": {"type": "string", "required": False}},
+            # with a declared response type, the request provider is not made before it is used
+            "response_type": "string",
+        }, pool);
+        TypeScriptAppRestConnection conn({"name": "override", "url": "tsrest-" + app.lwr() + "://"});
+        *AbstractDataProvider action = TypeScriptActionInterface::getDataProvider(app.lwr(), conn)
+            .getChildProviderEx("get-items-2");
+        auto request = action.checkDataProvider();
+        assertEq(request.uniqueHash(), action.checkDataProvider().uniqueHash());
+        auto copied = request.copy();
+        remove action;
+        assertEq({"application/json": True}, request.getConsumes());
+        assertEq("GET", request.getName());
+        remove request;
+        assertEq({"application/json": True}, copied.getConsumes());
+        assertFalse(!!read.getConsumes());
     }
 
     private requestTest() {
