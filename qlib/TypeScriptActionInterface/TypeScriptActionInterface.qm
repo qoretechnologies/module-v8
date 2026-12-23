@@ -355,6 +355,8 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - actions can override nested request fields and use JSON when an operation declares no media type, without
+      changing the published REST schema or the request types of other actions
     - the error of an app's post-auth function (\c set_options_post_auth, \c set_options_post_auth_code) is raised
       as \c CONNECTION-OPTION-ERROR or \c TYPESCRIPT-POST-AUTH-ERROR with the app's display name and the function's
       own message, where it was only logged and the connection went on without the function's options, so that an

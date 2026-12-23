@@ -42,8 +42,69 @@ class SchemaRequestConnection inherits TypeScriptAppRestConnection {
 
 class SchemaRequestTest inherits QUnit::Test {
     constructor() : Test("TypeScript schema request encoding", "1.0") {
+        addTestCase("action overrides leave the published schema intact", \overrideTest());
         addTestCase("encoded path and query transport with error recovery", \requestTest());
         set_return_value(main());
+    }
+
+    private overrideTest() {
+        DataProvider::checkStaticInit();
+        string app = "SchemaOverride-" + get_random_string(8);
+        string url = "https://example.invalid";
+        hash<auto> schema = {"openapi": "3.0.3", "info": {"title": app, "version": "1"},
+            "servers": ({"url": url},), "paths": {"/items": {
+                "get": {"responses": {"200": {"description": "OK"}}},
+                "post": {
+                    "requestBody": {"content": {"application/json": {"schema": {
+                        "type": "object", "properties": {
+                            "id": {"type": "string"},
+                            "owner": {"type": "object", "properties": {"email": {"type": "string"}}},
+                        },
+                    }}}},
+                    "responses": {"200": {"description": "OK"}},
+                },
+            }}};
+        string file = tmp_location() + DirSep + "qore-ts-schema-" + get_random_string(24) + ".json";
+        File out();
+        out.open2(file, O_CREAT | O_EXCL | O_WRONLY, 0600);
+        on_exit unlink(file);
+        out.write(make_json(schema));
+        out.close();
+        JavaScriptProgramPool pool("", "schema-override.js", sub (JavaScriptProgram pgm) {});
+        TypeScriptActionInterface::registerApp({"name": app, "display_name": app,
+            "short_desc": app, "desc": app, "groups": ("Other",),
+            "logo": make_base64_string(<00>), "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml", "dynamic": True,
+            "rest": {"url": url, "data": "json"}, "openapi": file}, pool);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        DataProviderActionCatalog::getAppEx(app);
+        auto root = TypeScriptActionInterface::getSchemaDataProvider(app);
+        SandboxManager::freezePublishedObjects(root.getSchema(), ());
+        auto read = root.getChildProviderPath("items/GET");
+        auto create = root.getChildProviderPath("items/POST");
+        auto owner = create.getRequestType().getFields().body.getType().getFields().owner.getType();
+        assertFalse(owner.getFields().email.isMandatory());
+        foreach string method in (("POST", "GET")) {
+            string name = method.lwr() + "-items";
+            TypeScriptActionInterface::registerAction({
+                "app": app, "action": name, "display_name": name, "short_desc": name, "desc": name,
+                "action_code": DPAT_API, "openapi_path": "/items/" + method,
+                "override_options": method == "POST"
+                    ? {"owner.email": {"required": True}}
+                    : {"extra": {"type": "string", "required": False}},
+            }, pool);
+            auto info = DataProviderActionCatalog::checkAppActionOptions(app, name);
+            if (method == "POST") {
+                assertTrue(info.options.owner.type.getFields().email.isMandatory());
+                assertFalse(owner.getFields().email.isMandatory());
+            } else {
+                assertTrue(exists info.options.extra);
+                TypeScriptAppRestConnection conn({"name": "override", "url": "tsrest-" + app.lwr() + "://"});
+                auto action = TypeScriptActionInterface::getDataProvider(app.lwr(), conn).getChildProviderEx(name);
+                assertTrue(action.checkDataProvider().getConsumes(){"application/json"});
+                assertFalse(!!read.getConsumes());
+            }
+        }
     }
 
     private requestTest() {
