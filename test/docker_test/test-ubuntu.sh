@@ -184,7 +184,7 @@ ${MODULE_SRC_DIR}/test/docker_test/check-loaded-modules.sh ${MODULE_SRC_DIR}/bui
 failed_tests=()
 for test in test/*.qtest; do
     if [ "$test" = test/hubspot-oauth.qtest ] || [ "$test" = test/shopify-oauth.qtest ] \
-        || [ "$test" = test/ts-app-initialization.qtest ]; then
+        || [ "$test" = test/ts-app-initialization.qtest ] || [ "$test" = test/ts-post-auth-options.qtest ]; then
         # These fixtures register their own local apps; do not preload the live catalog.
         gosu qore:qore env -u QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT -u QORE_TYPESCRIPT_ACTION_SCRIPTS \
             -u QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS qore --enable-debug "$test" -vv || failed_tests+=("$test")

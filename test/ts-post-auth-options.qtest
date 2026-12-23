@@ -1,0 +1,105 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# qore#9852: every option a catalogue post-auth hook produces must belong to the connection.
+
+%modern
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires json
+%exec-class PostAuthOptionsTest
+
+class PostAuthOptionsTest inherits QUnit::Test {
+    private {
+        JavaScriptProgramPool pool;
+        list<string> names;
+        const Instance = "https://127.0.0.1:8081";
+        const Options = {
+            "Mautic": {"instance_url": Instance, "username": "fixture", "password": "fixture"},
+            "ActiveCampaign": {"instance_url": Instance, "token": "fixture"},
+            "DocusignESignature": {"environment": "account"},
+            "Freshdesk": {"subdomain": "fixture", "apiKey": "fixture"},
+            "Jira": {},
+            "Magento": {"access_token": "fixture"},
+            "Mailchimp": {},
+            "NetSuite": {"company": "example"},
+            "Odoo": {"subdomain": "fixture", "api_key": "fixture"},
+            "Quickbooks": {"instance_type": "quickbooks"},
+            "Slack": {},
+            "Supabase": {"projectId": "fixture", "token": "fixture"},
+            "Trello": {"key": "fixture"},
+            "ZohoCRM": {"location": "eu", "accounts-server": "https://accounts.zoho.eu"},
+        };
+    }
+
+    constructor() : Test("catalogue connection options after login", "1.0", \ARGV) {
+        addTestCase("catalogue coverage", \coverage());
+        foreach string app in (keys Options) {
+            addTestCase(app, \checkConnection(), (app,));
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string base = realpath(get_script_dir() + "/../ts");
+        if (!is_file(base + "/dist/index.js")) {
+            testSkip("build the TypeScript catalogue in ts/dist first");
+        }
+        string script = "const load = require('module').createRequire(" + make_json(base + "/package.json") + ");\n"
+            + ReadOnlyFile::readTextFile(get_script_dir() + "/ts-post-auth-options.js");
+        pool = new JavaScriptProgramPool(script, base + "/post-auth-fixture.js", sub (JavaScriptProgram pgm) {
+            names = pgm.getGlobal().registerConnections(TypeScriptActionInterface::getInterface());
+        });
+        map TypeScriptActionInterface::initApp($1, True), names;
+    }
+
+    coverage() {
+        assertEq(sort(keys Options), sort(names));
+    }
+
+    checkConnection(string app) {
+        string scheme = "tsrest-" + app.lwr();
+        hash<auto> opts = Options{app};
+        TypeScriptAppRestConnection conn({"name": "fixture", "url": scheme + "://127.0.0.1", "opts": opts});
+        assertEq(app.lwr(), conn.getAppName().lwr());
+        hash<auto> declared = ConnectionSchemeCache::getSchemeEx(scheme).options;
+        hash<auto> login = {"token": "fixture", "realmId": "42", "oauth2_redirect_url": Instance};
+        # These are the two callbacks that receive the login result. Check both even when they share a function.
+        auto post = TypeScriptActionInterface::getPostAuthCall(app.lwr());
+        auto post_code = TypeScriptActionInterface::getPostAuthCodeCall(app.lwr());
+        assertEq(!exists opts.instance_url, exists post);
+        assertEq(inlist(app, ("Slack", "Trello", "ZohoCRM")), exists post_code);
+        foreach auto call in ((post, post_code)) {
+            if (call) {
+                hash<auto> extra = TypeScriptActionDataProviderBase::getAsyncValueArgs(NOTHING, call, {
+                    "conn_name": "fixture", "conn_opts": opts + login,
+                });
+                if (app == "Quickbooks") {
+                    assertEq(login.realmId, extra.realm_id);
+                }
+                if (app == "ZohoCRM") {
+                    assertEq(opts.location, extra.location);
+                    assertEq(opts."accounts-server" + "/oauth/v2/token", extra.oauth2_token_url);
+                }
+                foreach string key in (keys extra) {
+                    assertTrue(declared.hasKey(key), app + " unknown option " + key);
+                }
+            }
+        }
+        if (app == "Quickbooks") {
+            assertEq("tsrest-quickbooks://quickbooks.api.intuit.com", conn.getUrl());
+            TypeScriptAppRestConnection sandbox({"name": "sandbox", "url": scheme + "://",
+                "opts": {"instance_type": "sandbox-quickbooks"}});
+            assertEq("tsrest-quickbooks://sandbox-quickbooks.api.intuit.com", sandbox.getUrl());
+        }
+        if (app == "ZohoCRM") {
+            assertEq("tsrest-zohocrm://www.zohoapis.eu", conn.getUrl());
+        }
+        if (opts.instance_url) {
+            assertEq(Instance, conn.getRealOptions().instance_url);
+            assertEq(scheme + "://127.0.0.1:8081", conn.getUrl());
+        }
+    }
+}

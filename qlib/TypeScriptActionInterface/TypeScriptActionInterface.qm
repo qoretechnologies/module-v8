@@ -355,6 +355,9 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - Mautic and ActiveCampaign connections use the instance URL directly, and the post-auth functions of Quickbooks
+      and ZohoCRM leave the URL to the connection template
+      (<a href="https://github.com/qoretechnologies/qore/issues/9852">issue 9852</a>)
     - actions can override nested request fields and use JSON when an operation declares no media type, without
       changing the published REST schema or the request types of other actions
     - the error of an app's post-auth function (\c set_options_post_auth, \c set_options_post_auth_code) is raised
