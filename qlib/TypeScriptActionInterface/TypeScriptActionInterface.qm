@@ -350,11 +350,25 @@ rest_modifiers: {
     where %JavaScript cannot be called.  A JSON document in a text body is parsed; another body is not checked.  An
     app whose rules are invalid is not registered (\c REST-MODIFIER-ERROR); see
     @ref TypeScriptActionInterface::TypeScriptActionInterface::getPingResponseErrors() "getPingResponseErrors()".
+
+    @section typescriptactioninterface_oauth2_answer Values of an OAuth2 Answer in Post-Auth Functions
+
+    An app's post-auth functions are given the options of the connection in \c context.conn_opts and the provider's
+    token answer in \c context.oauth2_answer.  A value of the answer whose name is not the name of a connection option
+    is in \c conn_opts as well; one that has the name of an option is only in \c oauth2_answer, so that \c conn_opts
+    always has the connection's own options.  An app whose provider names such a value, as the location of the account,
+    reads it with \c getOAuth2AnswerValue() or \c getOAuth2AnswerId() (\c ts/src/global/helpers/oauth2-answer.ts) and
+    checks its form before it is used in a URL.
 */
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - an app's post-auth function is given the token answer in \c context.oauth2_answer, and \c context.conn_opts has
+      the connection's own options also when the answer has a value of the same name; the Zoho CRM, NetSuite and
+      QuickBooks apps check the form of the account values, and a Zoho CRM connection takes every data center of Zoho
+      by the code that Zoho's answer names, such as \c "us"
+      (see @ref typescriptactioninterface_oauth2_answer)
     - the error of an app's post-auth function (\c set_options_post_auth, \c set_options_post_auth_code) is raised
       as \c CONNECTION-OPTION-ERROR or \c TYPESCRIPT-POST-AUTH-ERROR with the app's display name and the function's
       own message, where it was only logged and the connection went on without the function's options, so that an

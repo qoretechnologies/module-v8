@@ -1164,10 +1164,9 @@ hash<auto> metadata = client.introspectOAuth2Token(
         try {
             rv = TypeScriptActionDataProviderBase::getAsyncValueArgs(self, call, {
                 "conn_name": conn.name,
-                "conn_opts": {
-                    "url": getURL(),
-                } + conn.getRealOptions() + h + new_opts,
-            });
+            } + TypeScriptAppRestConnection::getPostAuthArgs(conn.getConnectionSchemeInfo(), {
+                "url": getURL(),
+            } + conn.getRealOptions() + new_opts, h));
             # We have to use the connection scheme if a URL was returned
             if (rv.url && rv.url =~ /^https?:\/\//) {
                 rv.url = regex_subst(rv.url, "^https?://", conn.getType() + "://");
@@ -1837,9 +1836,28 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         }
     }
 
+    #! Returns the options and the token answer for a call of an app's post-auth function
+    /** @param info the description of the app's connections
+        @param opts the options of the connection, with those taken from the answer
+        @param answer the token answer
+
+        @return a hash with two keys:
+        - \c conn_opts: the options of the connection, and the values of the answer whose names are not names of
+          connection options: a value of the answer never takes the place of an option
+        - \c oauth2_answer: the token answer; an app whose provider names an option there, such as the location of the
+          account, reads it from here and checks it
+    */
+    static hash<auto> getPostAuthArgs(hash<ConnectionSchemeInfo> info, hash<auto> opts, hash<auto> answer) {
+        return {
+            "conn_opts": (answer - (keys info.options)) + opts,
+            "oauth2_answer": answer,
+        };
+    }
+
     #! Processes the OAuth2 token response
     private *hash<auto> processOAuth2TokenResponseImpl(hash<auto> resp) {
-        *hash<auto> new_opts = RestConnection::processOAuth2TokenResponseImpl(resp);
+        # the URL of the connection is given by its options and by the app's post-auth function
+        *hash<auto> new_opts = RestConnection::processOAuth2TokenResponseImpl(resp - "url");
         # the names only, here and below: the token answer and the options taken from it hold the tokens
         LoggerWrapper::debug("Connection %y app %y post-auth answer: %y new_opts: %y (post_auth: %y)", name, app,
             keys resp, keys new_opts, post_auth);
@@ -1860,10 +1878,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         try {
             *hash<auto> rv = TypeScriptActionDataProviderBase::getAsyncValueArgs(self, call, {
                 "conn_name": name,
-                "conn_opts": {
-                    "url": real_url,
-                } + real_opts + new_opts + resp,
-            });
+            } + TypeScriptAppRestConnection::getPostAuthArgs(info, {
+                "url": real_url,
+            } + real_opts + new_opts, resp));
             # We have to use the connection scheme if a URL was returned
             if (rv.url && rv.url =~ /^https?:\/\//) {
                 rv.url = regex_subst(rv.url, "^https?://", scheme + "://");

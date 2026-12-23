@@ -18,6 +18,7 @@ import {
   searchQuickbooksRecords,
   updateQuickbooksRecords,
 } from './helpers/record-based';
+import { getOAuth2AnswerId } from '../../global/helpers/oauth2-answer';
 
 export default (locale: Locales) =>
   ({
@@ -56,7 +57,7 @@ export default (locale: Locales) =>
       url_template_options: ['realm_id', 'instance_type'],
       set_options_post_auth: (context) => {
         const instanceType = context.conn_opts?.instance_type;
-        const realmId = context.conn_opts?.realmId;
+        const realmId = getOAuth2AnswerId(context, 'realmId', /^[0-9]+$/);
 
         return {
           realm_id: realmId,

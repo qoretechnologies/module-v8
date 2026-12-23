@@ -3,7 +3,8 @@ import {
   IQoreRestConnectionModifiers,
   TCustomConnOptions,
 } from '@qoretechnologies/ts-toolkit';
-import { getQoreContextRequiredValues } from '../../global/helpers';
+import { ConnectionOptionError } from '../../global/helpers/connection-option-error';
+import { getOAuth2AnswerValue } from '../../global/helpers/oauth2-answer';
 
 export const ZOHO_CRM_APP_NAME = 'ZohoCRM';
 export const ZOHO_CRM_APP_LOGO =
@@ -42,18 +43,59 @@ export const ZOHO_CRM_CONN_OPTIONS = {
   },
 } satisfies TCustomConnOptions;
 
+/**
+ * The data centers of Zoho by the location that its OAuth2 answer names: the accounts server, which issues the tokens,
+ * and the domain that follows "www.zohoapis." in the host name of the API, as of 2026-12-23
+ * (https://accounts.zoho.com/oauth/serverinfo, https://accounts.zoho.com.cn/oauth/serverinfo)
+ */
+export const ZOHO_DATA_CENTERS: Record<string, { accounts: string; domain: string }> = {
+  us: { accounts: 'https://accounts.zoho.com', domain: 'com' },
+  eu: { accounts: 'https://accounts.zoho.eu', domain: 'eu' },
+  in: { accounts: 'https://accounts.zoho.in', domain: 'in' },
+  au: { accounts: 'https://accounts.zoho.com.au', domain: 'com.au' },
+  jp: { accounts: 'https://accounts.zoho.jp', domain: 'jp' },
+  ca: { accounts: 'https://accounts.zohocloud.ca', domain: 'ca' },
+  sa: { accounts: 'https://accounts.zoho.sa', domain: 'sa' },
+  uk: { accounts: 'https://accounts.zoho.uk', domain: 'uk' },
+  ae: { accounts: 'https://accounts.zoho.ae', domain: 'ae' },
+  sg: { accounts: 'https://accounts.zoho.sg', domain: 'sg' },
+  cn: { accounts: 'https://accounts.zoho.com.cn', domain: 'com.cn' },
+};
+
 export const setZohoCrmOptionsPostAuth: IQoreRestConnectionModifiers['set_options_post_auth'] = (
   context
 ) => {
-  const { 'accounts-server': accountsServer, location } = getQoreContextRequiredValues({
-    context,
-    connectionFields: ['accounts-server', 'location'],
-  });
+  const location = getOAuth2AnswerValue(context, 'location');
+  const accountsServer = getOAuth2AnswerValue(context, 'accounts-server');
+
+  // the location is a code ("us") in Zoho's answer and the domain of the API ("com") in the connection option
+  const dataCenter = Object.entries(ZOHO_DATA_CENTERS).find(
+    ([code, { domain }]) => location === code || location === domain
+  )?.[1];
+  if (!dataCenter) {
+    throw new ConnectionOptionError(
+      `connection option "location" has the value ${JSON.stringify(location)}, which is not a data center of Zoho; ` +
+        `enter one of ${Object.values(ZOHO_DATA_CENTERS)
+          .map(({ domain }) => domain)
+          .join(', ')}`,
+      'location'
+    );
+  }
+  if (
+    typeof accountsServer !== 'string' ||
+    accountsServer.replace(/\/$/, '') !== dataCenter.accounts
+  ) {
+    throw new ConnectionOptionError(
+      `connection option "accounts-server" has the value ${JSON.stringify(accountsServer)}, which is not the ` +
+        `accounts server of the location; enter ${dataCenter.accounts}`,
+      'accounts-server'
+    );
+  }
 
   return {
-    url: `https://www.zohoapis.${location}`,
-    oauth2_token_url: `${accountsServer}/oauth/v2/token`,
-    'accounts-server': accountsServer,
-    location,
+    url: `https://www.zohoapis.${dataCenter.domain}`,
+    oauth2_token_url: `${dataCenter.accounts}/oauth/v2/token`,
+    'accounts-server': dataCenter.accounts,
+    location: dataCenter.domain,
   };
 };

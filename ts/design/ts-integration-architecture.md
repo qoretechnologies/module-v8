@@ -232,6 +232,11 @@ rest_modifiers: {
 },
 ```
 
+`context.conn_opts` holds the connection's own options; a value of the provider's token answer never takes the place
+of an option there. The answer is in `context.oauth2_answer`: read a value that the provider names, such as the
+location of the account, with `getOAuth2AnswerValue()` or `getOAuth2AnswerId()`
+(`src/global/helpers/oauth2-answer.ts`), and check its form before it is used in a URL.
+
 ---
 
 ## Localization (i18n)

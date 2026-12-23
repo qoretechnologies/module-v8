@@ -1,0 +1,186 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# The options of a connection and the token answer in an app's post-auth function: the function is given the options as
+# the connection has them, and the answer beside them; a value of the answer does not take the place of an option.
+%modern
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires RestClient
+%requires Mime
+%requires json
+%requires HttpServer
+%exec-class OAuth2AnswerOptionsTest
+
+#! A local provider with two token endpoints: "/login/token" of the connection, and "/second/token"
+class TokenHandler inherits AbstractHttpRequestHandler {
+    public {
+        #! the paths of the token requests, in the order received
+        list<string> requests = ();
+        #! more values for the answers
+        hash<auto> more = {};
+        Mutex m();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        string path = hdr.path;
+        path =~ s/^\///;
+        hash<auto> answer = {"token_type": "Bearer", "access_token": "access-" + get_random_string(8),
+            "refresh_token": "refresh", "expires_in": 3600};
+        {
+            AutoLock al(m);
+            requests += path;
+            answer = more + answer;
+        }
+        return makeResponse(200, make_json(answer), {"Content-Type": MimeTypeJson});
+    }
+
+    list<string> take(hash<auto> more = {}) {
+        AutoLock al(m);
+        self.more = more;
+        list<string> rv = requests;
+        requests = ();
+        return rv;
+    }
+}
+
+class OAuth2AnswerOptionsTest inherits QUnit::Test {
+    private {
+        HttpServer server;
+        TokenHandler handler();
+        #! the plain listener, of the token endpoints
+        string url;
+        #! the TLS listener, of the app's REST server
+        string rest_url;
+        const App = "OAuth2AnswerFixture";
+        #! the token has expired: the next request renews it
+        const Expired = {"oauth2_token_expiry": 2020-01-01};
+        JavaScriptProgramPool pool;
+        #! the app's function: it keeps its login server option, and reports what it was given
+        const Script = "var exports = {};
+async function runWithTimeout(p, d) { return await (typeof p === 'function' ? p() : p); }
+exports.actionsCatalogue = {registerAppActions: function(api) {
+    const f = function(context) {
+        const o = context.conn_opts;
+        const a = context.oauth2_answer || {};
+        return {
+            login_server: o.login_server,
+            oauth2_token_url: o.login_server + '/token',
+            seen: JSON.stringify([o.login_server, a.login_server || null, o.note || null, o.token]),
+        };
+    };
+    api.registerApp({name: 'OAuth2AnswerFixture', display_name: 'Fixture', short_desc: 'Fixture', desc: 'A local app.',
+        groups: ['Other'], logo: 'PHN2Zy8+', logo_file_name: 'fixture.svg', logo_mime_type: 'image/svg+xml',
+        rest: {url: '@URL@', data: 'json', oauth2_grant_type: 'authorization_code',
+            oauth2_auth_url: 'https://login.example.test/authorize', oauth2_token_url: '{{login_server}}/token'},
+        rest_modifiers: {
+            options: {
+                login_server: {display_name: 'Login server', short_desc: 'Login', desc: 'The server', type: 'string'},
+                seen: {display_name: 'Seen', short_desc: 'Seen', desc: 'What the function was given', type: 'string'},
+            },
+            set_options_post_auth_code: f,
+        }});
+}};
+";
+    }
+
+    constructor() : Test("OAuth2 answer and connection options", "1.0") {
+        addTestCase("an answer processed by the connection", \connectionTest());
+        addTestCase("the next token request goes to the connection's server", \nextRequestTest());
+        addTestCase("an answer that the client receives", \clientTest());
+        addTestCase("the URL of the connection", \urlTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        server = new HttpServer();
+        server.setDefaultHandler("fixture", handler);
+        int port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+        url = sprintf("http://127.0.0.1:%d", port);
+        # an app's connection uses HTTPS; the certificate exists only in this process
+        string pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+            "-out /dev/stdout -days 1 -nodes -subj /CN=localhost 2>/dev/null");
+        SSLPrivateKey key((pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0]);
+        SSLCertificate cert((pem =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0]);
+        port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0,
+            "key": key, "cert": cert, "enable_h3": False}).port;
+        rest_url = sprintf("https://127.0.0.1:%d", port);
+        pool = new JavaScriptProgramPool(replace(Script, "@URL@", rest_url),
+            get_script_dir() + "/../ts/oauth2-answer-fixture.js",
+            sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(
+                    TypeScriptActionInterface::getInterface());
+            });
+        TypeScriptActionInterface::initApp(App, True);
+    }
+
+    globalTearDown() {
+        delete server;
+    }
+
+    private TypeScriptAppRestConnection connection(*hash<auto> opts) {
+        return new TypeScriptAppRestConnection({"name": "answer-" + get_random_string(6),
+            "url": "tsrest-" + App.lwr() + "://", "opts": {
+                "token": "first-token",
+                "login_server": url + "/login",
+                "oauth2_client_id": "fixture-client",
+                "oauth2_client_secret": "fixture-secret",
+                "oauth2_redirect_url": "https://callback.example.test/oauth",
+                "ssl_verify_cert": False,
+            } + opts});
+    }
+
+    #! an answer with a value that has the name of an option, and one with a name of its own
+    private hash<auto> answer() {
+        return {"token_type": "Bearer", "access_token": "second-token", "refresh_token": "refresh",
+            "login_server": url + "/second", "note": "text"};
+    }
+
+    connectionTest() {
+        hash<auto> rv = connection().processOAuth2TokenResponse(answer());
+        assertEq("second-token", rv.token);
+        assertEq((url + "/login", url + "/second", "text", "second-token"), parse_json(rv.seen));
+        assertEq(url + "/login", rv.login_server);
+        assertEq(url + "/login/token", rv.oauth2_token_url);
+    }
+
+    nextRequestTest() {
+        hash<auto> rv = connection().processOAuth2TokenResponse(answer());
+        handler.take();
+        # a connection with the options that the answer changed, as they are stored, whose token has expired
+        TypeScriptAppRestConnection conn = connection(
+            rv{"login_server", "oauth2_token_url", "oauth2_refresh_token", "token"} + Expired);
+        new TypeScriptAppRestClient(conn, conn.getRealOptions() + {"url": rest_url}, True).restGet("/resource");
+        assertEq(("login/token", "resource"), handler.take());
+    }
+
+    clientTest() {
+        TypeScriptAppRestConnection conn = connection({
+            "oauth2_refresh_token": "refresh",
+            "oauth2_token_url": url + "/login/token",
+        } + Expired);
+        handler.take(answer(){"login_server", "note"});
+        hash<auto> kept;
+        TypeScriptAppRestClient client(conn, conn.getRealOptions() + {"url": rest_url,
+            "update_options": sub (hash<auto> new_opts) { kept += new_opts; }}, True);
+        client.restGet("/resource");
+        assertEq(("login/token", "resource"), handler.take());
+        assertEq((url + "/login", url + "/second", "text"), parse_json(kept.seen)[0..2]);
+        assertEq(url + "/login/token", kept.oauth2_token_url);
+    }
+
+    urlTest() {
+        hash<auto> kept;
+        TypeScriptAppRestConnection conn = connection();
+        conn.setUpdateOptionsCode(sub (hash<auto> new_opts) { kept += new_opts; });
+        kept = {};
+        hash<auto> rv = conn.processOAuth2TokenResponse(answer() + {"url": "https://second.example.test"});
+        assertEq("second-token", kept.token);
+        assertNothing(kept.url);
+        assertNothing(rv.url);
+    }
+}
