@@ -80,7 +80,11 @@ public:
 
     DLLLOCAL v8::Local<v8::Object> get() const;
 
-    DLLLOCAL v8::Local<v8::Value> get(ExceptionSink* xsink, v8::Isolate* isolate) const;
+    //! Returns the object for a value of \a target, whose isolate is \a isolate
+    /** Raises a \c JAVASCRIPT-PROGRAM-ERROR exception if the object belongs to another program: a handle can only be
+        used in the isolate that it was created in
+    */
+    DLLLOCAL v8::Local<v8::Value> get(ExceptionSink* xsink, const QoreV8Program* target, v8::Isolate* isolate) const;
 
     DLLLOCAL v8::Local<v8::Value> getV8KeyValue(QoreV8ProgramHelper& v8h, const char* key) const;
 

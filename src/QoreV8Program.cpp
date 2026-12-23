@@ -2935,7 +2935,7 @@ v8::Local<v8::Value> QoreV8Program::getV8Value(const QoreValue val_arg, Exceptio
                 return v8::Null(isolate);
             }
             if (pd) {
-                return handle_scope.Escape(pd->get(xsink, isolate));
+                return handle_scope.Escape(pd->get(xsink, this, isolate));
             }
             // Wrap non-JavaScript Qore objects using the class wrapper
             v8::Local<v8::Context> context = ctx.Get(isolate);

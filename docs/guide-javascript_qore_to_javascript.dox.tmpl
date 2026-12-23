@@ -17,6 +17,12 @@
     |\c code|\c callable object
     |\c NOTHING, \c NULL|\c null
 
+    A @ref V8::JavaScriptObject can only be used in the @ref V8::JavaScriptProgram that it belongs to; using it in
+    another program (as an argument, as a property value, as the return value of a callback, or in a list or a hash)
+    raises a \c JAVASCRIPT-PROGRAM-ERROR exception.  To give the data of an object to another program, convert it with
+    @ref V8::JavaScriptObject::toData() "JavaScriptObject::toData()" first; a function is converted to a call reference
+    that runs in its own program.
+
     Other %Qore types cannot be converted to JavaScript; attempting to convert an unsupported type will result in a
     runtime exception.
 */

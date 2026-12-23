@@ -454,7 +454,15 @@ v8::Local<v8::Object> QoreV8Object::get() const {
     return obj.Get(pgm->getIsolate());
 }
 
-v8::Local<v8::Value> QoreV8Object::get(ExceptionSink* xsink, v8::Isolate* isolate) const {
+v8::Local<v8::Value> QoreV8Object::get(ExceptionSink* xsink, const QoreV8Program* target,
+        v8::Isolate* isolate) const {
+    // checked before the object's program is locked
+    if (pgm != target) {
+        xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "cannot use a JavaScript object in a JavaScriptProgram other "
+            "than the one that it belongs to; convert the object to Qore data with JavaScriptObject::toData() and use "
+            "the result instead");
+        return v8::Null(isolate);
+    }
     QoreV8ProgramHelper ph(xsink, pgm);
     if (!ph) {
         return v8::Null(isolate);
