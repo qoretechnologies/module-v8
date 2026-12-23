@@ -8,7 +8,8 @@
 # "X-Shopify-Access-Token" only.  The connection asks for an expiring token beside the token arguments Qorus adds,
 # both of its clients take the answer of a refresh and send the new token in Shopify's header, in the request that
 # made the refresh too, and its ping, which is what refreshes the token of a connection that Qorus monitors, does so
-# for a token in its last minutes and for one that has run out.
+# for a token whose refresh is due and for one that Shopify no longer accepts.  RestClient decides when a refresh is
+# due (qoretechnologies/qore#9555): not at once for a client that starts with a token in its last minutes.
 #
 # Run with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT, QORE_TYPESCRIPT_ACTION_SCRIPTS and
 # QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS unset, as test/hubspot-oauth.qtest: the app is registered from the compiled
@@ -117,13 +118,14 @@ class ShopifyOAuthTest inherits QUnit::Test {
             \settingsTest());
         addTestCase("the connection's client sends the token of the code exchange in Shopify's header",
             \exchangeAnswerTest());
-        addTestCase("the connection's client refreshes a token in its last minutes and sends the new one",
+        addTestCase("the connection's client refreshes a token whose refresh is due and sends the new one",
             \refreshTest());
         addTestCase("a copy of the connection's client for another URL sends the token in Shopify's header too",
             \clientCopyTest());
-        addTestCase("the ping of Qorus's connection monitor refreshes a token in its last minutes",
+        addTestCase("the ping of Qorus's connection monitor refreshes a token whose refresh is due",
             \monitorPingRefreshTest());
-        addTestCase("the connection's blocking ping refreshes a token in its last minutes", \pingRefreshTest());
+        addTestCase("the connection's blocking ping refreshes a token whose refresh is due", \pingRefreshTest());
+        addTestCase("a new connection uses a token with some minutes left as it is", \notDueTest());
         addTestCase("the ping of a connection whose token has run out refreshes it and passes",
             \expiredTokenPingTest());
         addTestCase("a header of the token that was stored with the ping's headers is dropped", \storedHeaderTest());
@@ -214,12 +216,18 @@ class ShopifyOAuthTest inherits QUnit::Test {
         assertTrue(op.goalReached());
     }
 
-    #! The stored options of a connection two minutes before its token runs out: inside the ten in which it is refreshed
-    private hash<auto> expiringOptions() {
+    #! The stored options of a connection
+    /** @param expiry when the token runs out.  With the default its refresh is due at once; a token with time left is
+        refreshed halfway through that time at the earliest (RestClient::getTokenRefreshTime())
+
+        The local Shopify accepts the token in any case: a missing refresh shows in what the client sends and reports,
+        not in a refused request
+    */
+    private hash<auto> expiringOptions(date expiry = now_us() - 1s) {
         return {
             "token": "first-token",
             "oauth2_refresh_token": "first-refresh-token",
-            "oauth2_token_expiry": now_us() + 2m,
+            "oauth2_token_expiry": expiry,
         };
     }
 
@@ -345,16 +353,30 @@ class ShopifyOAuthTest inherits QUnit::Test {
         assertRefreshed(stored, kept);
     }
 
+    #! The refresh of a token with two minutes left is due after one: no request of a new connection makes it
+    notDueTest() {
+        ShopifyFixtureHandler::reset();
+        hash<auto> stored = expiringOptions(now_us() + 2m);
+        hash<auto> kept;
+        drivePing(reportingConnection(stored, \kept));
+        hash<auto> ping = reportingConnection(stored, \kept).ping();
+        assertTrue(ping.ok, sprintf("%y", ping - "opts"));
+        TypeScriptAppRestConnection conn = connection(stored);
+        hash<auto> info;
+        client(conn, \kept).get(conn.getConnectionOptions().ping_path, NOTHING, \info);
+        assertEq(200, info."response-code");
+        assertEq(("first-token", "first-token", "first-token"), ShopifyFixtureHandler::admin_tokens);
+        assertEq((), ShopifyFixtureHandler::token_requests);
+        assertNothing(kept, "nothing is reported");
+    }
+
     #! A connection that was not pinged while its token ran out: Qorus was down, or the connection was disabled
     /** The token is refreshed before the ping's request, and that request must carry the new one: the local Shopify
         refuses the token that ran out, as Shopify does
     */
     expiredTokenPingTest() {
         ShopifyFixtureHandler::reset();
-        hash<auto> stored = expiringOptions() + {
-            "token": "a-token-that-ran-out",
-            "oauth2_token_expiry": now_us() - 5m,
-        };
+        hash<auto> stored = expiringOptions(now_us() - 5m) + {"token": "a-token-that-ran-out"};
         hash<auto> kept;
         drivePing(reportingConnection(stored, \kept));
         assertRefreshed(stored, kept);
