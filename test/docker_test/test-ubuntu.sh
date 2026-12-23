@@ -181,16 +181,25 @@ export QORE_MODULE_DIR=${MODULE_SRC_DIR}/qlib:${MODULE_SRC_DIR}/build:${QORE_MOD
 cd ${MODULE_SRC_DIR}
 # the tests must load the modules that this job built, not the copies that the image already has
 ${MODULE_SRC_DIR}/test/docker_test/check-loaded-modules.sh ${MODULE_SRC_DIR}/build gosu qore:qore
+failed_tests=()
 for test in test/*.qtest; do
     if [ "$test" = test/hubspot-oauth.qtest ] || [ "$test" = test/shopify-oauth.qtest ] \
         || [ "$test" = test/ts-app-initialization.qtest ]; then
         # These fixtures register their own local apps; do not preload the live catalog.
         gosu qore:qore env -u QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT -u QORE_TYPESCRIPT_ACTION_SCRIPTS \
-            -u QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS qore --enable-debug "$test" -vv
+            -u QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS qore --enable-debug "$test" -vv || failed_tests+=("$test")
     else
-        gosu qore:qore qore --enable-debug "$test" -vv
+        gosu qore:qore qore --enable-debug "$test" -vv || failed_tests+=("$test")
     fi
 done
 
 # ... and they still do once the tests have run
 ${MODULE_SRC_DIR}/test/docker_test/check-loaded-modules.sh ${MODULE_SRC_DIR}/build gosu qore:qore
+
+if [ "${#failed_tests[@]}" -gt 0 ]; then
+    echo "Failed tests:"
+    for t in "${failed_tests[@]}"; do
+        echo "  $t"
+    done
+    exit 1
+fi
