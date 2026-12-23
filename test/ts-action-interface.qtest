@@ -175,8 +175,11 @@ async function runWithTimeout(promise, delay) {
                 "token": "x",
             },
         };
+        # the host "x" selects the address of the service, and another host is kept (qoretechnologies/qore#9264)
         DiscordRestConnection conn(config);
-        assertEq("discord://x", conn.getUrl());
+        assertEq(DiscordRestConnection::DefaultConnectionUrl, conn.getUrl());
+        DiscordRestConnection own(config + {"url": "discord://discord.example.com/api"});
+        assertEq("discord://discord.example.com/api", own.getUrl());
 
         DataProviderDataContextHelper dch({"name": "Fred"});
         AbstractDataProvider prov =

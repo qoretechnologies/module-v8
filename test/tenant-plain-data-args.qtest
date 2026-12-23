@@ -1070,6 +1070,9 @@ hash<auto> sub dispatch(object conn, auto req) {
         app.open();
         Logger logger("tenant-args-capture", LoggerLevel::getLevelDebug());
         logger.addAppender(app);
+        # code of an isolation domain logs with the host's logger only if the host shares it and its appender
+        SandboxManager::shareObject(app);
+        SandboxManager::shareObject(logger);
         *LoggerInterface prev = DataProvider::getGlobalLogger();
         DataProvider::setGlobalLogger(logger);
         on_exit DataProvider::setGlobalLogger(prev);
