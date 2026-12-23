@@ -857,6 +857,9 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             }
         }
 
+        # a type with option functions is kept for every caller too: it holds only the keys of the functions, not their
+        # results.  The allowed values are requested with the caller's connection each time, and TypeScriptDataField
+        # gets a dynamic type or a default value when it is read; nothing of a caller is in the type
         # the global map is changed only by the module's registration of the app or by trusted code: a sandboxed
         # caller's copy keeps its type (qoretechnologies/qore#7185)
         if (!do_not_cache && TsaiProcessState::canChangeProcessState()) {
