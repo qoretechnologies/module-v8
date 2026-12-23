@@ -433,6 +433,10 @@ public class TypeScriptActionInterface {
         static code init_app_registration
             = SandboxManager::createTrustedBuildCall(\TypeScriptActionInterface::initAppRegistration());
 
+        #! Runs initActionRegistration() as the module's own code for any caller, as @ref init_app_registration does
+        static code init_action_registration
+            = SandboxManager::createTrustedBuildCall(\TypeScriptActionInterface::initActionRegistration());
+
         #! Time limit for calls of app and action functions; see setCallTimeout()
         static date call_timeout = TypeScriptActionInterfacePriv::getEnvTimeout(CallTimeoutEnv, DefaultCallTimeout);
     }
@@ -2048,6 +2052,14 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         TypeScriptActionInterface::initAppUnchecked(app);
         app = appcasemap{app} ?? app;
         TypeScriptActionInterface::checkAppSchemaError(app);
+        return actionmap{app}{action} && call_function(init_action_registration, app, action);
+    }
+
+    #! Registers a pending action; run only through @ref init_action_registration
+    /** The arguments name an action that the host's catalogue declared; an action is registered for every caller of the
+        process, whoever uses it first
+    */
+    private:internal static bool initActionRegistration(string app, string action) {
         if (*hash<ActionInfo> info = remove actionmap{app}{action}) {
             on_error actionmap{app}{action} = info;
             TypeScriptActionInterface::registerActionIntern(info.action, info.pool);
@@ -2143,6 +2155,15 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             if (do_actions) {
                 # the call that initialized the app may still be registering its actions, or have left some
                 TypeScriptActionInterface::checkAppActionsUnchecked(app);
+                # an action that the other call could not register is an error for this call, too
+                hash<string, bool> registered = map {$1.action: True},
+                    DataProviderActionCatalog::getActionsNoInit(app);
+                foreach hash<DataProviderInitializationFailureInfo> i in
+                        (DataProviderActionCatalog::getInitializationFailures((app,))) {
+                    if (i.action && !registered{i.action}) {
+                        throw i.error, i.description, i.argument;
+                    }
+                }
             }
             return False;
         }
@@ -2331,8 +2352,23 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         }
         TypeScriptActionInterface::initAppUnchecked(app);
         TypeScriptActionInterface::checkAppSchemaError(app);
+        # the catalogue registers the pending actions; a caller that comes while another thread registers them waits
+        # there until they are complete, and does not find an action missing
+        DataProviderActionCatalog::getApp(app);
+        # the actions that the catalogue could not register
         foreach string action in (keys actionmap{app}) {
-            TypeScriptActionInterface::initAppActionUnchecked(app, action);
+            try {
+                TypeScriptActionInterface::initAppActionUnchecked(app, action);
+            } catch (hash<ExceptionInfo> ex) {
+                # an action that cannot be registered stays pending, and trusted code gets its error; the app's other
+                # actions work for code in a sandbox, for which the action does not exist.  A caller that is stopped
+                # gets that error
+                if (SandboxManager::isProcessWideRegistrationAllowed()
+                    || ex.err =~ /^(THREAD-CANCELLED|PROGRAM-INTERRUPTED|SANDBOX-.*|.*-LIMIT.*)$/) {
+                    rethrow;
+                }
+                TSAI::debug("app %y action %y cannot be registered: %s: %s", app, action, ex.err, ex.desc);
+            }
         }
     }
 
@@ -3250,7 +3286,20 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         TypeScriptActionInterface::checkAppSchemaError(action.app);
         TypeScriptActionInterface::convertDataTerms(\action);
         TypeScriptActionInterface::generateDataProvider(\action, pool);
+        # the action is registered with its provider or not at all: a provider that stayed without its action would
+        # refuse each later registration of the action
+        on_error defer_thread_cancel(\TypeScriptActionInterface::removeActionProvider(), action.app, action.action);
         DataProviderActionCatalog::registerAction(cast<hash<DataProviderActionInfo>>(action));
+    }
+
+    #! Removes the provider of an action that could not be registered
+    /** The provider stays if the error came after the action was stored
+    */
+    private:internal static removeActionProvider(string app, string action) {
+        if (select DataProviderActionCatalog::getActionsNoInit(app), $1.action == action) {
+            return;
+        }
+        TsaiProcessState::Internal.appDeregisterChild(TypeScriptActionInterface::getSharedAppDataProvider(app), action);
     }
 
     #! Converts the \c processing and \c billing declarations of a JavaScript app or action to their records

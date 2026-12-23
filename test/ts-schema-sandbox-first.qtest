@@ -205,6 +205,9 @@ AbstractDataProviderType sub own() {
         addTestCase("the host reads first", \hostFirstTest());
         addTestCase("a restricted Program uses the app first", sub () { firstUseTest(False); });
         addTestCase("a sandbox uses the app first", sub () { firstUseTest(True); });
+        addTestCase("a sandbox uses an action first", \firstActionTest());
+        addTestCase("an action whose registration fails", \actionFailureTest());
+        addTestCase("an action that is stored when its registration fails", \storedActionTest());
         addTestCase("the request type that a sandbox reads first is the one of the host", \sameTypeTest());
         addTestCase("a sandbox without a free thread reads first", \threadLimitTest());
         addTestCase("a sandbox is stopped while the request type is built", \stopBuildTest());
@@ -402,6 +405,52 @@ AbstractDataProviderType sub own() {
                 assertEq(complete, sandbox("second").callFunction("read", app, actions), label + ": another sandbox");
             }
         }
+    }
+
+    #! The host opened only the app's connection scheme before code in a sandbox reads an action
+    private firstActionTest() {
+        list<string> actions = ("orders", "offers");
+        hash<auto> complete = map {$1: Complete}, actions;
+        foreach bool schema_map in ((False, True)) {
+            string app = registerApp(schema_map, NOTHING, "https://example.invalid", True);
+            on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+            assertTrue(hostProgram().callFunction("first_scheme", app));
+            assertEq({"orders": Complete}, sandbox("first").callFunction("read", app, ("orders",)), "the sandbox");
+            managers.first.requestInterrupt();
+            assertEq(complete, hostProgram().callFunction("read", app, actions), "the host");
+            assertEq(complete, sandbox("second").callFunction("read", app, actions), "another sandbox");
+            TypeScriptActionInterface::checkAppActions(app);
+            assertEq(("make-api-call", "offers", "orders"),
+                sort(keys DataProviderActionCatalog::getActionHashEx(app)));
+        }
+    }
+
+    #! An action that the catalogue of the process refuses can be registered later
+    private actionFailureTest() {
+        string app = registerApp(False, {"override_options": Override, "no_such_key": True}, "https://example.invalid",
+            True, ("orders",));
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        assertTrue(hostProgram().callFunction("first_scheme", app));
+        # the same error again, not that the provider of the action is already registered
+        foreach int round in ((1, 2)) {
+            assertThrows("HASHDECL-INIT-ERROR", "no_such_key", \TypeScriptActionInterface::initAppAction(),
+                (app, "orders"), "round " + round);
+        }
+        # the definition is repaired: the action replaces the pending one
+        TypeScriptActionInterface::registerAction({
+            "app": app, "action": "orders", "display_name": "orders", "short_desc": "orders", "desc": "orders",
+            "action_code": DPAT_API, "openapi_path": "/orders/POST", "override_options": Override,
+        }, pool);
+        assertEq({"orders": Complete}, hostProgram().callFunction("read", app, ("orders",)));
+    }
+
+    #! An error after the action was stored leaves its provider
+    private storedActionTest() {
+        string app = registerApp(False, NOTHING, "https://example.invalid", False, ("orders",));
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        assertEq({"orders": Complete}, hostProgram().callFunction("read", app, ("orders",)));
+        Class::forName("TypeScriptActionInterface").getStaticMethod("removeActionProvider").call(app, "orders");
+        assertEq({"orders": Complete}, hostProgram().callFunction("read", app, ("orders",)), "after the undo");
     }
 
     #! The type does not depend on who reads it first, nor on the settings of the first reader
@@ -632,7 +681,7 @@ AbstractDataProviderType sub own() {
                 .getFields().address.getType().getFields()), "a type of the first app was built last");
             assertEq(("city", "place"), keys last.getRequestType().getFields().address.getType().getFields(),
                 "a provider of the first app does not get the type of the second one");
-            assertEq(("place", "town"), sort(host.callFunction("address_fields", app)), 
+            assertEq(("place", "town"), sort(host.callFunction("address_fields", app)),
                 who + " had read the first app");
             assertEq(("place", "town"), sort(sandbox("second").callFunction("address_fields", app)), "a sandbox");
         }

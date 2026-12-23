@@ -38,6 +38,18 @@ class CancellingCondition inherits Condition {
     }
 }
 
+#! Tells when a thread waits
+class WaitingCondition inherits Condition {
+    public {
+        Counter waits(1);
+    }
+
+    int wait(Mutex m) {
+        waits.dec();
+        return Condition::wait(m);
+    }
+}
+
 #! Calls a closure after each change of the catalogue
 class ActionListener inherits DataProviderCatalogChangeListener {
     private {
@@ -78,6 +90,11 @@ class AppInitializationTest inherits QUnit::Test {
         addTestCase("an app is usable after its initialization is cancelled", \cancelTest());
         addTestCase("the actions of an app are registered after its own initialization", \actionOrderTest());
         addTestCase("the next user registers the actions that a cancelled call left", \actionCancelTest());
+        addTestCase("two calls initialize an app and its actions at the same time", \twoCallsTest());
+        addTestCase("a call that comes while the actions are registered waits for them", \lateCallTest());
+        addTestCase("a call that the registration of an action makes does not wait for itself",
+            \nestedActionsTest());
+        addTestCase("a call that waits for one that fails gets an error", \failedFirstCallTest());
         addTestCase("a failing action does not undo the initialization of its app", \actionErrorTest());
         addTestCase("module loading survives app initialization failure", \moduleLoadTest());
         addTestCase("HubSpot without a schema snapshot", \hubspotTest());
@@ -437,6 +454,146 @@ class AppInitializationTest inherits QUnit::Test {
         assertFalse(TypeScriptActionInterface::initApp(app, True));
     }
 
+    #! A call that waits for another one returns when the app's actions are registered
+    private twoCallsTest() {
+        JavaScriptProgramPool pool("", "two-calls.js", sub (JavaScriptProgram pgm) {});
+        StaticMember cond = Class::forName("TypeScriptActionInterface").getStaticMember("app_init_cond");
+        auto old = cond.getValue();
+        WaitingCondition waiting();
+        cond.setValue(waiting);
+        on_exit cond.setValue(old);
+        string app = "TwoCalls-" + get_random_string(8);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        list<string> actions = map "read" + $1, xrange(1, 20);
+        Queue second();
+        hash<auto> info = appInfo(app);
+        info.schema_metadata = hash<auto> sub () {
+            background sub () {
+                try {
+                    bool rv = TypeScriptActionInterface::initApp(app, True);
+                    second.push({"rv": rv, "actions": map $1.action, DataProviderActionCatalog::getActionsNoInit(app)});
+                } catch (hash<ExceptionInfo> ex) {
+                    second.push({"err": ex.err});
+                }
+            }();
+            waiting.waits.waitForZero();
+            return {};
+        };
+        TypeScriptActionInterface::registerApp(info, pool);
+        map TypeScriptActionInterface::registerAction(actionInfo(app) + {"action": $1}, pool), actions;
+        assertTrue(TypeScriptActionInterface::initApp(app, True));
+        hash<auto> result = second.get(30s);
+        assertEq(False, result.rv);
+        assertEq(sort(actions), sort(select result.actions, $1 =~ /^read/));
+    }
+
+    #! A call that waits for the initialization of an app gets an error when the first call fails
+    private failedFirstCallTest() {
+        JavaScriptProgramPool pool("", "failed-first.js", sub (JavaScriptProgram pgm) {});
+        StaticMember cond = Class::forName("TypeScriptActionInterface").getStaticMember("app_init_cond");
+        auto old = cond.getValue();
+        on_exit cond.setValue(old);
+        foreach string what in (("app", "action")) {
+            WaitingCondition waiting();
+            cond.setValue(waiting);
+            string app = "FailedFirst-" + get_random_string(8);
+            on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+            Queue results();
+            code call = sub () {
+                try {
+                    results.push(TypeScriptActionInterface::initApp(app, True));
+                } catch (hash<ExceptionInfo> ex) {
+                    results.push(ex.err);
+                }
+            };
+            bool started;
+            hash<auto> info = appInfo(app);
+            info.schema_metadata = hash<auto> sub () {
+                if (!started) {
+                    started = True;
+                    background call();
+                    waiting.waits.waitForZero();
+                }
+                if (what == "app") {
+                    throw "FIRST-CALL-ERROR", "the app cannot be initialized";
+                }
+                return {};
+            };
+            TypeScriptActionInterface::registerApp(info, pool);
+            TypeScriptActionInterface::registerAction(actionInfo(app)
+                + (what == "action" ? {"no_such_key": True} : NOTHING), pool);
+            background call();
+            string err = what == "app" ? "FIRST-CALL-ERROR" : "HASHDECL-INIT-ERROR";
+            assertEq((err, err), (results.get(30s), results.get(30s)), what);
+        }
+    }
+
+    #! A call that the registration of an action makes on its thread does not wait for itself
+    private nestedActionsTest() {
+        JavaScriptProgramPool pool("", "nested-actions.js", sub (JavaScriptProgram pgm) {});
+        string app = "NestedActions-" + get_random_string(8);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        TypeScriptActionInterface::registerApp(appInfo(app), pool);
+        list<string> actions = map "read" + $1, xrange(1, 3);
+        map TypeScriptActionInterface::registerAction(actionInfo(app) + {"action": $1}, pool), actions;
+        Queue nested();
+        int calls = 0;
+        ActionListener listener(sub () {
+            if (!calls && (select DataProviderActionCatalog::getActionsNoInit(app), $1.action =~ /^read/)) {
+                ++calls;
+                nested.push(TypeScriptActionInterface::initApp(app, True));
+            }
+        });
+        int id = DataProviderActionCatalog::addCatalogChangeListener(listener);
+        on_exit DataProviderActionCatalog::removeCatalogChangeListener(id);
+        Queue result();
+        background sub () {
+            try {
+                result.push(TypeScriptActionInterface::initApp(app, True));
+            } catch (hash<ExceptionInfo> ex) {
+                result.push(ex.err);
+            }
+        }();
+        assertEq(True, result.get(30s));
+        assertEq(False, nested.get(0));
+        assertEq(actions, sort(map $1.action, DataProviderActionCatalog::getActionsNoInit(app), $1.action =~ /^read/));
+    }
+
+    #! A call that comes when the app is initialized, but not yet its actions, returns when they are registered
+    private lateCallTest() {
+        JavaScriptProgramPool pool("", "late-call.js", sub (JavaScriptProgram pgm) {});
+        string app = "LateCall-" + get_random_string(8);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        TypeScriptActionInterface::registerApp(appInfo(app), pool);
+        list<string> actions = map "read" + $1, xrange(1, 9);
+        map TypeScriptActionInterface::registerAction(actionInfo(app) + {"action": $1}, pool), actions;
+        Queue result();
+        int calls = 0;
+        ActionListener listener(sub () {
+            if (!calls && (select DataProviderActionCatalog::getActionsNoInit(app), $1.action =~ /^read/)) {
+                ++calls;
+                Counter started(1);
+                background sub () {
+                    started.dec();
+                    try {
+                        bool rv = TypeScriptActionInterface::initApp(app, True);
+                        result.push({"rv": rv,
+                            "actions": map $1.action, DataProviderActionCatalog::getActionsNoInit(app)});
+                    } catch (hash<ExceptionInfo> ex) {
+                        result.push({"err": ex.err});
+                    }
+                }();
+                started.waitForZero();
+            }
+        });
+        int id = DataProviderActionCatalog::addCatalogChangeListener(listener);
+        on_exit DataProviderActionCatalog::removeCatalogChangeListener(id);
+        assertTrue(TypeScriptActionInterface::initApp(app, True));
+        hash<auto> late = result.get(30s);
+        assertEq(False, late.rv, sprintf("%y", late));
+        assertEq(actions, sort(select late.actions, $1 =~ /^read/));
+    }
+
     private actionErrorTest() {
         JavaScriptProgramPool pool("", "action-error.js", sub (JavaScriptProgram pgm) {});
         string app = "ActionError-" + get_random_string(8);
@@ -445,6 +602,7 @@ class AppInitializationTest inherits QUnit::Test {
         TypeScriptActionInterface::registerAction(actionInfo(app) + {"no_such_key": True}, pool);
         assertThrows("HASHDECL-INIT-ERROR", "no_such_key", \TypeScriptActionInterface::initApp(), (app, True));
         assertFalse(TypeScriptActionInterface::initApp(app), "the app itself is initialized");
+        assertThrows("HASHDECL-INIT-ERROR", "no_such_key", \TypeScriptActionInterface::initApp(), (app, True));
         assertEq((), select DataProviderActionCatalog::getInitializationFailures((app,)), $1.kind == "app");
         assertEq(("action",), map $1.kind, DataProviderActionCatalog::getInitializationFailures((app,)));
     }

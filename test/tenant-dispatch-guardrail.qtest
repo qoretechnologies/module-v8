@@ -48,6 +48,8 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 "auto metadata = info.schema_metadata();": "the schema metadata of an app's initialization",
                 # the module's own functions as trusted builds, with names only (qoretechnologies/qore#9872)
                 "return call_function(init_app_registration, app, do_actions);": "the registration of an app",
+                "return actionmap{app}{action} && call_function(init_action_registration, app, action);":
+                    "the registration of an action",
             },
             "TypeScriptActionApiWithSchemaDataProvider.qc": {
                 # the module's own functions as trusted builds, with names only (qoretechnologies/qore#9872)

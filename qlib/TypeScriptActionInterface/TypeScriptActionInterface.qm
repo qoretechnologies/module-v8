@@ -478,6 +478,9 @@ rest_modifiers: {
     - the request type of an action with a REST schema is built once for every caller also when code in a sandbox reads
       it first; before, each connection of such code built the type again until trusted code had read it
       (<a href="https://github.com/qoretechnologies/qore/issues/9872">issue 9872</a>)
+    - the first use of an action by code in a sandbox registers the action for every caller; before, it could be
+      refused, and the action was then missing for every caller.  An action that cannot be registered no longer
+      refuses such code the other actions of the app
     - an app whose registration is cancelled can be used afterwards; before, every later use of the app waited for good
     - @ref TypeScriptActionInterface::TypeScriptActionInterface::initApp() "initApp()" with the app's actions no longer
       waits for good for another thread that uses the app for the first time at the same time; for an app that is
