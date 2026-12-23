@@ -182,12 +182,15 @@ public class JavaScriptThreadProcessPool {
     */
     releaseSearch(JavaScriptProgramProxy proxy, string id) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use the TypeScript action process pool");
+        # also when the release fails or the thread is cancelled: the search has ended with its child then
+        on_exit defer_thread_cancel(sub () {
+            AutoLock al(m);
+            string pkey = proxy.uniqueHash();
+            hash<ProxyCacheInfo> info = remove amap{pkey};
+            info.atime = now_us();
+            imap{pkey} = info;
+        });
         proxy.releaseSearch(id);
-        AutoLock al(m);
-        string pkey = proxy.uniqueHash();
-        hash<ProxyCacheInfo> info = remove amap{pkey};
-        info.atime = now_us();
-        imap{pkey} = info;
     }
 
     #! Sets up a proxy as an event data source
@@ -230,12 +233,13 @@ public class JavaScriptThreadProcessPool {
             ++amap{pkey}.ecount;
             proxy = info.p;
         }
-        on_error {
+        # also when the thread is cancelled
+        on_error defer_thread_cancel(sub () {
             AutoLock al(m);
             if (!--amap{pkey}.ecount) {
                 releaseIntern(proxy);
             }
-        }
+        });
         proxy.setupEventSource(observable, app, action, key, options, commit);
         return proxy;
     }
@@ -297,7 +301,8 @@ public class JavaScriptThreadProcessPool {
     private:internal hash<ProxyCacheInfo> getProxyIntern(int tid, reference<string> pkey) {
         # do not create the proxy object with the lock locked; each thread will need its own object in any case
         m.unlock();
-        on_exit m.lock();
+        # also when the thread is cancelled: the caller releases the lock
+        on_exit defer_thread_cancel(\m.lock());
 
         hash<ProxyCacheInfo> info = <ProxyCacheInfo>{
             "p": new JavaScriptProgramProxy(),

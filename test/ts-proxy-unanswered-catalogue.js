@@ -31,7 +31,8 @@ exports.actionsCatalogue = {
         api.registerAction({...base("event"), "action_code": 1, "options": {},
             "event_info": {"desc": "e", "type": {"type": "hash", "fields": {"n": {"type": "int", "display_name": "n", "short_desc": "n", "desc": "n"}}}},
             "event_function": async (ctx, raise, should_stop) => {
-                raise({"n": 1});
+                // the process in which the function runs
+                raise({"n": process.pid});
                 while (!should_stop()) { await new Promise((r) => setTimeout(r, 10)); }
             }});
     },

@@ -225,6 +225,9 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         #! setTestReleaseUnlockedHook())
         static *code test_release_unlocked_hook;
 
+        #! Test hook called in debug mode while a child process is started (see setTestChildStartHook())
+        static *code test_child_start_hook;
+
         #! Test hook called in debug mode by terminateAndWait() between terminate() and wait() (see
         #! setTestAfterTerminateHook())
         static *code test_after_terminate_hook;
@@ -344,7 +347,8 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
             cmap{uh} := self;
             qmap{uh} = cmdq;
         }
-        on_error {
+        # also when the thread is cancelled
+        on_error defer_thread_cancel(sub () {
             bool should_stop = False;
             {
                 global_lock.lock();
@@ -363,7 +367,7 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
                         get_exception_string(ex));
                 }
             }
-        }
+        });
 
         startChildProcess();
     }
@@ -605,7 +609,8 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         bool joined = False;
         *hash<ExceptionInfo> stop_ex;
         {
-            on_exit {
+            # also when the thread is cancelled: every start of a child process waits for the stop to end
+            on_exit defer_thread_cancel(sub () {
                 AutoLock al(global_lock);
                 if (joined) {
                     clearMasterStateLocked();
@@ -621,7 +626,7 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
                 if (master_stop_waiters) {
                     master_stop_cond.broadcast();
                 }
-            }
+            });
 
             # Pre-join phase: any exception here is captured, NEVER skips mandatory wake + join
             try {
@@ -829,6 +834,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         - \c "start": by the listener, before it starts the thread
         - \c "run": by the thread, before it calls checkRestart()
         - \c "done": by the thread, with the result of checkRestart() as the second argument
+        - \c "told": by the thread, before it ends, with @ref True if the observers were told that the event source
+          has ended
 
         @param hook the code to call, or @ref nothing to remove it
 
@@ -879,6 +886,22 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     static setTestReleaseUnlockedHook(*code hook) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
         test_release_unlocked_hook = hook;
+    }
+
+    #! Sets the code that the start of a child process calls in debug mode (for tests)
+    /** The hook is called without a lock, unless noted, with the stage and the PID of the child process:
+        - \c "restart": before a restart, with the PID of the previous child process
+        - \c "created": when the process exists
+        - \c "started": when its start message has been received
+        - \c "wait": by a command that waits for the restart of another thread, with the proxy's lock held
+
+        @param hook the code to call, or @ref nothing to remove it
+
+        @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code
+    */
+    static setTestChildStartHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action proxies");
+        test_child_start_hook = hook;
     }
 
     #! Sets the code that terminateAndWait() calls in debug mode between terminate() and wait() (for tests)
@@ -1086,6 +1109,12 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             abandonInheritedMaster();
             return;
         }
+        # not ended in the middle when the thread is cancelled
+        defer_thread_cancel(\JavaScriptProgramProxy::shutdownAll());
+    }
+
+    #! Destroys every proxy of this process and stops the master listener; see shutdown()
+    private:internal static shutdownAll() {
         *hash<ExceptionInfo> first_err;
         int total_drained = 0;
         {
@@ -1221,6 +1250,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         if (search_id) {
             ASSERT(search_id == id);
             info("Releasing search for PID %d: %y", proc.id(), id);
+            # a search that is not released in the child ends with it: the proxy is used for others
+            on_error if (search_id) {
+                endUnansweredChild(PC_RELEASE_SEARCH, proc, s);
+            }
             sendCommandArgs(NOTHING, PC_RELEASE_SEARCH, NOTHING, NOTHING, True, RF_NO_EVENT | RF_NO_RESTART);
             info("Search %y released", id);
             remove search_id;
@@ -1356,7 +1389,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     }
 
     #! Generation-exact detach under leaf @ref es_ctl_m; marks ctl.exit = True BEFORE unlock; signals/joins OUTSIDE locks
-    private:internal stopEventListenerForGen(*int gen_id) {
+    /** @param gen_id the generation whose listener is told to stop; any generation if not given
+        @param no_wait return without waiting for the listener to end
+    */
+    private:internal stopEventListenerForGen(*int gen_id, *bool no_wait) {
         *EventListenerControl ctl;
         {
             AutoLock al(es_ctl_m);
@@ -1374,6 +1410,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             if (hook) {
                 hook();
             }
+        }
+        if (no_wait) {
+            return;
         }
         # joins ONLY this listener, never shared es_cnt
         ctl.done.waitForZero();
@@ -1487,13 +1526,14 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     private:internal eventListenerThread(Socket event_socket, EventListenerControl ctl) {
         hash<auto> einfo;
         on_exit {
-            {
+            # not ended by a cancellation of this thread: a release of the event waits for the thread to end
+            defer_thread_cancel(sub () {
                 # only its own control: a listener started after this one has its own
                 AutoLock al(es_ctl_m);
                 if (es_ctl == ctl) {
                     remove es_ctl;
                 }
-            }
+            });
 
             ctl.done.dec();
             es_cnt.dec();
@@ -1533,6 +1573,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             current_event.key);
         einfo = current_event{"app", "action", "key"};
 
+        # the child of this listener, when it has closed the event socket: it ends then
+        *Process ended;
+        *Process child = proc;
+
         on_error error("Error in event listener thread for PID %d: %s", proc.id(), get_exception_string($1));
         softlist<hash<SocketPollInfo>> poll_list = (ctl.info, <SocketPollInfo>{
             "events": SOCK_POLLIN,
@@ -1548,6 +1592,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 }
                 if (!event_socket.isOpen()) {
                     error("The event socket for PID %d is closed; terminating", proc.id());
+                    ended = child;
                     break;
                 }
 
@@ -1563,6 +1608,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 }
                 if (isSocketClosedError(ex)) {
                     error("The event socket for PID %d is closed; terminating", proc.id());
+                    ended = child;
                     break;
                 }
                 error("Error in listener thread: %s; continuing to listen for events", get_exception_string(ex));
@@ -1585,6 +1631,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 logChildOutput();
                 if (isSocketClosedError(ex)) {
                     error("Error in event listener thread: %s; terminating", get_exception_string(ex));
+                    ended = child;
                     break;
                 }
                 error("Error in listener thread: %s; continuing to listen for events", get_exception_string(ex));
@@ -1696,17 +1743,24 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         }
         if (restart) {
             info("Event listener thread terminated prematurely");
-            started = startRestartThread();
+            started = startRestartThread(ended);
         }
     }
 
     #! Starts a thread that restarts the child process after the event listener has ended prematurely
-    /** Called with the count of the thread in @ref restart_cnt, which the thread releases when it ends; the caller
+    /** The restart sets up the event source again.  When it fails, it is tried again, at most
+        RetryCounter::MaxRestarts times in all; then terminated() is called on the observers, as when the event
+        function ends by itself.
+
+        Called with the count of the thread in @ref restart_cnt, which the thread releases when it ends; the caller
         releases it if the thread is not started
+
+        @param ended the child process that has closed its event socket, if that ended the listener; the end of the
+        socket is seen before the child has been reaped, so its end is waited for before the restart is decided
 
         @return @ref True if the thread was started
     */
-    private:internal bool startRestartThread() {
+    private:internal bool startRestartThread(*Process ended) {
         try {
             @debug {
                 # TEST: tells a test that a restart thread is started (see test/ts-proxy-event-races.qtest)
@@ -1716,6 +1770,27 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 }
             }
             background sub () {
+                # the observers of an event source whose child process cannot be started again
+                *hash<string, TypeScriptActionEventDataProvider> lost;
+                # called when the count has been released: an observer takes locks that a thread that destroys the
+                # object, and waits for the count, can hold
+                on_exit {
+                    foreach hash<auto> obs in (lost.pairIterator()) {
+                        try {
+                            obs.value.terminated(self);
+                        } catch (hash<ExceptionInfo> ex) {
+                            TSAI::error("Error notifying observer %y of the end of its event source: %s", obs.key,
+                                get_exception_string(ex));
+                        }
+                    }
+                    @debug {
+                        # TEST: tells a test that the observers have been told (see test/ts-proxy-unanswered.qtest)
+                        *code hook = test_restart_thread_hook;
+                        if (hook) {
+                            hook("told", lost ? True : False);
+                        }
+                    }
+                }
                 # released before the closure releases the object, whose destructor waits for it
                 on_exit restart_cnt.dec();
                 try {
@@ -1726,7 +1801,29 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                             hook("run");
                         }
                     }
-                    *bool restarted = checkRestart();
+                    if (ended && ended.running() && !waitForChildEnd(ended)) {
+                        terminateAndWait(ended);
+                    }
+                    *bool restarted;
+                    for (int i = 1;; ++i) {
+                        restarted = checkRestart();
+                        # when the restart failed, or that of another thread that this one waited for, the child has
+                        # been ended and its command socket is closed
+                        *Socket sock = s;
+                        if (restarted !== False && sock && sock.isOpen()) {
+                            break;
+                        }
+                        restarted = False;
+                        if (isEsClosing() || !event) {
+                            break;
+                        }
+                        if (i == RetryCounter::MaxRestarts) {
+                            error("The event source %y has not been set up again after %d attempts; its observers "
+                                "are told that it has ended", event.key, i);
+                            lost = event.omap;
+                            break;
+                        }
+                    }
                     debug("Restart after the end of the event listener: %y", restarted);
                     @debug {
                         # TEST: tells a test the result of the restart (see test/ts-proxy-event-races.qtest)
@@ -1861,7 +1958,26 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             # the proxy among its active proxies until the release returns, so it sets up no other event source on
             # the proxy meanwhile (see JavaScriptThreadProcessPool::releaseEventSource())
             global_lock.unlock();
-            on_exit global_lock.lock();
+            # also when the thread is cancelled: the caller releases the lock
+            on_exit defer_thread_cancel(\global_lock.lock());
+            *Process target = proc;
+            # when the release does not reach the child process, as when the thread is cancelled, the event function
+            # would run on there, and the process refuses to start the event again: the next command starts a new one
+            on_error defer_thread_cancel(sub () {
+                try {
+                    if (target && target.running()) {
+                        # the listener is told first, so that it does not restart the child, but it is not waited for:
+                        # it can be in a callback that needs a lock of the caller, and this wait could not be
+                        # cancelled
+                        if (*int gen_id = getGenIdForProc(target)) {
+                            stopEventListenerForGen(gen_id, True);
+                        }
+                        terminateAndWait(target);
+                    }
+                } catch (hash<ExceptionInfo> ex) {
+                    error("Cannot terminate the child process after a failed release: %s: %s", ex.err, ex.desc);
+                }
+            });
 
             @debug {
                 # TEST: holds the release without the lock (see test/ts-proxy-event-races.qtest)
@@ -1875,7 +1991,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 return;
             }
             # the reply is waited for until the deadline with no wake-up before it (module-v8#298)
-            *Process target = proc;
+            target = proc;
             # as the command failed: a command of another thread can change self.reply_started while the pinned child is
             # ended and waited for
             bool cmd_reply_started = False;
@@ -2555,7 +2671,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         if (isEsClosing()) {
             throw "PROXY-CLOSING", "proxy is closing";
         }
-        checkStartMasterListener();
+        # not ended in the middle when the thread is cancelled: the listener is shared by all proxies
+        defer_thread_cancel(\checkStartMasterListener());
         list<string> args = (
             sprintf("-s=%s", master_path),
             "-vvv",
@@ -2602,7 +2719,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 } catch () {
                 }
             }
-            terminateAndWaitProc(child);
+            # also when the thread is cancelled: the release of a running child process waits for its end
+            defer_thread_cancel(\terminateAndWaitProc(), child);
         }
         @debug {
             *code sh = test_child_spawned_hook;
@@ -2612,6 +2730,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 } else {
                     sh(child);
                 }
+            }
+        }
+        @debug {
+            if (test_child_start_hook) {
+                test_child_start_hook("created", child.id());
             }
         }
         if (!child.running()) {
@@ -2709,6 +2832,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         committed = True;
         logChildOutput(False, child);
         info("Child process ready");
+        @debug {
+            if (test_child_start_hook) {
+                test_child_start_hook("started", child.id());
+            }
+        }
     }
 
     static private:internal checkStartMasterListener() {
@@ -2871,7 +2999,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                     throw "SOCKET-NOT-OPEN", "command socket is closed";
                 }
                 pending = True;
-                sendString(yaml);
+                sendString(cmd_sock, yaml);
                 on_exit remove command_in_progress;
                 h = waitForResponse(response_timeout, deadline, no, \pending);
             } catch (hash<ExceptionInfo> ex) {
@@ -2923,7 +3051,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     /** The socket is closed first, so that nothing is read from it any more even if the child cannot be ended.  Runs
         to its end also when the thread is cancelled, and raises no exception, as the error of the command counts.  A
         search that the child ran is lost.  For an event source, its listener sees the end of the child and restarts
-        it, as when a child ends by itself
+        it, as when a child ends by itself; when the child ends before it has a listener, as in the setup of the event
+        after a restart, the thread that restarts it tries again (see startRestartThread())
     */
     private:internal endUnansweredChild(string cmd, *Process target, *Socket sock) {
         defer_thread_cancel(sub () {
@@ -3134,9 +3263,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         child has been reaped, so Process::running() can still return True; the restart decision is made once the
         child has ended.  Process::wait() returns when the child ends; @ref ChildEndTimeout is only a hang guard.
 
+        The same applies to the end of its event socket.
+
         @return True if the child has ended
     */
-    private:internal bool waitForChildEnd() {
+    private:internal bool waitForChildEnd(*Process target = proc) {
         @debug {
             # TEST: the test's child stays running after closing its command socket until it is released here, so
             # that the end of the socket is always seen while the child is running
@@ -3148,12 +3279,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             }
         }
         date timeout = getChildEndTimeout();
-        *Process target = proc;
-        info("The child's command socket was closed before any reply; waiting for the child to end");
+        info("The child's socket was closed; waiting for the child to end");
         if (target && target.wait(timeout)) {
             return True;
         }
-        error("The child's command socket was closed, but the child has not ended after %y", timeout);
+        error("The child's socket was closed, but the child has not ended after %y", timeout);
         return False;
     }
 
@@ -3180,6 +3310,12 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 if (flags & RF_NO_RESTART) {
                     error("Restart already in progress; not waiting for a no-restart command");
                     return False;
+                }
+                @debug {
+                    # with the lock held: the restart cannot end before the wait begins
+                    if (test_child_start_hook) {
+                        test_child_start_hook("wait", proc.id());
+                    }
                 }
                 while (restarting) {
                     ++wait_restart;
@@ -3246,16 +3382,22 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 restarting_tid = gettid();
                 {
                     # Installed in outer block: spans entire unlocked restartProcessIntern()!
-                    on_exit {
+                    # also when the thread is cancelled: every other command waits for the restart to end
+                    on_exit defer_thread_cancel(sub () {
                         AutoLock al_done(m);
                         remove restarting;
                         remove restarting_tid;
                         if (wait_restart) {
                             cond_restart.broadcast();
                         }
-                    }
+                    });
                     delete al;
                     try {
+                        @debug {
+                            if (test_child_start_hook) {
+                                test_child_start_hook("restart", proc.id());
+                            }
+                        }
                         # run the restart unlocked
                         @debug("JavaScriptProgramProxy::checkRestart() restart begin for PID %d", proc.id());
                         restartProcessIntern(flags & RF_NO_EVENT ? True : False);
@@ -3265,6 +3407,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                         @debug("JavaScriptProgramProxy::checkRestart() restart failed for PID %d: %s",
                             proc ? proc.id() : -1, get_exception_string(ex1));
                         error("Error restarting child process: %s", get_exception_string(ex1));
+                        if (ex1.err == "THREAD-CANCELLED" || ex1.err == "PROGRAM-INTERRUPTED") {
+                            rethrow;
+                        }
                     }
                 }
                 if (restarted) {
@@ -3309,6 +3454,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         ++restart_count;
 
         startChildProcess();
+        # a child whose event source is not set up again is not used
+        on_error endUnansweredChild("restart", proc, s);
 
         if (no_restart_event) {
             return;

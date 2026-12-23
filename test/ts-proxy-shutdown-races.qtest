@@ -81,6 +81,10 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
             \testMasterDetachErrorMandatoryJoin());
         addTestCase("5c-2: master join error propagates to waiter and starter, recovers cleanly after exit",
             \testMasterJoinErrorAndRecovery());
+        addTestCase("5e: a cancelled restart of the child process lets the next command restart it",
+            \testCancelledRestart());
+        addTestCase("5f: a cancelled stop of the master listener lets the next proxy start",
+            \testCancelledMasterStop());
         addTestCase("5d: non-debug build hides mutable testGetEventListenerCounter handle",
             \testNonDebugCounterIsolation());
         set_return_value(main());
@@ -152,6 +156,65 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         if (!JavaScriptProgramProxy::testHooksActive()) {
             testSkip("debug test hooks are not enabled");
         }
+    }
+
+    #! Cancels the calling thread; the cancellation is delivered at its next wait or lock
+    private static cancelSelf() {
+        int tid = gettid();
+        Counter cancelled(1);
+        background sub () {
+            cancel_thread(tid);
+            cancelled.dec();
+        }();
+        try {
+            cancelled.waitForZero();
+        } catch (hash<ExceptionInfo> ex) {
+        }
+    }
+
+    #! Runs the code in a thread and returns "ok" or its error
+    private auto inThread(code call) {
+        Queue result();
+        background sub () {
+            try {
+                call();
+                result.push("ok");
+            } catch (hash<ExceptionInfo> ex) {
+                result.push(ex.err);
+            }
+        }();
+        return result.get(60s);
+    }
+
+    private testCancelledRestart() {
+        skipIfNoHooks();
+        JavaScriptProgramProxy proxy();
+        code command = sub () { proxy.getDynamicOptions(App, "js-action", NOTHING, NOTHING, NOTHING); };
+        # what the child process answers
+        auto answer = inThread(command);
+        int pid = proxy.getInfo()."proxy-pid";
+        JavaScriptProgramProxy::setTestChildSpawnedHook(sub (Process child) {
+            JavaScriptProgramProxy::setTestChildSpawnedHook();
+            cancelSelf();
+        });
+        # the command finds its socket closed and restarts the child process
+        setenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE", "1");
+        assertEq("THREAD-CANCELLED", inThread(command));
+        unsetenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE");
+        assertEq(answer, inThread(command), "the next command");
+        assertNeq(pid, proxy.getInfo()."proxy-pid", "a new child process");
+    }
+
+    private testCancelledMasterStop() {
+        skipIfNoHooks();
+        *JavaScriptProgramProxy proxy = new JavaScriptProgramProxy();
+        JavaScriptProgramProxy::setTestAfterMasterDetachHook(sub () {
+            JavaScriptProgramProxy::setTestAfterMasterDetachHook();
+            cancelSelf();
+        });
+        # the last proxy stops the master listener
+        inThread(sub () { delete proxy; });
+        assertEq("ok", inThread(sub () { JavaScriptProgramProxy next_proxy(); }));
     }
 
     private TypeScriptActionEventDataProvider getProvider() {
@@ -253,15 +316,15 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         Queue release();
         Queue closing_hit();
         int publish_calls = 0;
-        int hit = 0;
 
-        JavaScriptProgramProxy::setTestAfterTerminateHook(sub (Process target) {
-            # the shutdown ends the child as well: only the first call waits
-            if (!hit++) {
-                paused.push(target.id());
+        # the restart begins when the child of the failed command has been ended
+        JavaScriptProgramProxy::setTestChildStartHook(sub (string stage, *int pid) {
+            if (stage == "restart") {
+                paused.push(pid);
                 release.get(Guard);
             }
         });
+        on_exit JavaScriptProgramProxy::setTestChildStartHook();
         JavaScriptProgramProxy::setTestClosingHook(sub () {
             closing_hit.push(True);
         });
@@ -281,7 +344,7 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
             restart_done.push(err);
         }();
 
-        assertEq(pid_a, paused.get(Guard), "restart paused after terminating child A");
+        assertEq(pid_a, paused.get(Guard), "restart paused after child A has been ended");
 
         Queue shut_done();
         background sub () {

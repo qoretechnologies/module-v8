@@ -1,0 +1,545 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# A thread that is cancelled while it starts or restarts a ts-proxy child process, or while it gives a proxy back, leaves
+# the proxy and the pool usable
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module yaml
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%requires TypeScriptProxy
+%endif
+%requires v8
+
+%exec-class TsProxyRestartCancelTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! A proxy whose connection to the master listener the test uses
+class ConnectingProxy inherits JavaScriptProgramProxy {
+    #! Sends a start message with the key of the proxy, as a child does that was started before
+    sendStart(int pid) {
+        Socket sock = testConnectEventProxy();
+        testDisconnectEventProxy();
+        string msg = make_yaml({"cmd": TypeScriptProxy::CC_STARTED, "pkey": self.uniqueHash(), "pid": pid});
+        sock.sendi8(msg.size());
+        sock.send(msg);
+    }
+}
+
+class TsProxyRestartCancelTest inherits QUnit::Test {
+    public {
+        #! Safety ceiling for each wait: no wait is expected to take it
+        const Guard = 60s;
+
+        const App = "answer-test";
+
+        #! Where a start is cancelled: before the process exists, before its start message, and after it
+        const Stages = ("restart", "created", "started");
+    }
+
+    private {
+        TmpDir dir();
+        string path = getenv("PATH");
+        int fifos = 0;
+    }
+
+    constructor() : Test("TsProxyRestartCancel", "1.0") {
+        DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+        addTestCase("a restart that is cancelled", \cancelledRestartTest());
+        addTestCase("several cancelled restarts in a row", \repeatedTest());
+        addTestCase("a thread that waits for a restart that is cancelled", \waiterTest());
+        addTestCase("a thread that is cancelled while it waits for a restart", \cancelledWaiterTest());
+        addTestCase("the start message of a child that was started before", \lateStartTest());
+        addTestCase("a restart that fails", \failedRestartTest());
+        addTestCase("a child that still runs when its event socket is closed", \eventEndTest());
+        addTestCase("a program that is interrupted during a restart", \interruptTest());
+        addTestCase("a new proxy whose start is cancelled", \cancelledConstructorTest());
+        addTestCase("a pool whose threads are cancelled", \poolTest());
+        addTestCase("the setup of an event that is cancelled in the pool", \poolEventTest());
+        addTestCase("the release of an event that is cancelled in the pool", \poolEventReleaseTest());
+        addTestCase("the release of a search that is cancelled in the pool", \poolSearchTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks need the module with debugging enabled (--enable-debug)");
+        }
+        # the app of the event providers; its functions are not called
+        string script = get_script_dir() + "/ts-proxy-unanswered-catalogue.js";
+        JavaScriptProgramPool pool("var exports = {};\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (JavaScriptProgram pgm) {});
+        pool.getProgram().getGlobal().exports.actionsCatalogue.registerAppActions(
+            TypeScriptActionInterface::getInterface());
+        TypeScriptActionInterface::initApp(App, True);
+        JavaScriptProgramProxy::init(new Mutex());
+        # the children are the test's
+        mkdir(dir.path + "/bin");
+        symlink(realpath(get_script_dir()) + "/ts-proxy-unanswered-child", dir.path + "/bin/ts-proxy");
+        setenv("PATH", dir.path + "/bin:" + path);
+        setenv("TS_PROXY_UNANSWERED_MODE", "right");
+    }
+
+    globalTearDown() {
+        setenv("PATH", path);
+        unsetenv("TS_PROXY_UNANSWERED_MODE");
+        unsetenv("TS_PROXY_UNANSWERED_READY");
+        # it ends whatever the tests left
+        hash<auto> t = start(auto sub () { JavaScriptProgramProxy::shutdown(); });
+        assertEq({"rv": NOTHING}, wait(t), "shutdown");
+        assertTrue(JavaScriptProgramProxy::testWaitMasterListenerStopped(Guard));
+    }
+
+    tearDown() {
+        JavaScriptProgramProxy::setTestChildStartHook();
+        JavaScriptProgramProxy::setTestReleaseUnlockedHook();
+        setenv("TS_PROXY_UNANSWERED_MODE", "right");
+    }
+
+    cancelledRestartTest() {
+        foreach string stage in (Stages) {
+            # the first cancellation ends the child, as its answer is still to come
+            JavaScriptProgramProxy proxy = cancelledCall();
+            *int started = cancelRestart(proxy, stage);
+            check(proxy, stage);
+            # no child of a cancelled start stays
+            assertTrue(!started || hasEnded(started), stage);
+            hash<auto> t = start(auto sub () { delete proxy; });
+            assertEq({"rv": NOTHING}, wait(t), stage);
+        }
+    }
+
+    repeatedTest() {
+        JavaScriptProgramProxy proxy = cancelledCall();
+        foreach string stage in (Stages + Stages + Stages) {
+            cancelRestart(proxy, stage);
+        }
+        check(proxy, "after all");
+    }
+
+    #! The thread that waits gets its answer from a child that it starts itself
+    waiterTest() {
+        # once the new child has started, the other thread uses it and does not wait
+        foreach string stage in (("restart", "created")) {
+            JavaScriptProgramProxy proxy = cancelledCall();
+            Counter inside(1);
+            Counter waits(1);
+            setHook({
+                stage: sub (*int pid) {
+                    inside.dec();
+                    waits.waitForZero();
+                    cancelSelf();
+                },
+                "wait": sub (*int pid) { waits.dec(); },
+            });
+            hash<auto> first = start(auto sub () { return call(proxy); });
+            inside.waitForZero(Guard);
+            hash<auto> second = start(auto sub () { return call(proxy); });
+            assertEq("THREAD-CANCELLED", wait(first).err, stage);
+            hash<auto> r = wait(second);
+            assertEq(proxy.getInfo()."proxy-pid", r.rv, stage + ": " + r.err + ": " + r.desc);
+            check(proxy, stage);
+        }
+    }
+
+    cancelledWaiterTest() {
+        JavaScriptProgramProxy proxy = cancelledCall();
+        Counter inside(1);
+        Counter waits(1);
+        Counter gate(1);
+        setHook({
+            "created": sub (*int pid) {
+                inside.dec();
+                gate.waitForZero();
+            },
+            "wait": sub (*int pid) { waits.dec(); },
+        });
+        hash<auto> first = start(auto sub () { return call(proxy); });
+        inside.waitForZero(Guard);
+        hash<auto> second = start(auto sub () { return call(proxy); });
+        waits.waitForZero(Guard);
+        cancel_thread(second.tid);
+        # while the restart runs
+        assertEq("THREAD-CANCELLED", wait(second).err);
+        gate.dec();
+        # the PID is that of the new child when the call has ended
+        hash<auto> r = wait(first);
+        assertEq(proxy.getInfo()."proxy-pid", r.rv);
+        check(proxy, "after the waiter");
+    }
+
+    #! A start message with another PID is not that of the child being started
+    lateStartTest() {
+        ConnectingProxy proxy();
+        int pid = proxy.getInfo()."proxy-pid";
+        # the master listener reads it before that of the next child, which connects later
+        proxy.sendStart(pid);
+        endChild(proxy);
+        int next = call(proxy);
+        assertNeq(pid, next);
+        assertEq(next, proxy.getInfo()."proxy-pid");
+        check(proxy, "after the late message");
+    }
+
+    failedRestartTest() {
+        JavaScriptProgramProxy proxy = cancelledCall();
+        setenv("TS_PROXY_TEST_FORCE_RESTART_ERROR", "1");
+        {
+            on_exit unsetenv("TS_PROXY_TEST_FORCE_RESTART_ERROR");
+            assertThrows("SOCKET-NOT-OPEN", \call(), proxy);
+        }
+        check(proxy, "after the failed restart");
+    }
+
+    #! An interrupt of the program does not reach the call that the host makes for it, which goes on
+    interruptTest() {
+        foreach string stage in (Stages) {
+            JavaScriptProgramProxy proxy = cancelledCall();
+            SandboxManager sm();
+            Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+            p.importFunction("call_function", "host_call");
+            p.parse("%modern\nauto sub run(code c) { return host_call(c); }", "p");
+            p.setSandboxManager(sm);
+            code c = SandboxManager::createTrustedBuildCall(auto sub () { return call(proxy); });
+            setHook({stage: sub (*int pid) { sm.requestInterrupt(); }});
+            hash<auto> t = start(auto sub () { return p.callFunction("run", c); });
+            hash<auto> r = wait(t);
+            assertTrue(r.rv == proxy.getInfo()."proxy-pid" || r.err == "PROGRAM-INTERRUPTED",
+                sprintf("%s: %y", stage, r));
+            JavaScriptProgramProxy::setTestChildStartHook();
+            check(proxy, stage);
+        }
+    }
+
+    cancelledConstructorTest() {
+        foreach string stage in (("created", "started")) {
+            int pid;
+            setHook({stage: sub (*int p) {
+                pid = p;
+                cancelSelf();
+            }});
+            hash<auto> t = start(auto sub () {
+                JavaScriptProgramProxy proxy();
+                # reached only when the cancellation came too late for the start
+                return call(proxy);
+            });
+            assertEq("THREAD-CANCELLED", wait(t).err, stage);
+            JavaScriptProgramProxy::setTestChildStartHook();
+            assertTrue(hasEnded(pid), stage);
+            JavaScriptProgramProxy proxy();
+            check(proxy, stage);
+        }
+    }
+
+    poolTest() {
+        JavaScriptThreadProcessPool pool();
+        # the pool has one idle proxy; the second one is started by the thread that needs it
+        JavaScriptProgramProxy proxy = pool.get();
+        setHook({"created": \cancelSelf()});
+        hash<auto> t = start(auto sub () { return pool.get(); });
+        hash<auto> r = wait(t);
+        assertEq("THREAD-CANCELLED", r.err, r.desc);
+        JavaScriptProgramProxy::setTestChildStartHook();
+        t = start(auto sub () {
+            JavaScriptProgramProxy p = pool.get();
+            on_exit pool.release(p);
+            return call(p);
+        });
+        assertTrue(wait(t).rv > 0);
+        # a proxy whose call and whose restart are cancelled is the pool's again
+        t = start(auto sub () {
+            JavaScriptProgramProxy p = pool.get();
+            on_exit pool.release(p);
+            setHook({"created": \cancelSelf()});
+            endChild(p);
+            return call(p);
+        });
+        assertEq("THREAD-CANCELLED", wait(t).err);
+        JavaScriptProgramProxy::setTestChildStartHook();
+        t = start(auto sub () {
+            JavaScriptProgramProxy p = pool.get();
+            on_exit pool.release(p);
+            return call(p);
+        });
+        assertTrue(wait(t).rv > 0);
+        pool.release(proxy);
+        remove proxy;
+        endPool(pool);
+    }
+
+    #! The event source is set up again, and does not stay silent
+    eventEndTest() {
+        JavaScriptThreadProcessPool pool();
+        JavaScriptProgramProxy proxy = getIdle(pool);
+        endChild(proxy);
+        string release = dir.path + "/release" + ++fifos;
+        mkfifo(release);
+        setenv("TS_PROXY_TEST_CLOSE_COMMAND_SOCKET_RELEASE", release);
+        on_exit unsetenv("TS_PROXY_TEST_CLOSE_COMMAND_SOCKET_RELEASE");
+        setenv("TS_PROXY_UNANSWERED_MODE", "event-end");
+        int restarts = 0;
+        Queue done();
+        JavaScriptProgramProxy::setTestRestartThreadHook(sub (string stage, *bool v) {
+            if (stage == "run") {
+                # the restarted child answers
+                setenv("TS_PROXY_UNANSWERED_MODE", "right");
+                JavaScriptProgramProxy::setTestChildStartHook(sub (string start, *int p) {
+                    if (start == "restart") {
+                        ++restarts;
+                    }
+                });
+            } else if (stage == "done") {
+                done.push({"restarted": v});
+            }
+        });
+        on_exit JavaScriptProgramProxy::setTestRestartThreadHook();
+        TypeScriptActionEventDataProvider prov = getEventProvider();
+        assertEq(proxy, pool.setupEventSource(prov, App, "event", "key"));
+        assertEq({"restarted": True}, done.get(Guard));
+        assertEq(1, restarts);
+        assertTrue(proxy.supportsEvent("key"));
+        pool.releaseEventSource(proxy, prov, "key");
+        remove proxy;
+        endPool(pool);
+    }
+
+    poolEventTest() {
+        JavaScriptThreadProcessPool pool();
+        TypeScriptActionEventDataProvider prov = getEventProvider();
+        string ready = setSilent();
+        # the idle proxy of the pool has a child that answers; the next one does not
+        JavaScriptProgramProxy first = getIdle(pool);
+        endChild(first);
+        hash<auto> t = start(auto sub () { pool.setupEventSource(prov, App, "event", "key"); });
+        openFifo(ready, O_RDONLY).read(1);
+        cancel_thread(t.tid);
+        assertEq("THREAD-CANCELLED", wait(t).err);
+        setenv("TS_PROXY_UNANSWERED_MODE", "right");
+        # the proxy is idle again, and has no event
+        JavaScriptProgramProxy proxy = getIdle(pool);
+        assertEq(first, proxy);
+        assertFalse(proxy.supportsEvent("key"));
+        check(proxy, "after the setup");
+        JavaScriptProgramProxy event = pool.setupEventSource(prov, App, "event", "key");
+        assertEq(proxy, event);
+        pool.releaseEventSource(event, prov, "key");
+        remove first;
+        remove proxy;
+        remove event;
+        endPool(pool);
+    }
+
+    poolEventReleaseTest() {
+        JavaScriptThreadProcessPool pool();
+        TypeScriptActionEventDataProvider prov = getEventProvider();
+        JavaScriptProgramProxy proxy = pool.setupEventSource(prov, App, "event", "key");
+        int pid = proxy.getInfo()."proxy-pid";
+        JavaScriptProgramProxy::setTestReleaseUnlockedHook(\cancelSelf());
+        hash<auto> t = start(auto sub () { pool.releaseEventSource(proxy, prov, "key"); });
+        hash<auto> r = wait(t);
+        assertEq("THREAD-CANCELLED", r.err, r.desc);
+        JavaScriptProgramProxy::setTestReleaseUnlockedHook();
+        # the event function ended with the child
+        assertTrue(hasEnded(pid));
+        assertEq(proxy, getIdle(pool));
+        check(proxy, "after the release");
+        remove proxy;
+        endPool(pool);
+    }
+
+    poolSearchTest() {
+        JavaScriptThreadProcessPool pool();
+        hash<auto> h = pool.searchRecords(App, "s1", "a", {}, 1, NOTHING, {});
+        JavaScriptProgramProxy proxy = h.proxy;
+        hash<auto> t = start(auto sub () {
+            cancelSelf();
+            pool.releaseSearch(proxy, "s1");
+        });
+        assertEq("THREAD-CANCELLED", wait(t).err);
+        assertEq(proxy, getIdle(pool));
+        # the next search does not find the old one
+        h = pool.searchRecords(App, "s2", "a", {}, 1, NOTHING, {});
+        assertEq(proxy, h.proxy);
+        pool.releaseSearch(proxy, "s2");
+        check(proxy, "after the search");
+        remove h;
+        remove proxy;
+        endPool(pool);
+    }
+
+    #! the pool can be ended by another thread
+    private endPool(JavaScriptThreadProcessPool pool) {
+        hash<auto> t = start(auto sub () { delete pool; });
+        assertEq({"rv": NOTHING}, wait(t), "the end of the pool");
+    }
+
+    #! Returns the FIFO when the other side has opened it; the test fails and does not wait for ever otherwise
+    private File openFifo(string fifo, int flags) {
+        Queue q();
+        background sub () {
+            File f();
+            f.open2(fifo, flags);
+            q.push(f);
+        }();
+        on_error {
+            # the thread ends
+            File f();
+            f.open2(fifo, O_RDWR | O_NONBLOCK);
+            q.get(Guard);
+        }
+        return q.get(Guard);
+    }
+
+    #! the idle proxy that the pool gives out next
+    private JavaScriptProgramProxy getIdle(JavaScriptThreadProcessPool pool) {
+        JavaScriptProgramProxy rv = pool.get();
+        pool.release(rv);
+        return rv;
+    }
+
+    private TypeScriptActionEventDataProvider getEventProvider() {
+        TypeScriptAppRestConnection conn({"name": "a", "url": "tsrest-answer-test://conn.example.com",
+            "opts": {"token": "a", "addr": "http://127.0.0.1:1"}});
+        return conn.getDataProvider().getChildProviderEx("event");
+    }
+
+    #! the children started from now on do not answer; returns the FIFO in which they report a command
+    private string setSilent() {
+        string rv = sprintf("%s/ready-%d", dir.path, ++fifos);
+        if (mkfifo(rv)) {
+            throw "FIFO-ERROR", strerror();
+        }
+        setenv("TS_PROXY_UNANSWERED_MODE", "silent");
+        setenv("TS_PROXY_UNANSWERED_READY", rv);
+        return rv;
+    }
+
+    #! returns a proxy without a child: its call was cancelled while the child ran it
+    private JavaScriptProgramProxy cancelledCall() {
+        string ready = setSilent();
+        JavaScriptProgramProxy rv();
+        hash<auto> t = start(auto sub () { return call(rv); });
+        openFifo(ready, O_RDONLY).read(1);
+        cancel_thread(t.tid);
+        assertEq("THREAD-CANCELLED", wait(t).err);
+        setenv("TS_PROXY_UNANSWERED_MODE", "right");
+        return rv;
+    }
+
+    #! waits for the process to end, which it does soon after it has been killed
+    private static bool hasEnded(int pid) {
+        try {
+            Process p(pid);
+            return p.wait(Guard);
+        } catch (hash<ExceptionInfo> ex) {
+            # it has ended already
+            return !Process::checkPid(pid);
+        }
+    }
+
+    #! ends the child of the proxy, as if it had ended by itself
+    private endChild(JavaScriptProgramProxy proxy) {
+        Process::terminate(proxy.getInfo()."proxy-pid");
+    }
+
+    #! makes a call that restarts the child, and cancels it at the given stage; returns the PID of the new child, if any
+    private *int cancelRestart(JavaScriptProgramProxy proxy, string stage) {
+        *int rv;
+        setHook({
+            stage: sub (*int pid) {
+                if (stage != "restart") {
+                    rv = pid;
+                }
+                cancelSelf();
+            },
+        });
+        hash<auto> t = start(auto sub () { return call(proxy); });
+        hash<auto> r = wait(t);
+        JavaScriptProgramProxy::setTestChildStartHook();
+        assertEq("THREAD-CANCELLED", r.err, sprintf("%s: %y", stage, r));
+        return rv;
+    }
+
+    #! the proxy works: two calls get their answers from its child
+    private check(JavaScriptProgramProxy proxy, string label) {
+        for (int i = 0; i < 2; ++i) {
+            hash<auto> t = start(auto sub () { return call(proxy); });
+            hash<auto> r = wait(t);
+            assertEq(proxy.getInfo()."proxy-pid", r.rv, sprintf("%s: %y", label, r));
+        }
+    }
+
+    #! returns the PID of the child that answered
+    private auto call(JavaScriptProgramProxy proxy) {
+        return proxy.getAsyncValue(<AsyncCallInfo>{
+            "app": App,
+            "action": "call",
+            "type": "api_function",
+            "label": "test",
+            "key": sprintf("app-%s-call-api_function", App),
+        }, ({}, NOTHING, {"conn_name": "a", "conn_opts": {}})).answer[0];
+    }
+
+    private static setHook(hash<string, code> stages) {
+        JavaScriptProgramProxy::setTestChildStartHook(sub (string stage, *int pid) {
+            if (*code c = remove stages{stage}) {
+                c(pid);
+            }
+        });
+    }
+
+    #! Cancels the calling thread; the caller's next wait or lock sees it
+    private static cancelSelf(*int pid) {
+        int tid = gettid();
+        Counter c(1);
+        background sub () {
+            cancel_thread(tid);
+            c.dec();
+        }();
+        defer_thread_cancel(sub () { c.waitForZero(); });
+    }
+
+    #! runs the code in a thread; see wait()
+    private hash<auto> start(code c) {
+        Queue q();
+        int tid = background sub () {
+            try {
+                q.push({"rv": c()});
+            } catch (hash<ExceptionInfo> ex) {
+                q.push({"err": ex.err, "desc": ex.desc});
+            }
+        }();
+        return {"tid": tid, "q": q};
+    }
+
+    #! returns the result or the error of the thread
+    private hash<auto> wait(hash<auto> t) {
+        Queue q = t.q;
+        return q.get(Guard);
+    }
+}
+%else
+class TsProxyRestartCancelTest inherits QUnit::Test {
+    constructor() : Test("TsProxyRestartCancel", "1.0") {
+        addTestCase("external dependencies", sub () { testSkip("json, process, uuid and yaml modules are required"); });
+        set_return_value(main());
+    }
+}
+%endif

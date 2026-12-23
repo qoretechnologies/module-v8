@@ -62,9 +62,25 @@ number that it did not get, which that parent ignores, so a process that runs du
 children.
 
 What is lost with the child: a record search ends with `SEARCH-ERROR` when its next records are read. For an event
-source, the listener sees the end of the child and restarts it with its events, as when a child ends by itself; when
-the setup of an event ends without a reply, its observer is removed, and a restarted child does not start the event.
-The pool gets a proxy back also from a cancelled thread (`JavaScriptThreadProcessPool::giveBack()`).
+source, the listener sees the end of the child and restarts it with its events, as when a child ends by itself. When
+the first setup of an event ends without a reply, its observer is removed, and a restarted child does not start the
+event. When the setup after a restart does, there is no listener yet that could see the end of the child: the thread
+that restarts it tries again, at most `RetryCounter::MaxRestarts` times in all, and then calls `terminated()` on the
+observers, as when the event function ends by itself (`startRestartThread()`).
+
+## Cancelled Threads
+A lock and a wait raise the pending error of a cancelled thread, so cleanup code that takes a lock runs with
+`defer_thread_cancel()`, or its state would stay behind:
+- a restart ends for every other thread that waits for it (`checkRestart()`), whether it succeeds, fails or is
+  cancelled. The thread that waited sends its command again, and starts the child itself if there is none
+- a child whose start fails or is cancelled is ended, and the proxy has no command socket. The next command finds that
+  before it sends anything (`SOCKET-NOT-OPEN`) and starts a child
+- such a child can have connected before it was ended: a start message counts only with the PID of the child that is
+  being started
+- the master listener, which all proxies share, is started and stopped as a whole; Qore itself defers the cancellation
+  while a destructor runs
+- the pool gets a proxy back from a cancelled thread (`giveBack()`, `releaseSearch()`, `setupEventSource()`,
+  `releaseEventSource()`). A search or an event function that was not released in the child ends with the child
 
 ## Event Listener Flow
 Event actions require a dedicated event socket. The child notifies the parent

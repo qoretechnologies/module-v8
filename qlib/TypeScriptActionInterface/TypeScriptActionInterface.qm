@@ -536,6 +536,9 @@ rest_modifiers: {
     - a command that ends without its complete answer (its thread is cancelled, for example, or a dynamic type or
       options call exceeds its time) ends the \c ts-proxy child process, and the next command starts a new one; every
       answer has the number of its command
+    - a thread that is cancelled while it starts or restarts a \c ts-proxy child process leaves the proxy usable
+    - when a restarted child process does not set up its event source, the restart is tried again, and the observers
+      are told when it fails for good
     - an app's \c ping_response_errors REST modifier declares the errors that its API reports in a successful
       response; the connection's ping, synchronous or polled, fails with the rule's message, where a connection with
       a refused login (Odoo's JSON-RPC answers a wrong password with HTTP 200) passed its test (see

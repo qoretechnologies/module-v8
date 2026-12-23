@@ -3,8 +3,8 @@
 # Copyright 2026 Qore Technologies, s.r.o.
 # SPDX-License-Identifier: MIT
 #
-# Stands for the ts-proxy child process in ts-proxy-unanswered.qtest, which installs it as "ts-proxy" in a directory of
-# its own: it answers each command as TS_PROXY_UNANSWERED_MODE says
+# Stands for the ts-proxy child process in ts-proxy-unanswered.qtest and ts-proxy-restart-cancel.qtest, which install it
+# as "ts-proxy" in a directory of their own: it answers each command as TS_PROXY_UNANSWERED_MODE says
 %modern
 %requires yaml
 %requires TypeScriptProxy
@@ -22,6 +22,19 @@ class Child inherits TypeScriptProxy::TypeScriptProxy {
             if (h.cmd == PC_EXIT) {
                 break;
             }
+            if (mode == "event-end" && h.cmd == PC_SETUP_EVENT) {
+                # the event socket is closed, and the child runs until the parent waits for its end
+                Socket es();
+                es.connectUNIX(path);
+                string msg = makeSend(CC_EVENT_START, {"pkey": getenv("TS_PROXY_PROCESS_KEY"), "pid": getpid()});
+                es.sendi8(msg.size());
+                es.send(msg);
+                sendString(make_yaml(reply));
+                es.close();
+                ReadOnlyFile f(getenv("TS_PROXY_TEST_CLOSE_COMMAND_SOCKET_RELEASE"));
+                f.read(1);
+                exit(0);
+            }
             if (mode == "wrong") {
                 --reply.no;
             } else if (mode == "missing") {
@@ -33,6 +46,12 @@ class Child inherits TypeScriptProxy::TypeScriptProxy {
                 sendString("[");
                 continue;
             } else if (mode == "silent-records" && h.cmd == PC_GET_RECORDS) {
+                continue;
+            } else if (mode == "silent") {
+                # tells the test that the command has arrived
+                File f();
+                f.open2(getenv("TS_PROXY_UNANSWERED_READY"), O_WRONLY);
+                f.write("1");
                 continue;
             }
             sendString(make_yaml(reply));
