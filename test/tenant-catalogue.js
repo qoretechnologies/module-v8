@@ -59,6 +59,43 @@ exports.actionsCatalogue = {
         // requests obj.url with the http module (its shim sends from setImmediate(), with no await of the action)
         api.registerAction(action("http-url", (obj) => new Promise((resolve, reject) => { const req = require(obj.url.startsWith('https:') ? 'https' : 'http').get(obj.url, (res) => { res.resume(); res.on('end', () => resolve({"status": res.statusCode})); }); req.on('error', reject); })));
         api.registerAction(action("post-url", async (obj) => { const r = await fetch(obj.url, {"method": "POST", "body": obj.body}); return {"status": r.status, "body": await r.text()}; }));
+        // the URLs one after the other with obj.client: "fetch", "axios", "http.get", "http.request", "https.get" or
+        // "https.request", each request after the end of the one before it, and the first one after a timer if obj.timer
+        // is set; returns the status or the error of each request
+        api.registerAction(action("requests", async (obj) => {
+            const [name, method] = obj.client.split('.');
+            const send = (url) => new Promise((resolve, reject) => {
+                const done = (res) => {
+                    res.on('error', reject);
+                    res.on('end', () => resolve(res.statusCode));
+                    res.resume();
+                };
+                const lib = require(name);
+                const req = method == 'get' ? lib.get(url, done) : lib.request(url, {"method": "POST"}, done);
+                req.on('error', reject);
+                if (method == 'request') {
+                    req.end('12345');
+                }
+            });
+            if (obj.timer) {
+                await new Promise((r) => setTimeout(r, 1));
+            }
+            const rv = [];
+            for (const url of obj.urls) {
+                try {
+                    if (name == 'fetch') {
+                        rv.push(String((await fetch(url)).status));
+                    } else if (name == 'axios') {
+                        rv.push(String((await axios.get(url, {"responseType": "text"})).status));
+                    } else {
+                        rv.push(String(await send(url)));
+                    }
+                } catch (e) {
+                    rv.push(String(e.message));
+                }
+            }
+            return {"requests": rv};
+        }));
         // the URLs one after the other with axios
         api.registerAction(action("axios-urls", async (obj) => { if (!axios) { return {"skip": true}; } const rv = []; for (const url of obj.urls) { const r = await axios.get(url, {"responseType": "text"}); rv.push(r.status); } return {"statuses": rv}; }));
         api.registerAction(action("axios-url", async (obj) => { if (!axios) { return {"skip": true}; } const r = await axios.get(obj.url, {"responseType": "text"}); return {"status": r.status, "body": r.data}; }));

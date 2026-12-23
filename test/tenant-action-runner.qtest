@@ -10,6 +10,7 @@
 %requires QUnit
 %requires v8
 %requires TypeScriptActionInterface
+%requires FsUtil
 %requires HttpServer
 %requires ConnectionProvider
 %requires RestClient
@@ -121,6 +122,10 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
 
         HttpServer server;
         int port;
+        #! the port of the TLS listener, or @ref nothing without a certificate
+        *int tls_port;
+        #! the directory of the certificate
+        TmpDir tmp("tar-");
     }
 
     constructor() : QUnit::Test("TenantActionRunner", "1.0", \ARGV) {
@@ -133,13 +138,17 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         addTestCase("an exception that nothing catches in a callback ends only the call", \uncaughtTest());
         addTestCase("the time limit", \timeoutTest());
         addTestCase("a request through the tenant's own sandbox", \egressAllowedTest());
-        addTestCase("a private address is refused (fetch and axios)", \egressPrivateTest());
+        addTestCase("a private address is refused (fetch)", \egressPrivateTest());
+        addTestCase("a private address is refused (axios)", \egressPrivateAxiosTest());
         addTestCase("a host name that resolves to a private address is refused", \egressDnsTest());
         addTestCase("a redirect to a denied address is refused at the hop", \egressRedirectTest());
         addTestCase("the host's hook can only refuse more", \egressHookTest());
         addTestCase("every request of a call is checked, also one after an await", \egressAfterAwaitTest());
-        addTestCase("a request after a timer, from the http module and with axios is checked",
-            \egressResumedTest());
+        addTestCase("a request after a timer and from the http module is checked", \egressResumedTest());
+        foreach string client in ("fetch", "axios", "http.get", "http.request", "https.get", "https.request") {
+            addTestCase("each request of a call is checked: " + client, \egressEachRequestTest(), (client,));
+        }
+        addTestCase("every request with axios is checked", \egressResumedAxiosTest());
         addTestCase("a redirect of a request after an await is checked at the hop", \egressRedirectAfterAwaitTest());
         addTestCase("work that a call left makes no request after the call returned", \lateWorkTest());
         addTestCase("a call never gets the program, nor the rights, of an earlier call with another sandbox",
@@ -220,6 +229,19 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         server = new HttpServer(<HttpServerOptionInfo>{});
         server.setDefaultHandler("egress", new EgressHandler());
         port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+        *string pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+            "-out /dev/stdout -days 1 -nodes -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 2>/dev/null");
+        if (*string cert_pem = (pem =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0]) {
+            # trusted in this process, as the client of the bridge can check the certificate of the server
+            File f();
+            f.open2(tmp.path + DirSep + "cert.pem", O_CREAT | O_WRONLY | O_TRUNC, 0600);
+            f.write(cert_pem);
+            f.close();
+            setenv("SSL_CERT_FILE", tmp.path + DirSep + "cert.pem");
+            tls_port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0,
+                "key": new SSLPrivateKey((pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0]),
+                "cert": new SSLCertificate(cert_pem), "enable_h3": False}).port;
+        }
     }
 
     globalTearDown() {
@@ -392,7 +414,11 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         string url = sprintf("http://127.0.0.1:%d/hello", port);
         hash<auto> rv = run(p, "f", "fetch-url", {"url": url});
         assertEq("TS-TENANT-EGRESS-DENIED", rv.err, sprintf("%y", rv));
-        rv = run(p, "f", "axios-url", {"url": url});
+    }
+
+    egressPrivateAxiosTest() {
+        Program p = tenant("fa", netSandbox(True));
+        hash<auto> rv = run(p, "fa", "axios-url", {"url": sprintf("http://127.0.0.1:%d/hello", port)});
         if (rv.result.skip) {
             testSkip("axios is not available (QORE_V8_TEST_NODE_MODULES)");
         }
@@ -435,14 +461,75 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         assertEq({"status": 200}, run(p, "awt", "http-url", {"url": ok}).result);
         assertEq("TS-TENANT-EGRESS-DENIED", run(p, "awt", "http-url", {"url": deny}).err);
         assertEq("TS-TENANT-EGRESS-DENIED", run(p, "awt", "http-url", {"url": "http://10.1.2.3/"}).err);
-        # axios
-        hash<auto> rv = run(p, "awt", "axios-urls", {"urls": (ok, ok)});
+    }
+
+    #! The first request, also after a timer, and the one after another request's end, are checked and metered
+    egressEachRequestTest(string client) {
+        bool tls = client =~ /^https/;
+        if (tls && !tls_port) {
+            testSkip("the openssl program is not available for a certificate");
+        }
+        if (client == "axios" && !ENV.QORE_V8_TEST_NODE_MODULES) {
+            testSkip("axios is not available (QORE_V8_TEST_NODE_MODULES)");
+        }
+        string scheme = tls ? "https" : "http";
+        string base = sprintf("%s://127.0.0.1:%d", scheme, tls ? tls_port : port);
+        string ok = base + "/hello";
+        string id = "each-" + regex_subst(client, "\\.", "-");
+        Program p = tenant(id, netSandbox(False, "10.0.0.0/8"));
+        hash<auto> one = {"out": client =~ /request$/ ? 5 : 0, "in": 5};
+
+        # allowed requests are made, and each one is metered for the connection
+        checkRequests(p, id, client, False, (ok, ok, ok), ("200", "200", "200"), "allowed");
+        checkRequests(p, id, client, True, (ok,), ("200",), "allowed after a timer");
+        assertEq((one, one, one, one), takeMetered(id), client + ": the requests are metered");
+
+        # refused by the host's policy function, by the sandbox's network rules, and at a redirect by the latter
+        string denied = "TS-TENANT-EGRESS-DENIED";
+        hash<string, string> targets = {
+            "the host's policy": base + "/hook-deny",
+            "the sandbox's rules": scheme + "://10.1.2.3/",
+            "a redirect": base + "/redirect-private",
+        };
+        foreach hash<auto> i in (targets.pairIterator()) {
+            # fetch() and axios send this one in the call itself, which egressPrivateTest() and others check
+            if (client !~ /^(fetch|axios)$/) {
+                checkRequests(p, id, client, False, (i.value,), (denied,), i.key + ", first request");
+            }
+            checkRequests(p, id, client, True, (i.value,), (denied,), i.key + ", first request after a timer");
+            checkRequests(p, id, client, False, (ok, i.value), ("200", denied), i.key + ", second request");
+            # a refused request does not end the checks: the next one is allowed, and the one after it is refused
+            checkRequests(p, id, client, False, (i.value, ok, i.value), (denied, "200", denied), i.key
+                + ", after a refused request");
+        }
+    }
+
+    #! Calls the action "requests" and checks the status or the error of each request
+    private checkRequests(Program p, string id, string client, bool timer, softlist<string> urls,
+            softlist<string> expected, string label) {
+        hash<auto> rv = run(p, id, "requests", {"client": client, "timer": timer, "urls": urls},
+            {"connection": "conn-" + id});
+        list<auto> l = map $1 =~ /TS-TENANT-EGRESS-DENIED/ ? "TS-TENANT-EGRESS-DENIED" : $1, rv.result.requests;
+        assertEq(expected, l, sprintf("%s: %s: %y", client, label, rv));
+    }
+
+    #! Returns the bytes of each metered request of the tenant's connection
+    private list<auto> takeMetered(string id) {
+        AutoLock al(meter_lock);
+        return map $1{"out", "in"}, metered, $1.tenant == id && $1.connection == "conn-" + id;
+    }
+
+    egressResumedAxiosTest() {
+        Program p = tenant("awx", netSandbox(False, "10.0.0.0/8"));
+        string ok = sprintf("http://127.0.0.1:%d/hello", port);
+        string deny = sprintf("http://127.0.0.1:%d/hook-deny", port);
+        hash<auto> rv = run(p, "awx", "axios-urls", {"urls": (ok, ok)});
         if (rv.result.skip) {
             testSkip("axios is not available (QORE_V8_TEST_NODE_MODULES)");
         }
         assertEq({"statuses": (200, 200)}, rv.result, sprintf("%y", rv));
-        assertEq("TS-TENANT-EGRESS-DENIED", run(p, "awt", "axios-urls", {"urls": (ok, deny)}).err);
-        assertEq("TS-TENANT-EGRESS-DENIED", run(p, "awt", "axios-urls", {"urls": (ok, "http://10.1.2.3/")}).err);
+        assertEq("TS-TENANT-EGRESS-DENIED", run(p, "awx", "axios-urls", {"urls": (ok, deny)}).err);
+        assertEq("TS-TENANT-EGRESS-DENIED", run(p, "awx", "axios-urls", {"urls": (ok, "http://10.1.2.3/")}).err);
     }
 
     egressRedirectAfterAwaitTest() {
