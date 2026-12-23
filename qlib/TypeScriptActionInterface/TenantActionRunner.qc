@@ -941,6 +941,7 @@ public class TenantActionRunner {
         domain is not the tenant (or the %Qore library has no isolation domains)
     */
     static hash<auto> getActionInfo(hash<TsTenantContext> ctx, string app, string action) {
+        TenantActionRunner::checkStack();
         # a sandboxed caller asks only for its own tenant (qoretechnologies/qore#7227), checked on a copy of the
         # context (qoretechnologies/qore#9266)
         int used;
@@ -999,6 +1000,7 @@ public class TenantActionRunner {
         @throw TS-TENANT-ACTION-ERROR the action failed
     */
     static auto exec(hash<TsTenantContext> ctx, string app, string action, auto request, *hash<auto> request_options) {
+        TenantActionRunner::checkStack();
         # plain data only, copied once when the call enters: the call runs as trusted code, and only the copies are
         # used from here on, so that no later change of the caller's variables reaches it (qoretechnologies/qore#9266)
         # all the values of the call are counted together for the limit of values
@@ -1129,6 +1131,7 @@ public class TenantActionRunner {
     */
     static string startEvents(hash<TsTenantContext> ctx, string app, string action, *hash<auto> options,
             auto checkpoint) {
+        TenantActionRunner::checkStack();
         # plain data only, copied once when the call enters: the source runs as trusted code, and only the copies are
         # used from here on, so that no later change of the caller's variables reaches it, also while its program is
         # built (qoretechnologies/qore#9266)
@@ -1186,7 +1189,6 @@ public class TenantActionRunner {
         hash<AsyncCallInfo> api = TsaiProcessState::getCall(key);
         api.async_call = pgm.call_map{key};
         api.label = sprintf("tenant events: %s", key);
-        string id = UUID::get();
         # the source is created in the trusted call: an object that is created while sandboxed code is on the stack
         # carries its sandbox, and every method of the object would run under it
         TenantEventSource src = call_function(events_call, c.tenant, info.app, pgm, lim.max_queued_events,
@@ -1195,12 +1197,9 @@ public class TenantActionRunner {
                 "connection": c.connection,
                 "capture": capture,
             });
-        {
-            AutoLock al(lock);
-            sources{id} = src;
-        }
+        # the source's own thread releases the call and the program from now on
         started = True;
-        return id;
+        return src.id;
     }
 
     #! Returns the events of a subscription that are queued, oldest first
@@ -1220,6 +1219,7 @@ public class TenantActionRunner {
         after its events)
     */
     static hash<auto> pollEvents(hash<TsTenantContext> ctx, string id, int max = 100, *timeout wait) {
+        TenantActionRunner::checkStack();
         int used;
         hash<TsTenantContext> c = TenantActionRunner::tenantContext(ctx, \used);
         # a source's ID is no authorization: a sandboxed caller polls only its own tenant's sources
@@ -1237,22 +1237,40 @@ public class TenantActionRunner {
         isolation domain is not the tenant (or the %Qore library has no isolation domains)
     */
     static stopEvents(hash<TsTenantContext> ctx, string id) {
+        TenantActionRunner::checkStack();
         int used;
         hash<TsTenantContext> c = TenantActionRunner::tenantContext(ctx, \used);
         # a source's ID is no authorization: a sandboxed caller stops only its own tenant's sources
         # (qoretechnologies/qore#7227)
         TenantActionRunner::checkCallerDomain(new V8::SandboxCapture(), c);
         TenantEventSource src = TenantActionRunner::getSource(c, id);
-        {
-            AutoLock al(lock);
-            remove sources{id};
-        }
         call_function(stop_call, src);
     }
 
     #! Stops an event source; runs as trusted code (see init())
     private:internal static stopSource(TenantEventSource src) {
+        # a source that is no longer listed is always told to stop, also if this thread is cancelled or interrupted
+        defer_thread_cancel(\TenantActionRunner::endSource(), src);
         src.stop();
+    }
+
+    #! Tells an event source to stop, without waiting for it, and removes it from the list
+    private:internal static endSource(TenantEventSource src) {
+        src.requestStop();
+        AutoLock al(lock);
+        remove sources{src.id};
+    }
+
+    #! Raises STACK-LIMIT-EXCEEDED if the thread does not have the stack that giving back what a call takes needs
+    /** Called before a call takes a lock or a place: code that recurses can call the runner at any depth, and nothing
+        must be taken where it cannot be given back.  The releases are nested calls of defer_thread_cancel(), at most
+        three deep, and so is this check, with many more levels (a level can use half the stack of a level of the
+        releases, as code that is called often is compiled).  A call needs more stack than this to run JavaScript.
+    */
+    private:internal static checkStack(int levels = 16) {
+        if (levels) {
+            defer_thread_cancel(\TenantActionRunner::checkStack(), levels - 1);
+        }
     }
 
     #! The exit hook of the runner: stops every event source (see init())
@@ -1263,13 +1281,21 @@ public class TenantActionRunner {
     #! Stops every event source and frees its program; called when the module is unloaded
     static shutdown() [dom=PROCESS_CONTROL] {
         TenantActionRunner::checkTrusted("shutdown");
+        # every source is told to stop before the first is waited for: a wait can be cancelled
+        hash<string, TenantEventSource> all = defer_thread_cancel(\TenantActionRunner::endSources());
+        map $1.stop(), all.iterator();
+    }
+
+    #! Removes every event source from the list and tells it to stop, without waiting for it; returns the sources
+    private:internal static hash<string, TenantEventSource> endSources() {
         hash<string, TenantEventSource> all;
         {
             AutoLock al(lock);
-            all = remove sources;
+            all = sources;
             sources = {};
         }
-        map $1.stop(), all.iterator();
+        map $1.requestStop(), all.iterator();
+        return all;
     }
 
 
@@ -1293,7 +1319,14 @@ public class TenantActionRunner {
     }
 
     #! Releases a call of a tenant's concurrency limit, for the module's own code; never below none
+    /** The thread can be cancelled, or its %Program interrupted: the release is made in either case
+    */
     private:internal static releaseConcurrencyInternal(string tenant) {
+        defer_thread_cancel(\TenantActionRunner::doReleaseConcurrency(), tenant);
+    }
+
+    #! Releases a call of a tenant's concurrency limit; called with the cancellation of the thread deferred
+    private:internal static doReleaseConcurrency(string tenant) {
         AutoLock al(lock);
         if (!running{tenant}) {
             return;
@@ -1318,6 +1351,9 @@ public class TenantActionRunner {
     }
 
     #! Creates an event source and starts its thread; runs as trusted code (see init())
+    /** Either an exception is raised and nothing runs, or the source runs and is listed: once its thread runs, that
+        thread releases the call and the program, so a cancellation or an interrupt is deferred until it is listed
+    */
     private:internal static TenantEventSource startEventThread(string tenant, string app, hash<auto> pgm,
             int max_queued, int heap_limit, auto checkpoint, hash<AsyncCallInfo> api, hash<DataContextInfo> dctx,
             hash<auto> call) {
@@ -1330,8 +1366,16 @@ public class TenantActionRunner {
             dctx = vals.dctx;
         }
         TenantEventSource src(tenant, app, pgm, max_queued, heap_limit, checkpoint);
-        src.start(api, dctx, call);
+        defer_thread_cancel(\TenantActionRunner::beginSource(), src, api, dctx, call);
         return src;
+    }
+
+    #! Starts an event source and lists it; called with the cancellation of the thread deferred
+    private:internal static beginSource(TenantEventSource src, hash<AsyncCallInfo> api, hash<DataContextInfo> dctx,
+            hash<auto> call) {
+        src.start(api, dctx, call);
+        AutoLock al(lock);
+        sources{src.id} = src;
     }
 
 
@@ -1782,6 +1826,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             capture = new V8::SandboxCapture();
             TenantActionRunner::checkCallerDomain(capture, ctx);
         }
+        TenantActionRunner::checkStack();
         # the values that the call gives the program, checked before the program is taken as the trusted call checks
         # them (execCall()), so that it refuses none that this check took (qoretechnologies/qore#9266)
         hash<auto> vals = TenantActionRunner::checkCallValues(work.record
@@ -1798,12 +1843,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             }
             ++running{ctx.tenant};
         }
-        on_exit {
-            AutoLock al(lock);
-            if (!--running{ctx.tenant}) {
-                remove running{ctx.tenant};
-            }
-        }
+        on_exit TenantActionRunner::releaseConcurrencyInternal(ctx.tenant);
 
         hash<auto> pgm = TenantActionRunner::getProgram(ctx.tenant, app);
         # the program is discarded after the call, never used again: work that the call left (a timer, an immediate,
@@ -2192,22 +2232,28 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             # built as trusted code, with no data of the tenant: the app's name is checked against the index
             return call_function(build, app);
         } catch (hash<ExceptionInfo> ex) {
-            {
-                AutoLock al(lock);
-                --count{tenant}{app};
-            }
+            defer_thread_cancel(\TenantActionRunner::doReleaseProgram(), tenant, app);
             TenantActionRunner::rethrowMapped(app, ex);
         }
     }
 
     #! Discards a program that served its call or event source; it is never used again
     /** The trusted code that ran it terminated it before (see execCall() and TenantEventSource::cleanup()); a program
-        whose call did not start ran no code of a call
+        whose call did not start ran no code of a call.  The thread can be cancelled, or its %Program interrupted:
+        the release is made in either case.
     */
     private:internal static releaseProgram(string tenant, string app, hash<auto> pgm) {
+        defer_thread_cancel(\TenantActionRunner::doReleaseProgram(), tenant, app, pgm.id);
+    }
+
+    #! Releases a program of a tenant, and its entry in the program map, if any; called with the cancellation of the
+    #! thread deferred
+    private:internal static doReleaseProgram(string tenant, string app, *string id) {
         AutoLock al(lock);
         --count{tenant}{app};
-        TsaiProcessState::Internal.poolUnmapProgram(pgm.id);
+        if (id) {
+            TsaiProcessState::Internal.poolUnmapProgram(id);
+        }
     }
 
     #! Returns the catalogue of an app: its pool, its script and the directories that its programs may load from
@@ -2275,10 +2321,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             AutoLock al(bridge_lock);
             building{bridge_key} = True;
         }
-        on_exit {
-            AutoLock al(bridge_lock);
-            remove building{bridge_key};
-        }
+        on_exit defer_thread_cancel(\TenantActionRunner::endBuild(), bridge_key);
         V8::JavaScriptProgram pgm(source, script, {
             "restricted": True,
             "roots": src.roots ?? TenantActionRunner::getScriptRoots(dir),
@@ -2287,7 +2330,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         # the apps that the program registers are mapped to the pool that registered the catalogue
         TsaiProcessState::Internal.poolMapProgram(pool, pgm);
         string id = pgm.uniqueHash();
-        on_error TsaiProcessState::Internal.poolUnmapProgram(id);
+        on_error defer_thread_cancel(TsaiProcessState::Internal.poolUnmapProgram, id);
         hash<string, code> calls;
         {
             # the app's action functions are captured in the program's own map; no global state is changed
@@ -2305,16 +2348,19 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         }
         pgm.seal();
         # the build ends at the seal: from now on a request of the program is made only for the call that it serves
-        {
-            AutoLock al(bridge_lock);
-            remove building{bridge_key};
-        }
+        TenantActionRunner::endBuild(bridge_key);
         return {
             "pgm": pgm,
             "id": id,
             "call_map": calls,
             "bridge_key": bridge_key,
         };
+    }
+
+    #! Records that the program with the given bridge is no longer being built
+    private:internal static endBuild(string bridge_key) {
+        AutoLock al(bridge_lock);
+        remove building{bridge_key};
     }
 
     #! The host bridge of the restricted programs: makes a request for the program (JSON in and out)
@@ -2419,6 +2465,9 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             hash<auto> resp;
             # an event source's request can be cancelled by its stop (see TenantEventSource::stop())
             *TenantEventSource src = call.src;
+            if (src) {
+                TenantActionRunner::checkStack();
+            }
             if (src && !src.enterRequest()) {
                 throw ErrorContext, "the event source was stopped";
             }
@@ -2436,7 +2485,8 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                     if (ex.err == "THREAD-CANCELLED") {
                         clear_thread_cancel();
                     }
-                    src.leaveRequest();
+                    # also if the tenant's sandbox is interrupted: a later stop would cancel this thread otherwise
+                    defer_thread_cancel(\src.leaveRequest());
                     if (ex.err == "THREAD-CANCELLED") {
                         throw ErrorContext, "the event source was stopped";
                     }
@@ -2596,6 +2646,8 @@ globalThis.qoreTenantScan = function (entry, root_list) {
 #! An event source of a tenant (module-internal): the app's event function, run on a thread of the runner
 class TenantEventSource {
     public {
+        #! the subscription ID
+        string id = UUID::get();
         string tenant;
         string app;
     }
@@ -2628,14 +2680,15 @@ class TenantEventSource {
         self.checkpoint = checkpoint;
     }
 
-    #! Starts the function's thread and its heap watchdog; called as trusted code
+    #! Starts the function's heap watchdog and its thread; called as trusted code
+    /** If an exception is raised, the function's thread does not run
+    */
     start(hash<AsyncCallInfo> api, hash<DataContextInfo> dctx, hash<auto> call) {
         running = True;
         done.inc();
+        # the watchdog ends as well if the function's thread cannot be started
+        on_error done.dec();
         V8::JavaScriptProgram js = pgm.pgm;
-        Counter started(1);
-        tid = background run(api, dctx, call, started);
-        started.waitForZero();
         # the heap cap: there is no time limit
         background sub () {
             while (done.waitForZero(100ms)) {
@@ -2650,32 +2703,39 @@ class TenantEventSource {
                 }
             }
         }();
+        # last: once this thread runs, it releases the call and the program
+        Counter started(1);
+        tid = background run(api, dctx, call, started);
+        started.waitForZero();
     }
 
     private:internal run(hash<AsyncCallInfo> api, hash<DataContextInfo> dctx, hash<auto> call, Counter started) {
         _tenant_call = call;
-        on_exit cleanup();
+        # a cancellation or an interrupt that is pending cannot end the cleanup at one of its locks
+        on_exit defer_thread_cancel(\cleanup());
         started.dec();
         try {
             runFunction(api, dctx, call);
         } catch (hash<ExceptionInfo> ex) {
-            V8::JavaScriptProgram js = pgm.pgm;
-            m.lock();
-            on_exit m.unlock();
-            # a stop or an overflow ends the function itself: only another error is reported; a heap check that
-            # terminated the program is reported as the memory limit, whether or not the watchdog saw it first
-            if (!stop_flag && !error) {
-                error = js.isOverHeap()
-                    ? TenantEventSource::heapError(app, tenant, heap_limit, js.getOverHeapSize())
-                    : TenantActionRunner::mapError(app, ex);
-            }
+            defer_thread_cancel(\setError(), ex);
         }
     }
 
-    #! The cleanup of the function's thread
-    /** A stop cancels the thread only while it waits in a request of the bridge, which clears the request itself
-        (see enterRequest()), so no cancellation request is pending here
-    */
+    #! Records the error that ended the function; called with the cancellation of the thread deferred
+    private:internal setError(hash<ExceptionInfo> ex) {
+        V8::JavaScriptProgram js = pgm.pgm;
+        m.lock();
+        on_exit m.unlock();
+        # a stop or an overflow ends the function itself: only another error is reported; a heap check that terminated
+        # the program is reported as the memory limit, whether or not the watchdog saw it first
+        if (!stop_flag && !error) {
+            error = js.isOverHeap()
+                ? TenantEventSource::heapError(app, tenant, heap_limit, js.getOverHeapSize())
+                : TenantActionRunner::mapError(app, ex);
+        }
+    }
+
+    #! The cleanup of the function's thread; called with the cancellation of the thread deferred
     private:internal cleanup() {
         # a stop waits for done: it is released whatever the releases raise; the module's own releases, which are
         # not checked as the public ones are
@@ -2814,20 +2874,23 @@ class TenantEventSource {
         under the lock that the request leaves under, so that the cancellation reaches only the request
     */
     stop() {
-        {
-            m.lock();
-            on_exit m.unlock();
-            if (!stop_flag) {
-                stop_flag = True;
-                V8::JavaScriptProgram js = pgm.pgm;
-                js.terminate();
-                if (in_request && request_tid) {
-                    cancel_thread(request_tid, "the tenant's event source was stopped");
-                }
-            }
-            cond.broadcast();
-        }
+        defer_thread_cancel(\requestStop());
         done.waitForZero();
+    }
+
+    #! Ends the function without waiting for its thread, which releases its call and its program itself
+    requestStop() {
+        m.lock();
+        on_exit m.unlock();
+        if (!stop_flag) {
+            stop_flag = True;
+            V8::JavaScriptProgram js = pgm.pgm;
+            js.terminate();
+            if (in_request && request_tid) {
+                cancel_thread(request_tid, "the tenant's event source was stopped");
+            }
+        }
+        cond.broadcast();
     }
 }
 
@@ -2882,6 +2945,7 @@ class ProgramCallBinding {
     }
 
     destructor() {
-        TsaiProcessState::Internal.runnerSetProgramCall(bridge_key);
+        # also in a cancelled thread, or if the caller's sandbox is interrupted: the program serves no call any more
+        defer_thread_cancel(TsaiProcessState::Internal.runnerSetProgramCall, bridge_key);
     }
 }
