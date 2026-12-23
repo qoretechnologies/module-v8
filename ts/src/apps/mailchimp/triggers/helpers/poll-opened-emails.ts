@@ -1,3 +1,4 @@
+import { createPollReporter, withRequestStatus } from '../../../../global/helpers/poll-report';
 import { QorusRequest } from '@qoretechnologies/ts-toolkit';
 import { Debugger } from '../../../../utils/Debugger';
 import { MailchimpError } from '../../constants';
@@ -74,10 +75,13 @@ const getCampaignOpenDetails = async (
 
     return response.data;
   } catch (error) {
-    throw new MailchimpError(
-      `Failed to fetch open details for campaign ${campaignId}: ${
-        error instanceof Error ? error.message : error
-      }`
+    throw withRequestStatus(
+      new MailchimpError(
+        `Failed to fetch open details for campaign ${campaignId}: ${
+          error instanceof Error ? error.message : error
+        }`
+      ),
+      error
     );
   }
 };
@@ -122,10 +126,13 @@ const getAutomationOpenDetails = async (
       email_id: emailId,
     };
   } catch (error) {
-    throw new MailchimpError(
-      `Failed to fetch open details for automation email ${emailId}: ${
-        error instanceof Error ? error.message : error
-      }`
+    throw withRequestStatus(
+      new MailchimpError(
+        `Failed to fetch open details for automation email ${emailId}: ${
+          error instanceof Error ? error.message : error
+        }`
+      ),
+      error
     );
   }
 };
@@ -155,6 +162,7 @@ export const pollMailchimpEmailOpensForTrigger = async (options: {
     should_stop,
   } = options;
 
+  const poll = createPollReporter();
   try {
     let lastPollTime = new Date().toISOString();
 
@@ -271,10 +279,9 @@ export const pollMailchimpEmailOpensForTrigger = async (options: {
         }
 
         lastPollTime = currentPollTime;
+        poll.recovered();
       } catch (error) {
-        Debugger.log(
-          `[${trigger_name}] Error during polling: ${error instanceof Error ? error.message : error}`
-        );
+        poll.failed(error);
       }
 
       await delayOrCancel(DEFAULT_TRIGGER_POLLING_INTERVAL, should_stop);
@@ -282,8 +289,6 @@ export const pollMailchimpEmailOpensForTrigger = async (options: {
 
     Debugger.log(`[${trigger_name}] Polling stopped`);
   } catch (error) {
-    Debugger.log(
-      `[${trigger_name}] Fatal error during polling: ${error instanceof Error ? error.message : error}`
-    );
+    poll.failed(error);
   }
 };

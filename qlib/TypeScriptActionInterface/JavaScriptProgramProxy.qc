@@ -38,6 +38,9 @@ public namespace TypeScriptActionInterface {
 */
 public class JavaScriptProgramProxy inherits TypeScriptProxy {
     public {
+        #! A change in the health of the polling loop, sent over the event socket
+        const PollStateCommand = "EVENT-POLL-STATE";
+
         #! Process name
         const ProcessName = "ts-proxy";
 
@@ -1600,6 +1603,17 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                         info("notify() done for %y", obs.key);
                     } catch (hash<ExceptionInfo> ex) {
                         error("Error notifying observer %y for key %y: %s", obs.key, v.key, get_exception_string(ex));
+                    }
+                }
+                continue;
+            }
+            if (v.cmd == PollStateCommand) {
+                # Once per event source, even when several observers share it
+                if (v.state.typeCode() == NT_INT) {
+                    try {
+                        TSAI::reportPoll(current_event.app, current_event.action, v.state);
+                    } catch () {
+                        # A failing logger must not interrupt the delivery of events and checkpoints
                     }
                 }
                 continue;

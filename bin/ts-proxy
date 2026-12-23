@@ -468,6 +468,12 @@ class TsProxy inherits TypeScriptProxy {
                     return event.stop_flag;
                 },
                 {
+                    "reportPoll": sub (int state) {
+                        safeSendEvent(event_socket, makeSend(JavaScriptProgramProxy::PollStateCommand, {
+                            "key": key,
+                            "state": state,
+                        }));
+                    },
                     "get": auto sub () {
                         return event.checkpoint_state;
                     },

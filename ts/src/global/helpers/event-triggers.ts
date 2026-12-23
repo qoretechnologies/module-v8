@@ -1,3 +1,4 @@
+import { createPollReporter } from './poll-report';
 import { get } from 'lodash';
 import { Debugger } from '../../utils/Debugger';
 import {
@@ -172,6 +173,7 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
     delivered: Array.from(pruneDelivered(delivered)),
   });
 
+  const poll = createPollReporter();
   try {
     const restored = loadTriggerCheckpoint<ICreatedItemsCheckpoint>(trigger_name);
     const recognized = restored?.version === 1 && Array.isArray(restored.delivered);
@@ -193,7 +195,7 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
       await saveTriggerCheckpoint(trigger_name, checkpointOf());
     }
   } catch (error) {
-    Debugger.log(`Error establishing the initial position for trigger: ${trigger_name}`, error);
+    poll.failed(error);
   }
 
   while (!should_stop()) {
@@ -223,10 +225,11 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
       if (updateLastPollTime) {
         updateLastPollTime(new Date());
       }
+      poll.recovered();
     } catch (error) {
       // end this cycle, not the trigger: items that were not delivered are still not recorded as
       // delivered, so the next cycle retries them
-      Debugger.log(`Error during polling data for trigger: ${trigger_name}`, error);
+      poll.failed(error);
     }
 
     await delayOrCancel(DEFAULT_TRIGGER_POLLING_INTERVAL, should_stop);
@@ -429,6 +432,7 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
     ...(lastEvicted ? { evicted: lastEvicted } : {}),
   });
 
+  const poll = createPollReporter();
   try {
     const restored = loadTriggerCheckpoint<IUpdatedItemsCheckpoint>(trigger_name);
     const recognized = restored?.version === 1 && Array.isArray(restored.edits);
@@ -459,7 +463,7 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
       await saveTriggerCheckpoint(trigger_name, checkpointOf(lastSeenEdits));
     }
   } catch (error) {
-    Debugger.log(`Error establishing the initial position for trigger: ${trigger_name}`, error);
+    poll.failed(error);
   }
 
   while (!should_stop()) {
@@ -503,8 +507,9 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
           await saveTriggerCheckpoint(trigger_name, checkpointOf(lastSeenEdits));
         }
       }
+      poll.recovered();
     } catch (error) {
-      Debugger.log(`Error during polling data for trigger: ${trigger_name}`, error);
+      poll.failed(error);
     }
 
     await delayOrCancel(DEFAULT_TRIGGER_POLLING_INTERVAL, should_stop);

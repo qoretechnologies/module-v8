@@ -1,3 +1,4 @@
+import { withRequestStatus } from '../../../global/helpers/poll-report';
 import { EQoreAppActionCode, QoreAppCreator, QorusRequest } from '@qoretechnologies/ts-toolkit';
 import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
@@ -219,6 +220,9 @@ const fetchLatestMeetings = async (options: {
       };
     });
   } catch (error) {
-    throw new ZoomError(`Failed to fetch latest meetings: ${error.message || error}`);
+    throw withRequestStatus(
+      new ZoomError(`Failed to fetch latest meetings: ${error.message || error}`),
+      error
+    );
   }
 };

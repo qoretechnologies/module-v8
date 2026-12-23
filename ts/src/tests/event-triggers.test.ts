@@ -1,3 +1,4 @@
+import { createPollReporter, withRequestStatus } from '../global/helpers/poll-report';
 import {
   pollCreatedItemsForTrigger,
   pollUpdatedItemsForTrigger,
@@ -802,5 +803,80 @@ describe('checkpoint key versions', () => {
     expect(delivered).toEqual(['a']);
     expect(checkpoint.saved).toHaveLength(1);
     expect(checkpoint.state).toEqual({ version: 1, edits: [['a', 1000]] });
+  });
+});
+
+describe('poll warnings', () => {
+  it('keeps state per run and tolerates a throwing host and malformed errors', () => {
+    const reportPoll = jest.fn(() => {
+      throw new Error('logger unavailable');
+    });
+    const checkpoint = { ...makeCheckpoint(), reportPoll };
+    const first = runWithTriggerCheckpoint(checkpoint, createPollReporter);
+    const second = runWithTriggerCheckpoint(checkpoint, createPollReporter);
+    first.recovered();
+    first.failed({ statusCode: 'not a number' });
+    first.failed({
+      get statusCode() {
+        throw new Error('unreadable');
+      },
+    });
+    second.failed(new Error('untrusted message'));
+    first.recovered();
+    first.recovered();
+    expect(reportPoll.mock.calls).toEqual([[-2], [-2], [0]]);
+  });
+
+  it.each(['created', 'updated'])('reports changes and recovery for %s items', async (kind) => {
+    const { createServer } = await import('node:http');
+    const { QorusRequest } = await import('@qoretechnologies/ts-toolkit');
+    const replies = [401, 401, 503, 200, 200, 0, 0, 200, 401];
+    const attempts = replies.length;
+    let polls = 0;
+    const server = createServer((req, res) => {
+      const status = replies.shift();
+      if (!status) {
+        req.socket.destroy();
+        return;
+      }
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status, desc: 'private upstream detail', err: 'request failed' }));
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    try {
+      const address = server.address();
+      if (!address || typeof address === 'string') throw new Error('expected a loopback port');
+      const reportPoll = jest.fn();
+      const checkpoint = { ...makeCheckpoint(), reportPoll };
+      const opts = {
+        trigger_name: 'synthetic_poll',
+        uniqueField: 'id',
+        updatedDateField: 'updated',
+        getItems: async (): Promise<ITestItem[]> => {
+          ++polls;
+          try {
+            await QorusRequest.get(
+              { path: '/items' },
+              { url: `http://127.0.0.1:${address.port}`, endpointId: 'synthetic' }
+            );
+          } catch (error) {
+            throw withRequestStatus(new Error('private app detail'), error);
+          }
+          return [];
+        },
+        update: jest.fn(),
+        should_stop: () => polls >= attempts,
+      };
+      await runWithTriggerCheckpoint(checkpoint, () =>
+        kind === 'created'
+          ? pollCreatedItemsForTrigger<ITestItem>(opts)
+          : pollUpdatedItemsForTrigger<ITestItem>(opts)
+      );
+      expect(replies).toEqual([]);
+      expect(reportPoll.mock.calls).toEqual([[401], [503], [0], [-1], [0], [401]]);
+    } finally {
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
   });
 });

@@ -51,6 +51,7 @@
  * ```
  */
 
+import { withRequestStatus } from './poll-report';
 import { IQoreAllowedValue, QorusRequest } from '@qoretechnologies/ts-toolkit';
 import { get, omit } from 'lodash';
 import { Debugger } from '../../utils/Debugger';
@@ -637,7 +638,7 @@ export abstract class QoreApiClient {
   protected handleError(error: any, context: ErrorContext): never {
     const message = `Error calling ${this.config.appName} API for ${context.baseUrl}${context.path}: ${error.message || error}`;
     Debugger.log(message, error);
-    throw new Error(message);
+    throw withRequestStatus(new Error(message), error);
   }
 
   /**

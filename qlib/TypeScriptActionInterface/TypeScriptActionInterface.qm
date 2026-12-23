@@ -462,6 +462,8 @@ rest_modifiers: {
       longer print its arguments or its answer, and the error for a call that cannot be serialized names its
       arguments only: they put a connection's access token and refresh token into the host's log
       (qoretechnologies/qorus#1125).
+    - @ref TypeScriptActionEventDataProvider warns the host when polling fails, the reported failure changes or
+      polling recovers, including the HTTP status when available (qoretechnologies/qore#9896).
 
     @section TypeScriptActionInterface_v1_1 TypeScriptActionInterface v1.1
     - Added support for Google apps.

@@ -1278,6 +1278,11 @@ exports.actionsCatalogue = {
             */
             "event_function": async function(ctx, update, should_stop, checkpoint) {
                 const restored = checkpoint ? checkpoint.get() : undefined;
+                if (restored && restored.report) {
+                    checkpoint.reportPoll(401);
+                    checkpoint.reportPoll(-1);
+                    checkpoint.reportPoll(0);
+                }
                 update({
                     "name": "checkpoint-event",
                     // report what the previous run left behind, so the test can assert restoration
