@@ -10,7 +10,9 @@
       such as the end of the call's own timer; an exception that such a callback throws and that nothing catches is
       raised by the wait
     - @ref V8::JavaScriptProgram::terminate() "JavaScriptProgram::terminate()" also ends the promise jobs that are queued
-      when it is called; a wait for a promise could run them afterwards, without an end if they had none
+      when it is called; a wait for a promise could run them afterwards, without an end if they had none; a call that is
+      stopped ends also when its code is run by the conversion of a value, such as a getter of an object given to %Qore,
+      and the conversion of a value ends with it
     - deeply nested values are refused with an error: a value with more than 1,000 levels of lists, hashes, arrays
       or objects in a conversion between %Qore and JavaScript (the levels of conversions nested in one thread are
       counted together) raises \c JAVASCRIPT-VALUE-ERROR, and a thread whose

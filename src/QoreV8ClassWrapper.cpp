@@ -339,8 +339,9 @@ void QoreV8ClassWrapper::constructor_callback(const v8::FunctionCallbackInfo<v8:
     QoreV8ClassData* cls_data = reinterpret_cast<QoreV8ClassData*>(
         v8::Local<v8::External>::Cast(v)->Value());
 
-    ExceptionSink xsink;
     QoreV8Program* pgm = cls_data->pgm;
+    QoreV8CallbackTermination termination(isolate, pgm);
+    ExceptionSink xsink;
     const QoreClass* cls = cls_data->cls;
 
     // Marshal arguments
@@ -417,8 +418,9 @@ void QoreV8ClassWrapper::method_callback(const v8::FunctionCallbackInfo<v8::Valu
     QoreV8MethodData* mdata = reinterpret_cast<QoreV8MethodData*>(
         v8::Local<v8::External>::Cast(v)->Value());
 
-    ExceptionSink xsink;
     QoreV8Program* pgm = mdata->pgm;
+    QoreV8CallbackTermination termination(isolate, pgm);
+    ExceptionSink xsink;
 
     // Extract QoreObject from 'this'
     v8::Local<v8::Object> js_this = info.This();
@@ -488,8 +490,9 @@ void QoreV8ClassWrapper::static_method_callback(const v8::FunctionCallbackInfo<v
     QoreV8MethodData* mdata = reinterpret_cast<QoreV8MethodData*>(
         v8::Local<v8::External>::Cast(v)->Value());
 
-    ExceptionSink xsink;
     QoreV8Program* pgm = mdata->pgm;
+    QoreV8CallbackTermination termination(isolate, pgm);
+    ExceptionSink xsink;
     const QoreClass* cls = mdata->cls;
 
     // Find the static method
@@ -763,6 +766,7 @@ void QoreV8ClassWrapper::member_setter(v8::Local<v8::Name> property,
     }
 
     // Convert V8 value to QoreValue
+    QoreV8CallbackTermination termination(isolate, mhdata->pgm);
     ExceptionSink xsink;
     ValueHolder qval(mhdata->pgm->getQoreValue(&xsink, value), &xsink);
     if (xsink) {

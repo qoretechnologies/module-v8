@@ -254,6 +254,21 @@ public:
         return terminated.load();
     }
 
+    //! Raises an exception and returns true if the program was terminated
+    /** Called after each step of a conversion that can run JavaScript code (a getter, a proxy, toString()): the
+        termination ends the code that it hits, once, so that the code of the next step would run without a limit
+    */
+    DLLLOCAL bool raiseTerminated(ExceptionSink* xsink) const {
+        if (!terminated.load()) {
+            return false;
+        }
+        if (xsink && !*xsink) {
+            xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "The JavaScriptProgram was terminated and can no "
+                "longer be used");
+        }
+        return true;
+    }
+
     //! Returns true if a heap check found the cap exceeded
     DLLLOCAL bool isOverHeap() const {
         return over_heap.load();
@@ -1303,6 +1318,38 @@ public:
 
 private:
     QoreV8Dereferencable* i;
+};
+
+//! Ends the JavaScript code that called Qore code if the program was terminated meanwhile
+/** A termination ends the JavaScript code that it hits.  If that code was run by Qore code that JavaScript called (a
+    getter of an argument that is converted, a call, a wait), V8 has done with the termination when the inner code has
+    ended, and the outer code, or the next queued promise job, would run on; the termination is requested again here.
+
+    Created on the stack in each callback that V8 calls and that can run JavaScript, before the values of the callback,
+    so that it is destroyed after them.  The program is in use by the calling thread until the outermost entry into it has
+    ended, so it exists here even if the callback released its last reference (see QoreV8Program::decrementOpcount()).
+    A program that was terminated is never used again, and it has an isolate of its own, so that a termination that is
+    still pending when all code has ended can hit no other code.
+*/
+class QoreV8CallbackTermination {
+public:
+    DLLLOCAL QoreV8CallbackTermination(v8::Isolate* isolate, QoreV8Program* pgm) : isolate(isolate), pgm(pgm) {
+        assert(pgm);
+    }
+
+    DLLLOCAL ~QoreV8CallbackTermination() {
+        // a forked child takes no lock of V8 that another thread of the parent could have held (see terminate())
+        if (pgm->isTerminated() && !qore_v8_forked_child()) {
+            isolate->TerminateExecution();
+        }
+    }
+
+    QoreV8CallbackTermination(const QoreV8CallbackTermination&) = delete;
+    QoreV8CallbackTermination& operator=(const QoreV8CallbackTermination&) = delete;
+
+private:
+    v8::Isolate* isolate;
+    QoreV8Program* pgm;
 };
 
 #endif

@@ -375,6 +375,7 @@ void QoreV8NamespaceWrapper::call_function(const v8::FunctionCallbackInfo<v8::Va
     v8::Local<v8::External> ext = v8::Local<v8::External>::Cast(v);
     QoreV8FunctionData* func_data = reinterpret_cast<QoreV8FunctionData*>(ext->Value());
 
+    QoreV8CallbackTermination termination(isolate, func_data->pgm);
     ExceptionSink xsink;
 
     // Marshal arguments

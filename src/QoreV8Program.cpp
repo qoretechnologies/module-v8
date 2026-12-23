@@ -982,6 +982,7 @@ static void qore_v8_restricted_bridge(const v8::FunctionCallbackInfo<v8::Value>&
         QoreV8Program::raiseV8Exception(xsink, isolate);
         return;
     }
+    QoreV8CallbackTermination termination(isolate, pgm);
     if (info.Length() != 1 || !info[0]->IsString()) {
         xsink.raiseException("JAVASCRIPT-PROGRAM-ERROR", "the network bridge takes one string");
         QoreV8Program::raiseV8Exception(xsink, isolate);
@@ -1777,6 +1778,12 @@ int QoreV8Program::saveQoreReferenceDefault(const QoreValue& rv, ExceptionSink& 
 
 int QoreV8Program::checkException(ExceptionSink* xsink, const v8::TryCatch& tryCatch) const {
     if (tryCatch.HasCaught()) {
+        // the conversion of an exception can run JavaScript code in each step: toString(), the getters of the properties
+        // and that of the stack; a termination that was caught has no value and runs none
+        const bool runs_code = !tryCatch.HasTerminated();
+        if (runs_code && raiseTerminated(xsink)) {
+            return -1;
+        }
         v8::Local<v8::Value> ex = tryCatch.Exception();
         if (!*ex) {
             xsink->raiseException("JAVASCRIPT-EXCEPTION", "empty exception thrown at unknown source location");
@@ -1785,6 +1792,9 @@ int QoreV8Program::checkException(ExceptionSink* xsink, const v8::TryCatch& tryC
 
         // convert to a string
         v8::String::Utf8Value exception(isolate, ex);
+        if (runs_code && raiseTerminated(xsink)) {
+            return -1;
+        }
 
         v8::Local<v8::Context> context(isolate->GetCurrentContext());
 
@@ -1802,6 +1812,9 @@ int QoreV8Program::checkException(ExceptionSink* xsink, const v8::TryCatch& tryC
             }
         } else {
             arg = const_cast<QoreV8Program*>(this)->getQoreValue(xsink, ex);
+        }
+        if (runs_code && raiseTerminated(xsink)) {
+            return -1;
         }
 
         v8::Local<v8::Message> msg = tryCatch.Message();
@@ -1900,6 +1913,10 @@ QoreValue QoreV8Program::getQoreValue(ExceptionSink* xsink, v8::Local<v8::Value>
         ReferenceHolder<QoreListNode> rv(new QoreListNode(autoTypeInfo), xsink);
         for (uint32_t i = 0, e = array->Length(); i < e; ++i) {
             v8::MaybeLocal<v8::Value> val = array->Get(context, i);
+            // the getter of an element that is terminated is no reason to read the next one
+            if (raiseTerminated(xsink)) {
+                return QoreValue();
+            }
             if (val.IsEmpty()) {
                 rv->push(QoreValue(), xsink);
                 continue;
@@ -2340,8 +2357,9 @@ static void call_callref(const v8::FunctionCallbackInfo<v8::Value>& info) {
     v8::Local<v8::External> ext = v8::Local<v8::External>::Cast(v);
     // valid while the function exists: the function owns it (qoretechnologies/qore#7955)
     QoreV8CallbackInfo* cbinfo = reinterpret_cast<QoreV8CallbackInfo*>(ext->Value());
+    QoreV8CallbackTermination termination(isolate, cbinfo->pgm);
     ExceptionSink xsink;
-    ReferenceHolder<ResolvedCallReferenceNode> call(cbinfo ? cbinfo->getCall(&xsink) : nullptr, &xsink);
+    ReferenceHolder<ResolvedCallReferenceNode> call(cbinfo->getCall(&xsink), &xsink);
     if (!call) {
         if (!xsink) {
             xsink.raiseException("CALLBACK-ERROR", "Cannot call a callback that has already gone out of scope");

@@ -97,6 +97,7 @@ static void resolve_promise(const v8::FunctionCallbackInfo<v8::Value>& info) {
     // valid while the function exists: the function owns it (qoretechnologies/qore#7958)
     QoreV8PromiseFunctionData* fdata = reinterpret_cast<QoreV8PromiseFunctionData*>(ext->Value());
     v8::Isolate* isolate = info.GetIsolate();
+    QoreV8CallbackTermination termination(isolate, fdata->pgm);
     ExceptionSink xsink;
     v8::Local<v8::Promise> p;
     ReferenceHolder<ResolvedCallReferenceNode> call(fdata->getCall(isolate, p), &xsink);
