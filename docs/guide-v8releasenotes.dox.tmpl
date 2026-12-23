@@ -24,6 +24,9 @@
       the program are reset with the isolate's lock held, the Qore values that the program releases are released
       after its destruction, and the module's shutdown waits for a destruction in progress before it frees the
       program's environment
+    - an exception that an app's code throws after a call of its function has ended is logged and no longer raised
+      instead of the result of the call; a program of the in-process pool that was terminated is replaced before the next
+      call
     - a plain JavaScript object passed to a %Qore function, constructor or method that takes a \c hash is now passed as a
       \c hash (see @ref v8javascript_javascript_objects_as_hashes); it was passed as a @ref V8::JavaScriptObject,
       which no such parameter accepts, so JavaScript code could not call these %Qore APIs

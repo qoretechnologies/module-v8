@@ -1,0 +1,250 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires v8
+%requires QUnit
+%requires Logger
+%requires DataProvider
+%requires TypeScriptActionInterface
+
+%exec-class LateErrorTest
+
+#! Counts and refuses messages
+class RefusingLogger inherits Logger {
+    public {
+        list<string> messages = ();
+        bool refuse = False;
+    }
+
+    constructor() : Logger("late-error", LoggerLevel::getLevelAll()) {
+    }
+
+    logArgs(LoggerLevel level, string fmt, auto args) {
+        string msg = vsprintf(fmt, args);
+        if (msg !~ /after the call by work left/) {
+            return;
+        }
+        messages += msg;
+        if (refuse) {
+            throw "LOGGER-ERROR", "the message is refused";
+        }
+    }
+}
+
+#! An error thrown after a call has ended is logged and not raised
+/** The cases run without a pool, with the in-process pool and with the process server
+*/
+class LateErrorTest inherits QUnit::Test {
+    public {
+        const First = "first";
+    }
+
+    private {
+        static JavaScriptProgramPool pool;
+        # the program that made the last call of the hook
+        static *JavaScriptProgram pgm;
+        static code hook;
+        # a program does not keep a reference to the code that it is given
+        static list<code> hooks = ();
+        RefusingLogger logger();
+    }
+
+    constructor() : Test("late error test", "1.0", \ARGV) {
+        foreach string mode in ("direct", "pool", "server") {
+            addTestCase(mode + ": start", \start(), mode);
+            foreach list<string> l in (("limit", "later"), ("result", "later"), ("result-next-pass",
+                    "later-next-pass"), ("limit", "later-error"), ("result", "later-error")) {
+                addTestCase(sprintf("%s: %s, then %s", mode, l[0], l[1]), \laterTest(), (mode, l[0], l[1]));
+            }
+            addTestCase(mode + ": a call gets its result when work of its own fails", \ownTest(), mode);
+            if (mode != "server") {
+                addTestCase(mode + ": a logger that refuses the message", \loggerTest());
+            }
+            if (mode == "direct") {
+                addTestCase(mode + ": the calling thread is cancelled in the last pass", \cancelTest());
+            }
+            addTestCase(mode + ": stop", \stop());
+        }
+        foreach string mode in ("pool", "direct") {
+            addTestCase(mode + ": start", \start(), mode);
+            addTestCase(mode + ": the program is stopped in the last pass", \terminateTest(), mode);
+            addTestCase(mode + ": stop", \stop());
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        DataProvider::setGlobalLogger(logger);
+        string script = get_script_dir() + "/late-error-catalogue.js";
+        # the server's child processes load the app from the script
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        pool = new JavaScriptProgramPool("var exports = {};
+async function runWithTimeout(promise, delay) {
+    let timer;
+    const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timed out')), delay); });
+    return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
+}
+" + ReadOnlyFile::readTextFile(script), script, sub (JavaScriptProgram p) {
+            code c = bool sub () { LateErrorTest::pgm = p; return LateErrorTest::hook(); };
+            hooks += c;
+            p.getGlobal().setProperty("lateErrorHook", c);
+            p.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+        });
+        TypeScriptActionInterface::initApp("late-error", True);
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+        TypeScriptActionInterface::shutdownInProcessServer();
+    }
+
+    start(string mode) {
+        if (mode == "pool") {
+            TypeScriptActionInterface::setInProcessServer(new JavaScriptInProcessPool(pool, 1));
+        } else if (mode == "server") {
+            assertTrue(TypeScriptActionInterface::startServer());
+        }
+        assertEq(mode == "pool", exists TypeScriptActionInterface::checkInProcessServer());
+        assertEq(mode == "server", TypeScriptActionInterface::checkServer());
+    }
+
+    stop() {
+        TypeScriptActionInterface::shutdownServer();
+        TypeScriptActionInterface::shutdownInProcessServer();
+        assertNothing(TypeScriptActionInterface::checkInProcessServer());
+        assertFalse(TypeScriptActionInterface::checkServer());
+    }
+
+    private static auto call(string action, string label) {
+        TypeScriptAppRestConnection conn({"name": label, "url": "tsrest-late-error://api.example.com",
+            "opts": {"label": label}});
+        return conn.getDataProvider().getChildProviderEx(action).doRequest({"label": label});
+    }
+
+    private static int thrown() {
+        return LateErrorTest::call("thrown", "count").thrown;
+    }
+
+    #! Makes a call that leaves work, and drops the messages about it
+    private leave(string action) {
+        if (action == "limit") {
+            assertThrows("JAVASCRIPT-ASYNC-ERROR", "timed out", \LateErrorTest::call(), (action, First));
+        } else {
+            assertEq(First, call(action, First).label);
+        }
+        logger.messages = ();
+    }
+
+    #! The message has the app and the action of the call, and nothing of the error
+    private checkLog() {
+        assertEq(1, logger.messages.size());
+        assertRegex("late-error.*(later|own)", logger.messages[0]);
+        assertNRegex(First + " *$|late error of|EXCEPTION", logger.messages[0]);
+    }
+
+    laterTest(string mode, string first, string later) {
+        int count = thrown();
+        leave(first);
+        try {
+            assertEq("second", call(later, "second").label);
+            assertNeq("later-error", later);
+        } catch (hash<ExceptionInfo> ex) {
+            # everything that the caller gets: the description, the argument, the call stack and any other exception
+            string all = sprintf("%N", ex) + get_exception_string(ex);
+            assertNRegex(First + " *$|late error of", all);
+            assertEq("later-error", later, all);
+            assertRegex("own error", ex.desc);
+        }
+        if (mode != "server") {
+            checkLog();
+        }
+        # the error was thrown, in the program of these calls: the case is not empty
+        assertEq(count + 1, thrown());
+    }
+
+    ownTest(string mode) {
+        int count = thrown();
+        logger.messages = ();
+        assertEq("own", call("own", "own").label);
+        if (mode != "server") {
+            checkLog();
+        }
+        assertEq(count + 1, thrown());
+    }
+
+    loggerTest() {
+        int count = thrown();
+        leave("result");
+        logger.refuse = True;
+        on_exit logger.refuse = False;
+        assertEq("second", call("later", "second").label);
+        checkLog();
+        assertEq(count + 1, thrown());
+    }
+
+    #! Makes the later call in a thread of its own, and returns what it gives
+    private hash<auto> laterInThread(code action) {
+        leave("result-hook");
+        remove pgm;
+        Queue q();
+        Counter started(1);
+        int tid = background sub () {
+            started.waitForZero();
+            hash<auto> rv;
+            try {
+                rv.result = LateErrorTest::call("later-next-pass-text", "second");
+            } catch (hash<ExceptionInfo> ex) {
+                rv.ex = ex;
+            }
+            q.push(rv);
+        }();
+        hook = bool sub () { return action(tid); };
+        started.dec();
+        return q.get();
+    }
+
+    #! The cancellation is raised to the thread after the pass, and not the error of the work
+    cancelTest() {
+        int count = thrown();
+        hash<auto> rv = laterInThread(bool sub (int tid) {
+            # a thread cannot cancel itself
+            Counter done(1);
+            background sub () { cancel_thread(tid, "test"); done.dec(); }();
+            defer_thread_cancel(\done.waitForZero());
+            return False;
+        });
+        assertEq("THREAD-CANCELLED", rv.ex.err);
+        assertNRegex(First + " *$|late error of", sprintf("%N", rv.ex) + get_exception_string(rv.ex));
+        assertEq(count + 1, thrown());
+    }
+
+    #! The stop is raised, and not as an error of the program's code; the pool does not use the program again
+    terminateTest(string mode) {
+        hash<auto> rv = laterInThread(bool sub (int tid) { pgm.terminate(); return True; });
+        # the stop was made in this case
+        assertTrue(pgm && pgm.isTerminated());
+        assertEq("JAVASCRIPT-PROGRAM-ERROR", rv.ex.err);
+        assertRegex("was terminated", rv.ex.desc);
+        assertNothing(rv.ex.arg);
+        assertNothing(rv.ex.next);
+        assertNothing(rv.result);
+        if (mode == "pool") {
+            JavaScriptInProcessPool ip = TypeScriptActionInterface::checkInProcessServer();
+            for (int i = 0; i < 3; ++i) {
+                assertEq("next", call("later", "next").label);
+            }
+            # there is one program, and not the one that was stopped
+            hash<InProcessProgramInfo> info = ip.get();
+            on_exit ip.release(info);
+            assertFalse(info.pgm.isTerminated());
+            assertNeq(pgm.uniqueHash(), info.id);
+        }
+    }
+}

@@ -409,6 +409,36 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         return TypeScriptActionDataProviderBase::execAsyncValueDirectUnchecked(logger, api, args);
     }
 
+    #! Runs the callbacks that are ready in a program after a call has ended
+    /** An error here is not an error of the call, which has its result or its error already: it comes from work that is
+        left in the program.  It is not raised, and one message without its details is logged.  A thread with too little
+        stack left for the event loop skips the pass.
+
+        A stop of the program is raised.  A cancellation of the thread or an interrupt of the caller stays set.
+
+        @param js the program of the call
+        @param label the label of the call for the log message
+
+        @throw JAVASCRIPT-PROGRAM-ERROR the program was terminated
+    */
+    private:internal static spinAfterCall(JavaScriptProgram js, string label) {
+        try {
+            js.spinOnce();
+        } catch (hash<ExceptionInfo> ex) {
+            if (js.isTerminated()) {
+                throw "JAVASCRIPT-PROGRAM-ERROR", "The JavaScriptProgram was terminated and can no longer be used";
+            }
+            if (ex.err != "STACK-LIMIT-EXCEEDED") {
+                try {
+                    TSAI::error("%y: ignored an exception raised after the call by work left in the program", label);
+                } catch () {
+                    # the caller gets the result of the call also when the message cannot be logged; a cancellation stays
+                    # set, and is raised where the thread can next be cancelled
+                }
+            }
+        }
+    }
+
     #! The unchecked implementation of execAsyncValueDirect(), for the module's own code
     private:internal static auto execAsyncValueDirectUnchecked(*LoggerInterface logger, hash<AsyncCallInfo> api,
             *softlist<auto> args) {
@@ -464,16 +494,9 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             # upstream keep-alive idle timeout (~15s) when the connection is left open after the response
             # a terminated program (the call was stopped or timed out) is not spun again: it refuses every entry, and
             # the error that ended the wait is the one reported (qoretechnologies/qore#7284)
-            # a thread with too little stack left for the event loop skips this pump: it never turns a call that has its
-            # result into an error
+            # this pump never turns a call that has its result into an error; see spinAfterCall()
             on_exit if (!js.isTerminated()) {
-                try {
-                    js.spinOnce();
-                } catch (hash<ExceptionInfo> ex) {
-                    if (ex.err != "STACK-LIMIT-EXCEEDED") {
-                        rethrow;
-                    }
-                }
+                TypeScriptActionDataProviderBase::spinAfterCall(js, api.label);
             }
 
             try {
