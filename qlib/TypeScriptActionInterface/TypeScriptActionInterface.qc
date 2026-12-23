@@ -5755,7 +5755,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
     private:internal static postProcessDynamicTypeInfoIntern(*LoggerInterface logger, hash<AsyncCallInfo> call,
             *softlist<auto> args, reference<*hash<auto>> info) {
         if (args[0].conn_name && (auto req = DataProviderDataContextHelper::get())) {
-            TSAI::info("postProcessDynamicTypeInfoIntern() req: %y", req);
+            TSAI::info("postProcessDynamicTypeInfoIntern(): using the %s of the context", req.type());
             if (req.typeCode() == NT_LIST) {
                 # can be a list when the context data is set as the acutal args from ts-proxy
                 args = req;
@@ -5775,8 +5775,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 new_call.label = sprintf("Ad-hoc reference data function for app %y action %y option %y field %y",
                     call.app, call.action, call.key, i.key),
                 new_call.async_call = c;
-                info.fields{i.key}.allowed_values = TypeScriptActionDataProviderBase::getAsyncValueArgs(logger,
-                    new_call, args);
+                info.fields{i.key}.allowed_values = callFieldFunction(logger, new_call, args);
             }
             if (i.value.get_element_allowed_values.callp()) {
                 code c = remove info.fields{i.key}.get_element_allowed_values;
@@ -5785,8 +5784,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 new_call.label = sprintf("Ad-hoc element reference data function for app %y action %y option %y "
                     "field %y", call.app, call.action, call.key, i.key),
                 new_call.async_call = c;
-                info.fields{i.key}.element_allowed_values = TypeScriptActionDataProviderBase::getAsyncValueArgs(logger,
-                    new_call, args);
+                info.fields{i.key}.element_allowed_values = callFieldFunction(logger, new_call, args);
             }
             if (i.value.get_default_value.callp()) {
                 code c = remove info.fields{i.key}.get_default_value;
@@ -5795,10 +5793,16 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 new_call.label = sprintf("Ad-hoc default value function for app %y action %y option %y field %y",
                     call.app, call.action, call.key, i.key),
                 new_call.async_call = c;
-                info.fields{i.key}.default_value = TypeScriptActionDataProviderBase::getAsyncValueArgs(logger,
-                    new_call, args);
+                info.fields{i.key}.default_value = callFieldFunction(logger, new_call, args);
             }
         }
+    }
+
+    #! Calls a function of a field of a dynamic type directly, in the program that returned it: it has no call key
+    private:internal static auto callFieldFunction(*LoggerInterface logger, hash<AsyncCallInfo> call,
+            *softlist<auto> args) {
+        on_error rethrow $1.err, sprintf("%s (context: %s)", $1.desc, call.label);
+        return TsaiProcessState::Internal.execAsyncValueDirect(logger, call, args);
     }
 
     static resolveDynamicType(TypeScriptActionDataProviderBase prov, auto req, HashDataType type) {

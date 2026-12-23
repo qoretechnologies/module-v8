@@ -158,6 +158,10 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         addTestCase("with the module's in-process pool, a sandboxed caller's calls still run in its program",
             \inProcessPoolTest());
         addTestCase("the meter gets the bytes that were sent: none for a refused request", \egressMeterTest());
+        addTestCase("nested option functions run in the caller's program", \nestedOptionFunctionsTest());
+        addTestCase("the requests of nested option functions after an await have the call's context",
+            \nestedEgressTest());
+        addTestCase("a nested option function that throws", \nestedErrorTest());
         # last: the app is refused for every tenant once an action needs a builtin that tenants do not get
         addTestCase("a builtin that tenants do not get", \unsupportedTest());
         set_return_value(main());
@@ -673,5 +677,123 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         assertEq({"timeout_ms": 500}, rv.arg);
         # the terminated program was discarded: the tenant's next call gets a new program, which works
         assertEq({"req": NOTHING, "url": "https://api.example.com"}, run(p, "d", "echo", NOTHING).result);
+    }
+
+    public {
+        #! the code that reads the values that the functions of the fields of an option's type give
+        const FieldsSource = "%modern
+%requires TypeScriptActionInterface
+hash<auto> sub fields(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
+    AbstractDataProvider prov = conn.getDataProvider().getChildProviderEx(\"dynamic-fields\");
+    return map {$1.key: (map $1.value, $1.value.getAllowedValues()) ?? (map $1.value, $1.value.getElementAllowedValues()) ?? $1.value.getDefaultValue()}, prov.getRequestType().getFields().fields.getType().getFields().pairIterator();
+}
+";
+    }
+
+    #! checks the values for a caller: a sandboxed one for a tenant, otherwise trusted code
+    private checkFieldValues(string runtime, TypeScriptAppRestConnection c, *string tenant) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(FieldsSource, "fields");
+        if (tenant) {
+            p.setSandboxManager(TenantActionRunnerTest::domainSandbox(tenant));
+        }
+        assertEq({"allowed": ("allowed-" + runtime,), "list": ("element-" + runtime,), "default": "default-" + runtime},
+            p.callFunction("fields", c), c.name);
+    }
+
+    nestedOptionFunctionsTest() {
+        # with the module's in-process pool, whose programs call the functions of trusted code
+        TypeScriptActionInterface::startInProcessServerOnDemand(catalogue_pool, 2);
+        on_exit {
+            TypeScriptActionInterface::shutdownInProcessServer();
+            TypeScriptActionInterface::disableInProcessServerOnDemand();
+        }
+        checkFieldValues("full", conn("trusted-fields"));
+        checkFieldValues("restricted", conn("fields"), "conn-fields");
+    }
+
+    public {
+        #! the code that reads the values of the fields of an action's option type, or the error
+        const NetFieldsSource = "%modern
+%requires TypeScriptActionInterface
+auto sub fields(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string action) {
+    try {
+        AbstractDataProvider prov = conn.getDataProvider().getChildProviderEx(action);
+        return map {$1.key: (map $1.value, $1.value.getAllowedValues())}, prov.getRequestType().getFields().fields.getType().getFields().pairIterator();
+    } catch (hash<ExceptionInfo> ex) {
+        return {\"err\": ex.err, \"desc\": ex.desc};
+    }
+}
+";
+    }
+
+    #! the values of the fields of an action's option type, for a sandboxed caller of the connection's tenant
+    private auto netFields(TypeScriptAppRestConnection c, string action, *SandboxManager sm) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(NetFieldsSource, "net-fields");
+        p.setSandboxManager(TenantActionRunnerTest::domainSandbox("conn-" + c.name, sm ?? netSandbox()));
+        return p.callFunction("fields", c, action);
+    }
+
+    #! a connection whose nested functions request the URLs
+    private TypeScriptAppRestConnection probeConn(string name, list<string> urls) {
+        return new TypeScriptAppRestConnection({"name": name, "url": "tsrest-tenant-conn://conn.example.com",
+            "opts": {"token": "x", "probe": urls.join(" ")}});
+    }
+
+    nestedEgressTest() {
+        nestedEgress("nf");
+        # with the module's in-process pool, whose programs call the functions of trusted code
+        TypeScriptActionInterface::startInProcessServerOnDemand(catalogue_pool, 2);
+        on_exit {
+            TypeScriptActionInterface::shutdownInProcessServer();
+            TypeScriptActionInterface::disableInProcessServerOnDemand();
+        }
+        nestedEgress("np");
+    }
+
+    private nestedEgress(string pfx) {
+        string ok = sprintf("http://127.0.0.1:%d/hello", port);
+        string deny = sprintf("http://127.0.0.1:%d/hook-deny", port);
+        {
+            AutoLock al(meter_lock);
+            metered = ();
+        }
+        # two allowed requests after an await: both made, both metered for the connection's tenant
+        auto rv = netFields(probeConn(pfx + "1", (ok, ok)), "dynamic-net-fields");
+        assertEq({"net": ("200 | 200",)}, rv, sprintf("%y", rv));
+        {
+            AutoLock al(meter_lock);
+            assertEq(2, (select metered, $1.tenant == "conn-" + pfx + "1").size(), sprintf("%y", metered));
+        }
+        # the host's egress policy refuses the second
+        rv = netFields(probeConn(pfx + "2", (ok, deny)), "dynamic-net-fields");
+        assertRegex("^200 \\| error: .*TS-TENANT-EGRESS-DENIED", rv.net[0], sprintf("%y", rv));
+        # the caller's sandbox refuses an address of its denied range
+        rv = netFields(probeConn(pfx + "3", (ok, "http://10.1.2.3/")), "dynamic-net-fields", netSandbox(False,
+            "10.0.0.0/8"));
+        assertRegex("^200 \\| error: .*TS-TENANT-EGRESS-DENIED", rv.net[0], sprintf("%y", rv));
+        # a redirect to a denied address is checked at its hop
+        rv = netFields(probeConn(pfx + "4", (sprintf("http://127.0.0.1:%d/redirect-private", port),)),
+            "dynamic-net-fields", netSandbox(False, "10.0.0.0/8"));
+        assertRegex("^error: .*TS-TENANT-EGRESS-DENIED", rv.net[0], sprintf("%y", rv));
+    }
+
+    nestedErrorTest() {
+        nestedError("nb");
+        TypeScriptActionInterface::startInProcessServerOnDemand(catalogue_pool, 2);
+        on_exit {
+            TypeScriptActionInterface::shutdownInProcessServer();
+            TypeScriptActionInterface::disableInProcessServerOnDemand();
+        }
+        nestedError("nq");
+    }
+
+    private nestedError(string pfx) {
+        # the nested function's error: the type is given without its fields, the caller gets no error of the program,
+        # and the tenant's next call works
+        auto rv = netFields(probeConn(pfx + "1", ()), "dynamic-boom-fields");
+        assertEq({}, rv, sprintf("%y", rv));
+        assertEq({"net": ("",)}, netFields(probeConn(pfx + "1", ()), "dynamic-net-fields"));
     }
 }

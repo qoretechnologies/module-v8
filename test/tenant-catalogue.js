@@ -187,6 +187,8 @@ exports.actionsCatalogue = {
             "rest_modifiers": {
                 "options": {
                     "marker": opt("marker", {}),
+                    // the URLs that the nested functions of "dynamic-net-fields" request, separated by spaces
+                    "probe": opt("probe", {}),
                 },
                 // the OAuth hook; it refuses the marker "refuse" as the TypeScript ConnectionOptionError does
                 "set_options_post_auth": async (ctx) => {
@@ -276,6 +278,78 @@ exports.actionsCatalogue = {
             "desc": "refresh",
             "action_code": 2,
             "api_function": async (obj, opts, ctx) => ({"ok": true, "connection_update": {"token": "new-" + where()}}),
+        });
+
+        // an action with an option whose dynamic type has fields with functions; the type's own function is called for
+        // the type, not for the values of its fields
+        const value = (v) => ({"display_name": v, "short_desc": v, "desc": v, "value": v});
+        let typeCalls = 0;
+        const fieldsOption = {"type": "hash", "display_name": "f", "short_desc": "f", "desc": "f", "get_dynamic_type": async () => {
+            if (++typeCalls > 10) {
+                throw new Error('the function of the dynamic type was called again');
+            }
+            return {"type": "hash", "fields": {
+                "allowed": opt("allowed", {"get_allowed_values": async () => [value("allowed-" + where())]}),
+                "list": {"type": "list", "element_type": "string", "display_name": "l", "short_desc": "l", "desc": "l",
+                    "get_element_allowed_values": async () => [value("element-" + where())]},
+                "default": opt("default", {"get_default_value": async () => "default-" + where()}),
+            }};
+        }};
+        api.registerAction({
+            "app": "tenant-conn",
+            "action": "dynamic-fields",
+            "display_name": "dynamic-fields",
+            "short_desc": "dynamic-fields",
+            "desc": "dynamic-fields",
+            "action_code": 2,
+            "api_function": async () => ({}),
+            "options": {"fields": fieldsOption},
+        });
+
+        // nested functions that make requests after an await, and one that throws
+        const netValue = async (ctx) => {
+            await new Promise((r) => setTimeout(r, 1));
+            const rv = [];
+            for (const url of ((ctx && ctx.conn_opts && ctx.conn_opts.probe) || "").split(" ").filter((u) => u)) {
+                try {
+                    const r = await fetch(url);
+                    rv.push(String(r.status));
+                } catch (e) {
+                    rv.push("error: " + (e && e.message ? e.message : String(e)));
+                }
+            }
+            return [value(rv.join(" | "))];
+        };
+        const netFieldsOption = {"type": "hash", "display_name": "f", "short_desc": "f", "desc": "f",
+            "get_dynamic_type": async () => ({"type": "hash", "fields": {
+                "net": opt("net", {"get_allowed_values": netValue}),
+            }})};
+        api.registerAction({
+            "app": "tenant-conn",
+            "action": "dynamic-net-fields",
+            "display_name": "dynamic-net-fields",
+            "short_desc": "dynamic-net-fields",
+            "desc": "dynamic-net-fields",
+            "action_code": 2,
+            "api_function": async () => ({}),
+            "options": {"fields": netFieldsOption},
+        });
+        const boomFieldsOption = {"type": "hash", "display_name": "f", "short_desc": "f", "desc": "f",
+            "get_dynamic_type": async () => ({"type": "hash", "fields": {
+                "boom": opt("boom", {"get_allowed_values": async () => {
+                    await new Promise((r) => setTimeout(r, 1));
+                    throw new Error("nested-boom");
+                }}),
+            }})};
+        api.registerAction({
+            "app": "tenant-conn",
+            "action": "dynamic-boom-fields",
+            "display_name": "dynamic-boom-fields",
+            "short_desc": "dynamic-boom-fields",
+            "desc": "dynamic-boom-fields",
+            "action_code": 2,
+            "api_function": async () => ({}),
+            "options": {"fields": boomFieldsOption},
         });
     },
 };
