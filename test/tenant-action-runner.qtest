@@ -8,6 +8,7 @@
 
 %requires qore >= 3.0
 %requires QUnit
+%requires json
 %requires v8
 %requires TypeScriptActionInterface
 %requires FsUtil
@@ -110,6 +111,46 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
     }
 }
 ";
+
+        #! the tenant's code that reads what the functions of an action's override options give
+        const OverrideSource = "%modern
+%requires TypeScriptActionInterface
+AbstractDataProvider sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string action) {
+    return conn.getDataProvider().getChildProviderEx(action);
+}
+auto sub option(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string action, string kind, string key, *hash<auto> opts) {
+    return read(provider(conn, action), kind, key, opts);
+}
+auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> opts) {
+    try {
+        # the functions of a field are called for the provider of the current context
+        DataProviderContextHelper pch(prov);
+        HashDataType type = prov.getRequestType();
+        # the field of the option, or of a field of an option or of the elements of a list: \"from.id\"
+        list<string> names = key.split(\".\");
+        AbstractDataField field = type.getFields(){shift names};
+        foreach string name in (names) {
+            AbstractDataProviderType ftype = field.getType();
+            field = cast<HashDataType>(ftype instanceof ListDataType ? ftype.getElementType() : ftype)
+                .getFields(){name};
+        }
+        switch (kind) {
+            case \"field\": return {\"result\": field.getName()};
+            case \"allowed\": return {\"result\": (map $1.value, prov.getReferenceData(field.getAttributes().ref_data, opts))};
+            case \"element\": return {\"result\": (map $1.value, prov.getElementReferenceData(field.getAttributes().element_ref_data, opts))};
+            case \"default\": return {\"result\": prov.getReferenceDataValue(key, opts)};
+            case \"field-default\": return {\"result\": field.getDefaultValue()};
+            case \"type\": return {\"result\": keys field.getType().getFields()};
+            case \"dependent\": return {\"result\": keys (prov.getRequestTypeWithOptions(opts).getFields() - keys type.getFields())};
+        }
+    } catch (hash<ExceptionInfo> ex) {
+        return {\"err\": ex.err, \"desc\": ex.desc};
+    }
+}
+";
+
+        #! the kinds of values that a data provider gives for a type that another one has made
+        const CachedKinds = ("allowed", "field-default", "type");
     }
 
     private {
@@ -180,6 +221,26 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         addTestCase("the requests of nested option functions after an await have the call's context",
             \nestedEgressTest());
         addTestCase("a nested option function that throws", \nestedErrorTest());
+        # the first of these cases makes the first call of the app; no trusted code reads the type of its action before
+        # overrideTrustedTest(), so the order of the cases matters
+        addTestCase("the first call of an app gives a sandboxed caller the allowed values of an override option",
+            \overrideFirstCallTest());
+        addTestCase("the functions of override options are registered with the action",
+            \overrideRegistrationTest());
+        addTestCase("each new provider of a sandboxed caller gives the values, for two tenants in turn",
+            \overrideNewProviderTest());
+        addTestCase("each kind of function of the override options runs in the tenant's program",
+            \overrideKindsTest());
+        addTestCase("two tenants that read override options at the same time get their own values",
+            \overrideConcurrentTest());
+        addTestCase("a trusted caller gets the values of override options from trusted code",
+            \overrideTrustedTest());
+        addTestCase("a trusted caller gets the values of override options with the module's in-process pool",
+            \overrideTrustedPoolTest());
+        addTestCase("a sandboxed caller gets its own values after trusted code has read the type",
+            \overrideAfterTrustedTest());
+        addTestCase("fields with the same name in two override options have their own functions",
+            \overrideSameNameTest());
         addTestCase("a builtin that tenants do not get is refused for the call that needs it", \unsupportedTest());
         addTestCase("the error of a call changes nothing for other calls", \errorTextTest());
         set_return_value(main());
@@ -190,7 +251,8 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         # the app is registered in the catalog as the module registers apps (a pool of the catalogue)
         # the catalogue only registers here; the runner's programs get the module's full default code
         # with the call helper that the module's own catalogue code has (a trusted caller's calls use it)
-        catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+        catalogue_pool = new JavaScriptProgramPool("const __dirname = " + make_json(normalize_dir(get_script_dir()))
+            + ";\nvar exports = {};\nasync function runWithTimeout(p, d) { "
             "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
             sub (V8::JavaScriptProgram pgm) {
                 pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
@@ -202,6 +264,8 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         TenantActionRunner::setCatalogue(script, roots, catalogue_pool);
         # the connection app is initialized by the host, as when a connection of it is created
         TypeScriptActionInterface::initApp("tenant-conn", True);
+        # no trusted code reads a type of its action, so that a sandboxed caller makes the first call
+        TypeScriptActionInterface::initApp("tenant-oapi", True);
 
         # the host's hook refuses any path with "hook-deny"; the meter records the calls
         TenantActionRunner::setEgressPolicy(bool sub (string tenant, *string connection, hash<UrlInfo> url,
@@ -866,7 +930,10 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
 
     inProcessPoolTest() {
         TypeScriptActionInterface::startInProcessServerOnDemand(catalogue_pool, 2);
-        on_exit TypeScriptActionInterface::shutdownInProcessServer();
+        on_exit {
+            TypeScriptActionInterface::shutdownInProcessServer();
+            TypeScriptActionInterface::disableInProcessServerOnDemand();
+        }
         # a trusted caller uses the pool
         assertEq("full", conn("ip-trusted").getDataProvider().getChildProviderEx("info").doRequest().where);
         Program p = connTenant("ip");
@@ -879,6 +946,193 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         # the in-process server is not given to sandboxed code (qoretechnologies/qore#6749)
         rv = p.callFunction("kind", c, "pool");
         assertEq("SANDBOX-REGISTRATION-ERROR", rv.err, sprintf("%y", rv));
+    }
+
+    private TypeScriptAppRestConnection overrideConn(string name) {
+        return new TypeScriptAppRestConnection({"name": name, "url": "tsrest-tenant-oapi://oapi.example.com",
+            "opts": {"token": "token-" + name}});
+    }
+
+    #! returns the Program of a connection's tenant that reads override options
+    private Program overrideTenant(string conn_name) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(OverrideSource, "override-tenant");
+        p.setSandboxManager(TenantActionRunnerTest::domainSandbox("conn-" + conn_name));
+        return p;
+    }
+
+    #! what each kind of function gives, by where it runs: a list of action, kind, option, options, and result
+    private list<list<auto>> getOverrideCalls(string loc) {
+        return (
+            # allowed values: an option of the schema, a new option, a field of an option's type
+            ("transfer", "allowed", "currency", NOTHING, (loc,)),
+            ("transfer", "allowed", "channel", NOTHING, ("channel-" + loc,)),
+            ("transfer", "allowed", "address.country", NOTHING, ("country-" + loc,)),
+            # a field of the elements of a list, whose type is in "element_type" beside "type"
+            ("transfer", "allowed", "stops.code", NOTHING, ("code-" + loc,)),
+            # allowed values of the elements of a list
+            ("transfer", "element", "labels", NOTHING, ("label-" + loc,)),
+            ("transfer", "element", "address.zones", NOTHING, ("zone-" + loc,)),
+            # default values, by the name of the option and from its field
+            ("transfer", "default", "note", NOTHING, "note-" + loc),
+            ("transfer", "default", "added_note", NOTHING, "added-" + loc),
+            ("transfer", "field-default", "note", NOTHING, "note-" + loc),
+            ("transfer", "field-default", "added_note", NOTHING, "added-" + loc),
+            # dynamic types
+            ("transfer", "type", "payload", NOTHING, ("f_" + loc,)),
+            ("transfer", "type", "added_payload", NOTHING, ("f_" + loc,)),
+            # dependent options: those that the function adds to the action's
+            ("transfer", "dependent", "channel", {"channel": "x"}, ("dep_" + loc,)),
+        );
+    }
+
+    #! the same for the functions of fields of the schema's options
+    private list<list<auto>> getNestedOverrideCalls(string loc) {
+        return (
+            ("route", "allowed", "from.id", NOTHING, ("from-" + loc,)),
+            ("route", "element", "from.labels", NOTHING, ("from-label-" + loc,)),
+            ("route", "field-default", "to.kind", NOTHING, "to-kind-" + loc),
+            ("route", "type", "to.payload", NOTHING, ("to_" + loc,)),
+        );
+    }
+
+    #! checks what functions of override options give the caller; optionally only the given kinds
+    private checkOverrideCalls(Program p, TypeScriptAppRestConnection c, list<list<auto>> calls, *list<string> kinds) {
+        foreach list<auto> l in (calls) {
+            if (kinds && !inlist(l[1], kinds)) {
+                continue;
+            }
+            hash<auto> rv = p.callFunction("option", c, l[0], l[1], l[2], l[3]);
+            assertEq(l[4], rv.result, sprintf("%s of %y: %y", l[1], l[2], rv));
+        }
+    }
+
+    overrideFirstCallTest() {
+        hash<auto> rv = overrideTenant("o1").callFunction("option", overrideConn("o1"), "transfer", "allowed", "currency");
+        assertEq(("restricted",), rv.result, sprintf("%y", rv));
+    }
+
+    overrideRegistrationTest() {
+        # the calls are in the process-wide call map since the action was registered: the sandboxed caller above, which
+        # may not change the map, added none
+        foreach string key in (("currency-get_allowed_values", "labels-get_element_allowed_values",
+                "note-get_default_value", "channel-get_dependent_options", "payload-get_dynamic_type")) {
+            hash<auto> call = TypeScriptActionInterface::getCall("app-tenant-oapi-transfer-" + key);
+            assertEq(("tenant-oapi", "transfer"), (call.app, call.action));
+            assertTrue(call.async_call.callp());
+        }
+        # an option that has no such function has no call
+        assertThrows("ASYNC-CALL-ERROR", "Unknown call",
+            \TypeScriptActionInterface::getCall(), "app-tenant-oapi-transfer-currency-get_default_value");
+    }
+
+    overrideNewProviderTest() {
+        # as when the input type was read with one provider, and the values are read later with another one; no trusted
+        # code has read the type
+        list<string> names = ("o6", "o7");
+        hash<string, Program> programs = map {$1: overrideTenant($1)}, names;
+        hash<string, TypeScriptAppRestConnection> conns = map {$1: overrideConn($1)}, names;
+        for (int i = 0; i < 2; ++i) {
+            foreach string name in (names) {
+                AbstractDataProvider first = programs{name}.callFunction("provider", conns{name}, "transfer");
+                assertEq({"result": "account"}, programs{name}.callFunction("read", first, "field", "account"));
+                AbstractDataProvider second = programs{name}.callFunction("provider", conns{name}, "transfer");
+                assertNeq(first.uniqueHash(), second.uniqueHash());
+                # the provider that has read the type, and the new one
+                foreach AbstractDataProvider prov in ((second, first)) {
+                    hash<auto> rv = programs{name}.callFunction("read", prov, "allowed", "account",
+                        {"currency": sprintf("%s-%d", name, i)});
+                    assertEq({"result": (sprintf("token-%s/%s-%d", name, name, i), "seen:token-" + name)}, rv);
+                    rv = programs{name}.callFunction("read", prov, "element", "labels");
+                    assertEq({"result": ("label-restricted",)}, rv);
+                }
+            }
+        }
+    }
+
+    overrideKindsTest() {
+        checkOverrideCalls(overrideTenant("o2"), overrideConn("o2"), getOverrideCalls("restricted"));
+    }
+
+    overrideConcurrentTest() {
+        list<string> names = ("o3", "o4");
+        # programs and connections are created before the threads start, so that the calls overlap
+        hash<string, Program> programs = map {$1: overrideTenant($1)}, names;
+        hash<string, TypeScriptAppRestConnection> conns = map {$1: overrideConn($1)}, names;
+        Counter start(1);
+        Counter done();
+        Mutex m();
+        hash<string, list<auto>> results;
+        const int Calls = 10;
+        foreach string name in (names) {
+            done.inc();
+            background sub (string name) {
+                on_exit done.dec();
+                start.waitForZero();
+                for (int i = 0; i < Calls; ++i) {
+                    auto rv = programs{name}.callFunction("option", conns{name}, "transfer", "allowed", "account",
+                        {"currency": sprintf("%s-%d", name, i)});
+                    AutoLock al(m);
+                    push results{name}, rv;
+                }
+            }(name);
+        }
+        start.dec();
+        done.waitForZero();
+        foreach string name in (names) {
+            # its own token and options, and a program that has seen no other connection
+            list<auto> expected;
+            for (int i = 0; i < Calls; ++i) {
+                push expected, {"result": (sprintf("token-%s/%s-%d", name, name, i), "seen:token-" + name)};
+            }
+            assertEq(expected, results{name}, name);
+        }
+    }
+
+    #! returns a trusted Program that reads override options
+    private Program overrideTrusted() {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(OverrideSource, "override-trusted");
+        return p;
+    }
+
+    overrideTrustedTest() {
+        checkOverrideCalls(overrideTrusted(), overrideConn("trusted-oapi"),
+            getOverrideCalls("full") + getNestedOverrideCalls("full"), CachedKinds);
+    }
+
+    overrideTrustedPoolTest() {
+        # the programs of the module's in-process pool have the functions too
+        TypeScriptActionInterface::startInProcessServerOnDemand(catalogue_pool, 2);
+        on_exit {
+            TypeScriptActionInterface::shutdownInProcessServer();
+            TypeScriptActionInterface::disableInProcessServerOnDemand();
+        }
+        checkOverrideCalls(overrideTrusted(), overrideConn("trusted-pool"),
+            getOverrideCalls("full") + getNestedOverrideCalls("full"), CachedKinds);
+    }
+
+    overrideAfterTrustedTest() {
+        # the types come from the module's cache now; a field of a schema option has its functions too
+        checkOverrideCalls(overrideTenant("o5"), overrideConn("o5"),
+            getOverrideCalls("restricted") + getNestedOverrideCalls("restricted"), CachedKinds);
+    }
+
+    overrideSameNameTest() {
+        foreach hash<auto> i in ({"full": overrideTrusted(), "restricted": overrideTenant("o6")}.pairIterator()) {
+            TypeScriptAppRestConnection c = overrideConn(i.key == "full" ? "trusted-names" : "o6");
+            list<list<auto>> calls = ();
+            foreach string name in (("from", "to")) {
+                calls += (
+                    ("route", "allowed", name + ".kind", NOTHING, (name + "-kind-" + i.key,)),
+                    ("route", "field-default", name + ".kind", NOTHING, name + "-kind-" + i.key),
+                    ("route", "type", name + ".payload", NOTHING, (name + "_" + i.key,)),
+                );
+            }
+            # the types of two options of the schema that have a field with the same name
+            calls += map ("route", "allowed", $1 + ".region", NOTHING, ($1 + "-region-" + i.key,)), ("account", "note");
+            checkOverrideCalls(i.value, c, calls);
+        }
     }
 
     timeoutTest() {

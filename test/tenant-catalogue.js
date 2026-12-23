@@ -282,6 +282,92 @@ exports.actionsCatalogue = {
                     "get_dynamic_type": async (ctx) => ({"type": "hash", "fields": {["f_" + where()]: opt("f", {})}})},
             },
         });
+        // an app with a REST schema, whose action changes and adds options with "override_options" (issue #396); the
+        // schema is read when the app is initialized, only by the tests that use it
+        api.registerApp({
+            "name": "tenant-oapi",
+            "display_name": "Tenant OpenAPI",
+            "short_desc": "Tenant OpenAPI",
+            "desc": "Tenant OpenAPI",
+            "groups": ["Other"],
+            "logo": "PHN2Zy8+",
+            "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml",
+            "rest": {"data": "json", "url": "tsrest-tenant-oapi://oapi.example.com"},
+            "openapi": (typeof __dirname === 'string' ? __dirname + '/' : '') + "tenant-overrides.openapi3.yaml",
+        });
+        const values = (...l) => l.map((v) => ({"display_name": v, "short_desc": v, "desc": v, "value": v}));
+        const dynType = async () => ({"type": "hash", "fields": {["f_" + where()]: opt("f", {})}});
+        api.registerAction({
+            "app": "tenant-oapi",
+            "action": "transfer",
+            "display_name": "transfer",
+            "short_desc": "transfer",
+            "desc": "transfer",
+            "action_code": 2,
+            "openapi_path": "/transfers/POST",
+            "override_options": {
+                // options of the schema: each kind of function
+                "currency": opt("currency", {"get_allowed_values": async () => values(where())}),
+                "labels": {"get_element_allowed_values": async () => values("label-" + where())},
+                "note": opt("note", {"get_default_value": async () => "note-" + where()}),
+                "payload": {"type": "hash", "get_dynamic_type": dynType},
+                // what the caller's own connection and options are, and every connection that the program has seen
+                "account": opt("account", {"get_allowed_values": async (ctx) => {
+                    const seen = (globalThis.__accounts = globalThis.__accounts || new Set());
+                    seen.add(ctx.conn_opts.token);
+                    await new Promise((r) => setTimeout(r, 5));
+                    return values(ctx.conn_opts.token + "/" + ctx.opts.currency, "seen:" + [...seen].join(","));
+                }}),
+                // options that the schema does not have
+                "channel": opt("channel", {
+                    "get_allowed_values": async () => values("channel-" + where()),
+                    "get_dependent_options": async () => ({["dep_" + where()]: opt("dep", {})}),
+                }),
+                "added_note": opt("added_note", {"get_default_value": async () => "added-" + where()}),
+                "added_payload": {"type": "hash", "display_name": "p", "short_desc": "p", "desc": "p",
+                    "get_dynamic_type": dynType},
+                // functions of the fields of an option's type
+                "address": {"display_name": "a", "short_desc": "a", "desc": "a", "type": {"type": "hash", "fields": {
+                    "country": opt("country", {"get_allowed_values": async () => values("country-" + where())}),
+                    "zones": {"type": "list", "element_type": "string", "display_name": "z", "short_desc": "z",
+                        "desc": "z", "get_element_allowed_values": async () => values("zone-" + where())},
+                }}},
+                // a function in "element_type", which is beside "type"
+                "stops": {"display_name": "s", "short_desc": "s", "desc": "s", "type": "list",
+                    "element_type": {"type": "hash", "fields": {
+                        "code": opt("code", {"get_allowed_values": async () => values("code-" + where())}),
+                    }}},
+            },
+        });
+        // an action whose override options change fields of the schema's options; fields of two options have the same
+        // name: "kind", "labels" and "payload" of "from" and "to", and "region" in the types of "account" and "note"
+        const dynTypeOf = (name) => async () => ({"type": "hash", "fields": {[name + "_" + where()]: opt("f", {})}});
+        const regionType = (name) => ({"type": "hash", "fields": {
+            "region": opt("region", {"get_allowed_values": async () => values(name + "-region-" + where())}),
+        }});
+        api.registerAction({
+            "app": "tenant-oapi",
+            "action": "route",
+            "display_name": "route",
+            "short_desc": "route",
+            "desc": "route",
+            "action_code": 2,
+            "openapi_path": "/transfers/POST",
+            "override_options": {
+                "from.id": opt("id", {"get_allowed_values": async () => values("from-" + where())}),
+                "from.labels": {"get_element_allowed_values": async () => values("from-label-" + where())},
+                "from.kind": opt("kind", {"get_allowed_values": async () => values("from-kind-" + where()),
+                    "get_default_value": async () => "from-kind-" + where()}),
+                "from.payload": {"type": "hash", "get_dynamic_type": dynTypeOf("from")},
+                "to.kind": opt("kind", {"get_allowed_values": async () => values("to-kind-" + where()),
+                    "get_default_value": async () => "to-kind-" + where()}),
+                "to.labels": {"get_element_allowed_values": async () => values("to-label-" + where())},
+                "to.payload": {"type": "hash", "get_dynamic_type": dynTypeOf("to")},
+                "account": {"type": regionType("account")},
+                "note": {"type": regionType("note")},
+            },
+        });
         // a request for the connection's caller (trusted code's tenant calls: TenantActionRunner::dispatchTrusted())
         api.registerAction({
             "app": "tenant-conn",

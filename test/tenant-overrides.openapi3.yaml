@@ -1,0 +1,77 @@
+openapi: "3.0.0"
+# The REST schema of the test app "tenant-oapi" of tenant-catalogue.js, whose action changes and adds options of the
+# operation with "override_options" (issue #396)
+info:
+  title: "Override options test"
+  version: "1.0.0"
+servers:
+  - url: "https://oapi.example.com"
+paths:
+  /transfers:
+    post:
+      operationId: "createTransfer"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Transfer"
+      responses:
+        "200":
+          description: "the transfer"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transfer"
+components:
+  schemas:
+    Transfer:
+      type: "object"
+      required:
+        - "currency"
+      properties:
+        currency:
+          type: "string"
+        account:
+          type: "string"
+        note:
+          type: "string"
+        labels:
+          type: "array"
+          items:
+            type: "string"
+        payload:
+          type: "object"
+          properties:
+            fixed:
+              type: "string"
+        from:
+          type: "object"
+          properties:
+            id:
+              type: "string"
+            kind:
+              type: "string"
+            labels:
+              type: "array"
+              items:
+                type: "string"
+            payload:
+              type: "object"
+              properties:
+                fixed:
+                  type: "string"
+        to:
+          type: "object"
+          properties:
+            kind:
+              type: "string"
+            labels:
+              type: "array"
+              items:
+                type: "string"
+            payload:
+              type: "object"
+              properties:
+                fixed:
+                  type: "string"

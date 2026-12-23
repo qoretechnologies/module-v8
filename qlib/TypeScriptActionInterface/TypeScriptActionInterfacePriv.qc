@@ -1313,6 +1313,37 @@ class DynamicAppContextSuspendHelper {
     }
 }
 
+#! The override option of an action whose field is made in the current thread (see OverrideOptionHelper)
+thread_local *string _tsai_override_option;
+
+#! Marks the override option of an action whose field is made in the current thread
+/** The functions of a field are found by the path and the name of the field, which do not tell the override option that
+    defines it: two options can have such a field with the same name, as \c "from.kind" and \c "to.kind" do, or as two
+    options with a type of their own.  The name of the option makes the keys of their functions different in the data
+    provider and in the process-wide call map, also where the calls are registered without the REST schema (see
+    TypeScriptActionInterface::registerOverrideOptionCalls()).
+*/
+class OverrideOptionHelper {
+    private {
+        *string old;
+    }
+
+    constructor(string option) {
+        old = _tsai_override_option;
+        _tsai_override_option = option;
+    }
+
+    destructor() {
+        _tsai_override_option = old;
+    }
+
+    #! Returns the key of a field's functions: with the override option, if any
+    static string getFunctionKey(string path, string name) {
+        string key = sprintf("%s-%s", path, name);
+        return exists _tsai_override_option ? _tsai_override_option + "-" + key : key;
+    }
+}
+
 #! Thread-local flag for pool clone mode
 thread_local *bool _pool_clone_mode;
 

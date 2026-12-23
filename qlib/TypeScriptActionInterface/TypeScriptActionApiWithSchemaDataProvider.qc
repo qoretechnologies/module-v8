@@ -454,6 +454,7 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
                     && !do_not_cache) {
                     do_not_cache = True;
                 }
+                OverrideOptionHelper ooh(i.key);
                 if (l.size() > 1) {
                     overrideOptionType("option", type, l, i.value, k);
                     continue;
@@ -485,6 +486,7 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
                         do_not_cache = True;
                     }
                 }
+                OverrideOptionHelper ooh(i.key);
                 if (overrideOptionType("option", type, l, i.value, k) && !do_not_cache) {
                     do_not_cache = True;
                 }

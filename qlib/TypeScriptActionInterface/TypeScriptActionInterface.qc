@@ -4117,6 +4117,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         - Webhook closures: webhook_register, webhook_deregister
         - Option closures: get_allowed_values, get_element_allowed_values, get_default_value,
           get_dependent_options, get_dependent_response_options, get_dynamic_type
+        - The closures of the action's override options; see registerOverrideOptionCalls()
     */
     private:internal static captureActionClosures(hash<auto> action, JavaScriptProgramPool pool) {
         string app = action.app;
@@ -4227,6 +4228,89 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 }
             }
         }
+
+        # The closures of the override options
+        TypeScriptActionInterface::registerOverrideOptionCalls(app, act, action.override_options, pool);
+    }
+
+    #! Registers the calls of the functions in the override options of an action, without the REST schema of the app
+    /** The options of an action with \c override_options are made from the REST schema when they are first used, which
+        can be for a sandboxed caller, whose call needs the process-wide entry and the function in the program of its
+        tenant.  So the calls are registered when the action is registered, and captured in pool clone mode, from the
+        definitions alone: the types of the schema are not made, which would cost much more.
+
+        The keys are those that TypeScriptActionApiWithSchemaDataProvider::overrideOptions() gives the calls, as the
+        same code makes them.  It depends on the schema if an override changes an option or a field of an option, or
+        adds an option, and the calls of these have different keys: they are registered for each of the two cases.
+
+        An invalid definition is not reported here, but when the options are made.
+
+        @param app the app
+        @param action the action
+        @param override_options the \c override_options of the action, if any
+        @param pool the program pool of the app
+    */
+    private:internal static registerOverrideOptionCalls(string app, string action, auto override_options,
+            JavaScriptProgramPool pool) {
+        if (override_options.typeCode() != NT_HASH) {
+            return;
+        }
+        foreach hash<auto> i in (override_options.pairIterator()) {
+            if (i.value.typeCode() != NT_HASH) {
+                continue;
+            }
+            *hash<auto> funcs = map {$1.key: $1.value}, i.value.pairIterator(), $1.value.callp();
+            # the type of the elements of a list can also be given beside the type
+            bool type_funcs = TypeScriptActionInterface::hasFunction(i.value{"type", "element_type"});
+            if (!funcs && !type_funcs) {
+                continue;
+            }
+            try {
+                # the calls are kept in the call map or captured; this object is not used otherwise
+                ActionFunctionContext fctx(app, action, pool);
+                # the option itself
+                if (funcs) {
+                    hash<auto> action_ctx += {
+                        "app": app,
+                        "action": action,
+                    };
+                    hash<auto> h = i.value{"io_timeout_secs",} + funcs;
+                    TypeScriptActionInterface::getOptionFunctionsUnchecked(\action_ctx, fctx, i.key, \h, True);
+                }
+                # its field: one of the schema, and a new one
+                OverrideOptionHelper ooh(i.key);
+                string name = i.key.split(".").last();
+                foreach string path in (("option", TypeScriptActionInterface::appendProviderSchemaPath("option",
+                        "field", name))) {
+                    if (type_funcs) {
+                        TypeScriptActionInterface::getType(path, i.value.type, i.value.required, i.value.element_type,
+                            fctx);
+                    }
+                    if (funcs) {
+                        hash<auto> h = funcs;
+                        TypeScriptActionInterface::getFieldHash(path, name, AbstractDataProviderTypeMap."auto", \h,
+                            NOTHING, fctx);
+                    }
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                TSAI::debug("app %y action %y override option %y: %s: %s", app, action, i.key, ex.err, ex.desc);
+            }
+        }
+    }
+
+    #! Returns True if a value of a definition is or contains a function
+    private:internal static bool hasFunction(auto v) {
+        switch (v.typeCode()) {
+            case NT_HASH:
+            case NT_LIST:
+                foreach auto e in (v.iterator()) {
+                    if (TypeScriptActionInterface::hasFunction(e)) {
+                        return True;
+                    }
+                }
+                return False;
+        }
+        return v.callp();
     }
 
     private:internal static *hash<AsyncCallInfo> tryGetAsyncAttribute(reference<hash<auto>> h, string key, string type,
@@ -4470,6 +4554,9 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             }
             # Get include_response_headers flag (default: True for backwards compatibility)
             bool include_response_headers = app_include_response_headers_map{appname} ?? True;
+            # NOTE: all calls must be registered; the provider makes the override options only when they are used
+            TypeScriptActionInterface::registerOverrideOptionCalls(action.app, action.action, action.override_options,
+                pool);
             TypeScriptActionApiWithSchemaDataProvider dp(\action, openapi_path, api, path_vars,
                 (map {$1: True}, independent_path_vars), app_conn_opt_map{appname},
                 remove action.override_options, remove action.ignore_options, openapi_fctx, get_dynamic_request_type,
@@ -5577,7 +5664,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         }
         if (fctx) {
             if (exists (*code c = remove type_hash.get_allowed_values)) {
-                string key = sprintf("%s-%s", path, name);
+                string key = OverrideOptionHelper::getFunctionKey(path, name);
                 fctx.omap{key} = <AsyncCallInfo>{
                     "key": key,
                     "app": fctx.app,
@@ -5602,7 +5689,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 }
             }
             if (exists (*code c = remove type_hash.get_element_allowed_values)) {
-                string key = sprintf("%s-%s", path, name);
+                string key = OverrideOptionHelper::getFunctionKey(path, name);
                 fctx.eomap{key} = <AsyncCallInfo>{
                     "key": key,
                     "app": fctx.app,
@@ -5627,7 +5714,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 }
             }
             if (exists (*code c = remove type_hash.get_dynamic_type)) {
-                string key = sprintf("%s-%s", path, name);
+                string key = OverrideOptionHelper::getFunctionKey(path, name);
                 fctx.dtmap{key} = <AsyncCallInfo>{
                     "key": key,
                     "app": fctx.app,
@@ -5647,7 +5734,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 info.attr.dynamic = True;
             }
             if (exists (*code c = remove type_hash.get_dependent_options)) {
-                string key = sprintf("%s-%s", path, name);
+                string key = OverrideOptionHelper::getFunctionKey(path, name);
                 fctx.dmap{key} = <AsyncCallInfo>{
                     "key": key,
                     "app": fctx.app,
@@ -5664,7 +5751,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 info.attr.dynamic = True;
             }
             if (exists (*code c = remove type_hash.get_default_value)) {
-                string key = sprintf("%s-%s", path, name);
+                string key = OverrideOptionHelper::getFunctionKey(path, name);
                 fctx.dvmap{key} = <AsyncCallInfo>{
                     "key": key,
                     "app": fctx.app,

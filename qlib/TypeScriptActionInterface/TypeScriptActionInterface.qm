@@ -762,6 +762,15 @@ rest_modifiers: {
       the other 6 were empty (<a href="https://github.com/qoretechnologies/module-v8/issues/405">issue 405</a>)
     - @ref TypeScriptActionEventDataProvider warns the host when polling fails, the reported failure changes or
       polling recovers, including the HTTP status when available (qoretechnologies/qore#9896).
+    - The functions of an action's \c override_options (allowed values, allowed values of list elements, default
+      values, dynamic types and dependent options) are registered with the action, as those of its \c options are, and
+      the programs of tenants and of the in-process pool have them.  Once the action is registered, sandboxed code
+      gets their values also if no other code has read the type of the action, except for an action that overrides a
+      field inside an option of the REST schema (\c "from.id"); such a call failed with \c TS-TENANT-ERROR or
+      \c ASYNC-CALL-ERROR, as the functions were registered only when the type was read.  Fields with the same name in
+      two override options (\c "from.kind" and \c "to.kind", or in the types of two options) use their own functions,
+      where both used those of the last one
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/396">issue 396</a>)
 
     @section TypeScriptActionInterface_v1_1 TypeScriptActionInterface v1.1
     - Added support for Google apps.
