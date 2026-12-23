@@ -48,6 +48,11 @@ int QoreV8Promise::wait(QoreV8ProgramHelper& v8h) {
     v8::Isolate* isolate = v8h.getIsolate();
     v8::Local<v8::Promise> p = get();
     while (p->State() == v8::Promise::kPending) {
+        // the queued jobs and the event loop need more stack than a call (see QORE_V8_LOOP_STACK_MARGIN); checked
+        // first, and on each turn
+        if (qore_v8_check_stack(v8h.getExceptionSink(), QORE_V8_LOOP_STACK_MARGIN)) {
+            return -1;
+        }
         // pass wait = true so each iteration blocks until at least one event is processed (UV_RUN_ONCE) and then
         // returns to re-check the Promise state and flush microtasks; this delivers as soon as the Promise settles
         // instead of stalling until the libuv loop goes idle (which over-runs on keep-alive upstreams)

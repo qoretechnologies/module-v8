@@ -54,20 +54,30 @@
 */
 #define QORE_V8_ENTRY_STACK_MARGIN (64 * 1024)
 
-//! Checks that the current thread has QORE_V8_ENTRY_STACK_MARGIN bytes of stack left before calling into V8
-/** @return 0 if OK, -1 if not, in which case \c STACK-LIMIT-EXCEEDED is raised if \a xsink is not null
+//! the stack that a thread must have left before the end that Qore allows it to run the event loop
+/** Node's event loop runs the callbacks of timers from Environment::RunTimers(), which calls processTimers() again
+    as long as it returns without a result; when the thread's stack is used up so far that the call fails at its
+    entry, no timer is removed and the loop never ends; with this margin the call has the room it needs
 */
-static inline int qore_v8_check_stack(ExceptionSink* xsink) {
+#define QORE_V8_LOOP_STACK_MARGIN (128 * 1024)
+
+//! Checks that the current thread has \a margin bytes of stack left before calling into V8
+/** @param xsink for the exception, or nullptr to raise none
+    @param margin the bytes of stack that must be left before the end that Qore allows the thread
+
+    @return 0 if OK, -1 if not, in which case \c STACK-LIMIT-EXCEEDED is raised if \a xsink is not null
+*/
+static inline int qore_v8_check_stack(ExceptionSink* xsink, size_t margin = QORE_V8_ENTRY_STACK_MARGIN) {
     if (q_check_stack(xsink)) {
         return -1;
     }
     size_t remaining = q_thread_stack_remaining();
     // 0: Qore has no stack management
-    if (remaining && remaining < QORE_V8_ENTRY_STACK_MARGIN) {
+    if (remaining && remaining < margin) {
         if (xsink) {
             xsink->raiseException("STACK-LIMIT-EXCEEDED", "the stack of this thread has %lu bytes left, which is not "
-                "enough to call JavaScript or to convert a value (%d bytes are needed)", (unsigned long)remaining,
-                QORE_V8_ENTRY_STACK_MARGIN);
+                "enough to call JavaScript or to convert a value (%lu bytes are needed)", (unsigned long)remaining,
+                (unsigned long)margin);
         }
         return -1;
     }
@@ -86,17 +96,13 @@ static inline int qore_v8_check_stack(ExceptionSink* xsink) {
 class QoreV8ValueDepthHelper {
 public:
     DLLLOCAL QoreV8ValueDepthHelper(ExceptionSink* xsink) {
-        if (++depth > QORE_V8_MAX_VALUE_DEPTH) {
+        if (depth > QORE_V8_MAX_VALUE_DEPTH) {
             xsink->raiseException("JAVASCRIPT-VALUE-ERROR", "the value is nested more than %d levels deep, which is "
                 "not supported", QORE_V8_MAX_VALUE_DEPTH);
             ok = false;
         } else if (qore_v8_check_stack(xsink)) {
             ok = false;
         }
-    }
-
-    DLLLOCAL ~QoreV8ValueDepthHelper() {
-        --depth;
     }
 
     //! True if the level can be converted
@@ -107,8 +113,31 @@ public:
 private:
     //! the levels of the value being converted in this thread
     DLLLOCAL static thread_local int depth;
+
+    //! counts the level for the helper's lifetime; a member, so that it is lowered again also if the helper's
+    //! constructor throws (ex: bad_alloc when the exception is raised)
+    class LevelCount {
+    public:
+        DLLLOCAL LevelCount() {
+            ++depth;
+        }
+
+        DLLLOCAL ~LevelCount() {
+            --depth;
+        }
+    } level_count;
     bool ok = true;
 };
+
+//! Frees a node::CommonEnvironmentSetup, whose destructor takes the isolate's lock and frees the environment, which can
+//! collect garbage: V8 keeps its view of a thread's stack with the isolate, so the limit of the freeing thread is set
+//! first (see QoreV8Program::setStackLimit())
+struct QoreV8SetupDeleter {
+    DLLLOCAL void operator()(node::CommonEnvironmentSetup* setup) const;
+};
+
+//! the environment of a program, freed with QoreV8SetupDeleter
+typedef std::unique_ptr<node::CommonEnvironmentSetup, QoreV8SetupDeleter> qore_v8_setup_t;
 
 #include <atomic>
 #include <mutex>
@@ -769,7 +798,7 @@ public:
     }
 
 protected:
-    std::unique_ptr<node::CommonEnvironmentSetup> setup;
+    qore_v8_setup_t setup;
     v8::Isolate* isolate = nullptr;
     node::Environment* env = nullptr;
 
@@ -969,7 +998,12 @@ public:
         JavaScript code that recurses too deeply gets a RangeError at the real end of the thread's stack, with room
         left for the error's handling, instead of at a fixed distance from the start of the stack
     */
-    DLLLOCAL void setStackLimit();
+    DLLLOCAL void setStackLimit() {
+        setStackLimit(isolate);
+    }
+
+    //! Sets the stack limit of the given isolate for the current thread, which holds the isolate's lock
+    DLLLOCAL static void setStackLimit(v8::Isolate* isolate);
 
 protected:
 
@@ -1154,10 +1188,11 @@ public:
         // Now opcount > 0, so deleteIntern() will defer destruction — safe to create
         // V8 objects without the Qore mutex (V8 Locker provides its own synchronization)
         locker.emplace(pgm->isolate);
+        // the limit of this thread is set before V8 is used in any way
+        pgm->setStackLimit();
         // the handles of the objects destroyed while another thread held the lock (qoretechnologies/qore#7963)
         pgm->resetPendingHandles();
         isolate_scope.emplace(pgm->isolate);
-        pgm->setStackLimit();
         handle_scope.emplace(pgm->isolate);
         // a heap check requested while no thread held the lock is made now (qoretechnologies/qore#9288); the scope is
         // left by the destructor in either case
