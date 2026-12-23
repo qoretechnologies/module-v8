@@ -45,19 +45,26 @@ v8::Local<v8::Promise> QoreV8Promise::get() const {
 }
 
 int QoreV8Promise::wait(QoreV8ProgramHelper& v8h) {
-    v8::Isolate* isolate = v8h.getIsolate();
     v8::Local<v8::Promise> p = get();
     while (p->State() == v8::Promise::kPending) {
+        // jobs and process.nextTick() callbacks that are queued already run before the loop can block: they make no event
+        // that would wake it, for example after a fetch() that the bridge of a restricted program has answered, or an
+        // await before a request, so that they would run only after an unrelated event, such as the call's own timer
+        if (v8h.getProgram()->runQueuedJobs(v8h.getExceptionSink())) {
+            return -1;
+        }
+        if (p->State() != v8::Promise::kPending) {
+            break;
+        }
         // pass wait = true so each iteration blocks until at least one event is processed (UV_RUN_ONCE) and then
         // returns to re-check the Promise state and flush microtasks; this delivers as soon as the Promise settles
         // instead of stalling until the libuv loop goes idle (which over-runs on keep-alive upstreams)
         if (v8h.getProgram()->spinOnce(v8h.getExceptionSink(), true)) {
             return -1;
         }
-        isolate->PerformMicrotaskCheckpoint();
         // an exception thrown and not caught in a microtask is raised here, not by a later, unrelated spin
         // (qoretechnologies/qore#7332)
-        if (v8h.getProgram()->raiseUncaughtError(v8h.getExceptionSink())) {
+        if (v8h.getProgram()->runPromiseJobs(v8h.getExceptionSink())) {
             return -1;
         }
     }

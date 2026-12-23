@@ -1,0 +1,267 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+
+%requires v8
+%requires QUnit
+
+%exec-class JsPromiseQueuedJobsTest
+
+#! Work that is queued when a wait starts runs before the event loop waits for an event
+/** Queued work makes no event of the loop: a wait that lets the loop block first runs it only after an unrelated event,
+    such as the end of the timer of 20 ms that each call starts.  The tests count the turns of the loop between the
+    call and the end of its work and check no times, so that the load of the machine does not matter.
+*/
+class JsPromiseQueuedJobsTest inherits QUnit::Test {
+    public {
+        const Src = "
+const tick = () => new Promise((resolve) => process.nextTick(resolve));
+const work = {
+    jobs: async () => { await null; await null; },
+    tick: async () => { await tick(); },
+    tickInJob: async () => { await null; await tick(); await null; await tick(); },
+    callback: async () => { await null; host(); await null; await tick(); },
+    immediate: async () => { await new Promise((resolve) => setImmediate(resolve)); await tick(); },
+    timer: async () => { await new Promise((resolve) => setTimeout(resolve, 10)); await tick(); },
+};
+let host = () => {};
+let turns = -1;
+// the turns of the event loop so far; undefined with a Node.js that does not count them
+const count = () => performance.nodeTiming.uvMetricsInfo?.loopCount;
+function setHost(f) { host = f; }
+function getCount() { return count(); }
+function getTurns() { return turns; }
+async function call(kind) {
+    const start = count();
+    setTimeout(() => {}, 20);
+    await work[kind]();
+    turns = count() - start;
+    return kind;
+}
+async function fail() {
+    await null;
+    throw new Error('failed as expected');
+}
+// an exception that nothing catches, in a callback that is queued when the wait starts
+function uncaught(msg) {
+    process.nextTick(() => { throw new Error(msg); });
+    return new Promise((resolve) => setTimeout(resolve, 1));
+}
+// callbacks that queue a job and then do not end, and tell when they run
+const loop = () => { while (true) {} };
+const trap = () => { Promise.resolve().then(loop); host(); loop(); };
+const never = () => new Promise(() => {});
+function trapInTick() { process.nextTick(trap); return never(); }
+function trapInJob() { Promise.resolve().then(trap); return never(); }
+function trapInTimer() { setTimeout(trap, 1); return never(); }
+function trapInTimerTick() { setTimeout(() => process.nextTick(trap), 1); return never(); }
+function trapInImmediate() { setImmediate(trap); return never(); }
+// the order in which work runs that is queued before a wait
+function order() {
+    const log = [];
+    Promise.resolve().then(() => log.push('job1'));
+    process.nextTick(() => log.push('tick1'));
+    Promise.resolve().then(() => log.push('job2'));
+    process.nextTick(() => log.push('tick2'));
+    return new Promise((resolve) => setImmediate(() => resolve(log.join(' '))));
+}
+function endlessJobs() {
+    const next = () => Promise.resolve().then(next);
+    next();
+    return new Promise(() => {});
+}
+function endlessTicks() {
+    const next = () => process.nextTick(next);
+    next();
+    return new Promise(() => {});
+}
+";
+        #! work that needs no event of the loop
+        const Queued = ("jobs", "tick", "tickInJob", "callback");
+
+        #! work that needs an event of the loop
+        const Events = ("immediate", "timer");
+
+        #! the calls of each kind that each program serves: the start of a program makes events of its own
+        const Calls = 5;
+    }
+
+    constructor() : Test("js promise queued jobs test", "1.0", \ARGV) {
+        addTestCase("a wait runs the queued work first", \waitTest());
+        addTestCase("a wait in another thread, as for an action", \threadTest());
+        addTestCase("a wait in a callback of another program's wait", \nestedTest());
+        addTestCase("queued work runs in the order of Node.js", \orderTest());
+        addTestCase("a rejected promise", \rejectedTest());
+        addTestCase("an uncaught exception is raised in its own program", \uncaughtTest());
+        addTestCase("work without an end is stopped by terminate()", \terminateTest());
+        addTestCase("terminate() also ends the work that is queued then", \terminateQueuedTest());
+        set_return_value(main());
+    }
+
+    #! checks that queued work ran without a turn of the event loop
+    private checkTurns(JavaScriptObject g, string kind) {
+        if (inlist(kind, Queued) && exists g.getCount()) {
+            assertEq(0, g.getTurns(), kind + ": turns of the event loop before the work ended");
+        }
+    }
+
+    waitTest() {
+        JavaScriptProgram pgm(Src, "queued.js");
+        JavaScriptObject g = pgm.getGlobal();
+        foreach string kind in (Queued + Events) {
+            for (int i = 0; i < Calls; ++i) {
+                JavaScriptPromise p = g.call(kind);
+                p.wait();
+                assertEq(kind, p.getResult());
+                checkTurns(g, kind);
+            }
+        }
+    }
+
+    threadTest() {
+        JavaScriptProgram pgm(Src, "queued.js");
+        JavaScriptObject g = pgm.getGlobal();
+        foreach string kind in (Queued + Events) {
+            for (int i = 0; i < Calls; ++i) {
+                Queue q();
+                code push_val = sub (auto v) { q.push(v); };
+                JavaScriptPromise p = g.call(kind);
+                p = p.then(push_val);
+                Counter ended(1);
+                background sub () {
+                    on_exit ended.dec();
+                    p.wait();
+                }();
+                assertEq(kind, q.get());
+                ended.waitForZero();
+                checkTurns(g, kind);
+            }
+        }
+    }
+
+    nestedTest() {
+        JavaScriptProgram pgm(Src, "queued.js");
+        JavaScriptObject g = pgm.getGlobal();
+        JavaScriptProgram inner(Src, "inner.js");
+        JavaScriptObject ig = inner.getGlobal();
+        int calls = 0;
+        # a promise job calls it: it waits for a call of another program
+        code host = sub () {
+            JavaScriptPromise p = ig.call("tickInJob");
+            p.wait();
+            assertEq("tickInJob", p.getResult());
+            checkTurns(ig, "tickInJob");
+            ++calls;
+        };
+        g.setHost(host);
+        for (int i = 0; i < Calls; ++i) {
+            JavaScriptPromise p = g.call("callback");
+            p.wait();
+            assertEq("callback", p.getResult());
+            checkTurns(g, "callback");
+        }
+        assertEq(Calls, calls);
+    }
+
+    orderTest() {
+        JavaScriptProgram pgm(Src, "queued.js");
+        JavaScriptObject g = pgm.getGlobal();
+        for (int i = 0; i < Calls; ++i) {
+            JavaScriptPromise p = g.order();
+            p.wait();
+            assertEq("tick1 tick2 job1 job2", p.getResult());
+        }
+    }
+
+    rejectedTest() {
+        JavaScriptProgram pgm(Src, "queued.js");
+        JavaScriptObject g = pgm.getGlobal();
+        for (int i = 0; i < Calls; ++i) {
+            string msg = "";
+            code rejected = sub (auto e) { msg = e.message; };
+            JavaScriptPromise p = g.fail();
+            p = p.doCatch(rejected);
+            p.wait();
+            assertEq("failed as expected", msg);
+        }
+    }
+
+    uncaughtTest() {
+        JavaScriptProgram pgm1(Src, "first.js");
+        JavaScriptObject g1 = pgm1.getGlobal();
+        JavaScriptProgram pgm2(Src, "second.js");
+        JavaScriptObject g2 = pgm2.getGlobal();
+        for (int i = 0; i < Calls; ++i) {
+            string msg1 = sprintf("uncaught in the first program %d", i);
+            string msg2 = sprintf("uncaught in the second program %d", i);
+            JavaScriptPromise p1 = g1.uncaught(msg1);
+            # the callback of the first program is queued: the waits of the second one neither run nor raise it
+            JavaScriptPromise p2 = g2.call("tickInJob");
+            p2.wait();
+            assertEq("tickInJob", p2.getResult());
+            p2 = g2.uncaught(msg2);
+            assertThrows("JAVASCRIPT-EXCEPTION", msg2, sub () { p2.wait(); });
+            assertThrows("JAVASCRIPT-EXCEPTION", msg1, sub () { p1.wait(); });
+            # both programs still work, and the exception is raised once
+            foreach JavaScriptObject g in ((g1, g2)) {
+                JavaScriptPromise p = g.call("jobs");
+                p.wait();
+                assertEq("jobs", p.getResult());
+            }
+        }
+    }
+
+    terminateTest() {
+        foreach string name in (("endlessJobs", "endlessTicks")) {
+            JavaScriptProgram pgm(Src, "queued.js");
+            JavaScriptObject g = pgm.getGlobal();
+            JavaScriptPromise p = call_object_method(g, name);
+            Queue q();
+            background sub () {
+                try {
+                    p.wait();
+                    q.push("ended");
+                } catch (hash<ExceptionInfo> ex) {
+                    q.push(ex.err);
+                }
+            }();
+            pgm.terminate();
+            assertRegex("^JAVASCRIPT-", q.get(), name);
+        }
+    }
+
+    #! terminate() is called once while a callback runs that has queued a job: the job is not started
+    terminateQueuedTest() {
+        foreach string name in (("trapInTick", "trapInJob", "trapInTimer", "trapInTimerTick", "trapInImmediate")) {
+            JavaScriptProgram pgm(Src, "queued.js");
+            JavaScriptObject g = pgm.getGlobal();
+            Counter running(1);
+            code host = sub () { running.dec(); };
+            g.setHost(host);
+            JavaScriptPromise p = call_object_method(g, name);
+            Counter waiting(1);
+            string rv = "the wait returned";
+            background sub () {
+                on_exit waiting.dec();
+                try {
+                    p.wait();
+                } catch (hash<ExceptionInfo> ex) {
+                    rv = ex.err;
+                }
+            }();
+            running.waitForZero();
+            pgm.terminate();
+            if (waiting.waitForZero(60s)) {
+                # only in a run that fails: a second call ends the job, so that the test can end
+                pgm.terminate();
+                waiting.waitForZero();
+                rv = "the wait did not end";
+            }
+            assertRegex("^JAVASCRIPT-", rv, name);
+        }
+    }
+}

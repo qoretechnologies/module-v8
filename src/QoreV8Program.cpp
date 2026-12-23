@@ -2114,6 +2114,32 @@ void QoreV8Program::setStackLimit() {
     isolate->SetStackLimit(limit);
 }
 
+int QoreV8Program::runQueuedJobs(ExceptionSink* xsink) {
+    assert(v8::Locker::IsLocked(isolate));
+    {
+        v8::HandleScope handle_scope(isolate);
+        // closing the outermost callback scope runs the process.nextTick() callbacks and the promise jobs until none is
+        // left; code called by a callback of the loop is in such a scope already, and only the promise jobs run then
+        node::CallbackScope callback_scope(isolate, v8::Object::New(isolate), {0, 0});
+    }
+    return runPromiseJobs(xsink);
+}
+
+int QoreV8Program::runPromiseJobs(ExceptionSink* xsink) {
+    // the termination ends the callback that it hits, not the jobs that are queued then: they are not started
+    if (!terminated.load()) {
+        isolate->PerformMicrotaskCheckpoint();
+    }
+    if (terminated.load()) {
+        if (xsink) {
+            xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "The JavaScriptProgram was terminated and can no "
+                "longer be used");
+        }
+        return -1;
+    }
+    return raiseUncaughtError(xsink) ? -1 : 0;
+}
+
 int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
     if (checkSpinValid(xsink)) {
         return -1;

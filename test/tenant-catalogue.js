@@ -68,6 +68,10 @@ exports.actionsCatalogue = {
         api.registerAction(action("need-fs", async () => { require('fs').readFileSync('/etc/hostname'); return {}; }));
         // runs forever
         api.registerAction(action("spin", async () => { for (;;) {} }));
+        // as "spin", in a callback that has queued a job that does not end either
+        const spinQueued = () => { Promise.resolve().then(() => { for (;;) {} }); for (;;) {} };
+        api.registerAction(action("spin-tick", async () => new Promise(() => { process.nextTick(spinQueued); })));
+        api.registerAction(action("spin-timer", async () => new Promise(() => { setTimeout(spinQueued, 1); })));
         // an error whose stack must not reach the caller
         api.registerAction(action("throw", async (obj, opts, ctx) => { throw new Error('boom'); }));
 

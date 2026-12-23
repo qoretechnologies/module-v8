@@ -699,11 +699,14 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         assertEq({"req": NOTHING, "url": "https://api.example.com"}, run(p, "d", "echo", NOTHING).result);
         # the action never returns by itself: the call returns only because the watchdog terminated the program, so no
         # time bound is checked (one would depend on the speed of the machine)
-        hash<auto> rv = run(p, "d", "spin", NOTHING, {"timeout": 500});
-        assertEq("TS-TENANT-TIMEOUT", rv.err, sprintf("%y", rv));
-        assertEq({"timeout_ms": 500}, rv.arg);
-        # the terminated program was discarded: the tenant's next call gets a new program, which works
-        assertEq({"req": NOTHING, "url": "https://api.example.com"}, run(p, "d", "echo", NOTHING).result);
+        # the watchdog terminates it once: work that the action has queued then must not run on
+        foreach string action in (("spin", "spin-tick", "spin-timer")) {
+            hash<auto> rv = run(p, "d", action, NOTHING, {"timeout": 500});
+            assertEq("TS-TENANT-TIMEOUT", rv.err, sprintf("%s: %y", action, rv));
+            assertEq({"timeout_ms": 500}, rv.arg, action);
+            # the terminated program was discarded: the tenant's next call gets a new program, which works
+            assertEq({"req": NOTHING, "url": "https://api.example.com"}, run(p, "d", "echo", NOTHING).result, action);
+        }
     }
 
     public {

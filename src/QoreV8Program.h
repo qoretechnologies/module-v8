@@ -450,6 +450,23 @@ public:
         return *save_ref_callback;
     }
 
+    //! Runs the process.nextTick() callbacks and the promise jobs that are queued, until none is left
+    /** Called before the event loop can block, by the thread that holds the isolate, with the program's context entered:
+        work that was queued outside a callback of the loop makes no event that would wake it
+
+        @return -1 if the program was terminated or an exception was thrown and not caught in one of them; it is raised
+        if \a xsink is not null
+    */
+    DLLLOCAL int runQueuedJobs(ExceptionSink* xsink);
+
+    //! Runs the promise jobs that are queued, unless the program was terminated
+    /** terminate() stops the code that runs then, once: jobs that are queued at that time would run without a limit
+
+        @return -1 if the program was terminated or an exception was thrown and not caught in a job; it is raised if
+        \a xsink is not null
+    */
+    DLLLOCAL int runPromiseJobs(ExceptionSink* xsink);
+
     //! Pumps the embedded Node/libuv event loop a single time
     /** @param xsink for %Qore-side exceptions
         @param wait if @ref true, blocks until at least one event is processed (UV_RUN_ONCE) - used by waiting
