@@ -150,7 +150,12 @@ class TenantRequestUrlsTest inherits QUnit::Test {
         assertEq("/a%20b?c%20d", tenant."raw space");
         assertEq("/a%2Fb%20c?s=x%2By%3D", tenant."redirect encoded");
         assertEq("error ERR_UNESCAPED_CHARACTERS", tenant."http options, CR LF");
-        checkHeads(server.take());
+        list<string> heads = server.take();
+        checkHeads(heads);
+        # the user information of a URL is sent as a header also when options are given with the URL
+        list<string> l = select heads, $1 =~ /^GET \/user-information /;
+        assertEq(1, l.size());
+        assertEq("Basic " + make_base64_string("a:b@c"), (l[0] =~ x/\r\nauthorization: ([^\r]*)\r\n/i)[0]);
     }
 
     encodedTest() {
@@ -167,6 +172,7 @@ class TenantRequestUrlsTest inherits QUnit::Test {
             "http options, a domain": "/.example.com/x",
             "http options, a digit": "/1/x",
             "http options, a colon": "/:1/x",
+            "http URL and undefined options": "/one?a=1",
             "http URL and an authority": "/@" + other.origin.split("/")[2] + "/x",
         }, r);
         checkHeads(server.take());

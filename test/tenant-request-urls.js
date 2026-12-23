@@ -67,6 +67,8 @@
                 "http URL and path": () => viaHttp(o + "/one?a=1", {"path": "/two%2F?b=c"}),
                 "http URL and port": () => viaHttp("http://127.0.0.1:1/x%2F?a=%40", {"port": port, "method": "GET"}),
                 "http URL and an empty path": () => viaHttp(o + "/one?a=1", {"path": "", "host": "ignored.invalid"}),
+                "http URL with user information and path": () => viaHttp(o.replace("//", "//a:b%40c@") + "/one",
+                    {"path": "/user-information"}),
                 "http options, space": path("/a b"),
                 "http options, CR LF": path("/a\r\nX-Injected: 1"),
                 "http options, LF": path("/a\nb"),
@@ -103,6 +105,9 @@
                 "http options, a domain": path(".example.com/x"),
                 "http options, a digit": path("1/x"),
                 "http options, a colon": path(":1/x"),
+                // an option without a value leaves that part of the URL; Node.js takes the default instead (port 80)
+                "http URL and undefined options": () => viaHttp(o + "/one?a=1", {"path": undefined, "port": undefined,
+                    "hostname": undefined, "host": undefined, "protocol": undefined}),
                 "http URL and an authority": () => viaHttp(o + "/one", {"path": "@" + otherHost + "/x"}),
             },
             // no request is made, except the first one of a redirect
@@ -117,6 +122,14 @@
                 "http no scheme": () => viaHttp(otherHost + "/x"),
                 "http options, a number as the host": options({"hostname": otherPort, "port": undefined}),
                 "http options, the host with a path": options({"hostname": otherHost + "/x?"}),
+                "http options, the host with a path only": options({"hostname": otherHost + "/x"}),
+                "http options, a slash as the host": options({"hostname": "/", "port": otherPort}),
+                "http options, the host with CR LF": options({"hostname": "127.0.0.1\r\nX-Injected: 1",
+                    "port": otherPort}),
+                // a URL parser removes a line end without an error
+                "http options, the host with a line end": options({"hostname": "127.0.0.1\n", "port": otherPort}),
+                "http options, the host with a space": options({"hostname": "127.0.0.1 ", "port": otherPort}),
+                "http options, the host with NUL": options({"hostname": "127.0.0.1\0", "port": otherPort}),
                 "http options, the host with a query": options({"host": otherHost + "?", "hostname": undefined}),
                 "http options, the host with a fragment": options({"hostname": otherHost + "#"}),
                 "http options, the host with a backslash": options({"hostname": otherHost + "\\"}),
