@@ -857,6 +857,7 @@ hash<auto> sub dispatch(object conn, auto req) {
         rv = p.callFunction("run", ctx("x6"), RecApp, "create", {"table": "items", "records": ({"id": 1,
             "name": "a"},)});
         assertNothing(rv.err, sprintf("%y", rv));
+        # the search runs in a new program, whose table starts with record 1: the created record is not kept
         rv = p.callFunction("run", ctx("x6"), RecApp, "search", {"table": "items"});
         assertEq(({"id": 1, "name": "a", "calls": ()},), rv.result, sprintf("%y", rv));
         assertEq((), Canary::take());

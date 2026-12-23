@@ -69,7 +69,8 @@ public hashdecl TsTenantLimits {
     #! the heap cap of a tenant's program, in bytes
     int heap_limit = 256 * 1024 * 1024;
 
-    #! the maximum number of programs that a tenant keeps for an app
+    #! the maximum number of programs that a tenant has for an app at a time: one for each of its running calls and
+    #! event sources, as a program serves one call and is then discarded
     int max_programs = 2;
 
     #! the maximum time limit of a call
@@ -242,6 +243,7 @@ public class TenantActionRunner {
         static bool internal_set = TsaiProcessState::setInternal({
             "runnerReleaseConcurrency": \TenantActionRunner::releaseConcurrencyInternal(),
             "runnerReleaseEventProgram": \TenantActionRunner::releaseEventProgramInternal(),
+            "runnerSetProgramCall": \TenantActionRunner::setProgramCall(),
         });
 
         #! runs a call in a tenant's program as trusted code; created when the module is initialized
@@ -262,10 +264,17 @@ public class TenantActionRunner {
         #! guards the state below
         static Mutex lock();
 
-        #! the idle programs: tenant -> app -> list of programs
-        static hash<string, hash<string, list<hash<auto>>>> idle;
 
-        #! the number of programs per tenant and app (idle or in use)
+        #! the call that each program serves now, by the key of its bridge (see bridge()); under bridge_lock
+        /** a program serves one call at a time (a call or the function of an event source); its code can run on any
+            thread, also after an \c await or in a timer, so the call is bound to the program, not to a thread
+        */
+        static hash<string, hash<auto>> program_calls = {};
+        #! the keys of the programs that are being built (trusted, before the seal); under bridge_lock
+        static hash<string, bool> building = {};
+        static Mutex bridge_lock();
+
+        #! the number of programs per tenant and app (each serves a call or an event source)
         static hash<string, hash<string, int>> count;
 
         #! the number of running calls per tenant
@@ -485,7 +494,10 @@ public class TenantActionRunner {
     #! Sets the host's egress hook: it can only refuse more than the caller's sandbox does
     /** The hook is called as <tt>check(string tenant, *string connection, hash<UrlInfo> url, list<string> ips)</tt>
         before each request (and each redirect), once the sandbox would allow it; if it returns @ref False, the
-        request is refused with \c TS-TENANT-EGRESS-DENIED.  It is code of the host, never of a tenant.
+        request is refused with \c TS-TENANT-EGRESS-DENIED.  It is code of the host, never of a tenant.  It is called
+        on the thread that makes the request, which is often not the thread of the call: the code of a tenant's
+        program runs on other threads once an \c await or a timer resumes it, so the hook must not depend on the
+        thread-local state of the call's thread.
 
         @throw TS-TENANT-ERROR the hook is set already, or the calling code is sandboxed
     */
@@ -518,7 +530,8 @@ public class TenantActionRunner {
 
     #! Sets the host's egress meter
     /** The meter is called as <tt>meter(string tenant, *string connection, int bytes_out, int bytes_in)</tt> after each
-        request that the bridge made for a tenant, on the calling thread; never from JavaScript.
+        request that the bridge made for a tenant, on the thread that made the request (often not the thread of the
+        call: see setEgressPolicy()); never from JavaScript.
 
         \c bytes_out is the size of the request bodies that were sent: a body counts for each request that sent it
         (also when a 307 or 308 redirect sends it again), once the connection of the request is open, and a request
@@ -1065,7 +1078,7 @@ public class TenantActionRunner {
         }
         hash<auto> pgm = TenantActionRunner::getProgram(c.tenant, info.app);
         on_exit if (!started) {
-            TenantActionRunner::releaseProgram(c.tenant, info.app, pgm, True);
+            TenantActionRunner::releaseProgram(c.tenant, info.app, pgm);
         }
         if (!pgm.call_map{key}) {
             throw ErrorContext, sprintf("action %y of app %y has no event function (webhook events are not "
@@ -1197,12 +1210,12 @@ public class TenantActionRunner {
     */
     static releaseEventProgram(string tenant, string app, hash<auto> pgm) [dom=PROCESS_CONTROL] {
         TenantActionRunner::checkTrusted("releaseEventProgram");
-        TenantActionRunner::releaseProgram(tenant, app, pgm, True);
+        TenantActionRunner::releaseProgram(tenant, app, pgm);
     }
 
     #! Releases the program of an event source, for the module's own code
     private:internal static releaseEventProgramInternal(string tenant, string app, hash<auto> pgm) {
-        TenantActionRunner::releaseProgram(tenant, app, pgm, True);
+        TenantActionRunner::releaseProgram(tenant, app, pgm);
     }
 
     #! Creates an event source and starts its thread; runs as trusted code (see init())
@@ -1694,8 +1707,10 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         }
 
         hash<auto> pgm = TenantActionRunner::getProgram(ctx.tenant, app);
-        bool discard = False;
-        on_exit TenantActionRunner::releaseProgram(ctx.tenant, app, pgm, discard);
+        # the program is discarded after the call, never used again: work that the call left (a timer, an immediate,
+        # a promise) runs when a program's event loop runs next, and nothing tells its requests from those of a later
+        # call, which could have another sandbox; so it never meets a later call, and its requests are refused
+        on_exit TenantActionRunner::releaseProgram(ctx.tenant, app, pgm);
 
         # the time limit in milliseconds: the caller's, else the action's, capped by the maximum
         int to_ms;
@@ -1734,16 +1749,21 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             };
         }
 
-        # the state of the call that the bridge uses on this thread
-        _tenant_call = {
+        # the call that the program's bridge serves, bound to the program until the call returns: its code can make
+        # requests from any thread, also after an await
+        hash<auto> call = {
             "tenant": ctx.tenant,
             "connection": ctx.connection,
             "capture": capture,
         };
+        ProgramCallBinding binding(pgm.bridge_key, call);
+        # the binding ends with the call, before the program is discarded
+        on_exit delete binding;
+        # the thread serves a tenant: the module's log marks and bounds what it logs (TSAI::forTenant())
+        _tenant_call = call;
         on_exit remove _tenant_call;
         hash<auto> rv = call_function(exec_call, pgm.pgm, work, to_ms, lim.heap_limit);
         if (rv.terminated) {
-            discard = True;
             if (rv.over_heap) {
                 throw ErrorLimit, "the call exceeded the tenant's memory limit", {"limit": "memory",
                     "max": lim.heap_limit};
@@ -1769,6 +1789,10 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         # into a tenant's program for a call (qoretechnologies/qore#9266)
         # checked as run() checked them, on the same values, so that this check refuses no value that run() took
         work += TenantActionRunner::checkCallValues(work);
+        # the program is discarded after the call: it is terminated when the call ends, also after an error or its
+        # time limit, so that work that the call left (a timer, a request in flight on another thread) ends now, not
+        # when the last reference of the program goes; declared first, so that it runs last
+        on_exit js.terminate();
         Counter done(1);
         date deadline = now_us() + milliseconds(to_ms);
         background sub () {
@@ -2053,15 +2077,11 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         return v;
     }
 
-    #! Returns an idle program of the tenant for the app, building one if there is none
+    #! Builds a new program of the tenant for the app: a program serves one call or one event source
     private:internal static hash<auto> getProgram(string tenant, string app) {
         hash<TsTenantLimits> lim;
         {
             AutoLock al(lock);
-            if (*list<hash<auto>> l = idle{tenant}{app}) {
-                hash<auto> pgm = shift idle{tenant}{app};
-                return pgm;
-            }
             lim = limits;
             if (count{tenant}{app} >= lim.max_programs) {
                 throw ErrorLimit, sprintf("the tenant uses %d programs for app %y already, its limit",
@@ -2081,15 +2101,14 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         }
     }
 
-    #! Returns a program to the tenant's idle programs, or discards it
-    private:internal static releaseProgram(string tenant, string app, hash<auto> pgm, bool discard) {
+    #! Discards a program that served its call or event source; it is never used again
+    /** The trusted code that ran it terminated it before (see execCall() and TenantEventSource::cleanup()); a program
+        whose call did not start ran no code of a call
+    */
+    private:internal static releaseProgram(string tenant, string app, hash<auto> pgm) {
         AutoLock al(lock);
-        if (discard) {
-            --count{tenant}{app};
-            TsaiProcessState::Internal.poolUnmapProgram(pgm.id);
-            return;
-        }
-        idle{tenant}{app} += pgm;
+        --count{tenant}{app};
+        TsaiProcessState::Internal.poolUnmapProgram(pgm.id);
     }
 
     #! Returns the catalogue of an app: its pool, its script and the directories that its programs may load from
@@ -2151,10 +2170,20 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         string dir = dirname(script);
         string source = ResponseSource + TypeScriptActionInterfacePriv::getDefaultCode(script, dir)
             + ReadOnlyFile::readTextFile(script);
+        # the key of the program's bridge: the bridge finds the call that the program serves by it (see bridge())
+        string bridge_key = UUID::get();
+        {
+            AutoLock al(bridge_lock);
+            building{bridge_key} = True;
+        }
+        on_exit {
+            AutoLock al(bridge_lock);
+            remove building{bridge_key};
+        }
         V8::JavaScriptProgram pgm(source, script, {
             "restricted": True,
             "roots": src.roots ?? TenantActionRunner::getScriptRoots(dir),
-            "bridge": \TenantActionRunner::bridge(),
+            "bridge": string sub (string json) { return TenantActionRunner::bridge(json, bridge_key); },
         });
         # the apps that the program registers are mapped to the pool that registered the catalogue
         TsaiProcessState::Internal.poolMapProgram(pool, pgm);
@@ -2176,24 +2205,66 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             calls = PoolCloneModeHelper::getClosures() ?? {};
         }
         pgm.seal();
+        # the build ends at the seal: from now on a request of the program is made only for the call that it serves
+        {
+            AutoLock al(bridge_lock);
+            remove building{bridge_key};
+        }
         return {
             "pgm": pgm,
             "id": id,
             "call_map": calls,
+            "bridge_key": bridge_key,
         };
     }
 
     #! The host bridge of the restricted programs: makes a request for the program (JSON in and out)
     /** On a tenant's call, the request is made under the calling code's sandbox; while a program is built (a trusted
-        build, with no tenant), as trusted code
+        build, with no tenant), as trusted code.  The call is the one that the program serves (see
+        ProgramCallBinding), whatever thread the program's code runs on: code that an \c await or a timer resumes runs
+        on other threads than the call's.  A sealed program that serves no call (code that runs after its call ended,
+        in a timer or a promise that it left) makes no request: it is refused, never made as trusted code.
     */
-    static private:internal string bridge(string json) {
+    static private:internal string bridge(string json, string bridge_key) {
+        *hash<auto> call;
+        {
+            AutoLock al(bridge_lock);
+            call = program_calls{bridge_key};
+            if (!call && !building{bridge_key}) {
+                throw ErrorEgress, "the program serves no call: a request after the end of its call is refused";
+            }
+        }
         hash<auto> req = parse_json(json);
-        *hash<auto> call = _tenant_call;
+        # the thread that makes the request (often not the call's own) serves the tenant while it does: the module's
+        # log marks and bounds what it logs for it (TSAI::forTenant())
+        *hash<auto> old_call = _tenant_call;
+        if (call) {
+            _tenant_call = call;
+        }
+        on_exit {
+            if (old_call) {
+                _tenant_call = old_call;
+            } else {
+                remove _tenant_call;
+            }
+        }
         if (call && call.capture.isSandboxed()) {
             return call.capture.call(\TenantActionRunner::doRequest(), req, call);
         }
         return TenantActionRunner::doRequest(req, call);
+    }
+
+    #! Records the call that a program serves, or removes it with no \a call (see ProgramCallBinding)
+    private:internal static setProgramCall(string bridge_key, *hash<auto> call) {
+        AutoLock al(bridge_lock);
+        if (call) {
+            if (program_calls{bridge_key}) {
+                throw ErrorContext, "the program already serves a call";
+            }
+            program_calls{bridge_key} = call;
+        } else {
+            remove program_calls{bridge_key};
+        }
     }
 
     #! Makes a request of the bridge, following redirects itself so that each hop is checked
@@ -2315,6 +2386,8 @@ class TenantEventSource {
         bool running = False;
         bool stop_flag = False;
         bool in_request = False;
+        #! the thread that makes the function's request now, while in_request
+        int request_tid = 0;
         *hash<ExceptionInfo> error;
         Counter done();
         int tid;
@@ -2383,6 +2456,12 @@ class TenantEventSource {
         on_exit done.dec();
         on_exit TsaiProcessState::Internal.runnerReleaseEventProgram(tenant, app, pgm);
         on_exit TsaiProcessState::Internal.runnerReleaseConcurrency(tenant);
+        # the program is terminated before it is released (on the function's own thread, which is trusted): work
+        # that the function left ends now
+        on_exit {
+            V8::JavaScriptProgram js = pgm.pgm;
+            js.terminate();
+        }
         remove _tenant_call;
         m.lock();
         running = False;
@@ -2398,6 +2477,8 @@ class TenantEventSource {
             return False;
         }
         in_request = True;
+        # the request can be made on another thread than the function's own (code that an await resumed)
+        request_tid = gettid();
         return True;
     }
 
@@ -2406,13 +2487,16 @@ class TenantEventSource {
         m.lock();
         on_exit m.unlock();
         in_request = False;
+        request_tid = 0;
     }
 
     #! Runs the event function; called in the thread's trusted call
     runFunction(hash<AsyncCallInfo> api, hash<DataContextInfo> dctx, hash<auto> call) {
-        _tenant_call = call;
-        _tenant_call.src = self;
-        on_exit remove _tenant_call;
+        # the call that the program's bridge serves, with the source for the stop of a request, bound to the program
+        # until the function ends: its code can make requests from any thread, also after an await
+        ProgramCallBinding binding(pgm.bridge_key, call + {"src": self});
+        # the binding ends with the function, before the program is released (see cleanup())
+        on_exit delete binding;
         {
             TsaiProcessState::Internal.execAsyncValueDirect(NOTHING, api, (dctx,
                 sub (auto o) {
@@ -2511,8 +2595,8 @@ class TenantEventSource {
                 stop_flag = True;
                 V8::JavaScriptProgram js = pgm.pgm;
                 js.terminate();
-                if (in_request && tid) {
-                    cancel_thread(tid, "the tenant's event source was stopped");
+                if (in_request && request_tid) {
+                    cancel_thread(request_tid, "the tenant's event source was stopped");
                 }
             }
             cond.broadcast();
@@ -2556,8 +2640,25 @@ class TenantRecordProvider inherits TypeScriptActionRecordBasedDataProvider {
 }
 }
 
-#! the state of a tenant's call on this thread, for the bridge
+#! the tenant's call that this thread serves, for TSAI::forTenant(); the bridge finds a program's call by the program
+#! (see ProgramCallBinding), as the program's code can run on other threads
 thread_local *hash<auto> _tenant_call;
+
+#! Binds a call to the program that serves it, for the program's bridge, until it is deleted
+class ProgramCallBinding {
+    private:internal {
+        string bridge_key;
+    }
+
+    constructor(string bridge_key, hash<auto> call) {
+        TsaiProcessState::Internal.runnerSetProgramCall(bridge_key, call);
+        self.bridge_key = bridge_key;
+    }
+
+    destructor() {
+        TsaiProcessState::Internal.runnerSetProgramCall(bridge_key);
+    }
+}
 
 #! returns the absolute URL of a redirect
 string sub normalize_url(string base, string location) {

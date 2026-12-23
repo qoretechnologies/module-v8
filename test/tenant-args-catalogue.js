@@ -90,7 +90,8 @@ exports.actionsCatalogue = {
 
         // a record-based app: every record function walks its arguments; the table keeps the records in a global of
         // the tenant's program
-        const items = () => (globalThis.__argItems = globalThis.__argItems || []);
+        // each call runs in a new program of its tenant, whose table starts with record 1
+        const items = () => (globalThis.__argItems = globalThis.__argItems || [{"id": 1, "name": "a"}]);
         api.registerApp({
             "name": "tenant-args-records", "display_name": "Tenant Args Records", "short_desc": "Tenant args records",
             "desc": "Tenant args records", ...logo,

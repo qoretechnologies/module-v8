@@ -18,7 +18,16 @@
 
 #! the local server of the egress tests
 class EgressHandler inherits AbstractHttpRequestHandler {
+    public {
+        #! the requests to /late-work that the server got
+        static Counter late_requests();
+    }
+
     hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        # a request that work left by a call makes after the call returned: must never arrive
+        if (hdr.path =~ /late-work/) {
+            late_requests.inc();
+        }
         if (hdr.path =~ /redirect-private/) {
             return makeResponse(302, "", {"Location": "http://10.255.255.1/secret"});
         }
@@ -126,6 +135,15 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         addTestCase("a host name that resolves to a private address is refused", \egressDnsTest());
         addTestCase("a redirect to a denied address is refused at the hop", \egressRedirectTest());
         addTestCase("the host's hook can only refuse more", \egressHookTest());
+        addTestCase("every request of a call is checked, also one after an await", \egressAfterAwaitTest());
+        addTestCase("a request after a timer, from the http module and with axios is checked",
+            \egressResumedTest());
+        addTestCase("a redirect of a request after an await is checked at the hop", \egressRedirectAfterAwaitTest());
+        addTestCase("work that a call left makes no request after the call returned", \lateWorkTest());
+        addTestCase("a call never gets the program, nor the rights, of an earlier call with another sandbox",
+            \sandboxSequenceTest());
+        addTestCase("every request of a record action is checked, also one after an await",
+            \recordEgressAfterAwaitTest());
         addTestCase("record actions run in the tenant's program", \recordTest());
         addTestCase("record actions have a record limit", \recordLimitTest());
         addTestCase("each kind of call of a sandboxed caller's provider runs in the tenant's program",
@@ -253,11 +271,13 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
     isolationTest() {
         Program p = tenant("a");
         assertEq({"v": 42}, run(p, "a", "set-global", {"v": 42}).result);
-        assertEq({"v": 42}, run(p, "a", "get-global", NOTHING).result);
+        # each call runs in a new program: work that a call left never meets a later call, which can have another
+        # sandbox, so nothing of a call's program is kept for the next
+        assertEq({"v": NOTHING}, run(p, "a", "get-global", NOTHING).result);
         # another tenant, in its own program and isolation domain, does not have tenant a's global
         assertEq({"v": NOTHING}, run(tenant("b"), "b", "get-global", NOTHING).result);
-        # the runner keeps a tenant's state by its tenant, not by the calling program: another caller of tenant a has it
-        assertEq({"v": 42}, run(tenant("a"), "a", "get-global", NOTHING).result);
+        # nor does another caller of tenant a
+        assertEq({"v": NOTHING}, run(tenant("a"), "a", "get-global", NOTHING).result);
     }
 
     callerDomainTest() {
@@ -322,6 +342,110 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
             testSkip("axios is not available (QORE_V8_TEST_NODE_MODULES)");
         }
         assertEq("TS-TENANT-EGRESS-DENIED", rv.err, sprintf("%y", rv));
+    }
+
+    #! every request of a call is checked, also one that code after an await makes, which runs on another thread
+    egressAfterAwaitTest() {
+        Program p = tenant("aw", netSandbox(False, "10.0.0.0/8"));
+        string ok = sprintf("http://127.0.0.1:%d/hello", port);
+        hash<auto> rv = run(p, "aw", "fetch-urls", {"urls": (ok, ok, ok)}, {"connection": "conn-aw"});
+        assertEq({"statuses": (200, 200, 200)}, rv.result, sprintf("%y", rv));
+        # the meter got each request of the tenant's connection
+        {
+            AutoLock al(meter_lock);
+            list<hash<auto>> m = select metered, $1.tenant == "aw";
+            assertEq(3, m.size(), sprintf("%y", m));
+            assertEq(("conn-aw", "conn-aw", "conn-aw"), (map $1.connection, m));
+        }
+        # the host's hook refuses the second request
+        rv = run(p, "aw", "fetch-urls", {"urls": (ok, sprintf("http://127.0.0.1:%d/hook-deny", port))});
+        assertEq("TS-TENANT-EGRESS-DENIED", rv.err, sprintf("%y", rv));
+        # the sandbox's network policy refuses the second request
+        rv = run(p, "aw", "fetch-urls", {"urls": (ok, "http://10.1.2.3/")});
+        assertEq("TS-TENANT-EGRESS-DENIED", rv.err, sprintf("%y", rv));
+        # and a later call of the same program is checked as well
+        rv = run(p, "aw", "fetch-urls", {"urls": (ok, ok)});
+        assertEq({"statuses": (200, 200)}, rv.result, sprintf("%y", rv));
+    }
+
+    egressResumedTest() {
+        Program p = tenant("awt", netSandbox(False, "10.0.0.0/8"));
+        string ok = sprintf("http://127.0.0.1:%d/hello", port);
+        string deny = sprintf("http://127.0.0.1:%d/hook-deny", port);
+        # after a timer
+        assertEq({"status": 200}, run(p, "awt", "timer-fetch", {"url": ok}).result);
+        assertEq("TS-TENANT-EGRESS-DENIED", run(p, "awt", "timer-fetch", {"url": deny}).err);
+        assertEq("TS-TENANT-EGRESS-DENIED", run(p, "awt", "timer-fetch", {"url": "http://10.1.2.3/"}).err);
+        # the http module's shim sends from setImmediate(), with no await of the action
+        assertEq({"status": 200}, run(p, "awt", "http-url", {"url": ok}).result);
+        assertEq("TS-TENANT-EGRESS-DENIED", run(p, "awt", "http-url", {"url": deny}).err);
+        assertEq("TS-TENANT-EGRESS-DENIED", run(p, "awt", "http-url", {"url": "http://10.1.2.3/"}).err);
+        # axios
+        hash<auto> rv = run(p, "awt", "axios-urls", {"urls": (ok, ok)});
+        if (rv.result.skip) {
+            testSkip("axios is not available (QORE_V8_TEST_NODE_MODULES)");
+        }
+        assertEq({"statuses": (200, 200)}, rv.result, sprintf("%y", rv));
+        assertEq("TS-TENANT-EGRESS-DENIED", run(p, "awt", "axios-urls", {"urls": (ok, deny)}).err);
+        assertEq("TS-TENANT-EGRESS-DENIED", run(p, "awt", "axios-urls", {"urls": (ok, "http://10.1.2.3/")}).err);
+    }
+
+    egressRedirectAfterAwaitTest() {
+        # the first hop of the second request (127.0.0.1) is allowed, its redirect to 10.255.255.1 is not
+        Program p = tenant("awd", netSandbox(False, "10.0.0.0/8"));
+        string ok = sprintf("http://127.0.0.1:%d/hello", port);
+        hash<auto> rv = run(p, "awd", "fetch-urls", {"urls": (ok, sprintf("http://127.0.0.1:%d/redirect-private",
+            port))});
+        assertEq("TS-TENANT-EGRESS-DENIED", rv.err, sprintf("%y", rv));
+    }
+
+    lateWorkTest() {
+        Program p = tenant("late", netSandbox());
+        string late = sprintf("http://127.0.0.1:%d/late-work", port);
+        string hello = sprintf("http://127.0.0.1:%d/hello", port);
+        int start = EgressHandler::late_requests.getCount();
+        # the call leaves a timer that is due in 20ms, after the call has returned
+        assertEq({"left": True}, run(p, "late", "late-fetch", {"url": late, "ms": 20}).result);
+        # later calls of the tenant run their event loops for 50ms each: in a program that the first call left, its
+        # timer would be due in them and run; each call has a new program, so it never runs
+        assertEq({"status": 200}, run(p, "late", "timer-fetch", {"url": hello, "ms": 50}).result);
+        assertEq({"status": 200}, run(p, "late", "timer-fetch", {"url": hello, "ms": 50}).result);
+        assertEq(start, EgressHandler::late_requests.getCount(), "the late request reached the server");
+    }
+
+    sandboxSequenceTest() {
+        # tenant "seq": a caller whose sandbox refuses 127.0.0.0/8, then one whose sandbox allows it
+        Program strict = tenant("seq", netSandbox(False, "127.0.0.0/8"));
+        Program open = tenant("seq", netSandbox());
+        string late = sprintf("http://127.0.0.1:%d/late-work", port);
+        string hello = sprintf("http://127.0.0.1:%d/hello", port);
+        int start = EgressHandler::late_requests.getCount();
+        # a timer that runs in the call itself has the call's sandbox: its request is refused
+        assertEq({"left": True}, run(strict, "seq", "late-fetch", {"url": late, "ms": 0}).result);
+        assertEq(start, EgressHandler::late_requests.getCount(), "the strict call's timer made its request");
+        # the strict caller's call leaves a request, due after the call, to an address that its sandbox refuses
+        assertEq({"left": True}, run(strict, "seq", "late-fetch", {"url": late, "ms": 20}).result);
+        assertEq({"v": 1}, run(strict, "seq", "set-global", {"v": 1}).result);
+        # the open caller's call runs in a new program: the strict call's work and state are not in it
+        assertEq({"v": NOTHING}, run(open, "seq", "get-global", NOTHING).result);
+        assertEq({"status": 200}, run(open, "seq", "timer-fetch", {"url": hello, "ms": 50}).result);
+        assertEq(start, EgressHandler::late_requests.getCount(), "the strict call's late request reached the server");
+        # and the strict caller's sandbox still governs its own requests
+        assertEq("TS-TENANT-EGRESS-DENIED", run(strict, "seq", "timer-fetch", {"url": hello}).err);
+    }
+
+    recordEgressAfterAwaitTest() {
+        Program p = tenant("awr", netSandbox(False, "10.0.0.0/8"));
+        string ok = sprintf("http://127.0.0.1:%d/hello", port);
+        hash<auto> rv = run(p, "awr", "create", {"table": "items", "records": ({"id": 1, "name": ok},
+            {"id": 2, "name": sprintf("http://127.0.0.1:%d/hook-deny", port)})}, NOTHING, "tenant-net-records");
+        assertEq("TS-TENANT-EGRESS-DENIED", rv.err, sprintf("%y", rv));
+        rv = run(p, "awr", "create", {"table": "items", "records": ({"id": 3, "name": ok},
+            {"id": 4, "name": "http://10.1.2.3/"})}, NOTHING, "tenant-net-records");
+        assertEq("TS-TENANT-EGRESS-DENIED", rv.err, sprintf("%y", rv));
+        rv = run(p, "awr", "create", {"table": "items", "records": ({"id": 5, "name": ok}, {"id": 6, "name": ok})},
+            NOTHING, "tenant-net-records");
+        assertNothing(rv.err, sprintf("%y", rv));
     }
 
     egressDnsTest() {
@@ -399,10 +523,11 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
 
     recordTest() {
         Program p = tenant("r1");
-        hash<auto> rv = rec(p, "r1", "create", {"table": "items", "records": ({"id": 1, "name": "a"}, {"id": 2,
-            "name": "b"})});
+        # each call runs in a new program, whose table starts with the records 1 ("a") and 2 ("b")
+        hash<auto> rv = rec(p, "r1", "create", {"table": "items", "records": ({"id": 3, "name": "c"}, {"id": 4,
+            "name": "d"})});
         assertNothing(rv.err, sprintf("%y", rv));
-        assertEq(({"id": 1, "name": "a"}, {"id": 2, "name": "b"}), rv.result);
+        assertEq(({"id": 3, "name": "c"}, {"id": 4, "name": "d"}), rv.result);
         # the app filters with the converted search expression; the tenant's own connection options
         rv = rec(p, "r1", "search", {"table": "items", "where": {"name": "b"}});
         assertEq(({"id": 2, "name": "b", "url": "https://api.example.com"},), rv.result, sprintf("%y", rv));
@@ -410,13 +535,13 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
             rec(p, "r1", "search-single", {"table": "items", "where": {"id": 1}}).result);
         assertEq(("updated", "inserted"), rec(p, "r1", "upsert", {"table": "items", "records": ({"id": 2,
             "name": "c"}, {"id": 3, "name": "d"})}).result);
-        assertEq(3, rec(p, "r1", "update", {"table": "items", "set": {"name": "x"}}).result);
-        # another tenant, in its own program and isolation domain, does not see the records of r1
-        assertEq((), rec(tenant("r2"), "r2", "search", {"table": "items"}).result);
-        # the records are r1's, not the calling program's: another caller of tenant r1 sees them
-        assertEq(3, rec(tenant("r1"), "r1", "search", {"table": "items"}).result.size());
-        assertEq(3, rec(p, "r1", "delete", {"table": "items"}).result);
-        assertEq((), rec(p, "r1", "search", {"table": "items"}).result);
+        assertEq(2, rec(p, "r1", "update", {"table": "items", "set": {"name": "x"}}).result);
+        # the records that a call created are not kept for the next call: nothing of a call's program is
+        assertEq(2, rec(p, "r1", "search", {"table": "items"}).result.size());
+        assertEq(2, rec(p, "r1", "delete", {"table": "items"}).result);
+        assertEq(2, rec(p, "r1", "search", {"table": "items"}).result.size());
+        # another tenant, in its own program and isolation domain
+        assertEq(2, rec(tenant("r2"), "r2", "search", {"table": "items"}).result.size());
         # an invalid request
         assertEq("TS-TENANT-ERROR", rec(p, "r1", "search", {}).err);
         assertEq("TS-TENANT-ACTION-ERROR", rec(p, "r1", "search", {"table": "other"}).err);
@@ -455,8 +580,9 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         assertTrue(rv.result.contains("dep_restricted"), sprintf("%y", rv));
         rv = p.callFunction("kind", c, "type");
         assertEq(("f_restricted",), rv.result, sprintf("%y", rv));
+        # the search runs in a new program, whose table starts with record 1
         rv = p.callFunction("kind", c, "record");
-        assertEq({"id": 7, "name": "n", "url": "https://conn.example.com"}, rv.result, sprintf("%y", rv));
+        assertEq({"id": 1, "name": "a", "url": "https://conn.example.com"}, rv.result, sprintf("%y", rv));
         rv = p.callFunction("kind", c, "oauth");
         assertEq("restricted", rv.result, sprintf("%y", rv));
         AutoLock al(meter_lock);
@@ -528,8 +654,9 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         TypeScriptAppRestConnection c = conn("ip");
         hash<auto> rv = p.callFunction("kind", c, "action");
         assertEq("restricted", rv.result.where, sprintf("%y", rv));
+        # the search runs in a new program, whose table starts with record 1
         rv = p.callFunction("kind", c, "record");
-        assertEq({"id": 7, "name": "n", "url": "https://conn.example.com"}, rv.result, sprintf("%y", rv));
+        assertEq({"id": 1, "name": "a", "url": "https://conn.example.com"}, rv.result, sprintf("%y", rv));
         # the in-process server is not given to sandboxed code (qoretechnologies/qore#6749)
         rv = p.callFunction("kind", c, "pool");
         assertEq("SANDBOX-REGISTRATION-ERROR", rv.err, sprintf("%y", rv));

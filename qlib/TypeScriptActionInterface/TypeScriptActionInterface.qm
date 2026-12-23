@@ -197,6 +197,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       @ref TypeScriptActionInterface::TenantActionRunner::setEgressPolicy() "setEgressPolicy()" and meter the bytes
       with @ref TypeScriptActionInterface::TenantActionRunner::setEgressMeter() "setEgressMeter()"
     - a \c Response that the program makes from a stream has the data of the stream as its body
+    - every request of a call is made with the call's own context (its sandbox, the host's egress policy and meter,
+      and its stop), on whichever thread the program's code makes it: code that an \c await, a timer or a promise
+      resumes runs on other threads than the call's own; a request of a program that serves no call is refused
+    - each call, and each event source, runs in a new program of the tenant, which is terminated and discarded when
+      it ends, also after an error, its time limit or its stop: work that a call leaves (a timer, a promise, a request
+      in flight) never runs in a later call, and nothing of a program (its globals, its caches) is kept from one call
+      of a tenant to the next
     - a call has a time limit, a heap cap and a limit of concurrent calls per tenant
       (@ref TypeScriptActionInterface::TenantActionRunner::setTenantLimits() "setTenantLimits()")
     - the host gives the runner its hooks and limits before anything loads the module, with
@@ -362,6 +369,10 @@ rest_modifiers: {
     - Mautic and ActiveCampaign connections use the instance URL directly, and the post-auth functions of Quickbooks
       and ZohoCRM leave the URL to the connection template
       (<a href="https://github.com/qoretechnologies/qore/issues/9852">issue 9852</a>)
+    - every request of a tenant's action uses its call's context, also one that the action's code makes after an
+      \c await or from a timer, and a request of a program that serves no call is refused; each call and each event
+      source of a tenant runs in a new program, which is terminated and discarded when it ends, so a tenant's
+      JavaScript globals no longer persist from one call to the next (see @ref typescriptactioninterface_tenants)
     - actions can override nested request fields and use JSON when an operation declares no media type, without
       changing the published REST schema or the request types of other actions
     - an answer that a library makes again from a stream of its body (<tt>new Response(stream)</tt>), as axios does if

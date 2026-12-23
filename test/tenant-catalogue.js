@@ -50,7 +50,17 @@ exports.actionsCatalogue = {
         api.registerAction(action("get-global", async () => ({"v": globalThis.__tenantValue === undefined ? null : globalThis.__tenantValue})));
         // network requests through the bridge
         api.registerAction(action("fetch-url", async (obj) => { const r = await fetch(obj.url); return {"status": r.status, "body": await r.text()}; }));
+        // the URLs one after the other: each request after the first is made by code that an await resumed
+        api.registerAction(action("fetch-urls", async (obj) => { const rv = []; for (const url of obj.urls) { const r = await fetch(url); rv.push(r.status); } return {"statuses": rv}; }));
+        // leaves a timer that requests obj.url in obj.ms milliseconds (0: in the call itself, whose event loop runs it)
+        api.registerAction(action("late-fetch", async (obj) => { setTimeout(() => { fetch(obj.url).catch(() => {}); }, obj.ms ?? 0); return {"left": true}; }));
+        // requests obj.url after a timer of obj.ms milliseconds (default 1), then returns its status
+        api.registerAction(action("timer-fetch", async (obj) => { await new Promise((r) => setTimeout(r, obj.ms ?? 1)); const r = await fetch(obj.url); return {"status": r.status}; }));
+        // requests obj.url with the http module (its shim sends from setImmediate(), with no await of the action)
+        api.registerAction(action("http-url", (obj) => new Promise((resolve, reject) => { const req = require(obj.url.startsWith('https:') ? 'https' : 'http').get(obj.url, (res) => { res.resume(); res.on('end', () => resolve({"status": res.statusCode})); }); req.on('error', reject); })));
         api.registerAction(action("post-url", async (obj) => { const r = await fetch(obj.url, {"method": "POST", "body": obj.body}); return {"status": r.status, "body": await r.text()}; }));
+        // the URLs one after the other with axios
+        api.registerAction(action("axios-urls", async (obj) => { if (!axios) { return {"skip": true}; } const rv = []; for (const url of obj.urls) { const r = await axios.get(url, {"responseType": "text"}); rv.push(r.status); } return {"statuses": rv}; }));
         api.registerAction(action("axios-url", async (obj) => { if (!axios) { return {"skip": true}; } const r = await axios.get(obj.url, {"responseType": "text"}); return {"status": r.status, "body": r.data}; }));
         // a builtin that tenants do not get
         api.registerAction(action("need-vm", async () => { require('vm'); return {}; }));
@@ -61,8 +71,9 @@ exports.actionsCatalogue = {
         // an error whose stack must not reach the caller
         api.registerAction(action("throw", async (obj, opts, ctx) => { throw new Error('boom'); }));
 
-        // a record-based app: the table "items" is kept in the program's globals, so each tenant has its own
-        const items = () => (globalThis.__items = globalThis.__items || []);
+        // a record-based app: the table "items" is kept in the program's globals, starting with two records: each
+        // call runs in a new program of its tenant, so each call starts with them
+        const items = () => (globalThis.__items = globalThis.__items || [{"id": 1, "name": "a"}, {"id": 2, "name": "b"}]);
         const checkTable = (opts) => { if (opts.table !== 'items') { throw new Error('unknown table ' + opts.table); } };
         // the search expressions of the app: "&&" and "=="
         const argValue = (a, r) => (a && a.field !== undefined) ? r[a.field] : (a ? a.value : undefined);
@@ -139,6 +150,23 @@ exports.actionsCatalogue = {
             "logo_file_name": "test.svg",
             "logo_mime_type": "image/svg+xml",
             ...recordFns,
+        });
+
+        // a record-based app whose create function requests the name of each record as a URL, one after the other
+        api.registerApp({
+            "name": "tenant-net-records",
+            "display_name": "Tenant Net Records",
+            "short_desc": "Tenant net records",
+            "desc": "Tenant net records",
+            "groups": ["Other"],
+            "logo": "PHN2Zy8+",
+            "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml",
+            ...recordFns,
+            "create_records": async (ctx, recs, opts) => {
+                checkTable(opts);
+                for (let i = 0; i < recs.name.length; ++i) { await fetch(recs.name[i]); items().push({"id": recs.id[i], "name": recs.name[i]}); }
+            },
         });
 
         // an app with a connection: each kind of call that a data provider or a connection makes for its caller
@@ -231,6 +259,8 @@ exports.actionsCatalogue = {
         // never cooperates
         api.registerAction(eventAction("spin-events", async (ctx, emit) => { emit({"n": 0}); for (;;) {} }));
         // waits in a request of the bridge that is never answered
+        // requests opts.urls one after the other, emitting the status of each
+        api.registerAction(eventAction("fetch-events", async (ctx, emit) => { for (const url of ctx.opts.urls) { const r = await fetch(url); emit({"status": r.status}); } }));
         api.registerAction(eventAction("blocked-events", async (ctx, emit) => { emit({"n": 0}); await fetch(ctx.opts.url); }));
         // keeps growing its live data
         api.registerAction(eventAction("hog-events", async (ctx, emit) => { emit({"n": 0}); const a = []; for (;;) { a.push(new Array(100000).fill(1)); } }));
