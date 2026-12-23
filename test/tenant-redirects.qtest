@@ -33,7 +33,7 @@ class RedirectHandler inherits AbstractHttpRequestHandler {
                 "hdr": hdr,
             };
         }
-        if (*list<*string> m = (hdr.path =~ x/\/?hop\/(\d+)\/([^\/?]+)/)) {
+        if (*list<*string> m = (hdr.path =~ x/\/?hop\/(\d+)\/([0-9a-f]+)(?:$|\?)/)) {
             return makeResponse(m[0].toInt(), "moved", {
                 "Location": binary_to_string(parse_hex_string(m[1])),
             });
@@ -105,6 +105,9 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         addTestCase("https to http", \downgradeTest());
         addTestCase("https to http at the same host and port", \schemeTest());
         addTestCase("the URL of the next request", \urlTest());
+        addTestCase("a relative location", \relativeTest());
+        addTestCase("a location of another scheme", \otherSchemeTest());
+        addTestCase("the fragment of a URL", \fragmentTest());
         addTestCase("the method and the body", \bodyTest());
         addTestCase("a body at another origin", \otherOriginBodyTest());
         addTestCase("the modes manual and error", \modeTest());
@@ -319,8 +322,12 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
     #! referrer
     urlTest() {
         foreach list<auto> l in ((("/end", origin, "/end"), ("/end?b=2", origin, "/end?b=2"),
-                ("end?b=2", origin, NOTHING), ("?b=2", origin, NOTHING), (other_host + "/end", other_host,
-                "/end"), (other_host, other_host, "/"))) {
+                ("end?b=2", origin, "/hop/302/end?b=2"), ("../end", origin, "/hop/end"), ("./../../end", origin, "/end"),
+                (other_host + "/end", other_host, "/end"), (other_host, other_host, "/"),
+                (other_host + "?b=2", other_host, "/?b=2"),
+                ("//" + other_host.split("//")[1] + "/end", other_host, "/end"),
+                # a backslash is no slash: the request stays at the origin
+                ("/\\" + other_host.split("//")[1] + "/end", origin, NOTHING))) {
             RedirectHandler::take();
             run(hop(origin, 302, l[0]) + "?key=query-secret");
             list<hash<auto>> got = RedirectHandler::take();
@@ -334,6 +341,90 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
                 assertTrue($# == 0 || make_json(r) !~ /query-secret/, l[0]);
             }
         }
+    }
+
+    #! the path is relative to the one of the request that was redirected
+    relativeTest() {
+        # a request that changes something must not reach another path
+        run(hop(origin, 307, "archive"), {"method": "DELETE"});
+        list<hash<auto>> got = check(((origin, True), (origin, True)), "DELETE");
+        assertEq(("DELETE", "hop/307/archive"), (got[1].method, regex_subst(got[1].path, "^/", "")));
+        # the query alone: the same path, which redirects again
+        hash<auto> r = run(hop(origin, 302, "?b=2"));
+        got = RedirectHandler::take();
+        assertEq(got[0].path + "?b=2", got[1].path);
+        assertRegex("too many redirects", r.error ?? "no error");
+        # another host without a scheme is another origin: no credentials and no body
+        run(hop(origin, 302, "//" + other_host.split("//")[1] + "/end"));
+        check(((origin, True), (other_host, False)), "//host");
+        r = run(hop(origin, 307, "//" + other_host.split("//")[1] + "/end"), {"method": "POST", "body": "secret"});
+        assertRegex("to another origin", r.error ?? "no error");
+        check(((origin, True),), "//host with a body");
+        # an origin with an IPv6 address
+        string ipv6;
+        try {
+            ipv6 = sprintf("http://[::1]:%d", server.addListener(<HttpListenerOptionInfo>{"node": "::1",
+                "service": 0}).port);
+        } catch (hash<ExceptionInfo> ex) {
+            testSkip("no listener on ::1: " + ex.err);
+        }
+        foreach string location in ("/end", "end", ipv6 + "/end") {
+            r = run(hop(ipv6, 302, location));
+            assertEq("end", r.text, sprintf("%y: %y", location, r.error));
+            check(((ipv6, True), (ipv6, True)), "IPv6 " + location);
+        }
+        # a URL without a scheme is an http one, and its redirects can lead back to its origin
+        foreach string location in ("/end", "end", origin + "/end") {
+            r = run(hop(origin.split("//")[1], 302, location));
+            assertEq("end", r.text, sprintf("%y: %y", location, r.error));
+            check(((origin, True), (origin, True)), "no scheme " + location);
+        }
+        run(hop(ipv6, 302, origin + "/end"));
+        check(((ipv6, True), (origin, False)), "from IPv6");
+    }
+
+    otherSchemeTest() {
+        # the second one has the scheme "localhost", not a host and its port
+        foreach string location in ("ftp://127.0.0.2/end", "localhost:" + origin.split(":")[2] + "/end", "file:///etc/hosts",
+                "mailto:example", "data:text/plain,x", "http:end") {
+            hash<auto> r = run(hop(origin, 302, location));
+            assertRegex("not an http or https URL", r.error ?? "no error", location);
+            check(((origin, True),), location);
+        }
+        # the user information is masked by Qore's client: no request is made with the masked text
+        foreach string location in ("http://user:pwd@" + other_host.split("//")[1] + "/end", "end@home",
+                "/end?u=http://user:pwd@127.0.0.2/x") {
+            hash<auto> r = run(hop(origin, 302, location));
+            assertRegex("a URL with user information", r.error ?? "no error", location);
+            assertNRegex("pwd", r.error ?? "", location);
+            check(((origin, True),), location);
+        }
+        # no host
+        foreach string location in ("http:///x", "////" + other_host.split("//")[1] + "/x") {
+            hash<auto> r = run(hop(origin, 302, location));
+            assertRegex("a URL without a host", r.error ?? "no error", location);
+            check(((origin, True),), location);
+        }
+        # an "@" in a path is no user information
+        run(hop(origin, 302, "/users/a@example.com/end"));
+        assertEq("users/a@example.com/end", regex_subst(RedirectHandler::take()[1].path, "^/", ""));
+        # no scheme starts with a digit: this is a path
+        run(hop(origin, 302, other_host.split("//")[1] + "/end"));
+        check(((origin, True), (origin, True)), "a path with a colon");
+    }
+
+    #! it is for the program only
+    fragmentTest() {
+        hash<auto> r = run(origin + "/end?a=1#access_token=secret");
+        assertEq("end", r.text);
+        assertFalse(r.redirected);
+        run(origin + "#access_token=secret");
+        r = run(hop(origin, 302, "/end?a=1#access_token=secret") + "#first=secret");
+        assertEq(origin + "/end?a=1", r.url);
+        run(hop(origin, 302, other_host + "#access_token=secret"));
+        list<hash<auto>> got = RedirectHandler::take();
+        assertEq(("end?a=1", "", "end?a=1", ""), (map regex_subst($1.path, "^/", ""), got, $1.path !~ /hop/));
+        assertEq((), (select got, make_json($1) =~ /#/));
     }
 
     bodyTest() {

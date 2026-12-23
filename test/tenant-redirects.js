@@ -15,7 +15,7 @@ const viaHttp = (url, init) => new Promise((resolve, reject) => {
 });
 const viaFetch = async (url, init) => {
     const r = await fetch(url, init);
-    return {"status": r.status, "text": await r.text(), "url": r.url, "location": r.headers.get("location")};
+    return {"status": r.status, "text": await r.text(), "url": r.url, "redirected": r.redirected, "location": r.headers.get("location")};
 };
 
 exports.actionsCatalogue = {

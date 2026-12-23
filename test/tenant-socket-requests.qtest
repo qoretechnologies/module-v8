@@ -173,7 +173,9 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         foreach hash<auto> i in ((urls - "no scheme").pairIterator()) {
             foreach int status in (301, 302, 303, 307, 308) {
                 string label = sprintf("%s %d", i.key, status);
-                assertRegex(Refusal, run(hop(status, i.value)).error ?? "no error", label);
+                # a URL with user information in a Location is refused for that already
+                assertRegex(i.value =~ /@/ ? "a URL with user information" : Refusal,
+                    run(hop(status, i.value)).error ?? "no error", label);
                 assertEq(("tcp",), SocketTestHandler::take(), label);
             }
         }

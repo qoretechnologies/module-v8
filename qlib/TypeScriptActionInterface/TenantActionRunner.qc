@@ -2372,11 +2372,19 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             if (ui.host =~ /\//) {
                 throw ErrorEgress, "a request to a UNIX domain socket is refused";
             }
+            if (!ui.host.val()) {
+                throw ErrorEgress, "a request to a URL without a host is refused";
+            }
             if (call && egress_policy) {
                 list<string> ips = TenantActionRunner::resolve(ui.host);
                 if (!call_function(egress_policy, call.tenant, call.connection, ui, ips)) {
                     throw ErrorEgress, "the host's egress policy refused the request";
                 }
+            }
+            # the fragment is for the program only: no client sends it (RFC 9110 section 7.1), and it can hold a token
+            string path = regex_subst(ui.path ?? "", "#.*$", "", RE_DotAll);
+            if (!path.val()) {
+                path = "/";
             }
             HTTPClient hc({
                 "url": url,
@@ -2395,7 +2403,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                 # a request that the sandbox refuses, or whose connection fails, sends nothing
                 hc.connect();
                 bytes_out += body ? body.size() : 0;
-                resp = hc.send(body, method, ui.path ?? "/", headers, False, \info);
+                resp = hc.send(body, method, path, headers, False, \info);
                 if (src) {
                     src.leaveRequest();
                 }
@@ -2424,7 +2432,22 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                 if (req.redirect == "error") {
                     throw ErrorEgress, "the request does not allow redirects, and the server redirected it";
                 }
-                string next = normalize_url(url, resp.location);
+                # Qore's client masks user information in the value, so that the URL is not known
+                if (resp.location =~ /<masked>@/) {
+                    throw ErrorEgress, "the server redirected the request to a URL with user information, or with a URL with "
+                        "user information in it";
+                }
+                # Qore's client uses http for a URL without a scheme
+                if (!ui.protocol) {
+                    url = "http://" + url;
+                }
+                # the Location value is a reference relative to the URL of this request (RFC 9110 section 10.2.2)
+                string next = resolve_url(url, resp.location, RESOLVE_URL_NO_FRAGMENT);
+                # also a value as "name:80/path", which has a scheme and no host, but which Qore's URL parser takes for a
+                # host and its port
+                if (next !~ /^https?:\/\//i) {
+                    throw ErrorEgress, "the server redirected the request to a URL that is not an http or https URL";
+                }
                 # the credentials are for the origin that the program sends them to: they are removed for the rest of
                 # the redirects, as fetch() does it, also if a later one leads back to that origin; Qore's HTTP
                 # clients define which headers carry them, except the one for a proxy, which the bridge has no use for
@@ -2774,14 +2797,4 @@ class ProgramCallBinding {
     destructor() {
         TsaiProcessState::Internal.runnerSetProgramCall(bridge_key);
     }
-}
-
-#! returns the absolute URL of a redirect
-string sub normalize_url(string base, string location) {
-    if (location =~ /^[a-z]+:\/\//i) {
-        return location;
-    }
-    hash<UrlInfo> ui = parse_url(base);
-    string origin = sprintf("%s://%s%s", ui.protocol ?? "https", ui.host, ui.port ? ":" + ui.port : "");
-    return location =~ /^\// ? origin + location : origin + "/" + location;
 }
