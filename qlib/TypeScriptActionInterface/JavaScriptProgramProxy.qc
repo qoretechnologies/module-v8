@@ -60,6 +60,29 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         */
         const ChildEndTimeout = 60s;
 
+        #! The types of the functions of an app that only read or compute a value (see AsyncCallInfo)
+        /** A call of such a function is sent again when its child process ended before it answered.  Any other call,
+            such as that of an action, a webhook registration, a transaction or a function that runs after a login, can
+            have changed something before the child ended, and nothing tells whether it has; a type that is not listed
+            here counts as one of these
+        */
+        const RepeatableCalls = {
+            # the values, options and types of an action's options
+            "get_allowed_values": True,
+            "get_element_allowed_values": True,
+            "get_default_value": True,
+            "get_dependent_options": True,
+            "get_dependent_response_options": True,
+            "get_dynamic_type": True,
+            # the example and the format of an event's data
+            "get_example_event_data": True,
+            "format_event_data": True,
+            # the tables of an app, their types and a search of their records
+            "get_table_list": True,
+            "get_record_type": True,
+            "search_records": True,
+        };
+
         #! Environment variable that sets the startup timeout in seconds when the module is loaded
         /** @see setStartupTimeout()
         */
@@ -2130,7 +2153,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         # longer, by the time it allows any other command, to detect a child that does not answer at all.  Event
         # functions, which have no limit, are never sent this way; they are started with PC_SETUP_EVENT
         date limit = api.to ?? TsaiProcessState::Internal.getCallTimeout();
-        auto rv = sendCommandArgs(limit, PC_CALL, args, limit + DefaultRequestTimeout);
+        auto rv = sendCommandArgs(limit, PC_CALL, args, limit + DefaultRequestTimeout, NOTHING, NOTHING, NOTHING,
+            NOTHING, NOTHING, !RepeatableCalls{api.type});
         debug("getAsyncValue(%y): %y", TSAI::argSummary(argv), TSAI::argSummary(rv));
         return rv;
     }
@@ -2923,8 +2947,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         reply leaves the child as it is, also a reply that reports an error (\c CC_ERR): when the command ends in any
         other way (the thread is cancelled or interrupted, the reply does not arrive in time, cannot be read or is
         the reply to another command), the child is ended, and the next command starts a new one.  Such a command is
-        not sent again, nor is a command whose reply has arrived, also if it reports an error.  Only a command whose
-        child ended, or whose socket was closed, before a reply arrived is sent again, to a new child.
+        not sent again, nor is a command whose reply has arrived, also if it reports an error.
+
+        When the child ended, or its socket was closed, before a reply arrived, a command that only reads or sets up
+        something is sent again, to a new child.  A call that can have changed something (@a once) is sent again only
+        when it is certain that the child has not run it; otherwise its error is \c CHILD-PROCESS-ENDED.
 
         @param io_timeout the time limit of a call, which the child applies
         @param cmd the command
@@ -2934,10 +2961,16 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         @param restart_flags the restart flags (\c RF_*)
         @param deadline if True, the reply is waited for with reads whose timeout is the time left until
         \a response_timeout, so that the wait ends when the reply arrives or at the deadline (see waitForResponse())
+        @param out_proc assigned the child process that gets the command
+        @param out_reply_started assigned True if the command failed after its reply had started to arrive
+        @param once if True, the command is not sent again when the child may have run it (see RepeatableCalls)
+
+        @throw CHILD-PROCESS-ENDED the child ended or closed its socket after it got a command that is sent only once,
+        and before it answered; the command may have been carried out
     */
     private:internal auto sendCommandArgs(*date io_timeout, string cmd, *softlist<auto> args,
             date response_timeout = DefaultRequestTimeout, *bool no_restart_event, *int restart_flags,
-            *bool deadline, *reference<*Process> out_proc, *reference<bool> out_reply_started) {
+            *bool deadline, *reference<*Process> out_proc, *reference<bool> out_reply_started, *bool once) {
         @debug {
             *string response_timeout_ms = getenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS");
             if (response_timeout_ms && response_timeout_ms.val()) {
@@ -2966,6 +2999,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             bool pending = False;
             # True when the complete reply has been read
             bool answered = False;
+            # True when the complete command has been sent
+            bool sent = False;
             try {
                 command_in_progress = {
                     "cmd": cmd,
@@ -3001,8 +3036,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 if (!cmd_sock || !cmd_sock.isOpen()) {
                     throw "SOCKET-NOT-OPEN", "command socket is closed";
                 }
+                # a child that ended while no command ran is noticed here, and a new one gets the command
+                readIdleMessages(cmd_sock, cmd_proc);
                 pending = True;
                 sendString(cmd_sock, yaml);
+                sent = True;
                 on_exit remove command_in_progress;
                 h = waitForResponse(response_timeout, deadline, no, \pending, \answered);
             } catch (hash<ExceptionInfo> ex) {
@@ -3015,6 +3053,16 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 if (answered || (pending && (reply_started || (ex.err != "SOCKET-NOT-OPEN" && !isChildEndError(ex))))) {
                     error("Error running %y: %s", cmd, get_exception_string(ex));
                     rethrow;
+                }
+                # a call that can have changed something is not sent again when the child may have run it.  The child
+                # reads a command completely before it runs it, so it has not run one that was not sent completely, or
+                # that it had not read completely when it ended
+                if (once && sent && !isCommandUnread(ex)) {
+                    error("The child process ended or closed its command socket before it answered %y; the call is not "
+                        "sent again: %s", cmd, get_exception_string(ex));
+                    throw "CHILD-PROCESS-ENDED", sprintf("the process that ran the call ended before it answered; "
+                        "the call may have been carried out (%s: %s)", ex.err, ex.desc), {"err": ex.err,
+                        "desc": ex.desc, "arg": ex.arg};
                 }
                 # a command with RF_NO_EVENT is retried when this call restarted the child: the restart has not set
                 # up the event source again, so the retried command is the only one that runs; an event setup sent
@@ -3245,6 +3293,37 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             return False;
         }
         return !rc;
+    }
+
+    #! Returns True if the error of a command's socket shows that the child had not read the command completely
+    /** On Linux, a UNIX socket that is closed with unread data gives the other end ECONNRESET, and an end of file
+        otherwise.  The parent sends one command at a time, so the unread data belongs to it.  Other systems do not
+        make this difference
+    */
+    static private:internal bool isCommandUnread(hash<ExceptionInfo> ex) {
+        return PlatformOS == "Linux" && ex.err == "SOCKET-RECV-ERROR" && ex.arg == ECONNRESET;
+    }
+
+    #! Reads the messages that the child sent while no command ran
+    /** Only a status message (\c CC_STATUS) can arrive then; it is logged.  After an error, the command that was to be
+        sent is sent to a new child
+
+        @throw SOCKET-CLOSED the child has ended, or closed its command socket
+        @throw CMD-ERROR the child sent another message; it has been ended
+    */
+    private:internal readIdleMessages(Socket sock, *Process target) {
+        while (sock.isDataAvailable(0)) {
+            on_error if ($1.err != "SOCKET-CLOSED") {
+                endUnansweredChild("(none)", target, sock);
+            }
+            auto v = parse_yaml(sock.recv(sock.recvi8(DefaultIoTimeout), DefaultIoTimeout));
+            if (v.typeCode() != NT_HASH || v.cmd !== CC_STATUS) {
+                throw "CMD-ERROR", sprintf("The child process with PID %d sent a message of type %y while no command "
+                    "ran; it has been terminated", target ? target.id() : -1,
+                    v.typeCode() == NT_HASH ? v.cmd : v.type());
+            }
+            info("Status message from PID %d (SIGUSR1); thread stacks: %s", target ? target.id() : -1, v.info);
+        }
     }
 
     #! Returns True if the error is how the end of the child shows on its command socket

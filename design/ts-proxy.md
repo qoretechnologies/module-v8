@@ -50,9 +50,9 @@ The child answers the commands in their order. Two rules keep the commands and t
   another command), `endUnansweredChild()` closes the command socket and terminates the child, and the next command
   starts a new one. This runs with the cancellation deferred (`defer_thread_cancel()`), waits for the end of the process
   (`terminateAndWait()`), and raises no exception, so the first error stays. It ends the process and the socket that
-  got the command, never a child that another thread has started meanwhile. The command is not sent again; only one
-  whose child had ended by itself, or whose socket was closed, before a reply arrived is retried after a restart, as
-  before (see Restart Logic).
+  got the command, never a child that another thread has started meanwhile. The command is not sent again; one
+  whose child had ended by itself, or whose socket was closed, before a reply arrived can be (see Commands that Are Sent
+  Again).
 - Each command has a number (`no`), which `TypeScriptProxy::makeSend()` repeats in its reply. A reply with another
   number, or with none, is not accepted: the command fails with `CMD-ERROR`, and the child is ended.
 
@@ -67,6 +67,27 @@ the first setup of an event ends without a reply, its observer is removed, and a
 event. When the setup after a restart does, there is no listener yet that could see the end of the child: the thread
 that restarts it tries again, at most `RetryCounter::MaxRestarts` times in all, and then calls `terminated()` on the
 observers, as when the event function ends by itself (`startRestartThread()`).
+
+## Commands that Are Sent Again
+When the child ends, or its command socket is closed, before a reply has arrived, the parent starts a new child and sends
+the command again, at most `RetryCounter::MaxRestarts` times, but not a call that can have changed something. This layer
+does not know what an app's function does, so the rule goes by the type of the function (`AsyncCallInfo::type`):
+- sent again: the commands other than `CALL`, which read, or set something up in the child itself and are lost with it,
+  and the calls listed in `JavaScriptProgramProxy::RepeatableCalls`, whose functions only return values, types, tables,
+  records or the format of an event's data
+- sent once: every other call, also of a type that is not known: an action, a change of records, a transaction, a webhook
+  registration, a function that runs after a login. It fails with `CHILD-PROCESS-ENDED`, whose description says that the
+  call may have been carried out, and whose argument has the socket's error. The next command starts a new child. The
+  functions for the request and response type of an action are called with the type of the action itself, and are sent
+  once, too
+- a call that is sent once is still sent again when it is certain that the child has not run it. The child reads a command
+  completely before it runs it, so it has not run one that was not sent completely. On Linux, the end of a child that had
+  not read everything gives `ECONNRESET`, and an end of file otherwise (`isCommandUnread()`); other systems do not tell
+  the two apart
+
+A child that ended while no command ran is noticed before the next command is sent (`readIdleMessages()`), so that this
+command goes to a new child and does not fail. Only a status message can be waiting there; any other message ends the
+child, and is never taken for the reply to the next command.
 
 ## Cancelled Threads
 A lock and a wait raise the pending error of a cancelled thread, so cleanup code that takes a lock runs with
@@ -255,7 +276,8 @@ Key behaviors:
   which Linux reports when the child had not read the command; `SOCKET-SEND-ERROR`
   with `EPIPE` or `ECONNRESET`), `checkRestart()` first waits for the child to end
   with `Process::wait()` (`waitForChildEnd()`, no lock held), then restarts it and
-  retries the command, as for a child that had already been reaped. The wait ends
+  retries the command, as for a child that had already been reaped. A call that may
+  have run does not get here (see Commands that Are Sent Again). The wait ends
   when the child ends; `ChildEndTimeout` (60s) is only a hang guard, after which
   the error is raised as before. An error after the reply has started is not
   retried this way, since the child may already have executed the command.
@@ -355,9 +377,9 @@ not exist there); with an older process module, deleting it in the child waits f
 
 ## Operational Notes
 - The UNIX socket path is short to avoid the ~104-byte limit.
-- If the child ends before a reply arrived, the command is sent again to a new child, at most
-  `RetryCounter::MaxRestarts` times
+- If the child ends before a reply arrived, a command that only reads or sets something up is sent again to a new child, at
+  most `RetryCounter::MaxRestarts` times; the call of an action fails with `CHILD-PROCESS-ENDED`
 - A command whose reply has arrived is not sent again, also if the reply is an error, whatever its code or text is: an
   app can report an error such as `write EPIPE` for a socket of its own
 - EPIPE or socket-close failures can occur when the child exits; the proxy
-  should treat these as restart conditions.
+  treats these as restart conditions. Whether the command is sent again is decided first.

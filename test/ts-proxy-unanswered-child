@@ -16,6 +16,13 @@ class Child inherits TypeScriptProxy::TypeScriptProxy {
         string path = (map regex_subst($1, "^-s=", ""), ARGV, $1 =~ /^-s=/)[0];
         s.connectUNIX(path);
         sendString(makeSend(CC_STARTED, {"pkey": getenv("TS_PROXY_PROCESS_KEY"), "pid": getpid()}));
+        *string log = getenv("TS_PROXY_UNANSWERED_LOG");
+        if (mode == "end-unread" && !ReadOnlyFile::readTextFile(log).val()) {
+            # ends when a command has arrived, without reading it
+            s.isDataAvailable(60s);
+            writeLog(log, "UNREAD");
+            exit(0);
+        }
         while (True) {
             hash<auto> h = getCommand(-1);
             hash<auto> reply = {"cmd": CC_OK, "no": h.no, "rv": {"answer": (getpid(),)}};
@@ -37,13 +44,8 @@ class Child inherits TypeScriptProxy::TypeScriptProxy {
             }
             # the commands that this child and its successors got
             int count;
-            if (*string log = getenv("TS_PROXY_UNANSWERED_LOG")) {
-                {
-                    File f();
-                    f.open2(log, O_CREAT | O_WRONLY | O_APPEND);
-                    f.write(h.cmd + "\n");
-                    f.close();
-                }
+            if (log) {
+                writeLog(log, h.cmd);
                 count = ReadOnlyFile::readTextFile(log).split("\n").size();
             }
             if (mode == "error" && count < 6) {
@@ -53,7 +55,7 @@ class Child inherits TypeScriptProxy::TypeScriptProxy {
                 s.sendi8(100);
                 s.send("cmd: ");
                 exit(0);
-            } else if (mode == "end-once" && count < 2) {
+            } else if (mode == "end" || (mode == "end-once" && count < 2)) {
                 exit(0);
             } else if (mode == "wrong") {
                 --reply.no;
@@ -74,9 +76,23 @@ class Child inherits TypeScriptProxy::TypeScriptProxy {
                 f.write("1");
                 continue;
             }
-            sendString(make_yaml(reply));
+            string msg = make_yaml(reply);
+            sendString(msg);
+            if (mode == "extra") {
+                # a second reply, to no command; the test is told when it has been sent
+                sendString(msg);
+                File f();
+                f.open2(getenv("TS_PROXY_UNANSWERED_READY"), O_WRONLY);
+                f.write("1");
+            }
         }
         exit(0);
+    }
+
+    private static writeLog(string log, string line) {
+        File f();
+        f.open2(log, O_CREAT | O_WRONLY | O_APPEND);
+        f.write(line + "\n");
     }
 
     private info(string fmt, ...) {}

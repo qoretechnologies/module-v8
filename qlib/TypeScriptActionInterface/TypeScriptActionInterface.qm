@@ -539,6 +539,10 @@ rest_modifiers: {
     - a thread that is cancelled while it starts or restarts a \c ts-proxy child process leaves the proxy usable
     - a command whose answer has arrived is not sent again to the \c ts-proxy child process, also if the answer is an
       error
+    - @b behaviour @b change: a call of an action whose \c ts-proxy child process ends before it answers is not sent
+      again, as the call may have been carried out; it fails with \c CHILD-PROCESS-ENDED. A call that only reads values,
+      types, tables or records is sent again as before, and so is one that the child process has certainly not run; a
+      child process that ended while it was not in use is noticed before the next call is sent
     - a record search gives its child process back to the pool also when its last block is full, and a call also when
       an exception is raised before it is sent
     - when a restarted child process does not set up its event source, the restart is tried again, and the observers

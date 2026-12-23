@@ -114,7 +114,11 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         addTestCase("an error of the app is a complete answer", \errorAnswerTest());
         addTestCase("a command whose answer is an error is not sent again", \reportedErrorTest());
         addTestCase("a command whose answer has started to arrive is not sent again", \cutAnswerTest());
-        addTestCase("a child that ends before its answer is restarted", \endedChildTest());
+        addTestCase("a call whose child ends before its answer", \endedChildTest());
+        addTestCase("a call whose child ends before it has read the command", \unreadCommandTest());
+        addTestCase("a call whose command socket is closed before its answer", \closedSocketTest());
+        addTestCase("a child that ends while no command runs", \idleEndTest());
+        addTestCase("a message that arrives while no command runs", \idleMessageTest());
         addTestCase("a call that is cancelled while its answer is read", \cancelledReadTest());
         addTestCase("a reply with a wrong number, without a number or unreadable", \numberTest());
         addTestCase("a search whose command gets no reply", \searchTest());
@@ -324,11 +328,128 @@ class TsProxyUnansweredTest inherits QUnit::Test {
     }
 
     #! A child that ends without any answer: a new child gets the command
+    #! Only a call that reads or computes a value is sent again
     endedChildTest() {
-        JavaScriptProgramProxy proxy = standIn("end-once");
+        # the last one is not a type of the module
+        foreach string type in (("api_function", "create_records", "begin_transaction", "webhook_register", "post_auth",
+            "conn_update", "other")) {
+            JavaScriptProgramProxy proxy = standIn("end-once");
+            int pid = proxy.getInfo()."proxy-pid";
+            *hash<ExceptionInfo> err = getError(proxy, type);
+            assertEq("CHILD-PROCESS-ENDED", err.err, type);
+            assertRegex("may have been carried out", err.desc, type);
+            assertEq("SOCKET-CLOSED", err.arg.err, type);
+            assertEq(("CALL",), getLog(), type);
+            # the next call gets a new child
+            assertNeq(pid, callType(proxy, type).answer[0], type);
+            assertEq(("CALL", "CALL"), getLog(), type);
+        }
+        foreach string type in (keys JavaScriptProgramProxy::RepeatableCalls) {
+            JavaScriptProgramProxy proxy = standIn("end-once");
+            int pid = proxy.getInfo()."proxy-pid";
+            assertNeq(pid, callType(proxy, type).answer[0], type);
+            assertEq(("CALL", "CALL"), getLog(), type);
+        }
+        # not without a limit
+        JavaScriptProgramProxy proxy = standIn("end");
+        assertEq("SOCKET-CLOSED", getError(proxy, "get_allowed_values").err);
+        assertEq(4, getLog().size());
+    }
+
+    #! It is certain that such a call has not run
+    unreadCommandTest() {
+        # the second command is larger than what the socket holds: it is not sent completely
+        foreach int size in ((10, 8 * 1024 * 1024)) {
+            JavaScriptProgramProxy proxy = standIn("end-unread");
+            int pid = proxy.getInfo()."proxy-pid";
+            string arg = strmul("x", size);
+            if (size > 10 || PlatformOS == "Linux") {
+                assertNeq(pid, callType(proxy, "api_function", arg).answer[0], size.toString());
+                assertEq(("UNREAD", "CALL"), getLog(), size.toString());
+            } else {
+                # the system does not tell that the command was not read
+                assertEq("CHILD-PROCESS-ENDED", getError(proxy, "api_function", arg).err);
+                assertEq(("UNREAD",), getLog());
+            }
+        }
+    }
+
+    #! With the app's own function, which runs in the child
+    closedSocketTest() {
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks need the module with debugging enabled (--enable-debug)");
+        }
+        JavaScriptProgramProxy proxy();
         int pid = proxy.getInfo()."proxy-pid";
-        assertNeq(pid, call(proxy, "a").answer[0]);
+        assertEq("quick a", call(proxy, "a"));
+        setenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE", "1");
+        on_exit unsetenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE");
+        assertThrows("CHILD-PROCESS-ENDED", \call(), (proxy, "a", "quick"));
+        assertEq("quick b", call(proxy, "b"));
+        assertNeq(pid, proxy.getInfo()."proxy-pid");
+        assertEq(1, proxy.getInfo()."restart-count");
+    }
+
+    #! The next call starts a new child and does not fail
+    idleEndTest() {
+        # the first child has ended completely, or has only been told to
+        foreach bool wait in ((True, False)) {
+            JavaScriptProgramProxy first = standIn("right");
+            list<JavaScriptProgramProxy> proxies = (first,);
+            map proxies += new JavaScriptProgramProxy(), xrange(7);
+            list<int> pids = map callType($1, "api_function").answer[0], proxies;
+            foreach int pid in (pids) {
+                Process p(pid);
+                p.terminate();
+                if (wait) {
+                    assertTrue(p.wait(Guard));
+                }
+            }
+            list<hash<auto>> calls = map startCall($1), proxies;
+            foreach hash<auto> t in (calls) {
+                hash<auto> r = t.q.get(Guard);
+                assertEq(NOTHING, r.err, r.err + ": " + r.desc);
+                assertNeq(pids[$#], r.rv.answer[0]);
+            }
+            assertEq(8, proxies.size());
+            # each call ran once
+            assertEq(16, getLog().size());
+            assertEq(8, foldl $1 + $2, (map $1.getInfo()."restart-count", proxies));
+        }
+    }
+
+    #! It is not taken for the answer to the next command, which has not been sent yet and goes to a new child
+    idleMessageTest() {
+        string ready = dir.path + "/extra";
+        mkfifo(ready);
+        setenv("TS_PROXY_UNANSWERED_READY", ready);
+        JavaScriptProgramProxy proxy = standIn("extra");
+        int pid = proxy.getInfo()."proxy-pid";
+        assertEq(pid, callType(proxy, "api_function").answer[0]);
+        # the second message has been sent
+        assertEq("1", openFifo(ready, O_RDONLY).read(1));
+        setenv("TS_PROXY_UNANSWERED_MODE", "right");
+        assertNeq(pid, callType(proxy, "api_function").answer[0]);
         assertEq(("CALL", "CALL"), getLog());
+    }
+
+    #! a call of a function of the given type with a stand-in for the child process
+    private auto callType(JavaScriptProgramProxy proxy, string type, string arg = "x") {
+        hash<AsyncCallInfo> info = getCallInfo();
+        info.type = type;
+        return proxy.getAsyncValue(info, ({"path": arg},));
+    }
+
+    private hash<auto> startCall(JavaScriptProgramProxy proxy) {
+        return start(auto sub () { return callType(proxy, "api_function"); });
+    }
+
+    private *hash<ExceptionInfo> getError(JavaScriptProgramProxy proxy, string type, string arg = "x") {
+        try {
+            callType(proxy, type, arg);
+        } catch (hash<ExceptionInfo> ex) {
+            return ex;
+        }
     }
 
     #! the commands that the children of standIn() got
