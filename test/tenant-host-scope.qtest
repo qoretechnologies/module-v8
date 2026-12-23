@@ -418,6 +418,27 @@ class TenantHostScopeTest inherits QUnit::Test {
             "opts": {"token": token, "ssl_verify_cert": False}});
     }
 
+    #! Returns the function of the REST app's action
+    /** Made in a static method: a closure made in a method of the test also holds the test object, whose members hold
+        the host's program, and an action's initialization that holds a program is refused
+    */
+    static code getEmptyFunction() {
+        return sub () {};
+    }
+
+    #! Returns the request conversion of the "echo" action, which holds only the two latches; see getEmptyFunction()
+    static code getEchoConverter(Counter first_in, Counter second_done) {
+        return auto sub (auto req, *hash<auto> ctx) {
+            if (ctx.conn_name == "qore-test-7185-echo-first") {
+                # the first request waits here, after its connection's client was taken, until the second request has
+                # been made
+                first_in.dec();
+                second_done.waitForZero();
+            }
+            return req;
+        };
+    }
+
     #! Registers the REST app of the reference data, served by a local HTTPS server
     private setUpRestApp() {
         dir = tmp_location() + DirSep + "ts-host-scope-" + get_random_string(8);
@@ -448,7 +469,7 @@ class TenantHostScopeTest inherits QUnit::Test {
             "dynamic": True, "rest": {"url": url, "data": "json"}}, pool);
         TypeScriptActionInterface::registerAction({"app": rest_app, "action": "pick", "display_name": "Pick",
             "short_desc": "Pick", "desc": "Picks a value.", "action_code": DPAT_API,
-            "api_function": sub () {},
+            "api_function": TenantHostScopeTest::getEmptyFunction(),
             "options": {
                 "opt": {
                     "type": "string",
@@ -489,15 +510,7 @@ class TenantHostScopeTest inherits QUnit::Test {
         TypeScriptActionInterface::registerAction({"app": schema_app, "action": "echo",
             "display_name": "Echo", "short_desc": "Echo", "desc": "Echoes the credentials.",
             "action_code": DPAT_API, "openapi_path": "/echo/GET",
-            "request_data_converter": auto sub (auto req, *hash<auto> ctx) {
-                if (ctx.conn_name == "qore-test-7185-echo-first") {
-                    # the first request waits here, after its connection's client was taken, until the second
-                    # request has been made
-                    first_in.dec();
-                    second_done.waitForZero();
-                }
-                return req;
-            }}, schema_pool);
+            "request_data_converter": TenantHostScopeTest::getEchoConverter(first_in, second_done)}, schema_pool);
         TypeScriptActionInterface::initApp(schema_app, True);
 
     }
