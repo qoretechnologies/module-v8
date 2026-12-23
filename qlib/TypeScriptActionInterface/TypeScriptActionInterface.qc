@@ -2061,7 +2061,9 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
     #! Initializes an app
     /** @param app the app
-        @param do_actions also initialize the app's actions
+        @param do_actions also initialize the app's actions, also if the app is initialized already: they are complete
+        when the call returns, and the error of an action that cannot be registered is raised.  Ignored in a call that
+        the initialization of the app itself makes on its thread
         @param dynamic_path the directory of a dynamic app to load if the app is not registered
 
         @return True if the app was initialized here
@@ -2111,6 +2113,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         # apps proceeds in parallel (each shared static map mutation is individually atomic under the
         # variable's own runtime lock).  A re-entrant initApp() on the same thread (from a module
         # initializer running under this app's own registration) short-circuits via the marker's TID.
+        bool claimed = False;
         {
             app_init_lock.lock();
             on_exit app_init_lock.unlock();
@@ -2128,23 +2131,41 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 }
                 if (initmap{app}) {
                     # already fully initialized
-                    return False;
+                    break;
                 }
                 # claim initialization of this app
                 app_init_inprogress{app} = gettid();
+                claimed = True;
                 break;
             }
+        }
+        if (!claimed) {
+            if (do_actions) {
+                # the call that initialized the app may still be registering its actions, or have left some
+                TypeScriptActionInterface::checkAppActionsUnchecked(app);
+            }
+            return False;
         }
         # run registration with NO global lock held; finishAppInit() clears the marker and wakes any
         # waiters on both normal return and exception unwind (exception-safe)
         # a cancellation of the thread that ended the registration is still pending here: it is deferred, or it would
         # end finishAppInit() at its lock, and every later user of the app would wait for the marker for good
-        on_exit defer_thread_cancel(\TypeScriptActionInterface::finishAppInit(), app);
-        if (dynamic_path && !appmap{app}) {
-            # the directory is the caller's: its code is loaded with the caller's rights, not as the module's own code
-            TypeScriptActionInterface::loadDynamicApp(app, dynamic_path);
+        bool initialized;
+        {
+            on_exit defer_thread_cancel(\TypeScriptActionInterface::finishAppInit(), app);
+            if (dynamic_path && !appmap{app}) {
+                # the directory is the caller's: its code is loaded with the caller's rights, not as the module's own
+                # code
+                TypeScriptActionInterface::loadDynamicApp(app, dynamic_path);
+            }
+            initialized = call_function(init_app_registration, app, do_actions);
         }
-        return call_function(init_app_registration, app, do_actions);
+        # the actions are registered after the marker is cleared: their registration can wait for the thread that
+        # initializes the app in the catalogue, and that thread waits for the marker
+        if (initialized && do_actions) {
+            TypeScriptActionInterface::checkAppActionsUnchecked(app);
+        }
+        return initialized;
     }
 
     #! Registers an app; run only through @ref init_app_registration
@@ -2199,6 +2220,13 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         registration cannot deadlock against a concurrent module load that calls back into initApp().
         Per-app serialization is provided by the caller's in-progress marker; individual shared static
         map mutations are atomic under each variable's own runtime lock.
+
+        The thread that holds the marker does not start the app's actions, nor read the app from the catalogue: a
+        thread that initializes the app in the catalogue can wait for the marker.  Such a thread takes its place in
+        the catalogue first, then the marker, then the short locks
+
+        @param app the app
+        @param do_actions the caller initializes the app's actions when the marker is cleared
     */
     private:internal static bool initAppIntern(string app, *bool do_actions) {
         if (initmap{app}) {
@@ -2221,7 +2249,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 }
             }
             return info.app."module"
-                ? TypeScriptActionInterface::initExistingAppIntern(info, do_actions)
+                ? TypeScriptActionInterface::initExistingAppIntern(info)
                 : TypeScriptActionInterface::initAppIntern(info, do_actions);
         }
         throw "APP-ERROR", sprintf("No app %y has been registered for deferred initialization by the "
@@ -2270,14 +2298,10 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         }
         initmap{info.app.name} = True;
         remove appmap{info.app.name};
-
-        if (do_actions) {
-            TypeScriptActionInterface::checkAppActionsUnchecked(info.app.name);
-        }
         return True;
     }
 
-    private:internal static bool initExistingAppIntern(hash<AppInfo> info, *bool do_actions) {
+    private:internal static bool initExistingAppIntern(hash<AppInfo> info) {
         # change the cwd to process relative paths and restore on exit
         string cwd = getcwd();
         on_exit chdir(cwd);
@@ -2286,10 +2310,6 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         initialized_appmap{info.app.name} = info;
         initmap{info.app.name} = True;
         remove appmap{info.app.name};
-
-        if (do_actions) {
-            TypeScriptActionInterface::checkAppActionsUnchecked(info.app.name);
-        }
         return True;
     }
 

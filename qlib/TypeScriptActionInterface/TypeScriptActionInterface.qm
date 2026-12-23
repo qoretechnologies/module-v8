@@ -479,6 +479,10 @@ rest_modifiers: {
       it first; before, each connection of such code built the type again until trusted code had read it
       (<a href="https://github.com/qoretechnologies/qore/issues/9872">issue 9872</a>)
     - an app whose registration is cancelled can be used afterwards; before, every later use of the app waited for good
+    - @ref TypeScriptActionInterface::TypeScriptActionInterface::initApp() "initApp()" with the app's actions no longer
+      waits for good for another thread that uses the app for the first time at the same time; for an app that is
+      initialized already, it now registers the actions that are missing and raises the error of an action that cannot
+      be registered, before, it returned @ref False without looking at them
     - a request or response type of an action with a REST schema that cannot be built (for example because the thread
       that reads it is cancelled) is an error for that reader, and the next reader builds it again; before, the action
       had no such type from then on, so that a request could be sent without its fields and without an error
