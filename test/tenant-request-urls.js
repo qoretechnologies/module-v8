@@ -16,11 +16,16 @@
     });
     const Value = "a@b c/d#e&f+g=h%i?\u00fc\u20ac:,$'()*!~";
 
-    const rows = (o) => {
+    // o is the server's origin; other is another server, which no request goes to
+    const rows = (o, other) => {
         const url = (s) => () => viaFetch(o + s);
         const http = (s) => () => viaHttp(o + s);
         const path = (p) => () => viaHttp({"hostname": "127.0.0.1", "port": Number(o.split(":")[2]), "path": p});
         const hop = (l, status) => () => viaFetch(o + "/hop/" + (status || 302) + "/" + Buffer.from(l).toString("hex"));
+        const port = Number(o.split(":")[2]);
+        const options = (opts) => () => viaHttp({"hostname": "127.0.0.1", "port": port, "path": "/x", ...opts});
+        const otherHost = (other || "").slice(7);
+        const otherPort = otherHost.split(":")[1];
         const param = () => {
             const u = new URL(o + "/x");
             u.searchParams.set("q", Value);
@@ -59,6 +64,9 @@
                 "http non-ASCII": http("/\u00fc?q=\u00e9"),
                 "http options": path("/a%2Fb/../c?q=a%40b+c'"),
                 "http options, no path": path(undefined),
+                "http URL and path": () => viaHttp(o + "/one?a=1", {"path": "/two%2F?b=c"}),
+                "http URL and port": () => viaHttp("http://127.0.0.1:1/x%2F?a=%40", {"port": port, "method": "GET"}),
+                "http URL and an empty path": () => viaHttp(o + "/one?a=1", {"path": "", "host": "ignored.invalid"}),
                 "http options, space": path("/a b"),
                 "http options, CR LF": path("/a\r\nX-Injected: 1"),
                 "http options, LF": path("/a\nb"),
@@ -89,15 +97,48 @@
                 "http options, brackets": path("/x[1]?a[b]=\"<{|}>\"^`\\#c%"),
                 "http options, Latin-1 and DEL": path("/\u00e9\x7f"),
                 "redirect brackets": hop("/[a]?b[c]={d}"),
-                // the bridge takes a URL with no scheme as an http URL
-                "no scheme, no path": () => viaFetch(o.slice(7)),
-                "no scheme": () => viaFetch(o.slice(7) + "/a%20b\r\nX-Injected: 1"),
+                // Node.js sends these paths without a slash before them; they never continue the host or the port
+                "http options, a query": path("?a=1"),
+                "http options, an authority": path("@" + otherHost + "/x"),
+                "http options, a domain": path(".example.com/x"),
+                "http options, a digit": path("1/x"),
+                "http options, a colon": path(":1/x"),
+                "http URL and an authority": () => viaHttp(o + "/one", {"path": "@" + otherHost + "/x"}),
+            },
+            // no request is made, except the first one of a redirect
+            "refused": {
+                "no scheme": () => viaFetch(otherHost + "/x"),
+                "no scheme, no path": () => viaFetch(otherHost),
+                "no scheme, no port": () => viaFetch("localhost/x"),
+                "no scheme, a name": () => viaFetch("localhost:" + otherPort + "/x"),
+                "no scheme, user information": () => viaFetch("127.0.0.1:80@" + otherHost + "/x"),
+                "no scheme, slashes": () => viaFetch("//" + otherHost + "/x"),
+                "another scheme": () => viaFetch("ftp://" + otherHost + "/x"),
+                "http no scheme": () => viaHttp(otherHost + "/x"),
+                "http options, a number as the host": options({"hostname": otherPort, "port": undefined}),
+                "http options, the host with a path": options({"hostname": otherHost + "/x?"}),
+                "http options, the host with a query": options({"host": otherHost + "?", "hostname": undefined}),
+                "http options, the host with a fragment": options({"hostname": otherHost + "#"}),
+                "http options, the host with a backslash": options({"hostname": otherHost + "\\"}),
+                "http options, the host with user information": options({"hostname": "a:b@127.0.0.1", "port": otherPort}),
+                "http options, the port with a host": options({"port": "1@" + otherHost}),
+                "http options, the protocol with a host": options({"protocol": other + "/?"}),
+                "http options, a socket": options({"hostname": "socket=127.0.0.1", "port": otherPort}),
+                "redirect a number": hop("http://" + otherPort + "/x"),
+                "redirect a number, no scheme": hop("//" + otherPort + "/x"),
+                "redirect a number and a port": hop("http://" + otherPort + ":" + otherPort + "/x"),
+                "redirect a socket": hop("http://socket=127.0.0.1:" + otherPort + "/x"),
+                "redirect a socket, IPv6": hop("http://socket=[::1]:" + otherPort + "/x"),
+                "redirect two parts": hop("http://127.1:" + otherPort + "/x"),
+                "redirect octal": hop("http://0177.0.0.1:" + otherPort + "/x"),
+                "redirect encoded host": hop("http://%31%32%37.0.0.1:" + otherPort + "/x"),
+                "redirect two hosts": hop("http://127.0.0.1:80,127.0.0.1:" + otherPort + "/x"),
             },
         };
     };
-    const run = async (o, kind) => {
+    const run = async (o, kind, other) => {
         const r = {};
-        for (const [k, f] of Object.entries(rows(o)[kind])) {
+        for (const [k, f] of Object.entries(rows(o, other)[kind])) {
             try {
                 r[k] = await f();
             } catch (e) {
@@ -117,10 +158,10 @@
                     "groups": ["Other"], "logo": "PHN2Zy8+", "logo_file_name": "test.svg",
                     "logo_mime_type": "image/svg+xml",
                     "rest": {"data": "json", "url": "tsrest-request-urls-test://conn.example.com"},
-                    "rest_modifiers": {"options": {"origin": opt("origin"), "kind": opt("kind")}}});
+                    "rest_modifiers": {"options": {"origin": opt("origin"), "kind": opt("kind"), "other": opt("other")}}});
                 api.registerAction({"app": "request-urls-test", "action": "go", "display_name": "go", "short_desc": "go",
-                    "desc": "go", "action_code": 2,
-                    "api_function": async (obj, opts, ctx) => ({"json": await run(ctx.conn_opts.origin, ctx.conn_opts.kind)})});
+                    "desc": "go", "action_code": 2, "api_function": async (obj, opts, ctx) => (
+                        {"json": await run(ctx.conn_opts.origin, ctx.conn_opts.kind, ctx.conn_opts.other)})});
             },
         };
     }

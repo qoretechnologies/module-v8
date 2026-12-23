@@ -8,6 +8,7 @@
 %requires FsUtil
 %requires Mime
 %requires json
+%requires reflection
 %requires v8
 %requires TypeScriptActionInterface
 %requires HttpServer
@@ -374,11 +375,11 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             assertEq("end", r.text, sprintf("%y: %y", location, r.error));
             check(((ipv6, True), (ipv6, True)), "IPv6 " + location);
         }
-        # a URL without a scheme is an http one, and its redirects can lead back to its origin
-        foreach string location in ("/end", "end", origin + "/end") {
-            r = run(hop(origin.split("//")[1], 302, location));
+        # an "@" and a ":" in the path or the query belong to neither the host nor the user information
+        foreach string location in (origin + "/@name:1/end", origin + "/end?m=a:b@c", "/@name:1/end") {
+            r = run(hop(origin, 302, location));
             assertEq("end", r.text, sprintf("%y: %y", location, r.error));
-            check(((origin, True), (origin, True)), "no scheme " + location);
+            check(((origin, True), (origin, True)), location);
         }
         run(hop(ipv6, 302, origin + "/end"));
         check(((ipv6, True), (origin, False)), "from IPv6");
@@ -435,9 +436,16 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         r = run(hop(origin, 302, "/end?a=1#access_token=secret") + "#first=secret");
         assertEq(origin + "/end?a=1", r.url);
         run(hop(origin, 302, other_host + "#access_token=secret"));
+        run(hop(origin, 302, other_host + "#/secret"));
+        run(hop(origin, 302, other_host + "#?secret"));
         list<hash<auto>> got = RedirectHandler::take();
-        assertEq(("end?a=1", "", "end?a=1", ""), (map regex_subst($1.path, "^/", ""), got, $1.path !~ /hop/));
+        assertEq(("end?a=1", "", "end?a=1", "", "", ""), (map regex_subst($1.path, "^/", ""), got, $1.path !~ /hop/));
         assertEq((), (select got, make_json($1) =~ /#/));
+        # the program's URLs have a path when they reach the bridge: a fragment after the host is checked there
+        StaticMethod split = Class::forName("TypeScriptActionInterface::TenantActionRunner").getStaticMethod("splitUrl");
+        foreach string fragment in ("#/secret", "#?secret", "#@secret", "#secret") {
+            assertEq((origin, "/"), split.getVariants()[0].call(origin + fragment), fragment);
+        }
     }
 
     bodyTest() {

@@ -455,6 +455,13 @@ public class TenantActionRunner {
         program runs on other threads once an \c await or a timer resumes it, so the hook must not depend on the
         thread-local state of the call's thread.
 
+        The hook gets each URL as it is requested:
+        - \c url.path is the path and the query that are sent, with their percent-encoding: a hook that judges paths
+          must decode them (<tt>%2F</tt> can be a slash and <tt>%2e%2e</tt> a parent directory for the server)
+        - \c ips has the addresses as the URL or the name server gives them: a hook that judges addresses must treat an
+          IPv4-mapped IPv6 address (ex: <tt>::ffff:127.0.0.1</tt>) as its IPv4 address, and the unspecified addresses
+          (<tt>0.0.0.0</tt> and <tt>::</tt>) as addresses of the local host
+
         @throw TS-TENANT-ERROR the hook is set already, or the calling code is sandboxed
     */
     static setEgressPolicy(code check) [dom=PROCESS_CONTROL] {
@@ -2378,6 +2385,10 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             # is given to Qore's URL parser and client, as the parser refuses some URLs with an "@" in the path or the
             # query; the policy gets the request target that is sent.  The fragment is for the program only: no client
             # sends it (RFC 9110 section 7.1), and it can hold a token
+            # Node.js refuses a URL without a scheme (as "host/path" or "host:80@other/path"); Qore's client uses http
+            if (url !~ /^https?:\/\//i) {
+                throw ErrorEgress, "a request to a URL that is not an http or https URL is refused";
+            }
             (string base, string target) = TenantActionRunner::splitUrl(url);
             url = base + target;
             hash<UrlInfo> ui = parse_url(base);
@@ -2390,6 +2401,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             if (!ui.host.val()) {
                 throw ErrorEgress, "a request to a URL without a host is refused";
             }
+            TenantActionRunner::checkHost(base, ui.host);
             if (call && egress_policy) {
                 list<string> ips = TenantActionRunner::resolve(ui.host);
                 if (!call_function(egress_policy, call.tenant, call.connection, ui, ips)) {
@@ -2448,10 +2460,6 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                     throw ErrorEgress, "the server redirected the request to a URL with user information, or with a URL with "
                         "user information in it";
                 }
-                # Qore's client uses http for a URL without a scheme
-                if (!ui.protocol) {
-                    url = "http://" + url;
-                }
                 # the Location value is a reference relative to the URL of this request (RFC 9110 section 10.2.2)
                 string next = resolve_url(url, TenantActionRunner::normalizeLocation(resp.location),
                     RESOLVE_URL_NO_FRAGMENT);
@@ -2506,6 +2514,28 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             });
         }
         throw ErrorEgress, "too many redirects";
+    }
+
+    #! Refuses a host that Qore's client does not take for the name or the address that the egress policy is asked for
+    /** Qore's client takes a host that is a number for a port of the local host, and its URL parser removes \c socket=
+        before a host; a host of digits and dots is an IPv4 address only with four decimal numbers without leading zeros
+
+        @param base the scheme and the authority of the URL
+        @param host the host that the URL parser returns for it
+    */
+    static private:internal checkHost(string base, string host) {
+        bool valid;
+        if (host =~ /^[0-9.]+$/) {
+            valid = host =~ /^(?:(?:0|[1-9][0-9]{0,2})(?:\.(?!$)|$)){4}$/;
+        } else if (host =~ /:/) {
+            valid = host =~ /^(?:[0-9a-f:.]+(?:%[a-z0-9._~-]+)?|\[[0-9a-f:.]+(?:%[a-z0-9._~-]+)?\])$/i;
+        } else {
+            # no ASCII character that no name has
+            valid = host !~ /[\x00-\x20!-,\/:-@\[-^`{-\x7f]/;
+        }
+        if (!valid || regex_subst(base, "^.*(?://|@)", "") =~ /^socket=/i) {
+            throw ErrorEgress, sprintf("a request to a URL with an invalid host (%y) is refused", host);
+        }
     }
 
     #! Returns the scheme and the authority of a URL, and its request target without the fragment

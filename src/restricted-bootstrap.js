@@ -384,7 +384,7 @@ const _qoreR = (() => {
 
     // the URL that Node.js requests for a URL given as a string or a URL object (WHATWG URL Standard): the host sends its
     // path and query as they are.  A value that is not an http or https URL is given to the host unchanged, which
-    // refuses it or takes a value without a scheme as a host
+    // refuses it
     const toRequestUrl = (input) => {
         const s = String(input);
         let u;
@@ -396,7 +396,8 @@ const _qoreR = (() => {
         return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : s;
     };
 
-    // the path option of http.request() is sent as it is; Node.js refuses the same characters.  It has no fragment
+    // the path option of http.request() is sent as it is; Node.js refuses the same characters.  It has no fragment, and
+    // it never continues the host and the port: a path that does not start with a slash gets one
     const toRequestPath = (input) => {
         const s = String(input || '/');
         if (/[^\u0021-\u00ff]/.test(s)) {
@@ -404,7 +405,27 @@ const _qoreR = (() => {
             e.code = 'ERR_UNESCAPED_CHARACTERS';
             throw e;
         }
-        return s.replace(/#/g, '%23');
+        return (s.startsWith('/') ? '' : '/') + s.replace(/#/g, '%23');
+    };
+
+    // the scheme, the host and the port of the options of http.request(): none of them can hold another part of a URL
+    const toRequestOrigin = (protocol, host, port, auth) => {
+        const refuse = (type, code, msg) => {
+            const e = new type(msg);
+            e.code = code;
+            throw e;
+        };
+        const origin = [protocol, host, port].map((v) => (v ? String(v) : ''));
+        if (!/^https?:$/i.test(origin[0])) {
+            refuse(TypeError, 'ERR_INVALID_PROTOCOL', 'Protocol "' + origin[0] + '" not supported');
+        }
+        if (/[\u0000-\u0020/\\@?#]/.test(origin[1])) {
+            refuse(TypeError, 'ERR_INVALID_URL', 'Invalid host in the options of the request');
+        }
+        if (/[^0-9]/.test(origin[2])) {
+            refuse(RangeError, 'ERR_SOCKET_BAD_PORT', 'The port in the options of the request must be a number');
+        }
+        return origin[0] + '//' + (auth || '') + origin[1] + (origin[2] ? ':' + origin[2] : '');
     };
 
     const toBuffer = (body) => {
@@ -634,13 +655,24 @@ const _qoreR = (() => {
 
     const makeHttp = (protocol) => {
         const toUrl = (input, options) => {
+            let o = input || {};
+            let auth;
             if (typeof input === 'string' || input instanceof URL) {
-                return {url: toRequestUrl(input), options: options || {}};
+                const given = Object.entries(options || {}).filter(([k, v]) => v !== undefined
+                    && ['protocol', 'hostname', 'host', 'port', 'path'].includes(k));
+                if (!given.length) {
+                    return {url: toRequestUrl(input), options: options || {}};
+                }
+                // the options replace the parts of the URL
+                const u = new URL(String(input));
+                o = {protocol: u.protocol, hostname: u.hostname, port: u.port, path: u.pathname + u.search,
+                    ...Object.fromEntries(given)};
+                if (u.username || u.password) {
+                    auth = u.username + (u.password ? ':' + u.password : '') + '@';
+                }
             }
-            const o = input || {};
-            const host = o.hostname || o.host || 'localhost';
-            const port = o.port ? ':' + o.port : '';
-            return {url: (o.protocol || protocol) + '//' + host + port + toRequestPath(o.path), options: o};
+            return {url: toRequestOrigin(o.protocol || protocol, o.hostname || o.host || 'localhost', o.port, auth)
+                + toRequestPath(o.path), options: o};
         };
         const request = (input, options, cb) => {
             if (typeof options === 'function') { cb = options; options = undefined; }

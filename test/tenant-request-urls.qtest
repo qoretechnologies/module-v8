@@ -22,7 +22,7 @@ class RawServer {
         Socket listener();
         Mutex m();
         Counter done();
-        list<string> requests;
+        list<string> requests = ();
         bool quit = False;
     }
 
@@ -98,18 +98,22 @@ class TenantRequestUrlsTest inherits QUnit::Test {
         static Mutex lck();
 
         RawServer server;
+        #! another server, which no request goes to
+        RawServer other;
         string script = get_script_dir() + "/tenant-request-urls.js";
     }
 
     constructor() : QUnit::Test("TenantRequestUrls", "1.0", \ARGV) {
         addTestCase("the URLs are those of Node.js", \nodeTest());
         addTestCase("characters that no URI has are encoded", \encodedTest());
+        addTestCase("URLs that are refused", \refusedTest());
         addTestCase("the egress policy gets the URL that is sent", \policyTest());
         set_return_value(main());
     }
 
     globalSetUp() {
         server = new RawServer();
+        other = new RawServer();
         catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
             "return await p; }\n" + ReadOnlyFile::readTextFile(script), script, sub (JavaScriptProgram pgm) {
                 pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
@@ -125,6 +129,7 @@ class TenantRequestUrlsTest inherits QUnit::Test {
 
     globalTearDown() {
         server.stop();
+        other.stop();
     }
 
     nodeTest() {
@@ -157,10 +162,32 @@ class TenantRequestUrlsTest inherits QUnit::Test {
             "http options, brackets": "/x%5B1%5D?a%5Bb%5D=%22%3C%7B%7C%7D%3E%22%5E%60%5C%23c%25",
             "http options, Latin-1 and DEL": "/%C3%A9%7F",
             "redirect brackets": "/%5Ba%5D?b%5Bc%5D=%7Bd%7D",
-            "no scheme, no path": "/",
-            "no scheme": "/a%20b%0D%0AX-Injected:%201",
+            "http options, a query": "/?a=1",
+            "http options, an authority": "/@" + other.origin.split("/")[2] + "/x",
+            "http options, a domain": "/.example.com/x",
+            "http options, a digit": "/1/x",
+            "http options, a colon": "/:1/x",
+            "http URL and an authority": "/@" + other.origin.split("/")[2] + "/x",
         }, r);
         checkHeads(server.take());
+        assertEq((), other.take());
+    }
+
+    refusedTest() {
+        {
+            AutoLock al(lck);
+            asked = ();
+        }
+        hash<auto> r = run("refused");
+        assertGt(20, r.size());
+        assertEq({}, (map {$1.key: $1.value}, r.pairIterator(),
+            $1.value !~ /^error (TS-TENANT-EGRESS-DENIED|ERR_[A-Z_]+)$/));
+        # neither a server nor the host's policy got anything, except the requests that were redirected
+        assertEq((), (select server.take(), $1 !~ /^GET \/hop\//));
+        assertEq((), other.take());
+        AutoLock al(lck);
+        assertEq((server.origin.split("/")[2],), keys (map {sprintf("%s:%d", $1.host, $1.port): True}, asked));
+        assertEq((), (select asked, $1.path !~ /^\/hop\//));
     }
 
     policyTest() {
@@ -187,7 +214,8 @@ class TenantRequestUrlsTest inherits QUnit::Test {
     private hash<auto> run(string kind) {
         hash<auto> r = TenantActionRunner::exec(<TsTenantContext>{
             "tenant": "a",
-            "conn_opts": {"url": "https://conn.example.com", "origin": server.origin, "kind": kind},
+            "conn_opts": {"url": "https://conn.example.com", "origin": server.origin, "kind": kind,
+                "other": other.origin},
             "timeout": 60000,
         }, "request-urls-test", "go", {});
         return parse_json(r.json);
