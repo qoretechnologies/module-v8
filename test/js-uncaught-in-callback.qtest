@@ -42,6 +42,41 @@ sub result(string fmt) { vprintf(\"RESULT: \" + fmt + \"\\n\", argv); }
             "an Error whose name getter throws":
                 "class E extends Error { get name() { throw new Error('the name getter threw'); } } throw new E('x');",
             "a revoked Proxy": "const r = Proxy.revocable({}, {}); r.revoke(); throw r.proxy;",
+            "a number": "throw 7;",
+            "undefined": "throw undefined;",
+        };
+
+        #! code that throws an exception with the text "boom" in a callback of the event loop that is not a timer's
+        const CallbackThrows = {
+            "immediate": "setImmediate(boom);",
+            "the first of two immediates": "setImmediate(boom); setImmediate(() => { globalThis.ran = true; });",
+            "immediate of a timer": "setTimeout(() => setImmediate(boom), 1);",
+            "error event without a listener in an immediate":
+                "setImmediate(() => new (require('events'))().emit('error', new Error('boom')));",
+            "tick of an immediate": "setImmediate(() => process.nextTick(boom));",
+            "microtask of an immediate": "setImmediate(() => queueMicrotask(boom));",
+            "file callback": "require('fs').stat('/', boom);",
+            "lookup callback": "require('dns').lookup('localhost', boom);",
+            "compression callback": "require('zlib').gzip('x', boom);",
+            "random bytes callback": "require('crypto').randomBytes(8, boom);",
+            "stream data callback": "setTimeout(() => require('stream').Readable.from(['a']).on('data', boom), 1);",
+            "stream write callback of an immediate": "const w = new (require('stream').Writable)({
+                write(chunk, encoding, cb) { setImmediate(cb); } }); w.write('x', boom);",
+            "performance observer": "const p = require('perf_hooks');
+                new p.PerformanceObserver(boom).observe({ entryTypes: ['mark'] }); p.performance.mark('m');",
+            "refused connection without a listener": "const s = require('net').createServer();
+                s.listen(0, '127.0.0.1', () => { const port = s.address().port;
+                    s.close(() => require('net').connect(port, '127.0.0.1')); });",
+            "connection callback": "const s = require('net').createServer((c) => { c.destroy(); s.close(); boom(); });
+                s.listen(0, '127.0.0.1', () => require('net').connect(s.address().port, '127.0.0.1')
+                    .on('error', () => {}));",
+        };
+
+        #! ways to run the event loop
+        const LoopRuns = {
+            "wait": "auto p = pgm.getGlobal().later(); p.wait(); return sprintf(\"value: %y\", pgm.getGlobal().done);",
+            "spinEventLoop": "pgm.spinEventLoop();",
+            "spinOnce": "pgm.spinOnce(); pgm.spinOnce();",
         };
     }
 
@@ -55,6 +90,8 @@ sub result(string fmt) { vprintf(\"RESULT: \" + fmt + \"\\n\", argv); }
         addTestCase("the first of two uncaught exceptions is raised", \firstIsKept());
         addTestCase("a program that handles its uncaught exceptions keeps doing so", \programHandlesIt());
         addTestCase("whatever is thrown, the process survives", \hostileValues());
+        addTestCase("an exception in any callback is raised once, however the loop is run", \callbackThrows());
+        addTestCase("a program handles the exceptions of its immediates", \programHandlesImmediate());
         addTestCase("a restricted program's timer that throws does not end the process", \restrictedTimerThrows());
         addTestCase("a restricted program cannot reach the process object through the listener",
             \restrictedCannotReachProcess());
@@ -155,19 +192,71 @@ result(\"survived\");
         assertEq(("error: null", "handled: [\"handled by the program\"]", "survived"), results);
     }
 
+    callbackThrows() {
+        foreach hash<auto> i in (CallbackThrows.pairIterator()) {
+            foreach hash<auto> loop in (LoopRuns.pairIterator()) {
+                # spinOnce() does not wait: it is run for the callbacks that are due at once; wait() waits with its code
+                if (loop.key == "spinOnce" && i.value =~ /setTimeout|'(fs|dns|zlib|crypto|net)'/) {
+                    continue;
+                }
+                foreach bool restricted in ((False, True)) {
+                    # a restricted program has no such modules
+                    if (restricted && i.value =~ /'(fs|dns|zlib|crypto|net)'/) {
+                        continue;
+                    }
+                    string label = sprintf("%s, %s%s", i.key, loop.key, restricted ? " (restricted)" : "");
+                    list<string> results = runChild(sprintf("
+V8::JavaScriptProgram pgm(%y, \"uncaught-callback\"%s);
+*string sub run() {
+    try {
+        %s
+    } catch (hash<ExceptionInfo> ex) {
+        return ex.err + (ex.desc =~ /boom|ECONNREFUSED/ ? \": boom\" : \"\");
+    }
+}
+pgm.getGlobal().start();
+result(\"first: %%y\", run());
+result(\"second: %%y\", run());
+result(\"call: %%y\", pgm.getGlobal().f());
+", "const boom = () => { throw new Error('boom'); };
+globalThis.start = () => { " + i.value + " };
+globalThis.later = () => new Promise((resolve) => setTimeout(() => { globalThis.done = 1; resolve(1); }, 300));
+globalThis.f = () => 42;",
+                        restricted ? ", {\"restricted\": True, \"roots\": (\"/tmp\",)}" : "", loop.value));
+                    assertEq(("first: \"JAVASCRIPT-EXCEPTION: boom\"",
+                        loop.key == "wait" ? "second: \"value: 1\"" : "second: null", "call: 42"), results, label);
+                }
+            }
+        }
+    }
+
+    programHandlesImmediate() {
+        list<string> results = runChild("
+V8::JavaScriptProgram pgm(\"globalThis.handled = [];
+process.on('uncaughtException', (err) => { globalThis.handled.push(err.message); });
+setImmediate(() => { throw new Error('one'); });
+setImmediate(() => { throw new Error('two'); });\", \"uncaught-handled-immediate\");
+*string desc;
+result(\"error: %y\", run_loop(pgm, \\desc));
+result(\"handled: %y\", pgm.getGlobal().handled);
+");
+        assertEq(("error: null", "handled: [\"one\", \"two\"]"), results);
+    }
+
     #! a thrown value whose conversion or inspection throws neither ends the process nor escapes as a listener error
     hostileValues() {
         foreach hash<auto> i in (HostileThrows.pairIterator()) {
             foreach bool restricted in ((False, True)) {
                 string label = sprintf("%s%s", i.key, restricted ? " (restricted)" : "");
-                list<string> results = runChild(sprintf("
+                foreach string start in (("setTimeout(() => { %s }, 0);", "setImmediate(() => { %s });")) {
+                    list<string> results = runChild(sprintf("
 V8::JavaScriptProgram pgm(%y, \"uncaught-hostile\"%s);
 *string desc;
 result(\"error: %%y\", run_loop(pgm, \\desc));
 result(\"survived\");
-", "setTimeout(() => { " + i.value + " }, 0);",
-                    restricted ? ", {\"restricted\": True, \"roots\": (\"/tmp\",)}" : ""));
-                assertEq(("error: \"JAVASCRIPT-EXCEPTION\"", "survived"), results, label);
+", replace(start, "%s", i.value), restricted ? ", {\"restricted\": True, \"roots\": (\"/tmp\",)}" : ""));
+                    assertEq(("error: \"JAVASCRIPT-EXCEPTION\"", "survived"), results, label + ": " + start);
+                }
             }
         }
     }

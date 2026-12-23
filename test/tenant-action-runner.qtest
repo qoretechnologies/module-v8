@@ -130,6 +130,7 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         addTestCase("a sandboxed caller with no isolation domain, or another tenant's, is refused",
             \callerDomainTest());
         addTestCase("errors carry no stack", \errorTest());
+        addTestCase("an exception that nothing catches in a callback ends only the call", \uncaughtTest());
         addTestCase("the time limit", \timeoutTest());
         addTestCase("a request through the tenant's own sandbox", \egressAllowedTest());
         addTestCase("a private address is refused (fetch and axios)", \egressPrivateTest());
@@ -350,6 +351,28 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         assertEq("TS-TENANT-ACTION-ERROR", rv.err, sprintf("%y", rv));
         assertEq("boom", rv.desc);
         assertNothing(rv.arg);
+    }
+
+    uncaughtTest() {
+        Program p = tenant("uc");
+        foreach string action in (("throw-timer", "throw-immediate", "throw-timer-immediate",
+                "emit-error-immediate")) {
+            hash<auto> rv = run(p, "uc", action, NOTHING);
+            assertEq("TS-TENANT-ACTION-ERROR", rv.err, sprintf("%s: %y", action, rv));
+            # the next call runs
+            rv = run(p, "uc", "echo", {"a": action});
+            assertEq(action, rv.result.req.a, sprintf("%s: %y", action, rv));
+        }
+        # an exception of work that a call left does not end the calls that run then
+        foreach int ms in (0, 1, 20) {
+            hash<auto> rv = run(p, "uc", "late-throw-immediate", {"ms": ms});
+            assertTrue(rv.result.left, sprintf("%d: %y", ms, rv));
+            for (int i = 0; i < 5; ++i) {
+                run(p, "uc", "timer-wait", {"ms": 10});
+            }
+            rv = run(p, "uc", "echo", {"a": ms});
+            assertEq(ms, rv.result.req.a, sprintf("%d: %y", ms, rv));
+        }
     }
 
     egressAllowedTest() {

@@ -74,6 +74,15 @@ exports.actionsCatalogue = {
         api.registerAction(action("spin-timer", async () => new Promise(() => { setTimeout(spinQueued, 1); })));
         // an error whose stack must not reach the caller
         api.registerAction(action("throw", async (obj, opts, ctx) => { throw new Error('boom'); }));
+        // exceptions that nothing catches, in callbacks of the event loop
+        const never = () => new Promise(() => {});
+        const uncaught = () => { throw new Error('uncaught boom'); };
+        api.registerAction(action("throw-timer", () => { setTimeout(uncaught, 1); return never(); }));
+        api.registerAction(action("throw-immediate", () => { setImmediate(uncaught); return never(); }));
+        api.registerAction(action("throw-timer-immediate", () => { setTimeout(() => setImmediate(uncaught), 1); return never(); }));
+        api.registerAction(action("late-throw-immediate", async (obj) => { setTimeout(() => setImmediate(uncaught), obj.ms); return {"left": true}; }));
+        api.registerAction(action("timer-wait", async (obj) => { await new Promise((r) => setTimeout(r, obj.ms)); return {}; }));
+        api.registerAction(action("emit-error-immediate", () => { setImmediate(() => new (require('events'))().emit('error', new Error('uncaught boom'))); return never(); }));
 
         // a record-based app: the table "items" is kept in the program's globals, starting with two records: each
         // call runs in a new program of its tenant, so each call starts with them

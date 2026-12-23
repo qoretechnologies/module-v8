@@ -2197,6 +2197,10 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
         } else {
             v8::Context::Scope context_scope(ctx.Get(isolate));
             v8::TryCatch tryCatch(isolate);
+            // V8 must report an exception that leaves a callback to Node, as it does without this handler: Node then
+            // calls the uncaughtException listeners and clears its stack of async contexts, which it checks after the
+            // callback
+            tryCatch.SetVerbose(true);
 
             uv_loop_t* loop = setup->event_loop();
             // NOTE: do not use UV_RUN_DEFAULT here; it runs the loop until no active handles remain, which over-runs
@@ -2209,7 +2213,8 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
             uv_run(loop, wait ? UV_RUN_ONCE : UV_RUN_NOWAIT);
 
             rv = 0;
-            if (xsink && tryCatch.HasCaught()) {
+            // the uncaughtException listeners got any other exception that left a callback
+            if (xsink && tryCatch.HasTerminated()) {
                 checkException(xsink, tryCatch);
                 rv = -1;
             } else if (raiseUncaughtError(xsink)) {
@@ -2248,10 +2253,13 @@ int QoreV8Program::spinEventLoop(ExceptionSink* xsink) {
         } else {
             v8::Context::Scope context_scope(ctx.Get(isolate));
             v8::TryCatch tryCatch(isolate);
+            // see spinOnce()
+            tryCatch.SetVerbose(true);
 
             rv = node::SpinEventLoop(env).FromMaybe(1);
 
-            if (xsink && tryCatch.HasCaught()) {
+            // the uncaughtException listeners got any other exception that left a callback
+            if (xsink && tryCatch.HasTerminated()) {
                 checkException(xsink, tryCatch);
                 rv = -1;
             } else if (raiseUncaughtError(xsink)) {
