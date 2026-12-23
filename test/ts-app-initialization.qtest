@@ -487,7 +487,7 @@ class AppInitializationTest inherits QUnit::Test {
         assertEq(sort(actions), sort(select result.actions, $1 =~ /^read/));
     }
 
-    #! A call that waits for the initialization of an app gets an error when the first call fails
+    #! A call that waits for the initialization of an app gets an error when that initialization fails
     private failedFirstCallTest() {
         JavaScriptProgramPool pool("", "failed-first.js", sub (JavaScriptProgram pgm) {});
         StaticMember cond = Class::forName("TypeScriptActionInterface").getStaticMember("app_init_cond");
@@ -524,7 +524,16 @@ class AppInitializationTest inherits QUnit::Test {
                 + (what == "action" ? {"no_such_key": True} : NOTHING), pool);
             background call();
             string err = what == "app" ? "FIRST-CALL-ERROR" : "HASHDECL-INIT-ERROR";
-            assertEq((err, err), (results.get(30s), results.get(30s)), what);
+            list<auto> rv = (results.get(30s), results.get(30s));
+            if (what == "app") {
+                assertEq((err, err), rv, what);
+            } else {
+                # a call that comes while the other one is registering the action does not find it pending, and returns
+                # without its error; the call that registers it has the error, and so has each later one
+                assertTrue(inlist(err, rv), sprintf("%s: %y", what, rv));
+                assertEq((), (select rv, $1 !== err && $1 !== True && $1 !== False), what);
+                assertThrows(err, \TypeScriptActionInterface::initApp(), (app, True));
+            }
         }
     }
 
