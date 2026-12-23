@@ -212,6 +212,7 @@ AbstractDataProviderType sub own() {
         addTestCase("a sandbox without a free thread reads first", \threadLimitTest());
         addTestCase("a sandbox is stopped while the request type is built", \stopBuildTest());
         addTestCase("sandboxes are stopped while the build waits", \stoppedReadersTest());
+        addTestCase("the thread of a build is cancelled", \cancelBuildTest());
         addTestCase("a request type that cannot be built", \failTest());
         addTestCase("two sandboxes and the host read at once", \concurrentTest());
         addTestCase("the schemas of an app that is removed", \removeTest());
@@ -583,6 +584,30 @@ AbstractDataProviderType sub own() {
             build.waitForZero();
             assertTrue(exists storedTypes(){app + "-orders"}, "the type is kept for the process");
         }
+        assertEq({"orders": Complete}, hostProgram().callFunction("read", app, ("orders",)), "the host");
+    }
+
+    #! A build whose own thread is cancelled ends for its readers, and the next reader starts another one
+    private cancelBuildTest() {
+        Class cls = Class::forName("TypeScriptActionApiWithSchemaDataProvider");
+        Mutex lock = cls.getStaticMember("gtlock").getValue();
+        code start = cls.getStaticMember("start_request_type_build").getValue();
+        string app = registerApp();
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        Counter build;
+        {
+            # the build waits for this lock
+            lock.lock();
+            on_exit lock.unlock();
+            list<int> before = thread_list();
+            build = call_function(start, app, "orders");
+            list<int> tids = select thread_list(), !inlist($1, before);
+            assertEq(1, tids.size(), "the thread of the build");
+            assertTrue(cancel_thread(tids[0]));
+        }
+        assertEq(0, build.waitForZero(30s), "the readers do not wait any more");
+        assertFalse(exists cls.getStaticMember("request_type_builds").getValue(){app + "-orders"});
+        assertEq({"orders": Complete}, sandbox("first").callFunction("read", app, ("orders",)), "a sandbox");
         assertEq({"orders": Complete}, hostProgram().callFunction("read", app, ("orders",)), "the host");
     }
 

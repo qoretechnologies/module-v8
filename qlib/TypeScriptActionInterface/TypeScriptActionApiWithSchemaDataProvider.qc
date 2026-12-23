@@ -576,11 +576,12 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         on_error remove request_type_builds{key};
         background sub () {
             on_exit {
-                {
+                # not ended by a cancellation of this thread: the readers of the type wait for the build
+                on_exit done.dec();
+                defer_thread_cancel(sub () {
                     AutoLock al1(request_type_build_lock);
                     remove request_type_builds{key};
-                }
-                done.dec();
+                });
             }
             try {
                 # a thread that is started for a restricted caller is restricted too, but not the module's own code
