@@ -166,6 +166,9 @@ async function runWithTimeout(promise, delay) {
         log = new CaptureAppender();
         Logger logger("test", LoggerLevel::getLevelError());
         logger.addAppender(log);
+        # sandboxed code logs with the host's logger only if the host shares it and its appender
+        SandboxManager::shareObject(log);
+        SandboxManager::shareObject(logger);
         DataProvider::setGlobalLogger(logger);
 
         server = new HttpServer();
