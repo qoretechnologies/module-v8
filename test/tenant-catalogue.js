@@ -283,8 +283,12 @@ exports.actionsCatalogue = {
             },
         });
         // an app with a REST schema, whose action changes and adds options with "override_options" (issue #396); the
-        // schema is read when the app is initialized, only by the tests that use it
-        api.registerApp({
+        // schema is read when the app is initialized, only by the tests that use it.  The apps with a schema
+        // are not registered where its path is not known: sandboxed code gets no app of the module while one of them
+        // cannot be initialized
+        const schemaDir = typeof __dirname === 'string' ? __dirname : undefined;
+        const oapi = schemaDir ? api : {"registerApp": () => {}, "registerAction": () => {}};
+        oapi.registerApp({
             "name": "tenant-oapi",
             "display_name": "Tenant OpenAPI",
             "short_desc": "Tenant OpenAPI",
@@ -294,11 +298,11 @@ exports.actionsCatalogue = {
             "logo_file_name": "test.svg",
             "logo_mime_type": "image/svg+xml",
             "rest": {"data": "json", "url": "tsrest-tenant-oapi://oapi.example.com"},
-            "openapi": (typeof __dirname === 'string' ? __dirname + '/' : '') + "tenant-overrides.openapi3.yaml",
+            "openapi": schemaDir + "/tenant-overrides.openapi3.yaml",
         });
         const values = (...l) => l.map((v) => ({"display_name": v, "short_desc": v, "desc": v, "value": v}));
         const dynType = async () => ({"type": "hash", "fields": {["f_" + where()]: opt("f", {})}});
-        api.registerAction({
+        oapi.registerAction({
             "app": "tenant-oapi",
             "action": "transfer",
             "display_name": "transfer",
@@ -352,7 +356,7 @@ exports.actionsCatalogue = {
         const regionType = (name) => ({"type": "hash", "fields": {
             "region": opt("region", {"get_allowed_values": async () => values(name + "-region-" + where())}),
         }});
-        api.registerAction({
+        oapi.registerAction({
             "app": "tenant-oapi",
             "action": "route",
             "display_name": "route",
@@ -375,7 +379,7 @@ exports.actionsCatalogue = {
             },
         });
         // an action with an override option that is invalid, between two that are not
-        api.registerAction({
+        oapi.registerAction({
             "app": "tenant-oapi",
             "action": "invalid",
             "display_name": "invalid",
@@ -392,7 +396,7 @@ exports.actionsCatalogue = {
             },
         });
         // an app whose registration is cancelled by a test after its invalid option, before the last one
-        api.registerApp({
+        oapi.registerApp({
             "name": "tenant-cancel",
             "display_name": "Tenant cancel",
             "short_desc": "Tenant cancel",
@@ -402,9 +406,9 @@ exports.actionsCatalogue = {
             "logo_file_name": "test.svg",
             "logo_mime_type": "image/svg+xml",
             "rest": {"data": "json", "url": "tsrest-tenant-cancel://cancel.example.com"},
-            "openapi": (typeof __dirname === 'string' ? __dirname + '/' : '') + "tenant-overrides.openapi3.yaml",
+            "openapi": schemaDir + "/tenant-overrides.openapi3.yaml",
         });
-        api.registerAction({
+        oapi.registerAction({
             "app": "tenant-cancel",
             "action": "transfer",
             "display_name": "transfer",
@@ -421,7 +425,7 @@ exports.actionsCatalogue = {
             },
         });
         // an app whose registration reaches the stack limit of a thread in the option between the two others
-        api.registerApp({
+        oapi.registerApp({
             "name": "tenant-deep",
             "display_name": "Tenant deep",
             "short_desc": "Tenant deep",
@@ -431,14 +435,14 @@ exports.actionsCatalogue = {
             "logo_file_name": "test.svg",
             "logo_mime_type": "image/svg+xml",
             "rest": {"data": "json", "url": "tsrest-tenant-deep://deep.example.com"},
-            "openapi": (typeof __dirname === 'string' ? __dirname + '/' : '') + "tenant-overrides.openapi3.yaml",
+            "openapi": schemaDir + "/tenant-overrides.openapi3.yaml",
         });
         let fields = {"code": opt("code", {"get_allowed_values": async () => values(where())})};
         for (let i = 0; i < 20; ++i) {
             fields = {"deep": {"display_name": "deep", "short_desc": "deep", "desc": "deep",
                 "type": {"type": "hash", fields}}};
         }
-        api.registerAction({
+        oapi.registerAction({
             "app": "tenant-deep",
             "action": "transfer",
             "display_name": "transfer",
