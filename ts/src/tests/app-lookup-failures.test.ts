@@ -326,6 +326,110 @@ describe('nested lookup failures and successful results', () => {
     expect(request).toHaveBeenCalledTimes(2);
   });
 
+  describe('BambooHR: two connections to one company', () => {
+    const fields = require('../apps/bamboohr/helpers/get-fields');
+    const lists = require('../apps/bamboohr/helpers/get-list-options');
+    const timeOff = require('../apps/bamboohr/helpers/get-time-off-types');
+    const files = require('../apps/bamboohr/helpers/get-file-categories');
+    const named = (id: string) => ({ id, name: id });
+    const stores = [
+      {
+        name: 'fields',
+        load: (conn: any) => fields.getBambooHRFields(conn),
+        answer: (id: string) => [named(id)],
+      },
+      {
+        name: 'values of list fields',
+        load: (conn: any) => lists.getBambooHRLists(conn),
+        answer: (id: string) => ({ lists: [named(id)] }),
+      },
+      {
+        name: 'time-off types',
+        load: (conn: any) => timeOff.getTimeOffTypes(conn),
+        answer: (id: string) => ({ timeOffTypes: [named(id)] }),
+      },
+      {
+        name: 'file categories of an employee',
+        load: (conn: any) => files.getEmployeeFileCategories(conn, '7'),
+        answer: (id: string) => ({ categories: [named(id)] }),
+      },
+      {
+        name: 'file categories of the company',
+        load: (conn: any) => files.getCompanyFileCategories(conn),
+        answer: (id: string) => ({ categories: [named(id)] }),
+      },
+    ];
+    const connection = (token: string, company_domain = 'fixture') => ({ token, company_domain });
+
+    beforeEach(() => {
+      fields.clearFieldsCache();
+      lists.clearListsCache();
+      timeOff.clearTimeOffTypesCache();
+      files.clearFileCategoriesCache();
+    });
+
+    it.each(stores)('each gets its own $name, loaded once', async ({ load, answer }) => {
+      request
+        .mockResolvedValueOnce({ data: answer('one') })
+        .mockResolvedValueOnce({ data: answer('two') });
+      for (const token of ['one', 'two', 'one', 'two']) {
+        await expect(load(connection(token))).resolves.toEqual([named(token)]);
+      }
+      expect(request).toHaveBeenCalledTimes(2);
+    });
+
+    it.each(stores)(
+      'one token for two companies gets the $name of each',
+      async ({ load, answer }) => {
+        request
+          .mockResolvedValueOnce({ data: answer('one') })
+          .mockResolvedValueOnce({ data: answer('two') });
+        for (const company of ['one', 'two', 'one']) {
+          await expect(load(connection('token', company))).resolves.toEqual([named(company)]);
+        }
+        expect(request).toHaveBeenCalledTimes(2);
+      }
+    );
+
+    it.each(stores)('the $name are loaded again after 5 minutes', async ({ load, answer }) => {
+      const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+      request
+        .mockResolvedValueOnce({ data: answer('one') })
+        .mockResolvedValueOnce({ data: answer('later') });
+      await load(connection('one'));
+      now.mockReturnValue(1_000_000 + 5 * 60 * 1000 - 1);
+      await expect(load(connection('one'))).resolves.toEqual([named('one')]);
+      now.mockReturnValue(1_000_000 + 5 * 60 * 1000);
+      await expect(load(connection('one'))).resolves.toEqual([named('later')]);
+      expect(request).toHaveBeenCalledTimes(2);
+    });
+
+    it('the file categories of two employees are kept apart', async () => {
+      request
+        .mockResolvedValueOnce({ data: { categories: [named('one')] } })
+        .mockResolvedValueOnce({ data: { categories: [named('two')] } });
+      const conn = connection('token');
+      for (const [employee, id] of [
+        ['1', 'one'],
+        ['2', 'two'],
+        ['1', 'one'],
+      ]) {
+        await expect(files.getEmployeeFileCategories(conn, employee)).resolves.toEqual([named(id)]);
+      }
+      expect(request).toHaveBeenCalledTimes(2);
+    });
+
+    it('lists that have expired do not stay for a token that is not used again', async () => {
+      const { BambooHRConnectionCache } = require('../apps/bamboohr/helpers/connection-cache');
+      const cache = new BambooHRConnectionCache();
+      const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+      await cache.get(connection('old'), async () => ['old']);
+      now.mockReturnValue(1_000_000 + 5 * 60 * 1000);
+      await cache.get(connection('new'), async () => ['new']);
+      expect(cache.entries.size).toBe(1);
+    });
+  });
+
   it('Freshdesk shared allowed-values helper propagates transport errors', async () => {
     const { fetchFreshdeskAllowedValues } = require('../apps/freshdesk/helpers/constants');
     await expect(

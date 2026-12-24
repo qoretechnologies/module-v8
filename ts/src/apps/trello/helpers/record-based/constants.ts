@@ -11,6 +11,7 @@
  */
 
 import { TQoreType } from '@qoretechnologies/ts-toolkit';
+import { ConnectionStore } from '../../../../global/helpers/connection-store';
 import { trelloClient, TrelloRequestOptions } from '../../client';
 
 /**
@@ -139,27 +140,24 @@ type TrelloMappings = {
   customFields: Map<string, Map<string, TrelloCustomField>>;
 };
 
-let mappingsCache: TrelloMappings | null = null;
-let mappingsCacheToken: string | null = null;
+const mappingsStore = new ConnectionStore<TrelloMappings>();
 
 /**
  * Clear the mappings cache (useful for testing)
  */
 export const clearMappingsCache = (): void => {
-  mappingsCache = null;
-  mappingsCacheToken = null;
+  mappingsStore.clear();
 };
 
 /**
- * Initialize the mappings cache by fetching all boards and their lists
+ * Fetch all boards and their lists
  */
-const initializeMappingsCache = async (token: string, key: string): Promise<void> => {
-  mappingsCache = {
+const loadMappings = async (token: string, key: string): Promise<TrelloMappings> => {
+  const mappings: TrelloMappings = {
     boards: new Map(),
     lists: new Map(),
     customFields: new Map(),
   };
-  mappingsCacheToken = token;
 
   // Fetch all boards
   const boards = await trelloClient.get<TrelloBoard[]>('members/me/boards', {
@@ -169,7 +167,7 @@ const initializeMappingsCache = async (token: string, key: string): Promise<void
   });
 
   for (const board of boards) {
-    mappingsCache.boards.set(board.name, board);
+    mappings.boards.set(board.name, board);
 
     // Fetch lists for each board
     const lists = await trelloClient.get<TrelloList[]>(`boards/${board.id}/lists`, {
@@ -182,22 +180,17 @@ const initializeMappingsCache = async (token: string, key: string): Promise<void
     for (const list of lists) {
       listsMap.set(list.name, list);
     }
-    mappingsCache.lists.set(board.id, listsMap);
+    mappings.lists.set(board.id, listsMap);
   }
+
+  return mappings;
 };
 
 /**
  * Ensure cache is initialized and return it
  */
-export const ensureMappingsCache = async (
-  token: string,
-  key: string
-): Promise<TrelloMappings> => {
-  if (!mappingsCache || mappingsCacheToken !== token) {
-    await initializeMappingsCache(token, key);
-  }
-  return mappingsCache!;
-};
+export const ensureMappingsCache = async (token: string, key: string): Promise<TrelloMappings> =>
+  mappingsStore.get(token, () => loadMappings(token, key));
 
 /**
  * Get custom fields for a board (with caching)
@@ -268,29 +261,34 @@ export const getIdsFromTablePath = async (
   key: string
 ): Promise<{ boardId: string; listId: string; board: TrelloBoard; list: TrelloList }> => {
   const { boardName, listName } = parseTablePath(tablePath);
-  const cache = await ensureMappingsCache(token, key);
 
-  const board = cache.boards.get(boardName);
-  if (!board) {
-    throw new TrelloRecordError(`Board not found: "${boardName}"`);
-  }
+  return mappingsStore.find(
+    token,
+    () => loadMappings(token, key),
+    (mappings) => {
+      const board = mappings.boards.get(boardName);
+      if (!board) {
+        throw new TrelloRecordError(`Board not found: "${boardName}"`);
+      }
 
-  const listsMap = cache.lists.get(board.id);
-  if (!listsMap) {
-    throw new TrelloRecordError(`Lists not found for board: "${boardName}"`);
-  }
+      const listsMap = mappings.lists.get(board.id);
+      if (!listsMap) {
+        throw new TrelloRecordError(`Lists not found for board: "${boardName}"`);
+      }
 
-  const list = listsMap.get(listName);
-  if (!list) {
-    throw new TrelloRecordError(`List not found: "${listName}" in board "${boardName}"`);
-  }
+      const list = listsMap.get(listName);
+      if (!list) {
+        throw new TrelloRecordError(`List not found: "${listName}" in board "${boardName}"`);
+      }
 
-  return {
-    boardId: board.id,
-    listId: list.id,
-    board,
-    list,
-  };
+      return {
+        boardId: board.id,
+        listId: list.id,
+        board,
+        list,
+      };
+    }
+  );
 };
 
 /**
@@ -401,7 +399,10 @@ export const transformCardToRecord = (
 export const transformRecordToCardPayload = (
   record: Record<string, unknown>,
   customFieldDefs: Map<string, TrelloCustomField>
-): { cardPayload: Record<string, unknown>; customFieldUpdates: Array<{ fieldId: string; value: unknown }> } => {
+): {
+  cardPayload: Record<string, unknown>;
+  customFieldUpdates: Array<{ fieldId: string; value: unknown }>;
+} => {
   const cardPayload: Record<string, unknown> = {};
   const customFieldUpdates: Array<{ fieldId: string; value: unknown }> = [];
 
