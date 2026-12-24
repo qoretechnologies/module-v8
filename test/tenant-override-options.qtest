@@ -1,0 +1,334 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# The options that an action changes or adds in the request type of its REST schema ("override_options") can have
+# functions: for a tenant's connection they run in the tenant's program, as those in "options" do
+%modern
+%no-child-restrictions
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires HttpServer
+%requires ConnectionProvider
+%requires DataProvider
+%requires RestClient
+%requires json
+%exec-class TenantOverrideOptionsTest
+
+#! answers with the path and the token of the request
+class AnswerHandler inherits AbstractHttpRequestHandler {
+    public {
+        static list<string> received = ();
+        static Mutex lck();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        string answer = sprintf("%s-%s", regex_subst(hdr.path, "^/", ""), (hdr.authorization ?? "").substr(7));
+        {
+            AutoLock al(lck);
+            received += answer;
+        }
+        if (hdr.path =~ /redirect/) {
+            return makeResponse(302, "", {"Location": "http://10.1.2.3/secret"});
+        }
+        return makeResponse(200, answer, {"Content-Type": MimeTypeText});
+    }
+
+    static list<string> take() {
+        AutoLock al(lck);
+        on_exit received = ();
+        return received;
+    }
+}
+
+class TenantOverrideOptionsTest inherits QUnit::Test {
+    public {
+        const Source = "%modern
+%requires TypeScriptActionInterface
+%requires DataProvider
+hash<auto> sub read(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string action) {
+    AbstractDataProvider prov = conn.getDataProvider().getChildProviderEx(action);
+    hash<auto> o = {\"name\": \"x\"};
+    *hash<string, AbstractDataField> f = prov.getRequestType().getFields();
+    return {
+        \"fields\": sort(keys f),
+        \"folder\": (map $1.value, prov.getReferenceData(\"folder\", o)),
+        \"extra\": (map $1.value, prov.getReferenceData(\"extra\", o)),
+        \"words\": f.words ? (map $1.value, prov.getElementReferenceData(\"words\", o)) : NOTHING,
+    };
+}
+*list<auto> sub values(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string action, string opt) {
+    AbstractDataProvider prov = conn.getDataProvider().getChildProviderEx(action);
+    # the options are those of the request type
+    prov.getRequestType();
+    return map $1.value, prov.getReferenceData(opt, {\"name\": \"x\"});
+}
+hash<auto> sub other(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
+    AbstractDataProvider prov = conn.getDataProvider().getChildProviderEx(\"all\");
+    *hash<string, AbstractDataField> f = prov.getRequestType().getFields();
+    return {
+        \"default\": f.initial.getDefaultValue(),
+        \"ref_default\": prov.getReferenceDataValue(\"initial\", {\"name\": \"x\"}),
+        \"type\": keys f.shape.getType().getFields(),
+        \"nested\": keys prov.tryGetActionOptionsWithOptions(DataProviderActionCatalog::getAppActionEx(
+            \"over-test\", \"all\"), {\"name\": \"x\", \"more\": \"y\"}){\"nested\",},
+    };
+}
+*list<string> sub typed(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
+    AbstractDataProvider prov = conn.getDataProvider().getChildProviderEx(\"all\");
+    return keys prov.getRequestTypeWithData({\"name\": \"x\", \"more\": \"y\"}).getFields(){\"nested\",};
+}
+";
+    }
+
+    private {
+        # static: the host's code that the module keeps must not hold the test object
+        static JavaScriptProgramPool catalogue_pool;
+        static Program host_policy;
+
+        HttpServer server;
+        int port;
+
+        # "tenant/connection" of each metered request
+        static list<string> metered = ();
+        static Mutex meter_lock();
+    }
+
+    constructor() : QUnit::Test("TenantOverrideOptions", "1.0", \ARGV) {
+        addTestCase("a tenant's own code gets the values fetched with its connection", \sandboxedTest());
+        addTestCase("the host's code gets the values of the tenant's connection", \hostForTenantTest());
+        addTestCase("each tenant and each connection gets its own values", \secondTenantTest());
+        addTestCase("a caller without a domain gets only what the resolver allows", \noDomainTest());
+        addTestCase("the functions get the tenant's connection and nothing else", \contextTest());
+        addTestCase("default value, dynamic type and dependent options", \otherFunctionsTest());
+        addTestCase("the options that a request brings are not kept", \requestOptionsTest());
+        addTestCase("the type of a request while the module has helper processes", \helperProcessTest());
+        addTestCase("a function that fails is an error, not an empty list", \errorTest());
+        addTestCase("the network rules apply", \networkTest());
+        addTestCase("a function that is stopped", \stoppedTest());
+        addTestCase("the host's own connection", \hostTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/tenant-override-options-catalogue.js";
+        # the host's calls need the time limit's timer, as in the module's own code: it keeps the event loop running
+        catalogue_pool = new JavaScriptProgramPool(sprintf("var exports = {};\nvar __dirname = %s;\n",
+            make_json(get_script_dir())) + "async function runWithTimeout(p, d) { let t; "
+            "try { return await Promise.race([typeof p === 'function' ? p() : p, new Promise((r, j) => { "
+            "t = setTimeout(() => j(new Error('time limit')), d); })]); } finally { clearTimeout(t); } }\n"
+            + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), catalogue_pool);
+        TypeScriptActionInterface::initApp("over-test", True);
+
+        # the tenant is the first part of the connection's name; "host" is the host's own
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            string tenant = conn.name.split("-")[0];
+            if (tenant == "host") {
+                return;
+            }
+            return {"tenant": tenant, "connection": conn.name,
+                "conn_opts": conn.getRealOptions() + {"url": "https://conn.example.com"}};
+        });
+        TenantActionRunner::setEgressMeter(sub (string tenant, *string connection, int bytes_out, int bytes_in) {
+            AutoLock al(meter_lock);
+            metered += sprintf("%s/%s", tenant, connection);
+        });
+        host_policy = new Program(PO_NEW_STYLE);
+        host_policy.parse("auto sub run(code c) { return call_function(c); }", "host-policy");
+        host_policy.setSandboxManager(sandbox());
+        TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code call) {
+            return host_policy.callFunction("run", call);
+        });
+
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("answer", new AnswerHandler());
+        port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+    }
+
+    globalTearDown() {
+        if (server) {
+            server.stop();
+        }
+    }
+
+    setUp() {
+        AnswerHandler::take();
+        takeMetered();
+    }
+
+    #! the network, but not 10.0.0.0/8 nor the additional range
+    private static SandboxManager sandbox(*string denied_range) {
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        map sm.addNetworkDeniedIPRange($1), ("10.0.0.0/8", denied_range), $1.val();
+        return sm;
+    }
+
+    private list<string> takeMetered() {
+        AutoLock al(meter_lock);
+        on_exit metered = ();
+        return metered;
+    }
+
+    private TypeScriptAppRestConnection conn(string name) {
+        return new TypeScriptAppRestConnection({"name": name, "url": "tsrest-over-test://conn.example.com",
+            "opts": {"token": "tok-" + name, "addr": sprintf("http://127.0.0.1:%d", port)}});
+    }
+
+    #! the code of a tenant, or the host's
+    private Program program(*string tenant, *string denied_range) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(Source, "options");
+        if (tenant) {
+            SandboxManager sm = sandbox(denied_range);
+            if (V8::SandboxCapture::hasIsolationDomains()) {
+                call_object_method(sm, "setIsolationDomain", tenant);
+            }
+            p.setSandboxManager(sm);
+        }
+        return p;
+    }
+
+    #! checks the values for the caller, the requests that the server received and the meter's records
+    private check(Program p, string name) {
+        hash<auto> h = p.callFunction("read", conn(name), "all");
+        string token = "-tok-" + name;
+        assertEq(("folder" + token,), h.folder, name);
+        assertEq(("for-x",), h.extra, name);
+        assertEq(("word" + token, "second"), h.words, name);
+        assertEq(("folder" + token, "word" + token), sort(AnswerHandler::take()), name + " received");
+        assertEq(name =~ /^host-/ ? () : (map sprintf("%s/%s", name.split("-")[0], name), xrange(2)), takeMetered(),
+            name + " metered");
+    }
+
+    sandboxedTest() {
+        check(program("a"), "a-one");
+    }
+
+    hostForTenantTest() {
+        check(program(), "a-host");
+    }
+
+    secondTenantTest() {
+        # one after the other, and the first again: no value of another tenant or connection is kept
+        Program a = program("a");
+        Program b = program("b");
+        check(a, "a-one");
+        check(b, "b-one");
+        check(a, "a-two");
+        check(program(), "b-two");
+        check(a, "a-one");
+        # tenant b's code gets nothing with tenant a's connection
+        assertThrows("REFERENCE-DATA-ERROR", "TS-TENANT-ERROR: .*not the isolation domain", \b.callFunction(), ("values", conn("a-one"), "all",
+            "folder"));
+        assertEq((), AnswerHandler::take());
+        assertEq((), takeMetered());
+    }
+
+    noDomainTest() {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(Source, "options");
+        p.setSandboxManager(sandbox());
+        assertThrows("REFERENCE-DATA-ERROR", "TS-TENANT-ERROR", \p.callFunction(), ("values", conn("a-one"), "all", "folder"));
+        assertEq((), AnswerHandler::take());
+        assertEq((), takeMetered());
+    }
+
+    contextTest() {
+        foreach *string tenant in ("a", NOTHING) {
+            string names = (foldl $1 + "," + $2, sort(keys (conn("a-ctx").getRealOptions() + {"url": True})));
+            assertEq((names + "/tok-a-ctx",), program(tenant).callFunction("values", conn("a-ctx"), "where",
+                "folder"), tenant ?? "host");
+        }
+    }
+
+    otherFunctionsTest() {
+        # the default value and the type of a field are read without a connection: a tenant's function has none there
+        # and is not called; with the connection, the default value is the tenant's
+        foreach *string tenant in ("a", "b", NOTHING) {
+            string name = (tenant ?? "a") + "-other";
+            hash<auto> h = program(tenant).callFunction("other", conn(name));
+            string label = tenant ?? "host";
+            assertEq(NOTHING, h."default", label);
+            assertEq("default-tok-" + name, h.ref_default, label);
+            assertEq(NOTHING, h."type", label);
+            assertEq(("nested",), h.nested, label);
+            assertEq((), (select AnswerHandler::take(), !$1.contains("-tok-" + name)), label + " received");
+        }
+    }
+
+    #! What the call of one tenant brought is not kept for the next one
+    requestOptionsTest() {
+        # the host reads the type first: it is the one that is stored
+        program().callFunction("read", conn("host-first"), "all");
+        assertEq(("nested",), program("a").callFunction("other", conn("a-brings")).nested);
+        AnswerHandler::take();
+        foreach *string tenant in ("b", "a", NOTHING) {
+            assertEq(NOTHING, program(tenant).callFunction("values", conn((tenant ?? "a") + "-next"), "all", "nested"),
+                tenant ?? "host");
+        }
+        assertEq((), AnswerHandler::take());
+    }
+
+    #! A call for a tenant's connection never goes to a helper process, also when the host's code makes it
+    helperProcessTest() {
+        assertTrue(TypeScriptActionInterface::startServer());
+        on_exit TypeScriptActionInterface::shutdownServer();
+        foreach *string tenant in ("a", NOTHING) {
+            string label = tenant ?? "host";
+            string name = "a-helper" + label;
+            assertEq(("nested",), program(tenant).callFunction("typed", conn(name)), label);
+            assertTrue(inlist("depends-tok-" + name, AnswerHandler::take()), label);
+            assertTrue(inlist("a/" + name, takeMetered()), label + " metered");
+        }
+    }
+
+    errorTest() {
+        foreach *string tenant in ("a", NOTHING) {
+            Program p = program(tenant);
+            assertThrows("REFERENCE-DATA-ERROR", "TS-TENANT-ACTION-ERROR: .*override-boom", \p.callFunction(), ("values", conn("a-err"),
+                "throws", "folder"));
+            # the next function works
+            assertEq(("extra-tok-a-err",), p.callFunction("values", conn("a-err"), "throws", "extra"));
+        }
+    }
+
+    networkTest() {
+        foreach *string tenant in ("a", NOTHING) {
+            Program p = program(tenant);
+            assertThrows("REFERENCE-DATA-ERROR", "TS-TENANT", \p.callFunction(), ("values", conn("a-net"), "denied", "folder"));
+        }
+        # the caller's own sandbox refuses the test server: no request is received
+        assertThrows("REFERENCE-DATA-ERROR", "TS-TENANT", \program("a", "127.0.0.0/8").callFunction(), ("values", conn("a-net"), "all",
+            "folder"));
+        assertEq((), AnswerHandler::take());
+    }
+
+    stoppedTest() {
+        # the time limit of the option
+        assertThrows("REFERENCE-DATA-ERROR", "TS-TENANT", \program("a").callFunction(), ("values", conn("a-stop"), "slow", "folder"));
+        hash<TsTenantLimits> limits();
+        on_exit TenantActionRunner::setTenantLimits(limits);
+        TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_timeout": 1000});
+        Program p = program("a");
+        foreach string action in ("never", "busy") {
+            assertThrows("REFERENCE-DATA-ERROR", "TS-TENANT", \p.callFunction(), ("values", conn("a-stop"), action, "folder"));
+            # the tenant's next call works
+            assertEq(("extra-tok-a-stop",), p.callFunction("values", conn("a-stop"), action, "extra"), action);
+        }
+    }
+
+    hostTest() {
+        check(program(), "host-own");
+        # a tenant's code cannot use it
+        assertThrows("REFERENCE-DATA-ERROR", "TS-TENANT-ERROR: .*has no tenant context", \program("a").callFunction(), ("values",
+            conn("host-own"), "all", "folder"));
+        assertEq((), AnswerHandler::take());
+    }
+}
