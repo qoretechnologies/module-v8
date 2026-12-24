@@ -196,7 +196,7 @@ class LogValuesTest inherits QUnit::Test {
             try {
                 get_options();
             } catch (hash<ExceptionInfo> ex) {
-                assertEq("SERIALIZATION-ERROR", ex.err);
+                assertEq("OBJECT-INCOMPATIBLE", ex.err);
             }
         } else {
             assertEq("made-up-token", get_options());
