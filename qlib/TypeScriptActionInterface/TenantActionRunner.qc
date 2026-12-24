@@ -107,6 +107,8 @@ public hashdecl TsTenantLimits {
       policy applies to every address that a request connects to, after resolution and for each redirect; a hook of
       the host (setEgressPolicy()) can only refuse more, and a meter of the host (setEgressMeter()) gets the bytes of
       each request
+    - a number sign in the URL that an app gives is sent percent-encoded, with the text after it, and the hook of the
+      host gets the path and the query in this form; the fragment of a redirect's \c Location is not sent
     - a call has a time limit, a heap cap and a limit of concurrent calls per tenant (setTenantLimits())
 
     The errors are defined: \c TS-TENANT-ERROR (an invalid context, an unknown app or action, or an argument
@@ -2470,8 +2472,8 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             }
             # the URL is sent as the program gave it: percent-encoded octets are never encoded again.  Only the authority
             # is given to Qore's URL parser and client, as the parser refuses some URLs with an "@" in the path or the
-            # query; the policy gets the request target that is sent.  The fragment is for the program only: no client
-            # sends it (RFC 9110 section 7.1), and it can hold a token
+            # query; the policy gets the request target that is sent.  A "#" is sent percent-encoded: an app that puts a
+            # name such as "order#1" into a URL without encoding it would get another resource otherwise
             # Node.js refuses a URL without a scheme (as "host/path" or "host:80@other/path"); Qore's client uses http
             if (url !~ /^https?:\/\//i) {
                 throw ErrorEgress, "a request to a URL that is not an http or https URL is refused";
@@ -2640,11 +2642,14 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         }
     }
 
-    #! Returns the scheme and the authority of a URL, and its request target without the fragment
-    /** The authority ends at the first \c "/", \c "?" or \c "#" (RFC 3986 section 3.2).  The target is at least \c "/"
+    #! Returns the scheme and the authority of a URL, and its request target
+    /** The authority ends at the first \c "/", \c "?" or \c "#" (RFC 3986 section 3.2).  The target is at least \c "/".
+        A \c "#" does not end it: the text from there on is a part of the target, with the \c "#" as \c "%23", so that
+        the first \c "?" starts the query also after a \c "#".  The fragment of a \c Location value is removed before
+        (see @ref Qore::RESOLVE_URL_NO_FRAGMENT "RESOLVE_URL_NO_FRAGMENT")
     */
     static private:internal list<string> splitUrl(string url) {
-        list<*string> l = regex_extract(url, "^((?:[a-z][a-z0-9+.-]*://)?[^/?#]*)([^#]*)", RE_Caseless);
+        list<*string> l = regex_extract(url, "^((?:[a-z][a-z0-9+.-]*://)?[^/?#]*)([\\s\\S]*)", RE_Caseless);
         if (l[0] =~ /^(?:.*:\/\/)?$/) {
             throw ErrorEgress, "a request to a URL without a host is refused";
         }

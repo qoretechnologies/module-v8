@@ -52,7 +52,6 @@
                 "authority in the path": url("/u@h:1/x?z=http://a:b@c/"),
                 "no path": url(""),
                 "only a query": url("?q=1"),
-                "fragment": url("/x?a=1#b%20c"),
                 "slashes": url("//a//b"),
                 "dot segments": url("/a/../b/./c"),
                 "encoded dot segments": url("/a/%2e%2E/b/%2e/c"),
@@ -102,6 +101,40 @@
                 "empty query": url("/x?"),
                 "brackets and braces": url("/[a]{b}|c^d`e?[a]{b}|c^d`e\\f"),
                 "percent sign": url("/%zz?a=100%"),
+                // Node.js leaves out the text from the "#" on: another resource than the one that the app names
+                "number sign": url("/orders/order#1"),
+                "number sign, a query after it": url("/orders/order#1?updateMask.fieldPaths=a&b=c"),
+                "number sign, before and in the query": url("/order#1?a=b#c?d"),
+                "number sign, several": url("/a#b#c##"),
+                "number sign, in the query": url("/x?a=1#b%20c"),
+                "number sign, encoded already": url("/order%231?a=%23"),
+                "number sign, encoded and raw": url("/order%231#2"),
+                "number sign, after the host": url("#x"),
+                "number sign, after the host, a query": url("#x?a=b"),
+                "number sign, a slash after it": url("/a#b/c"),
+                "number sign, an authority after it": url("/a#@" + otherHost + "/x"),
+                "number sign, other characters after it": url("/a#b c\u00e9[1]\"<>`{|}%zz"),
+                "number sign, CR LF after it": url("/a# HTTP/1.1\r\nX-Injected: 1"),
+                "semicolon": url("/a;b/c;d=1?e;f"),
+                "http number sign": http("/orders/order#1?a=b"),
+                "http get number sign": () => new Promise((resolve, reject) => {
+                    require("http").get(o + "/order#1", (res) => {
+                        let text = "";
+                        res.on("data", (d) => { text += d; });
+                        res.on("end", () => resolve(text));
+                    }).on("error", reject);
+                }),
+                "http URL object with a number sign": () => viaHttp(new URL(o + "/order#1")),
+                "Request object with a number sign": () => viaFetch(new Request(o + "/order#1")),
+                "http options, number sign": path("/order#1?a=#b"),
+                // a base address that ends with a fragment, with a path after it
+                "base with a fragment": () => viaFetch(o + "/base#part" + "/items/1"),
+                "redirect fragment": hop("/end?a=1#part"),
+                "redirect fragment, relative": hop("end#part?b=2"),
+                "redirect fragment, absolute": hop(o + "/end#part"),
+                "redirect fragment, first URL with a number sign": () => viaFetch(o + "/hop/302/"
+                    + Buffer.from("/end#part").toString("hex") + "#first"),
+                "redirect encoded number sign": hop("/order%231?a=%23"),
                 "http options, brackets": path("/x[1]?a[b]=\"<{|}>\"^`\\#c%"),
                 "http options, Latin-1 and DEL": path("/\u00e9\x7f"),
                 "redirect brackets": hop("/[a]?b[c]={d}"),

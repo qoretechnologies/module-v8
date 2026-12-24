@@ -30,11 +30,13 @@ class RedirectHandler inherits AbstractHttpRequestHandler {
                 "origin": sprintf("%s://%s", cx.ssl ? "https" : "http", hdr.host),
                 "method": hdr.method,
                 "path": hdr.path,
+                # the target as it was sent; "path" is decoded
+                "target": cx.raw_path,
                 "body": body ? body.toString() : NOTHING,
                 "hdr": hdr,
             };
         }
-        if (*list<*string> m = (hdr.path =~ x/\/?hop\/(\d+)\/([0-9a-f]+)(?:$|\?)/)) {
+        if (*list<*string> m = (hdr.path =~ x/\/?hop\/(\d+)\/([0-9a-f]+)(?:$|\?|%23|#)/)) {
             return makeResponse(m[0].toInt(), "moved", {
                 "Location": binary_to_string(parse_hex_string(m[1])),
             });
@@ -427,7 +429,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         }
     }
 
-    #! it is for the program only
+    #! the one of a URL that the program gives is sent percent-encoded, the one of a location is not sent
     fragmentTest() {
         hash<auto> r = run(origin + "/end?a=1#access_token=secret");
         assertEq("end", r.text);
@@ -439,12 +441,13 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         run(hop(origin, 302, other_host + "#/secret"));
         run(hop(origin, 302, other_host + "#?secret"));
         list<hash<auto>> got = RedirectHandler::take();
-        assertEq(("end?a=1", "", "end?a=1", "", "", ""), (map regex_subst($1.path, "^/", ""), got, $1.path !~ /hop/));
-        assertEq((), (select got, make_json($1) =~ /#/));
-        # the program's URLs have a path when they reach the bridge: a fragment after the host is checked there
+        assertEq(("end?a=1%23access_token=secret", "%23access_token=secret", "end?a=1", "", "", ""),
+            (map regex_subst($1.target, "^/", ""), got, $1.path !~ /hop/));
+        assertEq((), (select got, $1.target =~ /#/));
+        # the program's URLs have a path when they reach the bridge: a "#" after the host is checked there
         StaticMethod split = Class::forName("TypeScriptActionInterface::TenantActionRunner").getStaticMethod("splitUrl");
-        foreach string fragment in ("#/secret", "#?secret", "#@secret", "#secret") {
-            assertEq((origin, "/"), split.getVariants()[0].call(origin + fragment), fragment);
+        foreach string fragment in ("#/a", "#?a", "#@a", "#a") {
+            assertEq((origin, "/%23" + fragment.substr(1)), split.getVariants()[0].call(origin + fragment), fragment);
         }
     }
 

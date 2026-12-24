@@ -208,12 +208,16 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       invalid host, such as a number (ex: <tt>http://8080/</tt>)
     - the \c Location of a redirect is resolved with @ref Qore::resolve_url() "resolve_url()"; one of another scheme than
       \c http or \c https, or with user information (ex: <tt>https://user:password\@host/path</tt>), is an error, and
-      the fragment of a URL is never sent
+      the fragment of the \c Location is not sent
     - the URL of a request is sent as Node.js sends it: \c fetch() and \c http.request() with a URL encode only what the
       URL has raw (a space, a character that is not ASCII), and what is percent-encoded already stays as it is; the
       \c path option of \c http.request() is sent as given, after a slash if it does not start with one, and a character
       that Node.js refuses there is an error; options given with a URL replace the parts of the URL;
-      characters that no URI has (such as <tt>[</tt> or a \c % without two hex digits) are always percent-encoded; the
+      characters that no URI has (such as <tt>[</tt> or a \c % without two hex digits) are always percent-encoded, and
+      so is a number sign in the URL that an app gives (as <tt>\%23</tt>), where Node.js leaves out the text from there
+      on: an app that puts a name such as <tt>order\#1</tt> into a URL gets this resource and not \c order; a question
+      mark in such a name starts the query, as nothing tells it from one that the app writes itself, and a
+      connection of the server uses the clients of Node.js: an app encodes names with \c encodeURIComponent(); the
       host's egress policy gets the path and the query that are sent
     - a request to a URL of more than 65536 characters is refused with \c TS-TENANT-EGRESS-DENIED, also after a redirect
       (see @ref TypeScriptActionInterface::TenantActionRunner::MaxUrlLength "TenantActionRunner::MaxUrlLength")
@@ -535,7 +539,10 @@ rest_modifiers: {
     - a relative redirect of a tenant's request goes to the path relative to the one that was redirected, where it went to
       a path of the root; <tt>//host/path</tt> goes to that host, redirects of a server with an IPv6 address work, a
       redirect to a URL with user information or of another scheme than \c http or \c https is an error, and the fragment
-      of a URL is not sent to the server
+      of its \c Location is not sent to the server
+    - a number sign in the URL of a tenant's request is sent percent-encoded, with the text after it, so that an app
+      that puts a name such as <tt>order\#1</tt> into a URL does not address another resource (see
+      @ref typescriptactioninterface_tenants)
     - the percent-encoded characters of the URL of a tenant's request, such as an e-mail address in a query or a slash in
       a file name, are sent as they are, where they were encoded a second time (see
       @ref typescriptactioninterface_tenants)

@@ -79,7 +79,7 @@ class RawServer {
                     requests += head;
                 }
                 string target = (head =~ x/^[A-Z]+ (.*) HTTP\/1\.1\r\n/)[0] ?? "malformed";
-                if (*list<*string> l = (target =~ x/^\/hop\/(\d+)\/([0-9a-f]+)$/)) {
+                if (*list<*string> l = (target =~ x/^\/hop\/(\d+)\/([0-9a-f]+)(?:%23.*)?$/)) {
                     s.send(sprintf("HTTP/1.1 %s Moved\r\nLocation: %s\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
                         l[0], binary_to_string(parse_hex_string(l[1]))));
                 } else if (l = (target =~ x/^\/hops\/([1-9][0-9]*)\/(\d+)/)) {
@@ -217,6 +217,31 @@ class TenantRequestUrlsTest inherits QUnit::Test {
             "empty query": "/x?",
             "brackets and braces": "/%5Ba%5D%7Bb%7D%7Cc%5Ed%60e?%5Ba%5D%7Bb%7D%7Cc%5Ed%60e%5Cf",
             "percent sign": "/%25zz?a=100%25",
+            "number sign": "/orders/order%231",
+            "number sign, a query after it": "/orders/order%231?updateMask.fieldPaths=a&b=c",
+            "number sign, before and in the query": "/order%231?a=b%23c?d",
+            "number sign, several": "/a%23b%23c%23%23",
+            "number sign, in the query": "/x?a=1%23b%20c",
+            "number sign, encoded already": "/order%231?a=%23",
+            "number sign, encoded and raw": "/order%231%232",
+            "number sign, after the host": "/%23x",
+            "number sign, after the host, a query": "/%23x?a=b",
+            "number sign, a slash after it": "/a%23b/c",
+            "number sign, an authority after it": "/a%23@" + other.origin.split("/")[2] + "/x",
+            "number sign, other characters after it": "/a%23b%20c%C3%A9%5B1%5D%22%3C%3E%60%7B%7C%7D%25zz",
+            "number sign, CR LF after it": "/a%23%20HTTP/1.1X-Injected:%201",
+            "semicolon": "/a;b/c;d=1?e;f",
+            "http number sign": "/orders/order%231?a=b",
+            "http get number sign": "/order%231",
+            "http URL object with a number sign": "/order%231",
+            "Request object with a number sign": "/order%231",
+            "http options, number sign": "/order%231?a=%23b",
+            "base with a fragment": "/base%23part/items/1",
+            "redirect fragment": "/end?a=1",
+            "redirect fragment, relative": "/hop/302/end",
+            "redirect fragment, absolute": "/end",
+            "redirect fragment, first URL with a number sign": "/end",
+            "redirect encoded number sign": "/order%231?a=%23",
             "http options, brackets": "/x%5B1%5D?a%5Bb%5D=%22%3C%7B%7C%7D%3E%22%5E%60%5C%23c%25",
             "http options, Latin-1 and DEL": "/%C3%A9%7F",
             "redirect brackets": "/%5Ba%5D?b%5Bc%5D=%7Bd%7D",
