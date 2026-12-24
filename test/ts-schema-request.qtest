@@ -43,7 +43,8 @@ class SchemaRequestConnection inherits TypeScriptAppRestConnection {
 class SchemaRequestTest inherits QUnit::Test {
     constructor() : Test("TypeScript schema request encoding", "1.0") {
         addTestCase("action overrides leave the published schema intact", \overrideTest());
-        addTestCase("encoded path and query transport with error recovery", \requestTest());
+        addTestCase("encoded path and query transport with error recovery, and path variables that are encoded twice",
+            \requestTest());
         set_return_value(main());
     }
 
@@ -186,6 +187,16 @@ class SchemaRequestTest inherits QUnit::Test {
             "display_name": "Update Item", "short_desc": "Update an item", "desc": "Echo a request locally.",
             "action_code": DPAT_API, "openapi_path": "/items/{id}/PUT",
             "request_data_converter": pool.getProgram().getGlobal().exports.toData().convert}, pool);
+        # a service that asks for a value to be encoded twice if it begins with "/" or contains "//"
+        hash<auto> twice = {"app": app, "display_name": "Twice", "short_desc": "Twice",
+            "desc": "Echo a request locally.", "action_code": DPAT_API, "openapi_path": "/items/{id}/PUT",
+            "double_encoded_path_vars": ("id",)};
+        TypeScriptActionInterface::registerAction(twice + {"action": "twice"}, pool);
+        TypeScriptActionInterface::registerAction(twice + {"action": "twice-converted",
+            "request_data_converter": pool.getProgram().getGlobal().exports.toData().convert}, pool);
+        assertThrows("TYPESCRIPT-ACTION-ERROR", "no variables \\[\"other\"\\]",
+            \TypeScriptActionInterface::registerAction(),
+            (twice + {"action": "twice-unknown", "double_encoded_path_vars": ("id", "other")}, pool));
         foreach bool encoded in ((False, True)) {
             SchemaRequestConnection conn({"name": "encoding-fixture", "url": "tsrest-" + app.lwr() + "://",
                 "opts": {"ssl_verify_cert": False, "pre_encoded_urls": encoded}});
@@ -205,6 +216,27 @@ class SchemaRequestTest inherits QUnit::Test {
             response = action.doRequest({"id": "one"});
             assertEq("/items/one", response.path ?? response.body.path,
                 "path-only requests still pass an empty object to the request converter");
+            foreach string name in ("twice", "twice-converted", "update-item") {
+                action = TypeScriptActionInterface::getDataProvider(app.lwr(), conn).getChildProviderEx(name);
+                foreach hash<auto> i in ({
+                    # value: encoded once, and twice where the action asks for it
+                    "/a+b==": ("%2Fa%2Bb%3D%3D", "%252Fa%252Bb%253D%253D"),
+                    "a//b==": ("a%2F%2Fb%3D%3D", "a%252F%252Fb%253D%253D"),
+                    "/a//b": ("%2Fa%2F%2Fb", "%252Fa%252F%252Fb"),
+                    # these are encoded once by every action
+                    "a/b==": ("a%2Fb%3D%3D",),
+                    "a/b/": ("a%2Fb%2F",),
+                    "a+b==": ("a%2Bb%3D%3D",),
+                    "%2Fa%2F%2Fb": ("%252Fa%252F%252Fb",),
+                    "85746065432": ("85746065432",),
+                }.pairIterator()) {
+                    # the values of the query stay as they are
+                    response = action.doRequest({"id": i.key, "q": "/c//d"});
+                    assertEq(sprintf("/items/%s?q=%%2Fc%%2F%%2Fd",
+                        name == "update-item" ? i.value[0] : i.value.last()), response.path ?? response.body.path,
+                        sprintf("%s: %s", name, i.key));
+                }
+            }
         }
     }
 }

@@ -595,6 +595,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionApiDataProvider::response_type_info": ROwnMember,
             "TypeScriptActionApiWithSchemaDataProvider::action_save": ROwnMember,
             "TypeScriptActionApiWithSchemaDataProvider::conn_opt_map": ROwnMember,
+            "TypeScriptActionApiWithSchemaDataProvider::double_encoded_path_vars": ROwnMember,
             "TypeScriptActionApiWithSchemaDataProvider::ignore_options_save": ROwnMember,
             "TypeScriptActionApiWithSchemaDataProvider::include_response_headers": ROwnMember,
             "TypeScriptActionApiWithSchemaDataProvider::independent_path_vars": ROwnMember,

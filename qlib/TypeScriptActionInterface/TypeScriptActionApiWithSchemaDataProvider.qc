@@ -53,6 +53,9 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         #! Independent path vars
         *hash<string, bool> independent_path_vars;
 
+        #! Path vars whose value is encoded twice if it begins with "/" or contains "//"
+        *hash<string, bool> double_encoded_path_vars;
+
         #! Info on flattened response types: top-level key -> actual location
         #hash<string, list<string>> resmap;
 
@@ -145,7 +148,8 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             ActionFunctionContext fctx, *hash<AsyncCallInfo> get_dynamic_request_type,
             *hash<AsyncCallInfo> get_dynamic_response_type, *hash<AsyncCallInfo> request_data_converter,
             *hash<AsyncCallInfo> response_data_converter, *AbstractDataProviderType request_type,
-            *AbstractDataProviderType response_type, bool include_response_headers = True)
+            *AbstractDataProviderType response_type, bool include_response_headers = True,
+            *hash<string, bool> double_encoded_path_vars)
             : TypeScriptActionApiDataProvider(action.action, api, fctx, get_dynamic_request_type,
             get_dynamic_response_type) {
         self.include_response_headers = include_response_headers;
@@ -153,6 +157,7 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         schema_path =~ s/^\///;
         self.schema_path = schema_path;
         self.path_vars = path_vars;
+        self.double_encoded_path_vars = double_encoded_path_vars;
         self.conn_opt_map = conn_opt_map;
         self.request_data_converter = request_data_converter;
         self.response_data_converter = response_data_converter;
@@ -804,6 +809,9 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
                 req -= keys path_vars;
                 request_options.path_vars += vars;
             }
+            # the schema's request provider encodes each value once when it sends the request
+            map request_options.path_vars{$1} = encode_url(request_options.path_vars{$1}, True),
+                keys double_encoded_path_vars, needsDoubleEncoding(request_options.path_vars{$1});
         }
 
         hash<auto> req0 = {};
@@ -842,6 +850,11 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             debug("REST response for action after conversion %y: %y", getName(), TSAI::argSummary(rv));
         }
         return res_only_body ? rv.body : rv;
+    }
+
+    #! Returns if a service that takes such a value only encoded twice needs it for this one
+    private:internal static bool needsDoubleEncoding(auto value) {
+        return value.typeCode() == NT_STRING && (value[0] == "/" || value.find("//") >= 0);
     }
 
     #! Returns the request-key map of the provider: its own, or the process-wide map of its request key

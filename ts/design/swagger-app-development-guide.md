@@ -241,6 +241,22 @@ Transform the request before sending to the API:
 },
 ```
 
+### Path Variables That Are Encoded Twice
+
+The module encodes every path variable once. Some services ask for a value that begins with `/` or contains `//` to be
+encoded twice, as Zoom does for the UUID of a meeting. Name such variables in `double_encoded_path_vars`; the module
+applies the rule when it sends the request, and all other values are encoded once:
+
+```typescript
+'/meetings/{meetingId}/recordings': {
+  GET: {
+    double_encoded_path_vars: ['meetingId'],
+  },
+},
+```
+
+Do not use a converter for this: it does not get the path variables, and it runs the app's code for every call.
+
 ### Global Converters
 
 Apply to all actions via `buildActionsFromSwaggerSchema`:
