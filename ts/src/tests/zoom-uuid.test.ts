@@ -25,6 +25,7 @@ type TParameter = {
   $ref?: string;
   name: string;
   in: string;
+  description?: string;
   type?: string;
   schema?: { type: string };
 };
@@ -33,8 +34,8 @@ const schema = JSON.parse(
   fs.readFileSync(path.join(__dirname, '../schemas/zoom/meetings.swagger.json'), 'utf8')
 );
 
-/** The names of an action's path variables that are strings: the ID is a number where the API's description says so */
-const textVariables = (swaggerPath: string): string[] => {
+/** The path variables of an action as the API's description has them */
+const pathVariables = (swaggerPath: string): TParameter[] => {
   const [, url, method] = swaggerPath.match(/^(.*)\/([A-Z]+)$/)!;
   const parameters: TParameter[] = schema.paths[url][method.toLowerCase()].parameters ?? [];
   return parameters
@@ -46,12 +47,14 @@ const textVariables = (swaggerPath: string): string[] => {
             .reduce((value, key) => value[key], schema)
         : parameter
     )
-    .filter(
-      (parameter) =>
-        parameter.in === 'path' && (parameter.type ?? parameter.schema?.type) === 'string'
-    )
-    .map((parameter) => parameter.name);
+    .filter((parameter) => parameter.in === 'path');
 };
+
+/** The names of the path variables that are strings: the ID is a number where the API's description says so */
+const textVariables = (swaggerPath: string): string[] =>
+  pathVariables(swaggerPath)
+    .filter((parameter) => (parameter.type ?? parameter.schema?.type) === 'string')
+    .map((parameter) => parameter.name);
 
 const actions: any[] = ZOOM_MEETINGS_ACTIONS;
 
@@ -82,6 +85,24 @@ describe('the actions', () => {
 
   it('run no code of the app for a request', () => {
     expect(actions.filter((action) => action.request_data_converter)).toEqual([]);
+  });
+
+  it('say how to enter the UUID where the API asks the caller to encode it', () => {
+    const described = actions.flatMap((action) =>
+      Object.entries<any>(action.override_options ?? {})
+        .filter(([, option]) => option.desc)
+        .map(([name, option]) => {
+          expect(option.desc).toMatch(/as Zoom shows it, without encoding it\.$/);
+          return `${action.action}.${name}`;
+        })
+    );
+    const asked = actions.flatMap((action) =>
+      pathVariables(action.swagger_path)
+        .filter((parameter) => /encod/i.test(parameter.description ?? ''))
+        .map((parameter) => `${action.action}.${parameter.name}`)
+    );
+    expect(described).toEqual(asked);
+    expect(asked).toHaveLength(5);
   });
 });
 

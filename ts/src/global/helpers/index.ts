@@ -70,7 +70,7 @@ type TAllowedPathWithData = {
 
 type TBuildActionsFromSwaggerSchemaParams = {
   schema: OpenAPIV2.Document;
-  allowedPaths?: TAllowedPaths | TAppAllowedPaths;
+  allowedPaths?: TAppAllowedPaths;
   app?: string;
   locale?: Locales;
   schemaPath?: string;

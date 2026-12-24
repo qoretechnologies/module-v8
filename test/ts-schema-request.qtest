@@ -43,8 +43,7 @@ class SchemaRequestConnection inherits TypeScriptAppRestConnection {
 class SchemaRequestTest inherits QUnit::Test {
     constructor() : Test("TypeScript schema request encoding", "1.0") {
         addTestCase("action overrides leave the published schema intact", \overrideTest());
-        addTestCase("encoded path and query transport with error recovery, and path variables that are encoded twice",
-            \requestTest());
+        addTestCase("the path and the query of a request are encoded as the action says", \requestTest());
         set_return_value(main());
     }
 
@@ -166,6 +165,10 @@ class SchemaRequestTest inherits QUnit::Test {
                     "schema": {"type": "object", "properties": {"path": {"type": "string"}}}
                 }}}}
             }}}};
+        # a path whose variable is an option of the connection
+        schema.paths{"/parts/{part}"}.put = schema.paths{"/items/{id}"}.put + {
+            "parameters": ({"name": "part", "in": "path", "required": True, "schema": {"type": "string"}},),
+        };
         string app = "SchemaEncoding-" + get_random_string(8);
         JavaScriptProgramPool pool("var exports = {}; exports.convert = request => {"
             "if (!request || typeof request !== 'object') throw new Error('Expected a request object');"
@@ -180,7 +183,12 @@ class SchemaRequestTest inherits QUnit::Test {
             "short_desc": "Schema encoding fixture", "desc": "Local schema request encoding fixture.",
             "groups": ("Other",), "logo": make_base64_string(<00>), "logo_file_name": "test.svg",
             "logo_mime_type": "image/svg+xml", "dynamic": True,
-            "rest": {"url": url, "data": "json"}, "openapi": schema_file}, pool);
+            "rest": {"url": url, "data": "json"}, "openapi": schema_file,
+            "rest_modifiers": {
+                "options": {"fixture_part": {"type": "string", "display_name": "Part", "short_desc": "Part",
+                    "desc": "The part of the fixture"}},
+                "conn_option_map": {"fixture_part": "part"},
+            }}, pool);
         on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
         DataProviderActionCatalog::getAppEx(app);
         TypeScriptActionInterface::registerAction({"app": app, "action": "update-item",
@@ -194,6 +202,16 @@ class SchemaRequestTest inherits QUnit::Test {
         TypeScriptActionInterface::registerAction(twice + {"action": "twice"}, pool);
         TypeScriptActionInterface::registerAction(twice + {"action": "twice-converted",
             "request_data_converter": pool.getProgram().getGlobal().exports.toData().convert}, pool);
+        # a variable that is no text
+        TypeScriptActionInterface::registerAction(twice + {"action": "twice-number",
+            "override_options": {"id": {"type": "int"}}}, pool);
+        # variables that are options of the connection
+        TypeScriptActionInterface::registerAction(twice + {"action": "twice-option",
+            "openapi_path": "/parts/{part}/PUT", "double_encoded_path_vars": ("part",)}, pool);
+        TypeScriptActionInterface::registerAction(twice - "double_encoded_path_vars" + {"action": "once-option",
+            "openapi_path": "/parts/{part}/PUT"}, pool);
+        assertThrows("RUNTIME-TYPE-ERROR", "\"double_encoded_path_vars\"", \TypeScriptActionInterface::registerAction(),
+            (twice + {"action": "twice-invalid", "double_encoded_path_vars": 1}, pool));
         assertThrows("TYPESCRIPT-ACTION-ERROR", "no variables \\[\"other\"\\]",
             \TypeScriptActionInterface::registerAction(),
             (twice + {"action": "twice-unknown", "double_encoded_path_vars": ("id", "other")}, pool));
@@ -216,6 +234,22 @@ class SchemaRequestTest inherits QUnit::Test {
             response = action.doRequest({"id": "one"});
             assertEq("/items/one", response.path ?? response.body.path,
                 "path-only requests still pass an empty object to the request converter");
+            action = TypeScriptActionInterface::getDataProvider(app.lwr(), conn).getChildProviderEx("twice-number");
+            response = action.doRequest({"id": 85746065432});
+            assertEq("/items/85746065432", response.path ?? response.body.path, "a number is encoded once");
+            foreach hash<auto> i in ({
+                "/s//t": ("%2Fs%2F%2Ft", "%252Fs%252F%252Ft"),
+                "s/t": ("s%2Ft",),
+            }.pairIterator()) {
+                SchemaRequestConnection opt_conn({"name": "option-fixture", "url": "tsrest-" + app.lwr() + "://",
+                    "opts": {"ssl_verify_cert": False, "pre_encoded_urls": encoded, "fixture_part": i.key}});
+                foreach string name in ("once-option", "twice-option") {
+                    action = TypeScriptActionInterface::getDataProvider(app.lwr(), opt_conn).getChildProviderEx(name);
+                    response = action.doRequest();
+                    assertEq("/parts/" + (name == "once-option" ? i.value[0] : i.value.last()),
+                        response.path ?? response.body.path, sprintf("%s: %s", name, i.key));
+                }
+            }
             foreach string name in ("twice", "twice-converted", "update-item") {
                 action = TypeScriptActionInterface::getDataProvider(app.lwr(), conn).getChildProviderEx(name);
                 foreach hash<auto> i in ({

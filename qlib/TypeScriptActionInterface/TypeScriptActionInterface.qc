@@ -3940,8 +3940,12 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
 
             # check for path vars
             *hash<string, bool> path_vars = map {$1: True}, (openapi_path =~ x/\{([^\}]*)}/g);
-            *hash<string, bool> double_encoded_path_vars = map {$1: True},
-                cast<*softlist<string>>(remove action.double_encoded_path_vars);
+            *hash<string, bool> double_encoded_path_vars;
+            {
+                on_error rethrow $1.err, sprintf("%s (in the \"double_encoded_path_vars\" attribute)", $1.desc);
+                double_encoded_path_vars = map {$1: True},
+                    cast<*softlist<string>>(remove action.double_encoded_path_vars);
+            }
             if (*hash<string, bool> unknown = double_encoded_path_vars - keys path_vars) {
                 throw "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y has an invalid "
                     "\"double_encoded_path_vars\" attribute; the path %y has no variables %y", action.app,

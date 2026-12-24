@@ -1,6 +1,6 @@
 import { buildAppSchemaActions } from '../../../schema-cache/app-actions';
 import { TAppAllowedPaths } from '../../../global/helpers';
-import { ZOOM_APP_NAME } from '../constants';
+import { ZOOM_APP_NAME, ZOOM_UUID_OPTION_DESCRIPTIONS } from '../constants';
 import { getZoomMeetingIDAllowedValues } from '../helpers/get-meeting-id-allowed-values';
 import { getZoomWebinarIdAllowedValues } from '../helpers/get-webinar-id-allowed-values';
 import { ZoomTimezoneAllowedValues } from '../helpers/get-timezone-allowed-values';
@@ -102,6 +102,7 @@ export const ZOOM_MEETINGS_ALLOWED_PATHS = {
       double_encoded_path_vars: ['meetingId'],
       override_options: {
         meetingId: {
+          desc: ZOOM_UUID_OPTION_DESCRIPTIONS.pastMeeting,
           get_allowed_values: getZoomMeetingIDAllowedValues,
         },
       },
@@ -112,6 +113,7 @@ export const ZOOM_MEETINGS_ALLOWED_PATHS = {
       double_encoded_path_vars: ['meetingId'],
       override_options: {
         meetingId: {
+          desc: ZOOM_UUID_OPTION_DESCRIPTIONS.meetingSummary,
           get_allowed_values: getZoomMeetingIDAllowedValues,
         },
       },
@@ -122,6 +124,7 @@ export const ZOOM_MEETINGS_ALLOWED_PATHS = {
       double_encoded_path_vars: ['meetingId'],
       override_options: {
         meetingId: {
+          desc: ZOOM_UUID_OPTION_DESCRIPTIONS.recordings,
           get_allowed_values: getZoomMeetingIDAllowedValues,
         },
         include_fields: {
@@ -141,6 +144,7 @@ export const ZOOM_MEETINGS_ALLOWED_PATHS = {
       double_encoded_path_vars: ['meetingId'],
       override_options: {
         meetingId: {
+          desc: ZOOM_UUID_OPTION_DESCRIPTIONS.recordings,
           get_allowed_values: async (context) => {
             const [meetings, webinars] = await Promise.all([
               getZoomMeetingIDAllowedValues(context),
@@ -250,6 +254,7 @@ export const ZOOM_MEETINGS_ALLOWED_PATHS = {
       double_encoded_path_vars: ['webinarId'],
       override_options: {
         webinarId: {
+          desc: ZOOM_UUID_OPTION_DESCRIPTIONS.pastWebinar,
           get_allowed_values: getZoomWebinarIdAllowedValues,
         },
       },
