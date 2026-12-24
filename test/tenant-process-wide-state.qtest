@@ -297,7 +297,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionDataProviderBase::getSupportedReferenceDataValues": "keys of the caller's own provider",
             "TypeScriptActionDataProviderBase::getActionOptionsWithOptions": "sandboxed callers get copies of the "
                 "types",
-            "TypeScriptActionDataProviderBase::getLogger": "a sandboxed caller's copy has no logger of the host's",
+            "TypeScriptActionDataProviderBase::getLogger": "a sandboxed caller's copy has the logger of its connection "
+                "only, given by the rules of the base classes (sandboxed-copy-logger.qtest)",
             "TypeScriptActionDataProviderBase::getConnection": "the caller's own connection",
             "TypeScriptActionDataProviderBase::setConnection": "refuses restricted code a connection that is not its own "
                 "tenant's",
@@ -511,6 +512,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionDataProviderBase::getDynamicTypeIntern": ROwnMethod,
             "TypeScriptActionDataProviderBase::resetTypeInfo": RPure,
             "TypeScriptActionDataProviderBase::getElementReferenceDataImpl": RImpl,
+            "TypeScriptActionDataProviderBase::getInternalLogger": "the logger of the caller's own object, for its own "
+                "logging",
             "TypeScriptActionDataProviderBase::getReferenceDataImpl": RImpl,
             "TypeScriptActionDataProviderBase::getReferenceDataIntern": ROwnMethod,
             "TypeScriptActionDataProviderBase::getReferenceDataValueImpl": RImpl,

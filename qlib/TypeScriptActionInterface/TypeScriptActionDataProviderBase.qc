@@ -255,7 +255,17 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     }
 
     #! Returns the logger interface for logging
+    /** As for a connection and its clients, code that may not receive the logger itself gets it in a
+        \c RestrictedLogger, with which it can log but not change the logger.  The logging of the provider itself is not
+        affected.
+    */
     *LoggerInterface getLogger() {
+        # the immediate caller is read in this method, as the check needs the frame of its caller
+        return LoggerWrapper::getLoggerForCaller(logger, SandboxManager::getImmediateCaller());
+    }
+
+    #! Returns the logger for the logging of the provider itself, whoever calls it
+    private *LoggerInterface getInternalLogger() {
         return logger;
     }
 

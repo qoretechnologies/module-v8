@@ -8,7 +8,8 @@
 # sandboxed code an object that its sandbox did not create, and a copy keeps the provenance of the object that it
 # copies (qoretechnologies/qore#6842).  The providers that the copies are made from keep their loggers.  The copy of
 # a child of the Google provider of an app has the logger of the app's provider for trusted code, and none of the
-# host's for sandboxed code.
+# host's for sandboxed code.  The providers of a connection of the host give its logger as the connection does: code that
+# may not receive the logger itself gets it in a RestrictedLogger.
 %modern
 %no-child-restrictions
 %requires qore >= 3.0
@@ -19,6 +20,29 @@
 %requires TypeScriptActionInterface
 %include google-discovery-fixture.q
 %exec-class SandboxedCopyLoggerTest
+
+#! Keeps the messages of the callers and the providers
+class CaptureAppender inherits LoggerAppenderWithLayout {
+    private {
+        list<string> lines = ();
+        Mutex m();
+    }
+
+    constructor() : LoggerAppenderWithLayout("capture", new LoggerLayoutPattern("%m")) {
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG && params =~ /^by the /) {
+            AutoLock al(m);
+            lines += params;
+        }
+    }
+
+    list<string> take() {
+        AutoLock al(m);
+        return extract lines, 0;
+    }
+}
 
 class SandboxedCopyLoggerTest inherits QUnit::Test {
     public {
@@ -38,8 +62,11 @@ class SandboxedCopyLoggerTest inherits QUnit::Test {
 
         #! The modules and helpers of the tenant's Program
         const TenantCode = "%new-style\n%requires Logger\n%requires TypeScriptActionInterface\n"
+            # the logger itself, or the logger of the tenant's own that a RestrictedLogger logs with
+            "our *Logger own;\n"
             "string sub name(object p) { *LoggerInterface l = p.getLogger(); "
-            "return l ? ((l instanceof Logger) ? cast<Logger>(l).getName() : l.className()) : \"none\"; }\n"
+            "return l ? ((l instanceof Logger) ? cast<Logger>(l).getName() : own && p.isLogger(own) "
+            "? \"tenant\" : l.className()) : \"none\"; }\n"
             # an OAuth2 connection with a token: the post-auth function of the catalogue's app runs when it gets a
             # token, not when it is created; this tenant's sandbox has no isolation domain, so the function of a
             # connection created without OAuth2 cannot run for it, and its creation fails (qoretechnologies/qore#8493)
@@ -47,9 +74,73 @@ class SandboxedCopyLoggerTest inherits QUnit::Test {
             "    TypeScriptActionInterface::TypeScriptAppRestConnection c({\"name\": \"t\", \"url\": \"tsrest-\" "
             "+ app + \"://conn.example.com\", \"opts\": {\"app\": app, \"oauth2_grant_type\": "
             "\"authorization_code\", \"token\": \"x\"}});\n"
-            "    if (logger) { c.setLogger(new Logger(logger, LoggerLevel::LevelDebug)); }\n"
+            "    if (logger) { own = new Logger(logger, LoggerLevel::LevelDebug); c.setLogger(own); }\n"
             "    return c;\n"
             "}\n";
+    }
+
+    public {
+        #! An app of the host's catalogue with event actions
+        const EventApp = "tenant-test";
+
+        #! The parse options of a sandboxed Program
+        const SandboxOptions = (PO_LOCKDOWN & ~(PO_NO_MODULES | PO_NO_THREAD_CLASSES | PO_NO_NETWORK | PO_NO_DATABASE))
+            | PO_NO_UNCONTROLLED_APIS | PO_NO_EMBEDDED_LOGIC;
+
+        #! Code that uses a connection of the host
+        const UserCode = "
+%requires TypeScriptActionInterface
+%requires Logger
+class OwnAppender inherits LoggerAppenderWithLayout {
+    constructor() : LoggerAppenderWithLayout('own', new LoggerLayoutPattern('%m')) {
+    }
+    processEventImpl(int type, auto params) {
+    }
+}
+class OwnProvider inherits TypeScriptActionInterface::TypeScriptActionDataProviderBase {
+    constructor(object conn) : TypeScriptActionDataProviderBase('own', conn.getAppName()) {
+        setConnection(conn);
+    }
+    private hash<DataProviderInfo> getStaticInfoImpl() {
+        return <DataProviderInfo>{};
+    }
+}
+object sub provider(object conn, string kind) {
+    object app = conn.getDataProvider();
+    object event = TypeScriptActionInterface::getAppDataProvider('tenant-test').getChildProviderEx('ticks');
+    switch (kind) {
+        case 'child': return app.getChildProviderEx('info');
+        case 'copy': return app.getChildProviderEx('info').copy();
+        case 'copy for a connection': return app.getChildProviderEx('info').copyForConnection(conn);
+        case 'record child': return app.getChildProviderPath('tables/items');
+        case 'event': return event.copyForConnection(conn);
+        case 'copy of an event': return event.copyForConnection(conn).copy();
+        case 'own class': return new OwnProvider(conn);
+    }
+}
+*string sub err(code c) {
+    try {
+        c();
+    } catch (hash<ExceptionInfo> ex) {
+        return ex.err;
+    }
+}
+hash<auto> sub use(object conn, string kind, bool change) {
+    object p = provider(conn, kind);
+    *LoggerInterface l = p.getLogger();
+    hash<auto!> rv = {'logger': l};
+    if (change) {
+        rv.err = {
+            'level': err(sub () { l.setLevel(LoggerLevel::getLevelFatal()); }),
+            'removal': err(sub () { map call_object_method(l, 'removeAppender', $1), call_object_method(l, 'getAppenders'); }),
+            'appender': err(sub () { call_object_method(l, 'addAppender', new OwnAppender()); }),
+        };
+    }
+    l.info('by the caller');
+    p.info('by the provider');
+    return rv;
+}
+";
     }
 
     private {
@@ -71,6 +162,9 @@ class SandboxedCopyLoggerTest inherits QUnit::Test {
         addTestCase("the connection of a copy of a child", \childSetConnectionTest());
         addTestCase("the host's providers keep their loggers", \hostProviderTest());
         addTestCase("copies of the children of a Google provider", \googleProviderTest());
+        foreach string caller in ("host", "without a file system", "sandboxed") {
+            addTestCase("the providers of the host's connection: " + caller, \hostConnectionTest(), caller);
+        }
         set_return_value(main());
     }
 
@@ -84,6 +178,7 @@ class SandboxedCopyLoggerTest inherits QUnit::Test {
             });
         TenantActionRunner::setCatalogue(script, (get_script_dir(),), catalogue_pool);
         TypeScriptActionInterface::initApp(CatalogueApp, True);
+        TypeScriptActionInterface::initApp(EventApp, True);
         # the host's provider logs with the host's logger, and so do its children
         AbstractDataProvider p = TypeScriptActionInterface::getAppDataProvider(CatalogueApp);
         p.setLogger(host_logger);
@@ -95,6 +190,7 @@ class SandboxedCopyLoggerTest inherits QUnit::Test {
             .registerAppActions(TypeScriptActionInterface::getInterface());
         p = TypeScriptActionInterface::getAppDataProvider(GoogleApp);
         p.setLogger(host_logger);
+        TypeScriptActionInterface::getAppDataProvider(EventApp).setLogger(host_logger);
     }
 
     appProviderTest() {
@@ -202,10 +298,66 @@ class SandboxedCopyLoggerTest inherits QUnit::Test {
         assertTrue(p.getChildProviderEx("send").isLogger(host_logger), "trusted after the tenant's calls");
     }
 
+    hostConnectionTest(string caller) {
+        CaptureAppender appender();
+        appender.open();
+        host_logger.addAppender(appender);
+        on_exit {
+            host_logger.removeAppender(appender);
+            appender.close();
+        }
+        int level = host_logger.getLevel().getValue();
+        int appenders = host_logger.getAppenders().size();
+        Program p = SandboxedCopyLoggerTest::connectionUser(caller);
+        TypeScriptAppRestConnection conn({"name": "h", "url": "tsrest-" + CatalogueApp + "://conn.example.com", "opts": {
+            "app": CatalogueApp, "oauth2_grant_type": "authorization_code", "token": "x"}});
+        conn.setLogger(host_logger);
+        foreach string kind in ("child", "copy", "copy for a connection", "record child", "event", "copy of an event",
+            "own class") {
+            if (caller != "host" && kind == "own class") {
+                # sandboxed code cannot give a provider of its own the host's connection
+                assertThrows("TS-TENANT-ERROR", "only a connection that was created as its own tenant's",
+                    \p.callFunction(), ("use", conn, kind, True));
+                continue;
+            }
+            hash<auto> rv = p.callFunction("use", conn, kind, caller != "host");
+            if (caller == "host") {
+                assertTrue(rv.logger == host_logger, kind);
+            } else {
+                assertEq("RestrictedLogger", rv.logger.className(), kind);
+                # the logger itself is unchanged
+                assertEq({"level": True, "appender": True, "removal": True},
+                    (map {$1.key: exists $1.value}, rv.err.pairIterator()), kind);
+                assertEq(level, host_logger.getLevel().getValue(), kind);
+                assertEq(appenders, host_logger.getAppenders().size(), kind);
+            }
+            # what the caller logs, and what the provider logs, arrives
+            assertEq(("by the caller", "by the provider"), appender.take(), kind);
+        }
+    }
+
     #! Returns the name of the logger of a child provider of an app
     static string loggerName(AbstractDataProvider p) {
         *LoggerInterface l = cast<TypeScriptActionDataProviderBase>(p).getLogger();
         return l ? cast<Logger>(l).getName() : "none";
+    }
+
+    #! Returns the Program that uses a connection of the host
+    static Program connectionUser(string caller) {
+        if (caller == "host") {
+            Program p(PO_NEW_STYLE);
+            p.parse(UserCode, "host");
+            return p;
+        }
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS | (caller == "sandboxed" ? SandboxOptions
+            : PO_NO_FILESYSTEM));
+        SandboxManager sm();
+        sm.setIsolationDomain("copy-logger");
+        p.setSandboxManager(sm);
+        p.loadModule("TypeScriptActionInterface");
+        p.disableParseOptions(PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(UserCode, caller);
+        return p;
     }
 
     #! Returns a sandboxed tenant's Program with the given code
