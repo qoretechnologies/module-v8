@@ -1870,8 +1870,15 @@ QoreValue QoreV8Program::getQoreValue(ExceptionSink* xsink, v8::Local<v8::Value>
         if (lossless) {
             return v;
         }
-        // Convert the result to a UTF8 string
+        // Convert the result to a UTF8 string; there is none if the conversion was stopped with the program
         v8::String::Utf8Value utf8(isolate, val);
+        if (!*utf8) {
+            if (!raiseTerminated(xsink)) {
+                xsink->raiseException("JAVASCRIPT-TYPE-ERROR", "Cannot convert a JavaScript BigInt value to a Qore "
+                    "number: the value has no string representation");
+            }
+            return QoreValue();
+        }
         return new QoreNumberNode(*utf8);
     }
 
