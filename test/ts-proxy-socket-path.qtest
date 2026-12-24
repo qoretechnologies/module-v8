@@ -1,0 +1,130 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires v8
+%requires process
+%requires TypeScriptActionInterface
+%requires FsUtil
+%requires QUnit
+%requires Util
+
+%exec-class TsProxySocketPathTest
+
+#! The process servers of two processes whose temporary directory has a path that is too long for a socket
+class TsProxySocketPathTest inherits QUnit::Test {
+    private {
+        #! Safety ceiling for each wait: no wait is expected to take it
+        const Guard = 5m;
+    }
+
+    constructor() : Test("ts-proxy socket path test", "1.0", \ARGV) {
+        if (*string dir = getenv("TS_PROXY_SOCKET_PATH_PEER")) {
+            JavaScriptProgramProxy::init(new Mutex());
+            peer(dir);
+            return;
+        }
+        JavaScriptProgramProxy::init(new Mutex());
+        addTestCase("two processes with a long temporary directory", \twoProcessesTest());
+        set_return_value(main());
+    }
+
+    #! The second process: it starts a child process, and another one when the first process has ended its server
+    private peer(string dir) {
+        File answers();
+        answers.open2(dir + "/answers", O_WRONLY);
+        answers.write(startChild() + "\n");
+        ReadOnlyFile go(dir + "/go");
+        go.read(1);
+        answers.write(startChild() + "\n");
+        JavaScriptProgramProxy::shutdown();
+    }
+
+    #! Starts a child process, which the proxy map keeps until the end; returns the error, if any
+    private string startChild() {
+        try {
+            children += new JavaScriptProgramProxy();
+            return "started";
+        } catch (hash<ExceptionInfo> ex) {
+            return sprintf("%s: %s", ex.err, ex.desc);
+        }
+    }
+
+    private {
+        list<object> children = ();
+    }
+
+    twoProcessesTest() {
+        TmpDir dir();
+        string long_dir = dir.path + "/" + strmul("x", 80);
+        mkdir(long_dir);
+        *string old = getenv("TMPDIR");
+        setenv("TMPDIR", long_dir);
+        on_exit {
+            if (exists old) {
+                setenv("TMPDIR", old);
+            } else {
+                unsetenv("TMPDIR");
+            }
+        }
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        hash<string, File> fifos;
+        foreach string name in (("answers", "go")) {
+            mkfifo(dir.path + "/" + name);
+            # opened for reading as well: the open does not wait for the other process
+            File f();
+            f.open2(dir.path + "/" + name, O_RDWR);
+            fifos{name} = f;
+        }
+
+        on_exit JavaScriptProgramProxy::shutdown();
+        assertEq("started", startChild(), "the first process");
+
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        File output();
+        output.open2(dir.path + "/peer.log", O_CREAT | O_WRONLY | O_TRUNC);
+        Process peer(qore, ("--enable-debug", get_script_dir() + "/" + basename(get_script_name())), {
+            "env": Process::getEnvironment() + {"TS_PROXY_SOCKET_PATH_PEER": dir.path},
+            "stdout": output,
+            "stderr": output,
+            "close_fds": True,
+        });
+        Counter ended(1);
+        # an answer is always read: a process that ends early gives this one
+        background sub () {
+            on_exit ended.dec();
+            peer.wait();
+            fifos.answers.write("ended\n");
+        }();
+        on_exit {
+            if (peer.running()) {
+                peer.terminate();
+            }
+            ended.waitForZero();
+        }
+        assertEq("started", getAnswer(fifos.answers), "the second process: "
+            + ReadOnlyFile::readTextFile(dir.path + "/peer.log"));
+        assertEq("started", startChild(), "the first process, while the second one runs");
+        JavaScriptProgramProxy::shutdown();
+        fifos.go.write("1");
+        assertEq("started", getAnswer(fifos.answers), "the second process, after the first one has ended its server");
+        ended.waitForZero();
+        assertEq(0, peer.exitCode());
+    }
+
+    private string getAnswer(File f) {
+        string rv = "";
+        while (True) {
+            string c = f.read(1, Guard);
+            if (c == "\n") {
+                return rv;
+            }
+            rv += c;
+        }
+    }
+}

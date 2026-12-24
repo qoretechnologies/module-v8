@@ -3100,7 +3100,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         host =~ s/\..*//;
         master_path = sprintf("%s/ts-proxy-%s-%d.sock", tmp_location(), host, getpid());
         if (master_path.size() >= 104) {
-            master_path = sprintf("/tmp/ts-proxy-%d.sock", tmp_location(), getpid());
+            # with a name of its own: PIDs are not unique when processes of several containers share the directory
+            master_path = sprintf("/tmp/ts-proxy-%d-%s.sock", getpid(), UUID::get());
         }
         on_error remove master_path, remove master;
 
