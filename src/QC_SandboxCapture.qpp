@@ -97,7 +97,9 @@ static std::string qore_v8_plain_path(const std::vector<QoreV8PlainPathStep>& pa
 
 // Returns a copy of a plain value, rebuilding every hash and list; for a value that is not plain data, returns
 // NOTHING with st.bad set to its type and st.path to the steps to it (added from the value outwards).  The raw values
-// of the containers are read, so a reference or a weak or opaque reference is seen as itself, not as its target.
+// of the containers are read, so a reference or a weak or opaque reference is seen as itself, not as its target.  Each
+// hash or list is a level of recursion: the stack that the thread has left is checked before one is copied, and
+// STACK-LIMIT-EXCEEDED is raised if it is nearly used up; what was copied so far is freed.
 static QoreValue qore_v8_copy_plain(const QoreValue v, QoreV8PlainCopy& st, int depth, ExceptionSink* xsink) {
     if (++st.values > QORE_V8_PLAIN_DATA_MAX_VALUES) {
         st.bad = "value past the limit of " + std::to_string(QORE_V8_PLAIN_DATA_MAX_VALUES) + " values";
@@ -127,6 +129,9 @@ static QoreValue qore_v8_copy_plain(const QoreValue v, QoreV8PlainCopy& st, int 
                 st.limit = "depth";
                 return QoreValue();
             }
+            if (qore_v8_check_stack(xsink)) {
+                return QoreValue();
+            }
             ReferenceHolder<QoreHashNode> rv(new QoreHashNode(autoTypeInfo), xsink);
             ConstHashIterator i(v.get<const QoreHashNode>());
             while (i.next()) {
@@ -148,6 +153,9 @@ static QoreValue qore_v8_copy_plain(const QoreValue v, QoreV8PlainCopy& st, int 
             if (depth >= QORE_V8_PLAIN_DATA_MAX_DEPTH) {
                 st.bad = "list nested too deeply";
                 st.limit = "depth";
+                return QoreValue();
+            }
+            if (qore_v8_check_stack(xsink)) {
                 return QoreValue();
             }
             ReferenceHolder<QoreListNode> rv(new QoreListNode(autoTypeInfo), xsink);
@@ -351,6 +359,7 @@ static bool SandboxCapture::hasIsolationDomains() [flags=CONSTANT] {
     values counted, with \a used, before the refusal: at most 1000001 if \a used is at most 1000000)
 
     @throw SANDBOX-CAPTURE-ERROR \a used is negative
+    @throw STACK-LIMIT-EXCEEDED the calling thread does not have the stack that the copy needs
 
     @see copyPlainDataMembers()
 
@@ -384,6 +393,7 @@ static hash<auto> SandboxCapture::copyPlainData(auto value, int used = 0) [flags
     @return the result as copyPlainData() gives it; \c values is \a used and the values of all the members
 
     @throw SANDBOX-CAPTURE-ERROR \a used is negative
+    @throw STACK-LIMIT-EXCEEDED the calling thread does not have the stack that the copy needs
 
     @since v8 2.2
 */
