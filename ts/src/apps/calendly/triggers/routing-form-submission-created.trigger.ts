@@ -1,10 +1,43 @@
 import { EQoreAppActionCode, QoreAppCreator, QorusRequest } from '@qoretechnologies/ts-toolkit';
-import { last } from 'lodash';
+import { cloneDeep, last } from 'lodash';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { Debugger } from '../../../utils/Debugger';
 import { CALENDLY_APP_NAME, CalendlyError } from '../constants';
 import { fetchCalendlyData } from '../helpers/constants';
 import { getCalendlyOrganizationDefaultValue } from '../helpers/get-organization-default-value';
+
+const EXAMPLE_EVENT = {
+  created_at: '2026-01-01T10:00:00.000000Z',
+  created_by: 'https://api.calendly.com/users/EXAMPLE-USER',
+  event: 'routing_form_submission.created',
+  payload: {
+    created_at: '2026-01-01T09:00:00.000000Z',
+    questions_and_answers: [
+      {
+        answer: 'Example answer',
+        question: 'Example question',
+        question_uuid: '00000000-0000-0000-0000-000000000001',
+      },
+    ],
+    result: {
+      type: 'custom_message',
+      value: { headline: 'Example headline', body: 'Example message' },
+    },
+    routing_form: 'https://api.calendly.com/routing_forms/EXAMPLE-FORM',
+    submitter: 'https://api.calendly.com/scheduled_events/EXAMPLE-EVENT/invitees/EXAMPLE-INVITEE',
+    submitter_type: 'Invitee',
+    tracking: {
+      utm_campaign: 'example-campaign',
+      utm_source: 'example-source',
+      utm_medium: 'example-medium',
+      utm_content: 'example-content',
+      utm_term: 'example-term',
+      salesforce_uuid: 'example-salesforce-uuid',
+    },
+    updated_at: '2026-01-01T09:00:00.000000Z',
+    uri: 'https://api.calendly.com/routing_form_submissions/EXAMPLE-SUBMISSION',
+  },
+};
 
 const CalendlyNewFormSubmissionCreated = QoreAppCreator.createLocalizedTrigger({
   action: 'new_form_submission_created',
@@ -89,10 +122,7 @@ const CalendlyNewFormSubmissionCreated = QoreAppCreator.createLocalizedTrigger({
         error
       );
 
-      return await fetchCalendlyData({
-        ...requestData,
-        useMockServer: true,
-      });
+      return cloneDeep(EXAMPLE_EVENT);
     }
   },
   event_info: {

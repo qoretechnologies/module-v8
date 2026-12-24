@@ -10,6 +10,68 @@ import { CALENDLY_APP_NAME } from '../constants';
 export const CALENDLY_ALLOWED_VALUES_TIMEOUT = 60_000;
 export const CALENDLY_ALLOWED_VALUES_FETCH_DELAY = 300;
 
+const CALENDLY_API_URL = 'https://api.calendly.com';
+
+/** The fields that the example events of all invitee triggers have in common */
+export const CALENDLY_EXAMPLE_INVITEE = {
+  cancel_url: 'https://calendly.com/cancellations/EXAMPLE-INVITEE',
+  created_at: '2026-01-01T09:00:00.000000Z',
+  email: 'invitee@example.com',
+  event: `${CALENDLY_API_URL}/scheduled_events/EXAMPLE-EVENT`,
+  first_name: 'Example',
+  invitee_scheduled_by: `${CALENDLY_API_URL}/users/EXAMPLE-USER`,
+  last_name: 'Invitee',
+  name: 'Example Invitee',
+  new_invitee: `${CALENDLY_API_URL}/scheduled_events/EXAMPLE-EVENT/invitees/EXAMPLE-NEW-INVITEE`,
+  old_invitee: `${CALENDLY_API_URL}/scheduled_events/EXAMPLE-EVENT/invitees/EXAMPLE-OLD-INVITEE`,
+  questions_and_answers: [{ answer: 'Example answer', position: 0, question: 'Example question' }],
+  reschedule_url: 'https://calendly.com/reschedulings/EXAMPLE-INVITEE',
+  rescheduled: false,
+  routing_form_submission: `${CALENDLY_API_URL}/routing_form_submissions/EXAMPLE-SUBMISSION`,
+  scheduled_event: {
+    created_at: '2026-01-01T09:00:00.000000Z',
+    end_time: '2026-01-02T09:30:00.000000Z',
+    event_guests: [
+      {
+        email: 'guest@example.com',
+        created_at: '2026-01-01T09:00:00.000000Z',
+        updated_at: '2026-01-01T09:00:00.000000Z',
+      },
+    ],
+    event_memberships: [
+      {
+        user: `${CALENDLY_API_URL}/users/EXAMPLE-USER`,
+        user_email: 'user@example.com',
+        user_name: 'Example User',
+      },
+    ],
+    event_type: `${CALENDLY_API_URL}/event_types/EXAMPLE-EVENT-TYPE`,
+    invitees_counter: { total: 1, active: 1, limit: 1 },
+    location: { location: 'Example location', type: 'physical' },
+    meeting_notes_html: '<p>Example notes</p>',
+    meeting_notes_plain: 'Example notes',
+    name: 'Example meeting',
+    start_time: '2026-01-02T09:00:00.000000Z',
+    status: 'active',
+    updated_at: '2026-01-01T09:00:00.000000Z',
+    uri: `${CALENDLY_API_URL}/scheduled_events/EXAMPLE-EVENT`,
+  },
+  scheduling_method: 'instant_book',
+  status: 'active',
+  text_reminder_number: '+1 555-0100',
+  timezone: 'Europe/Prague',
+  tracking: {
+    utm_campaign: 'example-campaign',
+    utm_source: 'example-source',
+    utm_medium: 'example-medium',
+    utm_content: 'example-content',
+    utm_term: 'example-term',
+    salesforce_uuid: 'example-salesforce-uuid',
+  },
+  updated_at: '2026-01-01T09:00:00.000000Z',
+  uri: `${CALENDLY_API_URL}/scheduled_events/EXAMPLE-EVENT/invitees/EXAMPLE-INVITEE`,
+};
+
 export type TFetchCalendlyAllowedValuesOptions<ItemType = unknown> = {
   token: string;
   object?: string;
@@ -19,7 +81,6 @@ export type TFetchCalendlyAllowedValuesOptions<ItemType = unknown> = {
   params?: Record<string, string>;
   method?: 'GET' | 'POST';
   body?: Record<string, any>;
-  useMockServer?: boolean;
   mapItemToAllowedValue: (item: ItemType) => IQoreAllowedValue<any>;
 };
 
@@ -60,11 +121,7 @@ export const fetchCalendlyRecords = async <
   const startTime = Date.now();
   const maxResults = options.maxResults || 200;
   const count = options.limit?.toString() || '100';
-  let path = options.useMockServer
-    ? `/mocks/calendly/api-docs/395/${options.path}`
-    : `/${options.path}`;
-
-  const url = options.useMockServer ? 'https://stoplight.io' : `https://api.calendly.com`;
+  let path = `/${options.path}`;
 
   do {
     if (Date.now() - startTime >= CALENDLY_ALLOWED_VALUES_TIMEOUT) {
@@ -95,7 +152,7 @@ export const fetchCalendlyRecords = async <
             path,
           },
           {
-            url,
+            url: CALENDLY_API_URL,
             endpointId: CALENDLY_APP_NAME,
           }
         )) || {};
@@ -112,7 +169,7 @@ export const fetchCalendlyRecords = async <
             ...(body && { data: body }),
           },
           {
-            url,
+            url: CALENDLY_API_URL,
             endpointId: CALENDLY_APP_NAME,
           }
         )) || {};
@@ -158,11 +215,7 @@ export const fetchCalendlyData = async <ItemType = unknown, ResponseKey extends 
   options: Omit<TFetchCalendlyAllowedValuesOptions<ItemType>, 'mapItemToAllowedValue'>
 ): Promise<ItemType> => {
   const { token, object = '', params, method = 'GET', body } = options;
-  const path = options.useMockServer
-    ? `/mocks/calendly/api-docs/395/${options.path}`
-    : `/${options.path}`;
-
-  const url = options.useMockServer ? 'https://stoplight.io' : `https://api.calendly.com`;
+  const path = `/${options.path}`;
 
   try {
     let response: { data?: TObjectsResponse<ItemType, ResponseKey> } = {};
@@ -180,7 +233,7 @@ export const fetchCalendlyData = async <ItemType = unknown, ResponseKey extends 
             path,
           },
           {
-            url,
+            url: CALENDLY_API_URL,
             endpointId: CALENDLY_APP_NAME,
           }
         )) || {};
@@ -198,7 +251,7 @@ export const fetchCalendlyData = async <ItemType = unknown, ResponseKey extends 
             path,
           },
           {
-            url,
+            url: CALENDLY_API_URL,
             endpointId: CALENDLY_APP_NAME,
           }
         )) || {};
