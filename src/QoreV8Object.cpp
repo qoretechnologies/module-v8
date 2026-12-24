@@ -57,9 +57,9 @@ QoreListNode* QoreV8Object::getValuesForCheck() const {
             return rv.release();
         }
         QoreObject* pgm_obj = nullptr;
-        bool pgm_valid = false;
+        bool pgm_has_object = false;
         bool pgm_destroying = false;
-        pgm->getObjectForCheck(pgm_obj, pgm_valid, pgm_destroying);
+        pgm->getObjectForCheck(pgm_obj, pgm_has_object, pgm_destroying);
         if (pgm_destroying) {
             return nullptr;
         }
@@ -67,11 +67,11 @@ QoreListNode* QoreV8Object::getValuesForCheck() const {
             rv->push(pgm_obj, nullptr);
             return rv.release();
         }
-        if (pgm_valid) {
-            // program is valid but has no live QoreObject wrapper: fail closed
+        if (pgm_has_object) {
+            // the program's object is being destroyed, and the program still holds its values: fail closed
             return nullptr;
         }
-        // program has already been destroyed and cannot run code or hold Qore values
+        // the program's object has been deleted, which released the Qore values that the program held
         return rv.release();
     } catch (std::bad_alloc&) {
         return nullptr;

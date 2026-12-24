@@ -2138,11 +2138,13 @@ QoreListNode* QoreV8Program::getValuesForCheck() const {
     }
 }
 
-void QoreV8Program::getObjectForCheck(QoreObject*& obj, bool& is_valid, bool& is_destroying) const {
+void QoreV8Program::getObjectForCheck(QoreObject*& obj, bool& has_object, bool& is_destroying) const {
     std::lock_guard<std::mutex> guard(values_m);
     is_destroying = to_destroy;
-    is_valid = valid;
-    if (!to_destroy && valid && self && self->isCurrent()) {
+    // the object is reported while it exists, also after the program stopped running code (process.exit(), a fatal
+    // error): the program keeps the Qore values that it holds until the object is deleted
+    has_object = self != nullptr;
+    if (!to_destroy && self && self->isCurrent()) {
         obj = self->objectRefSelf();
     } else {
         obj = nullptr;

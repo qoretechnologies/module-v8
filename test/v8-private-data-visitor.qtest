@@ -34,6 +34,8 @@ class V8PrivateDataVisitorTest inherits QUnit::Test {
             \promiseCallbackTest());
         addTestCase("JavaScriptObject walks to parent JavaScriptProgram and handles destroyed program",
             \jsObjectParentTest());
+        addTestCase("JavaScriptObject of a program that stopped running code is refused",
+            \jsObjectExitedProgramTest());
         addTestCase("SandboxCapture value-free for host and refused for sandbox", \sandboxCaptureTest());
         addTestCase("host app action with JavaScriptProgram holding sandbox closure is refused",
             \hostAppActionRefusedTest());
@@ -167,6 +169,29 @@ V8::SandboxCapture sub make_capture() {
         assertThrows("JAVASCRIPT-PROGRAM-ERROR", sub () {
             obj.getProgram();
         });
+    }
+
+    jsObjectExitedProgramTest() {
+        JavaScriptProgram pgm("var saved = null; var obj = { a: 1 }; function keep(f) { saved = f; } "
+            "function stop() { process.exit(0); }", "exited-parent.js");
+        JavaScriptObject obj = pgm.getGlobal().obj;
+        JavaScriptObject g = pgm.getGlobal();
+        checkAccepted(obj, "JavaScriptObject of a running clean program");
+
+        g.keep(sandbox_closure);
+        checkRefused(obj, "JavaScriptObject of a running program holding sandbox closure");
+
+        # process.exit() stops the program from running code; the program keeps what it holds until it is deleted
+        g.stop();
+        assertThrows("JAVASCRIPT-PROGRAM-ERROR", sub () { g.keep(1); }, NOTHING,
+            "the program runs no code after process.exit()");
+        checkRefused(pgm, "JavaScriptProgram holding sandbox closure after process.exit()");
+        checkRefused(obj, "JavaScriptObject of a program holding sandbox closure after process.exit()");
+        assertEq("JavaScriptProgram", obj.getProgram().className(),
+            "the object still gives its program after process.exit()");
+
+        delete pgm;
+        checkAccepted(obj, "JavaScriptObject of a deleted program");
     }
 
     sandboxCaptureTest() {

@@ -427,9 +427,13 @@ public:
     //! Returns all Qore values held by this program for value-aware registration checks (qore#9853)
     DLLLOCAL QoreListNode* getValuesForCheck() const;
 
-    //! Returns a referenced pointer to the wrapping QoreObject (if live) and validity state for QoreV8Object's
-    //! registration check visitor (qore#9853)
-    DLLLOCAL void getObjectForCheck(QoreObject*& obj, bool& is_valid, bool& is_destroying) const;
+    //! Returns a referenced pointer to the wrapping QoreObject (if live) for QoreV8Object's registration check
+    //! visitor (qore#9853)
+    /** @param obj set to a new reference to the wrapping object, or nullptr if there is none or it is being destroyed
+        @param has_object set to true if the program still has its wrapping object
+        @param is_destroying set to true if the destruction of the program waits for the code that runs in it
+    */
+    DLLLOCAL void getObjectForCheck(QoreObject*& obj, bool& has_object, bool& is_destroying) const;
 
     DLLLOCAL void weakRef() {
         weakRefs.ROreference();
@@ -711,7 +715,7 @@ protected:
     QoreReferenceCounter weakRefs;
     QoreThreadLock m;
     //! leaf lock protecting the Qore values and tables read by getValuesForCheck() (self, save_ref_callback,
-    //! restricted_bridge, objectRefs, ownedFunctionDataRefs, valid, to_destroy); never held across Qore code,
+    //! restricted_bridge, objectRefs, ownedFunctionDataRefs, to_destroy); never held across Qore code,
     //! deref(), or the V8 isolate lock (qore#9853)
     mutable std::mutex values_m;
 
