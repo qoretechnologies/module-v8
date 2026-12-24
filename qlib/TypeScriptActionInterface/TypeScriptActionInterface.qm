@@ -734,6 +734,8 @@ rest_modifiers: {
     - @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()" marks an action with its registered
       name, also if its file has another name, and records no app that is not registered; @b behaviour @b change: the
       value lists, dependent options and types of a marked action are refused as the action itself
+    - a connection whose options are all strings no longer fails with \c RUNTIME-TYPE-ERROR if a post-auth function
+      returns an option of another type (see @ref typescriptactioninterface_connection_errors)
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)

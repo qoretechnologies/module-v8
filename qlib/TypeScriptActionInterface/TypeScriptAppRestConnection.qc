@@ -2718,7 +2718,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         if (!new_opts) {
             return;
         }
-        rv.opts += new_opts;
+        # a new hash: the options that were given can be a hash of strings, which takes no other value
+        rv.opts = rv.opts + new_opts;
         if (new_opts.url.val()) {
             if (new_opts.url =~ /^https?:\/\//) {
                 rv.url = regex_subst(new_opts.url, "^https?://", conn_scheme);
