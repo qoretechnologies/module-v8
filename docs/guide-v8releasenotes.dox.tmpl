@@ -5,6 +5,9 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - accept the reviewed HubSpot Forms schema revision of 2026-12-22, which only rewords field descriptions and
+      operation summaries; retain the previous compatible revisions for imports and qualification, refresh CI's source
+      checksum, and translate the reworded descriptions in all catalog languages
     - a plain JavaScript object passed to a %Qore function, constructor or method that takes a \c hash is now passed as a
       \c hash (see @ref v8javascript_javascript_objects_as_hashes); it was passed as a @ref V8::JavaScriptObject,
       which no such parameter accepts, so JavaScript code could not call these %Qore APIs
