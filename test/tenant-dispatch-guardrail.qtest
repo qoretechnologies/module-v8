@@ -59,6 +59,7 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
             },
             "TypeScriptAppRestConnection.qc": {
                 "cache{key} = call_function_args(get, argv);": "the caller's own code",
+                "ctx = call_function(resolver, conn);": "the host's tenant context resolver",
             },
             "TenantActionRunner.qc": {
                 # the runner's own trusted calls and the host's hooks
@@ -67,6 +68,7 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                     "records",
                 "call_function(handler, conn, update);": "the host's connection update handler",
                 "*hash<auto> ctx = call_function(resolver, conn);": "the host's tenant context resolver",
+                "return call_function(resolver, conn);": "the host's tenant context resolver",
                 "hash<auto> rv = call_function(exec_call, pgm.pgm, work, to_ms, lim.heap_limit);": "the trusted call",
                 "return call_function(build, app);": "the trusted build",
                 "hash<auto> pgm = call_function(build, app);": "the trusted build of the compatibility probe",

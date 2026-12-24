@@ -1664,6 +1664,10 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         /** Never part of the serialized data, which any code can write
         */
         transient *hash<auto> owner;
+        #! the tenant that the host's resolver gave while the connection was created; no other tenant is ever used
+        /** Set only by the constructor, for a tenant's connection (getCreationTenant()); a copy keeps it
+        */
+        transient *string creation_tenant;
         #! @ref True only if a constructor made the connection, or the one that it is a copy of
         /** The initial value is also assigned after deserialization, whatever the data has: the owner of a deserialized
             connection is not known
@@ -1730,6 +1734,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         - debug_data (optional bool): debug data? Default: False
         - tags (optional hash): tags for the connection; no default value
 
+        If the keys \c sandboxed and \c group_namespace are a tenant's and the host has set a tenant context resolver,
+        the resolver is asked for the tenant here; see @ref typescriptactioninterface_connection_owner.
+
         @throw CONNECTION-OPTION-ERROR missing or invalid connection option or attribute
         @throw TS-TENANT-ERROR the owner of the connection is not known
     */
@@ -1739,6 +1746,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         post_auth_code = TsaiProcessState::getPostAuthCodeCall(app);
         owner = config{"sandboxed", "group_namespace"};
         constructed = True;
+        creation_tenant = TypeScriptAppRestConnection::getCreationTenant(config);
     }
 
     #! Returns @ref True if a connection is marked as a tenant's
@@ -1810,14 +1818,14 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     }
 
     #! Asks the host's resolver for the tenant context of a connection
-    /** The resolver gets a connection that was created as a tenant's as a copy with the owner that it was created with,
-        whatever its \c internal_info is now.  A deserialized connection is used only by a tenant's own code: the
-        context must be the one of the isolation domain of the calling code.
+    /** For a connection that was created as a tenant's, see resolveCreatedTenant().  A deserialized connection is used
+        only by a tenant's own code: the context must be the one of the isolation domain of the calling code.
 
         @throw TS-TENANT-ERROR the connection was created as the host's own and has a tenant context, or its
         \c internal_info has a \c group_namespace or another value than @ref False for \c sandboxed, sandboxed code of
         another tenant, or restricted code without an isolation domain, created the connection, or the connection was
-        deserialized and the calling code is not the tenant's
+        deserialized and the calling code is not the tenant's, or the resolver gives a tenant's connection another
+        tenant than the one of its creation
     */
     private:internal static *hash<auto> resolveTenant(code resolver, AbstractConnection conn) {
         *hash<auto> owner = TypeScriptAppRestConnection::getOwner(conn);
@@ -1835,14 +1843,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             return rv;
         }
         if (!owner.restricted && TypeScriptAppRestConnection::isTenantOwner(owner)) {
-            # not limited to the value type that the hash has now
-            hash<auto!> internal_info = conn.internal_info ?? {};
-            internal_info += {
-                "sandboxed": True,
-                "group_namespace": owner.group_namespace,
-            };
-            conn = conn.copy();
-            conn.internal_info = internal_info;
+            return TypeScriptAppRestConnection::resolveCreatedTenant(resolver, conn, owner);
         }
         bool host = TypeScriptAppRestConnection::isHostOwner(owner);
         # any code that has the connection can write in it: no key makes the host's connection a tenant's, and a call
@@ -1868,6 +1869,112 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             throw "TS-TENANT-ERROR", desc;
         }
         return ctx;
+    }
+
+    #! Asks the host's resolver for the tenant context of a connection that was created as a tenant's
+    /** The resolver gets the connection itself first, as a host can know its connections by the object.  Any code that
+        has the connection can write its \c internal_info, also while the resolver reads it, so the answer is used only
+        if it names the tenant that the resolver gave when the connection was created.  Otherwise the resolver gets a
+        copy with the owner of the creation in \c internal_info, and its answer must name that tenant too.  If the
+        tenant is not known from the creation, the answer for the copy is used, unless the one for the connection
+        itself names another tenant.
+
+        @param resolver the host's tenant context resolver
+        @param conn the connection
+        @param owner the owner that the connection was created with
+
+        @throw TS-TENANT-ERROR the resolver gives another tenant than the one of the creation, or two tenants
+    */
+    private:internal static *hash<auto> resolveCreatedTenant(code resolver, AbstractConnection conn,
+            hash<auto> owner) {
+        *string tenant = cast<TypeScriptAppRestConnection>(conn).creation_tenant;
+        *hash<auto> ctx;
+        *string err;
+        try {
+            ctx = call_function(resolver, conn);
+        } catch (hash<ExceptionInfo> ex) {
+            if (TypeScriptAppRestConnection::isStopError(ex)) {
+                rethrow;
+            }
+            err = ex.err;
+        }
+        if (tenant && ctx.tenant === tenant) {
+            return ctx;
+        }
+
+        # not limited to the value type that the hash has now
+        hash<auto!> internal_info = conn.internal_info ?? {};
+        internal_info += {
+            "sandboxed": True,
+            "group_namespace": owner.group_namespace,
+        };
+        AbstractConnection copy = conn.copy();
+        copy.internal_info = internal_info;
+        *hash<auto> rv = call_function(resolver, copy);
+        if (rv && (tenant ? rv.tenant !== tenant : (ctx && ctx.tenant !== rv.tenant))) {
+            string desc = sprintf("connection %y is not used: the host's resolver gives %s", conn.name, tenant
+                ? "another tenant than when the connection was created"
+                : "the connection and its copy different tenants");
+            TSAI::error("%s", desc);
+            throw "TS-TENANT-ERROR", desc;
+        }
+        if (err) {
+            TypeScriptAppRestConnection::logResolverError(conn.name, err, "for the connection itself; its answer for a "
+                "copy is used");
+        }
+        return rv;
+    }
+
+    #! Logs an error of the host's resolver that is not raised to the caller, with its code only
+    /** The work goes on without the entry if the logger refuses it for the calling code (qoretechnologies/qore#8934)
+    */
+    private:internal static logResolverError(*string name, string err, string what) {
+        try {
+            TSAI::error("connection %y: the host's resolver raised %y %s", name, err, what);
+        } catch (hash<ExceptionInfo> ex) {
+            if (TypeScriptAppRestConnection::isStopError(ex)) {
+                rethrow;
+            }
+        }
+    }
+
+    #! Returns the tenant that the host's resolver gives a connection that is being created as a tenant's
+    /** The resolver gets a connection of the module with the same configuration, which no other code has.  The
+        connection is created also if the resolver has no answer; the tenant is not known then.
+
+        @param config the configuration of the connection that is being created
+
+        @return the tenant, or @ref nothing if the connection is not a tenant's, restricted code creates it, no
+        resolver is set, or the resolver gives no tenant
+    */
+    private:internal static *string getCreationTenant(hash<auto> config) {
+        if (_tsrc_probe || !TypeScriptAppRestConnection::isTenantOwner(config) || SandboxManager::isRestricted()
+            || !TsaiProcessState::Internal.runnerHasResolver()) {
+            return;
+        }
+        try {
+            TypeScriptAppRestConnection probe = TypeScriptAppRestConnection::getProbe(
+                config - ("sandboxed", "group_namespace"));
+            probe.internal_info += {
+                "sandboxed": True,
+                "group_namespace": config.group_namespace,
+            };
+            auto tenant = TsaiProcessState::Internal.runnerCallResolver(probe).tenant;
+            if (tenant.typeCode() == NT_STRING && tenant.val()) {
+                return tenant;
+            }
+        } catch (hash<ExceptionInfo> ex) {
+            if (TypeScriptAppRestConnection::isStopError(ex)) {
+                rethrow;
+            }
+            TypeScriptAppRestConnection::logResolverError(config.name, ex.err, "while the connection was created; its "
+                "tenant is not known from the creation");
+        }
+    }
+
+    #! Returns @ref True for an exception that ends the calling code's work: it is never taken as an answer
+    private:internal static bool isStopError(hash<ExceptionInfo> ex) {
+        return ex.err =~ /^(THREAD-CANCELLED|PROGRAM-INTERRUPTED|SANDBOX-.*|.*-LIMIT.*)$/;
     }
 
     #! Logs an error, once for each connection name in a process, for a connection that is used without an owner

@@ -214,6 +214,8 @@ public class TenantActionRunner {
             "runnerIsHostCode": \TenantActionRunner::isHostCode(),
             "runnerIsTenantSource": \TenantActionRunner::isTenantSource(),
             "runnerHostPostAuth": \TenantActionRunner::callHostPostAuth(),
+            "runnerHasResolver": \TenantActionRunner::hasResolver(),
+            "runnerCallResolver": \TenantActionRunner::callResolver(),
         });
 
         #! runs a call in a tenant's program as trusted code; created when the module is initialized
@@ -812,6 +814,24 @@ public class TenantActionRunner {
         if (!TsaiProcessState::Internal.isOwnTenant(resolver, conn)) {
             throw ErrorContext, "sandboxed code can give a data provider only a connection that was created as its own "
                 "tenant's";
+        }
+    }
+
+    #! Returns @ref True if the host has set a tenant context resolver
+    private:internal static bool hasResolver() {
+        AutoLock al(lock);
+        return exists context_resolver;
+    }
+
+    #! Returns the answer of the host's tenant context resolver for a connection; @ref nothing if none is set
+    private:internal static *hash<auto> callResolver(AbstractConnection conn) {
+        *code resolver;
+        {
+            AutoLock al(lock);
+            resolver = context_resolver;
+        }
+        if (resolver) {
+            return call_function(resolver, conn);
         }
     }
 

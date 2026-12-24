@@ -325,9 +325,26 @@ TypeScriptAppRestConnection own({"name": "crm", "url": "tsrest-freshdesk://x", "
     @endcode
 
     A host with tenants gives both keys for every connection of an app, also for an app without a post-auth function.
-    The connection keeps them for its lifetime, also in a copy: the resolver gets a tenant's connection as a copy with
-    these keys in \c internal_info for each call, whatever the \c internal_info of the connection is then, and a call is
-    refused (\c TS-TENANT-ERROR) if the resolver gives a tenant's connection no context.
+    The connection keeps them for its lifetime, also in a copy, and a call is refused (\c TS-TENANT-ERROR) if the
+    resolver gives a tenant's connection no context.
+
+    The resolver is also called while a tenant's connection is created, on the creating thread, with a connection of the
+    module that has the same configuration and these keys in \c internal_info; the connection keeps the tenant of the
+    answer.  For each call, the resolver gets the connection itself, so that a host can know its connections by the
+    object; the \c internal_info of that object can have been changed by any code that has it.  If the answer does not
+    name the tenant of the creation, or the resolver raises an exception, the resolver is called again with a copy that
+    has the keys of the creation in \c internal_info.  A call is never made for another
+    tenant than the one of the creation: an answer with another tenant is refused (\c TS-TENANT-ERROR).  A host that
+    gives a connection to another tenant creates it again.
+
+    If the resolver gave no tenant or raised an exception while the connection was created (an error with the code of
+    the exception is logged), or was not set then, the connection has no tenant to compare with: the answer for the
+    copy is used, and the call is refused if the resolver gives the connection itself another tenant.
+
+    @note If the resolver raises an exception for such a connection itself, because the host does not know the object,
+    the answer for the copy decides alone.  A resolver that answers for an object that it does not know from the
+    calling code, for example with the isolation domain of that code, then gives the caller's tenant.  A host sets its
+    resolver before it creates connections, and creates a connection again whose tenant could not be given.
 
     A connection of an app without a post-auth function is also created without the keys.  If the host has a resolver
     that gives such a connection no tenant context, the calls for it are made as the host's own, and an error that names
@@ -503,7 +520,9 @@ rest_modifiers: {
     - calls for a tenant's connection are always made in the tenant's context: record searches, dynamic options and
       types, event functions and the post-auth function that is called while a connection is created; a host with a
       tenant context resolver gives the configuration of every connection of an app the key \c sandboxed, and that of a
-      tenant's also \c group_namespace (see @ref typescriptactioninterface_connection_owner)
+      tenant's also \c group_namespace; the resolver gets the connection itself, and the calls for a tenant's connection
+      are made only for the tenant that the resolver gave when the connection was created
+      (see @ref typescriptactioninterface_connection_owner)
     - if the host has a tenant context resolver, an error is logged once for each connection that is used without a
       tenant context and was not created with \c sandboxed @ref False; a later version will refuse the calls for such a
       connection (see @ref typescriptactioninterface_connection_owner)
