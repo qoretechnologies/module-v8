@@ -725,9 +725,9 @@ const _qoreR = (() => {
                 + 'for each request');
         }
         const reader = typeof body.getReader === 'function' ? body.getReader() : undefined;
-        const reading = readChunks(reader ? readerChunks(reader) : body, checkAborted);
+        const read = () => readChunks(reader ? readerChunks(reader) : body, checkAborted);
         if (!signal || typeof signal.addEventListener !== 'function') {
-            return reading;
+            return read();
         }
         let onAbort;
         const aborted = new Promise((resolve, reject) => {
@@ -745,9 +745,10 @@ const _qoreR = (() => {
                 }
             };
         });
+        // before the reading starts, as the code of the stream itself can abort the request
         signal.addEventListener('abort', onAbort, {once: true});
         try {
-            return await Promise.race([aborted, reading]);
+            return await Promise.race([aborted, read()]);
         } finally {
             signal.removeEventListener('abort', onAbort);
         }

@@ -239,6 +239,9 @@ class RequestBodiesTest inherits QUnit::Test {
                 assertEq(i.value, call("abortWaiting", kind + "," + i.key), kind + " " + i.key);
             }
         }
+        foreach string kind in ("node", "generator") {
+            assertEq("AbortError: This operation was aborted", call("abortFirstRead", kind), kind + ": the first read");
+        }
         assertEq((), requests);
         assertEq("sent", call("unusedSignal"));
         assertEq((binary("one"),), (map $1.body, requests));

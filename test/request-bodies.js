@@ -195,6 +195,14 @@ exports.t = {
             .then(() => 'sent', (e) => e.name + ': ' + e.message)]);
         return Promise.race([late, end.then(() => rv)]);
     },
+    // an abort by the code of the stream itself, when it is read first; no chunk follows
+    abortFirstRead: async (kind) => {
+        const c = new AbortController();
+        const body = kind === 'node' ? new Readable({read() { c.abort(); }})
+            : (async function* () { c.abort(); await new Promise(() => {}); })();
+        return Promise.race([new Promise((ok) => setTimeout(ok, 10000, 'not ended')),
+            fetch(Url, {method: 'POST', body, signal: c.signal}).then(() => 'sent', (e) => e.name + ': ' + e.message)]);
+    },
     // a signal that is not used does not keep the request from being sent
     unusedSignal: () => fetch(Url, {method: 'POST', body: Readable.from(['one']), signal: new AbortController().signal})
         .then(() => 'sent'),
