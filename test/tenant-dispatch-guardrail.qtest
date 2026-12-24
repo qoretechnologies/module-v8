@@ -123,11 +123,26 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
         addTestCase("the module's call path dispatches sandboxed code first", \dispatchTest());
         addTestCase("the full runtime's server branches are taken only for code that is not sandboxed",
             \serverBranchTest());
+        addTestCase("the module reads the data context of the thread only at the reviewed sites", \dataContextTest());
         set_return_value(main());
     }
 
     private list<string> lines(string file) {
         return ReadOnlyFile::readTextFile(dir + "/" + file).split("\n");
+    }
+
+    #! TSAI::getDataContext() is the one reader, as it refuses a context that a tenant's call does not take
+    dataContextTest() {
+        list<string> found = ();
+        foreach string file in (glob(dir + "/*.q[cm]")) {
+            string name = basename(file);
+            found += map name + ": " + trim($1), lines(name), $1 =~ /DataProviderDataContextHelper::|_thread_data_ctx/
+                && trim($1) !~ /^(#|\*)/ && $1 !~ /DataProvider::DataProviderDataContextHelper\)/;
+        }
+        assertEq((
+            "TenantActionRunner.qc: : {\"args\": work.args}) + {\"data_context\": DataProviderDataContextHelper::get()});",
+            "TypeScriptActionInterface.qc: auto rv = DataProviderDataContextHelper::get();",
+        ), sort(found), "use TSAI::getDataContext() or TSAI::getDataContextHash()");
     }
 
     sitesTest() {
@@ -191,6 +206,12 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
         list<string> before = src.substr(start, disp - start).split("\n");
         assertRegex("if \\(SandboxManager::isSandboxed\\(\\)\\) \\{\\s*$", before[-2]);
         assertRegex("if \\(!_ts_tenant_calls\\) \\{\\s*$", before[-3]);
+        # sandboxed code is refused before a function of the tenant's program is called without dispatch()
+        int tenant_call = src.find("if (_ts_tenant_calls) {", start);
+        int refused = src.find("if (SandboxManager::isSandboxed()\n                || (!(logger instanceof "
+            "TenantRecordProvider) && (args || api.type == \"get_records\"))) {", tenant_call);
+        assertGt(tenant_call, refused);
+        assertLt(src.find("api.async_call = c;", tenant_call), refused);
         # then trusted code's calls for a tenant's connection, before any call is made in the full runtime
         int trusted = src.find("auto rv = TenantActionRunner::dispatchTrusted(logger, api, args, \\tenant);", start);
         assertGt(disp, trusted);

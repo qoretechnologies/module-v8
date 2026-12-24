@@ -535,6 +535,9 @@ rest_modifiers: {
       each option of \c http.request() sets only its own part of the URL, also of a URL that is given with the options
     - @b behaviour @b change: a request of a tenant's program to a URL of more than 65536 characters is refused, and no
       redirect is followed after the time limit of the call (see @ref typescriptactioninterface_tenants)
+    - @b behaviour @b change: a call of a tenant that needs the data context of the thread is refused with
+      \c TS-TENANT-ERROR if the data context is not plain data, and so is any other call of an app's function with
+      arguments on a thread that serves a call of a tenant (see @ref TypeScriptActionInterface::TenantActionRunner)
     - the error of an app's post-auth function (\c set_options_post_auth, \c set_options_post_auth_code) is raised
       as \c CONNECTION-OPTION-ERROR or \c TYPESCRIPT-POST-AUTH-ERROR with the app's display name and the function's
       own message, where it was only logged and the connection went on without the function's options, so that an

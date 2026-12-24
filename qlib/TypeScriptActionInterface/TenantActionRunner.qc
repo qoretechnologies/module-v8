@@ -153,6 +153,12 @@ public hashdecl TsTenantLimits {
     the tenant calls them itself (under its own sandbox).
     @ref TypeScriptActionInterface::HAS_TENANT_PLAIN_DATA_ARGS is @ref True when the module has the rule.
 
+    The data context of the calling thread (DataProvider::DataProviderDataContextHelper) follows the rule too, as
+    functions of an app can get it: a call has a copy of it, counted after the other values of the call.  A data
+    context that is not plain data is refused, with a path rooted at \c call.data_context, when the call needs it; a
+    call that does not need it is made without it.  The provider context of the calling thread
+    (DataProvider::DataProviderContextHelper) is not used in a call.
+
     @since TypeScriptActionInterface 2.2
 */
 public class TenantActionRunner {
@@ -1837,9 +1843,14 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         TenantActionRunner::checkStack();
         # the values that the call gives the program, checked before the program is taken as the trusted call checks
         # them (execCall()), so that it refuses none that this check took (qoretechnologies/qore#9266)
-        hash<auto> vals = TenantActionRunner::checkCallValues(work.record
+        hash<auto> vals = TenantActionRunner::checkCallValues((work.record
             ? {"record": work.record, "dctx": TenantActionRunner::getDataContext(ctx)}
-            : {"args": work.args});
+            : {"args": work.args}) + {"data_context": DataProviderDataContextHelper::get()});
+        # until the call returns or fails, the data context of the thread is the copy, or nothing if it is refused:
+        # the module's code reads it in the call for the functions of the app (see TSAI::getDataContext())
+        DataProviderDataContextHelper dch(vals.data_context);
+        # the module's code calls the provider in context for the type of a field: no provider of the caller is called
+        DataProviderContextHelper pch();
         hash<TsTenantLimits> lim;
         {
             AutoLock al(lock);
@@ -1908,7 +1919,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         # the binding ends with the call, before the program is discarded
         on_exit delete binding;
         # the thread serves a tenant: the module's log marks and bounds what it logs (TSAI::forTenant())
-        _tenant_call = call;
+        _tenant_call = call + {"data_context_error": vals.data_context_error};
         on_exit remove _tenant_call;
         hash<auto> rv = call_function(exec_call, pgm.pgm, work, to_ms, lim.heap_limit);
         if (rv.terminated) {
@@ -1917,6 +1928,9 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                     "max": lim.heap_limit};
             }
             throw ErrorTimeout, sprintf("the call exceeded its time limit of %dms", to_ms), {"timeout_ms": to_ms};
+        }
+        if (_tenant_call.data_context_read) {
+            throw ErrorContext, vals.data_context_error.desc, vals.data_context_error.arg;
         }
         if (rv.error) {
             if (rv.error.err == ErrorLimit) {
@@ -2136,11 +2150,14 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         the second check refuses no value that the first took
 
         @param vals the values: \c args (the arguments of an action's function), \c record (the request of a record
-        action) and \c dctx (the data context of a record action); each one that exists is copied member by member
+        action) and \c dctx (the data context of a record action), each copied member by member, and \c data_context
+        (the data context of the thread), copied as one value
 
-        @return the copies, with the keys of \a vals that exist
+        @return the copies, with the keys of \a vals that exist; if \c data_context is refused,
+        \c data_context_error, a hash with \c desc and \c arg of the error, is there in its place, as a call that does
+        not read it is made
 
-        @throw TS-TENANT-ERROR as plainCopy(), with a path rooted at \c call
+        @throw TS-TENANT-ERROR as plainCopy(), with a path rooted at \c call; not for \c data_context
     */
     private:internal static hash<auto> checkCallValues(hash<auto> vals) {
         int used;
@@ -2154,6 +2171,17 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         if (exists vals.dctx) {
             rv.dctx = cast<hash<DataContextInfo>>(TenantActionRunner::plainCopyMembers(vals.dctx, "call.ctx",
                 \used));
+        }
+        # last, so that no other value is refused for the values that it has
+        if (exists vals.data_context) {
+            try {
+                rv.data_context = TenantActionRunner::plainCopy(vals.data_context, "call.data_context", \used);
+            } catch (hash<ExceptionInfo> ex) {
+                if (ex.err != ErrorContext) {
+                    rethrow;
+                }
+                rv.data_context_error = {"desc": ex.desc, "arg": ex.arg};
+            }
         }
         return rv;
     }

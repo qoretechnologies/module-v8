@@ -154,19 +154,20 @@ exports.actionsCatalogue = {
             "name": "tenant-args-records", "display_name": "Tenant Args Records", "short_desc": "Tenant args records",
             "desc": "Tenant args records", ...logo,
             "get_table_list": async (ctx) => ["items"],
-            "get_record_type": async (ctx, table) => ({
-                "type": "hash",
-                "fields": {
+            // the search returns also the calls that this function made
+            "get_record_type": async (ctx, table) => {
+                globalThis.__typeCalls = walkAll(ctx, table);
+                return {"type": "hash", "fields": {
                     "id": {"type": "int", "display_name": "ID", "short_desc": "ID", "desc": "ID", "example_value": 1,
                         "required": true},
                     "name": {"type": "*string", "display_name": "Name", "short_desc": "Name", "desc": "Name",
                         "example_value": "a", "required": false},
                     "calls": {"type": "*list", "display_name": "Calls", "short_desc": "Calls", "desc": "Calls",
                         "required": false},
-                },
-            }),
+                }};
+            },
             "search_records": async (ctx, where, opts) => {
-                const calls = walkAll(ctx, where, opts);
+                const calls = walkAll(ctx, where, opts).concat(globalThis.__typeCalls || []);
                 let done = false;
                 return (ctx2, block_size) => {
                     if (done) {
@@ -200,6 +201,38 @@ exports.actionsCatalogue = {
                 return n;
             },
         });
+        // a record-based app whose record type has a field with a function for its type; the function of the record type
+        // goes on after an await, when the module's event loop runs the program
+        api.registerApp({
+            "name": "tenant-args-typed", "display_name": "Tenant Args Typed", "short_desc": "Tenant args typed",
+            "desc": "Tenant args typed", ...logo,
+            "get_table_list": async (ctx) => ["items"],
+            "get_record_type": async (ctx, table) => {
+                // the request asks the host's egress policy at once, on the thread of the call
+                if (buildHookUrl.startsWith("http")) {
+                    fetch(buildHookUrl).catch(() => {});
+                }
+                await new Promise((r) => setTimeout(r, 1));
+                walkAll(ctx, table);
+                return {"type": "hash", "fields": {"typed": {...opt("typed", "*string"), "required": false,
+                    "get_dynamic_type": async () => ({"type": "string"})},
+                    "dflt": {...opt("dflt", "*string"), "required": false, "get_default_value": async () => "found"}}};
+            },
+            "expressions": {
+                "&&": opDef("&&", [{"type_code": "any", "type": "bool"}], true),
+                "==": opDef("==", [anyArg, anyArg], false),
+            },
+            "search_records": async (ctx, where, opts) => {
+                let done = false;
+                return (ctx2, block_size) => {
+                    if (done) {
+                        return;
+                    }
+                    done = true;
+                    return {"typed": ["found"], "dflt": ["found"]};
+                };
+            },
+        });
         // the calls that the last record function made (create, update, upsert and delete return no calls)
         api.registerAction(action("record-calls", async () => ({"calls": globalThis.__argCalls || []}),
             {"app": "tenant-args-records"}));
@@ -213,6 +246,17 @@ exports.actionsCatalogue = {
             "short_desc": "walk", "desc": "walk", "action_code": 2,
             "options": {"data": opt("data", "hash"), "any": opt("any", "any")},
             "api_function": async (obj, opts, ctx) => ({"calls": walkAll(obj, opts, ctx), "req": obj}),
+        });
+        // an action with an option whose dynamic type has a field with a function; the value that the function returns
+        // has the calls that it made of the values that it was given, and the context's options
+        api.registerAction({"app": "tenant-args-conn", "action": "walk-fields", "display_name": "walk-fields",
+            "short_desc": "walk-fields", "desc": "walk-fields", "action_code": 2,
+            "options": {"fields": {...opt("fields", "hash"), "get_dynamic_type": async () => ({"type": "hash",
+                "fields": {"walked": {...opt("walked", "string"), "get_allowed_values": async (...args) => {
+                    const v = JSON.stringify({"calls": walkAll(...args), "opts": args[0] ? args[0].opts : null});
+                    return [{"display_name": v, "short_desc": v, "desc": v, "value": v}];
+                }}}})}},
+            "api_function": async () => ({}),
         });
     },
 };

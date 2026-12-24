@@ -514,7 +514,7 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         return info;
     }
 
-    private synchronized checkRecordTypeIntern(*hash<auto> options = DataProviderDataContextHelper::getHash()) {
+    private synchronized checkRecordTypeIntern(*hash<auto> options = TSAI::getDataContextHash()) {
         if (record_type) {
             return;
         }

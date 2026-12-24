@@ -9,6 +9,7 @@
 %requires QUnit
 %requires v8
 %requires TypeScriptActionInterface
+%requires DataProvider
 %requires HttpServer
 %requires FsUtil
 
@@ -54,6 +55,9 @@ hash<auto> sub call(string what, hash<auto> ctx, string action, auto arg) {
     }
 }
 ";
+
+        #! the data context of the calling thread, which is there again after a call
+        const DataContext = {"of": "the caller"};
 
         #! a tenant's code that recurses to the end of its stack, and makes a call at each level on the way back until
         #! one succeeds; returns the errors of the calls that failed
@@ -253,12 +257,15 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         background sub () {
             tid.push(gettid());
             hash<auto> rv = {};
+            DataProviderDataContextHelper dch(DataContext);
             try {
                 rv += call(c, action, arg);
             } catch (hash<ExceptionInfo> ex) {
                 rv.err = ex.err;
                 rv.desc = ex.desc;
             }
+            # the data context of the thread as the call left it
+            rv.data_context = DataProviderDataContextHelper::get();
             # a cancellation is still pending: read without a wait before it is cleared for the queue
             rv.cancelled = thread_cancelled();
             clear_thread_cancel();
@@ -279,12 +286,15 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
     }
 
     endedTest() {
+        DataProviderDataContextHelper dch(DataContext);
         foreach hash<auto> i in (Limits.pairIterator()) {
             TenantActionRunner::setTenantLimits(i.value);
             hash<auto> c = caller("a");
             for (int n = 0; n < 2; ++n) {
                 assertEq("TS-TENANT-ACTION-ERROR", call(c, "throw").err, i.key);
+                assertEq(DataContext, DataProviderDataContextHelper::get(), i.key);
                 assertEq("TS-TENANT-TIMEOUT", call(c, "spin", NOTHING, 200).err, i.key);
+                assertEq(DataContext, DataProviderDataContextHelper::get(), i.key);
                 checkFree("a", i.key);
             }
         }
@@ -307,6 +317,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
                 assertEq(how == "interrupt" ? "PROGRAM-INTERRUPTED" : "THREAD-CANCELLED", rv.err,
                     sprintf("%s: %y", msg, rv));
                 assertEq(how == "cancel", rv.cancelled, msg);
+                assertEq(DataContext, rv.data_context, msg);
                 checkFree(tenant, msg);
                 if (how == "interrupt") {
                     # the interrupted Program stays interrupted: its next call is refused, and takes no place

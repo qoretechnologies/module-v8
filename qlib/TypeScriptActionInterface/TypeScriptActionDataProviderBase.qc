@@ -363,6 +363,13 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
 
         # a tenant's call: only the functions of the tenant's own program run (TenantActionRunner)
         if (_ts_tenant_calls) {
+            # only the runner's own provider, whose class is not public, gives them values: the copies of the call's
+            # values.  The module calls a function of a field without values; no other object, no other code of the
+            # host and no sandboxed code gives a value or a function (qoretechnologies/qore#9266)
+            if (SandboxManager::isSandboxed()
+                || (!(logger instanceof TenantRecordProvider) && (args || api.type == "get_records"))) {
+                throw "TS-TENANT-ERROR", sprintf("%s: a tenant's call takes no other call", api.label);
+            }
             if (*code c = _ts_tenant_calls{api.key}) {
                 api.async_call = c;
             } else if (api.type != "get_records") {
@@ -1144,7 +1151,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
 
     #! Processes a dynamic type and executes any dynamic type function to extend the type, if defined
     private *DataProvider::AbstractDataProviderType getDynamicTypeIntern(string dtype,
-            reference<hash<DynamicTypeInfo>> type_info, *hash<auto> opts = DataProviderDataContextHelper::get(),
+            reference<hash<DynamicTypeInfo>> type_info, *hash<auto> opts = TSAI::getDataContext(),
             *hash<string, hash<AsyncCallInfo>> dtmap) {
         on_error LoggerWrapper::error("Error acquiring dynamic %s type: %s", dtype, get_exception_string($1));
         bool new_type;

@@ -52,7 +52,7 @@ public class TypeScriptDataField inherits DataProvider::QoreDataField {
                     res = prov.getAsyncValueWithCache(call, {
                         "prov": prov.uniqueHash(),
                         "key": sprintf("dynamic-type-%s", attr.dynamic_type),
-                    }, prov.getCallContextInfo(DataProviderDataContextHelper::get()));
+                    }, prov.getCallContextInfo(TSAI::getDataContext()));
                 } else {
                     res = TypeScriptActionDataProviderBase::getAsyncValueArgs(NOTHING, call, NOTHING, {
                         "key": sprintf("dynamic-type-%s", attr.dynamic_type),
@@ -97,7 +97,7 @@ AbstractDataProviderType declared_type = field.getDeclaredType();
                     return prov.getAsyncValueWithCache(call, {
                         "prov": prov.uniqueHash(),
                         "key": sprintf("default-value-%s", attr.get_default_value),
-                    }, prov.getCallContextInfo(DataProviderDataContextHelper::get()));
+                    }, prov.getCallContextInfo(TSAI::getDataContext()));
                 } else {
                     return TypeScriptActionDataProviderBase::getAsyncValueArgs(NOTHING, call, NOTHING, {
                         "key": sprintf("default-value-%s", attr.get_default_value),

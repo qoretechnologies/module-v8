@@ -84,7 +84,9 @@ public class TypeScriptBulkRecordInterface inherits AbstractDataProviderBulkReco
     */
     hash<auto> getValueImpl() {
         while (True) {
-            auto results = TypeScriptActionDataProviderBase::execAsyncValueArgs(prov.getLogger(), get_records,
+            auto results = TypeScriptActionDataProviderBase::execAsyncValueArgs(
+                # in a tenant's call, the provider says that the call is the runner's
+                prov instanceof TenantRecordProvider ? prov : prov.getLogger(), get_records,
                 (cctx, block_size));
             if (!results || !results.firstValue().size()) {
                 return {};

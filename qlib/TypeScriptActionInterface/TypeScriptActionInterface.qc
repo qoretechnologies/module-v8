@@ -5084,7 +5084,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 remove info.allowed_values;
                 if (resolve_dynamic) {
                     info.allowed_values = cast<AbstractDataProvider>(fctx).getReferenceDataSafe(key,
-                        DataProviderDataContextHelper::getHash());
+                        TSAI::getDataContextHash());
                 } else {
                     info.attr.ref_data = key;
                     info.attr.dynamic = True;
@@ -5109,7 +5109,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 remove info.element_allowed_values;
                 if (resolve_dynamic) {
                     info.element_allowed_values = cast<AbstractDataProvider>(fctx).getElementReferenceDataSafe(key,
-                        DataProviderDataContextHelper::getHash());
+                        TSAI::getDataContextHash());
                 } else {
                     info.attr.element_ref_data = key;
                     info.attr.dynamic = True;
@@ -5171,7 +5171,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                     fctx.app, fctx.action, key);
                 if (resolve_dynamic) {
                     info.default_value = cast<AbstractDataProvider>(fctx).getReferenceDataValueSafe(ix,
-                        DataProviderDataContextHelper::getHash());
+                        TSAI::getDataContextHash());
                 } else {
                     info.attr.get_default_value = ix;
                     info.attr.dynamic = True;
@@ -5857,7 +5857,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
 
     private:internal static postProcessDynamicTypeInfoIntern(*LoggerInterface logger, hash<AsyncCallInfo> call,
             *softlist<auto> args, reference<*hash<auto>> info) {
-        if (args[0].conn_name && (auto req = DataProviderDataContextHelper::get())) {
+        if (args[0].conn_name && (auto req = TSAI::getDataContext())) {
             TSAI::info("postProcessDynamicTypeInfoIntern(): using the %s of the context", req.type());
             if (req.typeCode() == NT_LIST) {
                 # can be a list when the context data is set as the acutal args from ts-proxy
@@ -6185,6 +6185,27 @@ class TSAI inherits TypeScriptActionInterface {
 
     static logArgs(Logger::LoggerLevel level, string fmt, *list<auto> args) {
         TSAI::logIntern(level, fmt, args, stderr);
+    }
+
+    #! Returns the data context of the thread; the module's code reads it only here
+    /** In a tenant's call, it is a plain-data copy (see TenantActionRunner)
+
+        @throw TS-TENANT-ERROR a tenant's call reads a data context that is not plain data
+    */
+    static auto getDataContext() {
+        auto rv = DataProviderDataContextHelper::get();
+        if (!exists rv && (*hash<auto> err = _tenant_call.data_context_error)) {
+            # the call fails with this error also if the code between here and the runner handles or wraps it
+            _tenant_call.data_context_read = True;
+            throw "TS-TENANT-ERROR", err.desc, err.arg;
+        }
+        return rv;
+    }
+
+    #! Returns the data context of the thread if it is a hash; see getDataContext()
+    static *hash<auto> getDataContextHash() {
+        auto rv = TSAI::getDataContext();
+        return rv.typeCode() == NT_HASH ? rv : NOTHING;
     }
 
     #! Maximum length of a message of a tenant's call in the host's log; see logIntern()

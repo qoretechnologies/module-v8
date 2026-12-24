@@ -85,6 +85,8 @@ class Nest {
         addTestCase("a copy at the end of the stack of an I/O thread", \ioThread());
         addTestCase("a copy at the end of the stack in a callback from JavaScript", \jsCallback());
         addTestCase("a tenant's call at the end of the stack", \tenantCall());
+        addTestCase("a tenant's call whose data context has an object of a class with many ancestors",
+            \dataContextCall());
 
         set_return_value(main());
     }
@@ -268,6 +270,73 @@ result(\"%%s\", make_json((p.callFunction(\"call\", v), p.callFunction(\"call\",
         # where the copies had enough stack, the conversion to JavaScript can still be refused
         assertSeen(out[1], "TS-TENANT-ACTION-ERROR");
         assertEq(("ok", "ok"), out[2], "calls work afterwards");
+    }
+
+    #! the data context of the thread is refused before it is converted, wherever the call is made
+    dataContextCall() {
+        if (!V8::SandboxCapture::hasIsolationDomains()) {
+            testSkip("the Qore library has no isolation domains");
+        }
+        list<auto> out = runChild(sprintf("
+%%requires TypeScriptActionInterface
+string script = %y;
+JavaScriptProgramPool pool(\"var exports = {};\\n\" + ReadOnlyFile::readTextFile(script), script,
+    sub (V8::JavaScriptProgram pgm) {
+        pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+    });
+TenantActionRunner::setCatalogue(script, (dirname(script),), pool);
+string src = '%%requires v8
+%%requires TypeScriptActionInterface
+%%requires DataProvider
+our int calls = 0;
+our hash<string, int> seen;
+class C0 {}
+';
+map src += sprintf(\"class C%%d inherits C%%d {}\\n\", $1, $1 - 1), xrange(1, 801);
+src += 'string sub call(auto v) {
+    try {
+        DataProvider::DataProviderDataContextHelper dch({\"x\": v});
+        TypeScriptActionInterface::TenantActionRunner::exec(
+            <TypeScriptActionInterface::TsTenantContext>{\"tenant\": \"stack-2\"}, \"tenant-args-records\",
+            \"update\", {\"table\": \"items\", \"set\": {\"name\": \"c\"}, \"where\": {\"id\": 1}});
+        return \"ok\";
+    } catch (hash<ExceptionInfo> ex) {
+        return ex.err;
+    }
+}
+sub nest(auto v) {
+    try {
+        nest(v);
+    } catch (hash<ExceptionInfo> ex) {
+        if (ex.err != \"STACK-LIMIT-EXCEEDED\") {
+            rethrow;
+        }
+    }
+    if (calls < 60) {
+        string res = call(v);
+        ++calls;
+        ++seen{res};
+    }
+}
+hash<auto> sub run() {
+    object o = new C800();
+    string first = call(o);
+    nest(o);
+    return {\"first\": first, \"seen\": seen, \"after\": call(o)};
+}';
+Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+p.parse(src, 'tenant');
+SandboxManager sm();
+sm.setIsolationDomain(\"stack-2\");
+p.setSandboxManager(sm);
+result(\"%%s\", make_json(p.callFunction(\"run\")));
+", get_script_dir() + "/tenant-args-catalogue.js"));
+        assertEq(1, out.size(), "the process went on");
+        assertEq("TS-TENANT-ERROR", out[0].first);
+        # a call that has no stack for the record type gives another error, never the end of the process
+        assertEq({}, out[0].seen - (StackErr, "TS-TENANT-ERROR", "TS-TENANT-ACTION-ERROR"), sprintf("%y", out));
+        assertEq(60, (foldl $1 + $2, out[0].seen.iterator()), "every call returned");
+        assertEq("TS-TENANT-ERROR", out[0].after);
     }
 
     #! Runs the code in a new process, in this one's execution mode; returns its result lines, parsed

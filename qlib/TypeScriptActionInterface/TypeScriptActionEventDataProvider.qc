@@ -221,7 +221,7 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             throw "OBSERVABLE-ERROR", "observersReady() can only be called once";
         }
 
-        event_options = DataProviderDataContextHelper::getHash();
+        event_options = TSAI::getDataContextHash();
         startEvent();
     }
 
