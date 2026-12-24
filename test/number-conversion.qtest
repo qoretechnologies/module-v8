@@ -22,12 +22,19 @@ function big(s) { return BigInt(s); }
 function json(s) { return JSON.parse(s); }
 function thrown(s) { const e = new Error('thrown'); e.value = Number(s); throw e; }
 async function later(s) { return Number(s); }
+function kind(v) { return typeof v + ' ' + v; }
+function kinds(v) { return v.list.concat(v.hash.v).map(kind).join(); }
+function body(v) { return JSON.stringify(v); }
+function next(v) { return v + 1; }
+function same(v) { return v; }
 function argument(f, s) { f(Number(s)); }
 ";
     }
 
     constructor() : Test("NumberConversionTest", "1.0", \ARGV) {
         addTestCase("whole numbers that JavaScript code returns", \toQoreTest());
+        addTestCase("whole numbers that Qore code gives", \toJavaScriptTest());
+        addTestCase("a request's body with whole numbers", \jsonTest());
         addTestCase("numbers outside the range of an int", \rangeTest());
         addTestCase("the ways that a number takes to Qore", \waysTest());
         addTestCase("BigInt values", \bigIntTest());
@@ -60,6 +67,30 @@ function argument(f, s) { f(Number(s)); }
         checkInt(0, call("num", "-0"));
         checkFloat(1.5, call("num", "1.5"));
         checkFloat(-4294967296.5, call("num", "-4294967296.5"));
+    }
+
+    toJavaScriptTest() {
+        foreach int i in (0, 1, -1, 2147483646, 2147483647, 2147483648, -2147483648, -2147483649, 4294967294, 4294967295,
+                4294967296, -4294967296, 5000000000, 1766570000000, 9007199254740990, 9007199254740991,
+                -9007199254740990, -9007199254740991) {
+            assertEq("number " + i, call("kind", i));
+            assertEq(sprintf("number %d,number %d", i, i), call("kinds", {"list": (i,), "hash": {"v": i}}));
+            checkInt(i, call("same", i));
+        }
+        # above it, neighbours would be the same number
+        foreach int i in (9007199254740992, 9007199254740993, -9007199254740992, -9007199254740993, MaxInt, MinInt) {
+            assertEq("bigint " + i, call("kind", i));
+            checkInt(i, call("same", i));
+        }
+        assertEq("number 5000000000", call("kind", 5000000000.0));
+        assertEq("number 5000000000", call("kind", 5000000000n));
+    }
+
+    jsonTest() {
+        hash<auto> h = {"id": 5000000000, "time": 1766570000000, "low": -9007199254740991, "list": (4294967295,)};
+        assertEq('{"id":5000000000,"time":1766570000000,"low":-9007199254740991,"list":[4294967295]}', call("body", h));
+        checkInt(5000000001, call("next", 5000000000));
+        assertThrows("JAVASCRIPT-EXCEPTION", "BigInt", \call(), ("body", {"id": 9007199254740993}));
     }
 
     rangeTest() {

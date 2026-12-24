@@ -10,6 +10,12 @@
       @ref V8::JavaScriptObject::toData() "JavaScriptObject::toData()"
     - a JavaScript number outside the range of an \c int is given to %Qore as a \c float; it was given as the lowest \c int,
       also if it was positive (<a href="https://github.com/qoretechnologies/qore/issues/9965">issue 9965</a>)
+    - @b Behaviour @b change: a %Qore \c int is given to JavaScript as a \c number up to \c Number.MAX_SAFE_INTEGER
+      (2^53 - 1), positive or negative; before, one above 4294967294 or below -2147483648 was given as a \c bigint, which
+      \c JSON.stringify() and arithmetic with a \c number refuse; a greater one is still a \c bigint, so that it keeps its
+      value; code that mixes such a value with a \c bigint, as in <tt>x + 1n</tt>, converts it with \c BigInt() now,
+      and a test such as <tt>typeof value === "bigint"</tt> is false for it
+      (<a href="https://github.com/qoretechnologies/qore/issues/9965">issue 9965</a>)
 
     @section v8_2_2_1 v8 Module Version 2.2.1
     - the code of a JavaScript program no longer runs after the program is stopped (see

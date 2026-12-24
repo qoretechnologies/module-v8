@@ -2135,6 +2135,9 @@ int QoreV8Program::checkException(ExceptionSink* xsink, const v8::TryCatch& tryC
 static constexpr double QORE_V8_INT64_MIN = -9223372036854775808.0;
 static constexpr double QORE_V8_INT64_LIMIT = 9223372036854775808.0;
 
+// the greatest int whose neighbours are different doubles, 2^53 - 1: Number.MAX_SAFE_INTEGER in JavaScript
+static constexpr int64 QORE_V8_MAX_SAFE_INTEGER = 9007199254740991ll;
+
 QoreValue QoreV8Program::getQoreValue(ExceptionSink* xsink, v8::Local<v8::Value> val) {
     v8::Local<v8::Context> context = ctx.Get(isolate);
 
@@ -2836,6 +2839,12 @@ v8::Local<v8::Value> QoreV8Program::getV8Value(const QoreValue val_arg, Exceptio
             }
             if (v >=0 && v < UINT_MAX) {
                 return handle_scope.Escape(v8::Integer::NewFromUnsigned(isolate, (int32_t)v));
+            }
+            // a number is exact up to 2^53 - 1 (Number.MAX_SAFE_INTEGER); JSON.stringify() and arithmetic with a number
+            // refuse a BigInt, which is used only for the values that a number does not always hold exactly
+            // (qoretechnologies/qore#9965)
+            if (v >= -QORE_V8_MAX_SAFE_INTEGER && v <= QORE_V8_MAX_SAFE_INTEGER) {
+                return handle_scope.Escape(v8::Number::New(isolate, (double)v));
             }
             return handle_scope.Escape(v8::BigInt::New(isolate, v));
         }
