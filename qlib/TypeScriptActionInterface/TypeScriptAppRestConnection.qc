@@ -84,6 +84,17 @@ const MaxLoggedTlsOption = 64;
     return opts - names;
 }
 
+#! Registers an app, if it is not registered yet, before its post-auth functions are looked up
+/** A connection can come from another process with its serialized data, and an app is registered when it is used first
+
+    @throw APP-ERROR the app is not known in this process; its functions are never left out
+*/
+sub register_app_functions(string app) {
+    TsaiProcessState::Internal.initApp(app);
+    # the names of the registered apps are kept in lower case
+    TypeScriptActionInterface::getCamelCaseAppName(app.lwr());
+}
+
 #! Generic REST client class for apps provided by the TypeScript API
 public class TypeScriptAppRestClient inherits RestClient {
     public {
@@ -132,6 +143,7 @@ public class TypeScriptAppRestClient inherits RestClient {
             : RestClient(TypeScriptAppRestClient::getRestClientOptions(opts, conn.getAppName()), True) {
         # a strong reference: for code that was lent the connection, only the client has the copy that it is made from
         self.conn = conn;
+        register_app_functions(conn.getAppName());
         post_auth = TsaiProcessState::getPostAuthCall(conn.getAppName());
         post_auth_code = TsaiProcessState::getPostAuthCodeCall(conn.getAppName());
         oauth1_opts = TypeScriptAppRestClient::extractOAuth1Options(opts, conn.getAppName());
@@ -1696,13 +1708,17 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         transient hash<string, Condition> cmap;
         transient hash<string, int> wmap;
         transient hash<string, bool> pmap;
-        hash<auto> cache;
+        transient hash<auto> cache;
     }
 
     # the calls of the app are not readable by subclasses (qoretechnologies/qore#6749)
     private:internal {
-        *hash<AsyncCallInfo> post_auth;
-        *hash<AsyncCallInfo> post_auth_code;
+        #! not used: the functions of the app are looked up when they are called (getPostAuthCalls())
+        /** The members stay declared, as the serialized data of an earlier version can have them; a value there is not used
+        */
+        transient *hash<AsyncCallInfo> post_auth;
+        #! not used; see \c post_auth
+        transient *hash<AsyncCallInfo> post_auth_code;
         auto secret_url_path;
         #! the owner in the configuration that the connection was created with; \c internal_info is public
         /** Never part of the serialized data, which any code can write
@@ -1776,8 +1792,6 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 "url": url,
                 "opts": options,
             }), attributes) {
-        post_auth = TsaiProcessState::getPostAuthCall(app);
-        post_auth_code = TsaiProcessState::getPostAuthCodeCall(app);
         constructed = True;
     }
 
@@ -1790,6 +1804,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         - url (required string): the connection URL
         - opts (optional hash): connection options
         - logger (optional LoggerInterface object): logger for the connection
+        - post_auth_done (optional bool): @ref True if \c opts has the options of the app's post-auth functions already,
+          as the options of a connection that was created before have them: the functions are not called again.  Ignored
+          if the calling code is restricted
         @param attr optional connection attributes
         - monitor (optional bool): should the connection be monitored? Default: True
         - enabled (optional bool): is the connection enabled? Default: True
@@ -1805,8 +1822,6 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     */
     constructor(hash<auto> config, *hash<auto> attr)
             : RestConnection(TypeScriptAppRestConnection::getConfig(config), attr) {
-        post_auth = TsaiProcessState::getPostAuthCall(app);
-        post_auth_code = TsaiProcessState::getPostAuthCodeCall(app);
         owner = config{"sandboxed", "group_namespace"};
         constructed = True;
         creation_tenant = TypeScriptAppRestConnection::getCreationTenant(config);
@@ -2314,19 +2329,34 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         # the URL of the connection is given by its options and by the app's post-auth function
         *hash<auto> new_opts = RestConnection::processOAuth2TokenResponseImpl(resp - "url");
         # the names only, here and below: the token answer and the options taken from it hold the tokens
-        LoggerWrapper::debug("Connection %y app %y post-auth answer: %y new_opts: %y (post_auth: %y)", name, app,
-            keys resp, keys new_opts, post_auth);
+        LoggerWrapper::debug("Connection %y app %y post-auth answer: %y new_opts: %y", name, app, keys resp,
+            keys new_opts);
         # only execute post_auth when the token changes
         if (new_opts && (new_opts.token != real_opts.token)) {
-            if (post_auth) {
-                new_opts += makePostAuthCall(post_auth, new_opts, resp);
-            }
-            if (post_auth_code) {
-                new_opts += makePostAuthCall(post_auth_code, new_opts, resp);
+            foreach hash<AsyncCallInfo> call in (TypeScriptAppRestConnection::getPostAuthCalls(app)) {
+                new_opts += makePostAuthCall(call, new_opts, resp);
             }
         }
         LoggerWrapper::debug("Connection %y app %y post-auth options: %y", name, app, keys new_opts);
         return new_opts;
+    }
+
+    #! Returns the post-auth functions of an app in the order of their calls
+    /** The connection does not hold them: they are functions of a program of this process, and a connection can come from
+        another one with its serialized data
+
+        @throw APP-ERROR the app is not known in this process; the functions are never left out
+    */
+    private:internal static list<hash<AsyncCallInfo>> getPostAuthCalls(string app) {
+        register_app_functions(app);
+        list<hash<AsyncCallInfo>> rv();
+        foreach *hash<AsyncCallInfo> call in ((TsaiProcessState::getPostAuthCall(app),
+                TsaiProcessState::getPostAuthCodeCall(app))) {
+            if (call) {
+                rv += call;
+            }
+        }
+        return rv;
     }
 
     private *hash<auto> makePostAuthCall(hash<AsyncCallInfo> call, *hash<auto> new_opts, hash<auto> resp) {
@@ -2657,6 +2687,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         # below
         hash<auto!> wide_config = config;
         config = wide_config;
+        # the options of the app's functions are in the configuration already: only host code can say so
+        bool done = config.post_auth_done === True && !SandboxManager::isRestricted();
+        config -= "post_auth_done";
         hash<auto> orig_config = config;
         *string url = config.url;
         if (!url.val()) {
@@ -2697,7 +2730,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 *TypeScriptAppRestConnection probe = TypeScriptAppRestConnection::getTenantProbe(orig_config,
                     \as_host);
                 foreach *hash<AsyncCallInfo> call in ((post_auth, post_auth_code)) {
-                    if (call) {
+                    if (call && !done) {
                         TypeScriptAppRestConnection::applyPostAuthCall(probe, call, \rv,
                             "tsrest-" + appname.lwr() + "://", as_host);
                     }
