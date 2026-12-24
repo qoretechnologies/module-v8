@@ -55,7 +55,8 @@ class PollHandler inherits AbstractHttpRequestHandler {
         if (path == "bad-redirect") {
             return makeResponse(302, NOTHING, {"Location": "ftp://127.0.0.1/"});
         }
-        int status = (path =~ x/([0-9]{3})/)[0].toInt() ?: 200;
+        # the whole path is the status: a random name can have three digits in it
+        int status = (path =~ x/^([0-9]{3})$/)[0].toInt() ?: 200;
         return makeResponse(status, "ok", {"Content-Type": MimeTypeText});
     }
 
