@@ -40,7 +40,7 @@ const newMessage = QoreAppCreator.createLocalizedTrigger({
     });
   },
   get_example_event_data: () => ({
-    webhookUrl: 'https://webhook.site/',
+    webhookUrl: 'https://example.com/webhook',
     webhook_type: 'webhooks',
     webhook_group: 'sessionWebhooks',
     dataType: 'message',

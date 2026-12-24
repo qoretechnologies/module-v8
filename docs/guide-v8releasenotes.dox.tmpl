@@ -108,6 +108,8 @@
       \c ConnectionOptionError, marked all credential options \c sensitive: \c true, and mapped Magento's 2FA refusal
       to a clear message recommending an integration token or OAuth 1.0a while preserving Magento's own error text
       (<a href="https://github.com/qoretechnologies/qore/issues/8616">issue 8616</a>)
+    - Azure DevOps: the example data of the "New work item" and "Updated work item" triggers is a fixed event and no
+      longer depends on the connection and the options
     - credential connection options across TypeScript apps (API keys, auth/bot/user tokens, client secrets, passwords,
       and post-auth credential hashes) are now marked \c sensitive: \c true so their option values are omitted from
       connection information and masked in the UI

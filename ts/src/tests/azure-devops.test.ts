@@ -297,7 +297,7 @@ describe('Should test Azure DevOps actions', () => {
 
           regInfo = await trigger.webhook_register(
             { ...base_context, opts: { project, itemType: 'Task' } },
-            'https://webhook.site/deee24af-96cb-44ad-a37d-5e1817bcf905'
+            'https://example.com/webhook'
           );
 
           expect(regInfo).toBeDefined();
@@ -308,21 +308,6 @@ describe('Should test Azure DevOps actions', () => {
           const trigger = NewAzureDevOpsWorkItem as TQoreAppActionWithWebhook;
           await trigger.webhook_deregister(base_context, 'https://example.com/webhook', regInfo!);
           regInfo = undefined;
-        });
-
-        itIntegration('Should get example event data for new group trigger', async () => {
-          const trigger = NewAzureDevOpsWorkItem;
-
-          if (!('get_example_event_data' in trigger) || !trigger.get_example_event_data)
-            throw new Error('get_example_event_data not found in trigger');
-
-          const result = await trigger.get_example_event_data({
-            ...base_context,
-            opts: { project } as any,
-          });
-
-          expect(result).toBeDefined();
-          expect(result.eventType).toBe('workitem.created');
         });
       });
 
@@ -342,7 +327,7 @@ describe('Should test Azure DevOps actions', () => {
               ...base_context,
               opts: { project, itemType: 'Task', changedFields: ['System.Title'] },
             },
-            'https://webhook.site/deee24af-96cb-44ad-a37d-5e1817bcf905'
+            'https://example.com/webhook'
           );
 
           expect(regInfo).toBeDefined();
@@ -353,23 +338,6 @@ describe('Should test Azure DevOps actions', () => {
           const trigger = UpdatedAzureDevOpsWorkItem as TQoreAppActionWithWebhook;
           await trigger.webhook_deregister(base_context, 'https://example.com/webhook', regInfo!);
           regInfo = undefined;
-        });
-
-        itIntegration('Should get example event data for new group trigger', async () => {
-          const trigger = UpdatedAzureDevOpsWorkItem;
-
-          if (!('get_example_event_data' in trigger) || !trigger.get_example_event_data)
-            throw new Error('get_example_event_data not found in trigger');
-
-          if (!project) throw new Error('Project not defined');
-
-          const result = await trigger.get_example_event_data({
-            ...base_context,
-            opts: { project, itemType: 'Task', changedFields: ['System.Title'] },
-          });
-
-          expect(result).toBeDefined();
-          expect(result.eventType).toBe('workitem.updated');
         });
       });
     });

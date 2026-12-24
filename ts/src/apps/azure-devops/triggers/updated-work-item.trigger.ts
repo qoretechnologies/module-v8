@@ -4,13 +4,9 @@ import {
   QorusRequest,
   TQoreOptions,
 } from '@qoretechnologies/ts-toolkit';
+import { cloneDeep } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
-import {
-  AZURE_DEVOPS_API_VERSION,
-  AZURE_DEVOPS_APP_NAME,
-  AZURE_DEVOPS_SERVICE_HOOKS_TEST_API_VERSION,
-  AzureDevOpsError,
-} from '../constants';
+import { AZURE_DEVOPS_API_VERSION, AZURE_DEVOPS_APP_NAME, AzureDevOpsError } from '../constants';
 import { getAzureDevOpsProjectAllowedValues } from '../helpers/get-project-allowed-values';
 import { DeregisterAzureDevOpsWebhook } from './constants';
 import { getAzureDevOpsWorkItemFieldAllowedValues } from '../helpers/get-work-item-fields';
@@ -45,6 +41,110 @@ const options = {
     get_element_allowed_values: getAzureDevOpsWorkItemFieldAllowedValues,
   },
 } satisfies TQoreOptions;
+
+const EXAMPLE_USER = {
+  displayName: 'Example User',
+  url: 'https://example.com/example-organization/_apis/Identities/00000000-0000-0000-0000-000000000004',
+  _links: { avatar: { href: 'https://example.com/example-organization/avatars/example-user' } },
+  id: '00000000-0000-0000-0000-000000000004',
+  uniqueName: 'user@example.com',
+  imageUrl: 'https://example.com/example-organization/avatars/example-user',
+  descriptor: 'example-user',
+};
+
+const EXAMPLE_EVENT = {
+  eventType: 'workitem.updated',
+  event: {
+    id: '00000000-0000-0000-0000-000000000002',
+    eventType: 'workitem.updated',
+    publisherId: 'tfs',
+    message: {
+      text: 'Example work item 1 was updated',
+      html: '<b>Example work item 1</b> was updated',
+      markdown: '**Example work item 1** was updated',
+    },
+    detailedMessage: {
+      text: 'Example work item 1 was updated by Example User',
+      html: '<b>Example work item 1</b> was updated by Example User',
+      markdown: '**Example work item 1** was updated by Example User',
+    },
+    resource: {
+      id: 2,
+      workItemId: 1,
+      rev: 2,
+      revisedBy: EXAMPLE_USER,
+      revisedDate: '9999-01-01T00:00:00.000Z',
+      fields: {
+        'System.Rev': { oldValue: '1', newValue: '2' },
+        'System.AuthorizedDate': {
+          oldValue: '2026-01-01T09:00:00.000Z',
+          newValue: '2026-01-02T09:00:00.000Z',
+        },
+        'System.RevisedDate': {
+          oldValue: '2026-01-02T09:00:00.000Z',
+          newValue: '9999-01-01T00:00:00.000Z',
+        },
+        'System.State': { oldValue: 'New', newValue: 'Active' },
+        'System.Reason': { oldValue: 'New defect reported', newValue: 'Approved' },
+        'System.AssignedTo': {
+          oldValue: 'Example User <user@example.com>',
+          newValue: 'Second Example User <second.user@example.com>',
+        },
+        'System.ChangedDate': {
+          oldValue: '2026-01-01T09:00:00.000Z',
+          newValue: '2026-01-02T09:00:00.000Z',
+        },
+        'System.Watermark': { oldValue: '1', newValue: '2' },
+        'Microsoft.VSTS.Common.Severity': { oldValue: '3 - Medium', newValue: '2 - High' },
+      },
+      _links: {
+        self: { href: 'https://example.com/example-organization/_apis/wit/workItems/1/updates/2' },
+        parent: { href: 'https://example.com/example-organization/_apis/wit/workItems/1' },
+        workItemUpdates: {
+          href: 'https://example.com/example-organization/_apis/wit/workItems/1/updates',
+        },
+      },
+      url: 'https://example.com/example-organization/_apis/wit/workItems/1/updates/2',
+      revision: {
+        id: 1,
+        rev: 2,
+        fields: {
+          'System.AreaPath': 'Example Project',
+          'System.TeamProject': 'Example Project',
+          'System.IterationPath': 'Example Project\\Iteration 1',
+          'System.WorkItemType': 'Bug',
+          'System.State': 'Active',
+          'System.Reason': 'Approved',
+          'System.CreatedDate': '2026-01-01T09:00:00.000Z',
+          'System.CreatedBy': EXAMPLE_USER,
+          'System.ChangedDate': '2026-01-02T09:00:00.000Z',
+          'System.ChangedBy': EXAMPLE_USER,
+          'System.Title': 'Example work item',
+          'Microsoft.VSTS.Common.Severity': '2 - High',
+        },
+        multilineFieldsFormat: { 'System.Description': 'html' },
+        url: 'https://example.com/example-organization/_apis/wit/workItems/1/revisions/2',
+      },
+    },
+    resourceVersion: '1.0',
+    resourceContainers: {
+      collection: { id: '00000000-0000-0000-0000-000000000005' },
+      account: { id: '00000000-0000-0000-0000-000000000006' },
+      project: { id: '00000000-0000-0000-0000-000000000007' },
+    },
+    createdDate: '2026-01-02T09:00:01.000Z',
+  },
+  publisherId: 'tfs',
+  consumerId: 'webHooks',
+  consumerActionId: 'httpRequest',
+  consumerInputs: { url: 'https://example.com/webhook' },
+  publisherInputs: {
+    projectId: '00000000-0000-0000-0000-000000000007',
+    workItemType: 'Bug',
+    changedFields: 'System.State',
+  },
+  queuedDate: '2026-01-02T09:00:02.000Z',
+};
 
 const NewWorkItem = QoreAppCreator.createLocalizedTrigger({
   app: AZURE_DEVOPS_APP_NAME,
@@ -82,74 +182,7 @@ const NewWorkItem = QoreAppCreator.createLocalizedTrigger({
     }
   },
   webhook_deregister: DeregisterAzureDevOpsWebhook,
-  get_example_event_data: async (context) => {
-    const { token, organization, project } = getQoreContextRequiredValues({
-      context,
-      optionFields: ['project'],
-      connectionFields: ['token', 'organization'],
-      ErrorClass: AzureDevOpsError,
-    });
-
-    const { itemType, changedFields } = context?.opts || {};
-
-    let subscriptionId: string | undefined;
-    const url = 'https://webhook.site/deee24af-96cb-44ad-a37d-5e1817bcf905';
-
-    try {
-      subscriptionId = await createSubscription({
-        token,
-        organization,
-        project,
-        itemType,
-        changedFields,
-        url,
-      });
-
-      const response = await QorusRequest.post<{ data: any }>(
-        {
-          path: '/_apis/hooks/testnotifications',
-          params: {
-            'api-version': AZURE_DEVOPS_SERVICE_HOOKS_TEST_API_VERSION,
-          },
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          data: {
-            SubscriptionId: subscriptionId,
-            Details: {
-              publisherId: 'tfs',
-              eventType: 'workitem.updated',
-              resourceVersion: '1.0',
-              consumerId: 'webHooks',
-              consumerActionId: 'httpRequest',
-              publisherInputs: {
-                projectId: project,
-                ...(itemType && { workItemType: itemType }),
-                ...(changedFields && { changedFields: changedFields.join(',') }),
-              },
-              consumerInputs: {
-                url,
-              },
-            },
-          },
-        },
-        {
-          url: `https://dev.azure.com/${organization}`,
-          endpointId: AZURE_DEVOPS_APP_NAME,
-        }
-      );
-
-      DeregisterAzureDevOpsWebhook(context, url, { subscriptionId });
-
-      return response?.data?.details;
-    } catch (error) {
-      throw new AzureDevOpsError(
-        `Failed to register webhook for ${humanizeNameTitle(action)}: ${error.message || error}`
-      );
-    }
-  },
+  get_example_event_data: () => cloneDeep(EXAMPLE_EVENT),
 
   event_info: {
     desc: 'Azure DevOps Work Item Updated Event',
