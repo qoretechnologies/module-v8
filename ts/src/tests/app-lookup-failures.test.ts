@@ -426,7 +426,7 @@ describe('nested lookup failures and successful results', () => {
       await cache.get(connection('old'), async () => ['old']);
       now.mockReturnValue(1_000_000 + 5 * 60 * 1000);
       await cache.get(connection('new'), async () => ['new']);
-      expect(cache.entries.size).toBe(1);
+      expect(cache.store.entries.size).toBe(1);
     });
   });
 

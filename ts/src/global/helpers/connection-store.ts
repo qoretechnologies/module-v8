@@ -56,7 +56,8 @@ export class ConnectionStore<T> {
     this.stored = null;
   }
 
-  private async reload(key: string, load: () => Promise<T>): Promise<T> {
+  /** Loads and stores the value of a connection, also if one is stored */
+  async reload(key: string, load: () => Promise<T>): Promise<T> {
     const value = await load();
     this.stored = { key, value, loadedAt: Date.now() };
     return value;

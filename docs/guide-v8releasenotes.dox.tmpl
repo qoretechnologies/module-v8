@@ -25,6 +25,12 @@
     - BambooHR: the lists of fields, of the values of list fields, of time-off types and of file categories are kept for
       each connection; before, two connections to one company shared them for up to 5 minutes
       (<a href="https://github.com/qoretechnologies/module-v8/issues/398">issue 398</a>)
+    - Mailchimp: an audience that was created or renamed later is found, and the list of tables shows it at once; for a
+      name that is not among the audiences they are loaded again if the last load is a minute old or older
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/401">issue 401</a>)
+    - Mailchimp and Freshdesk: a merge field or custom field that was added later appears after 5 minutes; before, the
+      fields stayed the same until the process was restarted or served another connection of the app
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/401">issue 401</a>)
     - Compatibility change for dynamic TypeScript apps: underscores are invalid in the generated \c tsrest-
       URL scheme. Rename apps such as \c my_app to \c my-app and rebuild the index. Registration rejects
       invalid names and cached discovery logs and skips them while continuing to register other apps
