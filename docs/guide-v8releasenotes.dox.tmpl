@@ -14,6 +14,9 @@
       the last load is a minute old or older; before, such a table stayed "not found" until the process was restarted or
       served another connection of the app
       (<a href="https://github.com/qoretechnologies/module-v8/issues/397">issue 397</a>)
+    - BambooHR: the lists of fields, of the values of list fields, of time-off types and of file categories are kept for
+      each connection; before, two connections to one company shared them for up to 5 minutes
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/398">issue 398</a>)
     - Compatibility change for dynamic TypeScript apps: underscores are invalid in the generated \c tsrest-
       URL scheme. Rename apps such as \c my_app to \c my-app and rebuild the index. Registration rejects
       invalid names and cached discovery logs and skips them while continuing to register other apps
