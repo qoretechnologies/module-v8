@@ -215,7 +215,16 @@ class RequestBodiesTest inherits QUnit::Test {
         assertEq("AbortError: The operation was aborted|3|true", call("abort"));
         string err = "ERR_INVALID_ARG_TYPE: the body of a request cannot be of the type FormData: send it with fetch()";
         assertEq(err + "|" + err, call("httpForm"));
+        # fetch(), write() and end() each refuse each of them
+        assertEq((map sprintf("ERR_INVALID_ARG_TYPE: the body of a request cannot be of the type %s: convert it to text "
+            "first, for example with JSON.stringify()", $1),
+            ("Function", "Object", "Object", "Array", "Map", "Date", "Promise")),
+            call("otherObjects").split("|"));
+        # http reads no blob and no stream
+        assertEq((map sprintf("ERR_INVALID_ARG_TYPE: the body of a request cannot be of the type %s: send it with fetch()",
+            $1), ("Blob", "Object")), call("httpOthers").split("|"));
         assertEq((), requests);
+        assertEq("[object Object]", call("responseText"));
     }
 
     pendingTest() {
@@ -245,8 +254,18 @@ class RequestBodiesTest inherits QUnit::Test {
             {"type": NOTHING, "body": <03>, "given": True},
             {"type": NOTHING, "body": binary("a=1+2"), "given": True},
             {"type": NOTHING, "body": binary("object"), "given": True},
+            {"type": NOTHING, "body": binary("buffer"), "given": True},
+            {"type": NOTHING, "body": <4241>, "given": True},
+            {"type": NOTHING, "body": <0506>, "given": True},
+            {"type": NOTHING, "body": binary("12"), "given": True},
+            {"type": NOTHING, "body": binary("false"), "given": True},
             {"type": NOTHING, "body": binary(), "given": False},
         ), (map $1{"type", "body", "given"}, requests));
+        requests = ();
+        # write() and end() each send the value
+        assertEq("sent", call("httpKinds"));
+        assertEq((binary("texttext"), binary("bufferbuffer"), <42414241>, <0303>, binary("a=1+2a=1+2"),
+            binary("objectobject")), (map $1.body, requests));
         requests = ();
         assertEq("sent", call("atOnce"));
         assertEq(("https://api.example.com/upload", "https://api.example.com/mark"), (map $1.url, requests));

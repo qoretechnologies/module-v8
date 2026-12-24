@@ -524,14 +524,19 @@ const _qoreR = (() => {
         return origin[0] + '//' + (auth || '') + origin[1] + (origin[2] ? ':' + origin[2] : '');
     };
 
+    // an object whose text ("[object Object]") is not what the program means to send; a form and a stream are bytes only
+    // once fetch() has read them
+    const isOtherObject = (body) => typeof body === 'function' || (typeof body === 'object' && body !== null
+        && !(body instanceof ArrayBuffer) && !ArrayBuffer.isView(body) && !(body instanceof URLSearchParams)
+        && !(body instanceof String));
+
     const toBuffer = (body) => {
         if (body === undefined || body === null) return undefined;
         if (typeof body === 'string') return Buffer.from(body, 'utf8');
         if (body instanceof ArrayBuffer) return Buffer.from(body);
         if (ArrayBuffer.isView(body)) return Buffer.from(body.buffer, body.byteOffset, body.byteLength);
         if (body instanceof URLSearchParams) return Buffer.from(body.toString(), 'utf8');
-        // only fetch() encodes a form
-        if (body instanceof FormData) throw bodyTypeError(body);
+        if (isOtherObject(body)) throw bodyTypeError(body);
         return Buffer.from(String(body), 'utf8');
     };
 
@@ -741,7 +746,8 @@ const _qoreR = (() => {
     class Response {
         #body;
         constructor(body, init = {}) {
-            this.#body = toBuffer(body) || Buffer.alloc(0);
+            // no body of a request: any other object is its text, as in Node.js
+            this.#body = toBuffer(isOtherObject(body) ? String(body) : body) || Buffer.alloc(0);
             this.status = init.status === undefined ? 200 : init.status;
             this.statusText = init.statusText || '';
             this.headers = init.headers instanceof Headers ? init.headers : new Headers(init.headers);

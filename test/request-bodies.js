@@ -18,6 +18,16 @@ const failed = async (promise) => {
         return (e.code || e.name) + ': ' + e.message;
     }
 };
+const httpFailed = (name, value) => {
+    const r = http.request('http://api.example.com/x', {method: 'POST'});
+    r.on('error', () => {});
+    try {
+        r[name](value);
+        return 'sent';
+    } catch (e) {
+        return e.code + ': ' + e.message;
+    }
+};
 // a stream that counts its chunks and tells whether it was closed
 const counted = (chunk, count) => {
     const state = {chunks: 0, closed: false};
@@ -151,11 +161,20 @@ exports.t = {
         const body = (async function* () { for await (const x of s.body) { if (s.chunks === 3) c.abort(); yield x; } })();
         return [await failed(fetch(Url, {method: 'POST', body, signal: c.signal})), s.chunks, s.closed].join('|');
     },
-    httpForm: async () => {
-        const f = (use) => { try { const r = http.request('http://api.example.com/x', {method: 'POST'}); r.on('error', () => {}); use(r); return 'sent'; }
-            catch (e) { return e.code + ': ' + e.message; } };
-        return f((r) => r.write(forms.text())) + '|' + f((r) => r.end(forms.text()));
+    httpForm: async () => httpFailed('write', forms.text()) + '|' + httpFailed('end', forms.text()),
+    // no body of a request; each gives the same error with fetch() and with http
+    otherObjects: async () => {
+        // http takes a function as a callback
+        const l = [await failed(post(() => 'text'))];
+        for (const v of [{a: 1}, {toString: () => 'text'}, [1, 2], new Map(), new Date(0), Promise.resolve('x')]) {
+            const e = new Set([await failed(post(v)), httpFailed('write', v), httpFailed('end', v)]);
+            l.push(...e);
+        }
+        return l.join('|');
     },
+    httpOthers: () => [...new Set(['write', 'end'].flatMap((n) => [new Blob(['b']), Readable.from(['s'])]
+        .map((v) => httpFailed(n, v))))].join('|'),
+    responseText: () => new Response({a: 1}).text(),
     pending: () => failed(post(new PassThrough())),
 
     // the bodies that need no reading
@@ -165,7 +184,26 @@ exports.t = {
         await sent(new Uint8Array([3]).buffer);
         await sent(new URLSearchParams({a: '1 2'}));
         await sent(new String('object'));
+        await sent(Buffer.from('buffer'));
+        await sent(new Uint16Array([0x4142]));
+        await sent(new DataView(new Uint8Array([4, 5, 6]).buffer, 1));
+        await sent(12);
+        await sent(false);
         return sent(undefined);
+    },
+    // the same with http, each once with write() and once with end()
+    httpKinds: async () => {
+        const kinds = ['text', Buffer.from('buffer'), new Uint16Array([0x4142]), new Uint8Array([3]).buffer, new URLSearchParams({a: '1 2'}),
+            new String('object')];
+        for (const v of kinds) {
+            await new Promise((ok, no) => {
+                const r = http.request(Url, {method: 'POST'}, ok);
+                r.on('error', no);
+                r.write(v);
+                r.end(v);
+            });
+        }
+        return 'sent';
     },
     // sent before fetch() returns, as before: the order of the marks tells
     atOnce: async () => {
