@@ -711,7 +711,9 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             if (*RestSchemaRequestDataProvider p = source.prov) {
                 prov = p;
             }
-            map omap{$1.key} = $1.value, source.omap.pairIterator(), !omap{$1.key};
+            # the declared functions; those of an answer belong to the provider that got it (see AnswerFunctionsHelper)
+            map omap{$1.key} = $1.value, source.omap.pairIterator(),
+                !omap{$1.key} && !AnswerFunctionsHelper::isAnswerKey($1.value.key);
             map romap{$1.key} = $1.value, source.romap.pairIterator(), !romap{$1.key};
             return True;
         }

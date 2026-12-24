@@ -12,6 +12,7 @@
 %requires FsUtil
 %requires HttpServer
 %requires json
+%requires reflection
 %requires Logger
 %requires QUnit
 
@@ -106,6 +107,8 @@ class RequestOptionsTest inherits QUnit::Test {
         addTestCase("a provider that gets another connection", \setConnectionTest());
         addTestCase("the functions of added options", \addedFunctionTest());
         addTestCase("the functions of the type of an added option", \addedTypeTest());
+        addTestCase("the functions of added options of a schema action", \addedSchemaFunctionTest());
+        addTestCase("each provider has only the functions that it retrieved", \ownFunctionsTest());
         addTestCase("the functions of added options at the same time", \addedFunctionSameTimeTest());
         addTestCase("a copy of a provider that is deleted", \deletedCopyTest());
         addTestCase("in a pool of programs in this process", \poolTest());
@@ -617,6 +620,111 @@ class RequestOptionsTest inherits QUnit::Test {
         }
     }
 
+    #! The providers of a schema action use the same type, but not the functions of an answer
+    addedSchemaFunctionTest() {
+        # the name that the added option has for getReferenceData()
+        const string Extra = "dynamic-type/field/ZXh0cmE-extra";
+
+        # checks that a provider of its own has no function with the name, before and after it gets the options
+        code none = sub (string action, string token) {
+            AbstractDataProvider prov = provider(token, action, SchemaApp);
+            values.take();
+            foreach bool retrieved in ((False, True)) {
+                if (retrieved) {
+                    prov.getRequestType();
+                }
+                assertEq(NOTHING, prov.getReferenceData(Extra, {"id": "e" + ++serial}), action + ": " + token);
+            }
+            assertEq((), values.take(), action + ": " + token);
+        };
+
+        # the type of the action is created by the provider that gets the options, or by another one before
+        foreach string action in (("added", "added-kept", "added-value-first")) {
+            if (action == "added-value-first") {
+                none(action, "second");
+            }
+            AbstractDataProvider prov = provider("first", action, SchemaApp);
+            bool added;
+            try {
+                *AbstractDataField f = type(prov, {"kind": "k", "id": "e" + ++serial}).getFields().extra;
+                if (f) {
+                    assertEq(Extra, f.getAttributes().ref_data);
+                    assertEq("held-first", choice(prov, Extra, "first"), action);
+                    added = True;
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                assertTrue(server_used, ex.err + ": " + ex.desc);
+                assertRegex("^(SERIALIZATION-ERROR|OBJECT-INCOMPATIBLE|RUNTIME-TYPE-ERROR)$", ex.err);
+            }
+            map none(action, $1), ("second", "third", "first");
+            if (added) {
+                assertEq("held-first", choice(prov, Extra, "first"), action);
+            }
+            # the provider that all others are copied from
+            assertEq(NOTHING, TypeScriptActionInterface::getAppDataProvider(SchemaApp).getChildProviderEx(action)
+                .getReferenceData(Extra, {"id": "e" + ++serial}), action);
+        }
+
+        # the declared functions are used by every provider
+        foreach string token in (("second", "third", "first")) {
+            AbstractDataProvider prov = provider(token, "added", SchemaApp);
+            prov.getRequestType();
+            assertEq("id-" + token, choice(prov, "id", token));
+        }
+
+        # and so are those of the fields of a retrieved type
+        foreach string token in (("first", "second", "third", "first")) {
+            AbstractDataProvider prov = provider(token, "part-type", SchemaApp);
+            hash<auto> options = {"id": "e" + ++serial, "line": "x"};
+            DataProviderDataContextHelper data(options);
+            AbstractDataField part = prov.getRequestTypeWithOptions(options).getFields().part;
+            DataProviderContextHelper current(prov);
+            hash<string, AbstractDataField> fields = cast<HashDataType>(part.getType()).getFields();
+            foreach string name in (("line", "step")) {
+                assertEq(name + "-" + token, regex_subst(fields{name}.getAllowedValues()[0].value, "-[0-9]+$", ""));
+            }
+        }
+    }
+
+    #! Returns the keys of the functions of answers that the provider has
+    private hash<string, bool> answerKeys(AbstractDataProvider prov) {
+        Class cls = Class::forName("TypeScriptActionDataProviderBase");
+        hash<string, bool> rv = {};
+        foreach string name in (("omap", "eomap", "dmap", "drmap", "dtmap", "dvmap")) {
+            *hash<string, hash<AsyncCallInfo>> calls = cls.getNormalMember(name).getValue(prov);
+            map rv{$1.key} = True, calls.iterator(), $1.key =~ /^answer:/;
+        }
+        return rv;
+    }
+
+    ownFunctionsTest() {
+        foreach list<string> i in (((App, "holding"), (App, "event-holding"), (SchemaApp, "added-own"))) {
+            (string app, string action) = i;
+            foreach string token in (("first", "second", "third", "first")) {
+                string what = action + ": " + token;
+                AbstractDataProvider prov = provider(token, action, app);
+                assertEq({}, answerKeys(prov), what);
+                # the type of the action, without the options of a request
+                type(prov);
+                assertEq({}, answerKeys(prov), what);
+                # the functions of the added options
+                type(prov, {"kind": "k", "id": "f" + ++serial, "other": "f" + serial});
+                hash<string, bool> own = answerKeys(prov);
+                # the type of a schema action has the added options for the provider that created it
+                if (app == App || $# == 0) {
+                    assertTrue(own.val(), what);
+                }
+                # a copy with the same connection has them, one with another connection does not
+                assertEq(own, answerKeys(prov.copy()), what);
+                assertEq({}, answerKeys(cast<TypeScriptActionDataProviderBase>(prov)
+                    .copyForConnection(connection("other", app))), what);
+            }
+            # the provider that all others are copied from
+            assertEq({}, answerKeys(TypeScriptActionInterface::getAppDataProvider(app).getChildProviderEx(action)),
+                action);
+        }
+    }
+
     #! The type of an added option of a schema action can have functions, which belong to the provider as well
     addedTypeTest() {
         AbstractDataProvider prov = provider("first", "added-type", SchemaApp);
@@ -791,6 +899,7 @@ class RequestOptionsTest inherits QUnit::Test {
         server_used = True;
         # first: with a single helper process, all the calls use the functions that it has
         declaredFunctionTest();
+        addedSchemaFunctionTest();
         schemaTest();
         ownValueTest();
         requestTests("act");

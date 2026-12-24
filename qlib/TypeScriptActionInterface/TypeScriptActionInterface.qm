@@ -507,7 +507,8 @@ rest_modifiers: {
       for each request and its connection, also in the processes that the server starts; a value that was retrieved is
       used again for up to 10 minutes for the same connection options and option values
     - the functions of the options that other options add belong to the data provider that retrieved these options; an
-      added option with the name of a declared option does not change the function of the declared option
+      added option with the name of a declared option does not change the function of the declared option, and the
+      providers of an action that share its type do not share these functions
     - a data provider that gets another connection with
       @ref TypeScriptActionInterface::TypeScriptActionDataProviderBase::setConnection() "setConnection()" retrieves its
       types and options again

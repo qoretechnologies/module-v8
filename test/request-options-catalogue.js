@@ -103,6 +103,22 @@ exports.actionsCatalogue = {
             "id": {"get_allowed_values": allowed("id")}}});
         api.registerAction({...schema, "action": "inner-field", "openapi_path": "/items/POST",
             "override_options": {"kind": kind(), "group.inner": {"get_allowed_values": allowed("inner")}}});
+        // an added option with a function that uses the context of the request that it was made for
+        const extra = {"kind": text("kind", {"get_dependent_options": async (ctx) => ({
+            "extra": text("extra", {"get_allowed_values": async () => await allowed("held")(ctx)}),
+        })})};
+        api.registerAction({...schema, "action": "added", "openapi_path": "/ids/POST",
+            "override_options": {...extra, "id": {"get_allowed_values": allowed("id")}}});
+        for (const name of ["added-kept", "added-value-first", "added-own"]) {
+            api.registerAction({...schema, "action": name, "openapi_path": "/ids/POST", "override_options": extra});
+        }
+        // the fields of an option come from a function, and their functions use the context of the caller
+        api.registerAction({...schema, "action": "part-type", "openapi_path": "/ids/POST", "override_options": {
+            "part": desc("part", {"type": "hash", "get_dynamic_type": async (ctx) => ({"type": "hash", "fields": {
+                "line": text("line", {"get_allowed_values": allowed("line")}),
+                "step": text("step", {"depends_on": ["line"], "get_allowed_values": allowed("step")}),
+            }})}),
+        }});
         // the type of the added option comes from a function, and has a function in a field of a field
         api.registerAction({...schema, "action": "added-type", "openapi_path": "/ids/POST", "override_options": {
             "kind": text("kind", {"get_dependent_options": async (ctx) => ({
