@@ -230,6 +230,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     - no redirect is followed after the time limit of the call
     - a compressed response is unpacked before the program gets it: its \c Content-Encoding header does not name that
       coding any more, and its \c Content-Length header, if any, is the length of the unpacked body
+    - a \c Response that the program makes from a stream has the data of the stream as its body
     - every request of a call is made with the call's own context (its sandbox, the host's egress policy and meter,
       and its stop), on whichever thread the program's code makes it: code that an \c await, a timer or a promise
       resumes runs on other threads than the call's own; a request of a program that serves no call is refused
@@ -720,6 +721,10 @@ rest_modifiers: {
       node-fetch, which the libraries of the Airtable and QuickBooks apps use to ask for compressed responses (see
       @ref typescriptactioninterface_tenants)
     - the error of a request to a URL with user information says that the address is to be entered without it
+    - an answer that a library makes again from a stream of its body (<tt>new Response(stream)</tt>), as axios does if
+      it has a limit for the size of a response, is read right in a tenant's program: 10 actions of the SendGrid app
+      gave the text <tt>[object ReadableStream]</tt>, an empty list or nothing, 7 lists of values reported an error and
+      the other 6 were empty (<a href="https://github.com/qoretechnologies/module-v8/issues/405">issue 405</a>)
 
     @section TypeScriptActionInterface_v1_1 TypeScriptActionInterface v1.1
     - Added support for Google apps.
