@@ -114,7 +114,8 @@ public hashdecl TsTenantLimits {
     \c TS-TENANT-TIMEOUT (the call's time limit; the program is discarded), \c TS-TENANT-EGRESS-DENIED (a request
     refused by the sandbox or by the host's hook), \c TS-TENANT-LIMIT (the concurrency or memory limit),
     \c TS-TENANT-APP-UNSUPPORTED (the app needs a builtin of Node.js that tenants do not get; the args are a hash with
-    \c app and \c builtin), \c TS-TENANT-HOOK-MISSING (a tenant's call that the host has not given the hooks for: the
+    \c app and \c builtin; raised while the function of a call runs, it is for that call only),
+    \c TS-TENANT-HOOK-MISSING (a tenant's call that the host has not given the hooks for: the
     args are a hash with \c hook) and \c TS-TENANT-ACTION-ERROR (an error of the action); their args are plain data and never
     contain credentials or request headers.
 
@@ -243,6 +244,7 @@ public class TenantActionRunner {
         static bool internal_set = TsaiProcessState::setInternal({
             "runnerReleaseConcurrency": \TenantActionRunner::releaseConcurrencyInternal(),
             "runnerReleaseEventProgram": \TenantActionRunner::releaseEventProgramInternal(),
+            "runnerMapError": \TenantActionRunner::mapErrorInternal(),
             "runnerSetProgramCall": \TenantActionRunner::setProgramCall(),
         });
 
@@ -280,7 +282,8 @@ public class TenantActionRunner {
         #! the number of running calls per tenant
         static hash<string, int> running;
 
-        #! the apps that tenants cannot run; a known refused builtin is recorded when available
+        #! the apps that tenants cannot run, found by probeApps() or by the build of a program, never by a call; a
+        #! known refused builtin is recorded when available
         static hash<string, hash<auto>> unsupported;
 
         #! the actions that tenants cannot run, found by probeApps(): app -> action -> {builtin, package}
@@ -1304,6 +1307,14 @@ public class TenantActionRunner {
 
     #! Maps an exception of an event function to the defined error, as an exception hash
     static hash<ExceptionInfo> mapError(string app, hash<ExceptionInfo> ex) [dom=PROCESS_CONTROL] {
+        return TenantActionRunner::mapErrorInternal(app, ex);
+    }
+
+    #! Maps an exception of an event function to the defined error, for the module's own code
+    /** The thread of an event function has the restrictions of the Program that started it, which can be one that must
+        not call mapError()
+    */
+    private:internal static hash<ExceptionInfo> mapErrorInternal(string app, hash<ExceptionInfo> ex) {
         try {
             TenantActionRunner::rethrowMapped(app, ex);
         } catch (hash<ExceptionInfo> mapped) {
@@ -1331,7 +1342,8 @@ public class TenantActionRunner {
         condition) before \c main, and bare names from the roots that are \c node_modules directories too.  A
         dynamic \c import(), which the restricted program refuses whatever it imports, is a finding as a refused
         builtin is (reported as \c "import()"), and so is a package outside of the program's roots, which the
-        program refuses to load.  The runtime refusal of a builtin stays the backstop.
+        program refuses to load.  The runtime refusal of a builtin stays the backstop; it is for the call only, and
+        does not make the app unavailable.
 
         @return a hash by app: \c available (if tenants can run the app), \c builtin and \c package (the builtin
         that the load or the shared code needs, and the package that requires it, if refused), \c error (a load or dependency scan
@@ -1357,7 +1369,7 @@ public class TenantActionRunner {
                 hash<auto> pgm = call_function(build, app);
                 TsaiProcessState::Internal.poolUnmapProgram(pgm.id);
             } catch (hash<ExceptionInfo> ex) {
-                hash<ExceptionInfo> mapped = TenantActionRunner::mapError(app, ex);
+                hash<ExceptionInfo> mapped = TenantActionRunner::mapBuildError(app, ex);
                 r.available = False;
                 if (mapped.err == ErrorUnsupported) {
                     r.builtin = mapped.arg.builtin;
@@ -1940,6 +1952,18 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         }
     }
 
+    #! Maps an exception of the build of an app's program; an app whose build is refused is recorded as unsupported
+    /** The record is for all callers: the build of an app runs with no data of a call
+    */
+    private:internal static hash<ExceptionInfo> mapBuildError(string app, hash<ExceptionInfo> ex) {
+        hash<ExceptionInfo> mapped = TenantActionRunner::mapErrorInternal(app, ex);
+        if (mapped.err == ErrorUnsupported && mapped.arg.builtin) {
+            AutoLock al(lock);
+            unsupported{app} = {"builtin": mapped.arg.builtin};
+        }
+        return mapped;
+    }
+
     #! Raises the defined error for an exception of a call: plain-data args, no credentials or headers
     private:internal static rethrowMapped(string app, hash<ExceptionInfo> ex) {
         string desc = ex.desc ?? "";
@@ -1947,10 +1971,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             throw ErrorEgress, "a request of the action was refused by the network policy";
         }
         if (*string builtin = (desc =~ x/QORE_TENANT_DENIED_BUILTIN: (.*) is not available/)[0]) {
-            {
-                AutoLock al(lock);
-                unsupported{app} = {"builtin": builtin};
-            }
+            # the refusal is for this call only: only a build and probeApps() record one (see mapBuildError())
             throw ErrorUnsupported, sprintf("app %y cannot run for tenants: it needs %y", app, builtin),
                 {"app": app, "builtin": builtin};
         }
@@ -2134,7 +2155,8 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             return call_function(build, app);
         } catch (hash<ExceptionInfo> ex) {
             defer_thread_cancel(\TenantActionRunner::doReleaseProgram(), tenant, app);
-            TenantActionRunner::rethrowMapped(app, ex);
+            hash<ExceptionInfo> mapped = TenantActionRunner::mapBuildError(app, ex);
+            throw mapped.err, mapped.desc, mapped.arg;
         }
     }
 
@@ -2505,7 +2527,7 @@ class TenantEventSource {
         if (!stop_flag && !error) {
             error = js.isOverHeap()
                 ? TenantEventSource::heapError(app, tenant, heap_limit, js.getOverHeapSize())
-                : TenantActionRunner::mapError(app, ex);
+                : TsaiProcessState::Internal.runnerMapError(app, ex);
         }
     }
 

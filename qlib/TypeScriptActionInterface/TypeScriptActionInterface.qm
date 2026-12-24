@@ -220,7 +220,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       registry's hooks (<tt>DataProvider::getModuleHostHooks()</tt>)
     - an app that needs a builtin of Node.js that tenants do not get is refused for tenants
       (\c TS-TENANT-APP-UNSUPPORTED), and
-      @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" reports it unavailable
+      @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" reports it unavailable once
+      @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()" or the load of the app has found
+      it.  A refusal while an action or an event function runs is for that call only: other calls are not refused for
+      it, and the app is still reported as available.  With a host that does not call \c probeApps(), each call of
+      such an app is refused by itself
     - the apps of the master catalogue and of the scripts of \c QORE_TYPESCRIPT_ACTION_SCRIPTS run for tenants with no
       call of the host: the module records the catalogue that registered each app
     - sandboxed code that uses the module's data providers and connections directly (actions, records, allowed
@@ -379,6 +383,12 @@ rest_modifiers: {
       it has a limit for the size of a response, is read right in a tenant's program: 10 actions of the SendGrid app
       gave the text <tt>[object ReadableStream]</tt>, an empty list or nothing, 7 lists of values reported an error and
       the other 6 were empty (<a href="https://github.com/qoretechnologies/module-v8/issues/405">issue 405</a>)
+    - @b behaviour @b change: a builtin of Node.js that tenants do not get, refused while an action or an event function
+      runs, raises \c TS-TENANT-APP-UNSUPPORTED for that call; the build of an app's program and
+      @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()" record an app as unavailable
+      (see @ref typescriptactioninterface_tenants)
+    - the error of an event function of a tenant reaches a caller whose %Program has the parse option
+      \c PO_NO_PROCESS_CONTROL, where the event source ended without one
     - the error of an app's post-auth function (\c set_options_post_auth, \c set_options_post_auth_code) is raised
       as \c CONNECTION-OPTION-ERROR or \c TYPESCRIPT-POST-AUTH-ERROR with the app's display name and the function's
       own message, where it was only logged and the connection went on without the function's options, so that an

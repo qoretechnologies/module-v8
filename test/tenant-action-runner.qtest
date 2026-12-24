@@ -25,6 +25,9 @@ class EgressHandler inherits AbstractHttpRequestHandler {
 
     hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
         # a request that work left by a call makes after the call returned: must never arrive
+        if (hdr.path =~ /refusal-text/) {
+            return makeResponse(200, "QORE_TENANT_DENIED_BUILTIN: any is not available in a restricted program");
+        }
         if (hdr.path =~ /late-work/) {
             late_requests.inc();
         }
@@ -158,8 +161,8 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         addTestCase("with the module's in-process pool, a sandboxed caller's calls still run in its program",
             \inProcessPoolTest());
         addTestCase("the meter gets the bytes that were sent: none for a refused request", \egressMeterTest());
-        # last: the app is refused for every tenant once an action needs a builtin that tenants do not get
-        addTestCase("a builtin that tenants do not get", \unsupportedTest());
+        addTestCase("a builtin that tenants do not get is refused for the call that needs it", \unsupportedTest());
+        addTestCase("the error of a call changes nothing for other calls", \errorTextTest());
         set_return_value(main());
     }
 
@@ -298,18 +301,72 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
     }
 
     unsupportedTest() {
-        Program p = tenant("a");
-        hash<auto> info = TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "a"}, App, "echo");
-        assertTrue(info.tenant_available);
+        checkAvailable();
+        # a file that exists and is outside of the program's directories, whose name comes from the call
+        string file = tmp.path + "/outside.js";
+        {
+            File f();
+            f.open2(file, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+            f.write("module.exports = 1;\n");
+        }
         # fs is a builtin of the load phase: the program is sealed before the tenant's first call, so it is refused
-        hash<auto> rv = run(p, "a", "need-fs", NOTHING);
-        assertEq("TS-TENANT-APP-UNSUPPORTED", rv.err, sprintf("%y", rv));
-        assertEq({"app": App, "builtin": "fs"}, rv.arg);
-        # the app is now marked unavailable for tenants, and refused for every tenant
-        info = TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "a"}, App, "echo");
-        assertFalse(info.tenant_available);
-        assertEq("fs", info.tenant_unsupported_builtin);
-        assertEq("TS-TENANT-APP-UNSUPPORTED", run(tenant("z"), "z", "echo", NOTHING).err);
+        foreach hash<auto> c in (
+            {"action": "need-fs", "builtin": "^fs$"},
+            {"action": "need-fs-await", "builtin": "^fs$"},
+            {"action": "need-file", "req": {"file": file}, "builtin": "outside\\.js"},
+            {"action": "need-import", "builtin": "^import\\(\\)$"},
+            {"action": "need-exit", "builtin": "^process\\.exit$"},
+        ) {
+            hash<auto> rv = run(tenant("a"), "a", c.action, c.req);
+            assertEq("TS-TENANT-APP-UNSUPPORTED", rv.err, sprintf("%s: %y", c.action, rv));
+            assertEq(App, rv.arg.app, c.action);
+            assertRegex(c.builtin, rv.arg.builtin, c.action);
+            # the refusal is for that call only: the app stays available, for every tenant and for the host
+            checkAvailable("outside.js");
+        }
+    }
+
+    #! an error with the text of a refusal is for that call only, wherever the text comes from
+    errorTextTest() {
+        string text = "QORE_TENANT_DENIED_BUILTIN: any is not available in a restricted program";
+        hash<auto> rv = run(tenant("a"), "a", "throw-text", {"text": "ordinary"});
+        assertEq("TS-TENANT-ACTION-ERROR", rv.err, sprintf("%y", rv));
+        # an argument that the app repeats in its error
+        rv = run(tenant("a"), "a", "throw-text", {"text": text});
+        assertTrue(exists rv.err, sprintf("%y", rv));
+        assertRegex("any", rv.desc);
+        checkAvailable();
+        # the answer of a server
+        rv = run(tenant("a", netSandbox()), "a", "throw-text", {"url": sprintf("http://127.0.0.1:%d/refusal-text", port)});
+        assertTrue(exists rv.err, sprintf("%y", rv));
+        assertRegex("any", rv.desc);
+        checkAvailable();
+        # the error of a call of the host
+        try {
+            TenantActionRunner::exec(<TsTenantContext>{"tenant": "a"}, App, "throw-text", {"text": text});
+            fail("no exception");
+        } catch (hash<ExceptionInfo> ex) {
+            assertRegex("^TS-TENANT-", ex.err);
+        }
+        checkAvailable();
+    }
+
+    #! checks that another tenant and the host can use the app, and get nothing of the call before
+    private checkAvailable(*string text) {
+        hash<auto> info = TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "z"}, App, "echo");
+        assertTrue(info.tenant_available, sprintf("%y", info));
+        assertFalse(exists info.tenant_unsupported_builtin);
+        hash<auto> rv = run(tenant("z"), "z", "echo", {"x": 1});
+        assertFalse(exists rv.err, sprintf("%y", rv));
+        assertEq({"x": 1}, rv.result.req, sprintf("%y", rv));
+        # an error of another call too: it is the one of that call
+        hash<auto> error = run(tenant("z"), "z", "throw", NOTHING);
+        assertEq("boom", error.desc, sprintf("%y", error));
+        auto host = TenantActionRunner::exec(<TsTenantContext>{"tenant": "h"}, App, "echo", {"x": 1});
+        assertEq({"x": 1}, host.req);
+        if (text) {
+            assertEq(-1, sprintf("%y", (info, rv, error, host)).find(text));
+        }
     }
 
     errorTest() {
