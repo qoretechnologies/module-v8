@@ -475,6 +475,8 @@ rest_modifiers: {
     - the allowed values and default values of the options of an action and of the fields of an event type are resolved
       for each request and its connection, also in the processes that the server starts; a value that was retrieved is
       used again for up to 10 minutes for the same connection options and option values
+    - the functions of the options that other options add belong to the data provider that retrieved these options; an
+      added option with the name of a declared option does not change the function of the declared option
     - a data provider that gets another connection with
       @ref TypeScriptActionInterface::TypeScriptActionDataProviderBase::setConnection() "setConnection()" retrieves its
       types and options again

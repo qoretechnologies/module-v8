@@ -643,6 +643,12 @@ class TsaiProcessState {
         #! Server lock
         static Mutex sm();
 
+        #! Makes each registration in @ref acmap and @ref acmap_raw a single change
+        static Mutex acm();
+
+        #! Gives a number to each field that has functions of an answer; see TypeScriptDataField
+        static Sequence answer_seq(1);
+
         #! Global async call map: call key -> call
         static hash<string, hash<AsyncCallInfo>> acmap = {};
 
@@ -1007,6 +1013,14 @@ class TsaiProcessState {
                 call.async_call = TsaiProcessState::guardCall(call.async_call);
                 return key;
             }
+            # a function of an answer belongs to the provider that got the answer; its key is never in the call map
+            if (AnswerFunctionsHelper::get()) {
+                key = AnswerFunctionsHelper::KeyPrefix + key;
+                call.key = key;
+                call.async_call = TsaiProcessState::guardCall(call.async_call);
+                return key;
+            }
+            AutoLock al(acm);
             if (acmap{key} && ((acmap{key} - ("key", "async_call")) == (call - ("key", "async_call")))
                 && (acmap_raw{key} == call.async_call || acmap{key}.async_call == call.async_call)) {
                 # function is being reused
@@ -1047,6 +1061,11 @@ class TsaiProcessState {
         @throw ASYNC-CALL-ERROR no call with the given key is registered
     */
     static hash<AsyncCallInfo> findCall(*ActionFunctionContext fctx, string key) {
+        return TsaiProcessState::findOwnCall(fctx, key) ?? TsaiProcessState::getCall(key);
+    }
+
+    #! Returns a call from the maps of the given provider, if any
+    static *hash<AsyncCallInfo> findOwnCall(*ActionFunctionContext fctx, string key) {
         if (fctx) {
             foreach *hash<string, hash<AsyncCallInfo>> calls in ((fctx.omap, fctx.eomap, fctx.dmap, fctx.drmap,
                     fctx.dtmap, fctx.dvmap)) {
@@ -1057,7 +1076,6 @@ class TsaiProcessState {
                 }
             }
         }
-        return TsaiProcessState::getCall(key);
     }
 
     #! Returns a registered call; the module's own code uses it to make the call, also for sandboxed callers
@@ -1278,6 +1296,44 @@ class CatalogueRegistrationHelper {
         return _tsai_catalogue_registration;
     }
 }
+
+#! Thread-local flag: the functions of an answer are registered (see AnswerFunctionsHelper)
+thread_local *bool _tsai_answer_functions;
+
+#! Marks the processing of an answer that can have functions, such as the options that depend on other options
+/** The functions stay in the provider that got the answer: they can hold values of its request.  They are not in the
+    process-wide call map, and their keys have a prefix, so that no other lookup finds them.
+*/
+class AnswerFunctionsHelper {
+    public {
+        #! The prefix of the key of a function of an answer
+        const KeyPrefix = "answer:";
+    }
+
+    private {
+        *bool old;
+    }
+
+    constructor() {
+        old = _tsai_answer_functions;
+        _tsai_answer_functions = True;
+    }
+
+    destructor() {
+        _tsai_answer_functions = old;
+    }
+
+    #! Returns True if the functions of an answer are registered; an app that is registered meanwhile is no answer
+    static bool get() {
+        return _tsai_answer_functions && !CatalogueRegistrationHelper::get();
+    }
+
+    #! Returns True for the key of a function of an answer
+    static bool isAnswerKey(*string key) {
+        return key.val() && key.equalPartial(KeyPrefix);
+    }
+}
+
 #! Thread-local storage for closures captured during pool clone mode
 thread_local *hash<string, code> _pool_clone_closures;
 

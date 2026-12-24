@@ -53,6 +53,29 @@ exports.actionsCatalogue = {
         api.registerAction({...action, "action": "adds", "options": {"other": text("other"), "kind": text("kind", {
             "get_dependent_options": async () => ({"added": text("added", {"depends_on": ["other"]})}),
         })}});
+        // the functions of the added options use the context of the request that they were made for
+        const held = async (ctx) => ({
+            "choice": text("choice", {"get_allowed_values": async () => await allowed("held")(ctx)}),
+            "more": desc("more", {"type": {"type": "hash", "fields": {
+                "inner": text("inner", {"get_allowed_values": async () => await allowed("held")(ctx)}),
+                "inners": desc("inners", {"type": "list", "element_type": "string",
+                    "get_element_allowed_values": async () => await allowed("held")(ctx)}),
+                "start": text("start", {"get_default_value": async () => await get("held-start", ctx)}),
+                "typed": desc("typed", {"type": "hash", "get_dynamic_type": async () => ({"type": "hash", "fields": {
+                    "name": text("name", {"default_value": await get("held-type", ctx)}),
+                }})}),
+            }}}),
+        });
+        const holding = {"options": {"kind": text("kind", {"get_dependent_options": held}), "other": text("other"),
+            "choice": text("choice", {"get_allowed_values": allowed("choice")})}};
+        api.registerAction({...action, ...holding, "action": "holding"});
+        api.registerAction({...event, ...holding, "action": "event-holding",
+            "event_info": {"desc": "test", "type": {"type": "hash", "fields": {"id": text("id")}}}});
+        // a value that is not a function
+        api.registerAction({...action, "action": "promise", "options": {"kind": text("kind", {
+            "get_dependent_options": async (ctx) => ({"choice": text("choice",
+                {"get_allowed_values": allowed("held")(ctx)})}),
+        })}});
         // types and options that the server gives
         api.registerAction({...action, "action": "types", "options": {"kind": kind(), "other": text("other")},
             "get_dynamic_request_type": async (ctx) => ({"type": "hash", "fields": await named("types")(ctx)}),
@@ -80,5 +103,15 @@ exports.actionsCatalogue = {
             "id": {"get_allowed_values": allowed("id")}}});
         api.registerAction({...schema, "action": "inner-field", "openapi_path": "/items/POST",
             "override_options": {"kind": kind(), "group.inner": {"get_allowed_values": allowed("inner")}}});
+        // the type of the added option comes from a function, and has a function in a field of a field
+        api.registerAction({...schema, "action": "added-type", "openapi_path": "/ids/POST", "override_options": {
+            "kind": text("kind", {"get_dependent_options": async (ctx) => ({
+                "typed": desc("typed", {"type": "hash", "get_dynamic_type": async () => ({"type": "hash", "fields": {
+                    "part": desc("part", {"type": {"type": "hash", "fields": {
+                        "start": text("start", {"get_default_value": async () => await get("held-start", ctx)}),
+                    }}}),
+                }})}),
+            })}),
+        }});
     },
 };

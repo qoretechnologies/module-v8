@@ -83,6 +83,8 @@ class RequestOptionsTest inherits QUnit::Test {
 
         HttpServer server;
         ValueHandler values();
+        #! the programs of the app
+        JavaScriptProgramPool pool;
         #! the file with the schema of the second app
         string schema;
         #! True if the server for helper processes runs
@@ -102,6 +104,11 @@ class RequestOptionsTest inherits QUnit::Test {
         addTestCase("the values that are allowed", \ownValueTest());
         addTestCase("two connections at the same time", \sameTimeTest());
         addTestCase("a provider that gets another connection", \setConnectionTest());
+        addTestCase("the functions of added options", \addedFunctionTest());
+        addTestCase("the functions of the type of an added option", \addedTypeTest());
+        addTestCase("the functions of added options at the same time", \addedFunctionSameTimeTest());
+        addTestCase("a copy of a provider that is deleted", \deletedCopyTest());
+        addTestCase("in a pool of programs in this process", \poolTest());
         addTestCase("in a helper process", \processTest());
         set_return_value(main());
     }
@@ -167,11 +174,11 @@ class RequestOptionsTest inherits QUnit::Test {
                 "enable_h3": False,
             }).port));
 
-        JavaScriptProgramPool pool("var exports = {};\nasync function runWithTimeout(p, d) { "
+        pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
             "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
-            sub (JavaScriptProgram pgm) {});
-        pool.getProgram().getGlobal().exports.actionsCatalogue.registerAppActions(
-            TypeScriptActionInterface::getInterface());
+            sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
         TypeScriptActionInterface::initApp(App, True);
         TypeScriptActionInterface::initApp(SchemaApp, True);
     }
@@ -568,14 +575,228 @@ class RequestOptionsTest inherits QUnit::Test {
         assertEq((), wrong);
     }
 
+    #! Returns the only allowed value of an option without the version, and checks who requested it
+    private *string choice(AbstractDataProvider prov, string option, string token) {
+        values.take();
+        *string rv = prov.getReferenceData(option, {"other": "c" + ++serial})[0].value;
+        assertEq((), (select values.take(), $1.find("-" + token + "-") < 0), option + ": the token of the requests");
+        return rv ? regex_subst(rv, "-[0-9]+$", "") : NOTHING;
+    }
+
+    #! Gets the options that depend on others; a helper process cannot return those of an API action
+    private *hash<string, hash<ActionOptionInfo>> addedOptions(AbstractDataProvider prov, string action) {
+        hash<auto> options = {"kind": "k", "other": "f" + ++serial};
+        try {
+            return prov.tryGetActionOptionsWithOptions(DataProviderActionCatalog::getAppActionEx(App, action),
+                options);
+        } catch (hash<ExceptionInfo> ex) {
+            assertTrue(server_used, ex.err + ": " + ex.desc);
+            assertRegex("^(SERIALIZATION-ERROR|OBJECT-INCOMPATIBLE)$", ex.err);
+        }
+    }
+
+    #! A declared option has its own function, also if an added option has the same name
+    private declaredFunctionTest() {
+        foreach string action in (("holding", "event-holding")) {
+            foreach list<string> tokens in ((("first", "second"), ("second", "first"))) {
+                assertEq("choice-" + tokens[1], choice(provider(tokens[1], action), "choice", tokens[1]), action);
+                addedOptions(provider(tokens[0], action), action);
+                foreach string token in (tokens) {
+                    assertEq("choice-" + token, choice(provider(token, action), "choice", token), action);
+                }
+            }
+        }
+    }
+
+    #! A description with another value in place of a function is refused
+    private promiseTest() {
+        foreach string token in (("first", "second")) {
+            assertThrows("RUNTIME-TYPE-ERROR", sub () {
+                type(provider(token, "promise"), {"kind": "k", "other": "p" + ++serial});
+            });
+        }
+    }
+
+    #! The type of an added option of a schema action can have functions, which belong to the provider as well
+    addedTypeTest() {
+        AbstractDataProvider prov = provider("first", "added-type", SchemaApp);
+        AbstractDataField typed = type(prov, {"kind": "k", "id": "a" + ++serial}).getFields().typed;
+        AbstractDataField start;
+        {
+            # the type is retrieved with the provider in the context of the thread
+            DataProviderContextHelper current(prov);
+            start = cast<HashDataType>(cast<HashDataType>(typed.getType()).getFields().part.getType()).getFields()
+                .start;
+        }
+        assertRegex("^held-start-first-", start.getDefaultValue());
+        string key = start.getAttributes().get_default_value;
+        assertThrows("ASYNC-CALL-ERROR", sub () { TypeScriptActionInterface::getCall(key); });
+    }
+
+    #! The functions that come with added options belong to the provider that requested the options
+    addedFunctionTest() {
+        declaredFunctionTest();
+        promiseTest();
+
+        AbstractDataProvider first = provider("first", "holding");
+        AbstractDataProvider second = provider("second", "holding");
+        code more = hash<string, AbstractDataField> sub (AbstractDataProvider prov) {
+            return cast<HashDataType>(type(prov, {"kind": "k", "other": "f" + ++serial}).getFields().more.getType())
+                .getFields();
+        };
+        hash<string, AbstractDataField> fields = more(first);
+        hash<string, AbstractDataField> other_fields = more(second);
+        string inner = fields.inner.getAttributes().ref_data;
+        assertEq(inner, other_fields.inner.getAttributes().ref_data);
+        assertEq("held-first", choice(first, inner, "first"));
+        assertEq("held-second", choice(second, inner, "second"));
+        # the second provider is asked first here, and the other way round for new values
+        assertRegex("^held-start-second-", other_fields.start.getDefaultValue());
+        assertRegex("^held-start-first-", fields.start.getDefaultValue());
+        HashDataType third = cast<HashDataType>(type(provider("third", "holding"),
+            {"kind": "k", "other": "f" + ++serial}).getFields().more.getType());
+        assertRegex("^held-start-third-", third.getFields().start.getDefaultValue());
+        assertRegex("^held-start-second-", other_fields.start.getDefaultValue());
+
+        # the options for a form
+        foreach string token in (("fourth", "fifth", "fourth")) {
+            hash<string, AbstractDataField> added = cast<HashDataType>(addedOptions(provider(token, "holding"),
+                "holding").more.type).getFields();
+            assertRegex("^held-start-" + token + "-", added.start.getDefaultValue(), token);
+        }
+
+        # nor does another answer for the same connection use the values of the first one
+        values.take();
+        assertRegex("^held-start-first-", fields.start.getDefaultValue());
+        assertEq((), values.take());
+        AbstractDataField other_answer = more(provider("first", "holding")).start;
+        values.take();
+        assertRegex("^held-start-first-", other_answer.getDefaultValue());
+        assertEq(1, values.take().size());
+
+        # the type of a field from a function of the answer, whose own fields have functions as well
+        AbstractDataProvider typed = provider("first", "holding");
+        AbstractDataProvider other_typed = provider("second", "holding");
+        AbstractDataField typed_field = more(typed).typed;
+        AbstractDataField other_typed_field = more(other_typed).typed;
+        foreach hash<auto> i in ({"second": other_typed_field, "first": typed_field}.pairIterator()) {
+            AbstractDataProviderType t = i.value.getType();
+            assertRegex("^held-type-" + i.key + "-", cast<HashDataType>(t).getFields().name.getDefaultValue());
+        }
+
+        # another provider of the same action does not have them, and the process does not either
+        values.take();
+        assertEq(NOTHING, provider("first", "holding").getReferenceData(inner, {"other": "g" + ++serial}));
+        assertEq((), values.take());
+        string key = fields.start.getAttributes().get_default_value;
+        assertThrows("ASYNC-CALL-ERROR", sub () { TypeScriptActionInterface::getCall(key); });
+
+        # an event has them under the name of the option
+        first = provider("first", "event-holding");
+        addedOptions(first, "event-holding");
+        assertEq("held-first", choice(first, "choice", "first"));
+
+        # with another connection, the provider has the functions that were declared
+        foreach string action in (("holding", "event-holding")) {
+            TypeScriptActionDataProviderBase prov = cast<TypeScriptActionDataProviderBase>(provider("first",
+                action));
+            addedOptions(prov, action);
+            prov.setConnection(connection("second"));
+            assertEq("choice-second", choice(prov, "choice", "second"), action);
+            assertEq(NOTHING, choice(prov, inner, "second"), action);
+            addedOptions(prov, action);
+            assertEq(action == "holding" ? "choice-second" : "held-second", choice(prov, "choice", "second"), action);
+        }
+    }
+
+    private addedFunctionThread(string token, int i, Counter requested, Queue results) {
+        auto rv;
+        try {
+            AbstractDataProvider prov;
+            hash<string, AbstractDataField> fields;
+            {
+                on_exit requested.dec();
+                prov = provider(token, "holding");
+                fields = cast<HashDataType>(type(prov, {"kind": "k", "other": sprintf("t%d-%d", serial, i)}).getFields()
+                    .more.getType()).getFields();
+            }
+            requested.waitForZero();
+            hash<auto> options = {"other": sprintf("u%d-%d", serial, i)};
+            rv = (
+                prov.getReferenceData(fields.inner.getAttributes().ref_data, options)[0].value,
+                prov.getElementReferenceData(fields.inners.getAttributes().element_ref_data, options)[0].value,
+                fields.start.getDefaultValue(),
+            );
+        } catch (hash<ExceptionInfo> ex) {
+            rv = (ex.err + ": " + ex.desc,);
+        }
+        results.push({"token": token, "value": rv});
+    }
+
+    #! Each thread has a provider of its own; the connections have the same name
+    addedFunctionSameTimeTest() {
+        const int Rounds = 10;
+        list<string> tokens = ("first", "second", "third", "fourth");
+        Queue results();
+        # all threads have requested the options before one of them requests the values
+        Counter requested(tokens.size() * Rounds);
+        for (int i = 0; i < Rounds; ++i) {
+            foreach string token in (tokens) {
+                background addedFunctionThread(token, i, requested, results);
+            }
+        }
+        list<auto> l = map results.get(), xrange(tokens.size() * Rounds);
+        foreach hash<auto> h in (l) {
+            assertEq(("held-" + h.token, "held-" + h.token, "held-start-" + h.token),
+                (map regex_subst($1, "-[0-9]+$", ""), h.value));
+        }
+    }
+
+    #! A copy of a provider has the functions also after the other one has been deleted
+    deletedCopyTest() {
+        foreach string action in (("holding", "event-holding")) {
+            TypeScriptActionDataProviderBase prov = cast<TypeScriptActionDataProviderBase>(provider("first",
+                action));
+            addedOptions(prov, action);
+            TypeScriptActionDataProviderBase other = prov.copyForConnection();
+            Queue results();
+            Counter deleted(1);
+            background sub () {
+                try {
+                    deleted.waitForZero();
+                    results.push(choice(other, "choice", "first"));
+                } catch (hash<ExceptionInfo> ex) {
+                    results.push(ex.err + ": " + ex.desc);
+                }
+            }();
+            delete prov;
+            deleted.dec();
+            assertEq(action == "holding" ? "choice-first" : "held-first", results.get(), action);
+            # with another connection
+            assertEq("choice-second", choice(other.copyForConnection(connection("second")), "choice", "second"),
+                action);
+        }
+    }
+
+    #! The functions of added options are called in the program that made them
+    poolTest() {
+        TypeScriptActionInterface::setInProcessServer(new JavaScriptInProcessPool(pool));
+        on_exit TypeScriptActionInterface::shutdownInProcessServer();
+        addedFunctionTest();
+        addedFunctionSameTimeTest();
+    }
+
     processTest() {
         assertTrue(TypeScriptActionInterface::startServer());
         server_used = True;
+        # first: with a single helper process, all the calls use the functions that it has
+        declaredFunctionTest();
         schemaTest();
         ownValueTest();
         requestTests("act");
         requestTests("event");
         connectionTests();
+        promiseTest();
         # last: it uses several helper processes, and each keeps the values that it requested
         sameTimeTest();
     }

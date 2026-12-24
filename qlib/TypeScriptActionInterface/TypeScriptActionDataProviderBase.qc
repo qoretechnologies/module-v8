@@ -67,6 +67,9 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         #! Data cache for retrieving allowed values
         static TypeScriptDataCache cache();
 
+        #! The declared functions, if the provider has functions of an answer; see keepDeclaredFunctions()
+        *hash<string, *hash<string, hash<AsyncCallInfo>>> declared_functions;
+
         #! Gives the unchecked implementations of the checked methods to the module's own code
         static bool internal_set = TsaiProcessState::setInternal({
             "execAsyncValueDirect": \TypeScriptActionDataProviderBase::execAsyncValueDirectUnchecked(),
@@ -131,6 +134,9 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         drmap = TsaiProcessState::callsForCaller(drmap);
         dtmap = TsaiProcessState::callsForCaller(dtmap);
         dvmap = TsaiProcessState::callsForCaller(dvmap);
+        foreach string k in (keys declared_functions) {
+            declared_functions{k} = TsaiProcessState::callsForCaller(declared_functions{k});
+        }
         foreach string k in (keys dtcache) {
             dtcache{k} = TsaiProcessState::typeForCaller(dtcache{k});
         }
@@ -181,6 +187,44 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         remove rest;
         remove dtcache;
         remove docache;
+        # the functions of the answers of the other connection
+        omap = getDeclaredFunctions("omap", omap);
+        eomap = getDeclaredFunctions("eomap", eomap);
+        dmap = getDeclaredFunctions("dmap", dmap);
+        drmap = getDeclaredFunctions("drmap", drmap);
+        dtmap = getDeclaredFunctions("dtmap", dtmap);
+        dvmap = getDeclaredFunctions("dvmap", dvmap);
+        remove declared_functions;
+    }
+
+    #! Returns the functions without those of an answer, which can have replaced a declared one
+    private:internal *hash<string, hash<AsyncCallInfo>> getDeclaredFunctions(string name,
+            *hash<string, hash<AsyncCallInfo>> calls) {
+        foreach string k in (keys calls) {
+            if (AnswerFunctionsHelper::isAnswerKey(calls{k}.key)) {
+                *hash<AsyncCallInfo> declared = declared_functions{name}{k};
+                if (declared && !AnswerFunctionsHelper::isAnswerKey(declared.key)) {
+                    calls{k} = declared;
+                } else {
+                    remove calls{k};
+                }
+            }
+        }
+        return calls;
+    }
+
+    #! Keeps the declared functions before those of the first answer are added; see resetConnectionData()
+    private keepDeclaredFunctions() {
+        if (!declared_functions) {
+            declared_functions = {
+                "omap": omap,
+                "eomap": eomap,
+                "dmap": dmap,
+                "drmap": drmap,
+                "dtmap": dtmap,
+                "dvmap": dvmap,
+            };
+        }
     }
 
     #! Returns the type to its declaration
@@ -402,8 +446,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             return execAsyncValueDirectUnchecked(logger, api, args);
         }
 
-        # the records function that a search returned exists only in this process
-        if (api.type == "get_records") {
+        # the records function that a search returned, and a function of an answer, exist only in this process
+        if (api.type == "get_records" || AnswerFunctionsHelper::isAnswerKey(api.key)) {
             return execAsyncValueDirectUnchecked(logger, api, args);
         }
 
@@ -878,6 +922,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 # checkFieldDependencies() marks the fields that others depend on: not those of the action's own type
                 type.setFields(map {$1.key: $1.value.copy()}, type.getFields().pairIterator());
             }
+            keepDeclaredFunctions();
+            AnswerFunctionsHelper afh();
             map type.addField(TypeScriptActionInterface::getField("dynamic-type", $1.key, $1.value, self, True)),
                 res.pairIterator();
             TypeScriptActionInterface::checkFieldDependencies(type);
@@ -903,6 +949,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     "returned type %y; expecting \"hash\"", res.fullType());
             }
             info("Got %y = %y", i.key, TSAI::argSummary(res));
+            keepDeclaredFunctions();
+            AnswerFunctionsHelper afh();
             foreach hash<auto> j in (res.pairIterator()) {
                 TsaiProcessState::Internal.getOptionAllowedValuesFunction(\action, self, j.key, \j.value);
                 TsaiProcessState::Internal.getOptionElementAllowedValuesFunction(\action, self, j.key, \j.value);
@@ -1183,6 +1231,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         if (type_info.get_dynamic_type && !type_info.dynamic_type_done) {
             auto res = callDynamicType(type_info.get_dynamic_type, opts);
             if (res) {
+                keepDeclaredFunctions();
+                AnswerFunctionsHelper afh();
                 AbstractDataProviderType t = TypeScriptActionInterface::getType("get_dynamic_" + dtype + "_type", res,
                     NOTHING, NOTHING, self);
                 if (!(t instanceof HashDataType)) {
@@ -1226,6 +1276,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                         continue;
                     }
 
+                    keepDeclaredFunctions();
+                    AnswerFunctionsHelper afh();
                     AbstractDataProviderType t = TypeScriptActionInterface::getType(dtype + " option " + i.key, res,
                         NOTHING, NOTHING, self);
                     debug("getDynamicTypeIntern() dtmap %y: got type %y fields: %y", i.key, t.getName(),

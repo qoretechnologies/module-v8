@@ -29,12 +29,26 @@ public class TypeScriptDataField inherits DataProvider::QoreDataField {
     # reference, as the provider holds the types that hold the field (qoretechnologies/qore#7185)
     private:internal {
         *ActionFunctionContext fctx;
+
+        #! The functions of the field that came with a retrieved type, which can exist longer than the provider
+        *hash<string, hash<AsyncCallInfo>> own_calls;
+
+        #! Identifies these functions in the keys of the value cache: the same field of another answer has others
+        *hash<auto> own_key;
     }
 
     #! Creates the field from the argument
     constructor(hash<auto> h, *ActionFunctionContext fctx) : QoreDataField(h) {
         if (fctx) {
             self.fctx := fctx;
+            foreach *string key in ((attr.dynamic_type, attr.get_default_value)) {
+                if (AnswerFunctionsHelper::isAnswerKey(key)) {
+                    own_calls{key} = TsaiProcessState::findCall(fctx, key);
+                }
+            }
+            if (own_calls) {
+                own_key = {"answer": TsaiProcessState::answer_seq.next()};
+            }
         }
     }
 
@@ -45,20 +59,22 @@ public class TypeScriptDataField inherits DataProvider::QoreDataField {
             *TypeScriptActionApiWithSchemaDataProvider prov = ActionProviderContextHelper::get();
             # the call of the provider in context or of the provider that the field was created for, as a call
             # registered for a sandboxed caller is kept in its own provider (qoretechnologies/qore#7185)
-            hash<AsyncCallInfo> call = TsaiProcessState::findCall(prov ?? fctx, attr.dynamic_type);
+            hash<AsyncCallInfo> call = own_calls{attr.dynamic_type}
+                ?? TsaiProcessState::findCall(prov ?? fctx, attr.dynamic_type);
             try {
                 auto res;
                 if (prov) {
                     res = prov.getAsyncValueWithCache(call, {
                         "prov": prov.uniqueHash(),
                         "key": sprintf("dynamic-type-%s", attr.dynamic_type),
-                    }, prov.getCallContextInfo(TSAI::getDataContext()));
+                    } + own_key, prov.getCallContextInfo(TSAI::getDataContext()));
                 } else {
                     res = TypeScriptActionDataProviderBase::getAsyncValueArgs(NOTHING, call, NOTHING, {
                         "key": sprintf("dynamic-type-%s", attr.dynamic_type),
-                    });
+                    } + own_key);
                 }
                 if (res) {
+                    AnswerFunctionsHelper afh();
                     return TypeScriptActionInterface::getType(name, res, attr.required, NOTHING, prov);
                 }
             } catch (hash<ExceptionInfo> ex) {
@@ -91,17 +107,18 @@ AbstractDataProviderType declared_type = field.getDeclaredType();
         if (attr.get_default_value.val() && !DataProviderStaticMetadataHelper::get()) {
             *TypeScriptActionApiWithSchemaDataProvider prov = ActionProviderContextHelper::get();
             # see getType()
-            hash<AsyncCallInfo> call = TsaiProcessState::findCall(prov ?? fctx, attr.get_default_value);
+            hash<AsyncCallInfo> call = own_calls{attr.get_default_value}
+                ?? TsaiProcessState::findCall(prov ?? fctx, attr.get_default_value);
             try {
                 if (prov) {
                     return prov.getAsyncValueWithCache(call, {
                         "prov": prov.uniqueHash(),
                         "key": sprintf("default-value-%s", attr.get_default_value),
-                    }, prov.getCallContextInfo(TSAI::getDataContext()));
+                    } + own_key, prov.getCallContextInfo(TSAI::getDataContext()));
                 } else {
                     return TypeScriptActionDataProviderBase::getAsyncValueArgs(NOTHING, call, NOTHING, {
                         "key": sprintf("default-value-%s", attr.get_default_value),
-                    });
+                    } + own_key);
                 }
             } catch (hash<ExceptionInfo> ex) {
                 TSAI::error("Failed to retrieve default value for field %y: %y: %s", name, call.label,
