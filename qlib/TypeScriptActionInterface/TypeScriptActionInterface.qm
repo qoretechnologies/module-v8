@@ -560,6 +560,26 @@ rest_modifiers: {
     app whose rules are invalid is not registered (\c REST-MODIFIER-ERROR); see
     @ref TypeScriptActionInterface::TypeScriptActionInterface::getPingResponseErrors() "getPingResponseErrors()".
 
+    @section typescriptactioninterface_connection_headers Headers of a Connection and Redirects
+
+    The clients of an app's connection follow the redirects of a server.  At another origin (scheme, host or port), such
+    a request does not have:
+    - the login of the app in \c Authorization, or in the header that \c token_api_key_header names
+    - the headers of the connection's options \c headers and \c ping_headers, also those that a post-auth function of the
+      app returned, except the ones that only describe a message, such as \c Accept, \c Content-Type and \c User-Agent,
+      and the ones that the app's definition has with the same value
+
+    The values of these headers, if they have at least four characters, are also replaced by \c "<redacted>" in the
+    errors and logs of the clients.  A redirect to the same origin has all headers.
+
+    This does not cover:
+    - a login in the query of the URL, in the path or in the body of a request: a redirect with the status 307 or 308
+      sends the body again, also to another origin, and the \c Location is used as the server gives it
+    - a header that is given with a single request and not with the connection, unless its name is that of a credential:
+      it contains \c token, \c secret, \c api-key, \c apikey, \c password or \c auth, or is \c Cookie
+    - requests that the code of an app makes itself; for those of a tenant see
+      @ref typescriptactioninterface_tenants
+
     @section typescriptactioninterface_oauth2_answer Values of an OAuth2 Answer in Post-Auth Functions
 
     An app's post-auth functions are given the options of the connection in \c context.conn_opts and the provider's
@@ -743,6 +763,9 @@ rest_modifiers: {
       action that it names; before, it also registered the other pending actions of the app
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - a redirect of an app's server to another origin does not get the headers that the connection's options
+      \c headers and \c ping_headers have, and errors and logs do not show their values (see
+      @ref typescriptactioninterface_connection_headers)
     - the requests of a tenant's action to the connection's own address use the CA certificates, the pinned certificate
       and the client certificate of the connection, so that an app can use a server whose certificate is not signed by a
       public CA; the TLS options that an app's function returns for a connection are not taken over; a warning is

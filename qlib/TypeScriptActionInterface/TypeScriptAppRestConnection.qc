@@ -1716,6 +1716,25 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         static Mutex missing_owner_lock();
         #! the most connections that warnMissingOwner() logs in a process
         const MaxMissingOwners = 1000;
+
+        #! the headers that describe a message and hold nothing private, in lower case (see getPrivateHeaderNames())
+        const MessageHeaders = {
+            "accept": True,
+            "accept-charset": True,
+            "accept-encoding": True,
+            "accept-language": True,
+            "cache-control": True,
+            "connection": True,
+            "content-encoding": True,
+            "content-language": True,
+            "content-length": True,
+            "content-type": True,
+            "date": True,
+            "expect": True,
+            "pragma": True,
+            "transfer-encoding": True,
+            "user-agent": True,
+        };
     }
 
     #! Creates the object
@@ -2413,6 +2432,10 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         store, as other connections do.  This is done here and not in getConnectionOptions(), which is also called for
         the URLs of a connection that is being created: no certificate is needed there and no location is read.
 
+        The headers of the connection that can be private are declared to the client as sensitive, so that it sends them
+        only to the origin (the scheme, the host and the port) of the request, not to another one that a server
+        redirects to, and shows no value of them in its errors and logs.
+
         @param rtopts the runtime options of the client
 
         @return the options of a client of the connection
@@ -2420,7 +2443,39 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         @throw CONNECTION-OPTION-ERROR the CA certificate options are invalid or cannot be read
     */
     private:hierarchy hash<auto> getClientCreationOptions(*hash<auto> rtopts) {
-        return getCaTrustClientOptions(RestConnection::getClientCreationOptions(rtopts));
+        hash<auto> rv = getCaTrustClientOptions(RestConnection::getClientCreationOptions(rtopts));
+        if (*list<string> names = getPrivateHeaderNames(rv)) {
+            rv.sensitive_headers = RestClient::RestDiagnostics::mergeSensitiveHeaders(rv.sensitive_headers, names);
+        }
+        return rv;
+    }
+
+    #! Returns the names of the headers of the connection that can be private
+    /** These are the headers of the options \c headers and \c ping_headers, which the user or a post-auth function of the
+        app sets, except those that the definition of the app has with the same value, and those that only describe a
+        message.  The client itself knows the header that \c token_api_key_header names, and the
+        headers that have a name of a credential, such as \c Authorization.
+
+        @param opts the options of the client
+
+        @return the names, if there are any
+    */
+    private:internal *list<string> getPrivateHeaderNames(hash<auto> opts) {
+        hash<string, bool> rv;
+        foreach string option in (("headers", "ping_headers")) {
+            if (opts{option}.typeCode() != NT_HASH) {
+                continue;
+            }
+            auto defined = info.options{option}.default_value;
+            foreach hash<auto> i in (opts{option}.pairIterator()) {
+                # a name that no request can have is left to the client
+                if (!MessageHeaders{i.key.lwr()} && i.key =~ /^[!-~]+$/
+                    && !(defined.typeCode() == NT_HASH && defined{i.key} === i.value)) {
+                    rv{i.key} = True;
+                }
+            }
+        }
+        return keys rv;
     }
 
     #! Returns the value of a URL option
