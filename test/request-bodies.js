@@ -158,8 +158,83 @@ exports.t = {
     abort: async () => {
         const c = new AbortController();
         const s = counted('x', 1000);
-        const body = (async function* () { for await (const x of s.body) { if (s.chunks === 3) c.abort(); yield x; } })();
-        return [await failed(fetch(Url, {method: 'POST', body, signal: c.signal})), s.chunks, s.closed].join('|');
+        let closed;
+        const end = new Promise((ok) => { closed = ok; });
+        const body = (async function* () {
+            try {
+                for await (const x of s.body) { if (s.chunks === 3) c.abort(); yield x; }
+            } finally {
+                closed();
+            }
+        })();
+        const l = [await failed(fetch(Url, {method: 'POST', body, signal: c.signal}))];
+        await end;
+        return l.concat(s.chunks, s.closed).join('|');
+    },
+    // an abort while the stream has no data: "kind" is the stream, "how" the signal
+    abortWaiting: async (arg) => {
+        const [kind, how] = arg.split(',');
+        let closed;
+        const end = new Promise((ok) => { closed = ok; });
+        let body;
+        if (kind === 'node') {
+            body = new PassThrough();
+            body.write('one');
+            body.once('close', closed);
+        } else if (kind === 'web') {
+            body = new ReadableStream({start(c) { c.enqueue('one'); }, cancel() { closed(); }});
+        } else {
+            body = (async function* () { yield 'one'; await new Promise(() => {}); })();
+            closed();
+        }
+        const c = new AbortController();
+        const signal = how === 'timeout' ? AbortSignal.timeout(20) : c.signal;
+        if (how !== 'timeout') setTimeout(() => c.abort(how === 'reason' ? new Error('own reason') : undefined), 20);
+        const late = new Promise((ok) => setTimeout(ok, 10000, 'not ended'));
+        const rv = await Promise.race([late, fetch(Url, {method: 'POST', body, signal})
+            .then(() => 'sent', (e) => e.name + ': ' + e.message)]);
+        return Promise.race([late, end.then(() => rv)]);
+    },
+    // a signal that is not used does not keep the request from being sent
+    unusedSignal: () => fetch(Url, {method: 'POST', body: Readable.from(['one']), signal: new AbortController().signal})
+        .then(() => 'sent'),
+    // a stream that was read before, partly or whole
+    usedStream: async (kind) => {
+        const again = async (body) => [await failed(post(body)), await failed(post(body))].join('|');
+        const web = () => new Blob(['abc']).stream();
+        switch (kind) {
+            case 'node': return again(Readable.from(['abc']));
+            case 'web': return again(web());
+            case 'request': {
+                const r = new Request(Url, {method: 'POST', body: Readable.from(['abc'])});
+                return [await failed(fetch(r)), await failed(fetch(r))].join('|');
+            }
+            case 'partly': {
+                const s = Readable.from(['abc', 'def']);
+                await s[Symbol.asyncIterator]().next();
+                return failed(post(s));
+            }
+            case 'partly web': {
+                const s = new ReadableStream({start(c) { c.enqueue('abc'); c.enqueue('def'); c.close(); }});
+                const r = s.getReader();
+                await r.read();
+                r.releaseLock();
+                return failed(post(s));
+            }
+            case 'locked': { const s = web(); s.getReader(); return failed(post(s)); }
+            case 'closed': { const s = Readable.from(['abc']); s.destroy(); return failed(post(s)); }
+        }
+    },
+    // the chunks of an answer
+    answerChunks: async () => {
+        const l = [];
+        const r = await fetch('https://api.example.com/binary');
+        for await (const c of r.body) l.push([Buffer.isBuffer(c), c.toString('hex'), c.buffer.byteLength].join(','));
+        for await (const c of Readable.from(new Response('text ž').body)) l.push(c + '');
+        // the program may change a chunk: the answer stays
+        for await (const c of r.body) c.fill(1);
+        l.push(Buffer.from(await r.arrayBuffer()).toString('hex'));
+        return l.join('|');
     },
     httpForm: async () => httpFailed('write', forms.text()) + '|' + httpFailed('end', forms.text()),
     // no body of a request; each gives the same error with fetch() and with http

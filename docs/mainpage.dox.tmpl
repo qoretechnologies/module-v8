@@ -71,6 +71,8 @@
       and a stream is read to its end before the request is made, and a body of these kinds with more than 64 MiB
       (67108864 bytes, as encoded) is refused with an error; a form or a stream is not taken by \c http and \c https,
       and any other object (ex: a plain object that was not converted to JSON) by none of them
+    - a stream can be the body of one request: a stream that was already read or closed is refused with a \c TypeError; the
+      signal of a request also ends the reading of its stream, with the signal's reason
     - a call can be ended from another thread with @ref V8::JavaScriptProgram::terminate() "terminate()" (a time
       limit), or by a heap check with @ref V8::JavaScriptProgram::requestHeapCheck() "requestHeapCheck()" (a memory
       limit); the program cannot be used any more then

@@ -38,6 +38,8 @@ class RequestBodiesTest inherits QUnit::Test {
         addTestCase("the limit of a stream", \streamLimitTest());
         addTestCase("the limit of a form", \formLimitTest());
         addTestCase("a body that cannot be read is not sent", \failureTest());
+        addTestCase("an abort ends the reading of a stream", \abortTest());
+        addTestCase("a stream that was read before is not sent", \usedStreamTest());
         addTestCase("the end of a program ends the reading of a stream", \pendingTest());
         addTestCase("the bodies that need no reading are unchanged", \othersTest());
         addTestCase("an answer as a Blob", \answerTest());
@@ -212,7 +214,7 @@ class RequestBodiesTest inherits QUnit::Test {
         assertEq("Error: gone", call("destroyed"));
         assertEq("ERR_INVALID_ARG_TYPE: a chunk of the body of a request cannot be of the type Object: convert it to text "
             "first, for example with JSON.stringify()", call("objects"));
-        assertEq("AbortError: The operation was aborted|3|true", call("abort"));
+        assertEq("20: This operation was aborted|3|true", call("abort"));
         string err = "ERR_INVALID_ARG_TYPE: the body of a request cannot be of the type FormData: send it with fetch()";
         assertEq(err + "|" + err, call("httpForm"));
         # fetch(), write() and end() each refuse each of them
@@ -225,6 +227,36 @@ class RequestBodiesTest inherits QUnit::Test {
             $1), ("Blob", "Object")), call("httpOthers").split("|"));
         assertEq((), requests);
         assertEq("[object Object]", call("responseText"));
+    }
+
+    abortTest() {
+        foreach string kind in ("node", "web", "generator") {
+            foreach hash<auto> i in ({
+                "abort": "AbortError: This operation was aborted",
+                "timeout": "TimeoutError: The operation was aborted due to timeout",
+                "reason": "Error: own reason",
+            }.pairIterator()) {
+                assertEq(i.value, call("abortWaiting", kind + "," + i.key), kind + " " + i.key);
+            }
+        }
+        assertEq((), requests);
+        assertEq("sent", call("unusedSignal"));
+        assertEq((binary("one"),), (map $1.body, requests));
+    }
+
+    usedStreamTest() {
+        string err = "TypeError: the stream given as the body of a request was already read or closed: give a new stream "
+            "for each request";
+        foreach string kind in ("node", "web", "request") {
+            requests = ();
+            assertEq("sent|" + err, call("usedStream", kind), kind);
+            assertEq((binary("abc"),), (map $1.body, requests), kind);
+        }
+        requests = ();
+        foreach string kind in ("partly", "partly web", "locked", "closed") {
+            assertEq(err, call("usedStream", kind), kind);
+        }
+        assertEq((), requests);
     }
 
     pendingTest() {
@@ -273,5 +305,6 @@ class RequestBodiesTest inherits QUnit::Test {
 
     answerTest() {
         assertEq("true|image/x-own|00ff10", call("answerBlob"));
+        assertEq("true,00ff10,3|text ž|00ff10", call("answerChunks"));
     }
 }

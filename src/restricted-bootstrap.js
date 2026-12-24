@@ -448,7 +448,7 @@ const _qoreR = (() => {
     }
 
     // ---- the network: every request goes through the host bridge ----
-    const { Buffer, Blob, File } = require('buffer');
+    const { Buffer } = require('buffer');
     const EventEmitter = require('events');
     const stream = require('stream');
     const { URL } = require('url');
@@ -570,6 +570,8 @@ const _qoreR = (() => {
         return e;
     };
 
+    // the classes that the program has: taken here, after the bootstrap has changed the globals and the builtins
+    const { Blob, File } = require('buffer');
     // the own properties of a Blob and a File, also if a subclass overrides them
     const getter = (cls, name) => Object.getOwnPropertyDescriptor(cls.prototype, name).get;
     const blobSize = getter(Blob, 'size');
@@ -678,11 +680,11 @@ const _qoreR = (() => {
     // the host makes a request with its whole body: a stream is read to its end first, but not further than the limit,
     // as a stream can be endless.  Leaving the loop closes the stream.  The bytes are copied into blocks as they come:
     // the stream can use its memory again, and many small chunks need no more memory than their bytes
-    const readStream = async (body, checkAborted) => {
+    const readChunks = async (chunks, checkAborted) => {
         const blocks = [];
         let block, used = 0, size = 0;
         const endBlock = () => { if (used) blocks.push(block.subarray(0, used)); };
-        for await (const chunk of body) {
+        for await (const chunk of chunks) {
             checkAborted();
             if (typeof chunk !== 'string' && !(chunk instanceof ArrayBuffer) && !ArrayBuffer.isView(chunk)) {
                 throw bodyTypeError(chunk, 'a chunk of the body of a request');
@@ -702,9 +704,58 @@ const _qoreR = (() => {
         return {bytes: Buffer.concat(blocks, size)};
     };
 
+    // the chunks of a web stream; the caller keeps the reader, as only the reader can close a stream that is being read
+    const readerChunks = async function* (reader) {
+        try {
+            for (;;) {
+                const {done, value} = await reader.read();
+                if (done) return;
+                yield value;
+            }
+        } finally {
+            reader.cancel().catch(() => {});
+        }
+    };
+
+    // an abort ends the reading at once, also while the stream has no data, and closes the stream
+    const readStream = async (body, signal, checkAborted) => {
+        // as in Node.js: what was read already would be missing in the request
+        if (stream.isDisturbed(body) || body.locked) {
+            throw new TypeError('the stream given as the body of a request was already read or closed: give a new stream '
+                + 'for each request');
+        }
+        const reader = typeof body.getReader === 'function' ? body.getReader() : undefined;
+        const reading = readChunks(reader ? readerChunks(reader) : body, checkAborted);
+        if (!signal || typeof signal.addEventListener !== 'function') {
+            return reading;
+        }
+        let onAbort;
+        const aborted = new Promise((resolve, reject) => {
+            onAbort = () => {
+                try {
+                    checkAborted();
+                } catch (e) {
+                    reject(e);
+                }
+                // a generator is closed with its next chunk
+                if (reader) {
+                    reader.cancel().catch(() => {});
+                } else if (typeof body.destroy === 'function') {
+                    body.destroy();
+                }
+            };
+        });
+        signal.addEventListener('abort', onAbort, {once: true});
+        try {
+            return await Promise.race([aborted, reading]);
+        } finally {
+            signal.removeEventListener('abort', onAbort);
+        }
+    };
+
     // returns a promise of the bytes of a body that has to be read first and of the content type that it implies, or
     // undefined for any other body
-    const readBody = (body, checkAborted) => {
+    const readBody = (body, signal, checkAborted) => {
         if (body instanceof FormData) {
             return encodeForm(body);
         }
@@ -715,7 +766,7 @@ const _qoreR = (() => {
             })();
         }
         if (body && typeof body === 'object' && typeof body[Symbol.asyncIterator] === 'function') {
-            return readStream(body, checkAborted);
+            return readStream(body, signal, checkAborted);
         }
         return undefined;
     };
@@ -760,7 +811,9 @@ const _qoreR = (() => {
         get body() {
             const bytes = this.#body;
             const { ReadableStream } = require('stream/web');
-            return new ReadableStream({ start(c) { if (bytes.length) c.enqueue(new Uint8Array(bytes)); c.close(); } });
+            // a Buffer, so that the text of a chunk is the text of the answer, with memory of its own
+            const chunk = Buffer.from(new Uint8Array(bytes).buffer);
+            return new ReadableStream({ start(c) { if (chunk.length) c.enqueue(chunk); c.close(); } });
         }
         async arrayBuffer() {
             this.bodyUsed = true;
@@ -815,6 +868,10 @@ const _qoreR = (() => {
         const req = new Request(input, init);
         const checkAborted = () => {
             if (req.signal && req.signal.aborted) {
+                // the reason tells a time limit from any other abort
+                if (req.signal.reason !== undefined) {
+                    throw req.signal.reason;
+                }
                 const e = new Error('The operation was aborted');
                 e.name = 'AbortError';
                 throw e;
@@ -822,7 +879,7 @@ const _qoreR = (() => {
         };
         checkAborted();
         let body = req.body;
-        const reading = readBody(body, checkAborted);
+        const reading = readBody(body, req.signal, checkAborted);
         // any other body is sent at once, before fetch() returns
         if (reading) {
             const read = await reading;
