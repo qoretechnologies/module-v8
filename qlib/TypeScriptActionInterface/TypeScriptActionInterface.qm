@@ -153,6 +153,20 @@ public sub ASSERT(*softbool b) {}
     REST clients retain their owning connection when copied. Use
     <tt>TypeScriptAppRestClient::introspectOAuth2Token()</tt> when the app supports token introspection.
 
+    @section typescriptactioninterface_failed_apps Apps That Cannot Be Started
+
+    An app that cannot be started does not make the other apps unavailable.  The app itself is refused by its name, and
+    the reason is in the log.  Trusted code can start it again at any time with
+    @ref TypeScriptActionInterface::TypeScriptActionInterface::initApp() "TypeScriptActionInterface::initApp()".
+
+    The module starts it again itself 10 minutes after the last start, as the cause can be temporary.  The start runs in
+    the background; the app and its connection scheme are not registered until it has started.  Set the
+    \c QORE_TYPESCRIPT_APP_RETRY_SECS environment variable to a positive number of seconds before the module is loaded
+    to change the time.  Any other value, also 0, is reported on stderr, and the 10 minutes apply.
+
+    A connection that the application marked as invalid because its app could not be started stays invalid until the
+    application loads it again.
+
     @section typescriptactioninterface_time_limits Time Limits
 
     Each call of an app's or action's function, such as an action's API function, a record operation, or a webhook
@@ -511,6 +525,13 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - an app that cannot be started no longer makes the other apps unavailable to sandboxed code: only the app itself
+      is refused, with an error that has its name; the reason is in the log and in
+      @ref DataProvider::DataProviderActionCatalog::getInitializationFailures(), and trusted code can start the app
+      again with @ref TypeScriptActionInterface::TypeScriptActionInterface::initApp() "initApp()" when the cause is
+      gone.  The module starts the app again itself 10 minutes after the last start; see
+      @ref typescriptactioninterface_failed_apps.  A connection scheme that code in a sandbox looks up first is no longer
+      lost if the restrictions of that code make the start fail
     - the allowed values and default values of the options of an action and of the fields of an event type are resolved
       for each request and its connection, also in the processes that the server starts; a value that was retrieved is
       used again for up to 10 minutes for the same connection options and option values

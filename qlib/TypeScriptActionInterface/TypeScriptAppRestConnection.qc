@@ -2159,7 +2159,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     #! Checks if restricted code may use the connection
     /** @param sandboxed the caller is restricted; determined from the calling code if not given
 
-        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app, or the app could not be
+        started
     */
     checkSandboxAccess(*bool sandboxed) {
         RestConnection::checkSandboxAccess(sandboxed);
@@ -2173,11 +2174,12 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
         @return a data provider object for this connection
 
-        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app, or the app could not be
+        started
     */
     DataProvider::AbstractDataProvider getDataProvider(*hash<auto> constructor_options) {
         if (SandboxManager::isRestricted()) {
-            TsaiProcessState::Internal.checkAppAccess(app);
+            TsaiProcessState::Internal.checkAppAccess(app, True);
         }
         return TypeScriptActionInterface::getDataProvider(app, self);
     }

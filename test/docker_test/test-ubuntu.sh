@@ -183,7 +183,7 @@ cd ${MODULE_SRC_DIR}
 ${MODULE_SRC_DIR}/test/docker_test/check-loaded-modules.sh ${MODULE_SRC_DIR}/build gosu qore:qore
 for test in test/*.qtest; do
     if [ "$test" = test/hubspot-oauth.qtest ] || [ "$test" = test/shopify-oauth.qtest ] \
-        || [ "$test" = test/log-values.qtest ] \
+        || [ "$test" = test/log-values.qtest ] || [ "$test" = test/app-connection-options.qtest ] \
         || [ "$test" = test/ts-app-initialization.qtest ] \
         || [ "$test" = test/request-options.qtest ] \
         || [ "$test" = test/ts-schema-type-build.qtest ] || [ "$test" = test/ts-schema-sandbox-first.qtest ]; then

@@ -74,13 +74,6 @@ class CaptureAppender inherits LoggerAppenderWithLayout {
     }
 }
 
-#! A connection with the client of the HubSpot app, which is chosen by the name of the app
-class HubspotFixtureConnection inherits TypeScriptAppRestConnection {
-    constructor(hash<auto> config) : TypeScriptAppRestConnection(config) {
-        app = "hubspot";
-    }
-}
-
 class AppConnectionOptionsTest inherits QUnit::Test {
     private {
         HttpServer server;
@@ -92,11 +85,13 @@ class AppConnectionOptionsTest inherits QUnit::Test {
         const App = "ConnectionOptionsFixture";
         const TemplateApp = "ConnectionOptionsTemplateFixture";
         const AwsApp = "ConnectionOptionsAwsFixture";
+        #! the name chooses the client of the HubSpot app
+        const HubspotApp = "hubspot";
 
         #! the class of the connection and the options that it needs
         const Connections = {
             "app": {"cls": "TypeScriptAppRestConnection"},
-            "HubSpot": {"cls": "HubspotFixtureConnection"},
+            "HubSpot": {"cls": "TypeScriptAppRestConnection", "app": HubspotApp},
             "AWS": {"cls": "TypeScriptAwsAppRestConnection", "app": AwsApp, "opts": {"service": "s3", "region": "us-east-1",
                 "access_key_id": "fixture-key", "secret_access_key": "fixture-key-secret"}},
         };
@@ -192,6 +187,7 @@ hash<auto> sub own(hash<auto> config, bool async) {
             {"url_template_options": ("server",), "options": {"server": {"type": "string", "display_name": "Server",
                 "short_desc": "Server", "desc": "Server"}}});
         registerApp(AwsApp, rest, {"aws_service": "s3"});
+        registerApp(HubspotApp, rest);
     }
 
     globalTearDown() {

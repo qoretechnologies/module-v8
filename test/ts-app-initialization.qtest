@@ -45,7 +45,10 @@ class WaitingCondition inherits Condition {
     }
 
     int wait(Mutex m) {
-        waits.dec();
+        # called with the lock; a thread can wait more than once, as for the removal of an app that could not start
+        if (waits.getCount()) {
+            waits.dec();
+        }
         return Condition::wait(m);
     }
 }
