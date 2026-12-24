@@ -87,6 +87,11 @@ describe('the actions', () => {
     expect(actions.filter((action) => action.request_data_converter)).toEqual([]);
   });
 
+  it('have no description that asks the caller to encode a value', () => {
+    const asking = actions.filter((action) => /encod/i.test(action.desc));
+    expect(asking.map((action) => action.action)).toEqual([]);
+  });
+
   it('say how to enter the UUID where the API asks the caller to encode it', () => {
     const described = actions.flatMap((action) =>
       Object.entries<any>(action.override_options ?? {})

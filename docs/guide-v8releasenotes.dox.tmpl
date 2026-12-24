@@ -50,7 +50,10 @@
       asks for it, by the actions that take a UUID (the participants of a past meeting and of a past webinar, the
       recordings of a meeting and their deletion, the meeting summary, and the webinar's details); it was encoded
       once.  Meeting and webinar numbers and all other UUIDs are sent as before.  The options ask for the UUID as Zoom
-      shows it
+      shows it, and the description of the action for the participants of a past meeting does not ask to encode it any
+      more.  The stored API description of Zoom must be imported again with this version
+      (<tt>qore-app-schemas update zoom</tt> or <tt>qore-app-schemas import zoom FILE</tt>); the actions of the app
+      report \c APP-SCHEMAS-UNAVAILABLE until then
       (<a href="https://github.com/qoretechnologies/module-v8/issues/400">issue 400</a>)
     - TypeScript actions with an API description: the new attribute \c double_encoded_path_vars names the variables of
       the path whose value is encoded twice if it begins with \c "/" or contains \c "//"
