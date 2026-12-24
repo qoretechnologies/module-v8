@@ -28,6 +28,8 @@ class ValueHandler inherits AbstractHttpRequestHandler {
     private {
         list<string> requests = ();
         Mutex m();
+        #! signalled when a request was added
+        Condition added();
     }
 
     hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data b) {
@@ -35,6 +37,7 @@ class ValueHandler inherits AbstractHttpRequestHandler {
             replace(hdr.authorization ?? "no token", "Bearer ", ""), version);
         AutoLock al(m);
         requests += (hdr.method == "GET" ? "" : hdr.method + " ") + value;
+        added.broadcast();
         return hdr.path =~ /rest$/
             ? makeResponse({"Content-Type": "application/json"}, 200, sprintf("[{\"id\": \"%s\"}]", value))
             : makeResponse(200, value);
@@ -43,6 +46,14 @@ class ValueHandler inherits AbstractHttpRequestHandler {
     list<string> take() {
         AutoLock al(m);
         return extract requests, 0;
+    }
+
+    #! Returns when the request with the given value has been made
+    waitFor(string value) {
+        AutoLock al(m);
+        while (!inlist(value, requests)) {
+            added.wait(m);
+        }
     }
 }
 
@@ -608,9 +619,12 @@ class RequestOptionsTest inherits QUnit::Test {
     #! A description with another value in place of a function is refused
     private promiseTest() {
         foreach string token in (("first", "second")) {
+            values.take();
             assertThrows("RUNTIME-TYPE-ERROR", sub () {
                 type(provider(token, "promise"), {"kind": "k", "other": "p" + ++serial});
             });
+            # the options are refused while the request is made; the next row checks the requests
+            values.waitFor(sprintf("promised-%s-%s", token, values.version));
         }
     }
 

@@ -73,10 +73,10 @@ exports.actionsCatalogue = {
         api.registerAction({...action, ...holding, "action": "holding"});
         api.registerAction({...event, ...holding, "action": "event-holding",
             "event_info": {"desc": "test", "type": {"type": "hash", "fields": {"id": text("id")}}}});
-        // a value that is not a function
+        // a value that is not a function: the request is made at once, and the module does not wait for it
         api.registerAction({...action, "action": "promise", "options": {"kind": text("kind", {
             "get_dependent_options": async (ctx) => ({"choice": text("choice",
-                {"get_allowed_values": allowed("held")(ctx)})}),
+                {"get_allowed_values": allowed("promised")(ctx)})}),
         })}});
         // types and options that the server gives
         api.registerAction({...action, "action": "types", "options": {"kind": kind(), "other": text("other")},
