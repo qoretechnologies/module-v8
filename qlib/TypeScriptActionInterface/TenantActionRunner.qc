@@ -195,7 +195,13 @@ public hashdecl TsTenantPollResult {
     A pinned certificate must be replaced in the connection when the server gets a new one.
 
     A client certificate is sent only to the address entered in the connection: it is not used if the app has a function
-    that can change the address (\c set_options_post_auth or \c set_options_post_auth_code).
+    that can change the address (\c set_options_post_auth or \c set_options_post_auth_code), also if the user enters the
+    server of such an app.  The host must not save a \c url that an action returns in \c connection_update as the address
+    of the connection: the client certificate would be sent there.
+
+    The clients that the connection creates for its login, its ping and the calls of the server use the options too, and
+    \c ssl_verify_cert as well.  For code of a workspace that uses such a client itself, give the CA certificates in
+    \c ssl_ca_cert_data: a file is read with the rights of that code.
 
     The options are not used for another host, port or scheme, also not after a redirect to one.  Neither the request of
     an action nor the app's code can give them; the TLS options that an app's function returns for a connection are not

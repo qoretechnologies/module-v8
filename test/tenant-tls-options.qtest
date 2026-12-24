@@ -46,6 +46,13 @@ class TlsHandler inherits AbstractHttpRequestHandler {
     }
 }
 
+#! a connection with the client of the HubSpot app, which is chosen by the name of the app
+class HubspotClientConnection inherits TypeScriptAppRestConnection {
+    constructor(hash<auto> config) : TypeScriptAppRestConnection(config) {
+        app = "hubspot";
+    }
+}
+
 #! The requests to a connection's own address use the TLS options of the connection, and no other request does
 class TenantTlsOptionsTest inherits QUnit::Test {
     public {
@@ -81,6 +88,14 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
 
         #! the app with a post-auth function
         const AuthApps = ("tls-auth-test", "tls-auth-one", "tls-auth-code");
+
+        #! the connections with clients of their own classes: the app and the options that it needs
+        const ClientConnections = {
+            "TypeScriptAppRestConnection": {"app": "tls-test"},
+            "HubspotClientConnection": {"app": "tls-test"},
+            "TypeScriptAwsAppRestConnection": {"app": "tls-aws-test", "opts": {"region": "us-east-1",
+                "access_key_id": "made-up", "secret_access_key": "made-up"}},
+        };
 
         #! options that turn the check of the server off in a client of Qore
         const Off = {"ssl_verify_cert": False, "ssl_verify_mode": 0, "accept_all_certs": True};
@@ -130,6 +145,7 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
         addTestCase("the files of the options", \fileTest());
         addTestCase("options that cannot be used", \invalidTest());
         addTestCase("the connection's data provider and an event source", \entryTest());
+        addTestCase("the connection's own clients", \clientsTest());
         addTestCase("the log has no value of an option", \logTest());
         set_return_value(main());
     }
@@ -193,6 +209,7 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
         TenantActionRunner::setCatalogue(script, (get_script_dir(),), catalogue_pool);
         TypeScriptActionInterface::initApp(App, True);
         map TypeScriptActionInterface::initApp($1, True), AuthApps;
+        TypeScriptActionInterface::initApp("tls-aws-test", True);
         setTrusted(dir);
         TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
             return {"tenant": "a", "connection": conn.name,
@@ -538,6 +555,72 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
         # an option that is not a string: the options can take a value of any type
         return new TypeScriptAppRestConnection({"name": "c", "url": "tsrest-tls-auth-test://",
             "opts": {"server": host(own), "timeout": 30000, "returned": make_json(returned)} + opts});
+    }
+
+    #! creates a connection of a class of ClientConnections
+    private static AbstractConnection clientConnection(string cls, string address, hash<auto> opts) {
+        hash<auto> info = ClientConnections{cls};
+        return cast<AbstractConnection>(create_object(cls, {"name": "c", "url": "tsrest-" + info.app + "://",
+            "opts": {"server": TenantTlsOptionsTest::host(address)} + info.opts + opts}));
+    }
+
+    #! returns the error of a request of each client of a connection
+    private static hash<string, string> clientErrors(string cls, string address, hash<auto> opts) {
+        AbstractConnection conn = TenantTlsOptionsTest::clientConnection(cls, address, opts);
+        hash<string, string> rv = {};
+        foreach hash<auto> i in ({"get": "get", "getAsync": "restGet"}.pairIterator()) {
+            try {
+                call_object_method(call_object_method(conn, i.key, False), i.value, "/x");
+                rv{i.key} = "";
+            } catch (hash<ExceptionInfo> ex) {
+                rv{i.key} = ex.err + ": " + ex.desc;
+            }
+        }
+        return rv;
+    }
+
+    #! the clients that the connection creates for its login, its ping and the calls of the server
+    clientsTest() {
+        const string Failed = "certificate verify failed";
+        foreach string cls in (keys ClientConnections) {
+            hash<auto> cases = accepting() + {
+                "a location": {"ssl_ca_file": "file://" + dir + "/own.pem"},
+                "ssl_verify_cert": {"ssl_verify_cert": False},
+            };
+            foreach hash<auto> i in (cases.pairIterator()) {
+                assertEq({"get": "", "getAsync": ""}, clientErrors(cls, own, i.value), cls + " " + i.key);
+                assertEq((own, own), TlsHandler::take(), cls + " " + i.key);
+            }
+            # the certificates replace the default ones, and one that does not match is not enough
+            foreach hash<auto> i in ({
+                "no option": (own, {}),
+                "another certificate": (own, {"ssl_ca_cert_data": pem.unknown.cert}),
+                "the default ones": (trusted, {"ssl_ca_cert_data": pem.own.cert}),
+                "another host": (misnamed, {"ssl_ca_cert_data": pem.misnamed.cert}),
+            }.pairIterator()) {
+                map assertRegex(Failed, $1.value, sprintf("%s %s %s", cls, i.key, $1.key)),
+                    clientErrors(cls, i.value[0], i.value[1]).pairIterator();
+                assertEq((), TlsHandler::take(), cls + " " + i.key);
+            }
+            # with a client certificate
+            assertEq({"get": "", "getAsync": ""}, clientErrors(cls, own, accepting().ssl_ca_cert_data
+                + {"ssl_cert_data": pem.client.cert, "ssl_key_data": pem.client.key}), cls);
+            assertEq((own + " with a certificate", own + " with a certificate"), TlsHandler::take(), cls);
+        }
+
+        # the login, at a server with such a certificate, and the request after it
+        hash<auto> login = oauth() + {"oauth2_token_url": own + "/token"};
+        assertEq({"get": "", "getAsync": ""}, clientErrors("TypeScriptAppRestConnection", own,
+            login + accepting().ssl_ca_cert_data));
+        assertEq((own, own, own, own), TlsHandler::take());
+        map assertRegex(Failed, $1.value, $1.key),
+            clientErrors("TypeScriptAppRestConnection", own, login).pairIterator();
+        assertEq((), TlsHandler::take());
+
+        # the ping
+        assertTrue(clientConnection("TypeScriptAppRestConnection", own, accepting().ssl_ca_cert_data).ping().ok);
+        assertFalse(clientConnection("TypeScriptAppRestConnection", own, {}).ping().ok);
+        TlsHandler::take();
     }
 
     #! runs the calls of trusted code for a tenant in a sandboxed Program

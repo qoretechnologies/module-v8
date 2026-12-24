@@ -81,5 +81,11 @@ exports.actionsCatalogue = {
             api.registerAction({app, "action": "raw", "display_name": "raw", "short_desc": "raw", "desc": "raw",
                 "action_code": 2, "api_function": async (obj, opts, ctx) => await go(obj, ctx)});
         }
+        // an app whose connection has a client of another class
+        api.registerApp({"name": "tls-aws-test", "display_name": "AWS", "short_desc": "T", "desc": "T", "groups": ["Other"],
+            "logo": "PHN2Zy8+", "logo_file_name": "test.svg", "logo_mime_type": "image/svg+xml",
+            "rest": {"data": "json", "url": "https://{{server}}"},
+            "rest_modifiers": {"aws_service": "s3", "url_template_options": ["server"],
+                "options": {"server": {...opt("string", "server"), "required": true}}}});
     },
 };

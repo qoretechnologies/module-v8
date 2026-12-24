@@ -2408,6 +2408,21 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return rv + opts;
     }
 
+    #! Returns the options of a client that this connection creates
+    /** The CA certificates in \c ssl_ca_cert_data, which no client reads by itself, are given to the client as a trust
+        store, as other connections do.  This is done here and not in getConnectionOptions(), which is also called for
+        the URLs of a connection that is being created: no certificate is needed there and no location is read.
+
+        @param rtopts the runtime options of the client
+
+        @return the options of a client of the connection
+
+        @throw CONNECTION-OPTION-ERROR the CA certificate options are invalid or cannot be read
+    */
+    private:hierarchy hash<auto> getClientCreationOptions(*hash<auto> rtopts) {
+        return getCaTrustClientOptions(RestConnection::getClientCreationOptions(rtopts));
+    }
+
     #! Returns the value of a URL option
     /*  @param url the URL
         @param allow_relative if @ref True then a relative URL (path only) can be returned; the default (@ref False)
