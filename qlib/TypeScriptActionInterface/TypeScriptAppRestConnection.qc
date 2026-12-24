@@ -42,6 +42,28 @@ hash<auto> sub get_post_auth_args(hash<ConnectionSchemeInfo> info, hash<auto> op
     };
 }
 
+#! The TLS options of connections and clients that the prefixes of drop_tls_options() do not cover
+const OtherTlsOptions = {
+    "accept_all_certs": True,
+};
+
+#! Removes the TLS options from the options that an app's function returned for a connection
+/** The TLS options of a connection are its owner's: they tell which server the connection's credentials are sent to
+
+    @param opts the options that the function returned
+    @param what what returned them, for the log
+
+    @return the options without all TLS options, also those that only a client has or that a later version can have
+*/
+*hash<auto> sub drop_tls_options(*hash<auto> opts, string what) {
+    *list<string> names = map $1, keys opts, $1 =~ /^(ssl|tls)_/i || OtherTlsOptions{$1.lwr()};
+    if (!names) {
+        return opts;
+    }
+    TSAI::warn("%s: the TLS options are not taken over: %y", what, names);
+    return opts - names;
+}
+
 #! Generic REST client class for apps provided by the TypeScript API
 public class TypeScriptAppRestClient inherits RestClient {
     public {
@@ -1186,6 +1208,7 @@ hash<auto> metadata = client.introspectOAuth2Token(
             } + get_post_auth_args(conn.getConnectionSchemeInfo(), {
                 "url": getURL(),
             } + conn.getRealOptions() + new_opts, h));
+            rv = drop_tls_options(rv, call.label);
             # We have to use the connection scheme if a URL was returned
             if (rv.url && rv.url =~ /^https?:\/\//) {
                 rv.url = regex_subst(rv.url, "^https?://", conn.getType() + "://");
@@ -2274,6 +2297,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             } + get_post_auth_args(info, {
                 "url": real_url,
             } + real_opts + new_opts, resp));
+            rv = drop_tls_options(rv, call.label);
             # We have to use the connection scheme if a URL was returned
             if (rv.url && rv.url =~ /^https?:\/\//) {
                 rv.url = regex_subst(rv.url, "^https?://", scheme + "://");
@@ -2715,6 +2739,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         } catch (hash<ExceptionInfo> ex) {
             TypeScriptAppRestConnection::raisePostAuthError(rv.opts.app, call.label, ex);
         }
+        new_opts = drop_tls_options(new_opts, call.label);
         if (!new_opts) {
             return;
         }

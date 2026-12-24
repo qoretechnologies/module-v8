@@ -157,6 +157,7 @@ public hashdecl TsTenantPollResult {
     - a request to a URL with a user or a password before its host is refused
     - a redirect keeps the credentials and the body of a request only at the same origin (the scheme, the host and the
       port), and from \c http with the port 80 to \c https with the port 443 at the same host
+    - the requests to the connection's own address use its TLS options: see @ref tenant_tls_options
     - a call has a time limit, a heap cap and a limit of concurrent calls per tenant (setTenantLimits())
 
     The errors are defined: \c TS-TENANT-ERROR (an invalid context, an unknown app or action, or an argument
@@ -170,6 +171,41 @@ public hashdecl TsTenantPollResult {
     runner is shut down) and
     \c TS-TENANT-ACTION-ERROR (an error of the action); their args are plain data and never contain credentials or
     request headers.
+
+    @anchor tenant_tls_options
+    <b>TLS</b>: the server of a request that an app's own code makes is verified with the default CA certificates.  A
+    request to the connection's own address (the scheme, the host and the port of \c url in \c conn_opts, if it is an
+    \c https URL) uses these TLS options of the connection (\c conn_opts); see
+    @ref ConnectionProvider::HttpConnection "HttpConnection" for their values:
+    |!Option|!Description
+    |\c ssl_ca_cert_data|the CA certificates that the server is verified against, instead of the default ones; the \
+        certificate must be for the host of the address
+    |\c ssl_ca_file, \c ssl_ca_path|the same in a file or a directory
+    |\c ssl_pinned_cert|the only certificate that is accepted; it replaces the check of the CA and of the host name
+    |\c ssl_cert_data, \c ssl_key_data, \c ssl_key_password|the client certificate and its key
+    |\c ssl_cert_path, \c ssl_key_path|the same in files
+
+    The server of such a request is always verified: \c ssl_verify_cert is not used.  To use a server whose certificate
+    no public CA signed, give the connection:
+    - a certificate of the server's own that is for the host of the address: the certificate in \c ssl_ca_cert_data or
+      in \c ssl_pinned_cert
+    - a certificate for another host name: the certificate in \c ssl_pinned_cert; \c ssl_ca_cert_data is not enough
+    - a certificate of a private CA: the certificate of the CA in \c ssl_ca_cert_data
+
+    A pinned certificate must be replaced in the connection when the server gets a new one.
+
+    A client certificate is sent only to the address entered in the connection: it is not used if the app has a function
+    that can change the address (\c set_options_post_auth or \c set_options_post_auth_code).
+
+    The options are not used for another host, port or scheme, also not after a redirect to one.  Neither the request of
+    an action nor the app's code can give them; the TLS options that an app's function returns for a connection are not
+    taken over.  An option that names a file is read under the sandbox of the call, so that its file-system policy
+    decides, and only as a path; without a sandbox, or if the caller cannot use the file system, no file is read.  An
+    option that cannot be used raises an error in the app's request that names the option, but neither the file nor any
+    content.
+
+    The app of a connection gets the options of the connection in \c conn_opts, and these are among them, also a key and
+    its password.
 
     @anchor tenant_plain_data
     <b>The plain-data rule</b> (qoretechnologies/qore#9266): a tenant's program runs as the module's trusted code, so
@@ -312,6 +348,24 @@ public class TenantActionRunner {
         #! the error of a redirect to a URL with user information
         const RedirectUserInfoError = "the server redirected the request to a URL with user information, or with a URL "
             "with user information in it";
+
+        #! The TLS options of a connection that the requests to the connection's own address are made with
+        /** None of them turns the check of the server off: \c ssl_verify_cert is not among them.  Neither is
+            \c ssl_trust_store, which is an object and not plain data
+        */
+        const TlsOptions = map {$1: True}, ("ssl_ca_cert_data", "ssl_ca_file", "ssl_ca_path", "ssl_pinned_cert")
+            + TlsClientOptions;
+
+        #! The options of @ref TlsOptions for the client certificate
+        const TlsClientOptions = ("ssl_cert_data", "ssl_cert_path", "ssl_key_data", "ssl_key_password", "ssl_key_path");
+
+        #! The options of @ref TlsOptions that name files, each with the option that gives the content itself, if any
+        const TlsFileOptions = {
+            "ssl_ca_file": NOTHING,
+            "ssl_ca_path": NOTHING,
+            "ssl_cert_path": "ssl_cert_data",
+            "ssl_key_path": "ssl_key_data",
+        };
 
         #! builds a tenant's program for an app as trusted code; created when the module is initialized
         static code build;
@@ -1161,7 +1215,7 @@ public class TenantActionRunner {
             throw ErrorContext, sprintf("the call returned a connection update for connection %y, but no connection "
                 "update handler is set", conn.name);
         }
-        if (update.typeCode() == NT_HASH && update) {
+        if (update.typeCode() == NT_HASH && (update = drop_tls_options(update, "the connection update of an app"))) {
             call_function(handler, conn, update);
         }
     }
@@ -1272,10 +1326,14 @@ public class TenantActionRunner {
         TenantActionRunner::checkActionSupported(info);
         switch (info.action_code) {
             case DPAT_API:
-                return TenantActionRunner::run(c, info.app, {
+                auto rv = TenantActionRunner::run(c, info.app, {
                     "key": sprintf("app-%s-%s-api_function", info.app, info.action),
                     "args": (req, ropts, TenantActionRunner::getDataContext(c)),
                 });
+                if (rv.typeCode() == NT_HASH && rv.connection_update.typeCode() == NT_HASH) {
+                    rv.connection_update = drop_tls_options(rv.connection_update, "the connection update of an app");
+                }
+                return rv;
             case DPAT_FIND:
             case DPAT_FIND_SINGLE:
             case DPAT_CREATE:
@@ -1454,6 +1512,7 @@ public class TenantActionRunner {
                 "tenant": c.tenant,
                 "connection": c.connection,
                 "capture": capture,
+                "tls": TenantActionRunner::getConnectionTls(c, info.app),
             }, seen);
         # the source's own thread releases the call and the program from now on; no loop and no call that can wait may
         # stand between its start and this line: a cancellation raised there would release both twice
@@ -2653,6 +2712,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             "tenant": ctx.tenant,
             "connection": ctx.connection,
             "capture": capture,
+            "tls": TenantActionRunner::getConnectionTls(ctx, app),
             "deadline": now_us() + milliseconds(to_ms),
         };
         ProgramCallBinding binding(pgm.bridge_key, call);
@@ -3262,13 +3322,13 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                     throw ErrorEgress, "the host's egress policy refused the request";
                 }
             }
-            HTTPClient hc({
+            HTTPClient hc = TenantActionRunner::getClient({
                 "url": base,
                 "pre_encoded_urls": True,
                 "redirect_passthru": True,
                 "timeout": req.timeout_ms ?? 60000,
                 "connect_timeout": 30000,
-            });
+            }, call);
             hash<auto> info;
             hash<auto> resp;
             if (src) {
@@ -3297,6 +3357,18 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                 }
                 if (ex.err == "NETWORK-ACCESS-DENIED") {
                     throw ErrorEgress, "the sandbox's network policy refused the request";
+                }
+                if (ex.err == "SOCKET-SSL-ERROR" && ex.desc =~ /certificate verify failed/) {
+                    # the reason only: the library's description ends with the subject of the certificate
+                    *string reason = (ex.desc
+                        =~ x/certificate verify failed: (?:verify error \d+ depth \d+: )?([^:]+)/)[0];
+                    string desc = "certificate verify failed" + (reason ? ": " + reason : "");
+                    if (TenantActionRunner::isTlsAddress(base, call)) {
+                        desc += ".  To use this server, give its certificate in the connection's option "
+                            "ssl_pinned_cert, or the certificate of its CA in ssl_ca_cert_data.  The option "
+                            "ssl_verify_cert is not used for requests of a workspace.";
+                    }
+                    throw ex.err, desc;
                 }
                 if (ex.err == "HTTP-CLIENT-RECEIVE-ERROR" && ex.arg.status_code) {
                     resp = ex.arg;
@@ -3412,6 +3484,94 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             resp."content-length" = size.toString();
         }
         return resp;
+    }
+
+    #! Returns the TLS options of the connection of a call, and the origin that they are for
+    /** They are read from the context of the call before the program gets anything, so that neither the request of the
+        action nor the app's code gives or changes them
+
+        @param ctx the context of the call
+        @param app the name of the app
+
+        @return a hash with \c origin (the connection's own address, see getOrigin()), \c opts (the options that have a
+        value, if any), or @ref nothing if the connection has no https address
+    */
+    private:internal static *hash<auto> getConnectionTls(hash<TsTenantContext> ctx, string app) {
+        *hash<auto> opts = map {$1.key: $1.value}, ctx.conn_opts.pairIterator(), TlsOptions{$1.key}
+            && exists $1.value && $1.value !== NULL
+            # an empty value, as of an empty form field, counts as not set
+            && (($1.value.typeCode() != NT_STRING && $1.value.typeCode() != NT_BINARY) || $1.value.size());
+        if (ctx.conn_opts.url.typeCode() != NT_STRING || ctx.conn_opts.url !~ /^https:\/\//i) {
+            return;
+        }
+        # the address can be the one that the app's function returned, also in a connection that was saved with it: the
+        # client certificate is for the address that was entered only.  The server is verified at any address
+        if (TsaiProcessState::getPostAuthCall(app) || TsaiProcessState::getPostAuthCodeCall(app)) {
+            opts -= TlsClientOptions;
+        }
+        # the data is used in the place of the file
+        opts -= (map $1.key, TlsFileOptions.pairIterator(), $1.value && exists opts{$1.value});
+        list<auto> origin;
+        try {
+            origin = TenantActionRunner::getOrigin(ctx.conn_opts.url);
+        } catch () {
+            # no address that a request can have
+            return;
+        }
+        return {
+            "origin": origin,
+            "opts": opts,
+        };
+    }
+
+    #! Returns @ref True if a request is made to the connection's own address, for which its TLS options are
+    /** @param base the scheme and the authority of the request
+        @param call the call that the request is made for
+    */
+    private:internal static bool isTlsAddress(string base, *hash<auto> call) {
+        return call.tls && TenantActionRunner::getOrigin(base) == call.tls.origin;
+    }
+
+    #! Returns the client of a request
+    /** The TLS options of the call's connection are used only if the request is made to the origin of the connection's
+        own address (the scheme, the host and the port); any other server is verified with the default CA certificates.
+        No option turns the check of the server off.
+        The client makes one request and follows no redirect, so that each redirect is decided here again.
+
+        A file of the options is read under the sandbox of the call, which decides if the tenant can read it; without a
+        sandbox, or if the code of the call may not use the file system (PO_NO_FILESYSTEM), none is read.  The errors
+        name neither a file nor any content.
+
+        @param opts the options of the client; \c url is the scheme and the authority of the request
+        @param call the call that the request is made for
+
+        @throw TS-TENANT-ERROR a TLS option of the connection cannot be used
+    */
+    static private:internal HTTPClient getClient(hash<auto> opts, *hash<auto> call) {
+        # not every version of Qore verifies the server without it
+        opts.ssl_verify_cert = True;
+        if (!call.tls.opts || !TenantActionRunner::isTlsAddress(opts.url, call)) {
+            return new HTTPClient(opts);
+        }
+        hash<auto> tls = call.tls.opts;
+        foreach string opt in (keys tls{keys TlsFileOptions}) {
+            if (!call.capture.isSandboxed()) {
+                throw ErrorContext, sprintf("the connection's option %y names a file, which is not read for the call: "
+                    "give its content in an option", opt);
+            }
+            # a location is read by its handler, which can take it from another connection
+            if (tls{opt}.typeCode() != NT_STRING || tls{opt} =~ /^[a-z][a-z0-9+.-]*:\/\//i) {
+                throw ErrorContext, sprintf("the connection's option %y is not the path of a file: give its content in an "
+                    "option", opt);
+            }
+        }
+        try {
+            return new HTTPClient(opts + HttpClientIo::http_client_ca_trust_options(tls));
+        } catch (hash<ExceptionInfo> ex) {
+            # the description can have a path in it
+            throw ErrorContext, sprintf("the connection's TLS options (%s) cannot be used: %s",
+                (foldl $1 + ", " + $2, keys tls), ex.err);
+        }
     }
 
     #! Refuses a host that Qore's client does not take for the name or the address that the egress policy is asked for
