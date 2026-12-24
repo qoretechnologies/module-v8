@@ -90,14 +90,6 @@ export const ASANA_ALLOWED_PATHS = {
           element_allowed_values_creatable: true,
           rest_get_element_allowed_values: getAsanaTagIdAllowedValuesRest,
         },
-        completed_by: {
-          rest_get_allowed_values: getAsanaUserIdAllowedValuesRest,
-          allowed_values_creatable: true,
-        },
-        created_by: {
-          rest_get_allowed_values: getAsanaUserIdAllowedValuesRest,
-          allowed_values_creatable: true,
-        },
         followers: {
           type: {
             type: 'list',

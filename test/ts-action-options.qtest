@@ -1,0 +1,111 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# The options of every action of the shipped apps can be read.
+#
+# Run with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT set to the built catalogue (ts/dist/index.js); without it, the test is
+# skipped.  No request is made: an app whose schema is not available is skipped.
+%modern
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires DataProvider
+%exec-class TsActionOptionsTest
+
+class TsActionOptionsTest inherits QUnit::Test {
+    private {
+        #! made-up options of the connections: the ones that a connection needs beyond its required options
+        const ConnectionOptions = {
+            "Freshdesk": {"subdomain": "made-up", "apiKey": "made-up"},
+            "Mailchimp": {"datacenter": "us1"},
+            "Odoo": {"base_url": "https://odoo.example.com", "database": "made-up", "api_key": "made-up"},
+            "Supabase": {"projectId": "made-up"},
+        };
+    }
+
+    constructor() : QUnit::Test("TsActionOptions", "1.0", \ARGV) {
+        list<string> apps = ENV.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT
+            ? TypeScriptActionInterface::getCatalogueAppNames()
+            : ();
+        if (!apps) {
+            addTestCase("the shipped apps", \noCatalogueTest());
+        }
+        foreach string app in (sort(apps)) {
+            addTestCase("the shipped app " + app, \appTest(), (app,));
+        }
+        set_return_value(main());
+    }
+
+    noCatalogueTest() {
+        testSkip("the apps are not loaded (QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT=ts/dist/index.js)");
+    }
+
+    appTest(string app) {
+        if (app == "ActiveCampaign" || app == "Mautic") {
+            testSkip("no connection can be made with the options of the app (qoretechnologies/qore#9852)");
+        }
+        TypeScriptActionInterface::initApp(app, True);
+        AbstractDataProvider root = getConnection(app).getDataProvider();
+        *list<string> actions;
+        try {
+            actions = root.getChildProviderNames();
+        } catch (hash<ExceptionInfo> ex) {
+            # the schemas of some apps are downloaded apart
+            if (ex.err !~ /SCHEMAS?-UNAVAILABLE$/) {
+                rethrow;
+            }
+            testSkip(sprintf("no schema: %s", ex.err));
+        }
+        hash<string, string> errors = {};
+        int count = 0;
+        foreach string action in (actions) {
+            # the generic call has the options of a REST request, not those of an action
+            if (action == "__call__") {
+                continue;
+            }
+            try {
+                AbstractDataProvider prov = root.getChildProviderEx(action);
+                if (prov.supportsRequest()) {
+                    ++count;
+                    # an action without options has no type; the fields can be built when they are read
+                    *AbstractDataProviderType type = prov.getRequestType();
+                    if (type) {
+                        type.getFields();
+                    }
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                errors{action} = sprintf("%s: %s", ex.err, ex.desc.substr(0, 400));
+            }
+        }
+        assertGt(0, count, "the app has actions");
+        assertEq({}, errors, sprintf("the options of %d actions", count));
+    }
+
+    #! Returns a connection with made-up values for its required options
+    private AbstractConnection getConnection(string app) {
+        string scheme = DataProviderActionCatalog::getAppEx(app).scheme;
+        hash<string, hash<ConnectionOptionInfo>> known = ConnectionSchemeCache::getSchemeEx(scheme).options;
+        hash<auto> opts = map {$1.key: madeUp($1.value)}, known.pairIterator(), $1.key == "token" || $1.value.required;
+        opts += ConnectionOptions{app};
+        # an option can be required by the value of another one
+        for (int i = 0; ; ++i) {
+            try {
+                return new TypeScriptAppRestConnection({"name": "made-up", "url": scheme + "://api.example.com",
+                    "opts": opts});
+            } catch (hash<ExceptionInfo> ex) {
+                *string missing = (ex.desc =~ x/missing required options \[([^\]]*)\]/)[0];
+                if (!missing || i == 5) {
+                    rethrow;
+                }
+                map opts{$1} = madeUp(known{$1}), (map trim($1, " \""), missing.split(","));
+            }
+        }
+    }
+
+    private static auto madeUp(hash<ConnectionOptionInfo> info) {
+        return info.type.contains("int") ? 1 : "made-up";
+    }
+}
