@@ -2316,20 +2316,21 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     */
     private TypeScriptAppRestClient getImpl(bool connect = True, *hash<auto> rtopts) {
         return app == "hubspot"
-            ? new TypeScriptHubspotRestClient(self, getConnectionOptions(), !connect)
-            : new TypeScriptAppRestClient(self, getConnectionOptions(), !connect);
+            ? new TypeScriptHubspotRestClient(self, getClientCreationOptions(), !connect)
+            : new TypeScriptAppRestClient(self, getClientCreationOptions(), !connect);
     }
 
     #! Returns the asynchronous client of the connection, which its ping uses
     /** @param connect ignored: the client connects with its first request
-        @param rtopts runtime options for the client
+        @param rtopts runtime options for the client; the logger and the \c update_options callback are always those of
+        the connection
 
         @return a @ref TypeScriptAppRestClientIo object
 
         @since TypeScriptActionInterface 1.1
     */
     private object getAsyncImpl(bool connect = True, *hash<auto> rtopts) {
-        return new TypeScriptAppRestClientIo(getConnectionOptions(rtopts), NOTHING, app, self);
+        return new TypeScriptAppRestClientIo(getClientCreationOptions(rtopts), NOTHING, app, self);
     }
 
     #! Returns the ConnectionSchemeInfo hash for this object
@@ -2338,17 +2339,29 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     }
 
     #! Returns options for creating a new connection
+    /** @param rtopts options that are added to those of the connection
+
+        @return the options of the connection with its URL.  As for a \c RestConnection, the \c update_options callback
+        is included only for code that may change the stored options of the connection, and code that may not receive
+        the logger of the connection gets it in a \c RestrictedLogger, with which it can log but not change the logger.
+        The clients that the connection creates get both in any case.
+    */
     *hash<auto> getConnectionOptions(*hash<auto> rtopts) {
         *hash<auto> opts = orig_opts + rtopts;
         if (opts && url_template_options) {
             map opts{$1} = TypeScriptActionInterface::processUrl(opts{$1}, opts, url_template_options),
                 ("oauth2_auth_url", "oauth2_token_url"), opts{$1}.val();
         }
-        return {
+        hash<auto!> rv = {
             "url": real_url,
-            "logger": logger,
-            "update_options": update_options,
-        } + opts;
+            # the immediate caller is read in this method, as the check needs the frame of its caller
+            "logger": LoggerWrapper::getLoggerForCaller(logger, SandboxManager::getImmediateCaller()),
+        };
+        # getClientCreationOptions() gives the callback to the clients of the connection
+        if (callerMayUpdateStoredOptions()) {
+            rv.update_options = update_options;
+        }
+        return rv + opts;
     }
 
     #! Returns the value of a URL option
@@ -3026,7 +3039,7 @@ public class TypeScriptAwsAppRestConnection inherits TypeScriptAppRestConnection
         @return a @ref TypeScriptAwsAppRestClient object
     */
     private TypeScriptAwsAppRestClient getImpl(bool connect = True, *hash<auto> rtopts) {
-        return new TypeScriptAwsAppRestClient(self, getConnectionOptions(), !connect);
+        return new TypeScriptAwsAppRestClient(self, getClientCreationOptions(), !connect);
     }
 }
 }
