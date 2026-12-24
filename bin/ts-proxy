@@ -11,6 +11,7 @@
 %requires RestClient
 %requires Logger
 %requires yaml
+%requires uuid
 %requires v8
 
 %exec-class TsProxy
@@ -42,6 +43,9 @@ class TsProxy inherits TypeScriptProxy {
 
     private {
         string pkey;
+
+        #! the file for the stacks that the SIGUSR1 handler writes, once it has been created
+        *string stack_file;
 
         Mutex m();
 
@@ -132,10 +136,7 @@ class TsProxy inherits TypeScriptProxy {
                 i.value;
         }
         # first add stack traces to log file
-        File f();
-        string fn = sprintf("/tmp/ts-proxy-%d.log", getpid());
-        f.open2(fn, O_CREAT | O_APPEND | O_WRONLY);
-        f.printf("%s: %Y\n", now_us().format("IF"), info);
+        writeStacks(sprintf("%s: %Y\n", now_us().format("IF"), info));
         # now send status message to parent, once the child has started: before the command socket is connected, the
         # send would fail and the parent would be taken as closed, and the parent reads the first message as the
         # startup message
@@ -158,6 +159,27 @@ class TsProxy inherits TypeScriptProxy {
             if ((*string ready_fifo = getenv("TS_PROXY_TEST_SIGNAL_SEND_READY")).val()) {
                 testNotify(ready_fifo, "s");
             }
+        }
+    }
+
+    #! Appends the stacks of the threads to a file of this process
+    /** The file is created with a name of its own that did not exist, and only its user can read it, as the directory
+        can be shared with other users.  An error here does not keep the status message from the parent
+    */
+    private writeStacks(string text) {
+        try {
+            File f();
+            if (stack_file) {
+                f.open2(stack_file, O_APPEND | O_WRONLY);
+            } else {
+                string path = sprintf("%s/ts-proxy-%d-%s.log", tmp_location(), getpid(), UUID::get());
+                f.open2(path, O_CREAT | O_EXCL | O_APPEND | O_WRONLY, 0600);
+                stack_file = path;
+                info("The stacks of the threads are in %y", path);
+            }
+            f.write(text);
+        } catch (hash<ExceptionInfo> ex) {
+            error("Cannot write the stacks of the threads: %s", TypeScriptProxy::exceptionText(ex));
         }
     }
 

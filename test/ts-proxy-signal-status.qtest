@@ -70,6 +70,8 @@ class ProxyChild {
             # only the test's catalogue: the child starts quickly
             "QORE_TYPESCRIPT_ACTION_SCRIPTS": catalogue,
             "TS_PROXY_PROCESS_KEY": name,
+            # the files that the SIGUSR1 handler of the child writes
+            "TMPDIR": dir,
             # the child loads the modules of this source tree
             "QORE_MODULE_DIR": get_script_dir() + "/../qlib"
                 + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""),
@@ -170,7 +172,6 @@ class ProxyChild {
     /** The test ends every process that it starts
     */
     stop() {
-        int pid = proc.id();
         if (proc.running()) {
             proc.terminate();
             proc.wait();
@@ -180,11 +181,6 @@ class ProxyChild {
             cmd.close();
         }
         listener.close();
-        # the SIGUSR1 handler of the child appends its stack dump to this file
-        string dump = sprintf("/tmp/ts-proxy-%d.log", pid);
-        if (is_file(dump)) {
-            unlink(dump);
-        }
     }
 }
 
@@ -324,9 +320,22 @@ class TsProxySignalStatusTest inherits QUnit::Test {
         child.send(PC_RELEASE_SEARCH);
         assertEq(CC_OK, child.recv().cmd, "a command is answered");
 
+        # a file with a name that can be known before is not used, nor is a link followed
+        string known = sprintf("%s/ts-proxy-%d.log", dir.path, child.proc.id());
+        symlink(dir.path + "/other", known);
+
         assertTrue(child.proc.sendSignal(SIGUSR1), "SIGUSR1 is sent");
         assertStatus(child.recv(), "idle", "commandLoop");
         child.waitFor(ready);
+        # the stacks of a second signal are in the same file
+        assertTrue(child.proc.sendSignal(SIGUSR1), "SIGUSR1 is sent again");
+        assertStatus(child.recv(), "idle, again", "commandLoop");
+        child.waitFor(ready);
+        *list<string> files = glob(sprintf("%s/ts-proxy-%d-*.log", dir.path, child.proc.id()));
+        assertEq(1, files.size(), "one file has the stacks");
+        assertEq(0600, hstat(files[0]).mode & 0777, "only its user can read it");
+        assertEq(2, (ReadOnlyFile::readTextFile(files[0]) =~ x/(commandLoop)/g).size(), "with the stacks of both signals");
+        assertFalse(is_file(dir.path + "/other"), "the link is not followed");
 
         # the child goes on: a command is answered
         child.send(PC_RELEASE_SEARCH);

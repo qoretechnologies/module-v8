@@ -128,10 +128,7 @@ class TsProxyStatusRoutingTest inherits QUnit::Test {
     #! Removes the stack dumps that the SIGUSR1 handlers of the children appended to
     destructor() {
         foreach string pid in (keys signaled) {
-            string dump = sprintf("/tmp/ts-proxy-%s.log", pid);
-            if (is_file(dump)) {
-                unlink(dump);
-            }
+            map unlink($1), glob(sprintf("%s/ts-proxy-%s-*.log", tmp_location(), pid));
         }
     }
 

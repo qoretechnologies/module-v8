@@ -215,8 +215,8 @@ parent has ended. A child whose program ended otherwise while an event ran never
 ## Sends on the Command Socket
 A message is two sends, its size and then its text. The command loop sends the replies (and the startup message),
 and the `SIGUSR1` handler, which runs in Qore's signal thread, sends a `CC_STATUS` message with the stacks of the
-other threads (and appends them to `/tmp/ts-proxy-<pid>.log`). Every send on the command socket goes through
-`safeSendParent()`, which holds `send_m` for the whole message, so that no message is sent between the two sends of
+other threads (and appends them to `ts-proxy-<pid>-<UUID>.log` in the directory for temporary files, which only its
+user can read). Every send on the command socket goes through `safeSendParent()`, which holds `send_m` for the whole message, so that no message is sent between the two sends of
 another one: without it, the parent read a corrupt message (module-v8#297). The event thread sends only on the event
 socket, which has no other sender.
 - the signal thread never holds `send_m` when the handler starts, and the handler takes no lock before it; under
