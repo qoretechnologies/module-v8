@@ -801,6 +801,9 @@ AbstractDataProviderType sub own() {
             + make_json(dist + "/ActionsCatalogue") + ").ActionsCatalogue)().loadAppFromPath(api, "
             + make_json(dist + "/apps/asana") + ");", dist + "/schema-sandbox-first.js",
             sub (JavaScriptProgram pgm) {});
+        # the app names its schema with a path relative to the catalogue
+        TypeScriptActionInterface::setAppBaseDir(dist);
+        on_exit TypeScriptActionInterface::setAppBaseDir();
         asana_pool.getProgram().getGlobal().exports.load(TypeScriptActionInterface::getInterface());
         string app = "Asana";
         DataProviderActionCatalog::getAppEx(app);
