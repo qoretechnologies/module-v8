@@ -13,10 +13,11 @@
       module call, so a customer ID, SQL statement or task input given as an option was missing.  A test now finds
       every action that reads option values from the call context
       (<a href="https://github.com/qoretechnologies/qore/issues/9960">issue 9960</a>)
-    - deeply nested values are refused with an error: a value with more than 1,000 levels of lists, hashes, arrays
+    - deeply nested values are refused with an error: a value with more than 1,016 levels of lists, hashes, arrays
       or objects in a conversion between %Qore and JavaScript (the levels of conversions nested in one thread are
-      counted together) raises \c JAVASCRIPT-VALUE-ERROR, and a thread whose
-      stack is nearly used up raises \c STACK-LIMIT-EXCEEDED instead of calling JavaScript or converting a level;
+      counted together; a value of a tenant's call can have 1,000 levels) raises \c JAVASCRIPT-VALUE-ERROR, and a
+      thread whose stack is nearly used up raises \c STACK-LIMIT-EXCEEDED instead of calling JavaScript or converting
+      a level;
       JavaScript's stack limit is set at the end of each thread's stack, so that deep recursion of JavaScript code, or
       between JavaScript and %Qore, raises an exception.  A call into JavaScript needs a part of the
       thread's stack: with too little left it ends with an error (\c STACK-LIMIT-EXCEEDED, or a \c RangeError in

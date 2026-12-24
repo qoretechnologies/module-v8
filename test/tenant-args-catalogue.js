@@ -47,6 +47,17 @@ const walkAll = (...args) => {
     return out;
 };
 
+// returns the number of levels of objects and arrays of v
+const depthOf = (v) => {
+    let n = 0;
+    let level = [v];
+    while ((level = level.filter((x) => x !== null && typeof x === 'object')).length) {
+        ++n;
+        level = level.flatMap((x) => Object.values(x));
+    }
+    return n;
+};
+
 const logo = {
     "groups": ["Other"],
     "logo": "PHN2Zy8+",
@@ -86,6 +97,53 @@ exports.actionsCatalogue = {
                     await new Promise((r) => setTimeout(r, 10));
                 }
             },
+        });
+
+        // an event source that gives its context's connection options and its checkpoint, and keeps its checkpoint
+        api.registerAction({"app": "tenant-args", "action": "keep-events", "display_name": "keep-events",
+            "short_desc": "keep-events", "desc": "keep-events", "action_code": 1,
+            "event_info": {"desc": "keep-events", "type": {"type": "hash", "fields": {}}},
+            "event_function": async (ctx, emit, isStopped, checkpoint) => {
+                const cp = checkpoint.get();
+                checkpoint.set(cp);
+                emit({"opts": ctx.opts, "conn_opts": ctx.conn_opts, "checkpoint": cp, "depth": depthOf(ctx)});
+                while (!isStopped()) {
+                    await new Promise((r) => setTimeout(r, 10));
+                }
+            },
+        });
+
+        // a record-based app with search expressions whose functions give the levels of the values that they get
+        const opDef = (name, args, varargs) => ({"type": "operator", "subtype": "logic-operator", "name": name,
+            "display_name": name, "short_desc": name, "desc": name, "symbol": name, "roles": ["search"],
+            "args": args, "varargs": varargs, "return_type": "bool"});
+        const anyArg = {"type_code": "any", "type": "any"};
+        api.registerApp({"name": "tenant-args-deep", "display_name": "Tenant Args Deep",
+            "short_desc": "Tenant args deep", "desc": "Tenant args deep", ...logo,
+            "get_table_list": async (ctx) => ["items"],
+            "get_record_type": async (ctx, table) => ({
+                "type": "hash",
+                "fields": {"id": opt("id", "*int"), "v": opt("v", "any"), "where": opt("where", "any"),
+                    "depth": opt("depth", "*int")},
+            }),
+            "expressions": {
+                "&&": opDef("&&", [{"type_code": "any", "type": "bool"}], true),
+                "==": opDef("==", [anyArg, anyArg], false),
+            },
+            "search_records": async (ctx, where, opts) => {
+                let done = false;
+                return (ctx2, block_size) => {
+                    if (done) {
+                        return;
+                    }
+                    done = true;
+                    return {"id": [1], "where": [where], "depth": [depthOf(where)]};
+                };
+            },
+            "create_records": async (ctx, recs, opts) => ({"depth": [depthOf(recs)]}),
+            "update_records": async (ctx, set, where, opts) => depthOf(set),
+            "upsert_records": async (ctx, recs, opts) => [String(depthOf(recs))],
+            "delete_records": async (ctx, where, opts) => depthOf(where),
         });
 
         // a record-based app: every record function walks its arguments; the table keeps the records in a global of

@@ -11,8 +11,9 @@
 %exec-class JsDeepValuesTest
 
 #! Values nested too deeply and recursion between JavaScript and Qore end with an error, never with a dead process
-/** The conversions between Qore and JavaScript recurse for each level of a value: a value nested more than 1,000
-    levels deep is refused with \c JAVASCRIPT-VALUE-ERROR, and a thread whose stack is nearly used up refuses a call
+/** The conversions between Qore and JavaScript recurse for each level of a value: a value nested more than
+    1,016 levels deep is refused with \c JAVASCRIPT-VALUE-ERROR, and a thread whose stack is nearly used up refuses a
+    call
     into JavaScript or a level with \c STACK-LIMIT-EXCEEDED.  JavaScript's own limit lies at the real end of each
     thread's stack, so that recursion of JavaScript code or between JavaScript and Qore ends with an exception; V8 used
     to take the frames of a thread to lie in the top 1 MB of its stack, and a garbage collection or an exception below
@@ -53,6 +54,8 @@ var prop;
 ";
         #! the error of a value nested too deeply
         const DepthErr = "JAVASCRIPT-VALUE-ERROR";
+        #! the greatest depth of a value: the 1000 levels that a tenant's call takes and those that are put around it
+        const MaxLevels = 1000 + 16;
         #! the smallest stack of a thread that Qorus supports
         const SmallStack = 512 * 1024;
     }
@@ -65,10 +68,10 @@ var prop;
             \entriesAtStackEndTest());
         addTestCase("the event loop and creating a program are refused with less stack left than they need",
             \loopStackTest());
-        addTestCase("values of 1,000 levels are converted from Qore", \fromQoreTest());
-        addTestCase("values of 1,000 levels are converted from JavaScript", \fromJavaScriptTest());
-        addTestCase("a callback's argument of more than 1,000 levels is an exception in JavaScript", \callbackTest());
-        addTestCase("garbage collections in a conversion of 1,000 levels", \gcTest());
+        addTestCase("values of the greatest depth are converted from Qore", \fromQoreTest());
+        addTestCase("values of the greatest depth are converted from JavaScript", \fromJavaScriptTest());
+        addTestCase("a callback's argument past the greatest depth is an exception in JavaScript", \callbackTest());
+        addTestCase("garbage collections in a conversion of the greatest depth", \gcTest());
         addTestCase("recursion of JavaScript code ends with a RangeError", \recursionTest());
         addTestCase("recursion between JavaScript and Qore ends with an error", \mutualTest());
         addTestCase("a getter that calls the Qore function that reads it ends with an error", \getterTest());
@@ -121,11 +124,11 @@ var prop;
         JavaScriptProgram pgm(Src, "deep.js");
         JavaScriptObject g = pgm.getGlobal();
         foreach string kind in (("hash", "list")) {
-            assertEq(1000, g.depth(mk(kind, 1000)), kind);
-            assertThrows(DepthErr, sub () { g.depth(mk(kind, 1001)); }, NOTHING, kind);
+            assertEq(MaxLevels, g.depth(mk(kind, MaxLevels)), kind);
+            assertThrows(DepthErr, sub () { g.depth(mk(kind, MaxLevels + 1)); }, NOTHING, kind);
             assertThrows(DepthErr, sub () { g.depth(mk(kind, 100000)); }, NOTHING, kind);
             # in another thread
-            assertEq(1000, inThread(auto sub () { return g.depth(mk(kind, 1000)); }), kind);
+            assertEq(MaxLevels, inThread(auto sub () { return g.depth(mk(kind, MaxLevels)); }), kind);
             assertEq(DepthErr, inThread(auto sub () { return g.depth(mk(kind, 100000)); }), kind);
         }
     }
@@ -134,16 +137,16 @@ var prop;
         JavaScriptProgram pgm(Src, "deep.js");
         JavaScriptObject g = pgm.getGlobal();
         # objects are converted by toData(), arrays when they are returned
-        JavaScriptObject o = g.mk("hash", 1000);
-        assertEq(mk("hash", 1000), o.toData());
-        assertEq(mk("list", 1000), g.mk("list", 1000));
-        foreach int n in ((1001, 100000)) {
+        JavaScriptObject o = g.mk("hash", MaxLevels);
+        assertEq(mk("hash", MaxLevels), o.toData());
+        assertEq(mk("list", MaxLevels), g.mk("list", MaxLevels));
+        foreach int n in ((MaxLevels + 1, 100000)) {
             o = g.mk("hash", n);
             assertThrows(DepthErr, sub () { o.toData(); });
             assertThrows(DepthErr, sub () { g.mk("list", n); });
         }
         # in another thread
-        assertEq(mk("list", 1000), inThread(auto sub () { return g.mk("list", 1000); }));
+        assertEq(mk("list", MaxLevels), inThread(auto sub () { return g.mk("list", MaxLevels); }));
         assertEq(DepthErr, inThread(auto sub () { return g.mk("list", 100000); }));
     }
 
@@ -154,10 +157,10 @@ var prop;
         # the closure is kept while JavaScript can call it
         code q = sub (auto v) { arg = v; };
         g.setq(q);
-        assertEq("given", g.give("list", 1000));
-        assertEq(mk("list", 1000), arg);
+        assertEq("given", g.give("list", MaxLevels));
+        assertEq(mk("list", MaxLevels), arg);
         # the callback's error reaches JavaScript as an exception, which ends the call
-        foreach list<auto> args in ((("list", 100000), ("list", 1001))) {
+        foreach list<auto> args in ((("list", 100000), ("list", MaxLevels + 1))) {
             try {
                 g.give(args[0], args[1]);
                 assertTrue(False, "no exception");
@@ -167,7 +170,7 @@ var prop;
             }
         }
         # an object is given to the callback as a JavaScriptObject, which converts it when asked
-        assertEq("given", g.give("hash", 1001));
+        assertEq("given", g.give("hash", MaxLevels + 1));
         assertEq("JavaScriptObject", arg.className());
         assertThrows(DepthErr, sub () { arg.toData(); });
     }
@@ -176,8 +179,8 @@ var prop;
         JavaScriptProgram pgm(Src, "deep.js");
         JavaScriptObject g = pgm.getGlobal();
         # each level's getter allocates while toData() reads it
-        JavaScriptObject o = g.mkAlloc(1000);
-        assertEq(mk("hash", 1000), o.toData());
+        JavaScriptObject o = g.mkAlloc(MaxLevels);
+        assertEq(mk("hash", MaxLevels), o.toData());
         # wide data beside each level, in both directions
         o = g.mkWide(900);
         hash<auto> h = o.toData();
@@ -185,7 +188,7 @@ var prop;
         assertEq(900, g.depth(h));
         # many conversions, so that collections fall into different levels
         for (int i = 0; i < 20; ++i) {
-            assertEq(1000, g.depth(mk(i % 2 ? "hash" : "list", 1000)));
+            assertEq(MaxLevels, g.depth(mk(i % 2 ? "hash" : "list", MaxLevels)));
         }
     }
 
@@ -280,14 +283,14 @@ var prop;
         assertThrows(DepthErr, sub () { g.throwDeep("list", 10000); });
         assertThrows(DepthErr, sub () { g.throwDeep("hash", 10000); });
         # a promise's result
-        JavaScriptPromise p = g.amk("list", 1000);
+        JavaScriptPromise p = g.amk("list", MaxLevels);
         p.wait();
-        assertEq(mk("list", 1000), p.getResult());
+        assertEq(mk("list", MaxLevels), p.getResult());
         p = g.amk("list", 10000);
         assertThrows(DepthErr, sub () { p.wait(); p.getResult(); });
         # setting and reading a property
-        g.setProperty("prop", mk("list", 1000));
-        assertEq(mk("list", 1000), g.getProperty("prop"));
+        g.setProperty("prop", mk("list", MaxLevels));
+        assertEq(mk("list", MaxLevels), g.getProperty("prop"));
         assertThrows(DepthErr, sub () { g.setProperty("prop", mk("hash", 10000)); });
         # the program still works
         assertEq(3, g.depth(mk("list", 3)));
@@ -486,8 +489,13 @@ let t = {}; for (let i = 0; i < 50000; ++i) t['k' + i] = {i, s: 'v' + i};
         JavaScriptObject g = pgm.getGlobal();
         assertRegex("RangeError", inThread(auto sub () { return g.recurse(); }, SmallStack));
         # a deep value works or is refused with an error
-        assertRegex("^(1000|STACK-LIMIT-EXCEEDED)$", inThread(auto sub () { return g.depth(mk("list", 1000)); },
-            SmallStack).toString());
+        assertRegex("^(" + MaxLevels + "|STACK-LIMIT-EXCEEDED)$", inThread(auto sub () {
+            return g.depth(mk("list", MaxLevels));
+        }, SmallStack).toString());
+        # one level more is refused
+        assertRegex("^(" + DepthErr + "|STACK-LIMIT-EXCEEDED)$", inThread(auto sub () {
+            return g.depth(mk("list", MaxLevels + 1));
+        }, SmallStack).toString());
         assertRegex("^(caught|JAVASCRIPT-EXCEPTION|STACK-LIMIT-EXCEEDED)", inThread(auto sub () {
             code q = auto sub (auto n) { return g.g(n); };
             g.setq(q);
