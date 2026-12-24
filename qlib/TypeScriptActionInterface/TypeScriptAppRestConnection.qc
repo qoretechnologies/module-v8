@@ -1705,9 +1705,10 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         *hash<string, bool> url_template_options;
 
         transient Mutex m();
-        transient hash<string, Condition> cmap;
-        transient hash<string, int> wmap;
-        transient hash<string, bool> pmap;
+        # the members for the cache have initial values, so that no value in serialized data is taken
+        transient hash<string, Condition> cmap = {};
+        transient hash<string, int> wmap = {};
+        transient hash<string, bool> pmap = {};
         #! The values that the app caches for the connection
         /** A value in serialized data is not taken: a transient member with an initial value gets that value
         */

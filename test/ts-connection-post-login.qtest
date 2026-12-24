@@ -26,6 +26,8 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
         #! set if the other process uses the connection's REST client; "released": only the client has the connection
         const ClientVar = "TS_POST_LOGIN_TEST_CLIENT";
         const HangGuard = 2m;
+        #! how long the cache can take; only a call that waits without end takes longer
+        const CacheGuard = 20s;
         const RunWithTimeout = "var exports = {};\nasync function runWithTimeout(p, d) { "
             "return await (typeof p === 'function' ? p() : p); }\n";
     }
@@ -44,6 +46,7 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
         addTestCase("the functions are called in another process", \otherProcessTest());
         addTestCase("a client in another process keeps its connection", \releasedConnectionTest());
         addTestCase("the data of an earlier version", \olderDataTest());
+        addTestCase("the state of the cache is not taken from the data", \cacheStateTest());
         addTestCase("an app that is not known", \unknownAppTest());
         addTestCase("a configuration that has the options of the functions", \doneTest());
         # the host sets its hooks once: these are the last ones
@@ -230,6 +233,34 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
             hash<SerializationInfo> written = data;
             written._index{key}._class_data{cls}{member} = "from the data";
             assertThrows("RUNTIME-TYPE-ERROR", \Serializable::deserialize(), written, member);
+        }
+    }
+
+    #! Data that any code has written can neither block the cache nor make it fail
+    cacheStateTest() {
+        hash<SerializationInfo> data = oauth().serializeToData();
+        foreach hash<auto> i in ({"pmap": True, "wmap": 1}.pairIterator()) {
+            TypeScriptAppRestConnection c = Serializable::deserialize(withHash(data, i.key, {"k": i.value}));
+            Queue q();
+            int tid = background sub () {
+                try {
+                    q.push({"value": cached(c)});
+                } catch (hash<ExceptionInfo> ex) {
+                    q.push({"value": ex.err});
+                }
+            }();
+            *hash<auto> result;
+            try {
+                result = q.get(CacheGuard);
+            } catch (hash<ExceptionInfo> ex) {
+                if (ex.err != "QUEUE-TIMEOUT") {
+                    rethrow;
+                }
+                # ends the thread that waits
+                cancel_thread(tid);
+                q.get(HangGuard);
+            }
+            assertEq("new", result.value, i.key);
         }
     }
 
