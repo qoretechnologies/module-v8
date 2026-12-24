@@ -196,6 +196,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       resolution and for each redirect; the host can refuse more with
       @ref TypeScriptActionInterface::TenantActionRunner::setEgressPolicy() "setEgressPolicy()" and meter the bytes
       with @ref TypeScriptActionInterface::TenantActionRunner::setEgressMeter() "setEgressMeter()"
+    - a \c Response that the program makes from a stream has the data of the stream as its body
     - a call has a time limit, a heap cap and a limit of concurrent calls per tenant
       (@ref TypeScriptActionInterface::TenantActionRunner::setTenantLimits() "setTenantLimits()")
     - the host gives the runner its hooks and limits before anything loads the module, with
@@ -360,6 +361,10 @@ rest_modifiers: {
       (<a href="https://github.com/qoretechnologies/qore/issues/9852">issue 9852</a>)
     - actions can override nested request fields and use JSON when an operation declares no media type, without
       changing the published REST schema or the request types of other actions
+    - an answer that a library makes again from a stream of its body (<tt>new Response(stream)</tt>), as axios does if
+      it has a limit for the size of a response, is read right in a tenant's program: 10 actions of the SendGrid app
+      gave the text <tt>[object ReadableStream]</tt>, an empty list or nothing, 7 lists of values reported an error and
+      the other 6 were empty (<a href="https://github.com/qoretechnologies/module-v8/issues/405">issue 405</a>)
     - the error of an app's post-auth function (\c set_options_post_auth, \c set_options_post_auth_code) is raised
       as \c CONNECTION-OPTION-ERROR or \c TYPESCRIPT-POST-AUTH-ERROR with the app's display name and the function's
       own message, where it was only logged and the connection went on without the function's options, so that an

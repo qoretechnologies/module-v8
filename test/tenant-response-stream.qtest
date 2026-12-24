@@ -1,0 +1,186 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+%modern
+%no-child-restrictions
+%requires qore >= 3.0
+%requires QUnit
+%requires json
+%requires v8
+%requires HttpServer
+%requires HttpServerUtil
+%requires Logger
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires DataProvider
+%exec-class TenantResponseStreamTest
+
+#! Answers each request with the status of the path and a JSON body
+class AnswerHandler inherits AbstractHttpRequestHandler {
+    public {
+        const Data = {"id": 1, "name": "\u017elu\u0165ou\u010dk\u00fd"};
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        return makeResponse((hdr.path =~ x/([0-9]{3})/)[0].toInt(), make_json(Data),
+            {"Content-Type": "application/json"});
+    }
+}
+
+#! A Response that is made from a stream has the data of the stream, in a tenant's program as in Node.js
+/** Each case runs in a tenant's program and in an ordinary one, where Response is the class of Node.js
+*/
+class TenantResponseStreamTest inherits QUnit::Test {
+    public {
+        const Source = "%modern
+%requires TypeScriptActionInterface
+auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
+    return conn.getDataProvider().getChildProviderEx('go').doRequest();
+}
+";
+        const Text = "{\"id\": 1, \"name\": \"\u017elu\u0165ou\u010dk\u00fd\"}";
+
+        #! the state of a Response with the status and the headers that the test gives
+        const State = {"status": 201, "ok": True, "statusText": "Made Up", "header": "42", "used": False};
+
+        #! the values that the cases without a request return
+        const Values = {
+            "text": Text,
+            "json": AnswerHandler::Data,
+            "arrayBuffer": {"type": "[object ArrayBuffer]", "size": Text.size(), "text": Text},
+            "bytes": {"type": "[object Uint8Array]", "size": Text.size(), "text": Text},
+            "body": {"same": True, "text": Text},
+            "again from its own body": Text,
+            "read twice": (Text, Text),
+            "no data": "",
+            "much data": 60000,
+            "state": {"before": State, "after": State + {"used": True}},
+            "clone": {"first": Text, "second": Text, "state": State, "is": True},
+            "a stream that fails": {"error": "Error", "message": "the stream failed"},
+            "a chunk of text": "TypeError",
+            "a stream that is read elsewhere": "TypeError",
+            "text of a text": Text,
+            "text of bytes": Text,
+            "text of nothing": ("", ""),
+            "clone of a text": {"first": Text, "second": Text, "state": State, "is": True},
+            "instanceof": {"own": True, "text": True, "stream": True, "not an Own": False, "an Own": True,
+                "object": False, "null": False},
+        };
+    }
+
+    private {
+        # static: the host's code that the module keeps must not hold the test object
+        static JavaScriptProgramPool catalogue_pool;
+        HttpServer server;
+        int port;
+    }
+
+    constructor() : QUnit::Test("TenantResponseStream", "1.0", \ARGV) {
+        addTestCase("a Response in a tenant's program", \tenantTest());
+        addTestCase("the same in Node.js's own class", \nodeTest());
+        addTestCase("answers of a server", \fetchTest());
+        addTestCase("the library axios", \axiosTest());
+        addTestCase("the library of SendGrid", \sendGridTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        server = new HttpServer(<HttpServerOptionInfo>{"logger": new Logger("test", LoggerLevel::getLevelFatal())});
+        AnswerHandler handler();
+        server.setHandler("answer", "/", NOTHING, handler);
+        server.setDefaultHandler("answer", handler);
+        port = server.addListener(<HttpListenerOptionInfo>{"service": 0, "node": "127.0.0.1"}).port;
+
+        string script = get_script_dir() + "/tenant-response-stream.js";
+        catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        list<string> roots = (get_script_dir(),);
+        if (*string node_modules = ENV.QORE_V8_TEST_NODE_MODULES) {
+            roots += node_modules;
+        }
+        TenantActionRunner::setCatalogue(script, roots, catalogue_pool);
+        TypeScriptActionInterface::initApp("response-test", True);
+        # the connection "host" is no tenant's: its calls run in an ordinary program
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            if (conn.name == "host") {
+                return;
+            }
+            return {"tenant": "a", "connection": conn.name,
+                "conn_opts": conn.getRealOptions() + {"url": "https://conn.example.com"}};
+        });
+    }
+
+    globalTearDown() {
+        server.stop();
+    }
+
+    private static TypeScriptAppRestConnection connection(string name, string run, *string url) {
+        return new TypeScriptAppRestConnection({"name": name, "url": "tsrest-response-test://conn.example.com",
+            "opts": {"request": make_json({"run": run, "url": url})}});
+    }
+
+    #! runs a case as a tenant's code
+    private auto run(string name, *string url) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(Source, "run");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            call_object_method(sm, "setIsolationDomain", "a");
+        }
+        p.setSandboxManager(sm);
+        return p.callFunction("run", TenantResponseStreamTest::connection("a-one", name, url)).value;
+    }
+
+    private string url(int status) {
+        return sprintf("http://127.0.0.1:%d/%d", port, status);
+    }
+
+    tenantTest() {
+        map assertEq($1.value, run($1.key), $1.key), Values.pairIterator();
+    }
+
+    nodeTest() {
+        # not the clone of a stream: Node.js's class gives the same value, but not in an ordinary program, where clone()
+        # does not return
+        # and it refuses to read a body a second time
+        foreach hash<auto> i in ((Values - "clone" + {"read twice": (Text, "TypeError")}).pairIterator()) {
+            assertEq(i.value, TenantResponseStreamTest::connection("host", i.key).getDataProvider()
+                .getChildProviderEx("go").doRequest().value, i.key);
+        }
+    }
+
+    fetchTest() {
+        foreach int status in (200, 404) {
+            hash<auto> r = run("fetch", url(status));
+            assertEq((True, status, AnswerHandler::Data), (r.is, r.status, parse_json(r.text)), "fetch: " + status);
+            assertEq({"status": status, "type": "application/json", "data": AnswerHandler::Data},
+                run("fetch, made again", url(status)), "made again: " + status);
+        }
+    }
+
+    #! axios makes the answer again to count its size
+    axiosTest() {
+        foreach int status in (200, 404) {
+            auto r = run("axios", url(status));
+            if (r == "missing") {
+                testSkip("axios is not in the module directories (QORE_V8_TEST_NODE_MODULES)");
+            }
+            assertEq({"status": status, "data": AnswerHandler::Data, "seen": True}, r, "axios: " + status);
+        }
+        assertEq("maxContentLength size of 5 exceeded", run("axios, over its limit", url(200)));
+    }
+
+    #! SendGrid's library sets a limit without an end, for each request
+    sendGridTest() {
+        auto r = run("sendgrid", url(201));
+        if (r == "missing") {
+            testSkip("@sendgrid/client is not in the module directories (QORE_V8_TEST_NODE_MODULES)");
+        }
+        assertEq({"status": 201, "body": AnswerHandler::Data}, r, "an answer");
+        assertEq({"code": 404, "body": AnswerHandler::Data}, run("sendgrid", url(404)), "an error of the service");
+    }
+}

@@ -177,6 +177,59 @@ public class TenantActionRunner {
         #! the maximum number of redirects that the bridge follows for a request
         const MaxRedirects = 10;
 
+        #! Code that each program runs first: a \c Response can be made from a stream
+        /** The program's own class takes text and bytes.  A library can make an answer again from a stream of its body,
+            as axios does for a limit of the size or to report the progress.  As with Node.js's class, the stream is the
+            body, it is read when the body is asked for, and its error is the error of reading.  As with the program's
+            own class, a body can be read more than once.  If a program has read \c body itself, \c text() and the
+            other methods give the rest of the stream, which can be empty; Node.js's class refuses such a call.
+
+            The answers of fetch() are of the program's own class; \c instanceof takes them for a \c Response as
+            before.  The code is one line, so that the lines of the code that follows keep their numbers.
+        */
+        const ResponseSource = "(() => { "
+            "'use strict'; "
+            "const Base = globalThis.Response; "
+            "const isInstance = Function.prototype[Symbol.hasInstance]; "
+            "class Response extends Base { "
+                "#stream; "
+                "#data; "
+                "constructor(body, init) { "
+                    "const streamed = typeof body?.getReader === 'function'; "
+                    "super(streamed ? undefined : body, init); "
+                    "if (streamed) { this.#stream = body; } "
+                "} "
+                "async #readAll() { "
+                    "const reader = this.#stream.getReader(); "
+                    "const chunks = []; "
+                    "for (;;) { "
+                        "const {done, value} = await reader.read(); "
+                        "if (done) { return Buffer.concat(chunks); } "
+                        "if (!(value instanceof Uint8Array)) { "
+                            "throw new TypeError('the stream of a Response gave a chunk that is not a Uint8Array'); "
+                        "} "
+                        "chunks.push(value); "
+                    "} "
+                "} "
+                "#read() { this.bodyUsed = true; return this.#data ??= this.#readAll(); } "
+                "get body() { return this.#stream ?? super.body; } "
+                "async bytes() { return this.#stream ? new Uint8Array(await this.#read()) : super.bytes(); } "
+                "async arrayBuffer() { return this.#stream ? (await this.bytes()).buffer : super.arrayBuffer(); } "
+                "async text() { return this.#stream ? (await this.#read()).toString('utf8') : super.text(); } "
+                "clone() { "
+                    "if (!this.#stream) { return super.clone(); } "
+                    "const [own, copy] = this.#stream.tee(); "
+                    "this.#stream = own; "
+                    "return new Response(copy, {status: this.status, statusText: this.statusText, "
+                        "headers: new Headers(this.headers), url: this.url, redirected: this.redirected}); "
+                "} "
+                "static [Symbol.hasInstance](value) { "
+                    "return isInstance.call(this === Response ? Base : this, value); "
+                "} "
+            "} "
+            "globalThis.Response = Response; "
+        "})(); ";
+
         #! the maximum size of a response body that the bridge gives to a program
         const MaxResponseBytes = 64 * 1024 * 1024;
     }
@@ -2096,7 +2149,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         JavaScriptProgramPool pool = src.pool;
         *string load_path = src.master ? TenantActionRunner::getAppDir(app) : NOTHING;
         string dir = dirname(script);
-        string source = TypeScriptActionInterfacePriv::getDefaultCode(script, dir)
+        string source = ResponseSource + TypeScriptActionInterfacePriv::getDefaultCode(script, dir)
             + ReadOnlyFile::readTextFile(script);
         V8::JavaScriptProgram pgm(source, script, {
             "restricted": True,
