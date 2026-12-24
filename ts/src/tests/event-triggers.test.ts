@@ -1043,6 +1043,39 @@ describe('an item without a key in a trigger that keeps polling', () => {
       expect(await run(poll, first.state)).toMatchObject({ events: [], polls: 2 });
     }
   );
+
+  it('is still known as the newest evicted edit after a restart', async () => {
+    const time = Date.parse('2026-12-23T12:00:00.000Z');
+    const events: any[] = [];
+    const cursors: any[] = [];
+    // stored when the edit of the item without a key was evicted
+    const checkpoint = makeCheckpoint(
+      throughHost({ version: 1, edits: [['a', time + 5000]], evicted: [undefined, time] })
+    );
+
+    await runWithTriggerCheckpoint(checkpoint, () =>
+      pollUpdatedItemsForTrigger<any>({
+        trigger_name: 'test',
+        uniqueField: 'id',
+        updatedDateField: 'updated',
+        retainWindowMs: 3600_000,
+        getItems: async (cursor) => {
+          cursors.push(cursor);
+          // as the triggers do: what is not newer than the evicted edit was delivered before
+          return time > (cursor?.evictedCursor?.sinceMs ?? 0)
+            ? [{ name: 'no key', updated: new Date(time).toISOString() }]
+            : [];
+        },
+        update: (item) => {
+          events.push(item);
+        },
+        should_stop: () => cursors.length > 0,
+      })
+    );
+
+    expect(cursors[0]?.evictedCursor).toEqual({ sinceMs: time, lastId: undefined });
+    expect(events).toEqual([]);
+  });
 });
 
 describe('a failed first poll', () => {

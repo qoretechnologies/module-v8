@@ -566,7 +566,8 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
             rv = poll(t, (("fetch-all",) + l,));
             assertEq({"http_status": 401}, rv.arg, sprintf("%y: %y", l, rv));
         }
-        # nor when a later request fails before it is sent, or after an answer that is no error
+        # it is the status of the last request that failed: one that fails later without an answer that is an error (before
+        # it is sent, or as its redirect is refused) has none
         StaticMember policy = runnerMember("egress_policy");
         auto old = policy.getValue();
         on_exit policy.setValue(old);

@@ -378,7 +378,8 @@ const pollCreatedItemsOnce = async <ItemType extends Record<string, any>>(
  *
  * @param opts - The options for the polling function.
  * @param opts.trigger_name - The name of the trigger.
- * @param opts.uniqueField - The unique field of the item to identify new items.
+ * @param opts.uniqueField - The unique field of the item to identify new items. All items without a value in it
+ * count as the same item: once one was delivered, the others are not, also after a restart.
  * @param opts.getItems - A function that returns a promise resolving to an array of items.
  * @param opts.orderKey - Optional accessor returning an item's position in the feed; when given, items
  * are sorted ascending by it instead of the page simply being reversed.
@@ -524,7 +525,9 @@ export const DEFAULT_TRIGGER_RETAIN_WINDOW_LIMIT_MAX = 10_000;
  *
  * @param opts - The options for the polling function.
  * @param opts.trigger_name - The name of the trigger.
- * @param opts.uniqueField - The unique field of the item used to identify it.
+ * @param opts.uniqueField - The unique field of the item used to identify it. All items without a value in it
+ * count as the same item: once one was delivered, another one is only delivered with a later edit time, also after
+ * a restart.
  * @param opts.updatedDateField - The field of the item that contains the date of update.
  * @param opts.getItems - A function that retrieves the items to be polled; receives `undefined` on
  * the baseline (first) poll and the latest `(sinceMs, lastId)` watermark cursor on subsequent polls.
@@ -772,12 +775,7 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
 
     if (recognized && checkpointKeyMatches(restored, keyVersion)) {
       lastSeenEdits = new Map(restored.edits);
-      if (
-        Array.isArray(restored.evicted) &&
-        restored.evicted.length === 2 &&
-        (typeof restored.evicted[0] === 'string' || typeof restored.evicted[0] === 'number') &&
-        Number.isFinite(restored.evicted[1])
-      ) {
+      if (isEdit(restored.evicted)) {
         lastEvicted = restored.evicted;
       }
       lastSeenEdits = pruneEdits(lastSeenEdits);
