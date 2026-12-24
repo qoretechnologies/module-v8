@@ -46,6 +46,23 @@ class TlsHandler inherits AbstractHttpRequestHandler {
     }
 }
 
+#! a logger that refuses each entry from warnings on
+class RefusingLogger inherits Logger {
+    public {
+        int count = 0;
+    }
+
+    constructor() : Logger("refusing", LoggerLevel::LevelWarn) {
+    }
+
+    logArgs(LoggerLevel level, string message, *softlist<auto> args) {
+        if (level.isGreaterOrEqual(LoggerLevel::LevelWarn)) {
+            ++count;
+            throw "TEST-LOGGER-ERROR", "the entry is refused";
+        }
+    }
+}
+
 #! a connection with the client of the HubSpot app, which is chosen by the name of the app
 class HubspotClientConnection inherits TypeScriptAppRestConnection {
     constructor(hash<auto> config) : TypeScriptAppRestConnection(config) {
@@ -147,6 +164,7 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
         addTestCase("the connection's data provider and an event source", \entryTest());
         addTestCase("the connection's own clients", \clientsTest());
         addTestCase("the log has no value of an option", \logTest());
+        addTestCase("options of a connection without an https address", \unusedTest());
         set_return_value(main());
     }
 
@@ -617,9 +635,77 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
             clientErrors("TypeScriptAppRestConnection", own, login).pairIterator();
         assertEq((), TlsHandler::take());
 
+        # a login at another host, whose certificate a default CA signed: the option replaces the default ones there too,
+        # and can have the certificates of both
+        login.oauth2_token_url = trusted + "/token";
+        map assertRegex(Failed, $1.value, $1.key), clientErrors("TypeScriptAppRestConnection", own,
+            login + accepting().ssl_ca_cert_data).pairIterator();
+        assertEq((), TlsHandler::take());
+        assertEq({"get": "", "getAsync": ""}, clientErrors("TypeScriptAppRestConnection", own,
+            login + {"ssl_ca_cert_data": pem.own.cert + pem.trusted.cert}));
+        assertEq((trusted, own, trusted, own), TlsHandler::take());
+        # no certificate: such a connection is not created
+        assertThrows("CONNECTION-OPTION-ERROR", \TenantTlsOptionsTest::clientConnection(),
+            ("TypeScriptAppRestConnection", own, {"ssl_ca_cert_data": "made-up"}));
+        assertEq((), TlsHandler::take());
+
         # the ping
         assertTrue(clientConnection("TypeScriptAppRestConnection", own, accepting().ssl_ca_cert_data).ping().ok);
         assertFalse(clientConnection("TypeScriptAppRestConnection", own, {}).ping().ok);
+        TlsHandler::take();
+    }
+
+    #! the calls for a connection without an https address work, and a warning names the options that are not used
+    unusedTest() {
+        string path = host_dir + "/unused.log";
+        {
+            Logger logger("tls", LoggerLevel::LevelWarn);
+            LoggerAppenderFile appender("tls", new LoggerLayoutPattern("%p %m%n"), path);
+            appender.open();
+            logger.addAppender(appender);
+            DataProvider::setGlobalLogger(logger);
+        }
+        on_exit DataProvider::setGlobalLogger();
+        hash<auto> tls = {"ssl_ca_cert_data": pem.own.cert, "ssl_pinned_cert": pem.own.cert,
+            "ssl_key_password": "made-up-phrase", "ssl_ca_file": ""};
+        int seen = 0;
+        # returns the lines that the call logs
+        code logged = list<string> sub (auto address, hash<auto> opts, string url) {
+            hash<TsTenantContext> c = <TsTenantContext>{"tenant": "a", "connection": "c",
+                "conn_opts": opts + {"url": address}};
+            auto rv = TenantActionRunner::exec(c, App, "raw", {"url": url});
+            assertEq("end", rv.text, sprintf("%y: %y", address, rv));
+            list<string> lines = select ReadOnlyFile::readTextFile(path).split("\n"), $1.val();
+            int start = seen;
+            seen = lines.size();
+            return seen > start ? extract lines, start : ();
+        };
+        # the address without TLS, addresses that are not known before the login, and what is no address
+        foreach auto address in ((plain, "https://auto", "https://{{server}}", "https://www.example.{{location}}/v2",
+            "https://", "https://made-up-user:made-up-word@", "", NOTHING)) {
+            foreach string url in ((plain, trusted)) {
+                string label = sprintf("%y %s", address, url);
+                list<string> lines = logged(address, tls, url);
+                assertEq(1, lines.size(), label);
+                assertRegex("^WARN .*\"c\" of app \"" + App + "\": the TLS options .* are not used", lines[0], label);
+                foreach string name in (keys tls) {
+                    assertEq(name != "ssl_ca_file", lines[0].find(name) >= 0, label + " " + name);
+                }
+                assertNRegex("made-up|CERTIFICATE|https?://", lines[0], label);
+            }
+        }
+        # no warning without options, and none if they are used
+        assertEq((), logged(plain, {}, plain));
+        assertEq((), logged(plain, {"ssl_ca_file": "", "ssl_verify_cert": True}, plain));
+        assertEq((), logged(own, accepting().ssl_ca_cert_data, own));
+        # a logger that refuses the entry does not make the call fail, also not one that the host does not share with
+        # the tenant's code, for which the logger's member cannot be changed
+        RefusingLogger refusing();
+        DataProvider::setGlobalLogger(refusing);
+        assertEq("end", TenantActionRunner::exec(<TsTenantContext>{"tenant": "a", "connection": "c",
+            "conn_opts": tls + {"url": plain}}, App, "raw", {"url": plain}).text);
+        assertEq(1, refusing.count);
+        assertEq("end", run(tls, plain, NOTHING, NOTHING, plain).text);
         TlsHandler::take();
     }
 

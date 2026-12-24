@@ -203,7 +203,9 @@ public hashdecl TsTenantPollResult {
     \c ssl_verify_cert as well.  For code of a workspace that uses such a client itself, give the CA certificates in
     \c ssl_ca_cert_data: a file is read with the rights of that code.
 
-    The options are not used for another host, port or scheme, also not after a redirect to one.  Neither the request of
+    The options are not used for another host, port or scheme, also not after a redirect to one.  If the connection has
+    no \c https address, or none yet, as an app's function gives it after the login, they are not used at all, and each
+    call logs a warning with their names.  Neither the request of
     an action nor the app's code can give them; the TLS options that an app's function returns for a connection are not
     taken over.  An option that names a file is read under the sandbox of the call, so that its file-system policy
     decides, and only as a path; without a sandbox, or if the caller cannot use the file system, no file is read.  An
@@ -3529,14 +3531,30 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         @param app the name of the app
 
         @return a hash with \c origin (the connection's own address, see getOrigin()), \c opts (the options that have a
-        value, if any), or @ref nothing if the connection has no https address
+        value, if any), or @ref nothing if the connection has no https address; a warning with the names of the options
+        is logged then, as the requests are made without them.  It is no error: a server without TLS needs none of them,
+        and an app's function can give the address after the login
     */
     private:internal static *hash<auto> getConnectionTls(hash<TsTenantContext> ctx, string app) {
         *hash<auto> opts = map {$1.key: $1.value}, ctx.conn_opts.pairIterator(), TlsOptions{$1.key}
             && exists $1.value && $1.value !== NULL
             # an empty value, as of an empty form field, counts as not set
             && (($1.value.typeCode() != NT_STRING && $1.value.typeCode() != NT_BINARY) || $1.value.size());
-        if (ctx.conn_opts.url.typeCode() != NT_STRING || ctx.conn_opts.url !~ /^https:\/\//i) {
+        *list<auto> origin = TenantActionRunner::getTlsOrigin(ctx.conn_opts.url);
+        if (!origin) {
+            if (opts) {
+                try {
+                    TSAI::warn("tenant %y: connection %y of app %y: the TLS options %y are not used for the requests of "
+                        "the app's code, as the connection has no https address", ctx.tenant, ctx.connection, app,
+                        keys opts);
+                } catch (hash<ExceptionInfo> ex) {
+                    # a logger that refuses the entry, as one that the host does not share with the tenant's code, does
+                    # not make the call fail
+                    if (ex.err == "THREAD-CANCELLED" || ex.err == "PROGRAM-INTERRUPTED") {
+                        rethrow;
+                    }
+                }
+            }
             return;
         }
         # the address can be the one that the app's function returned, also in a connection that was saved with it: the
@@ -3546,17 +3564,32 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         }
         # the data is used in the place of the file
         opts -= (map $1.key, TlsFileOptions.pairIterator(), $1.value && exists opts{$1.value});
-        list<auto> origin;
-        try {
-            origin = TenantActionRunner::getOrigin(ctx.conn_opts.url);
-        } catch () {
-            # no address that a request can have
-            return;
-        }
         return {
             "origin": origin,
             "opts": opts,
         };
+    }
+
+    #! Returns the origin of a connection's own address, or nothing if it is no https address that a request can have
+    /** An address that the app's function gives after the login has a placeholder until then: \c "auto", or a name in
+        double braces
+
+        @param url the address of the connection
+    */
+    private:internal static *list<auto> getTlsOrigin(auto url) {
+        if (url.typeCode() != NT_STRING || url !~ /^https:\/\//i) {
+            return;
+        }
+        list<auto> origin;
+        try {
+            origin = TenantActionRunner::getOrigin(url);
+        } catch () {
+            return;
+        }
+        if (origin[1] == "auto" || origin[1] =~ /\{\{/) {
+            return;
+        }
+        return origin;
     }
 
     #! Returns @ref True if a request is made to the connection's own address, for which its TLS options are

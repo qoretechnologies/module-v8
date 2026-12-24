@@ -745,8 +745,14 @@ rest_modifiers: {
     @section typescriptactioninterfaceupcoming Upcoming release
     - the requests of a tenant's action to the connection's own address use the CA certificates, the pinned certificate
       and the client certificate of the connection, so that an app can use a server whose certificate is not signed by a
-      public CA; the TLS options that an app's function returns for a connection are not taken over (see
-      @ref tenant_tls_options)
+      public CA; the TLS options that an app's function returns for a connection are not taken over; a warning is
+      logged if a connection has such options and no \c https address that they are for (see @ref tenant_tls_options)
+    - @b behaviour @b change: the clients that a connection creates for its login, its ping and the calls of the server
+      use the CA certificates in \c ssl_ca_cert_data, which they ignored: these certificates replace the default ones,
+      as in other connections, also for the login.  A connection fails now if its option has a CA certificate that did
+      not sign the certificate of its server, or if its login is at another host whose certificate another CA signed,
+      such as a public one.  Remove the option if the server has a certificate of a public CA; otherwise add the CA
+      certificate of the login's host to the option, which can have more than one
     - @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()" marks an action with its registered
       name, also if its file has another name, and records no app that is not registered; @b behaviour @b change: the
       value lists, dependent options and types of a marked action are refused as the action itself
