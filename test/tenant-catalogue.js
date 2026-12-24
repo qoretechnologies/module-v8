@@ -103,6 +103,14 @@ exports.actionsCatalogue = {
         api.registerAction(action("need-vm", async () => { require('vm'); return {}; }));
         // a builtin of the load phase, refused once the program is sealed
         api.registerAction(action("need-fs", async () => { require('fs').readFileSync('/etc/hostname'); return {}; }));
+        // as "need-fs", after an await; a file outside of the program's directories, named by the call; a dynamic import;
+        // the end of the process
+        api.registerAction(action("need-fs-await", async () => { await new Promise((r) => setTimeout(r, 1)); require('fs').readFileSync('/etc/hostname'); return {}; }));
+        api.registerAction(action("need-file", async (obj) => { require(obj.file); return {}; }));
+        api.registerAction(action("need-import", async () => { await import('fs'); return {}; }));
+        api.registerAction(action("need-exit", async () => { process.exit(0); return {}; }));
+        // an error with a text of the call's arguments, or of a server's answer
+        api.registerAction(action("throw-text", async (obj) => { throw new Error('Unknown table: "' + (obj.url ? await (await fetch(obj.url)).text() : obj.text) + '"'); }));
         // runs forever
         api.registerAction(action("spin", async () => { for (;;) {} }));
         // as "spin", in a callback that has queued a job that does not end either
@@ -318,6 +326,8 @@ exports.actionsCatalogue = {
         api.registerAction(eventAction("hog-events", async (ctx, emit) => { emit({"n": 0}); const a = []; for (;;) { a.push(new Array(100000).fill(1)); } }));
         // fails after one event
         api.registerAction(eventAction("throw-events", async (ctx, emit) => { emit({"n": 0}); throw new Error('ev-boom'); }));
+        // fails with a text of the call's arguments after one event
+        api.registerAction(eventAction("throw-text-events", async (ctx, emit) => { emit({"n": 0}); throw new Error(ctx.opts.text); }));
         // emits a value nested ctx.opts.depth levels deep after one event
         api.registerAction(eventAction("deep-events", async (ctx, emit) => { emit({"n": 0}); let v = 1; for (let i = 0; i < ctx.opts.depth; ++i) { v = {"a": v}; } emit({"n": 1, "deep": v}); }));
 

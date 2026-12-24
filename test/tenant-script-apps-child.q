@@ -41,6 +41,13 @@ hash<auto> rv = {};
 rv.echo = p.callFunction("run", "tenant-test", "echo", {"x": 1});
 rv.create = p.callFunction("run", "tenant-records", "create", {"table": "items", "records": {"id": 1, "name": "a"}});
 rv.search = p.callFunction("run", "tenant-records", "search", {"table": "items"});
+# the build of the program for a call, before any probe: an app that needs a refused builtin while it loads is refused,
+# and recorded for all callers; the calling Program is one that must not control the process
+Program p2(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS | PO_NO_PROCESS_CONTROL);
+p2.parse(TenantSource, "tenant");
+p2.setSandboxManager(sm);
+rv.vm_call = p2.callFunction("run", "tenant-vm-app", "run", NOTHING);
+rv.vm_info_before = TypeScriptActionInterface::TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "s"}, "tenant-vm-app", "run"){"tenant_available", "tenant_unsupported_builtin"};
 # the host probes the apps when it builds its catalogue
 # the plain action of tenant-graph runs before the probe, which then refuses the lazy one
 rv.graph_plain_before = p.callFunction("run", "tenant-graph", "plain", NOTHING);
