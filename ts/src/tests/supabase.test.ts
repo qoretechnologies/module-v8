@@ -223,7 +223,7 @@ describe('Supabase', () => {
       const result = await action.api_function(
         {
           tableName: table,
-          filter: { field: 'id', value: createdRowId, operator: 'is' },
+          filter: { field: 'id', value: createdRowId, operator: 'eq' },
         },
         undefined,
         baseContext

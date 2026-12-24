@@ -112,6 +112,21 @@
       and post-auth credential hashes) are now marked \c sensitive: \c true so their option values are omitted from
       connection information and masked in the UI
       (<a href="https://github.com/qoretechnologies/qore/issues/8614">issue 8614</a>)
+    - Supabase: \c delete_rows deletes only the rows that its filter names; a filter that the service would not apply,
+      or would apply to other rows, is refused before a request is sent
+      - @b behaviour @b change: these filters were sent until now and are refused:
+        - an empty value with \c neq (all rows whose field is not empty), and with \c gt, \c gte, \c lt, \c lte,
+          \c like, \c ilike and \c in; \c eq still takes one
+        - a pattern of nothing but wildcards (\c %, \c * and \c _) and spaces with \c like and \c ilike
+        - a list of values for \c in with an empty entry, such as \c "a,", or with a double quote or a backslash
+        - \c NaN as the value with \c neq, \c lt and \c lte (all rows whose field has a number)
+        - an operator that is not in the list, which was sent as \c eq
+        - a key of the filter beside \c field, \c operator and \c value, which was ignored
+      - a column with the name of an option of the service (\c select, \c columns, \c on_conflict, \c order, \c limit,
+        \c offset, \c and, \c or, \c apikey), or with characters other than letters, digits, spaces, \c _, \c $ and
+        \c -, is to be given in double quotes: <tt>"limit"</tt>, <tt>"price(eur)"</tt>; also a column with a space at
+        the beginning or the end of its name or beside a \c -, which the service removes, and such a key of a JSON
+        path: <tt>"name "</tt>, <tt>data->>" key"</tt>
     - TypeScript polling triggers: durable delivery checkpoints and per-poll checkpointing:
       - \c TypeScriptActionEventDataProvider now inherits \c AbstractWatchDataProviderBase and provides a durable,
         sequence-guarded checkpoint contract across both in-process and external-process workers (via

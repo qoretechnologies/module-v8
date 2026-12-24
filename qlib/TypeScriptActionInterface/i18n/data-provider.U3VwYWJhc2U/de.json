@@ -852,8 +852,8 @@
           "message": "Der Wert zum Abgleich"
         },
         "app.U3VwYWJhc2U.action.ZGVsZXRlX3Jvd3M.option.ZmlsdGVy.field.dmFsdWU.desc": {
-          "source": "The value to compare against. Rows matching this condition will be deleted.",
-          "message": "Der Wert, gegen den verglichen werden soll. Zeilen, die dieser Bedingung entsprechen, werden gelöscht."
+          "source": "The value to compare against. Rows matching this condition will be deleted. Only \"Equals\" takes an empty value. In a pattern match, % and * stand for any characters and _ for one character; the pattern needs another character as well. For \"In list\", separate the values with commas; they cannot have double quotes or backslashes.",
+          "message": "Der Wert, gegen den verglichen werden soll. Zeilen, die dieser Bedingung entsprechen, werden gelöscht. Nur „Gleich“ nimmt einen leeren Wert an. Beim Musterabgleich stehen % und * für beliebige Zeichen und _ für ein Zeichen; das Muster braucht auch ein anderes Zeichen. Trennen Sie bei „In Liste“ die Werte mit Kommas; sie dürfen keine doppelten Anführungszeichen und keine Backslashes enthalten."
         },
         "app.U3VwYWJhc2U.action.dXBzZXJ0X3Jvdw.display_name": {
           "source": "Upsert row",

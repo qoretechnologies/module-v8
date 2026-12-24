@@ -852,8 +852,8 @@
           "message": "Wartość do dopasowania"
         },
         "app.U3VwYWJhc2U.action.ZGVsZXRlX3Jvd3M.option.ZmlsdGVy.field.dmFsdWU.desc": {
-          "source": "The value to compare against. Rows matching this condition will be deleted.",
-          "message": "Wartość do porównania. Wiersze spełniające ten warunek zostaną usunięte."
+          "source": "The value to compare against. Rows matching this condition will be deleted. Only \"Equals\" takes an empty value. In a pattern match, % and * stand for any characters and _ for one character; the pattern needs another character as well. For \"In list\", separate the values with commas; they cannot have double quotes or backslashes.",
+          "message": "Wartość do porównania. Wiersze spełniające ten warunek zostaną usunięte. Pustą wartość przyjmuje tylko „Równe”. W dopasowaniu wzorca % i * zastępują dowolne znaki, a _ jeden znak; wzorzec musi zawierać także inny znak. Dla „W liście” rozdziel wartości przecinkami; nie mogą zawierać cudzysłowów ani ukośników odwrotnych."
         },
         "app.U3VwYWJhc2U.action.dXBzZXJ0X3Jvdw.display_name": {
           "source": "Upsert row",

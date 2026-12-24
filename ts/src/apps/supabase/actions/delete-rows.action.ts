@@ -2,6 +2,7 @@ import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnolog
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { SUPABASE_APP_NAME, SupabaseError } from '../constants';
 import { createSupabaseClient } from '../helpers/constants';
+import { getSupabaseDeleteFilter } from '../helpers/get-delete-filter';
 import { getSupabaseTableAllowedValues } from '../helpers/get-table-allowed-values';
 import { getSupabaseTableColumnAllowedValues } from '../helpers/get-table-fields';
 
@@ -22,6 +23,8 @@ const options = {
         field: {
           type: 'string',
           required: true,
+          // a name in double quotes is not in the list
+          allowed_values_creatable: true,
           get_allowed_values: getSupabaseTableColumnAllowedValues,
         },
         operator: {
@@ -59,46 +62,44 @@ const deleteRows = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: SupabaseError,
     });
 
+    const { field, operator, value } = getSupabaseDeleteFilter(filter);
+
     try {
       const client = createSupabaseClient({ token, projectId });
 
       let query: any = client.from(tableName).delete();
 
-      if (filter && filter.field && filter.operator && filter.value !== undefined) {
-        const { field, operator, value } = filter;
-
-        switch (operator) {
-          case 'eq':
-            query = query.eq(field, value);
-            break;
-          case 'neq':
-            query = query.neq(field, value);
-            break;
-          case 'gt':
-            query = query.gt(field, value);
-            break;
-          case 'gte':
-            query = query.gte(field, value);
-            break;
-          case 'lt':
-            query = query.lt(field, value);
-            break;
-          case 'lte':
-            query = query.lte(field, value);
-            break;
-          case 'like':
-            query = query.like(field, value);
-            break;
-          case 'ilike':
-            query = query.ilike(field, value);
-            break;
-          case 'in':
-            const inValues = value.split(',').map((v: string) => v.trim());
-            query = query.in(field, inValues);
-            break;
-          default:
-            query = query.eq(field, value);
-        }
+      switch (operator) {
+        case 'eq':
+          query = query.eq(field, value);
+          break;
+        case 'neq':
+          query = query.neq(field, value);
+          break;
+        case 'gt':
+          query = query.gt(field, value);
+          break;
+        case 'gte':
+          query = query.gte(field, value);
+          break;
+        case 'lt':
+          query = query.lt(field, value);
+          break;
+        case 'lte':
+          query = query.lte(field, value);
+          break;
+        case 'like':
+          query = query.like(field, value);
+          break;
+        case 'ilike':
+          query = query.ilike(field, value);
+          break;
+        case 'in':
+          const inValues = String(value)
+            .split(',')
+            .map((v: string) => v.trim());
+          query = query.in(field, inValues);
+          break;
       }
 
       const { data, error, count } = await query.select();
