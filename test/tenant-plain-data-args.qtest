@@ -1448,10 +1448,12 @@ hash<auto> sub type_in_context(auto data, object conn, string label) {
             assertEq(1003, rv.result[0].depth, "the expression puts five levels around the value of a column");
             assertEq(nested(998), rv.result[0].where.args[1].args[1].value);
             rv = p.callFunction("run", c, DeepApp, "delete", req);
-            # its condition is given without a hash of its own for the value
-            assertEq(1002, rv.result, sprintf("%y", rv.err ? rv - "arg" : NOTHING));
+            # the request is taken; a delete and an update are refused then
+            assertEq("TS-TENANT-ACTION-ERROR", rv.err);
+            assertRegex("APP-TABLE-CONDITION-UNSUPPORTED", rv.desc);
             rv = p.callFunction("run", c, DeepApp, "update", {"table": "items", "set": {"v": nestedHash(998)}});
-            assertEq(999, rv.result, sprintf("%y", rv.err ? rv - "arg" : NOTHING));
+            assertEq("TS-TENANT-ACTION-ERROR", rv.err);
+            assertRegex("APP-TABLE-CONDITION-UNSUPPORTED", rv.desc);
             rv = p.callFunction("run", c, DeepApp, "create",
                 {"table": "items", "records": ({"id": 1, "v": nestedHash(997)},)});
             assertEq(999, rv.result[0].depth, sprintf("%y", rv.err ? rv - "arg" : NOTHING));

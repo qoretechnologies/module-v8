@@ -649,6 +649,11 @@ class TsaiProcessState {
         #! Gives a number to each field that has functions of an answer; see TypeScriptDataField
         static Sequence answer_seq(1);
 
+        #! The apps whose records can be updated and deleted through a table, by app name
+        /** Only with a condition; every other update or delete is refused: see checkTableChange()
+        */
+        const ConditionalChangeApps = cast<hash<string, bool>>({});
+
         #! Global async call map: call key -> call
         static hash<string, hash<AsyncCallInfo>> acmap = {};
 
@@ -1001,7 +1006,7 @@ class TsaiProcessState {
             # in pool clone mode, capture closures without modifying global state
             if (_pool_clone_mode) {
                 call.key = key;
-                _pool_clone_closures{key} = call.async_call;
+                _pool_clone_closures{key} = TsaiProcessState::guardTableChange(call);
                 return key;
             }
             # code that serves a sandboxed caller, outside the module's registration of its catalogues' apps (as for
@@ -1010,14 +1015,14 @@ class TsaiProcessState {
             # only by trusted code (qoretechnologies/qore#7185)
             if (!TsaiProcessState::canChangeProcessState()) {
                 call.key = key;
-                call.async_call = TsaiProcessState::guardCall(call.async_call);
+                call.async_call = TsaiProcessState::guardCall(TsaiProcessState::guardTableChange(call));
                 return key;
             }
             # a function of an answer belongs to the provider that got the answer; its key is never in the call map
             if (AnswerFunctionsHelper::get()) {
                 key = AnswerFunctionsHelper::KeyPrefix + key;
                 call.key = key;
-                call.async_call = TsaiProcessState::guardCall(call.async_call);
+                call.async_call = TsaiProcessState::guardCall(TsaiProcessState::guardTableChange(call));
                 return key;
             }
             AutoLock al(acm);
@@ -1031,7 +1036,7 @@ class TsaiProcessState {
             # function is being replaced
             call.key = key;
             acmap_raw{key} = call.async_call;
-            call.async_call = TsaiProcessState::guardCall(call.async_call);
+            call.async_call = TsaiProcessState::guardCall(TsaiProcessState::guardTableChange(call));
             acmap{key} = call;
         } catch (hash<ExceptionInfo> ex) {
             if (!ignore_dup || (ex.err != "ASYNC-CALL-ERROR")) {
@@ -1039,6 +1044,48 @@ class TsaiProcessState {
             }
         }
         return key;
+    }
+
+    #! Returns the condition of an update or a delete through a table of an app, or refuses the operation
+    /** This decides for the data provider of the table and, before each call, for the app's own function; see
+        guardTableChange()
+
+        @param app the name of the app
+        @param table the name of the table
+        @param where_cond the condition, if any was given
+
+        @return the condition
+
+        @throw APP-TABLE-CONDITION-UNSUPPORTED the app is not in @ref ConditionalChangeApps, or there is no condition or
+        an empty one: the caller can have lost it
+    */
+    static hash<auto> checkTableChange(string app, auto table, auto where_cond) {
+        if (where_cond.typeCode() == NT_HASH && where_cond && ConditionalChangeApps{app}) {
+            return where_cond;
+        }
+        throw "APP-TABLE-CONDITION-UNSUPPORTED", sprintf("App %y, table %y: records can't be updated or deleted "
+            "through the table yet, because a condition could be lost on the way and other records changed. Nothing "
+            "was changed. Use one of the app's single actions instead, if it has one.", app, table);
+    }
+
+    #! Returns the function of a call as it is registered: a function that changes records of a table checks each call
+    /** Every map of calls gets its functions from registerAsyncCallArgs(): the process-wide call map, also of the
+        process server's child, and the maps of the programs of the in-process pool and of a tenant's calls.  So the
+        app's own function is called only after checkTableChange(), whoever makes the call.  The function of an
+        action has the name of the action, and is not concerned.
+    */
+    static code guardTableChange(hash<AsyncCallInfo> call) {
+        code c = call.async_call;
+        if (exists call.action || (call.type != "update_records" && call.type != "delete_records")) {
+            return c;
+        }
+        string app = call.app;
+        # the arguments: the context, the values to set (only for an update), the condition, and the options
+        int cond = call.type == "update_records" ? 2 : 1;
+        return auto sub (...) {
+            TsaiProcessState::checkTableChange(app, argv[cond + 1].table, argv[cond]);
+            return call_function_args(c, argv);
+        };
     }
 
     #! Returns the function of an app's call as the module keeps it: it refuses code that is sandboxed

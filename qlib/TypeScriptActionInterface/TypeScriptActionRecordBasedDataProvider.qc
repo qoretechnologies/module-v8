@@ -457,6 +457,7 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         if (!update_records) {
             throw "INVALID-OPERATION", sprintf("Data provider %y does not support record updating", getName());
         }
+        where_cond = TsaiProcessState::checkTableChange(app, name, where_cond);
         search_options.table = name;
         return getAsyncValue(update_records, getCallContextInfo(), set, getSearchExpression(where_cond),
             search_options);
@@ -486,6 +487,7 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         if (!delete_records) {
             throw "INVALID-OPERATION", sprintf("Data provider %y does not support record deletion", getName());
         }
+        where_cond = TsaiProcessState::checkTableChange(app, name, where_cond);
         search_options.table = name;
         return getAsyncValue(delete_records, getCallContextInfo(), getSearchExpression(where_cond), search_options);
     }

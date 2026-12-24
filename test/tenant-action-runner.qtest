@@ -734,10 +734,15 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
             rec(p, "r1", "search-single", {"table": "items", "where": {"id": 1}}).result);
         assertEq(("updated", "inserted"), rec(p, "r1", "upsert", {"table": "items", "records": ({"id": 2,
             "name": "c"}, {"id": 3, "name": "d"})}).result);
-        assertEq(2, rec(p, "r1", "update", {"table": "items", "set": {"name": "x"}}).result);
+        # an update and a delete are refused
+        rv = rec(p, "r1", "update", {"table": "items", "set": {"name": "x"}});
+        assertEq("TS-TENANT-ACTION-ERROR", rv.err);
+        assertRegex("APP-TABLE-CONDITION-UNSUPPORTED", rv.desc);
         # the records that a call created are not kept for the next call: nothing of a call's program is
         assertEq(2, rec(p, "r1", "search", {"table": "items"}).result.size());
-        assertEq(2, rec(p, "r1", "delete", {"table": "items"}).result);
+        rv = rec(p, "r1", "delete", {"table": "items"});
+        assertEq("TS-TENANT-ACTION-ERROR", rv.err);
+        assertRegex("APP-TABLE-CONDITION-UNSUPPORTED", rv.desc);
         assertEq(2, rec(p, "r1", "search", {"table": "items"}).result.size());
         # another tenant, in its own program and isolation domain
         assertEq(2, rec(tenant("r2"), "r2", "search", {"table": "items"}).result.size());

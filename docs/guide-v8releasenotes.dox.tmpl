@@ -5,6 +5,10 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - @b Behaviour @b change: an update or a delete of records through a table of a TypeScript app is refused with the
+      error \c APP-TABLE-CONDITION-UNSUPPORTED before anything is changed, with and without a condition; use one of the
+      app's single actions instead, if it has one; this applies to every TypeScript app, also to an app that an
+      administrator added to the server, and there is no way to allow it for such an app yet
     - @ref V8::JavaScriptPromise::wait() "JavaScriptPromise::wait()" runs the promise jobs and \c process.nextTick()
       callbacks that are queued before it waits for an event; before, they could run only after an unrelated event,
       such as the end of the call's own timer; an exception that such a callback throws and that nothing catches is
