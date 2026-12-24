@@ -25,7 +25,7 @@ const listBudgets = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { customer } = getGoogleAdsCustomerFromContext(context as any);
+    const { customer } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any);
 
     const { limit = 100 } = obj || {};
 

@@ -41,7 +41,7 @@ const runTask = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: BrowseAiError,
     });
 
-    const inputParameters = omit(context?.opts, ['robot', 'title']);
+    const inputParameters = omit(obj, ['robot', 'title']);
 
     try {
       const response = await browseAiApiClient({
