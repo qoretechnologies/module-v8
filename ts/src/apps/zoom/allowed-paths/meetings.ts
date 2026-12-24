@@ -1,5 +1,5 @@
 import { buildAppSchemaActions } from '../../../schema-cache/app-actions';
-import { TAllowedPaths } from '@qoretechnologies/ts-toolkit';
+import { TAppAllowedPaths } from '../../../global/helpers';
 import { ZOOM_APP_NAME } from '../constants';
 import { getZoomMeetingIDAllowedValues } from '../helpers/get-meeting-id-allowed-values';
 import { getZoomWebinarIdAllowedValues } from '../helpers/get-webinar-id-allowed-values';
@@ -99,6 +99,7 @@ export const ZOOM_MEETINGS_ALLOWED_PATHS = {
   },
   '/past_meetings/{meetingId}/participants': {
     GET: {
+      double_encoded_path_vars: ['meetingId'],
       override_options: {
         meetingId: {
           get_allowed_values: getZoomMeetingIDAllowedValues,
@@ -108,6 +109,7 @@ export const ZOOM_MEETINGS_ALLOWED_PATHS = {
   },
   '/meetings/{meetingId}/meeting_summary': {
     GET: {
+      double_encoded_path_vars: ['meetingId'],
       override_options: {
         meetingId: {
           get_allowed_values: getZoomMeetingIDAllowedValues,
@@ -117,6 +119,7 @@ export const ZOOM_MEETINGS_ALLOWED_PATHS = {
   },
   '/meetings/{meetingId}/recordings': {
     GET: {
+      double_encoded_path_vars: ['meetingId'],
       override_options: {
         meetingId: {
           get_allowed_values: getZoomMeetingIDAllowedValues,
@@ -135,6 +138,7 @@ export const ZOOM_MEETINGS_ALLOWED_PATHS = {
       },
     },
     DELETE: {
+      double_encoded_path_vars: ['meetingId'],
       override_options: {
         meetingId: {
           get_allowed_values: async (context) => {
@@ -201,6 +205,7 @@ export const ZOOM_MEETINGS_ALLOWED_PATHS = {
   },
   '/webinars/{webinarId}': {
     GET: {
+      double_encoded_path_vars: ['webinarId'],
       override_options: {
         webinarId: {
           get_allowed_values: getZoomWebinarIdAllowedValues,
@@ -242,6 +247,7 @@ export const ZOOM_MEETINGS_ALLOWED_PATHS = {
   },
   '/past_webinars/{webinarId}/participants': {
     GET: {
+      double_encoded_path_vars: ['webinarId'],
       override_options: {
         webinarId: {
           get_allowed_values: getZoomWebinarIdAllowedValues,
@@ -279,7 +285,7 @@ export const ZOOM_MEETINGS_ALLOWED_PATHS = {
       },
     },
   },
-} satisfies TAllowedPaths;
+} satisfies TAppAllowedPaths;
 
 export const ZOOM_MEETINGS_ACTIONS = buildAppSchemaActions('zoom', {
   allowedPaths: ZOOM_MEETINGS_ALLOWED_PATHS,

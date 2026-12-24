@@ -46,6 +46,11 @@
       a connection with only one of \c username and \c password now names the missing option in its
       \c CONNECTION-OPTION-ERROR
       (<a href="https://github.com/qoretechnologies/module-v8/issues/390">issue 390</a>)
+    - Zoom: the UUID of a meeting or a webinar that begins with \c "/" or contains \c "//" is encoded twice, as Zoom
+      asks for it, by the actions that take a UUID (the participants of a past meeting and of a past webinar, the
+      recordings of a meeting and their deletion, the meeting summary, and the webinar's details); it was encoded
+      once.  Meeting and webinar numbers and all other UUIDs are sent as before
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/400">issue 400</a>)
     - TypeScript actions with an API description: the new attribute \c double_encoded_path_vars names the variables of
       the path whose value is encoded twice if it begins with \c "/" or contains \c "//"
       (<a href="https://github.com/qoretechnologies/module-v8/issues/400">issue 400</a>)
