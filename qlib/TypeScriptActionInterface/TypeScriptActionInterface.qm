@@ -266,6 +266,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       certificate (\c ssl_pinned_cert) and client certificate; the server of any other request is verified with the
       default CA certificates.  \c ssl_verify_cert is not used for the requests of an app's own code: their server is
       always verified (see @ref tenant_tls_options)
+    - the error \c SOCKET-SSL-ERROR of a request whose server's certificate is refused gives the reason, as "the
+      certificate of the server was refused: certificate has expired"
     - a request to a URL of more than 65536 characters is refused with \c TS-TENANT-EGRESS-DENIED, also after a redirect
       (see @ref TypeScriptActionInterface::TenantActionRunner::MaxUrlLength "TenantActionRunner::MaxUrlLength")
     - no redirect is followed after the time limit of the call

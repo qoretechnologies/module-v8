@@ -367,6 +367,21 @@ public class TenantActionRunner {
             "ssl_key_path": "ssl_key_data",
         };
 
+        #! the reasons for which a server's certificate is refused, by the numbers of OpenSSL's verification errors
+        /** The other reasons are given in OpenSSL's words only
+        */
+        const CertificateReasons = {
+            # unable to get issuer certificate, self-signed certificate in certificate chain, unable to get local issuer
+            # certificate, unable to verify the first certificate
+            "2": "it was issued by an unknown CA",
+            "19": "it was issued by an unknown CA",
+            "20": "it was issued by an unknown CA",
+            "21": "it was issued by an unknown CA",
+            # hostname mismatch, IP address mismatch
+            "62": "it was issued for another host",
+            "64": "it was issued for another host",
+        };
+
         #! builds a tenant's program for an app as trusted code; created when the module is initialized
         static code build;
 
@@ -3359,11 +3374,9 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                 if (ex.err == "NETWORK-ACCESS-DENIED") {
                     throw ErrorEgress, "the sandbox's network policy refused the request";
                 }
-                if (ex.err == "SOCKET-SSL-ERROR" && ex.desc =~ /certificate verify failed/) {
-                    # the reason only: the library's description ends with the subject of the certificate
-                    *string reason = (ex.desc
-                        =~ x/certificate verify failed: (?:verify error \d+ depth \d+: )?([^:]+)/)[0];
-                    string desc = "certificate verify failed" + (reason ? ": " + reason : "");
+                if (*string reason = TenantActionRunner::getCertificateError(ex)) {
+                    string desc = sprintf("the certificate of the server%s was refused: %s",
+                        hop ? " that the request was redirected to" : "", reason);
                     if (TenantActionRunner::isTlsAddress(base, call)) {
                         desc += ".  To use this server, give its certificate in the connection's option "
                             "ssl_pinned_cert, or the certificate of its CA in ssl_ca_cert_data.  The option "
@@ -3485,6 +3498,21 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             resp."content-length" = size.toString();
         }
         return resp;
+    }
+
+    #! Returns the reason for which a server's certificate was refused, or nothing if the error is another one
+    /** The error of Qore's client names the subject of the certificate as well, which the caller does not get: it can
+        be the name of a host that the caller has not given
+    */
+    private:internal static *string getCertificateError(hash<ExceptionInfo> ex) {
+        if (ex.err != "SOCKET-SSL-ERROR" || ex.desc !~ /certificate verify failed/) {
+            return;
+        }
+        *list<*string> m = (ex.desc =~ x/verify error (\d+)(?: depth \d+)?: ([^:]+)/);
+        if (!m) {
+            return "certificate verify failed";
+        }
+        return CertificateReasons{m[0]} ? sprintf("%s (%s)", CertificateReasons{m[0]}, m[1]) : m[1];
     }
 
     #! Returns the TLS options of the connection of a call, and the origin that they are for

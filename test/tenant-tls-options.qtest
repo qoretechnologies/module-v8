@@ -77,7 +77,7 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
 }
 ";
         #! what a request that the client's verification refuses ends with
-        const Refused = "certificate verify failed";
+        const Refused = "the certificate of the server(?: that the request was redirected to)? was refused: ";
 
         #! the app with a post-auth function
         const AuthApps = ("tls-auth-test", "tls-auth-one", "tls-auth-code");
@@ -112,6 +112,7 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
 
     constructor() : QUnit::Test("TenantTlsOptions", "1.0", \ARGV) {
         addTestCase("without options the server is verified", \defaultTest());
+        addTestCase("the reason of a refused certificate", \reasonTest());
         addTestCase("each option at the connection's own address", \ownTest());
         addTestCase("the requests of a single poll", \singlePollTest());
         addTestCase("no option at another address", \otherTest());
@@ -152,6 +153,17 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
             }
         }
         write(dir + "/bad.pem", "no certificate");
+        # a certificate that a CA signed which the client does not know, alone and with that CA in the chain
+        backquote(sprintf("cd %s && openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout ca.key -out ca.crt -days 1 "
+            "-nodes -subj /CN=ca -addext basicConstraints=critical,CA:TRUE 2>/dev/null && openssl req -config /dev/null "
+            "-newkey rsa:2048 -keyout leaf.key -out leaf.csr -nodes -subj /CN=leaf 2>/dev/null", host_dir));
+        write(host_dir + "/leaf.ext", "subjectAltName=IP:127.0.0.1\n");
+        backquote(sprintf("cd %s && openssl x509 -req -in leaf.csr -CA ca.crt -CAkey ca.key -set_serial 1 -days 1 "
+            "-extfile leaf.ext -out leaf.crt 2>/dev/null", host_dir));
+        hash<string, string> f = map {$1: ReadOnlyFile::readTextFile(host_dir + "/" + $1)}, ("ca.crt", "leaf.crt",
+            "leaf.key");
+        pem.leaf = {"cert": f."leaf.crt", "key": f."leaf.key"};
+        pem.chain = {"cert": f."leaf.crt" + f."ca.crt", "key": f."leaf.key"};
         # a directory of CA certificates
         string ca_name = trim(backquote(sprintf("openssl x509 -noout -hash -in %s/own.pem", dir))) + ".0";
         foreach string d in ((dir, host_dir)) {
@@ -373,6 +385,29 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
         }
     }
 
+    reasonTest() {
+        hash<string, string> reasons = {
+            own: "self-signed certificate",
+            listen("127.0.0.1", "leaf"): "it was issued by an unknown CA (unable to get local issuer certificate)",
+            listen("127.0.0.1", "chain"):
+                "it was issued by an unknown CA (self-signed certificate in certificate chain)",
+        };
+        foreach hash<auto> i in (reasons.pairIterator()) {
+            foreach string via in (("fetch", "http")) {
+                # not the connection's own address
+                assertEq("SOCKET-SSL-ERROR: the certificate of the server was refused: " + i.value,
+                    run({}, i.key, {"via": via}, NOTHING, plain).error, via);
+                assertEq("SOCKET-SSL-ERROR: the certificate of the server that the request was redirected to was refused: "
+                    + i.value, run({}, redirect(plain, i.key), {"via": via}, NOTHING, plain).error, via);
+                assertEq((plain,), TlsHandler::take(), via);
+            }
+            checkAdvice(run({}, i.key, {}, NOTHING, i.key).error, i.value);
+        }
+        assertRegex("^SOCKET-SSL-ERROR: the certificate of the server was refused: it was issued for another host \\(IP "
+            "address mismatch\\)\\.  To use", run({"ssl_ca_cert_data": pem.misnamed.cert}, misnamed, {}, NOTHING,
+            misnamed).error);
+    }
+
     redirectTest() {
         foreach hash<auto> i in (accepting().pairIterator()) {
             foreach string other in ((other_port, other_host)) {
@@ -475,7 +510,8 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
     nameTest() {
         foreach string via in (("fetch", "http")) {
             # the certificate is trusted, but it is for the address only
-            assertRegex("hostname mismatch", run({}, listenName("trusted"), {"via": via}).error ?? "no error", via);
+            assertEq("SOCKET-SSL-ERROR: the certificate of the server was refused: it was issued for another host "
+                "(hostname mismatch)", run({}, listenName("trusted"), {"via": via}).error, via);
             assertEq((), TlsHandler::take(), via);
             assertEq("end", run({}, listenName("named"), {"via": via}).text, via);
             TlsHandler::take();
@@ -557,7 +593,7 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
             conn.get();
         } catch (hash<ExceptionInfo> ex) {
             # the server of the connection has a certificate that the client refuses
-            assertRegex(Refused, ex.desc);
+            assertRegex("certificate verify failed", ex.desc);
         }
         assertTrue(updates.val());
         update = foldl $1 + $2, updates;
