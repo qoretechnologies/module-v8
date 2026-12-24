@@ -216,7 +216,8 @@
       parameter-delimited \c .. traversal segments in a path are
       refused with \c CONNECTION-OPTION-ERROR (where previously path and query values were substituted unchecked,
       allowing a URL value in DocuSign's \c account_id or BambooHR's ping path to send the request and its
-      credentials elsewhere).  The Shopify Admin API client and the Zendesk, Freshdesk and Supabase requests that
+      credentials elsewhere).  This is about the options of a connection, not about the inputs of its actions.  The
+      Shopify Admin API client and the Zendesk, Freshdesk and Supabase requests that
       the apps build themselves accept the same forms and refuse other values
     - NetSuite: a company ID with a lowercase sandbox suffix (\c 1234567_sb1) gives the account ID
       \c 1234567-sb1, as an uppercase one did, instead of a host name with \c _
