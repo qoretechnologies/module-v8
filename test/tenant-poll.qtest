@@ -20,6 +20,10 @@
 class PollHandler inherits AbstractHttpRequestHandler {
     public {
         Queue arrived();
+        #! gets an entry for each request for /running: the function that sends it runs
+        Queue running();
+        #! gets an entry for each request for /left: work that a function left behind
+        Queue left();
         Counter release(1);
     }
 
@@ -38,6 +42,10 @@ class PollHandler inherits AbstractHttpRequestHandler {
         if (path =~ /block/) {
             arrived.push(path);
             release.waitForZero();
+        } else if (path =~ /running/) {
+            running.push(path);
+        } else if (path =~ /left/) {
+            left.push(path);
         }
         int status = (path =~ x/([0-9]{3})/)[0].toInt() ?: 200;
         return makeResponse(status, "ok", {"Content-Type": MimeTypeText});
@@ -547,17 +555,16 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
     timeoutTest() {
         foreach hash<auto> i in (endless("block-timeout").pairIterator()) {
             string t = newTenant();
-            # the program is there already: the time limit is over in the function
-            poll(t, (("set", {}),));
-            # a function that asks the server gets the time to do it, also on a machine that is busy
-            timeout limit = i.key == "blocked" ? 3s : 300ms;
+            # enough to build the program, also on a machine that is busy: the time limit is over in the function
+            timeout limit = 3s;
             date begun = now_us();
-            hash<auto> rv = poll(t, i.value, {"timeout": limit});
+            hash<auto> rv = poll(t, (("fetch", url + "running"),) + i.value, {"timeout": limit});
             date took = now_us() - begun;
             # a function that looks if it is stopped ends without a position, and the reason is still the time limit
             assertEq("TS-TENANT-TIMEOUT", rv.err, sprintf("%s: %y", i.key, rv));
             assertEq({"timeout_ms": limit}, rv.arg, i.key);
             assertTrue(took >= milliseconds(limit) && took < Soon, sprintf("%s: %y", i.key, took));
+            assertEq("running", handler.running.get(HangGuard), i.key);
             if (i.key == "blocked") {
                 assertEq("block-timeout", handler.arrived.get(HangGuard));
             }
@@ -601,16 +608,13 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
             foreach bool waiting in (True, False) {
                 string label = sprintf("%s, %s", i.key, waiting ? "while a caller waits" : "before a caller waits");
                 string t = newTenant();
-                # the program is there already: the stop ends the function
-                poll(t, (("set", {}),));
-                string id = start(t, (("emit", 1), ("set", {})) + i.value);
+                string id = start(t, (("emit", 1), ("set", {}), ("fetch", url + "running")) + i.value);
                 *Queue q = waiting ? waitInBackground(t, id) : NOTHING;
+                # until the function runs: the stop ends it, not a program that is still built
+                assertEq("running", handler.running.get(HangGuard), label);
                 if (i.key == "blocked") {
                     # the server has the request and does not answer
                     assertEq("block-stop", handler.arrived.get(HangGuard), label);
-                } else {
-                    # until the function runs
-                    usleep(500ms);
                 }
                 date begun = now_us();
                 assertEq({}, call("stop", t, (id,)), label);
@@ -623,9 +627,8 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         # a stop returns when the poll has given back its call and its program, not when somebody fetches it
         for (int i = 0; i < 5; ++i) {
             string t = newTenant();
-            poll(t, (("set", {}),));
-            string id = start(t, (("spin",),));
-            usleep(500ms);
+            string id = start(t, (("fetch", url + "running"), ("spin",)));
+            assertEq("running", handler.running.get(HangGuard));
             assertEq({}, call("stop", t, (id,)));
             checkFree(t, "directly after the stop");
         }
@@ -634,8 +637,8 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
     #! The thread that waits is cancelled, and the workspace stays
     waiterTest() {
         string t = newTenant();
-        poll(t, (("set", {}),));
-        string id = start(t, (("forever",),));
+        string id = start(t, (("fetch", url + "running"), ("forever",)));
+        assertEq("running", handler.running.get(HangGuard));
         Queue tid();
         Queue result();
         background sub () {
@@ -933,11 +936,15 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         hash<auto> rv = poll(t, (("emit", 1), ("use-kept",), ("set", {"last": 1}), ("use-kept",)));
         assertEq({"events": ({"n": 1},), "position": {"last": 1}, "more": False}, rv.result, sprintf("%y", rv));
         # work that a function leaves behind ends with its program
-        rv = poll(t, (("leave", 1000), ("set", {})));
+        rv = poll(t, (("leave", url + "left"), ("wait", 300), ("set", {})));
         assertNothing(rv.err, sprintf("%y", rv));
-        usleep(1200ms);
-        rv = poll(t, (("left",), ("wait", 100), ("left",), ("set", {})));
-        assertEq(({"left": 0}, {"left": 0}), rv.result.events, sprintf("%y", rv));
+        # while the function waited, the work went on
+        assertGt(1, handler.left.size());
+        # a request that was sent before the end can still arrive
+        usleep(200ms);
+        int left = handler.left.size();
+        usleep(500ms);
+        assertEq(left, handler.left.size());
     }
 
     limitsTest() {

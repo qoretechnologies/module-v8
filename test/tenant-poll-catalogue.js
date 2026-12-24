@@ -84,9 +84,11 @@ const steps = {
         await new Promise((r) => setTimeout(r, 50));
         emit({"key": kept.key, "program": programId});
     },
-    // work that goes on after the function has ended
-    "leave": (_, ms) => { setTimeout(() => { kept.left = (kept.left || 0) + 1; }, ms); },
-    "left": ({emit}) => { emit({"left": kept.left || 0}); },
+    // work that goes on after the function has ended: requests that are sent again and again
+    "leave": async (_, url) => {
+        await fetch(url);
+        setInterval(() => { fetch(url).catch(() => {}); }, 20);
+    },
     "need-vm": () => { require('vm'); },
     "bad-event": ({emit}) => { emit('text'); },
     "bad-position": ({checkpoint}) => { checkpoint.set('text'); },
