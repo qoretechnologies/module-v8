@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
+import { encodePathId } from '../../../../global/helpers/path-id';
 import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { contentfulBaseOptions } from '../../helpers/shared-options';
@@ -39,7 +40,9 @@ const UnpublishAsset = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const client = getContentfulScopedClient(context, space_id, environmentId);
-      const unpublished = await client.asset.unpublish({ assetId: asset_id });
+      const unpublished = await client.asset.unpublish({
+        assetId: encodePathId(asset_id, 'asset_id', ContentfulError),
+      });
 
       return {
         id: unpublished.sys.id,

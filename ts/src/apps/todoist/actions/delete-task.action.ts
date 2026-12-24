@@ -3,6 +3,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { TODOIST_APP_NAME, TodoistError } from '../constants';
 import { todoistApiClient } from '../helpers/constants';
 import { getTodoistTaskAllowedValues } from '../helpers/get-task-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_task';
 
@@ -32,7 +33,7 @@ const deleteTask = QoreAppCreator.createLocalizedAction<typeof options>({
         results: Record<string, any>[];
         next_cursor?: string;
       }>({
-        path: `tasks/${task_id}`,
+        path: `tasks/${encodePathId(task_id, 'task_id', TodoistError)}`,
         method: 'DELETE',
         token,
       });

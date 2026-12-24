@@ -4,6 +4,7 @@ import {
 } from '@aws-sdk/client-cloudfront';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { checkPathId } from '../../../global/helpers/path-id';
 import { AMAZON_CLOUDFRONT_APP_NAME, AmazonCloudFrontError } from '../constants';
 import {
   createCloudFrontClient,
@@ -41,6 +42,9 @@ const updateDistributionStatus = QoreAppCreator.createLocalizedAction<typeof opt
         optionFields: ['distribution_id', 'enabled'],
         ErrorClass: AmazonCloudFrontError,
       });
+
+    // the client encodes the ID, but takes "." and ".."
+    checkPathId(distribution_id, 'distribution_id', AmazonCloudFrontError);
 
     try {
       const cloudFrontClient = createCloudFrontClient({

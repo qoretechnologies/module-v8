@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 import { SURVEY_MONKEY_APP_NAME, SurveyMonkeyError } from '../constants';
 import { surveyMonkeyClient } from '../helpers/constants';
 import { getSurveyMonkeyCollectorAllowedValues } from '../helpers/get-collector-allowed-values';
@@ -75,7 +76,7 @@ const updateSurveyMonkeyCollector = QoreAppCreator.createLocalizedAction<typeof 
       };
 
       const collector = await surveyMonkeyClient.patch(
-        `collectors/${collector_id}`,
+        `collectors/${encodePathId(collector_id, 'collector_id', SurveyMonkeyError)}`,
         body,
         { token }
       );

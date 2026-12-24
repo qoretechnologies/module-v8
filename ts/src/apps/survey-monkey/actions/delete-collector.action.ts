@@ -5,6 +5,7 @@ import { surveyMonkeyClient } from '../helpers/constants';
 import { getSurveyMonkeyCollectorAllowedValues } from '../helpers/get-collector-allowed-values';
 import { getSurveyMonkeySurveyAllowedValues } from '../helpers/get-survey-allowed-values';
 import { SurveyMonkeyDeleteResponseType } from '../response-types';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_collector';
 
@@ -38,7 +39,8 @@ const deleteSurveyMonkeyCollector = QoreAppCreator.createLocalizedAction<typeof 
     });
 
     try {
-      await surveyMonkeyClient.delete(`collectors/${collector_id}`, { token });
+      const id = encodePathId(collector_id, 'collector_id', SurveyMonkeyError);
+      await surveyMonkeyClient.delete(`collectors/${id}`, { token });
 
       return { success: true, deleted_id: collector_id };
     } catch (error: any) {

@@ -10,6 +10,7 @@ import { getTeamsTeamIdAllowedValues } from '../helpers/get-team-id-allowed-valu
 import { getTeamsChannelIdDependentOptions } from '../helpers/get-channel-id-dependent-options';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 import { stopIfUnconfirmed } from '../../../global/helpers/unconfirmed-request';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const options = {
   teamId: {
@@ -127,7 +128,8 @@ const UpdateTeamsChannel = QoreAppCreator.createLocalizedAction<
     const client = createMicrosoftGraphClient(token!);
 
     try {
-      const channelInfo = await client.api(`/teams/${teamId}/channels/${channelId}`).get();
+      const channelPath = `/teams/${encodePathId(teamId, 'teamId')}/channels/${encodePathId(channelId, 'channelId')}`;
+      const channelInfo = await client.api(channelPath).get();
 
       let channelResponse = channelInfo;
       if (displayName || description !== undefined) {
@@ -135,8 +137,8 @@ const UpdateTeamsChannel = QoreAppCreator.createLocalizedAction<
         if (displayName) updateBody.displayName = displayName;
         if (description !== undefined) updateBody.description = description;
 
-        await client.api(`/teams/${teamId}/channels/${channelId}`).patch(updateBody);
-        channelResponse = await client.api(`/teams/${teamId}/channels/${channelId}`).get();
+        await client.api(channelPath).patch(updateBody);
+        channelResponse = await client.api(channelPath).get();
       }
 
       const addedMembers: string[] = [];
@@ -152,7 +154,7 @@ const UpdateTeamsChannel = QoreAppCreator.createLocalizedAction<
       if (channelInfo.membershipType === 'private') {
         for (const userId of addMembers) {
           try {
-            await client.api(`/teams/${teamId}/channels/${channelId}/members`).post({
+            await client.api(`${channelPath}/members`).post({
               '@odata.type': '#microsoft.graph.aadUserConversationMember',
               roles: ['member'],
               'user@odata.bind': `https://graph.microsoft.com/v1.0/users/${userId}`,
@@ -167,14 +169,14 @@ const UpdateTeamsChannel = QoreAppCreator.createLocalizedAction<
         for (const userId of removeMembers) {
           try {
             const memberships = await client
-              .api(`/teams/${teamId}/channels/${channelId}/members`)
-              .filter(`microsoft.graph.aadUserConversationMember/userId eq '${userId}'`)
+              .api(`${channelPath}/members`)
+              .filter(`microsoft.graph.aadUserConversationMember/userId eq '${String(userId).replace(/'/g, "''")}'`)
               .get();
 
             if (memberships.value && memberships.value.length > 0) {
               const membershipId = memberships.value[0].id;
               await client
-                .api(`/teams/${teamId}/channels/${channelId}/members/${membershipId}`)
+                .api(`${channelPath}/members/${encodePathId(membershipId, 'removeMembers')}`)
                 .delete();
               removedMembers.push(userId);
             }

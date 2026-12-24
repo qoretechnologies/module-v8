@@ -3,6 +3,7 @@ import { createClient } from '@typeform/api-client';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { extractTypeformErrorMessage, TYPEFORM_APP_NAME, TypeformError } from '../constants';
 import { getTypeformFormIdAllowedValues } from '../helpers/get-form-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const options = {
   form_id: {
@@ -29,7 +30,7 @@ const deleteForm = QoreAppCreator.createLocalizedAction<typeof options>({
       const client = createClient({ token });
 
       const response = await client.forms.delete({
-        uid: form_id,
+        uid: encodePathId(form_id, 'form_id', TypeformError),
       });
 
       return response;

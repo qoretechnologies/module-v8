@@ -5,6 +5,7 @@ import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { contentfulBaseOptions } from '../../helpers/shared-options';
 import { getContentfulAssetAllowedValues } from '../../helpers/get-asset-allowed-values';
 import { isUnconfirmedRequest } from '../../../../global/helpers/unconfirmed-request';
+import { encodePathId } from '../../../../global/helpers/path-id';
 
 const action = 'delete_asset';
 
@@ -43,9 +44,13 @@ const DeleteAsset = QoreAppCreator.createLocalizedAction<typeof options>({
 
       // Unpublish if published before deleting
       try {
-        const asset = await client.asset.get({ assetId: asset_id });
+        const asset = await client.asset.get({
+          assetId: encodePathId(asset_id, 'asset_id', ContentfulError),
+        });
         if ((asset.sys as any).publishedVersion) {
-          await client.asset.unpublish({ assetId: asset_id });
+          await client.asset.unpublish({
+            assetId: encodePathId(asset_id, 'asset_id', ContentfulError),
+          });
         }
       } catch (error) {
         if (isUnconfirmedRequest(error)) {
@@ -54,7 +59,7 @@ const DeleteAsset = QoreAppCreator.createLocalizedAction<typeof options>({
         // Asset may already be unpublished
       }
 
-      await client.asset.delete({ assetId: asset_id });
+      await client.asset.delete({ assetId: encodePathId(asset_id, 'asset_id', ContentfulError) });
 
       return { id: asset_id, deleted: true };
     } catch (error) {

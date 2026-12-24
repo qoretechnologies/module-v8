@@ -9,6 +9,7 @@ import { getOutlookMailFoldersAllowedValues } from '../helpers/get-email-folder-
 import { getOutlookMessageIdAllowedValues } from '../helpers/get-message-id-allowed-values';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const options = {
   messageId: {
@@ -78,7 +79,7 @@ const ManageOutlookEmail = QoreAppCreator.createLocalizedAction<
     }
 
     // the ID can be any text: it is one part of the path
-    const messagePath = `/me/messages/${encodeURIComponent(messageId)}`;
+    const messagePath = `/me/messages/${encodePathId(messageId, 'messageId')}`;
 
     const client = createMicrosoftGraphClient(token!);
 

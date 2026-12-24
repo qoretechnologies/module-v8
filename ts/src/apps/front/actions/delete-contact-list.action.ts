@@ -8,6 +8,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { getFrontContactListAllowedValues } from '../helpers/get-contact-list-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_contact_list';
 
@@ -42,7 +43,10 @@ const deleteFrontContactList = QoreAppCreator.createLocalizedAction<typeof optio
     });
 
     try {
-      await frontClient.delete(`contact_lists/${contactListId}`, { token });
+      await frontClient.delete(
+        `contact_lists/${encodePathId(contactListId, 'contactListId', FrontError)}`,
+        { token }
+      );
 
       return {
         success: true,

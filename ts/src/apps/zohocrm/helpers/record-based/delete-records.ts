@@ -8,6 +8,7 @@ import { ZohoCrmError } from '../../constants';
 import { zohoCrmApiClient } from '../constants';
 import { extractZohoCrmErrorMessage } from '../extract-error';
 import { applyZohoCrmWhereCondition } from './apply-where-condition';
+import { encodePathId } from '../../../../global/helpers/path-id';
 
 type TZohoCrmSearchResponse = {
   data: Array<Record<string, any>>;
@@ -63,7 +64,7 @@ export const deleteZohoCrmRecords: TQoreDeleteRecordsFunction = async (
 
       try {
         const response = await zohoCrmApiClient<TDeleteRecordResponse>({
-          path: `${tableName}?ids=${idsParam}`,
+          path: `${encodePathId(tableName, 'table', ZohoCrmError)}?ids=${idsParam}`,
           method: 'DELETE',
           token,
           url,

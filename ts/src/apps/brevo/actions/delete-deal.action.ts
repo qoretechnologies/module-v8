@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { checkPathId } from '../../../global/helpers/path-id';
 import { BREVO_APP_NAME, BrevoError, extractBrevoError } from '../constants';
 import { createBrevoClient } from '../helpers/constants';
 import { getBrevoDealAllowedValues } from '../helpers/get-deal-allowed-values';
@@ -30,7 +31,7 @@ const deleteDeal = QoreAppCreator.createLocalizedAction<typeof options>({
     const client = createBrevoClient(token);
 
     try {
-      await client.dealsClient.crmDealsIdDelete(dealId);
+      await client.dealsClient.crmDealsIdDelete(checkPathId(dealId, 'dealId', BrevoError));
 
       return { success: true };
     } catch (error) {

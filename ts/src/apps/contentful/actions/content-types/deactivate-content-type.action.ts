@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
+import { encodePathId } from '../../../../global/helpers/path-id';
 import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { contentfulBaseWithContentTypeOptions } from '../../helpers/shared-options';
@@ -28,7 +29,9 @@ const DeactivateContentType = QoreAppCreator.createLocalizedAction<typeof option
 
     try {
       const client = getContentfulScopedClient(context, space_id, environmentId);
-      const unpublished = await client.contentType.unpublish({ contentTypeId: content_type_id });
+      const unpublished = await client.contentType.unpublish({
+        contentTypeId: encodePathId(content_type_id, 'content_type_id', ContentfulError),
+      });
 
       return {
         id: unpublished.sys.id,

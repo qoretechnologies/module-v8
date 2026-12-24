@@ -8,6 +8,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { TWILIO_APP_NAME, TwilioError } from '../constants';
 import { createTwilioClient } from '../helpers/constants';
 import { getTwilioMessageAllowedValues } from '../helpers/get-message-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_message';
 
@@ -44,7 +45,9 @@ const deleteTwilioMessage = QoreAppCreator.createLocalizedAction<typeof options>
     const client = createTwilioClient(username, password);
 
     try {
-      const deleted = await client.messages(messageSid).remove();
+      const deleted = await client
+        .messages(encodePathId(messageSid, 'messageSid', TwilioError))
+        .remove();
 
       return {
         success: deleted,

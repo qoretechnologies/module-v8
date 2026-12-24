@@ -8,6 +8,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { MAUTIC_APP_NAME, MauticError } from '../constants';
 import { mauticClient } from '../client';
 import { getMauticCampaignsAllowedValues, getMauticContactsAllowedValues } from '../helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'remove_contact_from_campaign';
 
@@ -49,7 +50,7 @@ const removeContactFromCampaign = QoreAppCreator.createLocalizedAction<typeof op
 
     try {
       await mauticClient.post(
-        `campaigns/${campaign}/contact/${contact}/remove`,
+        `campaigns/${encodePathId(campaign, 'campaign', MauticError)}/contact/${encodePathId(contact, 'contact', MauticError)}/remove`,
         {},
         {
           connectionOptions: { instance_url, username, password },

@@ -7,6 +7,7 @@ import {
 import { OUTLOOK_APP_NAME } from '../constants';
 import { getOutlookContactIdAllowedValues } from '../helpers/get-contact-id-allowed-values';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const options = {
   contactId: {
@@ -46,7 +47,7 @@ const DeleteOutlookContact = QoreAppCreator.createLocalizedAction<typeof options
     const client = createMicrosoftGraphClient(token!);
 
     try {
-      await client.api(`/me/contacts/${contactId}`).delete();
+      await client.api(`/me/contacts/${encodePathId(contactId, 'contactId')}`).delete();
 
       return {
         success: true,

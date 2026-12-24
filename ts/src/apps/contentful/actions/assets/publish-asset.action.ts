@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
+import { encodePathId } from '../../../../global/helpers/path-id';
 import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { contentfulBaseOptions } from '../../helpers/shared-options';
@@ -35,13 +36,13 @@ const PublishAsset = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const client = getContentfulScopedClient(context, space_id, environmentId);
+      const assetId = encodePathId(asset_id, 'asset_id', ContentfulError);
       // An asset whose file is not yet processed cannot be published (badFileUrl); make sure it is.
-      const asset = await ensureAssetProcessed(client, asset_id);
+      const asset = await ensureAssetProcessed(client, assetId);
 
-      const published = await client.asset.publish(
-        { assetId: asset_id },
-        { sys: { version: asset.sys.version } } as any
-      );
+      const published = await client.asset.publish({ assetId }, {
+        sys: { version: asset.sys.version },
+      } as any);
 
       return {
         id: published.sys.id,

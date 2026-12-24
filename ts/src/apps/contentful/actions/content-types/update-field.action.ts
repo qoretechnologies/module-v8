@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
+import { encodePathId } from '../../../../global/helpers/path-id';
 import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { getContentfulFieldAllowedValues } from '../../helpers/get-field-allowed-values';
@@ -50,7 +51,9 @@ const UpdateField = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const client = getContentfulScopedClient(context, space_id, environmentId);
-      const current = await client.contentType.get({ contentTypeId: content_type_id });
+      const current = await client.contentType.get({
+        contentTypeId: encodePathId(content_type_id, 'content_type_id', ContentfulError),
+      });
 
       const updatedFields = current.fields.map((f) => {
         if (f.id !== field_id) {
@@ -66,7 +69,7 @@ const UpdateField = QoreAppCreator.createLocalizedAction<typeof options>({
       });
 
       const updated = await client.contentType.update(
-        { contentTypeId: content_type_id },
+        { contentTypeId: encodePathId(content_type_id, 'content_type_id', ContentfulError) },
         {
           ...current,
           fields: updatedFields,

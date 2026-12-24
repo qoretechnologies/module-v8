@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
+import { encodePathId } from '../../../../global/helpers/path-id';
 import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { contentfulBaseWithContentTypeOptions } from '../../helpers/shared-options';
@@ -55,17 +56,20 @@ const AddField = QoreAppCreator.createLocalizedAction<typeof options>({
   options,
   response_type: ContentfulContentTypeResponseType,
   api_function: async (obj, _opts, context) => {
-    const { space_id, content_type_id, field_id, field_name, field_type } = getQoreContextRequiredValues({
-      context: { ...context, opts: obj },
-      optionFields: ['space_id', 'content_type_id', 'field_id', 'field_name', 'field_type'],
-      ErrorClass: ContentfulError,
-    });
+    const { space_id, content_type_id, field_id, field_name, field_type } =
+      getQoreContextRequiredValues({
+        context: { ...context, opts: obj },
+        optionFields: ['space_id', 'content_type_id', 'field_id', 'field_name', 'field_type'],
+        ErrorClass: ContentfulError,
+      });
 
     const environmentId = obj?.environment_id || 'master';
 
     try {
       const client = getContentfulScopedClient(context, space_id, environmentId);
-      const current = await client.contentType.get({ contentTypeId: content_type_id });
+      const current = await client.contentType.get({
+        contentTypeId: encodePathId(content_type_id, 'content_type_id', ContentfulError),
+      });
 
       const newField = {
         id: field_id,
@@ -76,7 +80,7 @@ const AddField = QoreAppCreator.createLocalizedAction<typeof options>({
       };
 
       const updated = await client.contentType.update(
-        { contentTypeId: content_type_id },
+        { contentTypeId: encodePathId(content_type_id, 'content_type_id', ContentfulError) },
         {
           ...current,
           fields: [...current.fields, newField],

@@ -9,6 +9,7 @@ import { getTeamsMeetingIdAllowedValues } from '../helpers/get-meeting-id-allowe
 import { TeamsMeetingSourceOption } from '../triggers/constants';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 import { isUnconfirmedRequest } from '../../../global/helpers/unconfirmed-request';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const options = {
   meetingId: {
@@ -69,9 +70,9 @@ const DeleteTeamsMeeting = QoreAppCreator.createLocalizedAction<
       let endpoint = '';
 
       if (meetingSource === 'personal') {
-        endpoint = `/me/events/${meetingId}`;
+        endpoint = `/me/events/${encodePathId(meetingId, 'meetingId')}`;
       } else if (meetingSource === 'team') {
-        endpoint = `/groups/${teamId}/events/${meetingId}`;
+        endpoint = `/groups/${encodePathId(teamId, 'teamId')}/events/${encodePathId(meetingId, 'meetingId')}`;
       }
 
       await client.api(endpoint).headers(headers).delete();

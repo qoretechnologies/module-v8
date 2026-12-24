@@ -8,6 +8,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { HELPSCOUT_APP_NAME, HelpScoutError } from '../constants';
 import { helpScoutApiClient } from '../helpers/constants';
 import { getHelpScoutConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_conversation';
 
@@ -44,7 +45,7 @@ const deleteHelpScoutConversation = QoreAppCreator.createLocalizedAction<typeof 
     try {
       await helpScoutApiClient({
         token,
-        path: `conversations/${conversationId}`,
+        path: `conversations/${encodePathId(conversationId, 'conversationId', HelpScoutError)}`,
         method: 'DELETE',
       });
 

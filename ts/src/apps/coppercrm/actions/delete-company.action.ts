@@ -3,6 +3,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { COPPER_CRM_APP_NAME, CopperCrmError } from '../constants';
 import { copperCrmApiClient } from '../helpers/constants';
 import { getCopperCrmCompanyAllowedValues } from '../helpers/get-company-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_company';
 
@@ -34,7 +35,7 @@ const DeleteCompany = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await copperCrmApiClient<TDeleteCompanyResponse>({
-        path: `companies/${company_id}`,
+        path: `companies/${encodePathId(company_id, 'company_id', CopperCrmError)}`,
         method: 'DELETE',
         token,
       });

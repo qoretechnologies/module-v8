@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 import { nocodbClient } from '../client';
 import { NOCODB_APP_NAME, NocoDBError } from '../constants';
 import { getNocoDBBaseAllowedValues } from '../helpers/get-base-allowed-values';
@@ -82,7 +83,7 @@ const UnlinkRecords = QoreAppCreator.createLocalizedAction<typeof options>({
       const requestBody = recordIdsToUnlink.map((id) => ({ id: String(id) }));
 
       const response = await nocodbClient.delete<TUnlinkResponse>(
-        `data/${baseId}/${table}/links/${linkField}/${recordId}`,
+        `data/${encodePathId(baseId, 'baseId', NocoDBError)}/${encodePathId(table, 'table', NocoDBError)}/links/${encodePathId(linkField, 'linkField', NocoDBError)}/${encodePathId(recordId, 'recordId', NocoDBError)}`,
         {
           token,
           connectionOptions: { url },

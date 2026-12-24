@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
+import { encodePathId } from '../../../../global/helpers/path-id';
 import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { contentfulBaseWithContentTypeOptions } from '../../helpers/shared-options';
@@ -38,14 +39,17 @@ const UpdateContentType = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const client = getContentfulScopedClient(context, space_id, environmentId);
-      const current = await client.contentType.get({ contentTypeId: content_type_id });
+      const current = await client.contentType.get({
+        contentTypeId: encodePathId(content_type_id, 'content_type_id', ContentfulError),
+      });
 
       const updated = await client.contentType.update(
-        { contentTypeId: content_type_id },
+        { contentTypeId: encodePathId(content_type_id, 'content_type_id', ContentfulError) },
         {
           ...current,
           name: (obj?.name as string) || current.name,
-          description: obj?.description !== undefined ? (obj.description as string) : current.description,
+          description:
+            obj?.description !== undefined ? (obj.description as string) : current.description,
           sys: current.sys as any,
         }
       );

@@ -5,6 +5,7 @@ import { createWebflowClient, webflowWrite } from '../helpers/constants';
 import { getWebflowCollectionAllowedValues } from '../helpers/get-collection-allowed-values';
 import { getWebflowItemAllowedValues } from '../helpers/get-item-id-allowed-values';
 import { getWebflowSiteIdAllowedValues } from '../helpers/get-site-id-allowed-values';
+import { checkPathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_item';
 const options = {
@@ -45,8 +46,11 @@ const deleteItem = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const client = createWebflowClient(token);
 
+      const collectionId = checkPathId(collection, 'collection', WebflowError);
+      const itemId = checkPathId(item, 'item', WebflowError);
+
       const response = await webflowWrite((once) =>
-        client.collections.items.deleteItem(collection, item, {}, once)
+        client.collections.items.deleteItem(collectionId, itemId, {}, once)
       );
 
       return response;

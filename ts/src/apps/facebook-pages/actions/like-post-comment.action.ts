@@ -1,6 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { Comment, Page } from 'facebook-nodejs-business-sdk';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 import { FACEBOOK_PAGES_APP_NAME, FacebookPagesError } from '../constants';
 import { createFacebookClient } from '../helpers/constants';
 import { getFacebookPageIdAllowedValues } from '../helpers/get-page-id-allowed-values';
@@ -66,14 +67,16 @@ const likeComment = QoreAppCreator.createLocalizedAction<typeof options>({
     const action = obj?.action || 'like';
 
     try {
+      // both IDs are checked before the first request
+      const commentId = encodePathId(comment_id, 'comment_id', FacebookPagesError);
       let fb = createFacebookClient(token);
-      const page = new Page(page_id);
+      const page = new Page(encodePathId(page_id, 'page_id', FacebookPagesError));
 
       const pageInfo = await page.read(['id', 'name', 'access_token']);
 
       fb = createFacebookClient(pageInfo._data.access_token);
 
-      const comment = new Comment(comment_id, undefined, undefined, fb);
+      const comment = new Comment(commentId, undefined, undefined, fb);
 
       const commentInfo = await comment.read([
         'id',

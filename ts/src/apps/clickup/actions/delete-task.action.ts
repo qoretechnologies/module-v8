@@ -7,6 +7,7 @@ import { getClickUpListIdAllowedValues } from '../helpers/get-list-id-allowed-va
 import { getClickUpSpaceIdAllowedValues } from '../helpers/get-space-id-allowed-values';
 import { getClickUpTaskIdAllowedValues } from '../helpers/get-task-id-allowed-values';
 import { getClickUpWorkspaceIdAllowedValues } from '../helpers/get-workspace-id-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const options = {
   workspace: {
@@ -60,7 +61,7 @@ const deleteTask = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      await clickUpClient.delete(`task/${task}`, { token });
+      await clickUpClient.delete(`task/${encodePathId(task, 'task', ClickUpError)}`, { token });
     } catch (error) {
       throw new ClickUpError(`Failed to delete task: ${error}`);
     }

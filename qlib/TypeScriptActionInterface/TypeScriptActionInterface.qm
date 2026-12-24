@@ -988,6 +988,11 @@ rest_modifiers: {
     - \c info, \c openapi_schema_map, \c swagger_schema_map and the entries of the maps of an app definition must be
       hashes, and restricted code cannot register an app with a schema location whose scheme has no handler (see
       @ref typescriptactioninterface_caller_paths)
+    - actions that delete, remove, archive, cancel, disable or unpublish an item by its ID, and all actions of the
+      Contentful app that change something, send the ID and the values before it, such as the space, as one name each
+      in the address of the request: \c "/", \c "?" and \c "#" in them are encoded, and an ID that is already encoded
+      is sent as before; an empty ID, \c "." and \c ".." are errors
+    - the Google Chat action to delete a message requires the full name of the message
 
     @section TypeScriptActionInterface_v1_4_1 TypeScriptActionInterface v1.4.1
     - a response of more than 64 MiB to a tenant's request is refused at the limit: while it is received, and a

@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
+import { encodePathId } from '../../../../global/helpers/path-id';
 import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { contentfulBaseOptions } from '../../helpers/shared-options';
@@ -44,10 +45,12 @@ const UpdateAsset = QoreAppCreator.createLocalizedAction<typeof options>({
     const environmentId = obj?.environment_id || 'master';
 
     try {
+      // the ID is checked before the first request, which reads the default locale
+      const assetId = encodePathId(asset_id, 'asset_id', ContentfulError);
       const client = getContentfulScopedClient(context, space_id, environmentId);
       const defaultLocale = await getDefaultLocale(client);
 
-      const currentAsset = await client.asset.get({ assetId: asset_id });
+      const currentAsset = await client.asset.get({ assetId });
       const fields = { ...(currentAsset.fields as Record<string, Record<string, unknown>>) };
 
       if (obj?.title !== undefined) {
@@ -58,7 +61,7 @@ const UpdateAsset = QoreAppCreator.createLocalizedAction<typeof options>({
       }
 
       const updatedAsset = await client.asset.update(
-        { assetId: asset_id },
+        { assetId },
         {
           sys: { version: currentAsset.sys.version },
           fields,

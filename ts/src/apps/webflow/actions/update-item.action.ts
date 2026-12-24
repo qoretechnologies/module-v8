@@ -1,6 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { omit } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { checkPathId } from '../../../global/helpers/path-id';
 import { WEBFLOW_APP_NAME, WebflowError } from '../constants';
 import { createWebflowClient, webflowWrite } from '../helpers/constants';
 import { getWebflowItemUpdateOptions } from '../helpers/get-item-dependent-options';
@@ -76,10 +77,13 @@ const updateItem = QoreAppCreator.createLocalizedAction<typeof options>({
         slug: string;
       };
 
+      const collectionId = checkPathId(collection, 'collection', WebflowError);
+      const itemId = checkPathId(item, 'item', WebflowError);
+
       const response = await webflowWrite((once) =>
         client.collections.items.updateItem(
-          collection,
-          item,
+          collectionId,
+          itemId,
           {
             ...(data && { fieldData: data }),
             ...(isArchived !== undefined && { isArchived }),

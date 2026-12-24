@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { checkPathId } from '../../../global/helpers/path-id';
 import { BREVO_APP_NAME, BrevoError, extractBrevoError } from '../constants';
 import { createBrevoClient } from '../helpers/constants';
 import { getBrevoContactAllowedValues } from '../helpers/get-contact-allowed-values';
@@ -46,6 +47,9 @@ const removeContactsFromList = QoreAppCreator.createLocalizedAction<typeof optio
       connectionFields: ['token'],
       ErrorClass: BrevoError,
     });
+
+    // the client encodes the ID, but takes "." and ".."
+    checkPathId(listId, 'listId', BrevoError);
 
     const { emails, ids, all } = obj || {};
 

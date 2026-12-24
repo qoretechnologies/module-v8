@@ -3,6 +3,7 @@ import { getQoreContextRequiredValues } from '../../../../global/helpers';
 import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { contentfulBaseWithContentTypeOptions } from '../../helpers/shared-options';
+import { encodePathId } from '../../../../global/helpers/path-id';
 
 const action = 'delete_content_type';
 
@@ -33,7 +34,9 @@ const DeleteContentType = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const client = getContentfulScopedClient(context, space_id, environmentId);
-      await client.contentType.delete({ contentTypeId: content_type_id });
+      await client.contentType.delete({
+        contentTypeId: encodePathId(content_type_id, 'content_type_id', ContentfulError),
+      });
 
       return { id: content_type_id, deleted: true };
     } catch (error) {

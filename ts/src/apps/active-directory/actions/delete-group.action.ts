@@ -3,6 +3,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { ACTIVE_DIRECTORY_APP_NAME, ActiveDirectoryError } from '../constants';
 import { createActiveDirectoryClient } from '../helpers/constants';
 import { getActiveDirectoryGroupAllowedValues } from '../helpers/get-group-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_group';
 
@@ -30,7 +31,9 @@ const deleteGroup = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const client = createActiveDirectoryClient(token);
 
-      await client.api(`/groups/${group_id}`).delete();
+      await client
+        .api(`/groups/${encodePathId(group_id, 'group_id', ActiveDirectoryError)}`)
+        .delete();
 
       return {
         id: group_id,

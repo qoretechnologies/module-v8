@@ -1,6 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { omit } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 import { ACTIVE_DIRECTORY_APP_NAME, ActiveDirectoryError } from '../constants';
 import { createActiveDirectoryClient } from '../helpers/constants';
 import { getActiveDirectoryUserAllowedValues } from '../helpers/get-user-allowed-values';
@@ -161,9 +162,14 @@ const updateUser = QoreAppCreator.createLocalizedAction<typeof options>({
         throw new ActiveDirectoryError('At least one field must be provided to update');
       }
 
-      await client.api(`/users/${user_id}`).patch(requestBody);
+      await client
+        .api(`/users/${encodePathId(user_id, 'user_id', ActiveDirectoryError)}`)
+        .patch(requestBody);
 
-      const updatedUser = await client.api(`/users/${user_id}`).select('*').get();
+      const updatedUser = await client
+        .api(`/users/${encodePathId(user_id, 'user_id', ActiveDirectoryError)}`)
+        .select('*')
+        .get();
 
       return omit(updatedUser, ['@odata.context']);
     } catch (error) {

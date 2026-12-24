@@ -7,7 +7,8 @@ type TPathIdErrorClass = new (message: string) => Error;
  * Checks an ID that chooses what a request changes, and returns it as text.
  *
  * An ID without any text, "." and ".." are refused: in the path of a request they lead to the address above the one of
- * the item, such as the address of the whole collection.  For IDs that a client library encodes itself.
+ * the item, such as the address of the whole collection.  For IDs that a client library encodes itself; for a path
+ * that is built here, use encodePathId().
  *
  * @param id the ID that the caller gave
  * @param name the name of the option, for the error
@@ -30,6 +31,44 @@ export const checkPathId = (
   }
 
   return text;
+};
+
+/**
+ * Returns an ID as one name in the path of a request.
+ *
+ * Characters that would change the address ("/", "?", "#", "\" and others) are encoded.  An ID that was already usable
+ * gives the same request as without this function: characters that are allowed in a name of a path, such as "@" and
+ * ":", stay as they are, a part that is encoded already ("%2F") is not encoded again, and spaces around the ID are left
+ * out.
+ *
+ * @param id the ID that the caller gave
+ * @param name the name of the option, for the error
+ * @param ErrorClass the class of the error
+ */
+export const encodePathId = (
+  id: unknown,
+  name: string,
+  ErrorClass: TPathIdErrorClass = Error
+): string => {
+  const text = checkPathId(id, name, ErrorClass).trim();
+
+  // a URL treats "%2E" in "." and ".." as the character
+  checkPathId(text.replace(/%2e/gi, '.'), name, ErrorClass);
+
+  try {
+    return text
+      .split(/(%[0-9a-f]{2})/i)
+      .map((part, index) =>
+        // every second part is an encoded character
+        index % 2
+          ? part
+          : encodeURIComponent(part).replace(/%(?:3A|40|2C|3B|3D|2B|24|26)/g, decodeURIComponent)
+      )
+      .join('');
+  } catch {
+    // encodeURIComponent() refuses half of a surrogate pair
+    throw new ErrorClass(`The option "${name}" has text that cannot be sent in an address`);
+  }
 };
 
 /**

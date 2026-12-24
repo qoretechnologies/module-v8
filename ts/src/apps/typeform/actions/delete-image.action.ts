@@ -3,6 +3,7 @@ import { createClient } from '@typeform/api-client';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { extractTypeformErrorMessage, TYPEFORM_APP_NAME, TypeformError } from '../constants';
 import { getTypeformImageIdAllowedValues } from '../helpers/get-image-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const options = {
   image_id: {
@@ -29,7 +30,7 @@ const deleteImage = QoreAppCreator.createLocalizedAction<typeof options>({
       const client = createClient({ token });
 
       const response = await client.images.delete({
-        id: image_id,
+        id: encodePathId(image_id, 'image_id', TypeformError),
       });
 
       return response;

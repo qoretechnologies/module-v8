@@ -1,0 +1,1039 @@
+// Copyright 2026 Qore Technologies, s.r.o.
+// SPDX-License-Identifier: MIT
+
+import http, { Server } from 'node:http';
+import https from 'node:https';
+import { AddressInfo } from 'node:net';
+import { checkPathId, encodePathId } from '../global/helpers/path-id';
+
+// The address of every request that deletes, removes, archives, cancels, disables or unpublishes by an ID, and of all
+// changes of Contentful, as a server on the loopback interface gets it: an ID is one name in it, and an ID that would
+// lead to another address is refused before any request
+
+let server: Server;
+let port: number;
+let requests: string[];
+
+const answer = (method: string, target: string): any => {
+  if (/^\/v4\/spreadsheets/.test(target)) {
+    return { sheets: [{ properties: { sheetId: 7, title: 'S' } }], values: [['a']], replies: [] };
+  }
+  if (method === 'GET' && /\/channels\/[^/]*\/members/.test(target)) {
+    return { value: [{ id: 'member=1' }] };
+  }
+  if (method === 'GET' && /\/channels\//.test(target)) {
+    return { id: 'c', displayName: 'C', membershipType: 'private' };
+  }
+  if (/^\/v[\d.]+\/[^/]*\?/.test(target) && /access_token|user_likes/.test(target)) {
+    return { id: '1', name: 'P', access_token: 't', user_likes: false };
+  }
+  if (/\/records\/query$/.test(target)) {
+    return { data: [{ id: { record_id: 'r1' } }] };
+  }
+  if (method === 'GET' && /\/v1\.0\/users\//.test(target)) {
+    return { id: 'u', accountEnabled: true };
+  }
+  if (/\/_apis\//.test(target)) {
+    // Azure DevOps: where the client library finds the list of areas, which is empty, and the work items
+    const place = (id: string, area: string, resourceName: string, routeTemplate: string) => ({
+      id,
+      area,
+      resourceName,
+      routeTemplate,
+      resourceVersion: 3,
+      minVersion: '1.0',
+      maxVersion: '7.2',
+      releasedVersion: '7.1',
+    });
+    const places = [
+      place(
+        'e81700f7-3be2-46de-8624-2eb35882fcaa',
+        'Location',
+        'ResourceAreas',
+        '_apis/{resource}'
+      ),
+      place(
+        '72c7ddf8-2cdc-4f60-90cd-ab71c14a399b',
+        'wit',
+        'workItems',
+        '{project}/_apis/{area}/{resource}/{id}'
+      ),
+    ];
+    return method === 'OPTIONS' ? { count: 2, value: places } : { count: 0, value: [] };
+  }
+  if (method === 'GET' && /\/assets\//.test(target)) {
+    return { sys: { version: 1 }, fields: { file: { 'en-US': { url: '//x' } } } };
+  }
+  return { sys: { version: 1 }, items: [], data: [], id: '1' };
+};
+
+const realFetch = global.fetch;
+const realRequest = http.request;
+
+beforeAll(async () => {
+  server = http.createServer((req, res) => {
+    requests.push(`${req.method} ${req.url}`);
+    req.resume();
+    req.on('end', () => {
+      // no connection is used again: loading an app can block this process for longer than the server keeps an idle
+      // connection, and the next request on it would fail
+      res.setHeader('Connection', 'close');
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify(answer(req.method!, req.url!)));
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  port = (server.address() as AddressInfo).port;
+});
+afterAll(() => new Promise((resolve) => server.close(resolve)));
+
+beforeEach(() => {
+  requests = [];
+  // every request goes to the server above, whichever client makes it
+  jest.spyOn(global, 'fetch').mockImplementation((input: any, init?: any) => {
+    const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
+    const { agent, dispatcher, ...rest } = init ?? {};
+    return realFetch(`http://127.0.0.1:${port}${url.pathname}${url.search}`, {
+      method: input.method,
+      ...rest,
+    });
+  });
+  jest.spyOn(https, 'request').mockImplementation(((options: any, callback: any) =>
+    realRequest(
+      {
+        method: options.method,
+        path: options.path,
+        headers: Object.fromEntries(
+          Object.entries(options.headers ?? {}).filter(([name]) => name.toLowerCase() !== 'host')
+        ) as any,
+        host: '127.0.0.1',
+        port,
+      },
+      callback
+    )) as any);
+});
+afterEach(() => jest.restoreAllMocks());
+
+const conn = {
+  token: 't',
+  developer_token: 'd',
+  key: 'k',
+  url: 'https://service.example.com',
+  instance_url: 'https://service.example.com',
+  username: 'AC1',
+  password: 'p',
+  subdomain: 's',
+  company_domain: 's',
+  companyDomain: 's',
+  access_key_id: 'k',
+  secret_access_key: 's',
+  accountSid: 'AC1',
+  account_sid: 'AC1',
+  authToken: 't',
+  spaceId: 'sp',
+  space_id: 'sp',
+  organization: 'o',
+};
+
+const run = async (app: string, action: string, opts: Record<string, any>) => {
+  const { default: createApp } = await import(`../apps/${app}`);
+  const found = createApp('en').actions.find((entry: any) => entry.action === action);
+  if (!found) {
+    throw new Error(`the app ${app} has no action ${action}`);
+  }
+  // Google's client takes fetch() from a window, if there is one; it cannot load its own in Jest
+  const isGoogle = app.startsWith('google-');
+  if (isGoogle) {
+    (globalThis as any).window = { fetch: (...args: Parameters<typeof fetch>) => fetch(...args) };
+  }
+  try {
+    return await found.api_function({ space_id: 'sp', ...opts }, {}, { conn_opts: conn, opts });
+  } finally {
+    if (isGoogle) {
+      delete (globalThis as any).window;
+    }
+  }
+};
+
+/** The last request with the method of the expected one: an action can read before or after the change */
+const last = (target: string) =>
+  requests.filter((request) => request.split(' ')[0] === target.split(' ')[0]).pop();
+
+// an ID, and what it is in the address
+const IDS: [string, string][] = [
+  ['abc-1_2.x', 'abc-1_2.x'],
+  ['anna@example.com:1', 'anna@example.com:1'],
+  ['a+b=,;$&c', 'a+b=,;$&c'],
+  ['a b', 'a%20b'],
+  [' abc ', 'abc'],
+  ['a/b', 'a%2Fb'],
+  ['a%2Fb', 'a%2Fb'],
+  ['a%23b', 'a%23b'],
+  ['a?', 'a%3F'],
+  ['a#', 'a%23'],
+  ['../b', '..%2Fb'],
+  ['50%', '50%25'],
+  ['a\\b', 'a%5Cb'],
+];
+// for clients that encode an ID themselves
+const LITERAL_IDS: [string, string][] = [
+  ['abc-1', 'abc-1'],
+  ['a/b', 'a%2Fb'],
+  ['a%2Fb', 'a%252Fb'],
+  ['a?', 'a%3F'],
+  ['a#', 'a%23'],
+];
+const REFUSED = ['', '   ', '\n', '.', '..', ' .. '];
+
+type TRow = [
+  app: string,
+  action: string,
+  opts: (id: any) => Record<string, any>,
+  target: (id: string) => string,
+];
+
+const row = (
+  app: string,
+  action: string,
+  opts: (id: any) => Record<string, any>,
+  target: (id: string) => string
+): TRow => [app, action, opts, target];
+
+// every action that deletes or removes with an ID in the address
+const ROWS: TRow[] = [
+  row(
+    'airtable',
+    'delete_record',
+    (id) => ({ base_id: 'b', table_id: 't', record_id: id }),
+    (id) => `DELETE /v0/b/t/${id}?`
+  ),
+  row(
+    'airtable',
+    'delete_record',
+    (id) => ({ base_id: id, table_id: 't', record_id: 'r' }),
+    (id) => `DELETE /v0/${id}/t/r?`
+  ),
+  row(
+    'active-campaign',
+    'remove_tag_from_contact',
+    (id) => ({ contact: '1', tag: id }),
+    (id) => `DELETE /api/3/contactTags/${id}`
+  ),
+  row(
+    'active-directory',
+    'delete_group',
+    (id) => ({ group_id: id }),
+    (id) => `DELETE /v1.0/groups/${id}`
+  ),
+  row(
+    'active-directory',
+    'delete_user',
+    (id) => ({ user_id: id }),
+    (id) => `DELETE /v1.0/users/${id}`
+  ),
+  row(
+    'active-directory',
+    'remove_user_from_group',
+    (id) => ({ group_id: 'g', user_id: id }),
+    (id) => `DELETE /v1.0/groups/g/members/${id}/$ref`
+  ),
+  row(
+    'active-directory',
+    'remove_user_from_group',
+    (id) => ({ group_id: id, user_id: 'u' }),
+    (id) => `DELETE /v1.0/groups/${id}/members/u/$ref`
+  ),
+  row(
+    'bamboohr',
+    'delete_company_file',
+    (id) => ({ file_id: id }),
+    (id) => `DELETE /api/gateway.php/s/v1/files/${id}`
+  ),
+  row(
+    'bamboohr',
+    'delete_employee_file',
+    (id) => ({ employee_id: '1', file_id: id }),
+    (id) => `DELETE /api/gateway.php/s/v1/employees/1/files/${id}`
+  ),
+  row(
+    'bamboohr',
+    'delete_employee_file',
+    (id) => ({ employee_id: id, file_id: '1' }),
+    (id) => `DELETE /api/gateway.php/s/v1/employees/${id}/files/1`
+  ),
+  row(
+    'baserow',
+    'delete_row',
+    (id) => ({ table: 1, row: id }),
+    (id) => `DELETE /api/database/rows/table/1/${id}/`
+  ),
+  row(
+    'baserow',
+    'delete_row',
+    (id) => ({ table: id, row: 1 }),
+    (id) => `DELETE /api/database/rows/table/${id}/1/`
+  ),
+  row(
+    'canva',
+    'delete_image',
+    (id) => ({ id }),
+    (id) => `DELETE /rest/v1/assets/${id}`
+  ),
+  row(
+    'clickup',
+    'delete_task',
+    (id) => ({ task: id }),
+    (id) => `DELETE /api/v2/task/${id}`
+  ),
+  row(
+    'contentful',
+    'delete_asset',
+    (id) => ({ asset_id: id }),
+    (id) => `DELETE /spaces/sp/environments/master/assets/${id}`
+  ),
+  row(
+    'contentful',
+    'delete_entry',
+    (id) => ({ entry_id: id }),
+    (id) => `DELETE /spaces/sp/environments/master/entries/${id}`
+  ),
+  row(
+    'contentful',
+    'delete_content_type',
+    (id) => ({ content_type_id: id }),
+    (id) => `DELETE /spaces/sp/environments/master/content_types/${id}`
+  ),
+  row(
+    'contentful',
+    'archive_asset',
+    (id) => ({ asset_id: id, archive: true }),
+    (id) => `PUT /spaces/sp/environments/master/assets/${id}/archived`
+  ),
+  row(
+    'contentful',
+    'archive_entry',
+    (id) => ({ entry_id: id, archive: true }),
+    (id) => `PUT /spaces/sp/environments/master/entries/${id}/archived`
+  ),
+  row(
+    'coppercrm',
+    'delete_company',
+    (id) => ({ company_id: id }),
+    (id) => `DELETE /developer_api/v1/companies/${id}`
+  ),
+  row(
+    'coppercrm',
+    'delete_lead',
+    (id) => ({ lead_id: id }),
+    (id) => `DELETE /developer_api/v1/leads/${id}`
+  ),
+  row(
+    'coppercrm',
+    'delete_opportunity',
+    (id) => ({ opportunity_id: id }),
+    (id) => `DELETE /developer_api/v1/opportunities/${id}`
+  ),
+  row(
+    'coppercrm',
+    'delete_person',
+    (id) => ({ person_id: id }),
+    (id) => `DELETE /developer_api/v1/people/${id}`
+  ),
+  row(
+    'coppercrm',
+    'delete_task',
+    (id) => ({ task_id: id }),
+    (id) => `DELETE /developer_api/v1/tasks/${id}`
+  ),
+  row(
+    'craft',
+    'delete_collection_items',
+    (id) => ({ collectionId: id, itemIds: ['i'] }),
+    (id) => `DELETE /collections/${id}/items`
+  ),
+  row(
+    'firebase',
+    'delete_file',
+    (id) => ({ project_id: 'p', bucket: id, file_path: 'a/b c' }),
+    (id) => `DELETE /storage/v1/b/${id}/o/a%2Fb%20c`
+  ),
+  row(
+    'front',
+    'delete_account',
+    (id) => ({ accountId: id }),
+    (id) => `DELETE /accounts/${id}`
+  ),
+  row(
+    'front',
+    'delete_contact',
+    (id) => ({ contactId: id }),
+    (id) => `DELETE /contacts/${id}`
+  ),
+  row(
+    'front',
+    'delete_contact_list',
+    (id) => ({ contactListId: id }),
+    (id) => `DELETE /contact_lists/${id}`
+  ),
+  row(
+    'front',
+    'remove_contact_from_account',
+    (id) => ({ accountId: id, contactIds: ['c'] }),
+    (id) => `DELETE /accounts/${id}/contacts`
+  ),
+  row(
+    'front',
+    'remove_contacts_from_contact_list',
+    (id) => ({ contactListId: id, contactIds: ['c'] }),
+    (id) => `DELETE /contact_lists/${id}/contacts`
+  ),
+  row(
+    'front',
+    'remove_conversation_tag',
+    (id) => ({ conversationId: id, tagIds: ['c'] }),
+    (id) => `DELETE /conversations/${id}/tags`
+  ),
+  row(
+    'helpscout',
+    'delete_conversation',
+    (id) => ({ conversationId: id }),
+    (id) => `DELETE /v2/conversations/${id}`
+  ),
+  row(
+    'helpscout',
+    'delete_customer',
+    (id) => ({ customerId: id }),
+    (id) => `DELETE /v2/customers/${id}`
+  ),
+  row(
+    'mautic',
+    'delete_company',
+    (id) => ({ company: id }),
+    (id) => `DELETE /api/companies/${id}/delete`
+  ),
+  row(
+    'mautic',
+    'delete_contact',
+    (id) => ({ contact: id }),
+    (id) => `DELETE /api/contacts/${id}/delete`
+  ),
+  row(
+    'mautic',
+    'remove_contact_from_company',
+    (id) => ({ company: 1, contact: id }),
+    (id) => `POST /api/companies/1/contact/${id}/remove`
+  ),
+  row(
+    'mautic',
+    'remove_contact_from_campaign',
+    (id) => ({ campaign: id, contact: 1 }),
+    (id) => `POST /api/campaigns/${id}/contact/1/remove`
+  ),
+  row(
+    'mautic',
+    'remove_contact_from_segment',
+    (id) => ({ segment: id, contact: 1 }),
+    (id) => `POST /api/segments/${id}/contact/1/remove`
+  ),
+  row(
+    'outlook',
+    'delete-contact',
+    (id) => ({ contactId: id }),
+    (id) => `DELETE /v1.0/me/contacts/${id}`
+  ),
+  row(
+    'outlook',
+    'delete-event',
+    (id) => ({ calendarId: 'c', eventId: id }),
+    (id) => `DELETE /v1.0/me/calendars/c/events/${id}`
+  ),
+  row(
+    'outlook',
+    'delete-event',
+    (id) => ({ calendarId: id, eventId: 'e' }),
+    (id) => `DELETE /v1.0/me/calendars/${id}/events/e`
+  ),
+  row(
+    'outlook',
+    'manage-email',
+    (id) => ({ messageId: id, action: 'delete' }),
+    (id) => `DELETE /v1.0/me/messages/${id}`
+  ),
+  row(
+    'outlook',
+    'manage-email',
+    (id) => ({ messageId: id, action: 'move', targetFolderId: 'f' }),
+    (id) => `POST /v1.0/me/messages/${id}/move`
+  ),
+  row(
+    'sendgrid',
+    'delete_global_suppression',
+    (id) => ({ email: id }),
+    (id) => `DELETE /v3/asm/suppressions/global/${id}`
+  ),
+  row(
+    'sendgrid',
+    'delete_list',
+    (id) => ({ listId: id }),
+    (id) => `DELETE /v3/contactdb/lists/${id}`
+  ),
+  row(
+    'sendgrid',
+    'remove_contacts_from_list',
+    (id) => ({ listId: id, contactIds: ['c'] }),
+    (id) => `DELETE /v3/contactdb/lists/${id}/recipients/c`
+  ),
+  row(
+    'sendgrid',
+    'remove_contacts_from_list',
+    (id) => ({ listId: 'l', contactIds: ['c', id] }),
+    (id) => `DELETE /v3/contactdb/lists/l/recipients/${id}`
+  ),
+  row(
+    'survey-monkey',
+    'delete_collector',
+    (id) => ({ survey_id: 's', collector_id: id }),
+    (id) => `DELETE /v3/collectors/${id}`
+  ),
+  row(
+    'survey-monkey',
+    'delete_contact',
+    (id) => ({ contact_id: id }),
+    (id) => `DELETE /v3/contacts/${id}`
+  ),
+  row(
+    'teams',
+    'delete-meeting',
+    (id) => ({ meetingSource: 'personal', meetingId: id }),
+    (id) => `DELETE /v1.0/me/events/${id}`
+  ),
+  row(
+    'teams',
+    'delete-meeting',
+    (id) => ({ meetingSource: 'team', teamId: id, meetingId: 'm' }),
+    (id) => `DELETE /v1.0/groups/${id}/events/m`
+  ),
+  row(
+    'teams',
+    'update-channel',
+    (id) => ({ teamId: 't', channelId: id, removeMembers: ['u'] }),
+    (id) => `DELETE /v1.0/teams/t/channels/${id}/members/member=1`
+  ),
+  row(
+    'todoist',
+    'delete_task',
+    (id) => ({ task_id: id }),
+    (id) => `DELETE /api/v1/tasks/${id}`
+  ),
+  row(
+    'twilio',
+    'delete_call',
+    (id) => ({ callSid: id }),
+    (id) => `DELETE /2010-04-01/Accounts/AC1/Calls/${id}.json`
+  ),
+  row(
+    'twilio',
+    'delete_message',
+    (id) => ({ messageSid: id }),
+    (id) => `DELETE /2010-04-01/Accounts/AC1/Messages/${id}.json`
+  ),
+  row(
+    'twilio',
+    'delete_execution',
+    (id) => ({ flowSid: 'f', executionSid: id }),
+    (id) => `DELETE /v2/Flows/f/Executions/${id}`
+  ),
+  row(
+    'typeform',
+    'delete_form',
+    (id) => ({ form_id: id }),
+    (id) => `DELETE /forms/${id}`
+  ),
+  row(
+    'typeform',
+    'delete_image',
+    (id) => ({ image_id: id }),
+    (id) => `DELETE /images/${id}`
+  ),
+  row(
+    'zohocrm',
+    'delete_record',
+    (id) => ({ module: 'Leads', record_id: id }),
+    (id) => `DELETE /crm/v8/Leads/${id}`
+  ),
+  row(
+    'active-directory',
+    'disable_user',
+    (id) => ({ user_id: id }),
+    (id) => `PATCH /v1.0/users/${id}`
+  ),
+  row(
+    'active-directory',
+    'update_user',
+    (id) => ({ user_id: id, accountEnabled: false }),
+    (id) => `PATCH /v1.0/users/${id}`
+  ),
+  row(
+    'calendly',
+    'cancel_event',
+    (id) => ({ event_id: id }),
+    (id) => `POST /scheduled_events/${id}/cancellation`
+  ),
+  row(
+    'clickup',
+    'update_task',
+    (id) => ({ task: id, archived: true }),
+    (id) => `PUT /api/v2/task/${id}`
+  ),
+  row(
+    'front',
+    'update_conversation',
+    (id) => ({ conversationId: id, status: 'deleted' }),
+    (id) => `PATCH /conversations/${id}`
+  ),
+  row(
+    'survey-monkey',
+    'update_collector',
+    (id) => ({ survey_id: 's', collector_id: id, status: 'closed' }),
+    (id) => `PATCH /v3/collectors/${id}`
+  ),
+  row(
+    'nocodb',
+    'unlink_records',
+    (id) => ({ baseId: id, table: 't', linkField: 'f', recordId: 'r', linkedRecordIds: ['1'] }),
+    (id) => `DELETE /api/v3/data/${id}/t/links/f/r`
+  ),
+  row(
+    'nocodb',
+    'unlink_records',
+    (id) => ({ baseId: 'b', table: id, linkField: 'f', recordId: 'r', linkedRecordIds: ['1'] }),
+    (id) => `DELETE /api/v3/data/b/${id}/links/f/r`
+  ),
+  row(
+    'nocodb',
+    'unlink_records',
+    (id) => ({ baseId: 'b', table: 't', linkField: id, recordId: 'r', linkedRecordIds: ['1'] }),
+    (id) => `DELETE /api/v3/data/b/t/links/${id}/r`
+  ),
+  row(
+    'nocodb',
+    'unlink_records',
+    (id) => ({ baseId: 'b', table: 't', linkField: 'f', recordId: id, linkedRecordIds: ['1'] }),
+    (id) => `DELETE /api/v3/data/b/t/links/f/${id}`
+  ),
+];
+
+// a slash separates the names in the name of a message
+const MESSAGE_ROWS: TRow[] = [
+  row(
+    'google-chat',
+    'delete_message',
+    (id) => ({ messageId: `spaces/A/messages/${id}` }),
+    (id) => `DELETE /v1/spaces/A/messages/${id}`
+  ),
+];
+
+// the actions of Contentful, whose client library does not encode an ID, and of Twilio
+const CLIENT_ROWS: TRow[] = [
+  row(
+    'contentful',
+    'publish_asset',
+    (id) => ({ asset_id: id, version: 1 }),
+    (id) => `PUT /spaces/sp/environments/master/assets/${id}/published`
+  ),
+  row(
+    'contentful',
+    'unpublish_asset',
+    (id) => ({ asset_id: id }),
+    (id) => `DELETE /spaces/sp/environments/master/assets/${id}/published`
+  ),
+  row(
+    'contentful',
+    'update_asset',
+    (id) => ({ asset_id: id, title: 'a', fields: { a: 'b' } }),
+    (id) => `PUT /spaces/sp/environments/master/assets/${id}`
+  ),
+  row(
+    'contentful',
+    'publish_entry',
+    (id) => ({ entry_id: id }),
+    (id) => `PUT /spaces/sp/environments/master/entries/${id}/published`
+  ),
+  row(
+    'contentful',
+    'unpublish_entry',
+    (id) => ({ entry_id: id }),
+    (id) => `DELETE /spaces/sp/environments/master/entries/${id}/published`
+  ),
+  row(
+    'contentful',
+    'update_entry',
+    (id) => ({ entry_id: id, fields: { a: 'b' } }),
+    (id) => `PUT /spaces/sp/environments/master/entries/${id}`
+  ),
+  row(
+    'contentful',
+    'update_content_type',
+    (id) => ({ content_type_id: id, name: 'a' }),
+    (id) => `PUT /spaces/sp/environments/master/content_types/${id}`
+  ),
+  row(
+    'contentful',
+    'activate_content_type',
+    (id) => ({ content_type_id: id }),
+    (id) => `PUT /spaces/sp/environments/master/content_types/${id}/published`
+  ),
+  row(
+    'contentful',
+    'deactivate_content_type',
+    (id) => ({ content_type_id: id }),
+    (id) => `DELETE /spaces/sp/environments/master/content_types/${id}/published`
+  ),
+  row(
+    'contentful',
+    'unpublish_entry',
+    (id) => ({ entry_id: 'e', space_id: id }),
+    (id) => `DELETE /spaces/${id}/environments/master/entries/e/published`
+  ),
+  row(
+    'contentful',
+    'delete_asset',
+    (id) => ({ asset_id: 'a', space_id: id }),
+    (id) => `DELETE /spaces/${id}/environments/master/assets/a`
+  ),
+  row(
+    'contentful',
+    'delete_entry',
+    (id) => ({ entry_id: 'e', space_id: id }),
+    (id) => `DELETE /spaces/${id}/environments/master/entries/e`
+  ),
+  row(
+    'contentful',
+    'unpublish_asset',
+    (id) => ({ asset_id: 'a', space_id: id }),
+    (id) => `DELETE /spaces/${id}/environments/master/assets/a/published`
+  ),
+  row(
+    'contentful',
+    'deactivate_content_type',
+    (id) => ({ content_type_id: 'c', space_id: id }),
+    (id) => `DELETE /spaces/${id}/environments/master/content_types/c/published`
+  ),
+  row(
+    'contentful',
+    'delete_field_from_content_type',
+    (id) => ({ content_type_id: id, field_id: 'f' }),
+    (id) => `GET /spaces/sp/environments/master/content_types/${id}`
+  ),
+  row(
+    'twilio',
+    'update_execution',
+    (id) => ({ flowSid: 'f', executionSid: id, status: 'ended' }),
+    (id) => `POST /v2/Flows/f/Executions/${id}`
+  ),
+  row(
+    'twilio',
+    'update_execution',
+    (id) => ({ flowSid: id, executionSid: 'e', status: 'ended' }),
+    (id) => `POST /v2/Flows/${id}/Executions/e`
+  ),
+];
+
+// the client libraries of these apps encode an ID themselves
+const LITERAL_ROWS: TRow[] = [
+  row(
+    'airtable',
+    'delete_record',
+    (id) => ({ base_id: 'b', table_id: id, record_id: 'r' }),
+    (id) => `DELETE /v0/b/${id}/r?`
+  ),
+  row(
+    'brevo',
+    'delete_contact',
+    (id) => ({ identifier: id }),
+    (id) => `DELETE /v3/contacts/${id}`
+  ),
+  row(
+    'brevo',
+    'delete_company',
+    (id) => ({ companyId: id }),
+    (id) => `DELETE /v3/companies/${id}`
+  ),
+  row(
+    'brevo',
+    'delete_deal',
+    (id) => ({ dealId: id }),
+    (id) => `DELETE /v3/crm/deals/${id}`
+  ),
+  row(
+    'azure-devops',
+    'delete_work_item',
+    (id) => ({ id }),
+    (id) => `DELETE /o/_apis/wit/workItems/${id}`
+  ),
+  row(
+    'firebase',
+    'delete_file',
+    (id) => ({ project_id: 'p', bucket: 'b', file_path: id }),
+    (id) => `DELETE /storage/v1/b/b/o/${id}`
+  ),
+  row(
+    'google-tasks',
+    'delete_task_list',
+    (id) => ({ id }),
+    (id) => `DELETE /tasks/v1/users/@me/lists/${id}`
+  ),
+  row(
+    'google-tasks',
+    'delete_task',
+    (id) => ({ taskList: 'l', task: id }),
+    (id) => `DELETE /tasks/v1/lists/l/tasks/${id}`
+  ),
+  row(
+    'google-tasks',
+    'clear_completed_tasks',
+    (id) => ({ taskList: id }),
+    (id) => `POST /tasks/v1/lists/${id}/clear`
+  ),
+  row(
+    'webflow',
+    'delete_item',
+    (id) => ({ site: 's', collection: 'c', item: id }),
+    (id) => `DELETE /v2/collections/c/items/${id}`
+  ),
+  row(
+    'amazon-cloudfront',
+    'update_distribution_status',
+    (id) => ({ distribution_id: id, enabled: false }),
+    (id) => `GET /2020-05-31/distribution/${id}/config`
+  ),
+  row(
+    'webflow',
+    'update_item',
+    (id) => ({ site: 's', collection: 'c', item: id, isArchived: true }),
+    (id) => `PATCH /v2/collections/c/items/${id}`
+  ),
+];
+
+describe('encodePathId()', () => {
+  it.each(IDS)('%j is %j', (id, expected) => expect(encodePathId(id, 'id')).toBe(expected));
+
+  it.each([
+    [5, '5'],
+    [0, '0'],
+    [10n, '10'],
+  ])('takes the number %s', (id, expected) => expect(encodePathId(id, 'id')).toBe(expected));
+
+  it.each([
+    ...REFUSED,
+    '%2e',
+    '%2E%2e',
+    '.%2E',
+    undefined,
+    null,
+    {},
+    [],
+    ['a'],
+    true,
+    NaN,
+    Infinity,
+    '\ud800',
+  ])('refuses %j', (id) => {
+    class OwnError extends Error {}
+    expect(() => encodePathId(id, 'the_id', OwnError)).toThrow(OwnError);
+    expect(() => encodePathId(id, 'the_id', OwnError)).toThrow(/"the_id"/);
+  });
+
+  it('is not applied twice to different effect', () => {
+    for (const [id] of IDS) {
+      const once = encodePathId(id, 'id');
+      expect(encodePathId(once, 'id')).toBe(once);
+    }
+  });
+
+  it('checkPathId() returns the ID as it is', () => {
+    expect(checkPathId(' a/b ', 'id')).toBe(' a/b ');
+    for (const id of REFUSED) {
+      expect(() => checkPathId(id, 'id')).toThrow(/"id"/);
+    }
+  });
+});
+
+describe.each(['delete_list', 'remove_contacts_from_list'])('Brevo: %s', (action) => {
+  it.each(REFUSED)('refuses the list %j before any request', async (listId) => {
+    await expect(run('brevo', action, { listId, emails: ['a@example.com'] })).rejects.toThrow();
+    expect(requests).toEqual([]);
+  });
+});
+
+describe('Azure DevOps: the project of a work item', () => {
+  const remove = (project?: string) =>
+    run('azure-devops', 'delete_work_item', { id: 5, project }).catch((error) => ({ error }));
+
+  it.each([
+    [undefined, ''],
+    ['', ''],
+    ['My project', '/My%20project'],
+    ['a/b', '/a%2Fb'],
+  ])('%j', async (project, name) => {
+    await remove(project);
+    expect(last('DELETE')).toBe(`DELETE /o${name}/_apis/wit/workItems/5`);
+  });
+
+  it.each(['  ', '.', '..'])('refuses %j before any request', async (project) => {
+    expect(await remove(project)).toHaveProperty('error');
+    expect(requests).toEqual([]);
+  });
+});
+
+describe.each([
+  ['an ID', ROWS, IDS],
+  ['an ID that the client does not encode', CLIENT_ROWS, IDS],
+  ['a message ID', MESSAGE_ROWS, IDS.filter(([id]) => !id.includes('/'))],
+  ['an ID that the client encodes', LITERAL_ROWS, LITERAL_IDS],
+])('the address with %s', (_kind, rows, ids) => {
+  describe.each(rows)('%s %s', (app, action, opts, target) => {
+    it(`${target('<id>')}: the ID is one name`, async () => {
+      const got: Record<string, string | undefined> = {};
+      for (const [id] of ids) {
+        requests = [];
+        // an answer that the action cannot use does not matter here
+        await run(app, action, opts(id)).catch(() => undefined);
+        got[id] = last(target(id));
+      }
+      expect(got).toEqual(Object.fromEntries(ids.map(([id, name]) => [id, target(name)])));
+    });
+
+    it(`${target('<id>')}: refuses what is no ID before any request`, async () => {
+      for (const id of REFUSED) {
+        const result = await run(app, action, opts(id)).catch((error) => ({
+          error: String(error),
+        }));
+        // not because there is no such action
+        expect(result?.error).not.toMatch(/has no action/);
+        expect({ id, requests, error: !!result?.error }).toEqual({ id, requests: [], error: true });
+      }
+    });
+  });
+});
+
+describe('Google Chat: the name of a message', () => {
+  it.each([
+    'spaces/A',
+    'B',
+    'spaces/A/messages',
+    'spaces/A/messages/',
+    'spaces/../messages/B',
+    'spaces/A/members/B',
+    'spaces/A/messages/B/x',
+    'spaces/A/messages/../B',
+  ])('refuses %j before any request', async (messageId) => {
+    await expect(run('google-chat', 'delete_message', { messageId })).rejects.toThrow(
+      /messageId|full name/
+    );
+    expect(requests).toEqual([]);
+  });
+});
+
+describe('Microsoft Teams: the member that is removed from a channel', () => {
+  it('is looked up by the user ID as text', async () => {
+    await run('teams', 'update-channel', {
+      teamId: 't',
+      channelId: 'c',
+      removeMembers: ["x' or 'a' eq 'a"],
+    });
+    const filter = new URL(requests[1].split(' ')[1], 'http://x').searchParams.get('$filter');
+    expect(filter).toBe(
+      "microsoft.graph.aadUserConversationMember/userId eq 'x'' or ''a'' eq ''a'"
+    );
+  });
+});
+
+describe('Contentful: the environment', () => {
+  const unpublish = (environment_id?: string) =>
+    run('contentful', 'unpublish_entry', { entry_id: 'e', environment_id });
+
+  it.each([
+    [undefined, 'master'],
+    ['', 'master'],
+    ['dev', 'dev'],
+    ['../../b', '..%2F..%2Fb'],
+  ])('%j is %s', async (environment, name) => {
+    await unpublish(environment);
+    expect(requests).toEqual([`DELETE /spaces/sp/environments/${name}/entries/e/published`]);
+  });
+
+  it('is one name for a delete too', async () => {
+    await run('contentful', 'delete_asset', { asset_id: 'a', environment_id: 'master#' });
+    expect(requests.at(-1)).toBe('DELETE /spaces/sp/environments/master%23/assets/a');
+  });
+
+  it.each(['  ', '.', '..'])('refuses %j before any request', async (environment) => {
+    await expect(unpublish(environment)).rejects.toThrow(/"environment_id"/);
+    expect(requests).toEqual([]);
+  });
+});
+
+describe.each(['like', 'unlike'])('Facebook: the comment to %s', (action) => {
+  const act = (comment_id: string, page_id = 'p') =>
+    run('facebook-pages', 'like_comment', { page_id, post_id: 'o', comment_id, action });
+  const paths = () => requests.map((r) => r.split(' ')[1].replace(/^\/v[\d.]+\/|\?.*$/g, ''));
+
+  it('the comment and the page are one name each', async () => {
+    await act('../c', 'p?').catch(() => undefined);
+    expect(paths().slice(0, 2)).toEqual(['p%3F', '..%2Fc']);
+  });
+
+  it.each(REFUSED)('refuses the comment %j before any request', async (comment) => {
+    await expect(act(comment)).rejects.toThrow();
+    expect(requests).toEqual([]);
+  });
+});
+
+describe('Google Sheets: the rows and the sheet', () => {
+  const sheet = { spreadsheet_id: 'D', sheet_id: '7' };
+  const changes = () => requests.filter((request) => request.startsWith('POST'));
+
+  it('delete_row has no default for the row', async () => {
+    const { default: createApp } = await import('../apps/google-sheets');
+    const found: any = createApp('en').actions.find((entry: any) => entry.action === 'delete_row');
+    expect(found.options.row_index).toMatchObject({ type: 'integer', required: true });
+    expect(found.options.row_index).not.toHaveProperty('default_value');
+  });
+
+  it.each([undefined, null, '', 'abc', '5', {}, 0, -1, 1.5, NaN])(
+    'refuses the row %j',
+    async (row) => {
+      await expect(
+        run('google-sheets', 'delete_row', { ...sheet, row_index: row })
+      ).rejects.toThrow(/row/);
+      for (const action of ['clear_spreadsheet_rows', 'format_spreadsheet_rows']) {
+        await expect(
+          run('google-sheets', action, { ...sheet, rows: [5, row], bold: true })
+        ).rejects.toThrow(/A row number/);
+      }
+      expect(requests).toEqual([]);
+    }
+  );
+
+  it.each(['abc', '   ', '7abc', '8'])('changes nothing for the sheet %j', async (sheet_id) => {
+    const opts = { ...sheet, sheet_id, row_index: 5, rows: [5], bold: true };
+    for (const action of ['delete_row', 'clear_spreadsheet_rows', 'format_spreadsheet_rows']) {
+      await expect(run('google-sheets', action, opts)).rejects.toThrow(/sheet with ID/i);
+    }
+    expect(requests.length).toBe(3);
+    expect(changes()).toEqual([]);
+  });
+
+  it('changes the row that is given', async () => {
+    const opts = { ...sheet, row_index: 5, rows: [1, 5], bold: true };
+    await expect(run('google-sheets', 'delete_row', opts)).resolves.toMatchObject({
+      success: true,
+      sheet_title: 'S',
+      deleted_row_index: 5,
+    });
+    await run('google-sheets', 'clear_spreadsheet_rows', opts);
+    await run('google-sheets', 'format_spreadsheet_rows', opts);
+    expect(changes().length).toBe(3);
+  });
+});

@@ -1,8 +1,11 @@
 import * as contentfulModule from 'contentful-management';
 
 // Handle both ESM default import and CJS require
-const contentful = (contentfulModule as unknown as { default?: typeof contentfulModule }).default || contentfulModule;
+const contentful =
+  (contentfulModule as unknown as { default?: typeof contentfulModule }).default ||
+  contentfulModule;
 import { getQoreContextRequiredValues } from '../../global/helpers';
+import { encodePathId } from '../../global/helpers/path-id';
 import { ContentfulError } from './constants';
 import {
   checkRedirectedAnswer,
@@ -76,8 +79,8 @@ export const getContentfulScopedClient = (
     {
       type: 'plain',
       defaults: {
-        spaceId,
-        environmentId: environmentId || 'master',
+        spaceId: encodePathId(spaceId, 'space_id', ContentfulError),
+        environmentId: encodePathId(environmentId || 'master', 'environment_id', ContentfulError),
       },
     }
   );

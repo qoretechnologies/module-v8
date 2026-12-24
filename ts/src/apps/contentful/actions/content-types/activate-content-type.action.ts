@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
+import { encodePathId } from '../../../../global/helpers/path-id';
 import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { contentfulBaseWithContentTypeOptions } from '../../helpers/shared-options';
@@ -28,10 +29,12 @@ const ActivateContentType = QoreAppCreator.createLocalizedAction<typeof options>
 
     try {
       const client = getContentfulScopedClient(context, space_id, environmentId);
-      const ct = await client.contentType.get({ contentTypeId: content_type_id });
+      const ct = await client.contentType.get({
+        contentTypeId: encodePathId(content_type_id, 'content_type_id', ContentfulError),
+      });
 
       const published = await client.contentType.publish(
-        { contentTypeId: content_type_id },
+        { contentTypeId: encodePathId(content_type_id, 'content_type_id', ContentfulError) },
         { sys: { version: ct.sys.version } } as any
       );
 

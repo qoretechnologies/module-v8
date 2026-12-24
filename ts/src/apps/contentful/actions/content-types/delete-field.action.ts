@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
+import { encodePathId } from '../../../../global/helpers/path-id';
 import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { getContentfulFieldAllowedValues } from '../../helpers/get-field-allowed-values';
@@ -35,8 +36,11 @@ const DeleteField = QoreAppCreator.createLocalizedAction<typeof options>({
     const environmentId = obj?.environment_id || 'master';
 
     try {
+      const contentTypeId = encodePathId(content_type_id, 'content_type_id', ContentfulError);
       const client = getContentfulScopedClient(context, space_id, environmentId);
-      const current = await client.contentType.get({ contentTypeId: content_type_id });
+      const current = await client.contentType.get({
+        contentTypeId,
+      });
 
       // First, mark the field as omitted (Contentful requires this before removal)
       const fieldsWithOmitted = current.fields.map((f) => {
@@ -47,7 +51,7 @@ const DeleteField = QoreAppCreator.createLocalizedAction<typeof options>({
       });
 
       const withOmitted = await client.contentType.update(
-        { contentTypeId: content_type_id },
+        { contentTypeId },
         {
           ...current,
           fields: fieldsWithOmitted,
@@ -60,7 +64,7 @@ const DeleteField = QoreAppCreator.createLocalizedAction<typeof options>({
 
       const updated = await writeAfter('The field was marked as omitted', () =>
         client.contentType.update(
-          { contentTypeId: content_type_id },
+          { contentTypeId },
           {
             ...withOmitted,
             fields: fieldsWithoutField,

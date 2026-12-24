@@ -9,6 +9,7 @@ import { TWILIO_APP_NAME, TwilioError } from '../constants';
 import { createTwilioClient } from '../helpers/constants';
 import { getTwilioExecutionAllowedValues } from '../helpers/get-execution-allowed-values';
 import { getTwilioFlowAllowedValues } from '../helpers/get-flow-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_execution';
 
@@ -52,7 +53,10 @@ const deleteTwilioExecution = QoreAppCreator.createLocalizedAction<typeof option
     const client = createTwilioClient(username, password);
 
     try {
-      const deleted = await client.studio.v2.flows(flowSid).executions(executionSid).remove();
+      const deleted = await client.studio.v2
+        .flows(encodePathId(flowSid, 'flowSid', TwilioError))
+        .executions(encodePathId(executionSid, 'executionSid', TwilioError))
+        .remove();
 
       return {
         success: deleted,

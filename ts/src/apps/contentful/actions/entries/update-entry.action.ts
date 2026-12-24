@@ -1,11 +1,19 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
+import { encodePathId } from '../../../../global/helpers/path-id';
 import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { getContentfulEntryAllowedValues } from '../../helpers/get-entry-allowed-values';
 import { contentfulBaseWithContentTypeOptions } from '../../helpers/shared-options';
-import { flattenEntry, getDefaultLocale, wrapFieldsWithLocale } from '../../helpers/contentful-type-mapping';
-import { getContentfulEntryFieldOptions, getContentfulEntryDynamicResponseType } from '../../helpers/get-dynamic-entry-type';
+import {
+  flattenEntry,
+  getDefaultLocale,
+  wrapFieldsWithLocale,
+} from '../../helpers/contentful-type-mapping';
+import {
+  getContentfulEntryFieldOptions,
+  getContentfulEntryDynamicResponseType,
+} from '../../helpers/get-dynamic-entry-type';
 import { ContentfulEntryResponseType } from '../../response-types';
 
 const action = 'update_entry';
@@ -44,10 +52,12 @@ const UpdateEntry = QoreAppCreator.createLocalizedAction<typeof options>({
     const environmentId = obj?.environment_id || 'master';
 
     try {
+      // the ID is checked before the first request, which reads the default locale
+      const entryId = encodePathId(entry_id, 'entry_id', ContentfulError);
       const client = getContentfulScopedClient(context, space_id, environmentId);
       const defaultLocale = await getDefaultLocale(client);
 
-      const currentEntry = await client.entry.get({ entryId: entry_id });
+      const currentEntry = await client.entry.get({ entryId });
       const updatedFields = wrapFieldsWithLocale(fields as Record<string, unknown>, defaultLocale);
 
       const mergedFields = {
@@ -56,7 +66,7 @@ const UpdateEntry = QoreAppCreator.createLocalizedAction<typeof options>({
       };
 
       const updatedEntry = await client.entry.update(
-        { entryId: entry_id },
+        { entryId },
         {
           sys: { version: currentEntry.sys.version } as any,
           fields: mergedFields,

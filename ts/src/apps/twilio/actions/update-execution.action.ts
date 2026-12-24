@@ -1,6 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { ExecutionContextUpdateOptions } from 'twilio/lib/rest/studio/v2/flow/execution';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 import { TWILIO_APP_NAME, TwilioError } from '../constants';
 import { createTwilioClient } from '../helpers/constants';
 import {
@@ -57,7 +58,10 @@ const updateTwilioExecution = QoreAppCreator.createLocalizedAction<typeof option
         status: status as any,
       };
 
-      return await client.studio.v2.flows(flowSid).executions(executionSid).update(updateData);
+      return await client.studio.v2
+        .flows(encodePathId(flowSid, 'flowSid', TwilioError))
+        .executions(encodePathId(executionSid, 'executionSid', TwilioError))
+        .update(updateData);
     } catch (error) {
       throw new TwilioError(`Failed to ${humanizeNameTitle(action)}: ${error.message || error}`);
     }
