@@ -114,6 +114,16 @@ exports.actionsCatalogue = {
         for (const name of ["added-kept", "added-value-first", "added-own"]) {
             api.registerAction({...schema, "action": name, "openapi_path": "/ids/POST", "override_options": extra});
         }
+        // added options with each other kind of function
+        api.registerAction({...schema, "action": "added-kinds", "openapi_path": "/ids/POST", "override_options": {
+            "kind": text("kind", {"get_dependent_options": async (ctx) => ({
+                "extra": text("extra", {"get_allowed_values": async () => await allowed("held")(ctx)}),
+                "words": desc("words", {"type": "list", "element_type": "string",
+                    "get_element_allowed_values": async () => await allowed("held-word")(ctx)}),
+                "initial": text("initial", {"get_default_value": async () => await get("held-initial", ctx)}),
+                "again": text("again", {"get_dependent_options": async () => ({})}),
+            })}),
+        }});
         // the fields of an option come from a function, and their functions use the context of the caller
         api.registerAction({...schema, "action": "part-type", "openapi_path": "/ids/POST", "override_options": {
             "part": desc("part", {"type": "hash", "get_dynamic_type": async (ctx) => ({"type": "hash", "fields": {

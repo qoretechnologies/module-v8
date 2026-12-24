@@ -719,14 +719,16 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
                 prov = p;
             }
             # the declared functions; those of an answer belong to the provider that got it (see AnswerFunctionsHelper)
-            map omap{$1.key} = $1.value, source.omap.pairIterator(),
-                !omap{$1.key} && !AnswerFunctionsHelper::isAnswerKey($1.value.key);
+            code declared = bool sub (hash<AsyncCallInfo> call) {
+                return !AnswerFunctionsHelper::isAnswerKey(call.key);
+            };
+            map omap{$1.key} = $1.value, source.omap.pairIterator(), !omap{$1.key} && declared($1.value);
             map romap{$1.key} = $1.value, source.romap.pairIterator(), !romap{$1.key};
             # the other functions of the options are found by the names of the options too
-            map eomap{$1.key} = $1.value, source.eomap.pairIterator(), !eomap{$1.key};
+            map eomap{$1.key} = $1.value, source.eomap.pairIterator(), !eomap{$1.key} && declared($1.value);
             map reomap{$1.key} = $1.value, source.reomap.pairIterator(), !reomap{$1.key};
-            map dvmap{$1.key} = $1.value, source.dvmap.pairIterator(), !dvmap{$1.key};
-            map dmap{$1.key} = $1.value, source.dmap.pairIterator(), !dmap{$1.key};
+            map dvmap{$1.key} = $1.value, source.dvmap.pairIterator(), !dvmap{$1.key} && declared($1.value);
+            map dmap{$1.key} = $1.value, source.dmap.pairIterator(), !dmap{$1.key} && declared($1.value);
             # without the options that an option depends on, its function would be called before they are given
             map depmap{$1.key} = $1.value, source.depmap.pairIterator(), !depmap{$1.key};
             return True;

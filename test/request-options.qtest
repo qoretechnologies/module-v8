@@ -705,7 +705,8 @@ class RequestOptionsTest inherits QUnit::Test {
     }
 
     ownFunctionsTest() {
-        foreach list<string> i in (((App, "holding"), (App, "event-holding"), (SchemaApp, "added-own"))) {
+        foreach list<string> i in (((App, "holding"), (App, "event-holding"), (SchemaApp, "added-own"),
+            (SchemaApp, "added-kinds"))) {
             (string app, string action) = i;
             foreach string token in (("first", "second", "third", "first")) {
                 string what = action + ": " + token;
