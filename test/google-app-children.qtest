@@ -1,0 +1,147 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+%modern
+%no-child-restrictions
+%requires qore >= 3.0
+%requires QUnit
+%requires HttpServer
+%requires Logger
+%requires json
+%requires GoogleDataProvider
+%requires v8
+%requires TypeScriptActionInterface
+%exec-class GoogleAppChildrenTest
+
+#! Publishes a synthetic Discovery document through the base class, as its caches are private to it
+class ClientDiscoveryFixture inherits GoogleDataProviderBase {
+    static seed(string api) {
+        hash<auto> id = {"id": {"type": "string", "location": "path", "required": True}};
+        registerSchemaInfo(api, {
+            "schemas": {"Item": {"id": "Item", "type": "object", "properties": {
+                "name": {"type": "string"}, "note": {"type": "string"}}}},
+            "resources": {"items": {"methods": {
+                "get": {"httpMethod": "GET", "path": "items/{id}", "parameters": id, "response": {"$ref": "Item"}},
+                "update": {"httpMethod": "PUT", "path": "items/{id}", "parameters": id, "request": {"$ref": "Item"},
+                    "response": {"$ref": "Item"}},
+            }}},
+        });
+    }
+}
+
+#! Records the method and the token of each request
+class RecordingHandler inherits AbstractHttpRequestHandler {
+    public {
+        Queue requests();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        *string token = (hdr.authorization =~ x/^Bearer (.*)$/)[0];
+        requests.push(sprintf("%s %s", hdr.method, token ?? "none"));
+        return makeResponse(200, make_json({"name": "n", "note": "old"}), {"Content-Type": "application/json"});
+    }
+
+    list<auto> taken() {
+        list<auto> rv = ();
+        while (!requests.empty()) {
+            rv += requests.get();
+        }
+        return rv;
+    }
+}
+
+#! The child providers of a Google app make the requests of a connection with the client of that connection
+class GoogleAppChildrenTest inherits QUnit::Test {
+    public {
+        const App = "qore-test-google-client";
+        const Api = "qore-fixture-client";
+        #! the catalogue, with a place for the URL of the app: an app's own URL replaces the one of a connection
+        const Catalogue = "var exports = {};\nexports.actionsCatalogue = { registerAppActions: function(api) { "
+            "api.registerApp({\"name\": \"" + App + "\", \"display_name\": \"Google Client\", "
+            "\"short_desc\": \"Google\", \"desc\": \"Google\", \"groups\": [\"Other\"], "
+            "\"logo\": \"PHN2Zy8+\", \"logo_file_name\": \"google.svg\", \"logo_mime_type\": \"image/svg+xml\", "
+            "\"google_app\": {\"api\": \"" + Api + "\", \"resource\": \"items\"}, "
+            "\"rest\": {\"data\": \"json\", \"oauth2_grant_type\": \"authorization_code\", \"url\": \"%s\"}}); } };\n";
+        #! the code of a tenant and of the host: a call of a child of the app's provider for a connection
+        const Code = "%new-style\n%requires TypeScriptActionInterface\n"
+            "object sub provider(string app, string url, string token, string child) {\n"
+            "    TypeScriptActionInterface::TypeScriptAppRestConnection c({\"name\": token, \"url\": url, \"opts\": "
+            "{\"app\": app, \"ssl_verify_cert\": False, \"token\": token}});\n"
+            "    return c.getDataProvider().getChildProviderEx(child);\n"
+            "}\n"
+            "auto sub request(string app, string url, string token, string child, hash<auto> req) {\n"
+            "    return provider(app, url, token, child).doRequest(req);\n"
+            "}\n";
+    }
+
+    private {
+        HttpServer server;
+        RecordingHandler handler;
+        string url;
+        JavaScriptProgramPool pool;
+    }
+
+    constructor() : QUnit::Test("GoogleAppChildren", "1.0", \ARGV) {
+        addTestCase("the providers of the Google app", \appTest());
+        addTestCase("the provider without a connection", \noConnectionTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        handler = new RecordingHandler();
+        server = new HttpServer(<HttpServerOptionInfo>{"logger": new Logger("test", LoggerLevel::getLevelFatal())});
+        server.setDefaultHandler("google", handler);
+        string pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+            "-out /dev/stdout -days 1 -nodes -subj /CN=localhost 2>/dev/null");
+        SSLPrivateKey key((pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0]);
+        SSLCertificate cert((pem =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0]);
+        url = sprintf("tsrest-%s://127.0.0.1:%d", App, server.addListener(<HttpListenerOptionInfo>{
+            "node": "127.0.0.1", "service": 0, "key": key, "cert": cert, "enable_h3": False,
+        }).port);
+        ClientDiscoveryFixture::seed(Api);
+        pool = new JavaScriptProgramPool(sprintf(Catalogue, url), App + ".js", sub (V8::JavaScriptProgram pgm) {});
+        pool.getProgram().getGlobal().exports.actionsCatalogue.registerAppActions(
+            TypeScriptActionInterface::getInterface());
+        # the options of its connections are registered on the first use of the app
+        TypeScriptActionInterface::initApp(App, True);
+    }
+
+    globalTearDown() {
+        if (server) {
+            server.stop();
+        }
+    }
+
+    appTest() {
+        foreach hash<auto> i in ({"host": program(False), "tenant": program(True)}.pairIterator()) {
+            foreach string token in (i.key + "-1", i.key + "-2") {
+                assertEq({"name": "n", "note": "old"},
+                    i.value.callFunction("request", App, url, token, "get", {"id": "a"}), token);
+                assertEq(("GET " + token,), handler.taken(), token);
+            }
+        }
+    }
+
+    noConnectionTest() {
+        # the providers of the app itself, as the catalogue shows them, have no connection: their types are there
+        AbstractDataProvider p = TypeScriptActionInterface::getAppDataProvider(App).getChildProviderEx("update");
+        assertEq(("id", "name", "note"), sort(keys p.getRequestType().getFields()));
+        assertEq((), handler.taken());
+    }
+
+    #! Returns a Program of the host's or of a tenant with the code of the calls
+    private static Program program(bool tenant, string domain = "a") {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(Code, "calls");
+        if (tenant) {
+            SandboxManager sm();
+            sm.setNetworkDefaultPolicy(True);
+            if (V8::SandboxCapture::hasIsolationDomains()) {
+                call_object_method(sm, "setIsolationDomain", domain);
+            }
+            p.setSandboxManager(sm);
+        }
+        return p;
+    }
+}
