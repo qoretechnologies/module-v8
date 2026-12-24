@@ -67,6 +67,9 @@
       kept stops working at the seal, also a function or a prototype taken from them
     - \c fetch(), \c http and \c https reach the network only through the host bridge (the option \c bridge): the host
       makes each request for it under the caller's sandbox
+    - \c fetch() takes text, bytes, a form (\c FormData), a \c Blob or a stream as the body of a request; a form is encoded
+      and a stream is read to its end before the request is made, and a body of these kinds with more than 64 MiB
+      (67108864 bytes, as encoded) is refused with an error; a form or a stream is not taken by \c http and \c https
     - a call can be ended from another thread with @ref V8::JavaScriptProgram::terminate() "terminate()" (a time
       limit), or by a heap check with @ref V8::JavaScriptProgram::requestHeapCheck() "requestHeapCheck()" (a memory
       limit); the program cannot be used any more then

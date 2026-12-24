@@ -1,0 +1,258 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+%modern
+
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires json
+
+%exec-class RequestBodiesTest
+
+#! The bodies of the requests that a restricted JavaScript program makes with fetch()
+/** The host bridge takes the whole body of a request.  A form is encoded, and a stream is read, before the request is
+    made; both up to a limit.  A form is compared with the one that Node.js encodes.
+*/
+class RequestBodiesTest inherits QUnit::Test {
+    private {
+        const Limit = 64 * 1024 * 1024;
+
+        string file = get_script_dir() + "/request-bodies.js";
+        string source = ReadOnlyFile::readTextFile(file);
+        #! the requests that the bridge got: the body is decoded
+        list<hash<auto>> requests = ();
+        #! True if the bodies are not kept
+        bool sizes_only = False;
+        JavaScriptProgram pgm;
+    }
+
+    constructor() : QUnit::Test("request-bodies", "1.0", \ARGV) {
+        addTestCase("a form is encoded as Node.js does it", \formTest());
+        addTestCase("a name, a file name and a type stay in their part", \namesTest());
+        addTestCase("each form has a boundary of its own", \boundaryTest());
+        addTestCase("the methods of a form", \methodsTest());
+        addTestCase("a stream is sent whole", \streamTest());
+        addTestCase("the limit of a stream", \streamLimitTest());
+        addTestCase("the limit of a form", \formLimitTest());
+        addTestCase("a body that cannot be read is not sent", \failureTest());
+        addTestCase("the end of a program ends the reading of a stream", \pendingTest());
+        addTestCase("the bodies that need no reading are unchanged", \othersTest());
+        addTestCase("an answer as a Blob", \answerTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        pgm = restricted();
+    }
+
+    setUp() {
+        requests = ();
+        sizes_only = False;
+    }
+
+    private JavaScriptProgram restricted() {
+        JavaScriptProgram rv(source, file, {"restricted": True, "roots": (get_script_dir(),), "bridge": \bridge()});
+        rv.seal();
+        return rv;
+    }
+
+    private string bridge(string json) {
+        hash<auto> req = parse_json(json);
+        binary body = parse_base64_string(req.body_b64 ?? "");
+        requests += {"url": req.url, "method": req.method, "type": req.headers."content-type", "size": body.size(),
+            "body": sizes_only ? NOTHING : body, "given": exists req.body_b64};
+        return make_json({"status": 200, "headers": {"Content-Type": "image/x-own"},
+            "body_b64": make_base64_string(<00ff10>)});
+    }
+
+    #! calls a function of the program and returns the result of its promise
+    private auto call(string name, *string arg, *JavaScriptProgram p) {
+        auto v = (p ?? pgm).getGlobal().getProperty("exports").getProperty("t").getProperty(name).callAsFunctionArgs(
+            NOTHING, arg ? (arg,) : ());
+        if (!(v instanceof JavaScriptPromise)) {
+            return v;
+        }
+        v.wait();
+        return v.getResult();
+    }
+
+    #! a form as text (one character for each byte), with "BOUNDARY" in the place of its boundary
+    private static string normalize(string type, binary body) {
+        *string boundary = (type =~ x/^multipart\/form-data; boundary=([A-Za-z0-9-]+)$/)[0];
+        if (!boundary) {
+            throw "NO-BOUNDARY", type;
+        }
+        return replace(binary_to_string(body, "ISO-8859-1"), boundary, "BOUNDARY");
+    }
+
+    formTest() {
+        JavaScriptProgram node(source, file);
+        list<string> names = cast<list<string>>(pgm.getGlobal().getProperty("exports").getProperty("forms"));
+        assertEq(7, names.size());
+        foreach string name in (names) {
+            requests = ();
+            assertEq("sent", call("form", name), name);
+            (string type, string b64) = call("nodeForm", name, node).split("\n");
+            assertEq(1, requests.size(), name);
+            assertEq(normalize(type, parse_base64_string(b64)), normalize(requests[0].type, requests[0].body), name);
+        }
+        requests = ();
+        assertEq("sent", call("request"));
+        assertEq("PUT", requests[0].method);
+        assertRegex("name=\"b\"\r\n\r\n2\r\n", normalize(requests[0].type, requests[0].body));
+        # a type that the program gives stays
+        requests = ();
+        assertEq("sent", call("formType"));
+        assertEq("multipart/x-own", requests[0].type);
+    }
+
+    #! the parts of a form: the lines of the heads, and the contents
+    private static list<hash<auto>> parts(hash<auto> req) {
+        list<string> l = normalize(req.type, req.body).split("--BOUNDARY");
+        @assert(l[0] == "" && l.last() == "--\r\n");
+        list<hash<auto>> rv = ();
+        foreach string part in (l[1..l.size() - 2]) {
+            int i = part.find("\r\n\r\n");
+            rv += {"head": part.substr(2, i - 2).split("\r\n"), "body": part.substr(i + 4)};
+        }
+        return rv;
+    }
+
+    namesTest() {
+        call("form", "names");
+        list<hash<auto>> l = parts(requests[0]);
+        assertEq(3, l.size());
+        assertEq({"head": ("Content-Disposition: form-data; name=\"n%22%0D%0AX-A: 1%0D%0AX-B: 2%0D%0A%0D%0A%0D%0A\"",),
+            "body": "v\r\n"}, l[0]);
+        assertEq({"head": ("Content-Disposition: form-data; name=\"f\"; filename=\"f%22%0D%0AX-A: 1%0A%0D%0A%0D%0A--\"",
+            "Content-Type: application/octet-stream"), "body": "x\r\n"}, l[1]);
+        # a Blob has no type if its text cannot be one
+        assertEq({"head": ("Content-Disposition: form-data; name=\"t\"; filename=\"t\"",
+            "Content-Type: application/octet-stream"), "body": "x\r\n"}, l[2]);
+
+        requests = ();
+        assertEq("sent", call("subclass"));
+        assertEq(({"head": ("Content-Disposition: form-data; name=\"f\"; filename=\"real.txt\"",
+            "Content-Type: text/plain"), "body": "real\r\n"},), parts(requests[0]));
+    }
+
+    boundaryTest() {
+        for (int i = 0; i < 20; ++i) {
+            assertEq("sent", call("form", "text"));
+        }
+        assertEq(20, requests.size());
+        hash<string, bool> seen = map {$1.type: True}, requests;
+        assertEq(20, seen.size());
+        assertEq((), (select keys seen, $1 !~ /^multipart\/form-data; boundary=----formdata-[0-9a-f]{32}$/));
+    }
+
+    methodsTest() {
+        assertEq((
+            ("note", "file", "file", "file", "plain"),
+            ("Příliš", "žluť.png:image/png:4", "own.txt:text/plain:1", "other.txt::1", "blob::1"),
+            5, ("notetrue", "filetrue", "filetrue", "filetrue", "plaintrue"), "žluť.png", NOTHING, 3, True, False,
+            "[object FormData]", True, False, "TypeError", "TypeError", "TypeError",
+        ), parse_json(call("methods")));
+    }
+
+    streamTest() {
+        foreach hash<auto> i in ({
+            "nodeStream": {"type": "text/plain", "body": binary("Příliš žluť")},
+            "webStream": {"type": NOTHING, "body": <010203>},
+            "passThrough": {"type": NOTHING, "body": binary("one,two")},
+            "emptyStream": {"type": NOTHING, "body": binary()},
+            "blob": {"type": "text/x-own", "body": binary("text")},
+            "reused": {"type": NOTHING, "body": binary("abcdef")},
+            "small": {"type": NOTHING, "body": binary(strmul("0123456789", 100000))},
+            "views": {"type": NOTHING, "body": <42410209>},
+        }.pairIterator()) {
+            requests = ();
+            assertEq("sent", call(i.key), i.key);
+            assertEq(1, requests.size(), i.key);
+            assertEq(i.value, requests[0]{"type", "body"}, i.key);
+        }
+    }
+
+    streamLimitTest() {
+        sizes_only = True;
+        assertEq("sent|64|true", call("streamAtLimit"));
+        assertEq((Limit,), (map $1.size, requests));
+        requests = ();
+        string err = sprintf("ERR_REQUEST_BODY_TOO_LARGE: the body of the request is larger than %d bytes", Limit);
+        # no more than the chunk that exceeds the limit is read, and the stream is closed
+        assertEq(err + "|128|true", call("streamOverLimit"));
+        assertEq(err + "|65|true", call("endless"));
+        # the bytes count, not the characters
+        assertEq(err + "|33|true", call("longText"));
+        assertEq((), requests);
+    }
+
+    formLimitTest() {
+        sizes_only = True;
+        string err = sprintf("ERR_REQUEST_BODY_TOO_LARGE: the body of the request is larger than %d bytes", Limit);
+        # the bytes around a file of the size n that is sent with the encoded size "size"
+        assertEq("sent", call("formAtLimit", "1000,0"));
+        int frame = 1000 - (Limit - requests[0].size);
+        requests = ();
+        assertEq("sent", call("formAtLimit", frame + ",0"));
+        assertEq((Limit,), (map $1.size, requests));
+        requests = ();
+        assertEq(err, call("formAtLimit", frame + ",1"));
+        assertEq(err, call("formText"));
+        assertEq(err, call("formShared"));
+        assertEq(err, call("blobOver"));
+        assertEq((), requests);
+    }
+
+    failureTest() {
+        assertEq("Error: read failed", call("failing"));
+        assertEq("Error: gone", call("destroyed"));
+        assertEq("ERR_INVALID_ARG_TYPE: a chunk of the body of a request cannot be of the type Object: convert it to text "
+            "first, for example with JSON.stringify()", call("objects"));
+        assertEq("AbortError: The operation was aborted|3|true", call("abort"));
+        string err = "ERR_INVALID_ARG_TYPE: the body of a request cannot be of the type FormData: send it with fetch()";
+        assertEq(err + "|" + err, call("httpForm"));
+        assertEq((), requests);
+    }
+
+    pendingTest() {
+        JavaScriptProgram p = restricted();
+        JavaScriptPromise promise = p.getGlobal().getProperty("exports").getProperty("t").getProperty("pending")
+            .callAsFunctionArgs(NOTHING, ());
+        # the stream never ends: the program that waits for it can be ended
+        Counter running(1);
+        background sub () {
+            on_exit running.dec();
+            try {
+                promise.wait();
+            } catch (hash<ExceptionInfo> ex) {
+            }
+        }();
+        p.terminate();
+        assertEq(0, running.waitForZero(30s));
+        assertTrue(p.isTerminated());
+        assertEq((), requests);
+    }
+
+    othersTest() {
+        assertEq("sent", call("others"));
+        assertEq((
+            {"type": NOTHING, "body": binary("text"), "given": True},
+            {"type": NOTHING, "body": <0102>, "given": True},
+            {"type": NOTHING, "body": <03>, "given": True},
+            {"type": NOTHING, "body": binary("a=1+2"), "given": True},
+            {"type": NOTHING, "body": binary("object"), "given": True},
+            {"type": NOTHING, "body": binary(), "given": False},
+        ), (map $1{"type", "body", "given"}, requests));
+        requests = ();
+        assertEq("sent", call("atOnce"));
+        assertEq(("https://api.example.com/upload", "https://api.example.com/mark"), (map $1.url, requests));
+    }
+
+    answerTest() {
+        assertEq("true|image/x-own|00ff10", call("answerBlob"));
+    }
+}
