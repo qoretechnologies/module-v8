@@ -44,6 +44,37 @@ exports.actionsCatalogue = {
                 ...o("extra"), "desc": ctx.conn_opts.token}})}},
             "api_function": functions.ok,
         });
+        // the functions return descriptions that cannot be parsed
+        const invalid = {
+            "type": (token) => ({...o("bad", "no-such-type"), "default_value": token,
+                "allowed_values": [{"value": "made-up-choice"}]}),
+            "typename": (token) => o("bad", token + " as a type"),
+            "default": (token) => ({...o("bad", "int"), "default_value": token}),
+            "nested": (token) => ({...o("bad", {"type": "int", "default_value": token})}),
+            "element": (token) => ({...o("bad", "list"), "element_type": "int",
+                "element_allowed_values": [{"value": token}]}),
+            "choice": (token) => ({...o("bad", "int"), "allowed_values": [{"value": token}]}),
+            "choices": (token) => ({...o("bad"), "allowed_values": [token]}),
+            "choicekey": (token) => ({...o("bad"), "allowed_values": [{"desc": token}]}),
+        };
+        for (const [name, make] of Object.entries(invalid)) {
+            // the function of a field is called without a connection
+            const get = async (ctx) => ({"id": o("id"), "bad": make(ctx?.conn_opts?.token ?? "made-up-token")});
+            api.registerAction({
+                "app": "log-values", "action": "types-" + name, "display_name": "t", "short_desc": "t", "desc": "t",
+                "action_code": 2,
+                "options": {"data": {...o("data", "hash"), "get_dynamic_type": get}},
+                "get_dynamic_response_type": get,
+                "api_function": functions.ok,
+            });
+            api.registerAction({
+                "app": "log-values", "action": "field-" + name, "display_name": "t", "short_desc": "t", "desc": "t",
+                "action_code": 2,
+                "options": {"api_key": o("api_key")},
+                "response_type": {"data": {...o("data", "hash"), "get_dynamic_type": get}},
+                "api_function": functions.ok,
+            });
+        }
         // the function of the default value waits until the test lets it go on
         api.registerAction({
             "app": "log-values", "action": "default", "display_name": "f", "short_desc": "f", "desc": "f",

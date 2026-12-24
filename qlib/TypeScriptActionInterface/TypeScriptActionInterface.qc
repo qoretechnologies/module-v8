@@ -4550,20 +4550,21 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         foreach auto value in (values) {
             if (value.typeCode() != NT_HASH) {
                 throw "TYPESCRIPT-PROVIDER-SCHEMA-ERROR", sprintf(
-                    "%s entry must be an AllowedValueInfo hash with an exact value member; got %y",
-                    boundary, value);
+                    "%s entry must be an AllowedValueInfo hash with an exact value member; got type %y",
+                    boundary, value.fullType());
             }
             hash<auto> value_hash = value;
             if (!value_hash.hasKey("value")) {
                 throw "TYPESCRIPT-PROVIDER-SCHEMA-ERROR", sprintf(
-                    "%s entry must be an AllowedValueInfo hash with an exact value member; got %y",
-                    boundary, value);
+                    "%s entry must be an AllowedValueInfo hash with an exact value member; got a hash with the "
+                    "keys %y",
+                    boundary, keys value);
             }
             try {
                 normalized += cast<hash<AllowedValueInfo>>(value_hash);
             } catch (hash<ExceptionInfo> ex) {
                 throw "TYPESCRIPT-PROVIDER-SCHEMA-ERROR", sprintf(
-                    "%s entry is invalid: %s", boundary, ex.desc), ex.arg;
+                    "%s entry is invalid: %s", boundary, ex.desc);
             }
         }
         return normalized;
@@ -4732,7 +4733,8 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             }
         } else if (name =~ /^\*/) {
             throw "TYPE-ERROR", sprintf("Cannot use an \"or-nothing\" type like %y when \"required\" is set; use "
-                "type %y instead", name, name[1..]);
+                "type %y instead", TypeScriptActionInterface::getTypeName(name),
+                TypeScriptActionInterface::getTypeName(name[1..]));
         }
         path = TypeScriptActionInterface::appendProviderSchemaPath(path,
             "type", name);
@@ -4749,19 +4751,21 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 rv.setPath(path);
                 return rv;
             } else {
-                throw "TYPE-ERROR", sprintf("Cannot use an element type with type %y", name);
+                throw "TYPE-ERROR", sprintf("Cannot use an element type with type %y",
+                    TypeScriptActionInterface::getTypeName(name));
             }
         }
         *AbstractDataProviderType type = AbstractDataProviderTypeMap{name};
         if (!type) {
-            throw "TYPE-ERROR", sprintf("Cannot match type %y to a known Qore type", name);
+            throw "TYPE-ERROR", sprintf("Cannot match type %y to a known Qore type",
+                TypeScriptActionInterface::getTypeName(name));
         }
         return type;
     }
 
     static AbstractDataProviderType getGoogleType(bool input, string path, hash<auto> h, *bool required,
             auto element_type, *ActionFunctionContext fctx, *bool ignore_dup) {
-        on_error rethrow $1.err, sprintf("%s (type: %y)", $1.desc, h);
+        on_error rethrow $1.err, sprintf("%s (type: %y)", $1.desc, TypeScriptActionInterface::getTypeNames(h));
         string key = input ? "google_input_type" : "google_output_type";
         if (h{key}.typeCode() != NT_HASH) {
             throw "TYPE-ERROR", sprintf("Expecting %y to be type \"hash\"; got %y instead", key, h{key}.fullType());
@@ -4781,11 +4785,22 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         }
         if (element_type) {
             throw "TYPE-ERROR", sprintf("Cannot use an element type with Google %s type %y %y",
-                input ? "input" : "output", app, type);
+                input ? "input" : "output", TypeScriptActionInterface::getTypeName(app),
+                TypeScriptActionInterface::getTypeName(type));
         }
-        AbstractDataProviderType rv = input
-            ? GoogleDataProviderBase::getInputTypeForSchema(app, type)
-            : GoogleDataProviderBase::getTypeForSchema(app, type);
+        # the text of the error has the two names; they are kept if they look like names
+        AbstractDataProviderType rv;
+        try {
+            rv = input
+                ? GoogleDataProviderBase::getInputTypeForSchema(app, type)
+                : GoogleDataProviderBase::getTypeForSchema(app, type);
+        } catch (hash<ExceptionInfo> ex) {
+            if (TypeScriptActionInterface::getTypeName(type) == type
+                && TypeScriptActionInterface::getTypeName(app) == app) {
+                rethrow;
+            }
+            TSAI::rethrowTypeError(ex);
+        }
         if (!required) {
             rv = rv.getOrNothingType();
         }
@@ -4828,7 +4843,8 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
 
         *Type type = DataTypeMap{(!required ? "*" : "") + remove h.type};
         if (!type) {
-            throw "TYPE-ERROR", sprintf("Cannot match type %y to a known Qore type", orig.type);
+            throw "TYPE-ERROR", sprintf("Cannot match type %y to a known Qore type",
+                TypeScriptActionInterface::getTypeName(orig.type));
         }
         hash<NameDescInfo> attr();
         map attr{$1.key} = $1.value, (remove h{"name", "display_name", "short_desc", "desc"}).pairIterator();
@@ -4836,7 +4852,12 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         AbstractDataProviderType rv;
         if (orig.type == "hash") {
             *hash<auto> f = remove h.fields;
-            HashDataType ht(type, attr.name, NOTHING, tags, default_value, attr);
+            HashDataType ht;
+            try {
+                ht = new HashDataType(type, attr.name, NOTHING, tags, default_value, attr);
+            } catch (hash<ExceptionInfo> ex) {
+                TSAI::rethrowTypeError(ex);
+            }
             if (f) {
                 TypeScriptActionInterface::getHashTypeIntern(path, ht, f, required, fctx, ignore_dup,
                     resolve_dynamic);
@@ -4859,7 +4880,11 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             if (auto t = (remove h.element_type ?? element_type)) {
                 throw "TYPE-ERROR", sprintf("Type %y cannot support an element type", orig.type);
             }
-            rv = new QoreDataType(type, NOTHING, tags, default_value, attr);
+            try {
+                rv = new QoreDataType(type, NOTHING, tags, default_value, attr);
+            } catch (hash<ExceptionInfo> ex) {
+                TSAI::rethrowTypeError(ex);
+            }
         }
         if (h) {
             throw "TYPE-ERROR", sprintf("Type description at path %y has unknown keys: %y", path, keys h);
@@ -4889,18 +4914,70 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             "default_value": default_value,
         };
         if (soft) {
-            SoftListDataType rv(info, et ?? AutoType);
+            SoftListDataType rv;
+            try {
+                rv = new SoftListDataType(info, et ?? AutoType);
+            } catch (hash<ExceptionInfo> ex) {
+                TSAI::rethrowTypeError(ex);
+            }
             rv.setPath(path);
             return rv;
         }
-        ListDataType rv(info, et ?? AutoType);
+        ListDataType rv;
+        try {
+            rv = new ListDataType(info, et ?? AutoType);
+        } catch (hash<ExceptionInfo> ex) {
+            TSAI::rethrowTypeError(ex);
+        }
         rv.setPath(path);
         return rv;
     }
 
+    #! Returns the name of a type if it looks like one, for the text of an error, and the type of the value otherwise
+    private:internal static string getTypeName(string name) {
+        return name.size() <= 80 && name =~ /^\*?[A-Za-z][A-Za-z0-9_-]*(<[A-Za-z0-9_*:<>, ]*>)?$/
+            ? name
+            : name.fullType();
+    }
+
+    #! Returns the names and types of the fields of a type description, for the text of an error
+    /** The description can come from a function of an app, and its default values and choices can be data of an account:
+        the text of the error can be logged
+
+        @param desc the description: a type name, a description of one type, or of the fields of a hash
+
+        @return the names and types without any other value; a name that is not that of a type is not returned
+    */
+    private:internal static auto getTypeNames(auto desc) {
+        switch (desc.typeCode()) {
+            case NT_STRING:
+                return exists DataTypeMap{desc} || exists AbstractDataProviderTypeMap{desc} ? desc : "unknown type";
+            case NT_HASH:
+                break;
+            default:
+                return desc.fullType();
+        }
+        # a field whose type is a description itself
+        if (desc.type.typeCode() == NT_HASH
+            && (desc.display_name ?? desc.short_desc ?? desc.desc).typeCode() == NT_STRING) {
+            return TypeScriptActionInterface::getTypeNames(desc.type);
+        }
+        if (desc.type.typeCode() != NT_STRING) {
+            return map {$1.key: TypeScriptActionInterface::getTypeNames($1.value)}, desc.pairIterator();
+        }
+        string type = TypeScriptActionInterface::getTypeNames(desc.type);
+        if (desc.fields.typeCode() == NT_HASH) {
+            return {"type": type, "fields": TypeScriptActionInterface::getTypeNames(desc.fields)};
+        }
+        if (exists desc.element_type) {
+            return {"type": type, "element_type": TypeScriptActionInterface::getTypeNames(desc.element_type)};
+        }
+        return type;
+    }
+
     static HashDataType getHashType(string path, hash<auto> h, *bool required, *ActionFunctionContext fctx,
             *bool ignore_dup, *hash<auto> tags, *bool resolve_dynamic) {
-        on_error rethrow $1.err, sprintf("%s (type: %y)", $1.desc, h);
+        on_error rethrow $1.err, sprintf("%s (type: %y)", $1.desc, TypeScriptActionInterface::getTypeNames(h));
         HashDataType type(required ? AutoHashType : AutoHashOrNothingType, NOTHING, NOTHING, tags);
         HashDataType rv = TypeScriptActionInterface::getHashTypeIntern(path,
             type, h, required, fctx, ignore_dup, resolve_dynamic);
@@ -4910,8 +4987,8 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
 
     static HashDataType getHashTypeIntern(string path, HashDataType type, hash<auto> h, *bool required,
             *ActionFunctionContext fctx, *bool ignore_dup, *bool resolve_dynamic) {
-        on_error rethrow $1.err, sprintf("%s (fields: %y)", $1.desc, h);
-        if (*hash<auto> err = (map {$1.key: $1.value}, h.pairIterator(), (
+        on_error rethrow $1.err, sprintf("%s (fields: %y)", $1.desc, TypeScriptActionInterface::getTypeNames(h));
+        if (*hash<auto> err = (map {$1.key: $1.value.fullType()}, h.pairIterator(), (
             $1.value.typeCode() != NT_HASH && $1.value.typeCode () != NT_STRING))) {
             throw "TYPE-ERROR", sprintf("%y: the following fields could not be parsed: %y", path, err);
         }
@@ -4929,7 +5006,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
 
     static TypeScriptDataField getField(string path, string name, string type, *ActionFunctionContext fctx,
             *bool ignore_dup, *bool resolve_dynamic) {
-        on_error rethrow $1.err, sprintf("%s (field: %N)", $1.desc, type);
+        on_error rethrow $1.err, sprintf("%s (field: %y)", $1.desc, name);
         bool req;
         if (type =~ /^\*/) {
             type = type[1..];
@@ -4947,7 +5024,8 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         hash<auto> rv;
         {
             hash<auto> orig = h;
-            on_error rethrow $1.err, sprintf("%s (field: %N)", $1.desc, orig);
+            on_error rethrow $1.err, sprintf("%s (field: %y)", $1.desc,
+                {name: TypeScriptActionInterface::getTypeNames(orig)});
             *bool req = remove h.required;
             path = TypeScriptActionInterface::appendProviderSchemaPath(path,
                 "field", name);
@@ -4959,8 +5037,14 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 throw "FIELD-ERROR", sprintf("Description for field %y has unknown keys: %y", name, keys h);
             }
         }
-        on_error rethrow $1.err, sprintf("%s (field desc: %N)", $1.desc, rv);
-        return new TypeScriptDataField(rv, fctx);
+        on_error rethrow $1.err, sprintf("%s (field: %y attributes: %y)", $1.desc, name, keys rv);
+        TypeScriptDataField field;
+        try {
+            field = new TypeScriptDataField(rv, fctx);
+        } catch (hash<ExceptionInfo> ex) {
+            TSAI::rethrowTypeError(ex);
+        }
+        return field;
     }
 
     static checkFieldDependencies(HashDataType type) {
@@ -5058,8 +5142,15 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         }
         if (exists (auto v = remove type_hash.default_value)) {
             info.default_value = v;
-        } else if (!exists info.default_value && exists (v = info.type.getDefaultValue())) {
-            info.default_value = v;
+        } else if (!exists info.default_value) {
+            try {
+                v = info.type.getDefaultValue();
+            } catch (hash<ExceptionInfo> ex) {
+                TSAI::rethrowTypeError(ex);
+            }
+            if (exists v) {
+                info.default_value = v;
+            }
         }
         if (exists (auto v = remove type_hash.example_value)) {
             info.example_value = v;
@@ -6216,6 +6307,27 @@ class TSAI inherits TypeScriptActionInterface {
     static string getErrorLine(hash<ExceptionInfo> ex) {
         ex = TypeScriptProxy::withoutErrorData(TSAI::withoutChildData(ex));
         return sprintf("%s: %s", ex.err, TSAI::firstLine(ex.desc));
+    }
+
+    #! The codes of errors whose text has names only, and is kept in the error of a type; see rethrowTypeError()
+    const TypeErrorsKept = {
+        "APP-ERROR": True,
+        "DATA-PROVIDER-REGISTRATION-DENIED": True,
+        "PROGRAM-INTERRUPTED": True,
+        "SANDBOX-REGISTRATION-ERROR": True,
+        "THREAD-CANCELLED": True,
+    };
+
+    #! Raises an error of a type or field that is made from a description, without the values in its text
+    /** The texts of the types and fields have the default value or the choice that is not accepted, and those can be
+        data of an account; only the texts of the errors in @ref TypeErrorsKept are kept.  Called in a catch block and
+        not in an "on_error" statement, where this exception would be added to the original one
+    */
+    static rethrowTypeError(hash<ExceptionInfo> ex) {
+        if (TypeErrorsKept{ex.err}) {
+            throw ex.err, ex.desc;
+        }
+        throw ex.err, "the default value, a choice or another attribute is not accepted with this type";
     }
 
     #! Replaces the text of an error of a helper process, which has the data of the error, by the one for a log

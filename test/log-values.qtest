@@ -87,6 +87,7 @@ class LogValuesTest inherits QUnit::Test {
         addTestCase("the text of an invalid URL option", \urlOptionTest());
         addTestCase("the output of an action that fails with a test connection", \outputTest());
         addTestCase("the text of the error of a request", \requestErrorTest());
+        addTestCase("the error of an option that cannot be overridden", \overrideTest());
         addTestCase("in this process", \callTests());
         addTestCase("in a helper process", \processTest());
         set_return_value(main());
@@ -202,6 +203,8 @@ class LogValuesTest inherits QUnit::Test {
         }
         checkLog("dynamic options");
 
+        invalidTypesTest();
+
         AbstractDataProvider events = provider("event");
         EventObserver obs();
         cast<Observable>(events).registerObserver(obs);
@@ -245,13 +248,9 @@ class LogValuesTest inherits QUnit::Test {
         checkLog("a request that fails");
     }
 
-    #! The error that an action with a test connection prints has no value of the connection or the request
-    outputTest() {
-        string name = TypeScriptActionInterface::createConnection(App, {
-            "url": "tsrest-log-values://conn.example.com", "opts": {"token": "made-up-token"},
-        });
+    #! Returns what the code writes to the standard output, and its error
+    private string getOutput(code c, reference<*hash<ExceptionInfo>> ex) {
         string path = fifo_dir.path + "/output";
-        *hash<ExceptionInfo> ex;
         {
             File output();
             output.open2("/dev/fd/1", O_WRONLY | O_APPEND);
@@ -264,13 +263,51 @@ class LogValuesTest inherits QUnit::Test {
                 stdout.redirect(output);
             }
             try {
-                TypeScriptActionInterface::execAppAction(App, "rejects", name);
+                c();
             } catch (hash<ExceptionInfo> ex0) {
                 ex = ex0;
             }
         }
+        return ReadOnlyFile::readTextFile(path);
+    }
+
+    #! An option of a schema that is overridden with a default value that its type does not accept
+    overrideTest() {
+        string app = App + "-override";
+        JavaScriptProgramPool pool("", app + ".js", sub (JavaScriptProgram pgm) {});
+        TypeScriptActionInterface::registerApp({
+            "name": app, "display_name": app, "short_desc": app, "desc": app, "groups": ("Other",),
+            "logo": "PHN2Zy8+", "logo_file_name": "t.svg", "logo_mime_type": "image/svg+xml", "dynamic": True,
+            "rest": {"url": "https://127.0.0.1", "data": "json"},
+            "openapi": get_script_dir() + "/PetStore.openapi3.yaml",
+        }, pool);
+        DataProviderActionCatalog::getAppEx(app);
+        capture.take();
+        *hash<ExceptionInfo> ex;
+        string text = getOutput(sub () {
+            TypeScriptActionInterface::registerAction({
+                "app": app, "action": "create", "display_name": "create", "short_desc": "create", "desc": "create",
+                "action_code": DPAT_API, "openapi_path": "/pet/POST",
+                "override_options": {"name": {"type": "int", "default_value": "made-up-default"}},
+            }, pool);
+            TypeScriptAppRestConnection sconn({"name": "schema", "url": sprintf("tsrest-%s://127.0.0.1:1", app)});
+            sconn.getDataProvider().getChildProviderEx("create").getRequestType();
+        }, \ex);
+        assertTrue(exists ex, "the option cannot be overridden");
+        assertNRegex(Marker, text, "the standard output has no value");
+        assertRegex("field: \"name\" type: \"\\*?int\"", ex.desc, "the error has the name and the type");
+        assertNRegex(Marker, ex.desc);
+        checkLog("an option that cannot be overridden");
+    }
+
+    #! The error that an action with a test connection prints has no value of the connection or the request
+    outputTest() {
+        string name = TypeScriptActionInterface::createConnection(App, {
+            "url": "tsrest-log-values://conn.example.com", "opts": {"token": "made-up-token"},
+        });
+        *hash<ExceptionInfo> ex;
+        string text = getOutput(sub () { TypeScriptActionInterface::execAppAction(App, "rejects", name); }, \ex);
         assertRegex("made-up-token", ex.desc, "the caller gets the data of the error");
-        string text = ReadOnlyFile::readTextFile(path);
         assertRegex("JAVASCRIPT-ASYNC-ERROR", text);
         assertNRegex(Marker, text);
     }
@@ -298,6 +335,33 @@ class LogValuesTest inherits QUnit::Test {
             assertEq("TYPESCRIPT-REST-CONNECTION-ERROR", ex.err);
             assertRegex("invalid scheme", ex.desc);
             assertNRegex(Marker, ex.desc);
+        }
+    }
+
+    #! The error of a type description that cannot be parsed has the names and types of its fields, and no value
+    private invalidTypesTest() {
+        foreach string what in ("type", "typename", "default", "nested", "element", "choice", "choices", "choicekey") {
+            capture.take();
+            provider("types-" + what).getRequestType();
+            list<string> lines = checkLog(what + ": an option");
+            assertTrue(hasText(lines, "Error acquiring dynamic request type for option \"data\""), what);
+            assertTrue(hasText(lines, "bad"), what + ": the field is named");
+            *hash<ExceptionInfo> ex;
+            try {
+                provider("types-" + what).getResponseType();
+            } catch (hash<ExceptionInfo> ex0) {
+                ex = ex0;
+            }
+            assertTrue(exists ex, what);
+            assertRegex("\\bid: \"string\"", ex.desc, what + ": the other field is named with its type");
+            if (what == "type") {
+                assertRegex("\"\\*?no-such-type\"", ex.desc, "the type that is not known");
+            }
+            assertTrue(hasText(checkLog(what + ": a response"), "Error acquiring dynamic response type"), what);
+            provider("field-" + what).getResponseType().getFields().data.getType();
+            lines = checkLog(what + ": a field");
+            assertTrue(hasText(lines, "Failed to retrieve dynamic type for field"), what);
+            assertTrue(hasText(lines, "id: \"string\""), what + ": the other field is named with its type");
         }
     }
 

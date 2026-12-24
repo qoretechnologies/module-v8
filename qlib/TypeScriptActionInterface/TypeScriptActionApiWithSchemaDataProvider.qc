@@ -353,8 +353,17 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             throw "OPTION-OVERRIDE-ERROR", sprintf("App %y action %y cannot override field %y in %y with unknown "
                 "keys: %y", action.app, action.action, key, k, keys type_hash);
         }
-        on_error printf("%y info: %N\n", key, info + {"type": info.type.getName()});
-        t.addOrReplaceField(new TypeScriptDataField(info, fctx));
+        TypeScriptDataField new_field;
+        {
+            on_error rethrow $1.err, sprintf("%s (field: %y type: %y attributes: %y)", $1.desc, key,
+                info.type.getName(), keys info);
+            try {
+                new_field = new TypeScriptDataField(info, fctx);
+            } catch (hash<ExceptionInfo> ex) {
+                TSAI::rethrowTypeError(ex);
+            }
+        }
+        t.addOrReplaceField(new_field);
         #printf("Edited %y (%s) => %y mandatory: %y av: %y (parent %y)\n", key, t.getFields(){key}.uniqueHash(),
         #    t.getFields(){key}.getType().className(), t.getFields(){key}.isMandatory(),
         #    t.getFields(){key}.getAllowedValues(), t.className());
