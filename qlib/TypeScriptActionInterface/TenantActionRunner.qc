@@ -1165,7 +1165,8 @@ public class TenantActionRunner {
                 "connection": c.connection,
                 "capture": capture,
             });
-        # the source's own thread releases the call and the program from now on
+        # the source's own thread releases the call and the program from now on; no loop and no call that can wait may
+        # stand between its start and this line: a cancellation raised there would release both twice
         started = True;
         return src.id;
     }
@@ -1364,7 +1365,8 @@ public class TenantActionRunner {
             "connection": c.connection,
             "capture": capture,
         });
-        # the poll's own thread releases the call and the program from now on
+        # the poll's own thread releases the call and the program from now on; no loop and no call that can wait may
+        # stand between its start and this line: a cancellation raised there would release the call twice
         started = True;
         return id;
     }
@@ -1501,6 +1503,9 @@ public class TenantActionRunner {
     }
 
     #! Stops every event source and every single poll, and frees their programs; called when the module is unloaded
+    /** The build of a program cannot be broken off: a poll that is still building its program ends only after that
+        build, and this call does not wait for it
+    */
     static shutdown() [dom=PROCESS_CONTROL] {
         TenantActionRunner::checkTrusted("shutdown");
         # every source and poll is told to stop before the first is waited for: a wait can be cancelled
@@ -3139,7 +3144,9 @@ class TenantEventSource {
 #! A single poll of a tenant's trigger (module-internal): the app's event function, run for one pass
 /** The poll has two threads of the runner: the one that takes the program and runs the function
     (TenantActionRunner::runPoll()), and a watchdog for the time limit, the memory limit and a caller that is gone.
-    All changes are made under the lock of the parent class.
+    All changes are made under the lock of the parent class, except the mark that a caller fetches the result (see
+    claim()) and the one that the calling code is gone (see abandon()).  The lock of a poll is not taken by code that
+    holds the runner's lock, nor the other way round.
 */
 class TenantPoll inherits TenantEventSource {
     private:internal {
@@ -3171,8 +3178,9 @@ class TenantPoll inherits TenantEventSource {
         bool settled = False;
         #! if the thread has given back the program and the call
         *date finished;
-        #! if a caller fetches the result, and if the calling code is gone
+        #! if a caller fetches the result; read and written only under the runner's lock, not under the one of the poll
         bool claimed = False;
+        #! if the calling code is gone
         bool abandoned = False;
         #! if the poll was stopped, before or after its end, or ended because the calling code is gone
         bool stopped = False;
@@ -3250,14 +3258,24 @@ class TenantPoll inherits TenantEventSource {
     /** @param ex the error of the function, if any
     */
     end(*hash<ExceptionInfo> ex) {
+        *hash<ExceptionInfo> heap_error;
+        {
+            m.lock();
+            on_exit m.unlock();
+            # nothing else records an error or touches the program from here on
+            ended = True;
+        }
+        *V8::JavaScriptProgram js = pgm.pgm;
+        if (!error && js && js.isOverHeap()) {
+            # without the lock, as this logs: the host's logger can take long, or call the runner
+            heap_error = TenantEventSource::heapError(app, tenant, heap_limit, js.getOverHeapSize());
+        }
         m.lock();
         on_exit m.unlock();
-        ended = True;
-        *V8::JavaScriptProgram js = pgm.pgm;
         # an error that was recorded before is the reason of this one
         if (!error) {
-            if (js && js.isOverHeap()) {
-                recordLocked(TenantEventSource::heapError(app, tenant, heap_limit, js.getOverHeapSize()));
+            if (heap_error) {
+                recordLocked(heap_error);
             } else if (ex) {
                 error = ex;
             } else if (!checkpoint_new) {
@@ -3368,16 +3386,17 @@ class TenantPoll inherits TenantEventSource {
     }
 
     #! Takes the poll for the one caller that fetches its result; returns False if it was taken before
+    /** The caller holds the runner's lock, which protects this mark (see waitPoll() and countUnfetchedLocked()).  The
+        lock of the poll is not taken: every tenant would wait for whatever is done under it
+    */
     bool claim() {
-        m.lock();
-        on_exit m.unlock();
         if (claimed) {
             return False;
         }
         return claimed = True;
     }
 
-    #! Returns if a caller fetches the result
+    #! Returns if a caller fetches the result; the caller holds the runner's lock
     bool isClaimed() {
         return claimed;
     }

@@ -10,6 +10,7 @@
 %requires v8
 %requires TypeScriptActionInterface
 %requires HttpServer
+%requires Logger
 %requires Util
 %requires json
 %requires yaml
@@ -30,6 +31,8 @@ class PollHandler inherits AbstractHttpRequestHandler {
     private {
         Mutex m();
         hash<string, int> requests = {};
+        #! when the first request for a path arrived
+        hash<string, date> first = {};
     }
 
     hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
@@ -38,11 +41,12 @@ class PollHandler inherits AbstractHttpRequestHandler {
             m.lock();
             on_exit m.unlock();
             ++requests{path};
+            first{path} = first{path} ?? now_us();
         }
         if (path =~ /block/) {
             arrived.push(path);
             release.waitForZero();
-        } else if (path =~ /running/) {
+        } else if (path == "running") {
             running.push(path);
         } else if (path =~ /left/) {
             left.push(path);
@@ -56,6 +60,37 @@ class PollHandler inherits AbstractHttpRequestHandler {
         m.lock();
         on_exit m.unlock();
         return requests{path} ?? 0;
+    }
+
+    #! when the first request for a path arrived, if there was one
+    *date firstTime(string path) {
+        m.lock();
+        on_exit m.unlock();
+        return first{path};
+    }
+}
+
+#! The host's logger: a message with the given text is held until the test goes on
+class HoldingAppender inherits LoggerAppenderWithLayout {
+    public {
+        Queue arrived();
+        Counter release(1);
+    }
+
+    private {
+        string text;
+    }
+
+    constructor(string text) : LoggerAppenderWithLayout("holding", new LoggerLayoutPattern("%m")) {
+        self.text = text;
+        open();
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG && params.find(text) >= 0) {
+            arrived.push(True);
+            release.waitForZero();
+        }
     }
 }
 
@@ -175,6 +210,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         addTestCase("a request that the caller's sandbox refuses", \egressTest());
         addTestCase("the time limit ends the poll whatever it does", \timeoutTest());
         addTestCase("the memory limit ends the poll", \heapTest());
+        addTestCase("a poll that the host's logger holds up does not hold up other calls", \loggerTest());
         addTestCase("a stop ends the poll whatever it does", \stopTest());
         addTestCase("a stop directly after the start", \stopAtOnceTest());
         addTestCase("the thread that waits for the poll is cancelled", \waiterTest());
@@ -554,17 +590,28 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
 
     timeoutTest() {
         foreach hash<auto> i in (endless("block-timeout").pairIterator()) {
-            string t = newTenant();
-            # enough to build the program, also on a machine that is busy: the time limit is over in the function
-            timeout limit = 3s;
-            date begun = now_us();
-            hash<auto> rv = poll(t, (("fetch", url + "running"),) + i.value, {"timeout": limit});
-            date took = now_us() - begun;
+            string t;
+            hash<auto> rv;
+            date took;
+            timeout limit = 500ms;
+            bool reached;
+            # the limit includes the build of the program, however long that takes: it is doubled until the function
+            # runs when it is over
+            do {
+                t = newTenant();
+                limit *= 2;
+                string path = "running-" + t;
+                date begun = now_us();
+                rv = poll(t, (("fetch", url + path),) + i.value, {"timeout": limit});
+                took = now_us() - begun;
+                reached = handler.count(path) && (i.key != "blocked" || handler.arrived.size());
+            } while (!reached && milliseconds(limit) < HangGuard);
+            assertTrue(reached, i.key);
             # a function that looks if it is stopped ends without a position, and the reason is still the time limit
             assertEq("TS-TENANT-TIMEOUT", rv.err, sprintf("%s: %y", i.key, rv));
             assertEq({"timeout_ms": limit}, rv.arg, i.key);
-            assertTrue(took >= milliseconds(limit) && took < Soon, sprintf("%s: %y", i.key, took));
-            assertEq("running", handler.running.get(HangGuard), i.key);
+            assertTrue(took >= milliseconds(limit) && took < milliseconds(limit) + Soon,
+                sprintf("%s: %y", i.key, took));
             if (i.key == "blocked") {
                 assertEq("block-timeout", handler.arrived.get(HangGuard));
             }
@@ -592,6 +639,53 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         assertEq("TS-TENANT-LIMIT", rv.err, sprintf("%y", rv));
         assertEq({"limit": "memory", "max": 64 * 1024 * 1024}, rv.arg);
         checkFree(t, "after the memory limit");
+    }
+
+    #! What a poll does under its lock, or the host's logger for it, delays no other call of the runner
+    loggerTest() {
+        string t = newTenant();
+        TenantActionRunner::setTenantLimits(<TsTenantLimits>{"heap_limit": 64 * 1024 * 1024});
+        on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
+        HoldingAppender appender("bytes of heap");
+        Logger logger("test", LoggerLevel::getLevelError());
+        logger.addAppender(appender);
+        *LoggerInterface old = DataProvider::getGlobalLogger();
+        DataProvider::setGlobalLogger(logger);
+        on_exit DataProvider::setGlobalLogger(old);
+        string id;
+        Queue q();
+        Queue other();
+        {
+            # whatever happens, the logger goes on before the case ends
+            on_exit appender.release.dec();
+            id = start(t, (("hog",),));
+            assertTrue(appender.arrived.get(HangGuard));
+            # two callers fetch the poll: one of them takes it and waits, the other one is refused at once
+            for (int i = 0; i < 2; ++i) {
+                background sub () {
+                    q.push(call("wait", t, (id,)).err);
+                }();
+            }
+            try {
+                assertEq("TS-TENANT-ERROR", q.get(Soon));
+            } catch (hash<ExceptionInfo> ex) {
+                fail(sprintf("a caller of the poll waits for the logger: %s", ex.err));
+            }
+            # one of them is in the runner now: another tenant's call does not wait for it
+            string t2 = newTenant();
+            background sub () {
+                other.push(call("exec", t2, (App, "call")));
+            }();
+            try {
+                hash<auto> rv = other.get(Soon);
+                assertNothing(rv.err, sprintf("%y", rv));
+            } catch (hash<ExceptionInfo> ex) {
+                fail(sprintf("another tenant's call waits for the logger: %s", ex.err));
+            }
+        }
+        assertEq("TS-TENANT-LIMIT", q.get(HangGuard));
+        waitUntilFree(t);
+        checkFree(t, "after the logger was held");
     }
 
     #! Fetches a poll on a thread of its own
@@ -825,19 +919,30 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
             assertEq({}, call("stop", t2, (id,)));
             assertEq("TS-TENANT-CANCELLED", q.get(HangGuard).err);
         });
-        # the time of the build counts for the time limit of the function
-        string t3 = newTenant();
+        # the time of the build counts for the time limit of the function: the limit is doubled until the function runs
+        # when it is over
+        timeout limit = 2s;
+        *date ran;
         date begun;
-        Queue q3;
-        holdBuilds(sub () {
-            begun = now_us();
-            q3 = waitInBackground(t3, start(t3, (("forever",),), {"timeout": 3s}));
-            sleep(2s);
-        });
-        assertEq("TS-TENANT-TIMEOUT", q3.get(HangGuard).err);
-        date took = now_us() - begun;
-        # without the build's two seconds it would take five
-        assertTrue(took >= 3s && took < 5s, sprintf("%y", took));
+        date took;
+        do {
+            limit *= 2;
+            string t3 = newTenant();
+            string path = "running-" + t3;
+            Queue q3;
+            holdBuilds(sub () {
+                begun = now_us();
+                q3 = waitInBackground(t3, start(t3, (("fetch", url + path), ("forever",)), {"timeout": limit}));
+                sleep(2s);
+            });
+            assertEq("TS-TENANT-TIMEOUT", q3.get(HangGuard).err);
+            took = now_us() - begun;
+            ran = handler.firstTime(path);
+        } while (!ran && milliseconds(limit) < HangGuard);
+        assertTrue(exists ran);
+        # a limit that began with the function would end later than this
+        assertTrue(took >= milliseconds(limit) && took < ran - begun + milliseconds(limit),
+            sprintf("limit %y, function after %y, end after %y", limit, ran - begun, took));
         # when the builds have ended, nothing of the polls runs and everything is free
         waitUntilFree(t);
         checkFree(t, "after the builds");
