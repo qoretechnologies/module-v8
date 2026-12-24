@@ -9,6 +9,7 @@
 %requires qore >= 3.0
 %requires QUnit
 %requires json
+%requires reflection
 %requires v8
 %requires TypeScriptActionInterface
 %requires FsUtil
@@ -211,6 +212,7 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         addTestCase("a cancelled registration of override options fails, and the next one registers all of them",
             \overrideCancelTest());
         addTestCase("a registration of override options that reaches a limit fails", \overrideStopTest());
+        addTestCase("a nested override option needs no larger stack for a tenant's program", \overrideStackTest());
         addTestCase("the name of an override option is only in the names of its own functions",
             \overrideNamesTest());
         addTestCase("a sandboxed tenant runs an action with plain data", \runTest());
@@ -1171,6 +1173,34 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         assertGt(0, stopped);
         # the first registration that does not fail has them all
         assertEq(expected, registered());
+    }
+
+    overrideStackTest() {
+        # as small as the smallest stack in tenant-stopped-calls.qtest; making the nested type needs more
+        int old_size = get_default_thread_stack_size();
+        Queue result();
+        {
+            set_default_thread_stack_size(256 * 1024);
+            on_exit set_default_thread_stack_size(old_size);
+            background sub () {
+                try {
+                    hash<auto> p = Class::forName("TenantActionRunner").getStaticMethod("buildProgram")
+                        .call("tenant-deep");
+                    result.push({"calls": keys p.call_map});
+                } catch (hash<ExceptionInfo> ex) {
+                    result.push({"err": ex.err + ": " + ex.desc});
+                }
+            }();
+        }
+        hash<auto> rv = result.get(1m);
+        assertNothing(rv.err);
+        # the option, the option after it, and the function in the 21st level of the type of the one between them, which
+        # has a name for an option of the schema and one for a new option
+        list<string> calls = map $1, (rv.calls ?? ()), $1 =~ /^app-tenant-deep-transfer-/;
+        foreach string name in ("currency", "account") {
+            assertTrue(inlist("app-tenant-deep-transfer-" + name + "-get_allowed_values", calls), sprintf("%y", calls));
+        }
+        assertEq(2, (select calls, $1 =~ /-code-get_allowed_values$/).size(), sprintf("%y", calls));
     }
 
     #! returns a registered call, if any

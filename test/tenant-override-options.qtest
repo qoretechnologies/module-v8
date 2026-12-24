@@ -8,6 +8,7 @@
 %no-child-restrictions
 %requires qore >= 3.0
 %requires QUnit
+%requires reflection
 %requires v8
 %requires TypeScriptActionInterface
 %requires HttpServer
@@ -105,6 +106,7 @@ hash<auto> sub other(TypeScriptActionInterface::TypeScriptAppRestConnection conn
         addTestCase("default value, dynamic type and dependent options", \otherFunctionsTest());
         addTestCase("the options that a request brings are not kept", \requestOptionsTest());
         addTestCase("the type of a request while the module has helper processes", \helperProcessTest());
+        addTestCase("a type that several fields use, or that refers to itself", \sharedTypeTest());
         addTestCase("a function that fails is an error, not an empty list", \errorTest());
         addTestCase("the network rules apply", \networkTest());
         addTestCase("a function that is stopped", \stoppedTest());
@@ -160,6 +162,44 @@ hash<auto> sub other(TypeScriptActionInterface::TypeScriptAppRestConnection conn
     setUp() {
         AnswerHandler::take();
         takeMetered();
+    }
+
+    #! Each field with a function has it under the path of the field, however often its type is used
+    sharedTypeTest() {
+        code step = string sub (string kind, string name) {
+            return "/" + kind + "/" + name.toBase64Url();
+        };
+        # the end of a name: the field "code" in the shared type
+        string field = step("type", "hash") + step("field", "code") + "-code-get_allowed_values";
+        # an option has its functions for an option of the schema and for a new option
+        list<string> expected = map $1 + step("type", "hash") + step("field", "x") + field,
+            ("both-option" + step("field", "both"), "both-option");
+        expected += map $1 + step("type", "hash") + step("field", "y") + field,
+            ("both-option" + step("field", "both"), "both-option");
+        expected += map $1 + step("type", "*list") + "/element" + field,
+            ("list-option" + step("field", "list"), "list-option");
+        expected += map $1 + field, ("one-option" + step("field", "one"), "one-option");
+
+        Queue result();
+        background sub () {
+            try {
+                hash<auto> p = Class::forName("TenantActionRunner").getStaticMethod("buildProgram").call("over-test");
+                result.push({"calls": keys p.call_map});
+            } catch (hash<ExceptionInfo> ex) {
+                result.push({"err": ex.err + ": " + ex.desc});
+            }
+        }();
+        hash<auto> rv = result.get(1m);
+        assertNothing(rv.err);
+        foreach string action in ("shared", "cyclic") {
+            string prefix = "app-over-test-" + action + "-";
+            list<string> calls = map $1.substr(prefix.size()), rv.calls, $1.equalPartial(prefix);
+            assertEq(sort(expected), sort(calls), action);
+            # the host has them too: an unknown one is an error
+            foreach string name in (expected) {
+                assertEq("get_allowed_values", TypeScriptActionInterface::getCall(prefix + name).type, name);
+            }
+        }
     }
 
     #! the network, but not 10.0.0.0/8 nor the additional range

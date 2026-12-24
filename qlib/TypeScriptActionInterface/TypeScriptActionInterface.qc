@@ -4243,7 +4243,8 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
     /** The options of an action with \c override_options are made from the REST schema when they are first used, which
         can be for a sandboxed caller, whose call needs the process-wide entry and the function in the program of its
         tenant.  So the calls are registered when the action is registered, and captured in pool clone mode, from the
-        definitions alone: the types of the schema are not made, which would cost much more.
+        definitions alone: no type is made, which would cost much more, and which would need stack for each level of a
+        nested type while the program of a tenant is built.
 
         The keys are those that TypeScriptActionApiWithSchemaDataProvider::overrideOptions() gives the calls, as the
         same code makes them.  It depends on the schema if an override changes an option or a field of an option, or
@@ -4267,8 +4268,8 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             }
             *hash<auto> funcs = map {$1.key: $1.value}, i.value.pairIterator(), $1.value.callp();
             # the type of the elements of a list can also be given beside the type
-            bool type_funcs = TypeScriptActionInterface::hasFunction(i.value{"type", "element_type"});
-            if (!funcs && !type_funcs) {
+            bool nested = i.value.type.typeCode() == NT_HASH || exists i.value.element_type;
+            if (!funcs && !nested) {
                 continue;
             }
             try {
@@ -4288,9 +4289,9 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 string name = i.key.split(".").last();
                 foreach string path in (("option", TypeScriptActionInterface::appendProviderSchemaPath("option",
                         "field", name))) {
-                    if (type_funcs) {
-                        TypeScriptActionInterface::getType(path, i.value.type, i.value.required, i.value.element_type,
-                            fctx);
+                    if (nested) {
+                        TypeScriptActionInterface::registerFieldCalls(path, i.value.type, i.value.required,
+                            i.value.element_type, fctx);
                     }
                     if (funcs) {
                         hash<auto> h = funcs;
@@ -4309,19 +4310,84 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         }
     }
 
-    #! Returns True if a value of a definition is or contains a function
-    private:internal static bool hasFunction(auto v) {
-        switch (v.typeCode()) {
-            case NT_HASH:
-            case NT_LIST:
-                foreach auto e in (v.iterator()) {
-                    if (TypeScriptActionInterface::hasFunction(e)) {
-                        return True;
+    #! Registers the calls of the functions of the fields in the definition of a type, at any depth
+    /** The calls get the keys that getType() gives them, whose paths this method makes in the same way, but the type is
+        not made, and a nested definition does not need more stack.
+
+        Of the errors that getType() raises for a definition, only an unknown type is reported.
+
+        @param path the path of the field with the type
+        @param type the definition of the type
+        @param required if the field is required
+        @param element_type the type of the elements, if it is given beside the type
+        @param fctx the context that the calls are registered with
+
+        @throw TYPE-ERROR a definition has an unknown type
+    */
+    private:internal static registerFieldCalls(string path, auto type, auto required, auto element_type,
+            ActionFunctionContext fctx) {
+        list<hash<auto>> todo();
+        push todo, {"path": path, "type": type, "required": required, "element_type": element_type};
+        while (todo) {
+            hash<auto> i = pop todo;
+            auto et = i.element_type;
+            *hash<auto> fields;
+            switch (i.type.typeCode()) {
+                case NT_STRING:
+                    if (!i.required && i.type !~ /^\*/ && i.type != "auto" && i.type != "any") {
+                        i.type = "*" + i.type;
                     }
+                    path = TypeScriptActionInterface::appendProviderSchemaPath(i.path, "type", i.type);
+                    break;
+                case NT_HASH:
+                    if (i.type.google_input_type || i.type.google_output_type) {
+                        continue;
+                    }
+                    if (i.type.type.typeCode() != NT_STRING) {
+                        # the definition has the fields themselves
+                        path = TypeScriptActionInterface::appendProviderSchemaPath(i.path, "type", "hash");
+                        fields = i.type - ("required", "preselected", "readonly", "disabled");
+                        remove et;
+                        break;
+                    }
+                    path = TypeScriptActionInterface::appendProviderSchemaPath(i.path, "type", i.type.type);
+                    switch (i.type.type) {
+                        case "hash":
+                            if (i.type.fields.typeCode() == NT_HASH && i.type.fields) {
+                                fields = i.type.fields;
+                                remove et;
+                            }
+                            break;
+                        case "list":
+                        case "softlist":
+                            et = i.type.element_type ?? et;
+                            break;
+                        default:
+                            # as getType(): the caller reports it
+                            if (!DataTypeMap{i.type.type}) {
+                                throw "TYPE-ERROR", sprintf("Cannot match type %y to a known Qore type", i.type.type);
+                            }
+                            remove et;
+                    }
+                    break;
+                default:
+                    continue;
+            }
+            if (exists et) {
+                push todo, {"path": path + "/element", "type": et};
+            }
+            foreach hash<auto> f in (fields.pairIterator()) {
+                if (f.value.typeCode() != NT_HASH) {
+                    continue;
                 }
-                return False;
+                string field_path = TypeScriptActionInterface::appendProviderSchemaPath(path, "field", f.key);
+                push todo, {"path": field_path} + f.value{"type", "required", "element_type"};
+                if (*hash<auto> funcs = map {$1.key: $1.value}, f.value.pairIterator(), $1.value.callp()) {
+                    TypeScriptActionInterface::getFieldHash(field_path, f.key, AbstractDataProviderTypeMap."auto",
+                        \funcs, NOTHING, fctx);
+                }
+            }
         }
-        return v.callp();
     }
 
     private:internal static *hash<AsyncCallInfo> tryGetAsyncAttribute(reference<hash<auto>> h, string key, string type,

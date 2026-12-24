@@ -424,7 +424,8 @@ exports.actionsCatalogue = {
                 "account": opt("account", {"get_allowed_values": async () => values("after-" + where())}),
             },
         });
-        // an app whose registration reaches the stack limit of a thread in the option between the two others
+        // an app whose registration reaches the stack limit of a thread in the option between the two others;
+        // the programs of tenants must be built with it on a small stack too
         oapi.registerApp({
             "name": "tenant-deep",
             "display_name": "Tenant deep",

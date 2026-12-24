@@ -39,6 +39,21 @@ exports.actionsCatalogue = {
                     "get_allowed_values": values("/nested")})};
             }}),
         });
+        // a definition of a type that several fields use, and one that also refers to itself
+        for (const name of ["shared", "cyclic"]) {
+            const type = {"type": "hash", "fields": {
+                "code": opt("code", {"type": "string", "get_allowed_values": values("/code")})}};
+            if (name === "cyclic") {
+                type.fields.self = opt("self", {type});
+            }
+            api.registerAction({"app": "over-test", "action": name, "display_name": name, "short_desc": name, "desc": name,
+                "action_code": 2, "openapi_path": "/all/POST", "override_options": {
+                    "one": opt("one", {type}),
+                    "list": opt("list", {"type": "list", "element_type": type}),
+                    "both": opt("both", {"type": {"type": "hash", "fields": {
+                        "x": opt("x", {type}), "y": opt("y", {type})}}}),
+                }});
+        }
         pair("throws", async () => { throw new Error("override-boom"); });
         pair("denied", async () => { const r = await fetch("http://10.1.2.3/"); return [value(String(r.status))]; });
         pair("never", async () => await new Promise(() => {}));
