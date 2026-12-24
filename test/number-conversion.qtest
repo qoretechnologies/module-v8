@@ -1,0 +1,119 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+%modern
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%exec-class NumberConversionTest
+
+#! Whole numbers between %Qore and JavaScript (qoretechnologies/qore#9965)
+class NumberConversionTest inherits QUnit::Test {
+    private {
+        JavaScriptProgram p;
+
+        const MinInt = -9223372036854775807 - 1;
+        const MaxInt = 9223372036854775807;
+
+        const Source = "
+function num(s) { return Number(s); }
+function wrap(s) { return {'list': [Number(s)], 'hash': {'v': Number(s)}}; }
+function big(s) { return BigInt(s); }
+function json(s) { return JSON.parse(s); }
+function thrown(s) { const e = new Error('thrown'); e.value = Number(s); throw e; }
+async function later(s) { return Number(s); }
+function argument(f, s) { f(Number(s)); }
+";
+    }
+
+    constructor() : Test("NumberConversionTest", "1.0", \ARGV) {
+        addTestCase("whole numbers that JavaScript code returns", \toQoreTest());
+        addTestCase("numbers outside the range of an int", \rangeTest());
+        addTestCase("the ways that a number takes to Qore", \waysTest());
+        addTestCase("BigInt values", \bigIntTest());
+        p = new JavaScriptProgram(Source, "number-conversion.js");
+        set_return_value(main());
+    }
+
+    private auto call(string name, auto arg, auto arg2) {
+        return p.getGlobal().getProperty(name).callAsFunction(NOTHING, arg, arg2);
+    }
+
+    private checkInt(int expected, auto v, *string label) {
+        assertEq(NT_INT, v.typeCode(), (label ?? "") + " type of " + expected);
+        assertEq(expected, v, label);
+    }
+
+    private checkFloat(float expected, auto v, *string label) {
+        assertEq(NT_FLOAT, v.typeCode(), (label ?? "") + " type of " + expected);
+        assertTrue(expected === v, sprintf("%s: %y %y", label ?? "", expected, v));
+    }
+
+    toQoreTest() {
+        # the doubles next to the ends of the range are 1024 (2048 above 2^63) apart
+        foreach string s in ("0", "1", "-1", "2147483647", "2147483648", "-2147483648", "-2147483649", "4294967295",
+                "4294967296", "-4294967296", "5000000000", "9007199254740991", "-9007199254740991", "9007199254740992",
+                "9223372036854774784", "-9223372036854774784", "-9223372036854775808") {
+            checkInt(s.toInt(), call("num", s));
+        }
+        # zero with a sign has no int of its own
+        checkInt(0, call("num", "-0"));
+        checkFloat(1.5, call("num", "1.5"));
+        checkFloat(-4294967296.5, call("num", "-4294967296.5"));
+    }
+
+    rangeTest() {
+        # 2^63 is the first number above the range; -2^63 is an int, and the next double below it is not
+        foreach string s in ("9223372036854775808", "9223372036854777856", "18446744073709551615", "1e19", "1e300",
+                "-9223372036854777856", "-1e19", "-1e300", "1.7976931348623157e308") {
+            checkFloat(s.toFloat(), call("num", s));
+        }
+        auto v = call("num", "Infinity");
+        assertEq(NT_FLOAT, v.typeCode());
+        assertTrue(v > 1.7976931348623157e308);
+        v = call("num", "-Infinity");
+        assertEq(NT_FLOAT, v.typeCode());
+        assertTrue(v < -1.7976931348623157e308);
+        v = call("num", "NaN");
+        assertEq(NT_FLOAT, v.typeCode());
+        assertFalse(v == v);
+    }
+
+    waysTest() {
+        foreach string s in ("1e19", "-1e19") {
+            float f = s.toFloat();
+            hash<auto> h = call("wrap", s).toData();
+            checkFloat(f, h.list[0], "list");
+            checkFloat(f, h.hash.v, "hash");
+            checkFloat(f, call("json", sprintf("{\"v\": %s}", s)).toData().v, "JSON");
+            {
+                auto got;
+                call("later", s).then(sub (auto v) { got = v; }).wait();
+                checkFloat(f, got, "promise");
+            }
+            auto got;
+            call("argument", sub (auto v) { got = v; }, s);
+            checkFloat(f, got, "argument");
+        }
+        # a member of an error
+        try {
+            call("thrown", "1e19");
+            fail("no exception");
+        } catch (hash<ExceptionInfo> ex) {
+            assertEq("JAVASCRIPT-EXCEPTION", ex.err);
+            checkFloat(1e19, ex.arg.value, "error");
+        }
+    }
+
+    bigIntTest() {
+        foreach string s in ("0", "-1", "9007199254740993", "-9007199254740993", "9223372036854775807",
+                "-9223372036854775808") {
+            checkInt(s.toInt(), call("big", s));
+        }
+        foreach string s in ("9223372036854775808", "-9223372036854775809", "18446744073709551616") {
+            auto v = call("big", s);
+            assertEq(NT_NUMBER, v.typeCode(), s);
+            assertEq(s, v.toString(), s);
+        }
+    }
+}

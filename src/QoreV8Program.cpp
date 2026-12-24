@@ -2130,6 +2130,11 @@ int QoreV8Program::checkException(ExceptionSink* xsink, const v8::TryCatch& tryC
     return 0;
 }
 
+// the range of the numbers that can be converted to an int: -2^63 and 2^63 are exact doubles; the second is the first
+// one above the range, as the greatest int, 2^63 - 1, is no double
+static constexpr double QORE_V8_INT64_MIN = -9223372036854775808.0;
+static constexpr double QORE_V8_INT64_LIMIT = 9223372036854775808.0;
+
 QoreValue QoreV8Program::getQoreValue(ExceptionSink* xsink, v8::Local<v8::Value> val) {
     v8::Local<v8::Context> context = ctx.Get(isolate);
 
@@ -2188,8 +2193,11 @@ QoreValue QoreV8Program::getQoreValue(ExceptionSink* xsink, v8::Local<v8::Value>
         // returns a double
         double v = n.ToLocalChecked()->Value();
         //printd(5, "QoreV8Program::getQoreValue() Number: %g\n", v);
+        // a whole number in the range of an int is given as an int; the fraction of an infinite value is also 0, and
+        // the conversion of a value outside the range is undefined: such a value is given as a float
+        // (qoretechnologies/qore#9965)
         double intpart;
-        if (modf(v, &intpart) == 0.0) {
+        if (modf(v, &intpart) == 0.0 && v >= QORE_V8_INT64_MIN && v < QORE_V8_INT64_LIMIT) {
             return QoreValue((int64)v);
         }
         return QoreValue(v);

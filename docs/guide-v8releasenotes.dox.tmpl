@@ -8,6 +8,8 @@
     - @b Behaviour @b change: a @ref V8::JavaScriptObject that is used in another @ref V8::JavaScriptProgram than its
       own raises a \c JAVASCRIPT-PROGRAM-ERROR exception; its data is given to another program with
       @ref V8::JavaScriptObject::toData() "JavaScriptObject::toData()"
+    - a JavaScript number outside the range of an \c int is given to %Qore as a \c float; it was given as the lowest \c int,
+      also if it was positive (<a href="https://github.com/qoretechnologies/qore/issues/9965">issue 9965</a>)
 
     @section v8_2_2_1 v8 Module Version 2.2.1
     - the code of a JavaScript program no longer runs after the program is stopped (see
