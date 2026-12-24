@@ -182,7 +182,7 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             stop();
         } catch (hash<ExceptionInfo> ex) {
             error("EVENT-ERROR", "Error stopping the events of data provider %y: %s", name,
-                get_exception_string(ex));
+                TSAI::getExceptionText(ex));
         }
     }
 
@@ -258,7 +258,7 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             # the restarted event function runs until the provider is stopped again
             startEvent(True);
         } catch (hash<ExceptionInfo> ex) {
-            error("EVENT-ERROR", "Exception restarting event listener: %s", get_exception_string(ex));
+            error("EVENT-ERROR", "Exception restarting event listener: %s", TSAI::getExceptionText(ex));
         }
     }
 
@@ -490,7 +490,7 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             }, getCheckpointApi(commit));
             info("Event function for @%s/%s: %s returned", event.app, event.action, event.key);
         } catch (hash<ExceptionInfo> ex) {
-            error("EVENT-THREAD-ERROR", "Exception in event thread: %s", get_exception_string(ex));
+            error("EVENT-THREAD-ERROR", "Exception in event thread: %s", TSAI::getExceptionText(ex));
         }
     }
 
@@ -667,7 +667,7 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         if (TSAI::checkInProcessServer()) {
             # in-process pool uses the direct event thread path
             info("Starting in-process event thread for data provider %y for connection %y options %y", name,
-                conn.name, event_options);
+                conn.name, TypeScriptProxy::valueNames(event_options));
             running = True;
             on_error running = False;
             Counter c(1);
@@ -676,14 +676,14 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             info("Started in-process event thread in TID %d", tid);
         } else if (TSAI::checkServer()) {
             info("Starting external process for data provider %y for connection %y options %y", name, conn.name,
-                event_options);
+                TypeScriptProxy::valueNames(event_options));
             running = True;
             on_error running = False;
             proxy = TsaiProcessState::server.setupEventSource(self, event.app, event.action, event.key,
                 getCallContextInfo(event_options), commit);
         } else {
             info("Starting event thread for data provider %y for connection %y options %y", name, conn.name,
-                event_options);
+                TypeScriptProxy::valueNames(event_options));
             Counter c(1);
             int tid = background startEventThread(c, commit);
             c.waitForZero();

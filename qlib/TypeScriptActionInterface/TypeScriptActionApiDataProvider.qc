@@ -113,7 +113,7 @@ public class TypeScriptActionApiDataProvider inherits TypeScriptActionDataProvid
         # ensure thread-local data context is set for getDynamicTypeIntern
         DataProviderDataContextHelper dch(options);
         TSAI::debug("tryGetActionOptionsWithOptions() @%s/%s options: %y dtmap: %y", app, self.action,
-            options, keys dtmap);
+            TypeScriptProxy::valueNames(options), keys dtmap);
         *AbstractDataProviderType rv = getRequestTypeWithDataImpl(options);
         TSAI::debug("tryGetActionOptionsWithOptions() @%s/%s rv: %y fields: %y", app, self.action,
             rv ? rv.getName() : "n/a", rv ? keys rv.getFields() : NOTHING);
@@ -174,7 +174,7 @@ public class TypeScriptActionApiDataProvider inherits TypeScriptActionDataProvid
         - This API is meant to provide information about request data types that can depend on the call data
     */
     private *AbstractDataProviderType getRequestTypeWithDataImpl(auto req) {
-        TSAI::debug("getRequestTypeWithDataImpl(req: %y) dmap: %y", TSAI::argSummary(req), keys dmap);
+        TSAI::debug("getRequestTypeWithDataImpl(req: %y) dmap: %y", TypeScriptProxy::valueNames(req), keys dmap);
         *AbstractDataProviderType rt = getRequestTypeImpl();
         if (!dmap || !exists req) {
             return rt;

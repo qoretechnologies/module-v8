@@ -390,7 +390,7 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
                     stopUnusedMasterListener();
                 } catch (hash<ExceptionInfo> ex) {
                     TSAI::error("Error stopping unused master listener on constructor failure: %s",
-                        get_exception_string(ex));
+                        TSAI::getExceptionText(ex));
                 }
             }
         });
@@ -417,7 +417,7 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
                 try {
                     background removeProxy(uh);
                 } catch (hash<ExceptionInfo> ex) {
-                    TSAI::error("Cannot remove proxy %y in a thread of its own: %s", uh, get_exception_string(ex));
+                    TSAI::error("Cannot remove a proxy in a thread of its own: %s", TSAI::getExceptionText(ex));
                 }
             } else {
                 removeProxy(uh);
@@ -680,7 +680,7 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
                     m_sem_w.write(".");
                 } catch (hash<ExceptionInfo> ex) {
                     @debug {
-                        TSAI::debug("stopUnusedMasterListener(): wake write error: %s", get_exception_string(ex));
+                        TSAI::debug("stopUnusedMasterListener(): wake write error: %s", TSAI::getExceptionText(ex));
                     }
                 }
             }
@@ -689,7 +689,8 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
                     m_sock.shutdown();
                 } catch (hash<ExceptionInfo> ex) {
                     @debug {
-                        TSAI::debug("stopUnusedMasterListener(): master shutdown error: %s", get_exception_string(ex));
+                        TSAI::debug("stopUnusedMasterListener(): master shutdown error: %s",
+                            TSAI::getExceptionText(ex));
                     }
                 }
             }
@@ -1260,9 +1261,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             where_cond ? Serializable::serialize(where_cond) : NOTHING, search_options));
         if (!rv.firstValue().lsize()) {
             remove search_id;
-            info("Search @%s: %y complete -> %y", app, id, TSAI::argSummary(rv));
+            info("Search @%s: %y complete -> %y", app, id, TypeScriptProxy::valueNames(rv));
         } else {
-            info("Search @%s: %y started -> %y", app, id, TSAI::argSummary(rv));
+            info("Search @%s: %y started -> %y", app, id, TypeScriptProxy::valueNames(rv));
         }
         return rv;
     }
@@ -1298,10 +1299,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         }
         auto rv = sendCommandArgs(NOTHING, PC_GET_RECORDS);
         if (!rv.firstValue().lsize()) {
-            info("Search %y complete -> %y", id, TSAI::argSummary(rv));
+            info("Search %y complete -> %y", id, TypeScriptProxy::valueNames(rv));
             remove search_id;
         } else {
-            info("Search %y continuing -> %y", id, TSAI::argSummary(rv));
+            info("Search %y continuing -> %y", id, TypeScriptProxy::valueNames(rv));
         }
         return rv;
     }
@@ -1407,7 +1408,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 s_close.close();
             } catch (hash<ExceptionInfo> ex) {
                 @debug {
-                    debug("Error closing command socket for PID %d: %s", gen.proc.id(), get_exception_string(ex));
+                    debug("Error closing command socket for PID %d: %s", gen.proc.id(), TSAI::getExceptionText(ex));
                 }
             }
         }
@@ -1609,7 +1610,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         *Process ended;
         *Process child = proc;
 
-        on_error error("Error in event listener thread for PID %d: %s", proc.id(), get_exception_string($1));
+        on_error error("Error in event listener thread for PID %d: %s", proc.id(), TSAI::getExceptionText($1));
         softlist<hash<SocketPollInfo>> poll_list = (ctl.info, <SocketPollInfo>{
             "events": SOCK_POLLIN,
             "socket": event_socket,
@@ -1643,7 +1644,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                     ended = child;
                     break;
                 }
-                error("Error in listener thread: %s; continuing to listen for events", get_exception_string(ex));
+                error("Error in listener thread: %s; continuing to listen for events", TSAI::getExceptionText(ex));
                 continue;
             }
             auto v;
@@ -1662,14 +1663,14 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             } catch (hash<ExceptionInfo> ex) {
                 logChildOutput();
                 if (isSocketClosedError(ex)) {
-                    error("Error in event listener thread: %s; terminating", get_exception_string(ex));
+                    error("Error in event listener thread: %s; terminating", TSAI::getExceptionText(ex));
                     ended = child;
                     break;
                 }
-                error("Error in listener thread: %s; continuing to listen for events", get_exception_string(ex));
+                error("Error in listener thread: %s; continuing to listen for events", TSAI::getExceptionText(ex));
                 continue;
             }
-            debug("Got event message: %y", TSAI::argSummary(v));
+            debug("Got event message: %y", TypeScriptProxy::valueNames(v));
 
             if (v.cmd == CC_EVENT) {
                 if (!event.omap) {
@@ -1677,11 +1678,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 }
                 foreach hash<auto> obs in (event.omap.pairIterator()) {
                     try {
-                        info("Calling notify() for %y: %y", obs.key, v.event);
+                        info("Calling notify() for %y: %y", obs.key, TypeScriptProxy::valueNames(v.event));
                         obs.value.notify(v.event);
                         info("notify() done for %y", obs.key);
                     } catch (hash<ExceptionInfo> ex) {
-                        error("Error notifying observer %y for key %y: %s", obs.key, v.key, get_exception_string(ex));
+                        error("Error notifying observer %y for key %y: %s", obs.key, v.key, TSAI::getExceptionText(ex));
                     }
                 }
                 continue;
@@ -1704,7 +1705,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                         # the item covered by this checkpoint has already been delivered, so a failed write costs
                         # re-delivery on the next start, never a lost event
                         error("Error storing event checkpoint for observer %y for key %y: %s", obs.key, v.key,
-                            get_exception_string(ex));
+                            TSAI::getExceptionText(ex));
                     }
                 }
                 continue;
@@ -1726,12 +1727,12 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                         obs.value.terminated(self);
                     } catch (hash<ExceptionInfo> ex) {
                         error("Error notifying observer %y of terminated event thread for key %y: %s", obs.key, v.key,
-                            get_exception_string(ex));
+                            TSAI::getExceptionText(ex));
                     }
                 }
                 break;
             }
-            error("Unknown command received on event listener: %y; ignoring", v);
+            error("Unknown command received on event listener: %y; ignoring", v.cmd);
         }
         # a listener that was not stopped ended because the child process ended or closed the event socket: the
         # child is restarted in a thread of its own, unless the object is being destroyed, whose destructor stopped
@@ -1854,7 +1855,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                         }
                     }
                 } catch (hash<ExceptionInfo> ex) {
-                    error("Error restarting proxy after event listener error: %s", get_exception_string(ex));
+                    error("Error restarting proxy after event listener error: %s", TSAI::getExceptionText(ex));
                     # also when the thread is cancelled
                     defer_thread_cancel(sub () { lost = endEventSource(event_no); });
                 }
@@ -1863,7 +1864,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             # the thread was not started: when the destruction of the object began before it was marked as closing,
             # the closure cannot capture it (BACKGROUND-CLOSURE-INVALID-CAPTURE), and the child is not restarted
             error("Cannot start the restart of the child process after the end of the event listener: %s",
-                get_exception_string(ex));
+                TSAI::getExceptionText(ex));
             # as in the thread: the observers are told when the count has been released
             *hash<string, TypeScriptActionEventDataProvider> lost;
             on_exit tellTerminated(lost);
@@ -1918,7 +1919,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 obs.value.terminated(self);
             } catch (hash<ExceptionInfo> ex) {
                 TSAI::error("Error notifying observer %y of the end of its event source: %s", obs.key,
-                    get_exception_string(ex));
+                    TSAI::getExceptionText(ex));
             }
         }
         @debug {
@@ -1949,7 +1950,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 # does not wait for the end of the child
                 child.terminate();
             } catch (hash<ExceptionInfo> ex) {
-                error("Error terminating child PID %d: %s: %s", child.id(), ex.err, ex.desc);
+                error("Error terminating child PID %d: %s", child.id(), TSAI::getErrorLine(ex));
             }
         }
         terminateAndWait(child);
@@ -1992,7 +1993,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 stopEventListener();
             } catch (hash<ExceptionInfo> ex) {
                 # the thread is cancelled: the listener ends with its child, and the error of the setup counts
-                info("Not waiting for the event listener: %s: %s", ex.err, ex.desc);
+                info("Not waiting for the event listener: %s", TSAI::getErrorLine(ex));
             }
         }
     }
@@ -2099,7 +2100,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                         terminateAndWait(target);
                     }
                 } catch (hash<ExceptionInfo> ex) {
-                    error("Cannot terminate the child process after a failed release: %s: %s", ex.err, ex.desc);
+                    error("Cannot terminate the child process after a failed release: %s", TSAI::getErrorLine(ex));
                 }
             });
 
@@ -2149,11 +2150,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                                 "timeout": limit,
                             };
                     }
-                    error("Event key %y was released with an error; proxy process %s: %s: %s", key,
-                        reaped ? "terminated" : "termination did not confirm exit", ex.err, ex.desc);
+                    error("Event key %y was released with an error; proxy process %s: %s", key,
+                        reaped ? "terminated" : "termination did not confirm exit", TSAI::getErrorLine(ex));
                 } else {
-                    error("Event key %y was released with an error; proxy process is dead: %s: %s", key, ex.err,
-                        ex.desc);
+                    error("Event key %y was released with an error; proxy process is dead: %s", key,
+                        TSAI::getErrorLine(ex));
                 }
             }
         }
@@ -2201,7 +2202,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 abort_gen.proc.terminate();
             } catch (hash<ExceptionInfo> ex) {
                 @debug {
-                    debug("Error terminating child during event key %y release: %s", key, get_exception_string(ex));
+                    debug("Error terminating child during event key %y release: %s", key, TSAI::getExceptionText(ex));
                 }
             }
             if (abort_gen.sock) {
@@ -2210,7 +2211,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 } catch (hash<ExceptionInfo> ex) {
                     @debug {
                         debug("Error closing command socket during event key %y release: %s", key,
-                            get_exception_string(ex));
+                            TSAI::getExceptionText(ex));
                     }
                 }
             }
@@ -2256,7 +2257,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         date limit = api.to ?? TsaiProcessState::Internal.getCallTimeout();
         auto rv = sendCommandArgs(limit, PC_CALL, args, limit + DefaultRequestTimeout, NOTHING, NOTHING, NOTHING,
             NOTHING, NOTHING, !RepeatableCalls{api.type});
-        debug("getAsyncValue(%y): %y", TSAI::argSummary(argv), TSAI::argSummary(rv));
+        debug("getAsyncValue(%y): %y", TypeScriptProxy::valueNames(argv), TypeScriptProxy::valueNames(rv));
         return rv;
     }
 
@@ -2269,8 +2270,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         *binary bin = sendCommandArgs(NOTHING, cmd, (app, action, conn_name, conn_opts, req));
         *HashDataType rv = bin ? Serializable::deserialize(bin) : NOTHING;
         debug("getDynamicType(app %y action %y req %y conn_opts: %y): %y", app, action,
-            TSAI::argSummary(req), TSAI::argSummary(conn_opts),
-            TSAI::argSummary(rv));
+            TypeScriptProxy::valueNames(req), TypeScriptProxy::valueNames(conn_opts),
+            TypeScriptProxy::valueNames(rv));
         return rv;
     }
 
@@ -2282,8 +2283,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
         *binary bin = sendCommandArgs(NOTHING, PC_GET_DYNAMIC_OPTIONS, (app, action, conn_name, conn_opts, req));
         *hash<string, hash<ActionOptionInfo>> rv = bin ? Serializable::deserialize(bin) : NOTHING;
-        debug("getDynamicOptions(app %y action %y req %y): %y", app, action, TSAI::argSummary(req),
-            TSAI::argSummary(rv));
+        debug("getDynamicOptions(app %y action %y req %y): %y", app, action, TypeScriptProxy::valueNames(req),
+            TypeScriptProxy::valueNames(rv));
         return rv;
     }
 
@@ -2313,7 +2314,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 if (master_listener_stop) {
                     break;
                 }
-                TSAI::error("Master listener poll error: %s", get_exception_string(ex));
+                TSAI::error("Master listener poll error: %s", TSAI::getExceptionText(ex));
                 continue;
             }
             if (master_listener_stop) {
@@ -2327,7 +2328,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 if (master_listener_stop) {
                     break;
                 }
-                TSAI::error("Master listener accept error: %s", get_exception_string(ex));
+                TSAI::error("Master listener accept error: %s", TSAI::getExceptionText(ex));
                 continue;
             }
             if (s0) {
@@ -2362,8 +2363,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                             proxy = emap{v.pkey};
                         }
                         if (!proxy) {
-                            TSAI::error("Proxy connection: no proxy with an event source for key %y; known keys: %y; "
-                                "ignoring message: %y", v.pkey, keys emap, v);
+                            TSAI::error("Proxy connection: no proxy with an event source for the key of PID %y; "
+                                "known keys: %d; ignoring message: %y", v.pid, emap.size(),
+                                TypeScriptProxy::valueNames(v));
                             continue;
                         }
                         # the reference taken here can be the last one of the proxy when this returns, so the
@@ -2384,12 +2386,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                         q = qmap{v.pkey};
                     }
                     if (!q) {
-                        TSAI::error("Proxy connection: invalid proxy key %y; known keys: %y; ignoring message: %y",
-                            v.pkey, keys qmap, v);
+                        TSAI::error("Proxy connection: invalid proxy key of PID %y; known keys: %d; ignoring "
+                            "message: %y", v.pid, qmap.size(), TypeScriptProxy::valueNames(v));
                         continue;
                     }
-                    TSAI::debug("Got message from proxy PID %d: %y for proxy: %y", v.pid, TSAI::argSummary(v),
-                        v.pkey);
+                    TSAI::debug("Got message from proxy PID %d: %y", v.pid, TypeScriptProxy::valueNames(v));
                     hash<auto> msg = {
                         "cmd": CC_OK,
                         "socket": s0,
@@ -2413,7 +2414,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                     handed_off = True;
                     q.push(msg);
                 } catch (hash<ExceptionInfo> ex) {
-                    TSAI::error("Proxy connection: error processing request: %s", get_exception_string(ex));
+                    TSAI::error("Proxy connection: error processing request: %s", TSAI::getExceptionText(ex));
                 }
             }
         }
@@ -2611,7 +2612,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 reaped = p.wait(0ms);
             } catch (hash<ExceptionInfo> ex) {
                 @debug {
-                    TSAI::debug("Error polling unreaped child PID %d: %s", p.id(), get_exception_string(ex));
+                    TSAI::debug("Error polling unreaped child PID %d: %s", p.id(), TSAI::getExceptionText(ex));
                 }
             }
             if (!reaped) {
@@ -2641,7 +2642,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 to_close.close();
             } catch (hash<ExceptionInfo> ex) {
                 @debug {
-                    debug("Error closing command socket for PID %d: %s", target.id(), get_exception_string(ex));
+                    debug("Error closing command socket for PID %d: %s", target.id(), TSAI::getExceptionText(ex));
                 }
             }
         }
@@ -2688,7 +2689,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             target.terminate();
         } catch (hash<ExceptionInfo> ex) {
             term_failed = True;
-            error("Error terminating child PID %d: %s", pid, get_exception_string(ex));
+            error("Error terminating child PID %d: %s", pid, TSAI::getExceptionText(ex));
         }
         # invalidate this generation's command socket so a live child after failed termination (or a child
         # whose exit is not yet confirmed) cannot deliver late/stale replies to subsequent requests; preserves
@@ -2709,7 +2710,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         try {
             reaped = target.wait(timeout);
         } catch (hash<ExceptionInfo> ex) {
-            error("Error waiting for terminated child PID %d: %s", pid, get_exception_string(ex));
+            error("Error waiting for terminated child PID %d: %s", pid, TSAI::getExceptionText(ex));
             retainUnreapedProc(target);
             @debug {
                 *code pwh = test_post_wait_hook;
@@ -3113,7 +3114,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                     yaml = makeSend(cmd, {"no": no, "args": args});
                 }
                 reply_started = False;
-                debug("Sending command %y", TSAI::argSummary(yaml));
+                debug("Sending command %y (%d bytes)", cmd, yaml.size());
                 @debug {
                     # TEST: simulate the parent command send hitting the real Qore Socket::send()
                     # EPIPE shape (SOCKET-SEND-ERROR / "Broken pipe") that occurs when the child closes
@@ -3152,7 +3153,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 # a command whose answer has arrived is not sent again, also if the answer is an error, whatever its code
                 # or text is: only a command whose child has ended before it replied, or whose socket is closed, can be
                 if (answered || (pending && (reply_started || (ex.err != "SOCKET-NOT-OPEN" && !isChildEndError(ex))))) {
-                    error("Error running %y: %s", cmd, get_exception_string(ex));
+                    error("Error running %y: %s", cmd, TSAI::getExceptionText(ex));
                     rethrow;
                 }
                 # a call that can have changed something is not sent again when the child may have run it.  The child
@@ -3160,7 +3161,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 # that it had not read completely when it ended
                 if (once && sent && !isCommandUnread(ex)) {
                     error("The child process ended or closed its command socket before it answered %y; the call is not "
-                        "sent again: %s", cmd, get_exception_string(ex));
+                        "sent again: %s", cmd, TSAI::getExceptionText(ex));
                     throw "CHILD-PROCESS-ENDED", sprintf("the process that ran the call ended before it answered; "
                         "the call may have been carried out (%s: %s)", ex.err, ex.desc), {"err": ex.err,
                         "desc": ex.desc, "arg": ex.arg};
@@ -3180,7 +3181,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                     info("Restarting command due to error");
                     continue;
                 }
-                error("Error running %y: %s", cmd, get_exception_string(ex));
+                error("Error running %y: %s", cmd, TSAI::getExceptionText(ex));
                 rethrow;
             }
             break;
@@ -3219,7 +3220,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 error("Command %y ended without its complete reply; child process PID %d has been ended", cmd,
                     target ? target.id() : -1);
             } catch (hash<ExceptionInfo> ex) {
-                error("Error ending the child process after command %y: %s: %s", cmd, ex.err, ex.desc);
+                error("Error ending the child process after command %y: %s", cmd, TSAI::getErrorLine(ex));
             }
         });
     }
@@ -3336,6 +3337,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         }
         if (v.cmd == CC_ERR) {
             logChildOutput();
+            _ts_child_error = {"desc": v.ex.desc, "text": v.ex.text ?? v.ex.err};
             throw v.ex.err, v.ex.desc, v.ex.arg;
         }
         return v;
@@ -3360,7 +3362,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             try {
                 string str0 = s.recv(size - str.size(), 250ms);
                 str += str0;
-                debug("received %y (%d / %d)", str, str.size(), size);
+                debug("received %d / %d bytes", str.size(), size);
                 if (str.size() == size) {
                     return str;
                 }
@@ -3591,8 +3593,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                         @debug("JavaScriptProgramProxy::checkRestart() restart complete for PID %d", proc.id());
                     } catch (hash<ExceptionInfo> ex1) {
                         @debug("JavaScriptProgramProxy::checkRestart() restart failed for PID %d: %s",
-                            proc ? proc.id() : -1, get_exception_string(ex1));
-                        error("Error restarting child process: %s", get_exception_string(ex1));
+                            proc ? proc.id() : -1, TSAI::getExceptionText(ex1));
+                        error("Error restarting child process: %s", TSAI::getExceptionText(ex1));
                         if (ex1.err == "THREAD-CANCELLED" || ex1.err == "PROGRAM-INTERRUPTED") {
                             rethrow;
                         }
@@ -3786,7 +3788,7 @@ class EventListenerControl {
         } catch (hash<ExceptionInfo> ex) {
             # not expected: both ends of the pipe are open while this object exists, and the pipe holds far more
             # than the bytes of the stops
-            TSAI::error("Error waking up the event listener thread TID %d: %s", tid, get_exception_string(ex));
+            TSAI::error("Error waking up the event listener thread TID %d: %s", tid, TSAI::getExceptionText(ex));
         }
     }
 }

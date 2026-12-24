@@ -79,7 +79,7 @@ public class TypeScriptDataField inherits DataProvider::QoreDataField {
                 }
             } catch (hash<ExceptionInfo> ex) {
                 TSAI::error("Failed to retrieve dynamic type for field %y: %y: %s", name, call.label,
-                    get_exception_string(ex));
+                    TSAI::getExceptionText(ex));
             }
         }
         return QoreDataField::getType();
@@ -122,7 +122,7 @@ AbstractDataProviderType declared_type = field.getDeclaredType();
                 }
             } catch (hash<ExceptionInfo> ex) {
                 TSAI::error("Failed to retrieve default value for field %y: %y: %s", name, call.label,
-                    get_exception_string(ex));
+                    TSAI::getExceptionText(ex));
             }
         }
         return QoreDataField::getDefaultValue();

@@ -26,10 +26,11 @@
 %requires qore >= 2.0
 %modern
 
+%requires Util
 %requires yaml
 
 module TypeScriptProxy {
-    version = "1.0";
+    version = "1.1";
     desc = "User module providing definitions for a TypeScript proxy API";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -52,6 +53,13 @@ module TypeScriptProxy {
 */
 
 /** @page typescriptproxyreleasenotes TypeScriptProxy Release Notes
+
+    @section TypeScriptProxy_v1_1 TypeScriptProxy v1.1
+    - @ref TypeScriptProxy::TypeScriptProxy::valueNames() "valueNames()",
+      @ref TypeScriptProxy::TypeScriptProxy::exceptionText() "exceptionText()",
+      @ref TypeScriptProxy::TypeScriptProxy::withoutErrorData() "withoutErrorData()" and
+      @ref TypeScriptProxy::TypeScriptProxy::errorText() "errorText()" give what a log message can have of a value and
+      of an error
 
     @section TypeScriptProxy_v1_0 TypeScriptProxy v1.0
     - initial release

@@ -143,7 +143,7 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
                     updateOptionIntern(i.key, j.key, j.value, \action_ctx);
                 } catch (hash<ExceptionInfo> ex) {
                     TSAI::error("Error evaluating option functions in @%s/%s for %s option %y in table %y: %s", app,
-                        action, i.key, j.key, name, get_exception_string(ex));
+                        action, i.key, j.key, name, TSAI::getExceptionText(ex));
                 }
             }
         }
@@ -417,7 +417,8 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         }
         hash<auto> rv = i.getValue();
         if (i.next()) {
-            error("MULTIPLE-RECORDS-ERROR", "More than one record found for single-record search: %y", where_cond);
+            error("MULTIPLE-RECORDS-ERROR", "More than one record found for single-record search: %y",
+                TypeScriptProxy::valueNames(where_cond));
         }
         return rv;
     }

@@ -31,7 +31,7 @@
 # 3.12: DataProvider::getModuleHostHooks(); 3.31: a published REST schema keeps no types that it builds for code in a
 # sandbox
 %requires(reexport) DataProvider >= 3.31
-%requires(reexport) TypeScriptProxy
+%requires(reexport) TypeScriptProxy >= 1.1
 %requires ConnectionProvider
 %requires ProviderIndexUtil
 %requires RestClient
@@ -491,6 +491,10 @@ rest_modifiers: {
     - a data provider that gets another connection with
       @ref TypeScriptActionInterface::TypeScriptActionDataProviderBase::setConnection() "setConnection()" retrieves its
       types and options again
+    - log messages have the names of the options, arguments and answers of a call and the types of their values, but not
+      the values, and only the name and the message of an error that an app raises, also in the processes that the
+      server starts; the caller gets the same exception as before, except that the texts that the module adds to an
+      error have the names only; what an app writes to its console is logged as it is
     - the server that the user gives in an app's \c url connection option is the URL of the connection for the
       connection test and for the app's actions alike, with its scheme, port and path; this applies to the Baserow,
       Craft, NocoDB and SeaTable apps and to any app that has this option and no post-auth function; without the

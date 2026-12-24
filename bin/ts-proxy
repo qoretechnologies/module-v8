@@ -6,6 +6,7 @@
 %enable-all-warnings
 %modern
 
+%requires TypeScriptProxy >= 1.1
 %requires TypeScriptActionInterface
 %requires RestClient
 %requires Logger
@@ -78,7 +79,7 @@ class TsProxy inherits TypeScriptProxy {
         # we have to make sure that no further servers are started by the TypeScriptActionInterface module
         TypeScriptActionInterface::disableServerOnDemand();
 
-        info("Connecting to server at %y with key %y (logdir %y)", opts.socket, pkey, opts.logdir);
+        info("Connecting to server at %y (logdir %y)", opts.socket, opts.logdir);
         @debug {
             # TEST: a child that runs but never starts: it waits until it is terminated
             if (getenv("TS_PROXY_TEST_STARTUP_HANG")) {
@@ -117,7 +118,7 @@ class TsProxy inherits TypeScriptProxy {
             # with an exception waits for all of its threads, and an event function, which has no time limit, runs
             # until it is stopped, so a child whose parent has ended would never exit (module-v8#295)
             on_exit exit(1);
-            fatal("Error in the command loop: %s; terminating the process", get_exception_string(ex));
+            fatal("Error in the command loop: %s; terminating the process", TypeScriptProxy::exceptionText(ex));
         }
     }
 
@@ -227,7 +228,7 @@ class TsProxy inherits TypeScriptProxy {
                 if (ex.err == "SOCKET-TIMEOUT") {
                     continue;
                 }
-                error("Error processing command from parent: %s", get_exception_string(ex));
+                error("Error processing command from parent: %s", TypeScriptProxy::exceptionText(ex));
                 break;
             }
             @debug {
@@ -262,7 +263,7 @@ class TsProxy inherits TypeScriptProxy {
                 info("Child process PID %d exiting on parent's request", getpid());
                 break;
             }
-            debug("Got msg from server: %y", LoggerUtil::getArgSummary(h));
+            debug("Got msg from server: %y", TypeScriptProxy::valueNames(h));
             try {
                 switch (h.cmd) {
                     case PC_CALL:
@@ -309,11 +310,13 @@ class TsProxy inherits TypeScriptProxy {
                         throw "UNKNOWN-COMMAND", sprintf("Unknown command %y", h.cmd);
                 }
             } catch (hash<ExceptionInfo> ex) {
-                error("Error executing %y: %s", h.cmd, get_exception_string(ex));
+                error("Error executing %y: %s", h.cmd, TypeScriptProxy::exceptionText(ex));
                 string yaml = makeSend(CC_ERR, {
                     "ex": {
                         "err": ex.err,
                         "desc": get_exception_string(ex),
+                        # for the log of the parent (see exceptionText())
+                        "text": TypeScriptProxy::exceptionText(ex),
                     }
                 });
                 if (!safeSendParent(yaml)) {
@@ -341,9 +344,9 @@ class TsProxy inherits TypeScriptProxy {
         *hash<auto> rv = search.getValue();
         if (!rv.firstValue().lsize()) {
             remove search;
-            info("Search @%s complete -> %y", app, LoggerUtil::getArgSummary(rv));
+            info("Search @%s complete -> %y", app, TypeScriptProxy::valueNames(rv));
         } else {
-            info("Search @%s started -> %y", app, LoggerUtil::getArgSummary(rv));
+            info("Search @%s started -> %y", app, TypeScriptProxy::valueNames(rv));
         }
         string yaml = makeSend(CC_OK, {
             "rv": rv,
@@ -369,9 +372,9 @@ class TsProxy inherits TypeScriptProxy {
         *hash<auto> rv = search.getValue();
         if (!rv.firstValue().lsize()) {
             remove search;
-            info("Search complete -> %y", LoggerUtil::getArgSummary(rv));
+            info("Search complete -> %y", TypeScriptProxy::valueNames(rv));
         } else {
-            info("Retrieved records -> %y", LoggerUtil::getArgSummary(rv));
+            info("Retrieved records -> %y", TypeScriptProxy::valueNames(rv));
         }
         string yaml = makeSend(CC_OK, {
             "rv": rv,
@@ -490,7 +493,7 @@ class TsProxy inherits TypeScriptProxy {
             );
             info("Event function for @%s/%s: %s returned", call.app, call.action, call.key);
         } catch (hash<ExceptionInfo> ex) {
-            error("EVENT-THREAD-ERROR", "Exception in event thread: %s", get_exception_string(ex));
+            error("Exception in event thread: %s", TypeScriptProxy::exceptionText(ex));
         }
         @debug {
             # TEST: an event function that does not return when it is told to stop: once the event function has
@@ -515,7 +518,7 @@ class TsProxy inherits TypeScriptProxy {
                 safeSendEvent(event_socket, yaml);
             }
         } catch (hash<ExceptionInfo> ex) {
-            error("EVENT-THREAD-ERROR", "Exception in event thread: %s", get_exception_string(ex));
+            error("Exception in event thread: %s", TypeScriptProxy::exceptionText(ex));
         }
     }
 
@@ -581,7 +584,7 @@ class TsProxy inherits TypeScriptProxy {
 
     private getEventType(string app, string action, *string conn_name, *hash<auto> conn_opts, *hash<auto> options) {
         info("Get event type app: %y action: %y conn_opts: %y options: %y", app, action,
-            LoggerUtil::getArgSummary(conn_opts), LoggerUtil::getArgSummary(options));
+            TypeScriptProxy::valueNames(conn_opts), TypeScriptProxy::valueNames(options));
         TypeScriptActionInterface::initApp(app);
         TypeScriptActionInterface::initAppAction(app, action);
         TypeScriptActionEventDataProviderBase prov = getRequestProvider(
@@ -597,7 +600,7 @@ class TsProxy inherits TypeScriptProxy {
     private getDynamicOptions(string app, string action, *string conn_name, *hash<auto> conn_opts,
             *hash<auto> options) {
         info("Get dynamic options app: %y action: %y conn_opts: %y options: %y", app, action,
-            LoggerUtil::getArgSummary(conn_opts), LoggerUtil::getArgSummary(options));
+            TypeScriptProxy::valueNames(conn_opts), TypeScriptProxy::valueNames(options));
         TypeScriptActionInterface::initApp(app);
         TypeScriptActionInterface::initAppAction(app, action);
         TypeScriptActionDataProviderBase prov = getRequestProvider(TypeScriptActionInterface::getAppDataProvider(app)
@@ -613,7 +616,7 @@ class TsProxy inherits TypeScriptProxy {
 
     private getRequestType(string app, string action, *string conn_name, *hash<auto> conn_opts, *hash<auto> options) {
         info("Get request type app: %y action: %y conn_opts: %y options: %y", app, action,
-            LoggerUtil::getArgSummary(conn_opts), LoggerUtil::getArgSummary(options));
+            TypeScriptProxy::valueNames(conn_opts), TypeScriptProxy::valueNames(options));
         TypeScriptActionInterface::initApp(app);
         TypeScriptActionInterface::initAppAction(app, action);
         TypeScriptActionApiDataProvider prov = getRequestProvider(TypeScriptActionInterface::getAppDataProvider(app)
@@ -632,7 +635,7 @@ class TsProxy inherits TypeScriptProxy {
     private getResponseType(string app, string action, *string conn_name, *hash<auto> conn_opts,
             *hash<auto> options) {
         info("Get response type app: %y action: %y conn_opts: %y options: %y", app, action,
-            LoggerUtil::getArgSummary(conn_opts), LoggerUtil::getArgSummary(options));
+            TypeScriptProxy::valueNames(conn_opts), TypeScriptProxy::valueNames(options));
         TypeScriptActionInterface::initApp(app);
         TypeScriptActionInterface::initAppAction(app, action);
         TypeScriptActionApiDataProvider prov = getRequestProvider(TypeScriptActionInterface::getAppDataProvider(app)
@@ -766,7 +769,8 @@ class TsProxy inherits TypeScriptProxy {
     }
 
     private *bool retry(hash<ExceptionInfo> ex) {
-        fatal("Fatal error communicating with the server: %s; terminating the process", get_exception_string(ex));
+        fatal("Fatal error communicating with the server: %s; terminating the process",
+            TypeScriptProxy::exceptionText(ex));
         exit(1);
     }
 

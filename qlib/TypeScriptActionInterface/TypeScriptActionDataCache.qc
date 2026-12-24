@@ -23,6 +23,10 @@
 
 #! Main module namespace
 public namespace TypeScriptActionInterface {
+#! The last error of a helper process that this thread raised: \c desc is its text for the caller, which has the data
+#! of the error, and \c text the one for a log (see TSAI::getExceptionText())
+thread_local *hash<auto> _ts_child_error;
+
 class CacheEntry {
     public {
     }
@@ -32,6 +36,8 @@ class CacheEntry {
         Condition c();
         bool ready;
         hash<ExceptionInfo> ex;
+        #! The error of a helper process that the thread of the call had, for the log of each reader
+        *hash<auto> child_error;
         int waiting;
 
         auto val;
@@ -50,6 +56,9 @@ class CacheEntry {
         }
 
         if (ex) {
+            if (child_error) {
+                _ts_child_error = child_error;
+            }
             throw ex.err, ex.desc, ex.arg;
         }
         return val;
@@ -72,6 +81,12 @@ class CacheEntry {
         on_exit m.unlock();
 
         self.ex = ex;
+        # only if the error is that of a helper process: the thread can have the one of an earlier call
+        if (*string desc = _ts_child_error.desc) {
+            if (ex.desc.typeCode() == NT_STRING && ex.desc.find(desc) >= 0) {
+                child_error = _ts_child_error;
+            }
+        }
         cached = now_us();
         ready = True;
         if (waiting) {

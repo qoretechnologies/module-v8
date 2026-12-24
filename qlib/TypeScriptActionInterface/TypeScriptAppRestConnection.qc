@@ -1191,8 +1191,8 @@ hash<auto> metadata = client.introspectOAuth2Token(
             }
             info("Connection %y app %y post-auth adding options: %y", conn.name, conn.getAppName(), keys rv);
         } catch (hash<ExceptionInfo> ex) {
-            LoggerWrapper::error("Error executing %s for connection %y: %s: %s (new_opts: %y)", call.label, conn.name,
-                ex.err, ex.desc, keys new_opts);
+            LoggerWrapper::error("Error executing %s for connection %y: %s (new_opts: %y)", call.label, conn.name,
+                TSAI::getErrorLine(ex), keys new_opts);
             if (!refresh) {
                 TypeScriptAppRestConnection::raisePostAuthError(conn.getAppName(), call.label, ex);
             }
@@ -1978,8 +1978,14 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return TypeScriptSecretUrlScrubber::scrubText(text, urlh.path, secret_url_path);
     }
 
-    #! Scrubs a request-URI string when \a conn is a TypeScriptAppRestConnection with secret URL path masking
+    #! Returns a request or response line for an error text: without the user information and the query of a URL
+    /** If \a conn is a TypeScriptAppRestConnection with secret URL path masking, these segments are masked as well
+    */
     static *string scrubRequestUri(auto conn, *string uri) {
+        if (uri.val()) {
+            uri = regex_subst(uri, "://[^/?#@\\s]*@", "://", RE_Global);
+            uri = regex_subst(uri, "[?#]\\S*", "", RE_Global);
+        }
         if (uri.val() && conn instanceof TypeScriptAppRestConnection
                 && cast<TypeScriptAppRestConnection>(conn).hasSecretUrlPath()) {
             return cast<TypeScriptAppRestConnection>(conn).scrubSecretUrlText(uri);
@@ -2148,8 +2154,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 keys (new_opts + rv), keys resp);
             return rv;
         } catch (hash<ExceptionInfo> ex) {
-            LoggerWrapper::error("Error executing %s for connection %y: %s: %s (new_opts: %y)", call.label, name,
-                ex.err, ex.desc, keys new_opts);
+            LoggerWrapper::error("Error executing %s for connection %y: %s (new_opts: %y)", call.label, name,
+                TSAI::getErrorLine(ex), keys new_opts);
             # the token that was just authorized cannot be used without the function's options
             TypeScriptAppRestConnection::raisePostAuthError(app, call.label, ex);
         }
@@ -2418,7 +2424,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 val = regex_subst(val, "^https?://", scheme);
             } else if (!regex(val, "^" + scheme)) {
                 throw "TYPESCRIPT-REST-CONNECTION-ERROR", sprintf("URL option %y provides URL with invalid scheme "
-                    "for app: %y; expecting scheme %y", opt, val, scheme);
+                    "for app: %y; expecting scheme %y", opt,
+                    TypeScriptSecretUrlScrubber::maskSafeUrl(get_masked_url(val), True), scheme);
             }
             rv.url = val;
         }
@@ -2669,7 +2676,9 @@ public class TypeScriptAwsAppRestClient inherits TypeScriptAppRestClient {
         hdr.Authorization = sprintf("%s Credential=%s/%s, SignedHeaders=%s, Signature=%s", AwsSignatureAlgorithm,
             aws_keyid, scope, signed_headers, sig);
 
-        debug("sending (signed) %y: path: %y body: %d bytes hdr: %y", method, path, body.size(), hdr);
+        # the path without its query, and the names of the headers
+        debug("sending (signed) %y: path: %y body: %d bytes hdr: %y", method, path.split("?")[0], body.size(),
+            keys hdr);
     }
 
     string getSignature(string http_method, string path, reference<hash<auto>> hdr, *data body, date gmtime,

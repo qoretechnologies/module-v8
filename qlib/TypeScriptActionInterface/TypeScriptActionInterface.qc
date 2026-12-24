@@ -1495,7 +1495,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         JavaScriptProgramPool pool;
         bool first;
         on_error TSAI::error("TypeScriptActionInterface: error registering app %y: %s", app.name,
-            get_exception_string($1));
+            TSAI::getExceptionText($1));
         try {
             hash<auto> pool_info = TsaiProcessState::Internal.poolGetPoolInfo(pgm);
             pool = pool_info.pool;
@@ -1536,7 +1536,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         JavaScriptProgramPool pool;
         bool first;
         on_error TSAI::error("TypeScriptActionInterface: error registering existing app %y: %s", app.name,
-            get_exception_string($1));
+            TSAI::getExceptionText($1));
         try {
             hash<auto> pool_info = TsaiProcessState::Internal.poolGetPoolInfo(pgm);
             pool = pool_info.pool;
@@ -1573,7 +1573,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         JavaScriptProgramPool pool;
         bool first;
         on_error TSAI::error("TypeScriptActionInterface: error registering app %y action %y: %s", action.app,
-            action.action, get_exception_string($1));
+            action.action, TSAI::getExceptionText($1));
         try {
             hash<auto> pool_info = TsaiProcessState::Internal.poolGetPoolInfo(pgm);
             pool = pool_info.pool;
@@ -1787,7 +1787,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             if (dynamic_info) {
                 app += dynamic_info;
                 DynamicAppContextHelper::addApp(app.name);
-                TSAI::info("Registering dynamic app with info: %N", dynamic_info);
+                TSAI::info("Registering dynamic app with info: %y", TypeScriptProxy::valueNames(dynamic_info));
             }
             TypeScriptActionInterface::normalizeProviderSchemaVersion(\app,
                 "app", app.name);
@@ -2367,7 +2367,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                     || ex.err =~ /^(THREAD-CANCELLED|PROGRAM-INTERRUPTED|SANDBOX-.*|.*-LIMIT.*)$/) {
                     rethrow;
                 }
-                TSAI::debug("app %y action %y cannot be registered: %s: %s", app, action, ex.err, ex.desc);
+                TSAI::debug("app %y action %y cannot be registered: %s", app, action, TSAI::getErrorLine(ex));
             }
         }
     }
@@ -2405,7 +2405,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         on_error {
             DataProviderActionCatalog::reportInitializationFailure("app", app.name, NOTHING, $1,
                 TypeScriptActionInterface::getModulePath());
-            TSAI::error("%s", get_exception_string($1));
+            TSAI::error("%s", TSAI::getExceptionText($1));
         }
         string appname = app.name.lwr();
 
@@ -2836,7 +2836,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         on_error {
             DataProviderActionCatalog::reportInitializationFailure("app", app.name, NOTHING, $1,
                 TypeScriptActionInterface::getModulePath());
-            TSAI::error("%s", get_exception_string($1));
+            TSAI::error("%s", TSAI::getExceptionText($1));
         }
 
         string appname = app.name.lwr();
@@ -3163,7 +3163,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             registerAppChildDataProvider(app, prov);
             return True;
         } catch (hash<ExceptionInfo> ex) {
-            TSAI::warn("Failed to register child provider of app %y: %s: %s", app, ex.err, ex.desc);
+            TSAI::warn("Failed to register child provider of app %y: %s", app, TSAI::getErrorLine(ex));
         }
         return False;
     }
@@ -5361,7 +5361,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         # the connection map is process-wide; refused before the options are read (qoretechnologies/qore#7185)
         TsaiProcessState::checkHostScope("execute an action with a TypeScript action test connection");
         on_error if (!silent) {
-            printf("%s\n", get_exception_string($1));
+            printf("%s\n", TSAI::getExceptionText($1));
         }
         return TypeScriptActionInterface::execAppActionIntern(app, action, connection, opts ? opts.toData() : NOTHING,
             request_options ? request_options.toData() : NOTHING);
@@ -5954,7 +5954,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                     attr -= "get_default_value";
                 } catch (hash<ExceptionInfo> ex) {
                     TSAI::error("Failed to retrieve default value for field %y: %y: %s", f.getName(),
-                        call.label ?? attr.get_default_value, get_exception_string(ex));
+                        call.label ?? attr.get_default_value, TSAI::getExceptionText(ex));
                 }
                 attr -= "default_ref_data";
                 f.replaceAttributes(attr);
@@ -6207,6 +6207,35 @@ class TSAI inherits TypeScriptActionInterface {
         TSAI::logIntern(LoggerLevel::LevelFatal, fmt, argv, stderr);
     }
 
+    #! Returns the text of an exception for a log, without the data of errors (see TypeScriptProxy::exceptionText())
+    static string getExceptionText(hash<ExceptionInfo> ex) {
+        return TypeScriptProxy::exceptionText(TSAI::withoutChildData(ex));
+    }
+
+    #! Returns the code and the text of an exception for a log, on one line and without the data of errors
+    static string getErrorLine(hash<ExceptionInfo> ex) {
+        ex = TypeScriptProxy::withoutErrorData(TSAI::withoutChildData(ex));
+        return sprintf("%s: %s", ex.err, TSAI::firstLine(ex.desc));
+    }
+
+    #! Replaces the text of an error of a helper process, which has the data of the error, by the one for a log
+    private:internal static hash<ExceptionInfo> withoutChildData(hash<ExceptionInfo> ex) {
+        if (*string desc = _ts_child_error.desc) {
+            # text can have been added to it on the way to here
+            if (ex.desc.typeCode() == NT_STRING && ex.desc.find(desc) >= 0) {
+                ex.desc = replace(ex.desc, desc, _ts_child_error.text);
+                if (ex.err == "JAVASCRIPT-ASYNC-ERROR") {
+                    # the text of this error is made from the message in its argument
+                    ex.arg = {"message": ex.desc};
+                }
+            }
+        }
+        if (ex.next) {
+            ex.next = TSAI::withoutChildData(ex.next);
+        }
+        return ex;
+    }
+
     static logArgs(Logger::LoggerLevel level, string fmt, *list<auto> args) {
         TSAI::logIntern(level, fmt, args, stderr);
     }
@@ -6251,7 +6280,7 @@ class TSAI inherits TypeScriptActionInterface {
     */
     static logIntern(Logger::LoggerLevel level, string fmt, *list<auto> args, File out) {
         if (TSAI::forTenant()) {
-            # the arguments are summarized first (see argSummary()): the message is formatted whatever the level
+            # the arguments are summarized first (see argsSummary()): the message is formatted whatever the level
             string msg = vsprintf(fmt, TSAI::firstLines(TSAI::argsSummary(args)));
             msg = TSAI::firstLine(msg);
             if (msg.length() > MaxTenantMessage) {
@@ -6267,39 +6296,29 @@ class TSAI inherits TypeScriptActionInterface {
         }
     }
 
-    #! The most values that argSummary() walks in a value
+    #! The most values that argsSummary() walks in the arguments of a message
     const MaxSummaryValues = 100;
 
-    #! The most elements of a list or a hash that argSummary() gives
+    #! The most elements of a list or a hash that argsSummary() gives
     const MaxSummaryElements = 20;
 
-    #! The deepest nesting that argSummary() gives
+    #! The deepest nesting that argsSummary() gives
     const MaxSummaryDepth = 8;
 
-    #! Returns a summary of a value for a log message: at most 100 of its values, 20 elements of a list or a hash and
-    #! 8 levels of nesting
-    /** A value of a caller, such as a tenant's request, is logged with this summary: LoggerUtil::getArgSummary() and
-        a format such as \c "%y" walk every path of a value, and a value that holds its lists or hashes more than once
-        (n levels of a list that holds the level below it twice) has 2^n paths, which they would walk all, also when
-        the message is not logged; this summary walks at most 100 values (qoretechnologies/qore#9266).  Strings are
-        cut as LoggerUtil::getArgSummary() cuts them, and an object is given as the name of its class.
-
-        @param v the value
-
-        @return the summary: a list or a hash cut where a limit is reached, with a string that says what was left out
+    #! Returns the summary of each argument of a log message: at most 100 of their values, 20 elements of a list or a
+    #! hash and 8 levels of nesting
+    /** A format such as \c "%y" walks every path of a value, and a value that holds its lists or hashes more than once
+        (n levels of a list that holds the level below it twice) has 2^n paths, which it would walk all, also when the
+        message is not logged (qoretechnologies/qore#9266).  Strings are cut as LoggerUtil::getArgSummary() cuts them,
+        and an object is given as the name of its class.  The values are shown: a value of a caller is logged with
+        TypeScriptProxy::valueNames()
     */
-    static auto argSummary(auto v) {
-        int budget = MaxSummaryValues;
-        return TSAI::argSummaryIntern(v, 0, \budget);
-    }
-
-    #! Returns the summary of each argument of a log message, with the limits of argSummary() for all of them
     static *list<auto> argsSummary(*list<auto> args) {
         int budget = MaxSummaryValues;
         return map TSAI::argSummaryIntern($1, 0, \budget), args;
     }
 
-    #! Returns the summary of a value (see argSummary()); \a budget is the number of values that may still be walked
+    #! Returns the summary of a value (see argsSummary()); \a budget is the number of values that may still be walked
     private:internal static auto argSummaryIntern(auto v, int depth, reference<int> budget) {
         switch (v.typeCode()) {
             case NT_LIST: {

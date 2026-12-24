@@ -253,7 +253,7 @@ function setenv(vr, value) {
             return pool;
         } catch (hash<ExceptionInfo> ex) {
             TsaiProcessState::Internal.reportDiscoverySourceFailure(path, ex);
-            TSAI::error("Error loading TypeScript action script %y: %s", path, get_exception_string(ex));
+            TSAI::error("Error loading TypeScript action script %y: %s", path, TSAI::getExceptionText(ex));
         }
     }
 

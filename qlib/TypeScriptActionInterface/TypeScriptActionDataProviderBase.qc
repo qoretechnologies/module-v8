@@ -331,7 +331,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         on_error rethrow $1.err, sprintf("%s (context: %s)", $1.desc, api.label);
 
         TSAI::debug("TypeScriptActionDataProviderBase::getAsyncValueArgs(): api: %y args: %y cache_opts keys: %y "
-            "use_cache: %y _ts_no_io: %y", api.label, TSAI::argSummary(args), keys cache_opts,
+            "use_cache: %y _ts_no_io: %y", api.label, TypeScriptProxy::valueNames(args), keys cache_opts,
             use_cache, _ts_no_io);
         # a tenant's call never uses the cache: its entries are shared by all callers
         if (_ts_no_io || (!cache_opts && !use_cache) || TenantActionRunner::isTenantCall(logger)) {
@@ -348,7 +348,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             on_error defer_thread_cancel(\entry.cancel(), $1);
             TSAI::debug("Executing; cache key: %y", key);
             entry.setValue(TypeScriptActionDataProviderBase::execAsyncValueArgs(logger, api, args));
-            TSAI::debug("GOT: %N", entry.getValue());
+            TSAI::debug("GOT: %y", TypeScriptProxy::valueNames(entry.getValue()));
         } else {
             TSAI::debug("Using cached value; cache key: %y", key);
         }
@@ -410,8 +410,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         }
         date start = now_us();
         on_exit TSAI::debug("perf: %y get async value: %y (args: %y)", api.label, now_us() - start,
-            TSAI::argSummary(args));
-        on_error TSAI::error("%s", get_exception_string($1));
+            TypeScriptProxy::valueNames(args));
+        on_error TSAI::error("%s", TSAI::getExceptionText($1));
 
         # sandboxed code: the call is made by TenantActionRunner, in the tenant's own program, or refused; this is the
         # module's single path into an app's code for sandboxed code (see TenantActionRunner::dispatch())
@@ -528,14 +528,15 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             return;
         }
         date start = now_us();
-        on_exit TSAI::debug("perf: %y direct async value: %y (args: %y)", api.label, now_us() - start, args);
-        on_error TSAI::error("%s", get_exception_string($1));
+        on_exit TSAI::debug("perf: %y direct async value: %y (args: %y)", api.label, now_us() - start,
+            TypeScriptProxy::valueNames(args));
+        on_error TSAI::error("%s", TSAI::getExceptionText($1));
 
         auto v;
         try {
             v = call_function_args(api.async_call, args);
         } catch (hash<ExceptionInfo> ex) {
-            TSAI::error("%y: error making async JavaScript request: %s", api.label, get_exception_string(ex));
+            TSAI::error("%y: error making async JavaScript request: %s", api.label, TSAI::getExceptionText(ex));
             rethrow;
         }
         auto rv;
@@ -617,11 +618,9 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     if (err instanceof JavaScriptObject) {
                         err = err.toData();
                     }
-                    TSAI::debug("Async error result: %y", rv);
-                    TSAI::error("Async error: %y", err);
                 }
             } catch (hash<ExceptionInfo> ex) {
-                TSAI::error("Error waiting for async JavaScript request %y: %s", api.label, get_exception_string(ex));
+                TSAI::error("Error waiting for async JavaScript request %y: %s", api.label, TSAI::getExceptionText(ex));
                 rethrow;
             }
 
@@ -629,8 +628,9 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 string desc;
                 hash<auto> arg;
                 TypeScriptActionDataProviderBase::processError(\desc, \arg, errloc, err);
-                TSAI::error("JAVASCRIPT-ASYNC-ERROR: Async JavaScript request returned an error %y: %s (%y)",
-                    api.label, desc, arg);
+                # not the data of the error, which can have the request with its credentials
+                TSAI::error("JAVASCRIPT-ASYNC-ERROR: Async JavaScript request returned an error %y (%s): %s", api.label,
+                    errloc, TypeScriptProxy::errorText(err));
                 throw "JAVASCRIPT-ASYNC-ERROR", desc, arg;
             }
         } else {
@@ -643,14 +643,14 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             rv = map $1.toData(), rv;
         }
 
-        TSAI::debug("Async result: %y", rv);
+        TSAI::debug("Async result: %y", TypeScriptProxy::valueNames(rv));
 
         if (!exists err && api.post_processing) {
             try {
                 api.post_processing(logger, api, args, \rv);
-                TSAI::debug("Post-processed async result: %y", rv);
+                TSAI::debug("Post-processed async result: %y", TypeScriptProxy::valueNames(rv));
             } catch (hash<ExceptionInfo> ex) {
-                TSAI::error("Error post processing call result %y: %s", api.label, get_exception_string(ex));
+                TSAI::error("Error post processing call result %y: %s", api.label, TSAI::getExceptionText(ex));
                 rethrow;
             }
         }
@@ -818,7 +818,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     private *hash<string, hash<ActionOptionInfo>> getActionOptionsWithOptionsCached(hash<auto> options) {
         *hash<auto> slice = dmap{keys options};
         if (!slice) {
-            TSAI::debug("getActionOptionsWithOptions() options: %y dmap: %y no data in slice", options, keys dmap);
+            TSAI::debug("getActionOptionsWithOptions() options: %y dmap: %y no data in slice",
+                TypeScriptProxy::valueNames(options), keys dmap);
             return;
         }
         # a tenant's call is made on the direct path, and its result is not kept with those of other calls
@@ -832,20 +833,23 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         *hash<string, hash<ActionOptionInfo>> rv;
         if (tenant || TSAI::checkInProcessServer()) {
             # in-process pool uses the same path as direct execution
-            TSAI::debug("getActionOptionsWithOptions() in-process pool exec options: %y slice: %y", options,
+            TSAI::debug("getActionOptionsWithOptions() in-process pool exec options: %y slice: %y",
+                TypeScriptProxy::valueNames(options),
                 keys slice);
             rv = getActionOptionsWithOptionsIntern({
                 "app": app,
                 "action": action,
             }, slice, options, tenant);
         } else if (TSAI::checkServer()) {
-            TSAI::debug("Starting proxy for app %y action %y: plain dynamic type with args: %y", app, action, options);
+            TSAI::debug("Starting proxy for app %y action %y: plain dynamic type with args: %y", app, action,
+                TypeScriptProxy::valueNames(options));
             JavaScriptProgramProxy proxy = TsaiProcessState::server.get();
             on_exit TsaiProcessState::server.release(proxy);
             TSAI::debug("Proxy started for app %y action %y: plain dynamic type with args", app, action);
             rv = proxy.getDynamicOptions(app, action, conn.name, conn.getRealOptions(), options);
         } else {
-            TSAI::debug("getActionOptionsWithOptions() exec options: %y slice: %y", options, keys slice);
+            TSAI::debug("getActionOptionsWithOptions() exec options: %y slice: %y",
+                TypeScriptProxy::valueNames(options), keys slice);
             rv = getActionOptionsWithOptionsIntern({
                 "app": app,
                 "action": action,
@@ -888,7 +892,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             type = getDynamicOptionTypeIntern(rt, slice, req);
         } else if (TSAI::checkServer()) {
             TSAI::debug("Starting proxy for app %y action %y: dynamic type with args: %y", app, action,
-                TSAI::argSummary(req));
+                TypeScriptProxy::valueNames(req));
             JavaScriptProgramProxy proxy = TsaiProcessState::server.get();
             on_exit TsaiProcessState::server.release(proxy);
             TSAI::debug("Proxy started for app %y action %y: dynamic type with args", app, action);
@@ -908,7 +912,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         foreach hash<auto> i in (slice.pairIterator()) {
             auto val = req{i.key};
             debug("Retrieving options dependent on option %y, value %y for data provider %y type %y", i.key,
-                TSAI::argSummary(val), getName(), type);
+                TypeScriptProxy::valueNames(val), getName(), type);
             auto res = getAsyncValueWithCache(i.value, req, cinfo);
             if (!exists res) {
                 continue;
@@ -939,7 +943,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         foreach hash<auto> i in (slice.pairIterator()) {
             auto val = options{i.key};
             info("Retrieving options dependent on option %y = %y for dynamic options for data provider %y",
-                i.key, TSAI::argSummary(val), getName());
+                i.key, TypeScriptProxy::valueNames(val), getName());
             auto res = getAsyncValueWithCache(i.value, options, cinfo);
             if (!exists res) {
                 continue;
@@ -948,7 +952,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 throw "DATA-PROVIDER-DYNAMIC-TYPE-ERROR", sprintf("JavaScript 'get_dependent_options()' function "
                     "returned type %y; expecting \"hash\"", res.fullType());
             }
-            info("Got %y = %y", i.key, TSAI::argSummary(res));
+            info("Got %y = %y", i.key, TypeScriptProxy::valueNames(res));
             keepDeclaredFunctions();
             AnswerFunctionsHelper afh();
             foreach hash<auto> j in (res.pairIterator()) {
@@ -1028,10 +1032,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         if (*hash<AsyncCallInfo> ref_api = omap{type}) {
             *hash<DataContextInfo> arg = getCallContextInfo(action_opts);
             debug("Retrieving %sreference data with JS for data provider %y type %y arg: %y (deps: %y)", rtype,
-                getName(), type, TSAI::argSummary(arg), depmap);
+                getName(), type, TypeScriptProxy::valueNames(arg), TypeScriptProxy::valueNames(depmap));
             *softlist<auto> l = getAsyncValueWithCache(ref_api, action_opts, arg);
             debug("Got %sreference data for data provider %y type %y: %y", rtype, getName(), type,
-                TSAI::argSummary(l));
+                TypeScriptProxy::valueNames(l));
             if (!l) {
                 return ();
             }
@@ -1052,7 +1056,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     h.desc = h.short_desc.val() ? h.short_desc : (h.display_name ?? h.value.toString());
                 }
             }
-            on_error rethrow $1.err, sprintf("%s (l: %y)", $1.desc, l);
+            on_error rethrow $1.err, sprintf("%s (l: %y)", $1.desc, TypeScriptProxy::valueNames(l));
             return map cast<hash<AllowedValueInfo>>($1), l;
         } else if (*hash<RestGetAllowedValuesInfo> ref_rest = romap{type}) {
             if (!rest) {
@@ -1072,10 +1076,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 || !SandboxManager::isProcessWideRegistrationAllowed()) {
                 hash<auto> info;
                 debug("Retrieving %sreference data with REST for data provider %y type %y: %s %s", rtype, getName(),
-                    type, ref_rest.method, path);
+                    type, ref_rest.method, ref_rest.path);
                 on_error rethrow $1.err, sprintf("%s: info: %y", $1.desc, {
                     "request-uri": TypeScriptAppRestConnection::scrubRequestUri(conn, info."request-uri"),
-                    "response-uri": info."response-uri",
+                    "response-uri": TypeScriptAppRestConnection::scrubRequestUri(conn, info."response-uri"),
                 });
                 resp = rest.doRequest(ref_rest.method, path, ref_rest.body, \info, NOTHING, ref_rest.headers);
             } else {
@@ -1090,10 +1094,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
 
                     hash<auto> info;
                     debug("Retrieving %sreference data with REST for data provider %y type %y: %s %s", rtype,
-                        getName(), type, ref_rest.method, path);
+                        getName(), type, ref_rest.method, ref_rest.path);
                     on_error rethrow $1.err, sprintf("%s: info: %y", $1.desc, {
                         "request-uri": TypeScriptAppRestConnection::scrubRequestUri(conn, info."request-uri"),
-                        "response-uri": info."response-uri",
+                        "response-uri": TypeScriptAppRestConnection::scrubRequestUri(conn, info."response-uri"),
                     });
                     entry.setValue(rest.doRequest(ref_rest.method, path, ref_rest.body, \info, NOTHING,
                         ref_rest.headers));
@@ -1102,7 +1106,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             }
 
             debug("Got %sreference data with REST for data provider %y type %y: %y", rtype, getName(), type,
-                TSAI::argSummary(resp));
+                TypeScriptProxy::valueNames(resp));
             *softlist<hash<AllowedValueInfo>> rv = getAllowedValues(resp, ref_rest.values.split(".")) ?? ();
             if (rv && ref_rest.display_names.val()) {
                 getAttributes("display_name", type, resp, ref_rest.display_names.split("."), \rv);
@@ -1114,7 +1118,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 getAttributes("short_desc", type, resp, ref_rest.short_descs.split("."), \rv);
             }
             debug("Got %sreference data with REST for data provider %y type %y allowed values: %y", rtype, getName(),
-                type, TSAI::argSummary(rv));
+                type, TypeScriptProxy::valueNames(rv));
             return rv;
         }
     }
@@ -1134,10 +1138,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         if (*hash<AsyncCallInfo> ref_api = dvmap{type}) {
             *hash<DataContextInfo> arg = getCallContextInfo(action_opts);
             debug("Retrieving a reference data value with JS for data provider %y type %y arg: %y (deps: %y)",
-                getName(), type, TSAI::argSummary(arg), depmap);
+                getName(), type, TypeScriptProxy::valueNames(arg), TypeScriptProxy::valueNames(depmap));
             auto rv = getAsyncValueWithCache(ref_api, action_opts, arg);
             debug("Reference data value for data provider %y type %y: %y", getName(), type,
-                TSAI::argSummary(rv));
+                TypeScriptProxy::valueNames(rv));
             if (rv.typeCode() == NT_LIST && (rv[0] instanceof JavaScriptObject)) {
                 rv = map $1.toData(), rv;
             }
@@ -1226,7 +1230,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     private *DataProvider::AbstractDataProviderType getDynamicTypeIntern(string dtype,
             reference<hash<DynamicTypeInfo>> type_info, *hash<auto> opts = TSAI::getDataContext(),
             *hash<string, hash<AsyncCallInfo>> dtmap) {
-        on_error LoggerWrapper::error("Error acquiring dynamic %s type: %s", dtype, get_exception_string($1));
+        on_error LoggerWrapper::error("Error acquiring dynamic %s type: %s", dtype, TSAI::getExceptionText($1));
         *AbstractDataProviderType type = type_info.resolved_type ?? type_info.type;
         if (type_info.get_dynamic_type && !type_info.dynamic_type_done) {
             auto res = callDynamicType(type_info.get_dynamic_type, opts);
@@ -1265,7 +1269,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     && fields{i.key} && (*softlist<string> deps = fields{i.key}.getAttributes().depends_on)
                     && opts{deps}.size() != deps.size()) {
                     debug("Skipping dynamic %s type for option %y for data provider %y; deps %y not satisfied (%y)",
-                        dtype, i.key, getName(), deps, opts{deps});
+                        dtype, i.key, getName(), deps, keys opts{deps});
                     skipped = True;
                     continue;
                 }
@@ -1289,7 +1293,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     type_info.dtfields{i.key} = field;
                 } catch (hash<ExceptionInfo> ex) {
                     LoggerWrapper::error("Error acquiring dynamic %s type for option %y: %s", dtype, i.key,
-                        get_exception_string(ex));
+                        TSAI::getExceptionText(ex));
                     err = True;
                 }
             }
@@ -1330,13 +1334,13 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             && (exists (auto v = action_opts{cuo.option}))) {
             *hash<DataContextInfo> arg = getCallContextInfo(action_opts);
             debug("Retrieving connection update data with JS for data provider %y option: %s = %y arg: %y",
-                getName(), cuo.option, TSAI::argSummary(v), TSAI::argSummary(arg));
+                getName(), cuo.option, TypeScriptProxy::valueNames(v), TypeScriptProxy::valueNames(arg));
             *string new_url = getAsyncValue(cuo."code", arg);
-            debug("Connection update data with JS for data provider %y new URL: %y", getName(), new_url);
+            debug("Connection update data with JS for data provider %y new URL: %y", getName(), exists new_url);
             if (exists new_url) {
                 string url = rest.getURL();
                 if (url != new_url) {
-                    debug("Connection update data with JS for data provider %y new URL: %y", getName(), new_url);
+                    debug("Connection update data with JS for data provider %y new URL: %y", getName(), exists new_url);
                     rest.setURL(new_url);
                 }
             }
