@@ -88,7 +88,8 @@ public class TypeScriptAppRestClient inherits RestClient {
     #! calls the base class HTTPClient constructor and optionally connects to the REST server
     constructor(TypeScriptAppRestConnection conn, hash<auto> opts, *softbool do_not_connect)
             : RestClient(TypeScriptAppRestClient::getRestClientOptions(opts, conn.getAppName()), True) {
-        self.conn := conn;
+        # a strong reference: for code that was lent the connection, only the client has the copy that it is made from
+        self.conn = conn;
         post_auth = TsaiProcessState::getPostAuthCall(conn.getAppName());
         post_auth_code = TsaiProcessState::getPostAuthCodeCall(conn.getAppName());
         oauth1_opts = TypeScriptAppRestClient::extractOAuth1Options(opts, conn.getAppName());
