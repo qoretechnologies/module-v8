@@ -176,6 +176,17 @@
       Google Ads moves to \c google-ads-api 26.1.0 and API version \c v26, and the catalogue needs Node 22.12 or
       later to load it (see \c ts/DEPENDENCIES.md)
       (<a href="https://github.com/qoretechnologies/module-v8/issues/389">issue 389</a>)
+    - Outlook, Teams: the start and the end of an event or meeting are sent as the local time in the chosen time zone;
+      Outlook sent the local time of the server and Teams the time in UTC, both with the name of the chosen time zone, so
+      that the event could be created at another hour.
+      With the time zone \c "Europe/Berlin", 09:00 that a user in Berlin picks in the form (stored as
+      \c "2026-07-16T07:00:00.000Z") is 09:00 in Berlin, whatever the time zone of the server is.
+      @b Behaviour @b change: a date value that was made without an offset, which only code or a step written by hand can
+      have, is a time in the time zone of the server, not in the chosen one: with a server in UTC and
+      \c "Europe/Berlin", the date value \c 2026-07-16T09:00:00 is now 11:00 in Berlin, and was 09:00 before; give the
+      offset, as in \c 2026-07-16T09:00:00+02:00.  A text is refused for these options, as before.
+      The time zone must be an IANA name or a Windows name in the table of the Unicode CLDR; an event with another name is
+      refused before it is sent
     - Firestore: the names in a request's path (the document ID, the collections and documents of a path, and the project)
       are sent percent-encoded, as Firestore's REST API requires; names can have \c "#", \c "?" and \c "%".
       @b Behaviour @b change: a name is literal text, so \c "%23" in a name is sent as \c "%2523", and a document ID

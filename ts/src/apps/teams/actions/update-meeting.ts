@@ -8,6 +8,7 @@ import { TEAMS_APP_NAME } from '../constants';
 import { getTeamsChannelIdAllowedValues } from '../helpers/get-channel-id-allowed-values';
 import { getTeamsAttendeesAllowedValues } from '../helpers/get-attendee-allowed-values';
 import { getTeamsTeamIdAllowedValues } from '../helpers/get-team-id-allowed-values';
+import { getOutlookEventTime } from '../../outlook/helpers/get-event-time';
 import { getOutlookTimezonesAllowedValues } from '../../outlook/helpers/get-timezone-allowed-values';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
@@ -154,18 +155,8 @@ const UpdateTeamsMeeting = QoreAppCreator.createLocalizedAction<typeof options>(
       }
 
       if (startDateTime && endDateTime) {
-        const startDate = new Date(startDateTime);
-        const endDate = new Date(endDateTime);
-
-        meetingBody.start = {
-          dateTime: startDate.toISOString(),
-          timeZone: timeZone || 'UTC',
-        };
-
-        meetingBody.end = {
-          dateTime: endDate.toISOString(),
-          timeZone: timeZone || 'UTC',
-        };
+        meetingBody.start = getOutlookEventTime('startDateTime', startDateTime, timeZone || 'UTC');
+        meetingBody.end = getOutlookEventTime('endDateTime', endDateTime, timeZone || 'UTC');
       }
 
       if (content !== undefined) {

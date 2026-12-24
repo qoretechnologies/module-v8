@@ -8,6 +8,7 @@ import { TEAMS_APP_NAME } from '../constants';
 import { getTeamsChannelIdAllowedValues } from '../helpers/get-channel-id-allowed-values';
 import { getTeamsAttendeesAllowedValues } from '../helpers/get-attendee-allowed-values';
 import { getTeamsTeamIdAllowedValues } from '../helpers/get-team-id-allowed-values';
+import { getOutlookEventTime } from '../../outlook/helpers/get-event-time';
 import { getOutlookTimezonesAllowedValues } from '../../outlook/helpers/get-timezone-allowed-values';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
@@ -142,9 +143,6 @@ const CreateTeamsMeeting = QoreAppCreator.createLocalizedAction<typeof options>(
     const client = createMicrosoftGraphClient(token!);
 
     try {
-      const startIso = startDate.toISOString();
-      const endIso = endDate.toISOString();
-
       const attendeesList = attendees.map((email: string) => ({
         emailAddress: {
           address: email,
@@ -154,14 +152,8 @@ const CreateTeamsMeeting = QoreAppCreator.createLocalizedAction<typeof options>(
 
       const meetingBody: any = {
         subject,
-        start: {
-          dateTime: startIso,
-          timeZone,
-        },
-        end: {
-          dateTime: endIso,
-          timeZone,
-        },
+        start: getOutlookEventTime('startDateTime', startDate, timeZone),
+        end: getOutlookEventTime('endDateTime', endDate, timeZone),
         isOnlineMeeting,
       };
 
