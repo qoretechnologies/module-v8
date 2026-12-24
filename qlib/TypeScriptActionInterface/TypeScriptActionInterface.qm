@@ -83,7 +83,7 @@ module TypeScriptActionInterface {
     };
     # every tenant's event source is stopped and its program freed when the module is unloaded
     del = sub () {
-        TenantActionRunner::shutdown();
+        TenantActionRunner::close();
     };
     # THREAD_CONTROL: the module starts its own background tasks
     # PROCESS_CONTROL: its init registers data provider factory (process-wide registrations)

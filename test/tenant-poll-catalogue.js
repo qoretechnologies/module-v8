@@ -5,11 +5,28 @@
 
 const http = require('http');
 
-// a program that is built while this file is there waits until it is gone: a slow build; the test sets the path
+// a program that is built while this file is there waits until it is gone: a slow build; the test sets the path.  A FIFO
+// that the file names is told that the build waits
 const holdFile = '%HOLD-FILE%';
 {
     const fs = require('fs');
-    while (fs.existsSync(holdFile)) {
+    if (fs.existsSync(holdFile)) {
+        let fd;
+        try {
+            const fifo = fs.readFileSync(holdFile, 'utf8');
+            if (fifo) {
+                // opened for reading too, so that the call does not wait for a reader
+                fd = fs.openSync(fifo, 'r+');
+                fs.writeSync(fd, 'b');
+            }
+        } catch (e) {
+            // the test has removed the files meanwhile: nothing waits for the message
+        }
+        while (fs.existsSync(holdFile)) {
+        }
+        if (fd !== undefined) {
+            fs.closeSync(fd);
+        }
     }
 }
 

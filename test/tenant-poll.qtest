@@ -14,6 +14,7 @@
 %requires Util
 %requires json
 %requires yaml
+%requires reflection
 
 %exec-class TenantPollTest
 
@@ -50,6 +51,9 @@ class PollHandler inherits AbstractHttpRequestHandler {
             running.push(path);
         } else if (path =~ /left/) {
             left.push(path);
+        }
+        if (path == "bad-redirect") {
+            return makeResponse(302, NOTHING, {"Location": "ftp://127.0.0.1/"});
         }
         int status = (path =~ x/([0-9]{3})/)[0].toInt() ?: 200;
         return makeResponse(status, "ok", {"Content-Type": MimeTypeText});
@@ -215,6 +219,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         addTestCase("a stop directly after the start", \stopAtOnceTest());
         addTestCase("the thread that waits for the poll is cancelled", \waiterTest());
         addTestCase("the thread that starts the poll is cancelled", \starterTest());
+        addTestCase("a start that fails gives back its own call only", \failedStartTest());
         addTestCase("polls started, fetched and stopped at the end of the caller's stack", \stackTest());
         addTestCase("a stop after the end keeps the result", \stopAfterEndTest());
         addTestCase("a stop and the time limit while the program is built", \buildTest());
@@ -233,7 +238,9 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         addTestCase("supportsPoll()", \supportsTest());
         addTestCase("the registration of single polls", \registrationTest());
         addTestCase("shutting the runner down stops every poll", \shutdownTest());
+        addTestCase("a shutdown while a poll or an event source is started", \shutdownDuringStartTest());
         addTestCase("the module's unload stops every poll", \unloadTest());
+        addTestCase("nothing is started after the runner was closed", \closeTest());
         set_return_value(main());
     }
 
@@ -533,6 +540,11 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         return sprintf("http://localhost:%d/", port);
     }
 
+    #! Returns a private static member of the runner
+    private StaticMember runnerMember(string name) {
+        return Class::forName("TypeScriptActionInterface::TenantActionRunner").getStaticMember(name);
+    }
+
     statusTest() {
         string t = newTenant();
         foreach int status in (400, 401, 403, 429, 500, 503) {
@@ -554,6 +566,22 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
             rv = poll(t, (("fetch-all",) + l,));
             assertEq({"http_status": 401}, rv.arg, sprintf("%y: %y", l, rv));
         }
+        # nor when a later request fails before it is sent, or after an answer that is no error
+        StaticMember policy = runnerMember("egress_policy");
+        auto old = policy.getValue();
+        on_exit policy.setValue(old);
+        # with a policy, the host is looked up before the request
+        policy.setValue(bool sub (string tenant, *string connection, hash<auto> ui, list<string> ips) {
+            return True;
+        });
+        foreach string next in ("http://host.invalid/", url + "bad-redirect") {
+            rv = poll(t, (("try-fetch", url + 401), ("fetch", next)));
+            assertTrue(exists rv.err, sprintf("%s: %y", next, rv));
+            assertNothing(rv.arg, sprintf("%s: %y", next, rv));
+        }
+        # an answer that is an error is still given
+        rv = poll(t, (("fetch", url + 403),));
+        assertEq({"http_status": 403}, rv.arg, sprintf("%y", rv));
         # not for a good answer, and not in the result of a good poll
         rv = poll(t, (("throw", "boom"),));
         assertNothing(rv.arg, sprintf("%y", rv));
@@ -588,6 +616,24 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         };
     }
 
+    #! Runs a poll whose steps never end, with a time limit that ends it while they run
+    /** The limit includes the build of the program, however long that takes: it is doubled until the function runs when
+        it is over
+    */
+    private hash<auto> pollToLimit(string tenant, list<auto> steps, *hash<auto> opts) {
+        timeout limit = 500ms;
+        while (True) {
+            limit *= 2;
+            string path = "running-" + get_random_string(12);
+            hash<auto> rv = poll(tenant, (("fetch", url + path),) + steps, opts + {"timeout": limit});
+            if (handler.count(path) || milliseconds(limit) >= HangGuard) {
+                assertEq(1, handler.count(path), "the function runs");
+                return rv;
+            }
+            waitUntilFree(tenant);
+        }
+    }
+
     timeoutTest() {
         foreach hash<auto> i in (endless("block-timeout").pairIterator()) {
             string t;
@@ -619,7 +665,8 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         }
         # events are not returned
         string t = newTenant();
-        hash<auto> rv = poll(t, (("emit", 1), ("set", {}), ("spin",)), {"timeout": 1s});
+        hash<auto> rv = pollToLimit(t, (("emit", 1), ("set", {}), ("fetch", url + "after-events"), ("spin",)));
+        assertGt(0, handler.count("after-events"));
         assertEq("TS-TENANT-TIMEOUT", rv.err, sprintf("%y", rv));
         # the host's maximum is the upper limit
         TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_timeout": 500ms});
@@ -768,6 +815,8 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         int cancelled = 0;
         {
             on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
+            # ends the polls of the test case also when a check fails
+            on_exit TenantActionRunner::shutdown();
             # the first starts take longer than the later ones
             int took = 1000000;
             for (int i = 0; i < 10; ++i) {
@@ -799,12 +848,63 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
                     ++cancelled;
                 }
             }
-            TenantActionRunner::shutdown();
+            # each poll that is listed counts once, and nothing else counts: a call that was given back twice makes room
+            # for one too many
+            hash<auto> listed = runnerMember("polls").getValue();
+            int n = (select listed.iterator(), $1.tenant == t).size();
+            TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_concurrent": n, "max_programs": 1000,
+                "max_unfetched_polls": 1000});
+            hash<auto> refused = {"err": "nothing", "arg": "the poll was started"};
+            try {
+                start_poll();
+            } catch (hash<ExceptionInfo> ex) {
+                refused = ex{"err", "arg"};
+            }
+            assertEq({"err": "TS-TENANT-LIMIT", "arg": {"limit": "concurrency", "max": n}}, refused,
+                sprintf("a call more than the %d that run is refused", n));
+            TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_concurrent": n + 1, "max_programs": 1000,
+                "max_unfetched_polls": 1000});
+            assertRegex("^poll-", start_poll());
         }
         assertGt(0, cancelled);
         # long before the time limit of five minutes
         waitUntilFree(t, Soon);
         checkFree(t, "after the starting threads were cancelled");
+    }
+
+    #! A start that fails after it took its call gives it back once: the call of another poll still counts
+    failedStartTest() {
+        string t = newTenant();
+        hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": t};
+        code start_poll = string sub () {
+            return TenantActionRunner::startPoll(ctx, App, "steps", {"steps": (("forever",),)}, NOTHING,
+                <TsTenantPollOptions>{});
+        };
+        # ends the polls of the test case also when a check fails
+        on_error TenantActionRunner::shutdown();
+        string id = start_poll();
+        StaticMember m = runnerMember("poll_call");
+        code trusted = m.getValue();
+        {
+            m.setValue(string sub (hash<auto> info, string key, hash<auto> dctx, hash<auto> call, int seen) {
+                throw "TEST-ERROR", "the poll cannot be started";
+            });
+            on_exit m.setValue(trusted);
+            assertThrows("TEST-ERROR", start_poll);
+        }
+        TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_concurrent": 1});
+        {
+            on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
+            assertThrows("TS-TENANT-LIMIT", start_poll);
+        }
+        # and it was given back
+        TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_concurrent": 2});
+        {
+            on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
+            TenantActionRunner::stopEvents(ctx, start_poll());
+        }
+        TenantActionRunner::stopEvents(ctx, id);
+        waitUntilFree(t);
     }
 
     #! As stackTest() in tenant-stopped-calls.qtest: what finds too little stack takes nothing, and leaves nothing
@@ -882,12 +982,47 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
     }
 
     #! Runs code while each build of a program waits
-    private holdBuilds(code run) {
-        File f();
-        f.open2(holdFile(), O_CREAT | O_WRONLY);
-        f.close();
+    private holdBuilds(code run, *string fifo) {
+        # moved to its name when it is complete: a build can read it at once
+        string tmp = holdFile() + ".new";
+        {
+            File f();
+            f.open2(tmp, O_CREAT | O_WRONLY);
+            if (fifo) {
+                f.write(fifo);
+            }
+        }
+        rename(tmp, holdFile());
         on_exit unlink(holdFile());
         run();
+    }
+
+    #! Runs code while each build of a program waits; the code gets a function that waits until a build has begun
+    private holdBuildsTold(code run) {
+        string fifo = dir + "/building";
+        mkfifo(fifo, 0600);
+        on_exit unlink(fifo);
+        File f();
+        # opened for writing too, so that the call does not wait for a writer
+        f.open2(fifo, O_RDWR);
+        holdBuilds(sub () {
+            run(sub () {
+                assertEq("b", f.read(1, HangGuard));
+            });
+        }, fifo);
+    }
+
+    #! Waits until a caller waits for the one poll of a tenant: only then there is room for another one
+    private waitUntilClaimed(string tenant) {
+        TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_unfetched_polls": 1});
+        on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
+        date guard = now_us() + HangGuard;
+        hash<auto> rv;
+        do {
+            rv = call("start", tenant, (App, "steps", {"steps": (("set", {}),)}, NOTHING, {}));
+        } while (rv.err && now_us() < guard);
+        assertNothing(rv.err, sprintf("%y", rv));
+        call("stop", tenant, (rv.result,));
     }
 
     buildTest() {
@@ -954,10 +1089,10 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         foreach string what in ("build", "build, nobody waits", "spin", "blocked") {
             string t = newTenant();
             tenantProgram(t);
-            code run = sub () {
+            code run = sub (*code wait_for_build) {
                 string id = start(t, what =~ /^build/
                     ? (("http", url + "after-unmount"), ("set", {}))
-                    : endless("block-unmount"){what});
+                    : (("fetch", url + "running"),) + endless("block-unmount"){what});
                 Queue q();
                 bool waits = what !~ /nobody/;
                 if (waits) {
@@ -969,10 +1104,16 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
                         }
                     }();
                 }
+                if (wait_for_build) {
+                    wait_for_build();
+                } else {
+                    assertEq("running", handler.running.get(HangGuard), what);
+                }
                 if (what == "blocked") {
                     assertEq("block-unmount", handler.arrived.get(HangGuard));
-                } else {
-                    usleep(500ms);
+                }
+                if (waits) {
+                    waitUntilClaimed(t);
                 }
                 tenant_sandboxes{t}.requestInterrupt();
                 if (waits) {
@@ -981,7 +1122,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
                 }
             };
             if (what =~ /^build/) {
-                holdBuilds(run);
+                holdBuildsTold(run);
             } else {
                 run();
             }
@@ -1020,10 +1161,14 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
             "error": (("throw", "boom"),),
             "error after events": (("emit", 1), ("set", {}), ("throw", "boom")),
             "no position": (("emit", 1),),
-            "time limit": (("forever",),),
+            "time limit": NOTHING,
             "too many events": (("emit", 1), ("emit", 2)),
         }.pairIterator()) {
-            poll(t, i.value, {"timeout": 1s, "max_events": 1});
+            if (i.value) {
+                poll(t, i.value, {"max_events": 1});
+            } else {
+                assertEq("TS-TENANT-TIMEOUT", pollToLimit(t, (("forever",),)).err);
+            }
             check_new(i.key);
         }
         # stopped while the function runs: before it, the program would not be touched
@@ -1240,16 +1385,22 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
 
     dropTest() {
         string t = newTenant();
-        string old = start(t, (("set", {}),));
+        string old = start(t, (("set", {"last": 1}),));
         waitUntilFree(t);
-        TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_timeout": 3s});
-        on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
-        # one that is still young stays
-        string young;
-        usleep(3100ms);
-        young = start(t, (("set", {}),));
+        # any start drops what is older than the maximum time limit of a call: the call that waitUntilFree() made after
+        # the end of the poll took longer than this limit
+        {
+            TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_timeout": 1ms});
+            on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
+            string other = newTenant();
+            call("stop", other, (start(other, (("set", {}),)),));
+        }
         assertEq("TS-TENANT-ERROR", call("wait", t, (old,)).err);
-        assertNothing(call("wait", t, (young,)).err);
+        # one that is still young stays
+        string young = start(t, (("set", {"last": 2}),));
+        waitUntilFree(t);
+        assertNothing(poll(t, (("set", {}),)).err);
+        assertEq({"last": 2}, call("wait", t, (young,)).result.position);
     }
 
     #! Returns the memory of this process in megabytes
@@ -1434,13 +1585,61 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         checkFree(t, "after the shutdown");
     }
 
+    #! A shutdown after the check of a start and before it is listed does not find it: the start ends by itself
+    shutdownDuringStartTest() {
+        hash<string, code> starts = {
+            "poll_call": string sub (hash<TsTenantContext> ctx) {
+                return TenantActionRunner::startPoll(ctx, App, "steps", {"steps": (("forever",),)}, NOTHING,
+                    <TsTenantPollOptions>{});
+            },
+            "events_call": string sub (hash<TsTenantContext> ctx) {
+                return TenantActionRunner::startEvents(ctx, App, "unlisted", {"steps": (("forever",),)});
+            },
+        };
+        foreach hash<auto> i in (starts.pairIterator()) {
+            string t = newTenant();
+            hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": t};
+            # the runner calls this between the two
+            StaticMember m = runnerMember(i.key);
+            code trusted = m.getValue();
+            {
+                m.setValue(auto sub () {
+                    TenantActionRunner::shutdown();
+                    return call_function_args(trusted, argv);
+                });
+                on_exit m.setValue(trusted);
+                assertThrows("TS-TENANT-CANCELLED", i.value, (ctx,), i.key);
+            }
+            # nothing runs, long before the time limit
+            waitUntilFree(t, Soon);
+            checkFree(t, i.key);
+            # the runner can be used again after a shutdown
+            string id = i.value(ctx);
+            TenantActionRunner::stopEvents(ctx, id);
+            waitUntilFree(t);
+        }
+    }
+
+    #! After the module's unload or the exit of the process has begun, nothing is started
+    closeTest() {
+        string out = runChild("tenant-poll-close-child.q");
+        assertTrue(out =~ /^poll: TS-TENANT-CANCELLED$/m, out);
+        assertTrue(out =~ /^events: TS-TENANT-CANCELLED$/m, out);
+    }
+
     unloadTest() {
         # a child process starts polls and ends normally: the module's unload stops them, so the process ends
+        string out = runChild("tenant-poll-child.q");
+        assertTrue(out =~ /^started 2$/m, out);
+    }
+
+    #! Runs a script in a child process that must end normally, and returns its output
+    private string runChild(string script) {
         string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
             ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
         int rc;
-        string out = backquote(sprintf("%s -b %s 2>&1", qore, get_script_dir() + "/tenant-poll-child.q"), \rc);
+        string out = backquote(sprintf("%s -b %s 2>&1", qore, get_script_dir() + "/" + script), \rc);
         assertEq(0, rc, out);
-        assertTrue(out =~ /^started 2$/m, out);
+        return out;
     }
 }

@@ -160,7 +160,8 @@ public hashdecl TsTenantPollResult {
     \c TS-TENANT-APP-UNSUPPORTED (the app needs a builtin of Node.js that tenants do not get; the args are a hash with
     \c app and \c builtin; raised while the function of a call runs, it is for that call only),
     \c TS-TENANT-HOOK-MISSING (a tenant's call that the host has not given the hooks for: the
-    args are a hash with \c hook), \c TS-TENANT-CANCELLED (a single poll that was stopped) and
+    args are a hash with \c hook), \c TS-TENANT-CANCELLED (a single poll that was stopped, or a start while the
+    runner is shut down) and
     \c TS-TENANT-ACTION-ERROR (an error of the action); their args are plain data and never contain credentials or
     request headers.
 
@@ -325,6 +326,12 @@ public class TenantActionRunner {
 
         #! the single polls whose result was not fetched yet, by ID
         static hash<string, TenantPoll> polls = {};
+
+        #! the number of shutdowns: a start that was checked before one is not listed after it (see checkOpenLocked())
+        static int shutdowns = 0;
+
+        #! if the module is being unloaded or the process ends: nothing is started anymore
+        static bool closed = False;
 
         #! guards the state below
         static Mutex lock();
@@ -1098,6 +1105,7 @@ public class TenantActionRunner {
         that is not plain data: an object, a closure, a call reference or a reference (at any depth; args: \c path and
         \c type)
         @throw TS-TENANT-LIMIT the tenant runs its limit of event sources or of concurrent calls
+        @throw TS-TENANT-CANCELLED the runner was shut down
         @throw TS-TENANT-APP-UNSUPPORTED the app failed its compatibility probe or needs a Node.js builtin
         unavailable to tenants
     */
@@ -1127,8 +1135,11 @@ public class TenantActionRunner {
         hash<auto> info = TenantActionRunner::checkEventCall(app, action);
         string key = TenantActionRunner::getEventFunctionKey(info);
         hash<TsTenantLimits> lim;
+        int seen;
         {
             AutoLock al(lock);
+            seen = shutdowns;
+            TenantActionRunner::checkOpenLocked(seen);
             TenantActionRunner::checkAppAvailableLocked(info.app);
             lim = limits;
             int n = (select sources.iterator(), $1.tenant == c.tenant).size();
@@ -1164,7 +1175,7 @@ public class TenantActionRunner {
                 "tenant": c.tenant,
                 "connection": c.connection,
                 "capture": capture,
-            });
+            }, seen);
         # the source's own thread releases the call and the program from now on; no loop and no call that can wait may
         # stand between its start and this line: a cancellation raised there would release both twice
         started = True;
@@ -1287,6 +1298,7 @@ public class TenantActionRunner {
         %Qore library has no isolation domains)
         @throw TS-TENANT-LIMIT the tenant runs its limit of concurrent calls, or has its limit of polls whose results
         were not fetched
+        @throw TS-TENANT-CANCELLED the runner was shut down
         @throw TS-TENANT-APP-UNSUPPORTED the app failed its compatibility probe or needs a Node.js builtin
         unavailable to tenants
     */
@@ -1319,8 +1331,11 @@ public class TenantActionRunner {
                 "does not support single polls", action, app);
         }
         hash<TsTenantLimits> lim;
+        int seen;
         {
             AutoLock al(lock);
+            seen = shutdowns;
+            TenantActionRunner::checkOpenLocked(seen);
             TenantActionRunner::checkAppAvailableLocked(info.app);
             lim = limits;
             if (popts.max_events < 1 || popts.max_events > lim.max_queued_events) {
@@ -1364,7 +1379,7 @@ public class TenantActionRunner {
             "tenant": c.tenant,
             "connection": c.connection,
             "capture": capture,
-        });
+        }, seen);
         # the poll's own thread releases the call and the program from now on; no loop and no call that can wait may
         # stand between its start and this line: a cancellation raised there would release the call twice
         started = True;
@@ -1481,8 +1496,7 @@ public class TenantActionRunner {
     #! Tells an event source to stop, without waiting for it, and removes it from the list
     private:internal static endSource(TenantEventSource src) {
         src.requestStop();
-        AutoLock al(lock);
-        remove sources{src.id};
+        TenantActionRunner::removeSource(src.id);
     }
 
     #! Raises STACK-LIMIT-EXCEEDED if the thread does not have the stack that giving back what a call takes needs
@@ -1499,12 +1513,41 @@ public class TenantActionRunner {
 
     #! The exit hook of the runner: stops every event source (see init())
     private:internal static exitHook() {
+        TenantActionRunner::close();
+    }
+
+    #! Stops every event source and every single poll, and refuses each later start; called when the module is unloaded
+    #! and when the process ends
+    /** A start that ran afterwards would keep the process from ending until its time limit
+    */
+    static close() [dom=PROCESS_CONTROL] {
+        TenantActionRunner::checkTrusted("close");
+        defer_thread_cancel(\TenantActionRunner::setClosed());
         TenantActionRunner::shutdown();
     }
 
-    #! Stops every event source and every single poll, and frees their programs; called when the module is unloaded
+    #! Refuses every later start; called with the cancellation of the thread deferred
+    private:internal static setClosed() {
+        AutoLock al(lock);
+        closed = True;
+    }
+
+    #! Raises TS-TENANT-CANCELLED if nothing may be started anymore, or after a shutdown since a start was checked
+    /** The caller holds the lock.  A start is checked when it takes its call, and again when it is listed: a shutdown
+        between the two did not find it
+
+        @param seen the number of shutdowns when the start was checked
+    */
+    private:internal static checkOpenLocked(int seen) {
+        if (closed || seen != shutdowns) {
+            throw ErrorCancelled, "the tenant action runner was shut down";
+        }
+    }
+
+    #! Stops every event source and every single poll, and frees their programs
     /** The build of a program cannot be broken off: a poll that is still building its program ends only after that
-        build, and this call does not wait for it
+        build, and this call does not wait for it.  A startEvents() or startPoll() call that runs meanwhile raises
+        \c TS-TENANT-CANCELLED; later calls start as before.
     */
     static shutdown() [dom=PROCESS_CONTROL] {
         TenantActionRunner::checkTrusted("shutdown");
@@ -1519,6 +1562,7 @@ public class TenantActionRunner {
         list<TenantEventSource> all = ();
         {
             AutoLock al(lock);
+            ++shutdowns;
             map all += $1, sources.iterator();
             sources = {};
             map all += $1, polls.iterator();
@@ -1626,7 +1670,7 @@ public class TenantActionRunner {
     */
     private:internal static TenantEventSource startEventThread(string tenant, string app, hash<auto> pgm,
             int max_queued, int heap_limit, auto checkpoint, hash<AsyncCallInfo> api, hash<DataContextInfo> dctx,
-            hash<auto> call) {
+            hash<auto> call, int seen) {
         # the values of the tenant that enter the program: plain data only, whatever the entry, and copied again here,
         # in the trusted call itself, so that only this copy reaches the program (qoretechnologies/qore#9266)
         # as startEvents() checked them, so that this check refuses no value that the entry took
@@ -1636,13 +1680,13 @@ public class TenantActionRunner {
             dctx = vals.dctx;
         }
         TenantEventSource src(tenant, app, pgm, max_queued, heap_limit, checkpoint);
-        defer_thread_cancel(\TenantActionRunner::beginSource(), src, api, dctx, call);
+        defer_thread_cancel(\TenantActionRunner::beginSource(), src, api, dctx, call, seen);
         return src;
     }
 
     #! Creates and lists a single poll, starts its threads, and returns its ID; runs as trusted code (see init())
     private:internal static string startPollThreads(hash<auto> args, string key, hash<DataContextInfo> dctx,
-            hash<auto> call) {
+            hash<auto> call, int seen) {
         # the values of the tenant that enter the program, copied again here (see startEventThread())
         {
             hash<auto> vals = TenantActionRunner::checkEventValues(args.position, dctx);
@@ -1652,16 +1696,17 @@ public class TenantActionRunner {
         string id = PollIdPrefix + UUID::get();
         TenantPoll p(args);
         # a poll whose caller is cancelled now must not run without being listed: nothing could stop it
-        defer_thread_cancel(\TenantActionRunner::beginPoll(), p, id, key, dctx, call);
+        defer_thread_cancel(\TenantActionRunner::beginPoll(), p, id, key, dctx, call, seen);
         return id;
     }
 
     #! Lists a single poll and starts its threads; called with the cancellation of the thread deferred
     private:internal static beginPoll(TenantPoll p, string id, string key, hash<DataContextInfo> dctx,
-            hash<auto> call) {
+            hash<auto> call, int seen) {
         # listed first, so that a shutdown finds every poll that runs
         {
             AutoLock al(lock);
+            TenantActionRunner::checkOpenLocked(seen);
             polls{id} = p;
         }
         on_error TenantActionRunner::removePoll(id);
@@ -1704,10 +1749,22 @@ public class TenantActionRunner {
 
     #! Starts an event source and lists it; called with the cancellation of the thread deferred
     private:internal static beginSource(TenantEventSource src, hash<AsyncCallInfo> api, hash<DataContextInfo> dctx,
-            hash<auto> call) {
+            hash<auto> call, int seen) {
+        # listed first, so that a shutdown finds every source that runs; one that is told to stop before its start does
+        # not start (see TenantEventSource::start())
+        {
+            AutoLock al(lock);
+            TenantActionRunner::checkOpenLocked(seen);
+            sources{src.id} = src;
+        }
+        on_error TenantActionRunner::removeSource(src.id);
         src.start(api, dctx, call);
+    }
+
+    #! Removes an event source from the list
+    private:internal static removeSource(string id) {
         AutoLock al(lock);
-        sources{src.id} = src;
+        remove sources{id};
     }
 
 
@@ -2777,6 +2834,13 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         on_exit if (call && egress_meter) {
             call_function(egress_meter, call.tenant, call.connection, bytes_out, bytes_in);
         }
+        # an event source's request can be cancelled by its stop (see TenantEventSource::stop())
+        *TenantEventSource src = call.src;
+        # wherever the request fails, also before it is sent, the status of an earlier request is not its own
+        bool noted;
+        on_error if (src && !noted) {
+            src.noteStatus();
+        }
         for (int hop = 0; hop <= MaxRedirects; ++hop) {
             hash<UrlInfo> ui = parse_url(url);
             if (call && egress_policy) {
@@ -2793,8 +2857,6 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             });
             hash<auto> info;
             hash<auto> resp;
-            # an event source's request can be cancelled by its stop (see TenantEventSource::stop())
-            *TenantEventSource src = call.src;
             if (src) {
                 TenantActionRunner::checkStack();
             }
@@ -2818,8 +2880,6 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                     if (ex.err == "THREAD-CANCELLED") {
                         throw ErrorContext, "the event source was stopped";
                     }
-                    # no answer, unless the exception has one (see below)
-                    src.noteStatus();
                 }
                 if (ex.err == "NETWORK-ACCESS-DENIED") {
                     throw ErrorEgress, "the sandbox's network policy refused the request";
@@ -2833,6 +2893,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             int status = resp.status_code ?? 0;
             if (src && status >= 400) {
                 src.noteStatus(status);
+                noted = True;
             }
             if (status >= 300 && status < 400 && resp.location && req.redirect != "manual") {
                 url = normalize_url(url, resp.location);
@@ -2909,10 +2970,20 @@ class TenantEventSource {
 
     #! Starts the function's heap watchdog and its thread; called as trusted code
     /** If an exception is raised, the function's thread does not run
+
+        @throw TS-TENANT-CANCELLED the source was told to stop before
     */
     start(hash<AsyncCallInfo> api, hash<DataContextInfo> dctx, hash<auto> call) {
-        running = True;
-        done.inc();
+        {
+            m.lock();
+            on_exit m.unlock();
+            if (stop_flag) {
+                throw TenantActionRunner::ErrorCancelled, "the event source was stopped before it started";
+            }
+            running = True;
+            # a stop waits for the function's thread from here on
+            done.inc();
+        }
         # the watchdog ends as well if the function's thread cannot be started
         on_error done.dec();
         V8::JavaScriptProgram js = pgm.pgm;
