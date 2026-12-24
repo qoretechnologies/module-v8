@@ -203,6 +203,10 @@ public class TenantActionRunner {
     }
 
     private:internal {
+        #! the error of a redirect to a URL with user information
+        const RedirectUserInfoError = "the server redirected the request to a URL with user information, or with a URL "
+            "with user information in it";
+
         #! builds a tenant's program for an app as trusted code; created when the module is initialized
         static code build;
 
@@ -2115,6 +2119,10 @@ globalThis.qoreTenantScan = function (entry, root_list) {
     private:internal static rethrowMapped(string app, hash<ExceptionInfo> ex) {
         string desc = ex.desc ?? "";
         if (ex.err == ErrorEgress || desc =~ /NETWORK-ACCESS-DENIED|TS-TENANT-EGRESS-DENIED/) {
+            if (desc =~ /a request to a URL with user information is refused/) {
+                throw ErrorEgress, "the address of the request has a user name or password before the host, as in "
+                    "https://user:password@host, and is not requested: enter the address without them";
+            }
             throw ErrorEgress, "a request of the action was refused by the network policy";
         }
         if (*string builtin = (desc =~ x/QORE_TENANT_DENIED_BUILTIN: (.*) is not available/)[0]) {
@@ -2602,8 +2610,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                 TenantActionRunner::checkUrlLength(resp.location);
                 # Qore's client masks user information in the value, so that the URL is not known
                 if (resp.location =~ /<masked>@/) {
-                    throw ErrorEgress, "the server redirected the request to a URL with user information, or with a URL with "
-                        "user information in it";
+                    throw ErrorEgress, RedirectUserInfoError;
                 }
                 # the Location value is a reference relative to the URL of this request (RFC 9110 section 10.2.2)
                 string next = resolve_url(url, TenantActionRunner::normalizeLocation(resp.location),
@@ -2614,10 +2621,15 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                     throw ErrorEgress, "the server redirected the request to a URL that is not an http or https URL";
                 }
                 TenantActionRunner::checkUrlLength(next);
+                # user information in the address that the server gave, also percent-encoded, which the next hop would
+                # refuse as the program's own: the user of the connection cannot change the server's address
+                if (TenantActionRunner::splitUrl(next)[0] =~ /@|%40/) {
+                    throw ErrorEgress, RedirectUserInfoError;
+                }
                 # a Qore client that does not mask it: the next request would send it as credentials
                 hash<UrlInfo> next_info = parse_url(TenantActionRunner::splitUrl(next)[0]);
                 if (exists next_info.username || exists next_info.password) {
-                    throw ErrorEgress, "the server redirected the request to a URL with user information";
+                    throw ErrorEgress, RedirectUserInfoError;
                 }
                 # the credentials are for the origin that the program sends them to: they are removed for the rest of
                 # the redirects, as fetch() does it, also if a later one leads back to that origin; Qore's HTTP
@@ -2649,6 +2661,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                     MaxResponseBytes};
             }
             bytes_in += b.size();
+            resp = TenantActionRunner::describeUnpackedBody(resp, b.size());
             return make_json({
                 "status": status,
                 "status_text": resp.status_message ?? "",
@@ -2660,6 +2673,39 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             });
         }
         throw ErrorEgress, "too many redirects";
+    }
+
+    #! Returns a response whose headers describe the body that the program gets
+    /** Qore's client unpacks a body by the first coding of the \c Content-Encoding header and leaves the headers as
+        they were received.  A library that reads the response with Node.js's http module unpacks the body by this
+        header itself: the coding that is unpacked already is removed from it, with its parameters, and the length is
+        the one of the unpacked body.
+
+        A response without a body (as to a \c HEAD request), or with a coding that the client does not know, is returned
+        as it is.
+
+        @param resp the response of Qore's client
+        @param size the size of the body that the program gets
+    */
+    private:internal static hash<auto> describeUnpackedBody(hash<auto> resp, int size) {
+        # a body that unpacks to no data is an empty string
+        if (!exists resp.body || resp."content-encoding".typeCode() != NT_STRING) {
+            return resp;
+        }
+        # the client takes the first coding that the header names; what follows its name up to a comma belongs to it
+        *list<*string> codings = (resp."content-encoding" =~ x/^[ \t]*([^ ,;]+)[^,]*[ \t,]*(.*)$/);
+        if (codings[0] !~ /^((x-)?(gzip|deflate|bzip2)|br|zstd)$/i) {
+            return resp;
+        }
+        if (codings[1].val()) {
+            resp."content-encoding" = codings[1];
+        } else {
+            remove resp."content-encoding";
+        }
+        if (exists resp."content-length") {
+            resp."content-length" = size.toString();
+        }
+        return resp;
     }
 
     #! Refuses a host that Qore's client does not take for the name or the address that the egress policy is asked for

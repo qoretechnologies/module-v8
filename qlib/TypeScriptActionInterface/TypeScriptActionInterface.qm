@@ -228,6 +228,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     - a request to a URL of more than 65536 characters is refused with \c TS-TENANT-EGRESS-DENIED, also after a redirect
       (see @ref TypeScriptActionInterface::TenantActionRunner::MaxUrlLength "TenantActionRunner::MaxUrlLength")
     - no redirect is followed after the time limit of the call
+    - a compressed response is unpacked before the program gets it: its \c Content-Encoding header does not name that
+      coding any more, and its \c Content-Length header, if any, is the length of the unpacked body
     - every request of a call is made with the call's own context (its sandbox, the host's egress policy and meter,
       and its stop), on whichever thread the program's code makes it: code that an \c await, a timer or a promise
       resumes runs on other threads than the call's own; a request of a program that serves no call is refused
@@ -714,6 +716,10 @@ rest_modifiers: {
       longer print its arguments or its answer, and the error for a call that cannot be serialized names its
       arguments only: they put a connection's access token and refresh token into the host's log
       (qoretechnologies/qorus#1125).
+    - a compressed response of a tenant's request can be read by libraries that unpack it by its headers, such as
+      node-fetch, which the libraries of the Airtable and QuickBooks apps use to ask for compressed responses (see
+      @ref typescriptactioninterface_tenants)
+    - the error of a request to a URL with user information says that the address is to be entered without it
 
     @section TypeScriptActionInterface_v1_1 TypeScriptActionInterface v1.1
     - Added support for Google apps.

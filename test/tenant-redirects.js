@@ -27,6 +27,10 @@ exports.actionsCatalogue = {
         api.registerAction({"app": "redirect-test", "action": "go", "display_name": "go", "short_desc": "go", "desc": "go",
             "action_code": 2, "api_function": async (obj, opts, ctx) => {
                 const r = JSON.parse(ctx.conn_opts.request);
+                // an error of the request is the action's error
+                if (r.fail) {
+                    return await (r.via === "http" ? viaHttp : viaFetch)(r.url, r.init || {});
+                }
                 try {
                     return await (r.via === "http" ? viaHttp : viaFetch)(r.url, r.init || {});
                 } catch (e) {

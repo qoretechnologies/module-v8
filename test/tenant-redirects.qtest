@@ -203,7 +203,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
     }
 
     #! makes the request as a tenant's code
-    private hash<auto> run(string url, hash<auto> init = {}, string via = "fetch") {
+    private hash<auto> run(string url, hash<auto> init = {}, string via = "fetch", *string mode) {
         Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
         p.parse(Source, "run");
         SandboxManager sm();
@@ -213,7 +213,8 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         }
         p.setSandboxManager(sm);
         TypeScriptAppRestConnection conn({"name": "a-one", "url": "tsrest-redirect-test://conn.example.com",
-            "opts": {"request": make_json({"via": via, "url": url, "init": {"headers": Credentials} + init})}});
+            "opts": {"request": make_json({"via": via, "url": url, "init": {"headers": Credentials} + init,
+                "fail": mode == "fail"})}});
         return p.callFunction("run", conn);
     }
 
@@ -527,6 +528,31 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             assertNRegex("pwd", r.error ?? "", location);
             check(((origin, True),), location);
         }
+        # the address that a server gives has it, also percent-encoded: the user of the connection cannot change it,
+        # and the error says that the server gave it
+        foreach string user in ("user:pwd", "user", ":pwd", "user%40", ":x%40y") {
+            string location = hop(origin, 302, "http://" + user + "@" + other + "/end");
+            hash<auto> r = run(location);
+            assertEq("TS-TENANT-EGRESS-DENIED: the server redirected the request to a URL with user information, or with "
+                "a URL with user information in it", r.error, user);
+            check(((origin, True),), user);
+            try {
+                run(location, {}, "fetch", "fail");
+                fail("no exception");
+            } catch (hash<ExceptionInfo> ex) {
+                assertEq("TS-TENANT-EGRESS-DENIED", ex.err, user);
+                assertRegex("^a request of the action was refused by the network policy", ex.desc, user);
+                assertNRegex("pwd|127\\.0\\.0|/end", ex.desc, user);
+            }
+            check(((origin, True),), user);
+        }
+        # only percent-encoded, without an "@"
+        {
+            string location = hop(origin, 302, "http://user%40" + other + "/end");
+            assertEq("TS-TENANT-EGRESS-DENIED: the server redirected the request to a URL with user information, or with "
+                "a URL with user information in it", run(location).error);
+            check(((origin, True),), "%40 only");
+        }
     }
 
     #! it is an error, which does not contain the URL
@@ -546,6 +572,20 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
                     assertNRegex("pwd|127\\.0\\.0", r.error, via + " " + url);
                     assertEq((), RedirectHandler::take(), via + " " + url);
                 }
+            }
+            # the error of the action: the user who entered the address can change it
+            foreach string user in ("user:pwd", "user", ":pwd") {
+                try {
+                    run("http://" + user + "@" + other + "/end", {}, via, "fail");
+                    fail("no exception");
+                } catch (hash<ExceptionInfo> ex) {
+                    assertEq("TS-TENANT-EGRESS-DENIED", ex.err, via + " " + user);
+                    assertRegex("^the address of the request has a user name or password before the host, as in "
+                        "https://user:password@host, and is not requested: enter the address without them", ex.desc,
+                        via + " " + user);
+                    assertNRegex("pwd|127\\.0\\.0|/end", ex.desc, via + " " + user);
+                }
+                assertEq((), RedirectHandler::take(), via + " " + user);
             }
             # a password with a character that ends the authority
             foreach string text in ("/d", "?d", "#d", "/") {

@@ -1,0 +1,474 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+%modern
+%no-child-restrictions
+%requires qore >= 3.0
+%requires QUnit
+%requires json
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires DataProvider
+%exec-class TenantCompressedResponsesTest
+
+#! A server that answers each path with the bytes that are set for it
+class RawServer {
+    private {
+        Socket listener();
+        Counter running();
+        bool stopped;
+        hash<string, binary> answers;
+        Mutex lck();
+        #! the requests by method and path, without the query
+        hash<string, int> requests;
+    }
+
+    public {
+        int port;
+    }
+
+    constructor() {
+        listener.bindINET("127.0.0.1", 0, True);
+        listener.listen();
+        port = listener.getSocketInfo().port;
+        running.inc();
+        background serve();
+    }
+
+    stop() {
+        stopped = True;
+        running.waitForZero();
+        listener.close();
+    }
+
+    #! sets the answer of a path and returns its URL
+    string set(string path, int status, hash<auto> headers, *binary body) {
+        string head = sprintf("HTTP/1.1 %d Test\r\nConnection: close\r\n", status);
+        map head += sprintf("%s: %s\r\n", $1.key, $1.value), headers.pairIterator();
+        AutoLock al(lck);
+        answers{path} = binary(head + "\r\n") + (body ?? binary());
+        return sprintf("http://127.0.0.1:%d/%s", port, path);
+    }
+
+    #! returns the number of requests of a method and path
+    int count(string what) {
+        AutoLock al(lck);
+        return requests{what} ?? 0;
+    }
+
+    private serve() {
+        on_exit running.dec();
+        while (!stopped) {
+            *Socket s = listener.accept(100ms);
+            if (!s) {
+                continue;
+            }
+            try {
+                hash<auto> h = s.readHTTPHeader(5s);
+                # the body of the request is read before the answer, so that the client gets it whole
+                if (int len = h."content-length".toInt()) {
+                    s.recvBinary(len, 5s);
+                }
+                *binary answer;
+                {
+                    AutoLock al(lck);
+                    ++requests{h.method + " " + (h.path.substr(1) =~ x/^([^?]*)/)[0]};
+                    # by the path with its query, or without it
+                    answer = answers{h.path.substr(1)} ?? answers{(h.path.substr(1) =~ x/^([^?]*)/)[0]};
+                }
+                s.send(answer ?? binary("HTTP/1.1 500 No Answer\r\nContent-Length: 0\r\n\r\n"));
+            } catch (hash<ExceptionInfo> ex) {
+                # the client is gone
+            }
+            s.close();
+        }
+    }
+}
+
+#! A tenant's program can read a compressed response, whichever way its libraries read it
+/** Qore's client unpacks the body before the program gets it; the headers of the response say so
+*/
+class TenantCompressedResponsesTest inherits QUnit::Test {
+    public {
+        const Source = "%modern
+%requires TypeScriptActionInterface
+auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
+    return conn.getDataProvider().getChildProviderEx('go').doRequest();
+}
+";
+        #! the body of the responses, unpacked; not only ASCII
+        const Text = "{\"id\": 1, \"name\": \"\u017elu\u0165ou\u010dk\u00fd k\u016f\u0148\"}" + strmul(" ", 2000);
+
+        #! the headers that no response loses
+        const Kept = {
+            "content-type": "application/json",
+            "etag": "\"abc\"",
+            "x-request-id": "42",
+            "vary": "accept-encoding",
+        };
+    }
+
+    private {
+        # static: the host's code that the module keeps must not hold the test object
+        static JavaScriptProgramPool catalogue_pool;
+        RawServer server();
+    }
+
+    constructor() : QUnit::Test("TenantCompressedResponses", "1.0", \ARGV) {
+        addTestCase("a compressed response", \compressedTest());
+        addTestCase("a response that is not compressed", \plainTest());
+        addTestCase("a compressed error response", \errorTest());
+        addTestCase("a compressed response in chunks", \chunkedTest());
+        addTestCase("a compressed response without data", \emptyTest());
+        addTestCase("responses without a body", \noBodyTest());
+        addTestCase("codings that the client leaves", \otherCodingsTest());
+        addTestCase("the library node-fetch", \libraryTest());
+        addTestCase("binary answers", \binaryTest());
+        addTestCase("answers at the size limit", \sizeLimitTest());
+        addTestCase("headers that name no coding that is unpacked", \notUnpackedTest());
+        addTestCase("the main system", \mainSystemTest());
+        addTestCase("a read of the Airtable app: list_records", \airtableListTest());
+        addTestCase("a read of the Airtable app: get_record", \airtableGetTest());
+        addTestCase("a write of the QuickBooks app: create_customer", \quickbooksCreateTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/tenant-compressed-responses.js";
+        catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        list<string> roots = (get_script_dir(),);
+        if (*string node_modules = ENV.QORE_V8_TEST_NODE_MODULES) {
+            roots += node_modules;
+        }
+        TenantActionRunner::setCatalogue(script, roots, catalogue_pool);
+        TypeScriptActionInterface::initApp("compressed-test", True);
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            # a connection of the main system
+            if (conn.name =~ /^main-/) {
+                return;
+            }
+            return {"tenant": "a", "connection": conn.name,
+                "conn_opts": conn.getRealOptions() + {"url": "https://conn.example.com"}};
+        });
+    }
+
+    globalTearDown() {
+        server.stop();
+    }
+
+    #! makes the request as a tenant's code
+    private hash<auto> run(string url, string via, string method = "GET", *string form, bool tenant = True) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(Source, "run");
+        if (tenant) {
+            SandboxManager sm();
+            sm.setNetworkDefaultPolicy(True);
+            if (V8::SandboxCapture::hasIsolationDomains()) {
+                call_object_method(sm, "setIsolationDomain", "a");
+            }
+            p.setSandboxManager(sm);
+        }
+        TypeScriptAppRestConnection conn({"name": tenant ? "a-one" : "main-one",
+            "url": "tsrest-compressed-test://conn.example.com",
+            "opts": {"request": make_json({"via": via, "url": url, "method": method, "form": form})}});
+        return p.callFunction("run", conn);
+    }
+
+    #! the bodies by coding
+    private static hash<string, binary> packed() {
+        return {
+            "gzip": gzip(Text),
+            "x-gzip": gzip(Text),
+            "GZIP": gzip(Text),
+            "deflate": compress(Text),
+            "x-deflate": compress(Text),
+            "br": brotli(Text),
+            "zstd": zstd(Text),
+            "bzip2": bzip2(Text),
+            "x-bzip2": bzip2(Text),
+            # with a parameter
+            "br;q=1": brotli(Text),
+            "gzip ; q=0.5": gzip(Text),
+        };
+    }
+
+    #! checks a response that the program could read: the body, its length, and the other headers
+    private check(hash<auto> r, int status, string label, bool length = True) {
+        assertEq(NOTHING, r.error, label);
+        assertEq(status, r.status, label);
+        assertEq(Text, r.text, label);
+        assertFalse(exists r.headers."content-encoding", label + ": the coding");
+        assertEq(length ? binary(Text).size().toString() : NOTHING, r.headers."content-length", label + ": the length");
+        assertEq(Kept, r.headers{keys Kept}, label + ": the other headers");
+    }
+
+    compressedTest() {
+        foreach hash<auto> i in (packed().pairIterator()) {
+            string url = server.set("c", 200, Kept + {
+                "Content-Encoding": i.key,
+                "Content-Length": i.value.size(),
+            }, i.value);
+            foreach string via in ("fetch", "http") {
+                check(run(url, via), 200, sprintf("%s with %s", i.key, via));
+            }
+        }
+    }
+
+    plainTest() {
+        binary body = binary(Text);
+        foreach *string coding in ((NOTHING, "identity")) {
+            string url = server.set("p", 200, Kept + {"Content-Length": body.size()}
+                + (coding ? {"Content-Encoding": coding} : NOTHING), body);
+            foreach string via in ("fetch", "http") {
+                hash<auto> r = run(url, via);
+                check({"headers": r.headers - "content-encoding"} + (r - "headers"), 200,
+                    sprintf("%y with %s", coding, via));
+                assertEq(coding, r.headers."content-encoding");
+            }
+        }
+    }
+
+    errorTest() {
+        foreach int status in (400, 404, 500, 503) {
+            binary body = gzip(Text);
+            string url = server.set("e", status, Kept + {
+                "Content-Encoding": "gzip",
+                "Content-Length": body.size(),
+            }, body);
+            foreach string via in ("fetch", "http") {
+                check(run(url, via), status, sprintf("%d with %s", status, via));
+            }
+        }
+    }
+
+    chunkedTest() {
+        binary body = gzip(Text);
+        binary chunks = binary(sprintf("%x\r\n", 10)) + body.substr(0, 10) + binary(sprintf("\r\n%x\r\n",
+            body.size() - 10)) + body.substr(10) + binary("\r\n0\r\n\r\n");
+        string url = server.set("k", 200, Kept + {"Content-Encoding": "gzip", "Transfer-Encoding": "chunked"}, chunks);
+        foreach string via in ("fetch", "http") {
+            check(run(url, via), 200, "chunks with " + via, False);
+        }
+    }
+
+    #! a body that unpacks to no data: the library must not unpack it again
+    emptyTest() {
+        foreach hash<auto> i in ({
+            # Qore's own functions give no bytes for no data
+            "gzip": <1f8b080000000000000303000000000000000000>,
+            "deflate": <789c030000000001>,
+            "br": <3b>,
+            "zstd": <28b52ffd2000010000>,
+        }.pairIterator()) {
+            string url = server.set("z", 200, Kept + {"Content-Encoding": i.key, "Content-Length": i.value.size()},
+                i.value);
+            foreach string via in ("fetch", "http") {
+                hash<auto> r = run(url, via);
+                string label = sprintf("%s, no data, with %s", i.key, via);
+                assertEq((NOTHING, 200, ""), (r.error, r.status, r.text), label);
+                assertFalse(exists r.headers."content-encoding", label + ": the coding");
+                assertEq("0", r.headers."content-length", label + ": the length");
+            }
+        }
+    }
+
+    #! the headers describe a body that is not sent: a library can read the size of a file from them
+    noBodyTest() {
+        foreach list<auto> i in ((("HEAD", 200), ("GET", 304))) {
+            string url = server.set("n", i[1], Kept + {"Content-Encoding": "gzip", "Content-Length": 12345});
+            foreach string via in ("fetch", "http") {
+                hash<auto> r = run(url, via, i[0]);
+                string label = sprintf("%s, status %d, with %s", i[0], i[1], via);
+                assertEq(NOTHING, r.error, label);
+                assertEq(i[1], r.status, label);
+                assertEq("", r.text, label);
+                assertEq("12345", r.headers."content-length", label);
+                assertEq("gzip", r.headers."content-encoding", label);
+            }
+        }
+        string url = server.set("n", 200, Kept + {"Content-Length": 12345});
+        foreach string via in ("fetch", "http") {
+            hash<auto> r = run(url, via, "HEAD");
+            assertEq((NOTHING, 200, "", "12345"), (r.error, r.status, r.text, r.headers."content-length"),
+                "HEAD, not compressed, with " + via);
+        }
+        url = server.set("n", 204, Kept + {"Content-Encoding": "gzip"});
+        foreach string via in ("fetch", "http") {
+            hash<auto> r = run(url, via);
+            assertEq((NOTHING, 204, "", "gzip"), (r.error, r.status, r.text, r.headers."content-encoding"),
+                "204 with " + via);
+        }
+    }
+
+    otherCodingsTest() {
+        # a coding that the client does not know: the body and the headers as received
+        binary body = binary("some bytes");
+        string url = server.set("o", 200, Kept + {"Content-Encoding": "unknown", "Content-Length": body.size()}, body);
+        foreach string via in ("fetch", "http") {
+            hash<auto> r = run(url, via);
+            assertEq((NOTHING, "some bytes", "unknown", "10"), (r.error, r.text, r.headers."content-encoding",
+                r.headers."content-length"), "unknown with " + via);
+        }
+        # the client unpacks the first coding that the header names; the library gets the other one
+        body = gzip(brotli(Text));
+        foreach string codings in (("gzip, br", "gzip;q=1, br", "gzip,br")) {
+            url = server.set("t", 200, {"Content-Type": "application/octet-stream", "Content-Encoding": codings,
+                "Content-Length": body.size()}, body);
+            hash<auto> r = run(url, "http");
+            assertEq((NOTHING, Text, "br", brotli(Text).size().toString()), (r.error, r.text,
+                r.headers."content-encoding", r.headers."content-length"), codings);
+        }
+    }
+
+    libraryTest() {
+        binary body = gzip(Text);
+        string url = server.set("l", 200, Kept + {"Content-Encoding": "gzip", "Content-Length": body.size()}, body);
+        hash<auto> r = run(url, "node-fetch");
+        if (r.missing) {
+            testSkip("node-fetch is not in the module directories (QORE_V8_TEST_NODE_MODULES)");
+        }
+        check(r, 200, "node-fetch");
+        url = server.set("l", 404, Kept + {"Content-Encoding": "gzip", "Content-Length": body.size()}, body);
+        check(run(url, "node-fetch"), 404, "node-fetch, status 404");
+        check(run(server.set("l", 200, Kept + {"Content-Length": binary(Text).size()}, binary(Text)), "node-fetch"),
+            200, "node-fetch, not compressed");
+    }
+
+    #! the bytes of a file are the same, also compressed, whichever way the program reads them
+    binaryTest() {
+        binary data;
+        for (int i = 0; i < 5000; ++i) {
+            data += chr((i * 7919 + 13) % 256);
+        }
+        foreach hash<auto> i in ({"": data, "gzip": gzip(data), "deflate": compress(data), "br": brotli(data)}
+                .pairIterator()) {
+            string url = server.set("b", 200, {"Content-Type": "application/octet-stream",
+                "Content-Length": i.value.size()} + (i.key ? {"Content-Encoding": i.key} : NOTHING), i.value);
+            foreach string via in ("fetch", "http", "node-fetch") {
+                hash<auto> r = run(url, via, "GET", "bytes");
+                if (r.missing) {
+                    continue;
+                }
+                string label = sprintf("%y with %s", i.key, via);
+                assertEq((NOTHING, 200), (r.error, r.status), label);
+                assertEq(data, parse_base64_string(r.bytes ?? ""), label);
+            }
+        }
+    }
+
+    #! the limit of a response is the size of the body that the program gets
+    sizeLimitTest() {
+        int max = 64 * 1024 * 1024;
+        foreach int size in ((max, max + 1)) {
+            binary body = gzip(binary(strmul("a", size)));
+            string url = server.set("s", 200, {"Content-Type": "application/octet-stream", "Content-Encoding": "gzip",
+                "Content-Length": body.size()}, body);
+            hash<auto> r = run(url, "http", "GET", "digest");
+            if (size == max) {
+                assertEq((NOTHING, max), (r.error, r.size), "at the limit");
+                assertFalse(exists r.headers."content-encoding", "at the limit: the coding");
+                assertEq(max.toString(), r.headers."content-length", "at the limit: the length");
+            } else {
+                assertRegex("TS-TENANT-LIMIT", r.error ?? "no error", "over the limit");
+            }
+        }
+    }
+
+    #! the headers and the body as received
+    notUnpackedTest() {
+        # a character encoding as the coding, which the client takes for the charset
+        binary body = binary(Text);
+        string url = server.set("u", 200, {"Content-Type": "application/json", "Content-Encoding": "utf-8",
+            "Content-Length": body.size()}, body);
+        foreach string via in ("fetch", "http") {
+            hash<auto> r = run(url, via);
+            assertEq((NOTHING, Text, "utf-8", body.size().toString()), (r.error, r.text, r.headers."content-encoding",
+                r.headers."content-length"), "utf-8 with " + via);
+        }
+        # a coding of the client with no bytes
+        url = server.set("u", 200, {"Content-Type": "application/json", "Content-Encoding": "gzip",
+            "Content-Length": 0});
+        foreach string via in ("fetch", "http") {
+            hash<auto> r = run(url, via, "GET", "raw");
+            assertEq((NOTHING, 200, "", "gzip", "0"), (r.error, r.status, r.text, r.headers."content-encoding",
+                r.headers."content-length"), "gzip, no bytes, with " + via);
+        }
+        # two codings in the order in which they were applied (RFC 9110 section 8.4): the client unpacks the first one
+        # that the header names, which is the inner one; the request fails, as before
+        body = brotli(gzip(Text));
+        url = server.set("u", 200, {"Content-Type": "application/json", "Content-Encoding": "gzip, br",
+            "Content-Length": body.size()}, body);
+        foreach string via in ("fetch", "http") {
+            hash<auto> r = run(url, via);
+            assertTrue(exists r.error, "gzip, br applied in this order, with " + via);
+            assertNothing(r.text, "gzip, br applied in this order, with " + via);
+        }
+    }
+
+    #! the main system's programs read the response from the server: unchanged
+    mainSystemTest() {
+        binary body = gzip(Text);
+        string url = server.set("m", 200, Kept + {"Content-Encoding": "gzip", "Content-Length": body.size()}, body);
+        # the program unpacks the body by the headers, which are as received
+        hash<auto> r = run(url, "http", "GET", NOTHING, False);
+        assertEq((NOTHING, 200, Text, "gzip", body.size().toString()), (r.error, r.status, r.text,
+            r.headers."content-encoding", r.headers."content-length"), "http");
+        r = run(url, "http", "GET", "raw bytes", False);
+        assertEq(body, parse_base64_string(r.bytes ?? ""), "http, the body as received");
+        r = run(url, "node-fetch", "GET", NOTHING, False);
+        if (r.missing) {
+            testSkip("node-fetch is not in the module directories of the main system's programs");
+        }
+        assertEq((NOTHING, 200, Text), (r.error, r.status, r.text), "node-fetch");
+    }
+
+    #! the fields of the record of the Airtable app's answers
+    const AirtableFields = {"Name": "\u017dofie", "Count": 3};
+
+    #! sets a gzip answer of JSON for a path and returns the endpoint
+    private string setGzipJson(string path, int status, auto data) {
+        binary body = gzip(make_json(data));
+        server.set(path, status, {"Content-Type": "application/json; charset=utf-8", "Content-Encoding": "gzip",
+            "Content-Length": body.size()}, body);
+        return sprintf("http://127.0.0.1:%d", server.port);
+    }
+
+    #! a read must give the record with its fields, neither nothing nor an empty record
+    airtableListTest() {
+        string base = setGzipJson("v0/app1/t1", 200, {"records": ({"id": "rec1",
+            "createdTime": "2026-01-01T00:00:00.000Z", "fields": AirtableFields},)});
+        hash<auto> r = run(base, "airtable", "list");
+        if (r.missing) {
+            testSkip("airtable is not in the module directories (QORE_V8_TEST_NODE_MODULES)");
+        }
+        assertEq((NOTHING, (("rec1", AirtableFields),)), (r.error, r.records));
+    }
+
+    #! as list_records
+    airtableGetTest() {
+        string base = setGzipJson("v0/app1/t1/rec1", 200, {"id": "rec1", "createdTime": "2026-01-01T00:00:00.000Z",
+            "fields": AirtableFields});
+        hash<auto> r = run(base, "airtable", "find");
+        if (r.missing) {
+            testSkip("airtable is not in the module directories (QORE_V8_TEST_NODE_MODULES)");
+        }
+        assertEq((NOTHING, ("rec1", AirtableFields)), (r.error, r.records));
+    }
+
+    #! a write that the service did must report the record that it made, after one request
+    quickbooksCreateTest() {
+        string base = setGzipJson("v3/company/123/customer", 200, {"Customer": {"Id": "58",
+            "DisplayName": "Made Up"}, "time": "2026-01-01T00:00:00.000-08:00"});
+        hash<auto> r = run(base, "quickbooks");
+        if (r.missing) {
+            testSkip("quickbooks-node-promise is not in the module directories (QORE_V8_TEST_NODE_MODULES)");
+        }
+        assertEq(1, server.count("POST v3/company/123/customer"), "one write");
+        assertEq((NOTHING, NOTHING, ("58", "Made Up")), (r.error, r.failed, r.records), "the record made");
+    }
+}
