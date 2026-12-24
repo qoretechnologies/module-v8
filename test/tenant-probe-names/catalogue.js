@@ -12,24 +12,36 @@ const files = [
     require("./actions/by-file.action"),
     require("./actions/not-registered.action"),
     require("./actions/plain-one.action"),
+    require("./actions/in-two.action"),
+    require("./actions/text.action"),
+    require("./actions/hidden.action"),
+    require("./actions/named.action"),
+    require("./actions/named-hidden.action"),
+    require("./actions/send.action"),
+    require("./actions/other-send.action"),
+    require("./actions/repaired.action"),
 ];
 
 exports.actionsCatalogue = {
     registerAppActions: function(api) {
         const text = (name) => ({"display_name": name, "short_desc": name, "desc": name});
-        api.registerApp({
-            "name": "tenant-names",
-            ...text("Tenant Names"),
-            "groups": ["Other"],
-            "logo": "PHN2Zy8+",
-            "logo_file_name": "test.svg",
-            "logo_mime_type": "image/svg+xml",
-            "rest": {"data": "json", "url": "tsrest-tenant-names://names.example.com"},
-        });
-        for (const f of files.filter((f) => f.definition)) {
-            const name = f.definition.action;
+        for (const name of ["tenant-names", "tenant-names-other"]) {
+            api.registerApp({
+                name,
+                ...text(name),
+                "groups": ["Other"],
+                "logo": "PHN2Zy8+",
+                "logo_file_name": "test.svg",
+                "logo_mime_type": "image/svg+xml",
+                "rest": {"data": "json", "url": "tsrest-" + name + "://names.example.com"},
+            });
+        }
+        const definitions = files.flatMap((f) => (f.definitions || [f.definition]).map((d) => ["tenant-names", d])
+            .concat([["tenant-names-other", f.other]])).filter((d) => d[1]);
+        for (const [app, definition] of definitions) {
+            const name = definition.action;
             api.registerAction({
-                "app": "tenant-names",
+                app,
                 "action_code": 2,
                 ...text(name),
                 "options": {
@@ -39,7 +51,7 @@ exports.actionsCatalogue = {
                         "allowed_values": [{...text("A"), "value": "A"}],
                         "get_dependent_options": async () => ({"dep": {"type": "string", ...text("dep")}})},
                 },
-                ...f.definition,
+                ...definition,
             });
         }
     },

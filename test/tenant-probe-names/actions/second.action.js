@@ -1,2 +1,2 @@
-// a second file of the action "by_key", which needs nothing itself
-exports.part = {action: "by_key"};
+// a second file with the name of the action "in_two", which needs nothing itself
+exports.part = {action: "in_two"};

@@ -337,7 +337,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       restricted program, and the module graph of the app and of the packages that it requires is scanned for the
       builtins of Node.js that tenants do not get; one that a function requires (when it runs, after the seal) makes
       the app unavailable if its shared code reaches it, and otherwise each action whose own code reaches it, with the
-      functions of the action, such as its value lists and types;
+      functions of the action, such as its value lists and types, if the text of its file tells for certain which
+      registered action it is; any other action is refused when it reaches the builtin.  A later probe replaces what an
+      earlier one found;
       @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" reports both
 
     @section typescriptactioninterface_connection_owner The Owner of a Connection

@@ -6,6 +6,7 @@
 %no-child-restrictions
 %requires qore >= 3.0
 %requires QUnit
+%requires FsUtil
 %requires json
 %requires v8
 %requires TypeScriptActionInterface
@@ -23,6 +24,19 @@ class TenantProbeNamesTest inherits QUnit::Test {
         Program host_pgm;
 
         const App = "tenant-names";
+        const OtherApp = "tenant-names-other";
+
+        #! the files that need a refused builtin, but for which it is not certain which registered action they define
+        const Uncertain = {
+            "in-two.action.js": "fs",
+            "text.action.js": "fs",
+            "hidden.action.js": "fs",
+            "other-send.action.js": "fs",
+            "not-registered.action.js": "fs",
+        };
+
+        #! the copy of the catalogue, whose files the test changes
+        string dir;
 
         #! the actions that need a refused builtin
         const Refused = {
@@ -30,16 +44,20 @@ class TenantProbeNamesTest inherits QUnit::Test {
             "by_const": "vm",
             "by_action": "net",
             "by_file": "child_process",
+            "repaired": "fs",
         };
     }
 
     constructor() : QUnit::Test("TenantProbeNames", "1.0", \ARGV) {
         addTestCase("the probe marks the registered actions", \namesTest());
+        addTestCase("nothing is recorded if the action is not certain", \uncertainTest());
+        addTestCase("a later probe replaces what an earlier one recorded", \repairedTest());
         set_return_value(main());
     }
 
     globalSetUp() {
-        string dir = realpath(get_script_dir() + "/tenant-probe-names");
+        dir = realpath(make_tmp_dir("v8-names-")) + "/catalogue";
+        system(sprintf("cp -r %s/tenant-probe-names %s", get_script_dir(), dir));
         string script = dir + "/catalogue.js";
         # the files of the actions are resolved from the directory of the catalogue
         catalogue_pool = new JavaScriptProgramPool("globalThis.require = require('module').createRequire("
@@ -50,6 +68,7 @@ class TenantProbeNamesTest inherits QUnit::Test {
             });
         TenantActionRunner::setCatalogue(script, (dir,), catalogue_pool);
         TypeScriptActionInterface::initApp(App, True);
+        TypeScriptActionInterface::initApp(OtherApp, True);
         # every connection is a tenant's
         TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
             return {"tenant": "t", "connection": conn.name, "conn_opts": {"url": "https://names.example.com"}};
@@ -60,6 +79,12 @@ class TenantProbeNamesTest inherits QUnit::Test {
         TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code call) {
             return host_pgm.callFunction("run", call);
         });
+    }
+
+    globalTearDown() {
+        if (dir) {
+            remove_tree(dirname(dir));
+        }
     }
 
     #! Returns the error of a call, or nothing
@@ -89,7 +114,7 @@ class TenantProbeNamesTest inherits QUnit::Test {
 
         hash<auto> probe = TenantActionRunner::probeApps(App){App};
         assertTrue(probe.available, sprintf("%y", probe));
-        assertEq((map {$1.key: $1.value}, Refused.pairIterator()) + {"never": "fs"},
+        assertEq((map {$1.key: $1.value}, Refused.pairIterator()) + Uncertain,
             map {$1.key: $1.value.builtin}, probe.unavailable_actions.pairIterator(), sprintf("%y", probe));
 
         foreach hash<auto> i in (Refused.pairIterator()) {
@@ -112,5 +137,53 @@ class TenantProbeNamesTest inherits QUnit::Test {
         assertEq({"ok": True}, prov.getChildProviderEx("plain_one").doRequest());
         assertEq(("one",), values("plain_one"));
         assertTrue(fields("plain_one").contains("dep"));
+    }
+
+    #! Returns if an action is available to tenants
+    private static bool available(string app, string action) {
+        return TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "t"}, app, action).tenant_available;
+    }
+
+    uncertainTest() {
+        hash<TsTenantContext> ctx({"tenant": "t"});
+        # an action that is named in a comment, in a string or in data, also if the file's own action is not found, and
+        # an action of this app with the name of one of the other app
+        foreach string action in (("named_comment", "named_text", "named_data", "named_hidden", "send", "sent")) {
+            assertTrue(available(App, action), action);
+            assertEq({"ok": True}, TenantActionRunner::exec(ctx, App, action, NOTHING), action);
+        }
+        # the actions that need the builtin are refused when they run
+        foreach string action in (("in_two", "by_text", "not_found")) {
+            assertTrue(available(App, action), action);
+            *hash<auto> ex = refusal(auto sub () { return TenantActionRunner::exec(ctx, App, action, NOTHING); });
+            assertEq("TS-TENANT-APP-UNSUPPORTED", ex.err, sprintf("%s: %y", action, ex));
+        }
+        hash<auto> probe = TenantActionRunner::probeApps(OtherApp){OtherApp};
+        assertTrue(probe.available, sprintf("%y", probe));
+        assertTrue(available(OtherApp, "sent"));
+        assertEq("TS-TENANT-APP-UNSUPPORTED",
+            refusal(auto sub () { return TenantActionRunner::exec(ctx, OtherApp, "sent", NOTHING); }).err);
+        # and it does not change the first app
+        assertEq({"ok": True}, TenantActionRunner::exec(ctx, App, "sent", NOTHING));
+
+        # an action that is registered after the probe with a name that the probe found
+        TypeScriptActionInterface::registerAction({"app": App, "action": "never", "display_name": "n",
+            "short_desc": "n", "desc": "n", "action_code": DPAT_API,
+            "api_function": auto sub () { return {"ok": True}; }}, catalogue_pool);
+        assertTrue(available(App, "never"));
+    }
+
+    repairedTest() {
+        assertFalse(available(App, "repaired"));
+        File f();
+        f.open2(dir + "/actions/repaired.action.js", O_CREAT | O_WRONLY | O_TRUNC);
+        f.write("exports.definition = {action: \"repaired\", api_function: async () => ({\"ok\": true})};\n");
+        f.close();
+        hash<auto> probe = TenantActionRunner::probeApps(App){App};
+        assertFalse(exists probe.unavailable_actions.repaired, sprintf("%y", probe));
+        assertTrue(available(App, "repaired"));
+        assertEq({"ok": True}, TenantActionRunner::exec(<TsTenantContext>{"tenant": "t"}, App, "repaired", NOTHING));
+        # the others are as before
+        map assertFalse(available(App, $1), $1), keys (Refused - "repaired");
     }
 }

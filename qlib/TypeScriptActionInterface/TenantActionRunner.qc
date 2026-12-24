@@ -2116,7 +2116,8 @@ public class TenantActionRunner {
         @return a hash by app: \c available (if tenants can run the app), \c builtin and \c package (the builtin
         that the load or the shared code needs, and the package that requires it, if refused), \c error (a load or dependency scan
         error, if any), \c unavailable_actions (the actions that tenants cannot run: action ->
-        \c builtin and \c package), \c runtime_builtins (the refused builtins that the app or its packages
+        \c builtin and \c package; the name of the file, which has no effect on calls, if it is not certain which
+        registered action it defines), \c runtime_builtins (the refused builtins that the app or its packages
         require, anywhere) and \c builtin_sources (the findings: \c shared and \c actions, each a list of
         \c package, \c builtin and \c lazy)
 
@@ -2181,6 +2182,8 @@ public class TenantActionRunner {
                 AutoLock al(lock);
                 unsupported{app} = {"builtin": shared_lazy.builtin};
             } else if (r.available) {
+                # the marks of the app are those of this probe: an action that was repaired since the last one has none
+                *hash<string, hash<auto>> marks;
                 foreach hash<auto> i in (scan.actions.pairIterator()) {
                     *hash<auto> lazy = (sort((select i.value, $1.lazy), int sub (hash<auto> a, hash<auto> b) {
                         return a.builtin <=> b.builtin;
@@ -2189,8 +2192,16 @@ public class TenantActionRunner {
                         continue;
                     }
                     r.unavailable_actions{i.key} = {"builtin": lazy.builtin, "package": lazy.package};
-                    AutoLock al(lock);
-                    unsupported_actions{app}{i.key} = {"builtin": lazy.builtin, "package": lazy.package};
+                    # only what belongs to one registered action is recorded
+                    if (scan.registered{i.key}) {
+                        marks{i.key} = {"builtin": lazy.builtin, "package": lazy.package};
+                    }
+                }
+                AutoLock al(lock);
+                if (marks) {
+                    unsupported_actions{app} = marks;
+                } else {
+                    remove unsupported_actions{app};
                 }
             }
             rv{app} = r;
@@ -2212,8 +2223,10 @@ public class TenantActionRunner {
         be attributed to the actions that reach it.  The scanner runs in a program of the full runtime, with the
         probe's trust.
 
-        @return a hash: \c shared (the findings of the shared code) and \c actions (the findings by action); a
-        finding is a hash: \c package (empty for the app's own sources), \c builtin and \c lazy
+        @return a hash: \c shared (the findings of the shared code), \c actions (the findings by action, or by the name
+        of the file if it is not certain which action the file defines) and \c registered (the registered actions among
+        them, with @ref True); a finding is a hash: \c package (empty for the app's own sources), \c builtin and
+        \c lazy
     */
     private:internal static hash<auto> scanBuiltins(V8::JavaScriptProgram scanner, string app) {
         *hash<auto> src = TenantActionRunner::getSource(app);
@@ -2240,32 +2253,40 @@ public class TenantActionRunner {
             return {"package": f[0], "builtin": f[1], "lazy": f[2]};
         };
         rv.shared = map to_finding($1), h.shared;
+        # the names are found in the text of a file, where one can also be in a comment or in the data of a request, and
+        # the files of a script are those of all its apps: a file defines a registered action for certain only if it has
+        # no other registered name, no other file has the name, and no other app of the script has such an action.  What
+        # is not certain is reported with the name of the file; the action is refused when it reaches the builtin
+        list<string> others = src.master ? () : ((map $1, TsaiProcessState::getCatalogueAppNames(), $1 != app
+            && TenantActionRunner::getSource($1).script == src.script) ?? ());
+        hash<string, int> files = {};
+        foreach hash<auto> i in (\h.actions) {
+            i.names = (select i.names, TenantActionRunner::isRegisteredAction(app, $1)) ?? ();
+            map ++files{$1}, i.names;
+        }
         foreach hash<auto> i in (h.actions) {
-            string action = TenantActionRunner::getScannedAction(app, i.names);
+            string action = i.file;
+            if (i.names.size() == 1 && files{i.names[0]} == 1
+                && !(select others, TenantActionRunner::isRegisteredAction($1, i.names[0]))) {
+                action = i.names[0];
+                rv.registered{action} = True;
+            }
             rv.actions{action} = (rv.actions{action} ?? ()) + (map to_finding($1), i.findings);
         }
         return rv;
     }
 
-    #! Returns the name of the registered action that an action file defines
-    /** The calls are checked with the registered name, which can differ from the file's
-
-        @param app the app
-        @param names the names that the file can register its action with, the most likely one first
-
-        @return the first name that the app has registered; if there is none, the first name
-    */
-    private:internal static string getScannedAction(string app, list<auto> names) {
-        foreach string name in (names) {
-            try {
-                if (exists DataProviderActionCatalog::getAppAction(app, name, False)) {
-                    return name;
-                }
-            } catch (hash<ExceptionInfo> ex) {
-                # not a registered action
+    #! Returns @ref True if an app has a registered action
+    private:internal static bool isRegisteredAction(string app, string name) {
+        try {
+            return exists DataProviderActionCatalog::getAppAction(app, name, False);
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err == "THREAD-CANCELLED") {
+                rethrow;
             }
+            # the app has no registered actions
+            return False;
         }
-        return names[0];
     }
 
     #! the scanner of probeApps(): JavaScript of the full runtime that reads the sources (see scanBuiltins())
@@ -2444,9 +2465,8 @@ function closure(start, roots, memo, skip_actions, actions) {
     }
     return Array.from(found.values());
 }
-// the names that an action file can register its action with, the most likely one first: the constant "action", the
-// value of a key "action" (a string, or the name of a constant), and the name of the file, as it is and with
-// underscores; the caller takes the first one that the app has registered
+// the names that an action file can register its action with: the constant "action", the value of a key "action" (a
+// string, or the name of a constant), and the name of the file, as it is and with underscores
 function actionNames(file, text) {
     const names = [];
     const constant = (name) => {
@@ -2493,7 +2513,8 @@ globalThis.qoreTenantScan = function (entry, root_list) {
     const actions = [];
     for (const af of action_files) {
         const info = fileInfo(af, roots, memo);
-        actions.push({names: actionNames(af, info.text || ""), findings: closure(af, roots, memo, false, null)});
+        actions.push({file: path.basename(af), names: actionNames(af, info.text || ""),
+            findings: closure(af, roots, memo, false, null)});
     }
     return JSON.stringify({shared: shared, actions: actions});
 };
