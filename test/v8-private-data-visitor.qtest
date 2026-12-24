@@ -1,0 +1,243 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# Verifies that the private-data visitors of module-v8's builtin classes (JavaScriptProgram, TypeScriptProgram,
+# JavaScriptObject, JavaScriptPromise, SandboxCapture) expose every Qore value they hold to Qore's value-aware
+# registration/publication checks (qore#9853).
+# test-platform: macos - V8 isolate and native private-data visitor checks
+%modern
+%no-child-restrictions
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires DataProvider
+%exec-class V8PrivateDataVisitorTest
+
+class V8PrivateDataVisitorTest inherits QUnit::Test {
+    private {
+        Program sandbox_pgm;
+        code sandbox_closure;
+        object sandbox_obj;
+        SandboxCapture sandbox_capture;
+    }
+
+    constructor() : QUnit::Test("V8PrivateDataVisitor", "1.0", \ARGV) {
+        addTestCase("clean host V8 objects pass checkPublication", \cleanHostObjectsTest());
+        addTestCase("JavaScriptProgram holding sandbox closure in JS is refused", \jsCallbackClosureTest());
+        addTestCase("TypeScriptProgram holding sandbox closure in JS is refused", \tsCallbackClosureTest());
+        addTestCase("JavaScriptProgram holding sandbox bridge closure is refused", \restrictedBridgeTest());
+        addTestCase("JavaScriptProgram holding sandbox save_ref_callback is refused", \saveRefCallbackTest());
+        addTestCase("JavaScriptProgram holding sandbox QoreObject is refused", \wrappedQoreObjectTest());
+        addTestCase("JavaScriptProgram and JavaScriptPromise holding sandbox promise callback are refused",
+            \promiseCallbackTest());
+        addTestCase("JavaScriptObject walks to parent JavaScriptProgram and handles destroyed program",
+            \jsObjectParentTest());
+        addTestCase("JavaScriptObject of a program that stopped running code is refused",
+            \jsObjectExitedProgramTest());
+        addTestCase("SandboxCapture value-free for host and refused for sandbox", \sandboxCaptureTest());
+        addTestCase("host app action with JavaScriptProgram holding sandbox closure is refused",
+            \hostAppActionRefusedTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        SandboxManager sm();
+        sandbox_pgm = new Program(PO_NEW_STYLE | PO_STRICT_ARGS | PO_REQUIRE_TYPES);
+        sandbox_pgm.setSandboxManager(sm);
+        sandbox_pgm.parse("
+%requires v8
+class SandboxHeldObj {
+    public { int x = 42; }
+}
+code sub make_closure() {
+    return int sub (auto v) { return 1; };
+}
+object sub make_obj() {
+    return new SandboxHeldObj();
+}
+V8::SandboxCapture sub make_capture() {
+    return new V8::SandboxCapture();
+}
+", "sandbox-v8-visitor-test");
+        sandbox_closure = sandbox_pgm.callFunction("make_closure");
+        sandbox_obj = sandbox_pgm.callFunction("make_obj");
+        sandbox_capture = sandbox_pgm.callFunction("make_capture");
+    }
+
+    private checkAccepted(auto val, string label) {
+        SandboxManager::checkPublication(val);
+        assertTrue(True, label + " accepted");
+    }
+
+    private checkRefused(auto val, string label) {
+        assertThrows("SANDBOX-REGISTRATION-ERROR", sub () {
+            SandboxManager::checkPublication(val);
+        }, NOTHING, label + " refused");
+    }
+
+    cleanHostObjectsTest() {
+        JavaScriptProgram pgm("var x = 1; var p = new Promise(() => {});", "clean-host.js");
+        TypeScriptProgram tspgm("const y: number = 2;", "clean-host.ts");
+        JavaScriptObject g = pgm.getGlobal();
+        JavaScriptPromise p = g.p;
+        SandboxCapture cap();
+
+        checkAccepted(pgm, "clean JavaScriptProgram");
+        checkAccepted(tspgm, "clean TypeScriptProgram");
+        checkAccepted(g, "clean JavaScriptObject");
+        checkAccepted(p, "clean JavaScriptPromise");
+        checkAccepted(cap, "clean host SandboxCapture");
+
+        # restricted program with a clean host bridge
+        code host_bridge = hash<auto> sub (hash<auto> req) { return {"status": 200}; };
+        JavaScriptProgram rpgm("var ok = true;", "clean-restricted.js", {
+            "restricted": True,
+            "roots": (get_script_dir(),),
+            "bridge": host_bridge,
+        });
+        checkAccepted(rpgm, "clean restricted JavaScriptProgram with host bridge");
+    }
+
+    jsCallbackClosureTest() {
+        JavaScriptProgram pgm("var saved = null; function keep(f) { saved = f; }", "cb-test.js");
+        checkAccepted(pgm, "JavaScriptProgram before storing sandbox closure");
+
+        pgm.getGlobal().keep(sandbox_closure);
+        checkRefused(pgm, "JavaScriptProgram after storing sandbox closure in JS");
+        checkRefused(pgm.getGlobal(), "JavaScriptObject of program holding sandbox closure");
+    }
+
+    tsCallbackClosureTest() {
+        TypeScriptProgram pgm("let saved: any = null; function keep(f: any): void { saved = f; }", "cb-test.ts");
+        checkAccepted(pgm, "TypeScriptProgram before storing sandbox closure");
+
+        pgm.getGlobal().keep(sandbox_closure);
+        checkRefused(pgm, "TypeScriptProgram after storing sandbox closure in JS");
+    }
+
+    restrictedBridgeTest() {
+        JavaScriptProgram pgm("var ok = true;", "bridge-test.js", {
+            "restricted": True,
+            "roots": (get_script_dir(),),
+            "bridge": sandbox_closure,
+        });
+        checkRefused(pgm, "restricted JavaScriptProgram with sandbox bridge");
+        checkRefused(pgm.getGlobal(), "JavaScriptObject of restricted program with sandbox bridge");
+    }
+
+    saveRefCallbackTest() {
+        JavaScriptProgram pgm("var ok = true;", "save-ref-test.js");
+        checkAccepted(pgm, "JavaScriptProgram before setSaveReferenceCallback");
+
+        pgm.setSaveReferenceCallback(sandbox_closure);
+        checkRefused(pgm, "JavaScriptProgram with sandbox save_ref_callback");
+
+        pgm.setSaveReferenceCallback(NOTHING);
+        checkAccepted(pgm, "JavaScriptProgram after clearing save_ref_callback");
+    }
+
+    wrappedQoreObjectTest() {
+        JavaScriptProgram pgm("var held = null; function keep(o) { held = o; }", "obj-test.js");
+        checkAccepted(pgm, "JavaScriptProgram before storing sandbox QoreObject");
+
+        pgm.getGlobal().keep(sandbox_obj);
+        checkRefused(pgm, "JavaScriptProgram after storing sandbox QoreObject");
+        checkRefused(pgm.getGlobal(), "JavaScriptObject of program holding sandbox QoreObject");
+    }
+
+    promiseCallbackTest() {
+        JavaScriptProgram pgm("var p = new Promise(() => {});", "promise-test.js");
+        JavaScriptPromise p = pgm.getGlobal().p;
+        checkAccepted(pgm, "JavaScriptProgram before promise.then(sandbox_closure)");
+        checkAccepted(p, "JavaScriptPromise before promise.then(sandbox_closure)");
+
+        JavaScriptPromise p2 = p.then(sandbox_closure);
+        checkRefused(pgm, "JavaScriptProgram holding sandbox promise callback");
+        checkRefused(p, "JavaScriptPromise holding sandbox promise callback");
+        checkRefused(p2, "chained JavaScriptPromise holding sandbox promise callback");
+    }
+
+    jsObjectParentTest() {
+        JavaScriptProgram pgm("var obj = { a: 1 };", "destroyed-parent.js");
+        JavaScriptObject obj = pgm.getGlobal().obj;
+        checkAccepted(obj, "JavaScriptObject with live host parent");
+
+        delete pgm;
+        checkAccepted(obj, "JavaScriptObject with destroyed parent");
+        assertThrows("JAVASCRIPT-PROGRAM-ERROR", sub () {
+            obj.getProgram();
+        });
+    }
+
+    jsObjectExitedProgramTest() {
+        JavaScriptProgram pgm("var saved = null; var obj = { a: 1 }; function keep(f) { saved = f; } "
+            "function stop() { process.exit(0); }", "exited-parent.js");
+        JavaScriptObject obj = pgm.getGlobal().obj;
+        JavaScriptObject g = pgm.getGlobal();
+        checkAccepted(obj, "JavaScriptObject of a running clean program");
+
+        g.keep(sandbox_closure);
+        checkRefused(obj, "JavaScriptObject of a running program holding sandbox closure");
+
+        # process.exit() stops the program from running code; the program keeps what it holds until it is deleted
+        g.stop();
+        assertThrows("JAVASCRIPT-PROGRAM-ERROR", sub () { g.keep(1); }, NOTHING,
+            "the program runs no code after process.exit()");
+        checkRefused(pgm, "JavaScriptProgram holding sandbox closure after process.exit()");
+        checkRefused(obj, "JavaScriptObject of a program holding sandbox closure after process.exit()");
+        assertEq("JavaScriptProgram", obj.getProgram().className(),
+            "the object still gives its program after process.exit()");
+
+        delete pgm;
+        checkAccepted(obj, "JavaScriptObject of a deleted program");
+    }
+
+    sandboxCaptureTest() {
+        SandboxCapture host_cap();
+        checkAccepted(host_cap, "host SandboxCapture");
+        checkRefused(sandbox_capture, "sandbox SandboxCapture");
+    }
+
+    hostAppActionRefusedTest() {
+        string app_name = sprintf("V8VisitorHostApp-%s", get_random_bytes(4).toHex());
+        JavaScriptProgram pgm("var saved = null; function keep(f) { saved = f; }", "host-app-test.js");
+        pgm.getGlobal().keep(sandbox_closure);
+
+        on_exit {
+            try {
+                TypeScriptActionInterface::deregisterDynamicApp(app_name);
+            } catch () {
+            }
+        }
+
+        DataProviderActionCatalog::registerApp(<DataProviderAppInfo>{
+            "name": app_name,
+            "display_name": app_name,
+            "short_desc": "test",
+            "desc": "test",
+            "groups": ("Other",),
+            "logo": "<svg/>",
+            "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml",
+        });
+
+        # Registering a pending host app action whose init closure captures a clean JavaScriptProgram succeeds
+        JavaScriptProgram clean_pgm("var ok = 1;", "host-app-clean.js");
+        DataProviderActionCatalog::registerPendingAppAction(app_name, "clean", sub () {
+            auto g = clean_pgm.getGlobal();
+            assertEq(1, g.ok);
+        });
+        assertTrue(True, "pending action with clean JavaScriptProgram accepted");
+
+        # Registering a pending host app action whose init closure captures a JavaScriptProgram holding a sandbox's
+        # closure must still be refused by DataProviderSandboxState::checkTrustedInitialization()
+        assertThrows("DATA-PROVIDER-REGISTRATION-DENIED", sub () {
+            DataProviderActionCatalog::registerPendingAppAction(app_name, "leaked", sub () {
+                auto g = pgm.getGlobal();
+                assertTrue(exists g);
+            });
+        });
+    }
+}

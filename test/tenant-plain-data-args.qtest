@@ -81,19 +81,27 @@ hash<auto> sub host_read() {
 #! the server that every build of a tenant's program requests (see the catalogue): the TOCTOU row's change is made
 #! while it answers, so while the build, and with it the call, waits for it
 #! keeps the messages of a logger
+/** The logger is set with DataProvider::setGlobalLogger(), a process-wide registration, and the module logs through it
+    on a tenant's thread: code that a sandbox with an isolation domain governs changes no object that the registration
+    accepted, so the appender shares itself and keeps its messages in an update scope of its own method (see
+    SandboxManager::updateSharedObject())
+*/
 class CaptureLogAppender inherits LoggerAppenderWithLayout {
-    public {
+    private {
         Mutex m();
         list<string> messages = ();
     }
 
     constructor() : LoggerAppenderWithLayout("capture", new LoggerLayoutPattern("%m")) {
+        SandboxManager::shareObject(self);
     }
 
     processEventImpl(int type, auto params) {
         if (type == EVENT_LOG) {
-            AutoLock al(m);
-            push messages, params;
+            SandboxManager::updateSharedObject(self, sub () {
+                AutoLock al(m);
+                push messages, params;
+            });
         }
     }
 

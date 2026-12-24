@@ -3,6 +3,7 @@
   "license": "MIT",
   "description": "Every jest suite of ts/ is listed here exactly once (jest-suites.cjs check). gating: offline, deterministic suites that CI runs and that must pass; they make no outbound network connection and need no credentials. excluded: suites that CI does not run, each with the reason; live service suites run in the GitHub pull request workflow with its credentials, where their failures are reported but do not fail the workflow.",
   "gating": [
+    "src/tests/action-context-opts.test.ts",
     "src/tests/actions-catalogue.test.ts",
     "src/tests/active-campaign-record-based.test.ts",
     "src/tests/active-directory.test.ts",
@@ -14,6 +15,7 @@
     "src/tests/app-record-failures.test.ts",
     "src/tests/app-schema-cache.test.ts",
     "src/tests/app-specific-pagination-failures.test.ts",
+    "src/tests/app-stored-tables.test.ts",
     "src/tests/asana.test.ts",
     "src/tests/azure-devops.test.ts",
     "src/tests/bamboohr.test.ts",

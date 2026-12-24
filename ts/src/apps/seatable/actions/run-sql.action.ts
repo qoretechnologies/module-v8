@@ -25,9 +25,9 @@ const RunSql = QoreAppCreator.createLocalizedAction<typeof options>({
       metadata: { type: 'any' },
     },
   },
-  api_function: async (_obj, _opts, context) => {
+  api_function: async (obj, _opts, context) => {
     const { token, url, sql } = getQoreContextRequiredValues({
-      context,
+      context: { ...context, opts: obj },
       connectionFields: ['token', 'url'],
       optionFields: ['sql'],
       ErrorClass: SeaTableError,

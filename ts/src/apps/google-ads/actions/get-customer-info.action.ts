@@ -18,8 +18,8 @@ const getCustomerInfo = QoreAppCreator.createLocalizedAction<typeof options>({
   action,
   action_code: EQoreAppActionCode.ACTION,
   options,
-  api_function: async (_obj, _opts, context) => {
-    const { customer } = getGoogleAdsCustomerFromContext(context as any);
+  api_function: async (obj, _opts, context) => {
+    const { customer } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any);
 
     try {
       const results = await customer.query(`

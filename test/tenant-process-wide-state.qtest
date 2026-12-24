@@ -649,7 +649,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "JavaScriptProgramProxy": ("startup_timeout", "master_path", "master", "global_lock", "qmap", "cmap",
                 "test_remove_hook", "emap", "master_listener_tid", "master_listener_cnt", "master_listener_stop",
                 "master_pid", "sem_write", "sem_read", "sem_info"),
-            "TypeScriptActionApiWithSchemaDataProvider": ("grtmap", "reqmap", "rreqmap", "gtlock"),
+            "TypeScriptActionApiWithSchemaDataProvider": ("grtmap", "reqmap", "rreqmap", "gtlock",
+                "provlock"),
             "JavaScriptThreadProcessPool": ("m",),
         };
 

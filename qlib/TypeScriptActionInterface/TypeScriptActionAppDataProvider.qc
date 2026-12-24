@@ -59,6 +59,9 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         #! For Google APIs
         GoogleApiParentDataProvider google_api_provider;
 
+        #! The constructor arguments of the Google provider after its REST client
+        *list<auto> google_api_args;
+
         #! Children can support records
         bool children_can_support_records = False;
 
@@ -272,6 +275,7 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         if (google_app.subpaths) {
             args += google_app.subpaths;
         }
+        google_api_args = args;
         google_api_provider = GoogleApiParentDataProviderClass.newObjectArgs(args);
 
         # set a dummy REST client
@@ -372,9 +376,17 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
             }
             return prov;
         }
-        if (google_api_provider && (*AbstractDataProvider p = google_api_provider.getChildProvider(name))
-            && (p instanceof GoogleDataProviderBase)) {
-            p = p.copy();
+        if (!google_api_provider) {
+            return;
+        }
+        # the client of a connection is given to the constructor
+        GoogleApiParentDataProvider google = conn
+            ? GoogleApiParentDataProviderClass.newObjectArgs((conn.getAsync(),) + google_api_args)
+            : google_api_provider;
+        if ((*AbstractDataProvider p = google.getChildProvider(name)) && (p instanceof GoogleDataProviderBase)) {
+            if (!conn) {
+                p = p.copy();
+            }
             # the child has no logger: the Google provider of the app, whose logger is all that getChildProvider()
             # gives a child, has none.  The host's logger is not given to sandboxed callers (qoretechnologies/qore#7185),
             # and neither is the connection's: the child is an object of the Google library, which the module cannot
@@ -383,9 +395,6 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
             # (qoretechnologies/qore#6842)
             if (logger && SandboxManager::isProcessWideRegistrationAllowed()) {
                 p.setLogger(logger);
-            }
-            if (conn) {
-                cast<GoogleDataProviderBase>(p).setRestClient(conn.getAsync());
             }
             return p;
         }

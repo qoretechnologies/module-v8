@@ -10,6 +10,7 @@
  */
 
 import { TQoreType } from '@qoretechnologies/ts-toolkit';
+import { ConnectionStore } from '../../../../global/helpers/connection-store';
 import { asanaClient } from '../../client';
 
 /**
@@ -90,15 +91,13 @@ type AsanaMappings = {
   customFields: Map<string, Map<string, TCustomFieldInfo>>; // workspaceGid -> (name -> info)
 };
 
-let mappingsCache: AsanaMappings | null = null;
-let mappingsCacheToken: string | null = null;
+const mappingsStore = new ConnectionStore<AsanaMappings>();
 
 /**
  * Clear the mappings cache (useful for testing)
  */
 export const clearMappingsCache = (): void => {
-  mappingsCache = null;
-  mappingsCacheToken = null;
+  mappingsStore.clear();
 };
 
 /**
@@ -123,15 +122,14 @@ type TCustomField = {
 };
 
 /**
- * Initialize the mappings cache by fetching all workspaces and their projects
+ * Fetch all workspaces and their projects
  */
-const initializeMappingsCache = async (token: string): Promise<void> => {
-  mappingsCache = {
+const loadMappings = async (token: string): Promise<AsanaMappings> => {
+  const mappings: AsanaMappings = {
     workspaces: new Map(),
     projects: new Map(),
     customFields: new Map(),
   };
-  mappingsCacheToken = token;
 
   // Fetch all workspaces
   const workspacesResponse = await asanaClient.get<{ data: TWorkspace[] }>('workspaces', {
@@ -140,7 +138,7 @@ const initializeMappingsCache = async (token: string): Promise<void> => {
   const workspaces = workspacesResponse?.data || [];
 
   for (const ws of workspaces) {
-    mappingsCache.workspaces.set(ws.name, ws.gid);
+    mappings.workspaces.set(ws.name, ws.gid);
 
     // Fetch projects for each workspace
     const projectsResponse = await asanaClient.get<{ data: TProject[] }>(
@@ -153,8 +151,10 @@ const initializeMappingsCache = async (token: string): Promise<void> => {
     for (const project of projects) {
       projectsMap.set(project.name, project.gid);
     }
-    mappingsCache.projects.set(ws.gid, projectsMap);
+    mappings.projects.set(ws.gid, projectsMap);
   }
+
+  return mappings;
 };
 
 /**
@@ -168,25 +168,25 @@ export const getAsanaProjectByPath = async (options: {
   const { token, tablePath } = options;
   const { workspaceName, projectName } = parseTablePath(tablePath);
 
-  // Refresh cache if token changed or not initialized
-  if (!mappingsCache || mappingsCacheToken !== token) {
-    await initializeMappingsCache(token);
-  }
+  return mappingsStore.find(
+    token,
+    () => loadMappings(token),
+    (mappings) => {
+      // Resolve workspace
+      const workspaceGid = mappings.workspaces.get(workspaceName);
+      if (!workspaceGid) {
+        throw new AsanaError(`Workspace "${workspaceName}" not found.`);
+      }
 
-  // Resolve workspace
-  const workspaceGid = mappingsCache!.workspaces.get(workspaceName);
-  if (!workspaceGid) {
-    throw new AsanaError(`Workspace "${workspaceName}" not found.`);
-  }
+      // Resolve project
+      const projectGid = mappings.projects.get(workspaceGid)?.get(projectName);
+      if (!projectGid) {
+        throw new AsanaError(`Project "${projectName}" not found in workspace "${workspaceName}".`);
+      }
 
-  // Resolve project
-  const projectsMap = mappingsCache!.projects.get(workspaceGid);
-  const projectGid = projectsMap?.get(projectName);
-  if (!projectGid) {
-    throw new AsanaError(`Project "${projectName}" not found in workspace "${workspaceName}".`);
-  }
-
-  return { projectGid, workspaceGid };
+      return { projectGid, workspaceGid };
+    }
+  );
 };
 
 /**
@@ -198,14 +198,11 @@ export const getAsanaCustomFields = async (options: {
 }): Promise<Map<string, TCustomFieldInfo>> => {
   const { token, workspaceGid } = options;
 
-  // Ensure cache is initialized
-  if (!mappingsCache || mappingsCacheToken !== token) {
-    await initializeMappingsCache(token);
-  }
+  const mappings = await mappingsStore.get(token, () => loadMappings(token));
 
   // Check if custom fields are already cached for this workspace
-  if (mappingsCache!.customFields.has(workspaceGid)) {
-    return mappingsCache!.customFields.get(workspaceGid)!;
+  if (mappings.customFields.has(workspaceGid)) {
+    return mappings.customFields.get(workspaceGid)!;
   }
 
   // Fetch custom fields for this workspace
@@ -233,7 +230,7 @@ export const getAsanaCustomFields = async (options: {
   }
 
   // Cache the custom fields
-  mappingsCache!.customFields.set(workspaceGid, customFieldsMap);
+  mappings.customFields.set(workspaceGid, customFieldsMap);
 
   return customFieldsMap;
 };

@@ -86,6 +86,14 @@ public:
         releaseOwner();
     }
 
+    //! Returns a strong reference to the Qore call reference held by this function data for registration checks, or
+    //! nullptr if none is held or it has been released
+    /** Called with QoreV8Program::values_m held; must not wait for the isolate lock or run Qore code
+    */
+    DLLLOCAL virtual ResolvedCallReferenceNode* getCallForCheck() {
+        return nullptr;
+    }
+
 protected:
     //! Releases one owner of the data; the last one frees it
     DLLLOCAL void releaseOwner() {
@@ -364,14 +372,30 @@ public:
     }
 
     //! Sets the "save object callback" for %Qore values managed by JavaScript objects
-    DLLLOCAL void setSaveReferenceCallback(const ResolvedCallReferenceNode* save_ref_callback) {
+    DLLLOCAL void setSaveReferenceCallback(const ResolvedCallReferenceNode* save_ref_callback,
+            ExceptionSink* xsink = nullptr) {
         //printd(5, "QorePythonProgram::setSaveObjectCallback() this: %p old: %p new: %p\n", this,
         //  *this->save_object_callback, save_object_callback);
-        this->save_ref_callback = save_ref_callback ? save_ref_callback->refRefSelf() : nullptr;
+        ResolvedCallReferenceNode* new_cb = save_ref_callback ? save_ref_callback->refRefSelf() : nullptr;
+        ResolvedCallReferenceNode* old_cb;
+        {
+            std::lock_guard<std::mutex> guard(values_m);
+            old_cb = this->save_ref_callback.release();
+            this->save_ref_callback = new_cb;
+        }
+        if (old_cb) {
+            if (xsink) {
+                old_cb->deref(xsink);
+            } else {
+                ExceptionSink local_xsink;
+                old_cb->deref(&local_xsink);
+            }
+        }
     }
 
     //! Returns the "save object callback" for %Qore values managed by JavaScript objects
     DLLLOCAL ResolvedCallReferenceNode* getSaveReferenceCallback() const {
+        std::lock_guard<std::mutex> guard(values_m);
         return *save_ref_callback;
     }
 
@@ -387,14 +411,29 @@ public:
     DLLLOCAL int spinEventLoop(ExceptionSink* xsink = nullptr);
 
     DLLLOCAL void setObject(QoreObject* self) {
+        std::lock_guard<std::mutex> guard(values_m);
         assert(!this->self);
         this->self = self;
+        if (self) {
+            self->tRef();
+        }
     }
 
     DLLLOCAL QoreObject* getReferencedObject() {
-        assert(self);
-        return self->objectRefSelf();
+        std::lock_guard<std::mutex> guard(values_m);
+        return self ? self->objectRefSelf() : nullptr;
     }
+
+    //! Returns all Qore values held by this program for value-aware registration checks (qore#9853)
+    DLLLOCAL QoreListNode* getValuesForCheck() const;
+
+    //! Returns a referenced pointer to the wrapping QoreObject (if live) for QoreV8Object's registration check
+    //! visitor (qore#9853)
+    /** @param obj set to a new reference to the wrapping object, or nullptr if there is none or it is being destroyed
+        @param has_object set to true if the program still has its wrapping object
+        @param is_destroying set to true if the destruction of the program waits for the code that runs in it
+    */
+    DLLLOCAL void getObjectForCheck(QoreObject*& obj, bool& has_object, bool& is_destroying) const;
 
     DLLLOCAL void weakRef() {
         weakRefs.ROreference();
@@ -496,16 +535,28 @@ public:
     DLLLOCAL void untrackNamespaceData(QoreV8NamespaceData* d) { nsDataRefs.erase(d); }
 
     //! Track an object reference for cleanup on program destruction
-    DLLLOCAL void trackObjectRef(QoreV8ObjectRef* r) { objectRefs.insert(r); }
+    DLLLOCAL void trackObjectRef(QoreV8ObjectRef* r) {
+        std::lock_guard<std::mutex> guard(values_m);
+        objectRefs.insert(r);
+    }
     //! Untrack an object reference (called from weak callback when GC'd normally)
-    DLLLOCAL void untrackObjectRef(QoreV8ObjectRef* r) { objectRefs.erase(r); }
+    DLLLOCAL void untrackObjectRef(QoreV8ObjectRef* r) {
+        std::lock_guard<std::mutex> guard(values_m);
+        objectRefs.erase(r);
+    }
 
     //! Track the data of a JavaScript function made from Qore code for cleanup on program destruction
     /** Called with the isolate lock held (qoretechnologies/qore#7955)
     */
-    DLLLOCAL void trackOwnedFunctionData(QoreV8OwnedFunctionData* d) { ownedFunctionDataRefs.insert(d); }
+    DLLLOCAL void trackOwnedFunctionData(QoreV8OwnedFunctionData* d) {
+        std::lock_guard<std::mutex> guard(values_m);
+        ownedFunctionDataRefs.insert(d);
+    }
     //! Untrack the data of a JavaScript function (called from its weak callback when the function is GC'd)
-    DLLLOCAL void untrackOwnedFunctionData(QoreV8OwnedFunctionData* d) { ownedFunctionDataRefs.erase(d); }
+    DLLLOCAL void untrackOwnedFunctionData(QoreV8OwnedFunctionData* d) {
+        std::lock_guard<std::mutex> guard(values_m);
+        ownedFunctionDataRefs.erase(d);
+    }
 
     //! Track callback data objects for cleanup on program destruction
     DLLLOCAL void trackClassData(QoreV8ClassData* d) { classDataRefs.push_back(d); }
@@ -663,6 +714,10 @@ protected:
     QoreProgram* qpgm = getProgram();
     QoreReferenceCounter weakRefs;
     QoreThreadLock m;
+    //! leaf lock protecting the Qore values and tables read by getValuesForCheck() (self, save_ref_callback,
+    //! restricted_bridge, objectRefs, ownedFunctionDataRefs, to_destroy); never held across Qore code,
+    //! deref(), or the V8 isolate lock (qore#9853)
+    mutable std::mutex values_m;
 
     // call reference for saving Qore references
     mutable ReferenceHolder<ResolvedCallReferenceNode> save_ref_callback;
@@ -866,6 +921,11 @@ private:
     DLLLOCAL virtual ~QoreV8ProgramData() {
     }
 };
+
+#ifdef QORE_HAVE_PRIVATE_DATA_VALUE_CHECK
+//! Private-data visitor for JavaScriptProgram and TypeScriptProgram (qore#9853)
+DLLLOCAL QoreListNode* qore_v8_program_check_values(AbstractPrivateData* pd);
+#endif
 
 //! Enters the heap check scope of a program for a thread that holds its isolate lock and has entered the isolate
 #ifdef DEBUG

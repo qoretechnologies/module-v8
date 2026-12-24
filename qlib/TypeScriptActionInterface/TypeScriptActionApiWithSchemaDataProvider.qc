@@ -122,6 +122,11 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             (qoretechnologies/qore#7185)
         */
         bool own_prov;
+
+        #! Lock for setting @ref prov the first time: host callers on several threads can share this provider
+        /** Taken only to store the finished request provider; no other code is called while it is held
+        */
+        static Mutex provlock();
     }
 
     # the calls of the app are not readable by subclasses (qoretechnologies/qore#6749)
@@ -160,20 +165,6 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             override_options_save = override_options;
             # remove options, as they will be processed on demand
             action -= "options";
-            # an operation that declares no content type is given JSON when the action is registered, by trusted
-            # code or the module's registration of the app, not later for a caller: the operation is shared
-            # (qoretechnologies/qore#7185)
-            if (TsaiProcessState::canChangeProcessState()) {
-                try {
-                    checkDataProviderIntern();
-                    if (!prov.getConsumes()) {
-                        prov.setConsumes(MimeTypeJson);
-                    }
-                } catch (hash<ExceptionInfo> ex) {
-                    # an invalid schema path is reported when the request type is created
-                    TSAI::debug("app %y action %y: %s: %s", action.app, action.action, ex.err, ex.desc);
-                }
-            }
             action.get_dynamic_options = sub (reference<hash<DataProviderActionInfo>> info) {
                 if (!request_type_done) {
                     NoIoHelper nih();
@@ -619,12 +610,11 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
                 throw "ACTION-ERROR", sprintf("Cannot override options of app %y action %y with non-hash "
                     "request type %y", action_save.app, action_save.action, request_type_info.type.getName());
             }
+            # Flattening reuses the schema's fields, including nested hash and list types.  Apply the action's
+            # overrides to a private graph so no field referring to the action is attached to the published schema.
+            hash<string, AbstractDataProviderType> done = {};
+            request_type_info.type = TsaiProcessState::copyType(request_type_info.type, \done);
             do_not_cache = overrideOptions(cast<HashDataType>(request_type_info.type));
-            # Set JSON as accepted content type if not already set; the operation is shared, so it is changed only by
-            # trusted code or the module's registration of the app (see the constructor)
-            if (!prov.getConsumes() && TsaiProcessState::canChangeProcessState()) {
-                prov.setConsumes(MimeTypeJson);
-            }
             disableRequestTypeCheck();
         }
 
@@ -699,7 +689,26 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
                 throw "ACTION-ERROR", sprintf("App %y action %y: REST schema path %y is not an API endpoint (%s -> %y)", app,
                     action, schema_path, p.className(), p.getChildProviderNames());
             }
-            prov = cast<RestSchemaRequestDataProvider>(p);
+            RestSchemaRequestDataProvider rp = cast<RestSchemaRequestDataProvider>(p);
+            bool own = False;
+            if (override_options_save && !rp.getConsumes()) {
+                # An action may supply a body that its schema did not declare. Give just this action JSON
+                # serialization. The published operation belongs to all actions and cannot be changed.
+                AbstractRestSchemaValidator schema = rp.getSchema();
+                object paths = schema instanceof SwaggerSchema ? cast<SwaggerSchema>(schema).paths
+                    : cast<OpenApi3Schema>(schema).paths;
+                rp = new OwnOperationRequestDataProvider(schema, rp.tryGetRestClient(), rp.uri_path,
+                    paths.match(rp.uri_path), rp.getOperation().copy());
+                rp.setConsumes(MimeTypeJson);
+                own = True;
+            }
+            # the provider is stored only when it is complete, and once: another thread may have been faster, and may
+            # already have changed the settings of its provider
+            AutoLock al(provlock);
+            if (!prov) {
+                own_prov = own;
+                prov = rp;
+            }
         }
         return prov;
     }
@@ -895,6 +904,23 @@ class ActionProviderContextHelper {
         } else if (prov) {
             TSAI::warn("IGNORING %y", prov.className());
         }
+    }
+}
+
+#! A request provider with an operation of its own
+/** The base class refers to its operation by a weak reference, as the operation belongs to the schema. This class keeps
+    the operation, so that it lives as long as every provider and copy that uses it.
+*/
+class OwnOperationRequestDataProvider inherits RestSchemaRequestDataProvider {
+    private:internal {
+        #! The operation, which is not part of the schema
+        AbstractOperationObject own_operation;
+    }
+
+    #! Creates the object; the other arguments are those of the base class
+    constructor(AbstractRestSchemaValidator schema, *AbstractRestClient rest, string uri_path, object pio,
+            AbstractOperationObject op) : RestSchemaRequestDataProvider(schema, rest, uri_path, pio, op) {
+        own_operation = op;
     }
 }
 

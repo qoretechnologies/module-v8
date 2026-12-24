@@ -27,7 +27,7 @@ const getCampaign = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { customer } = getGoogleAdsCustomerFromContext(context as any, ['campaign_id']);
+    const { customer } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any, ['campaign_id']);
 
     const campaignId = obj?.campaign_id;
     if (!campaignId) {

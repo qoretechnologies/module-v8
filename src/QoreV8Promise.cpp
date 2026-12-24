@@ -216,6 +216,15 @@ ResolvedCallReferenceNode* QoreV8PromiseFunctionData::getCall(v8::Isolate* isola
     return info->ref;
 }
 
+ResolvedCallReferenceNode* QoreV8PromiseFunctionData::getCallForCheck() {
+    std::lock_guard<std::mutex> guard(m);
+    if (!info || !info->ref) {
+        return nullptr;
+    }
+    // the callback object holds a strong reference to the call until it has released this object
+    return info->ref->refRefSelf();
+}
+
 v8::MaybeLocal<v8::Function> QoreV8Promise::getPromiseFunction(QoreV8ProgramHelper& v8h,
         ReferenceHolder<QoreListNode>& cbh,
         void (*call_wrapper)(const v8::FunctionCallbackInfo<v8::Value>& info),

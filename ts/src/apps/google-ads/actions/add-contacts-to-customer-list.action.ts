@@ -66,7 +66,7 @@ const addContactsToCustomerList = QoreAppCreator.createLocalizedAction<typeof op
         customer_id: string;
         login_customer_id?: string;
       }>({
-        context,
+        context: { ...context, opts: obj },
         connectionFields: ['token', 'developer_token'],
         optionFields: ['customer_id', 'user_list_id', 'contacts'],
         ErrorClass: GoogleAdsError,
