@@ -71,7 +71,8 @@ QoreListNode* QoreV8Object::getValuesForCheck() const {
             // the program's object is being destroyed, and the program still holds its values: fail closed
             return nullptr;
         }
-        // the program's object has been deleted, which released the Qore values that the program held
+        // the program's object has been deleted: the program runs no more code, and the deletion releases the Qore
+        // values that the program held (the program's own visitor reports them until they are released)
         return rv.release();
     } catch (std::bad_alloc&) {
         return nullptr;
