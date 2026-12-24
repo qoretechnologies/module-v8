@@ -9,7 +9,12 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { FirestoreError, getFirestoreErrorMessage } from '../constants';
-import { firestoreApiClient, firestoreValueToJs, TFirestoreDocument } from './constants';
+import {
+  buildDocumentsPath,
+  firestoreApiClient,
+  firestoreValueToJs,
+  TFirestoreDocument,
+} from './constants';
 
 type TFirestoreField = {
   name: string;
@@ -49,7 +54,7 @@ export const getFirestoreCollectionFields = async (options: {
   try {
     const { projectId, token, collectionPath, sampleSize = 10 } = options;
 
-    const basePath = `projects/${projectId}/databases/(default)/documents`;
+    const basePath = buildDocumentsPath(projectId);
     const collectionId = collectionPath.split('/').pop();
 
     const response = await firestoreApiClient<any[]>({

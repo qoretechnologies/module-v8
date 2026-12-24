@@ -1,7 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { FIRESTORE_APP_NAME, FirestoreError, getFirestoreErrorMessage } from '../constants';
-import { firestoreApiClient } from '../helpers/constants';
+import { buildDocumentsPath, firestoreApiClient } from '../helpers/constants';
 import { getFirestoreProjectIdAllowedValues } from '../helpers/get-project-id-allowed-values';
 
 const options = {
@@ -33,13 +33,7 @@ const listCollections = QoreAppCreator.createLocalizedAction<typeof options>({
     const parent_document_path = obj?.parent_document_path;
 
     try {
-      let basePath;
-
-      if (parent_document_path) {
-        basePath = `projects/${project_id}/databases/(default)/documents/${parent_document_path}`;
-      } else {
-        basePath = `projects/${project_id}/databases/(default)/documents`;
-      }
+      const basePath = buildDocumentsPath(project_id, parent_document_path);
 
       const response = await firestoreApiClient<{ collectionIds: string[] }>({
         token,

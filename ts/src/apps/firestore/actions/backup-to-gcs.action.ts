@@ -6,6 +6,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { FIRESTORE_APP_NAME, FirestoreError, getFirestoreErrorMessage } from '../constants';
+import { encodePathName } from '../helpers/constants';
 import { getFirestoreProjectIdAllowedValues } from '../helpers/get-project-id-allowed-values';
 import { getFirestoreCollectionIdAllowedValues } from '../helpers/get-collection-id-allowed-values';
 
@@ -63,7 +64,7 @@ const backupToGCS = QoreAppCreator.createLocalizedAction<typeof options>({
         };
       }>(
         {
-          path: `/v1/projects/${project_id}/databases/(default):exportDocuments`,
+          path: `/v1/projects/${encodePathName(project_id)}/databases/(default):exportDocuments`,
           data: requestBody,
           headers: {
             Authorization: `Bearer ${token}`,

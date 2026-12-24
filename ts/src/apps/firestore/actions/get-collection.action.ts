@@ -6,7 +6,12 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { FIRESTORE_APP_NAME, FirestoreError, getFirestoreErrorMessage } from '../constants';
-import { extractDocumentId, firestoreApiClient, firestoreDocumentToJs } from '../helpers/constants';
+import {
+  buildDocumentsPath,
+  extractDocumentId,
+  firestoreApiClient,
+  firestoreDocumentToJs,
+} from '../helpers/constants';
 import { getFirestoreCollectionIdAllowedValues } from '../helpers/get-collection-id-allowed-values';
 import { getFirestoreProjectIdAllowedValues } from '../helpers/get-project-id-allowed-values';
 import { getFirestoreCollectionFieldsResponseType } from '../helpers/get-collection-fields';
@@ -74,11 +79,9 @@ const getCollection = QoreAppCreator.createLocalizedAction<typeof options>({
         sample_documents: null,
       };
 
-      try {
-        const basePath = parent_document_path
-          ? `projects/${project_id}/databases/(default)/documents/${parent_document_path}`
-          : `projects/${project_id}/databases/(default)/documents`;
+      const basePath = buildDocumentsPath(project_id, parent_document_path);
 
+      try {
         const queryResponse = await firestoreApiClient<any[]>({
           token,
           path: `${basePath}:runQuery`,

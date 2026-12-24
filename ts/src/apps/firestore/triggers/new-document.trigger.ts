@@ -4,6 +4,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { FIRESTORE_APP_NAME, FirestoreError, getFirestoreErrorMessage } from '../constants';
 import {
+  buildDocumentsPath,
   extractCollectionPath,
   extractDocumentId,
   firestoreApiClient,
@@ -189,7 +190,7 @@ const fetchLatestDocuments = async (options: {
   const limit = DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
 
   try {
-    const basePath = `projects/${project_id}/databases/(default)/documents`;
+    const basePath = buildDocumentsPath(project_id);
     const collectionId = collection_path.split('/').pop();
 
     const structuredQuery: any = {
