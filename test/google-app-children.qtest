@@ -127,6 +127,8 @@ class GoogleAppChildrenTest inherits QUnit::Test {
         # the providers of the app itself, as the catalogue shows them, have no connection: their types are there
         AbstractDataProvider p = TypeScriptActionInterface::getAppDataProvider(App).getChildProviderEx("update");
         assertEq(("id", "name", "note"), sort(keys p.getRequestType().getFields()));
+        # the calls of the connections before did not change the client of the app's own provider
+        assertEq("https://www.googleapis.com", cast<GoogleDataProviderBase>(p).getRestClient().getSafeUrl());
         assertEq((), handler.taken());
     }
 
