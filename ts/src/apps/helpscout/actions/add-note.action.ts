@@ -9,6 +9,7 @@ import { HELPSCOUT_APP_NAME, HelpScoutError } from '../constants';
 import { helpScoutApiClient } from '../helpers/constants';
 import { getHelpScoutConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
 import { getHelpScoutUserAllowedValues } from '../helpers/get-user-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'add_note';
 
@@ -88,7 +89,7 @@ const addHelpScoutNote = QoreAppCreator.createLocalizedAction<typeof options>({
         headers: { 'resource-id': string };
       }>({
         token,
-        path: `conversations/${conversationId}/notes`,
+        path: apiPath`conversations/${conversationId}/notes`,
         getHeaderValues: true,
         method: 'POST',
         body,

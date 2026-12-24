@@ -4,6 +4,7 @@ import { CLICKUP_APP_NAME, ClickUpError } from '../constants';
 import { clickUpClient } from '../client';
 import { getClickUpSpaceIdAllowedValues } from '../helpers/get-space-id-allowed-values';
 import { getClickUpWorkspaceIdAllowedValues } from '../helpers/get-workspace-id-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const options = {
   workspace: {
@@ -105,7 +106,7 @@ const createDocument = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       return await clickUpClient.post(
-        clickUpClient.v3(`workspaces/${workspace}/docs`),
+        clickUpClient.v3(apiPath`workspaces/${workspace}/docs`),
         {
           ...(name && { name }),
           ...(parent && { parent }),

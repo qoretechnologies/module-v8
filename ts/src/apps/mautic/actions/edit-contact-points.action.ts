@@ -8,6 +8,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { MAUTIC_APP_NAME, MauticError } from '../constants';
 import { mauticClient } from '../client';
 import { getMauticContactsAllowedValues } from '../helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'edit_contact_points';
 
@@ -56,7 +57,7 @@ const editContactPoints = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const modifier = operation === 'subtract' ? 'minus' : 'plus';
       await mauticClient.post(
-        `contacts/${contact}/points/${modifier}/${points}`,
+        apiPath`contacts/${contact}/points/${modifier}/${points}`,
         {},
         {
           connectionOptions: { instance_url, username, password },

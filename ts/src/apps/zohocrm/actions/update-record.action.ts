@@ -6,6 +6,7 @@ import { extractZohoCrmErrorMessage } from '../helpers/extract-error';
 import { getZohoCRMModuleApiNameAllowedValues } from '../helpers/get-module-allowed-values';
 import { getZohoCrmModuleFieldsOptions } from '../helpers/get-module-fields';
 import { getZohoCrmRecordIdAllowedValues } from '../helpers/get-record-id-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_record';
 
@@ -60,7 +61,7 @@ const UpdateRecord = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await zohoCrmApiClient<TUpdateRecordResponse>({
-        path: `${module}/${record_id}`,
+        path: apiPath`${module}/${record_id}`,
         method: 'PUT',
         token,
         url,

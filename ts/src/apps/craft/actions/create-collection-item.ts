@@ -12,6 +12,7 @@ import {
   getCraftCollectionPropertiesDynamicResponseType,
   getCraftCollectionPropertiesDynamicType,
 } from '../helpers/get-collection-fields';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'create_collection_item';
 
@@ -74,7 +75,7 @@ const CreateCollectionItem = QoreAppCreator.createLocalizedAction<typeof options
         token,
         method: 'POST',
         body: requestBody,
-        path: `collections/${collectionId}/items`,
+        path: apiPath`collections/${collectionId}/items`,
       });
 
       const item = response.items[0];

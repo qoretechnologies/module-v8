@@ -9,6 +9,7 @@ import {
 import { getSerenityConversationAgentAllowedValues } from '../helpers/get-agent-allowed-values';
 import { getSerenityConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
 import { SERENITY_APP_NAME } from '../constants';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const options = {
   agentCode: {
@@ -134,7 +135,7 @@ const ExecuteSerenityConversation = QoreAppCreator.createLocalizedAction<typeof 
       data: TQoreMappedOptions<typeof response_type.fields>;
     }>(
       {
-        path: `/api/v2/agent/${agentCode}/execute`,
+        path: apiPath`/api/v2/agent/${agentCode}/execute`,
         headers: {
           'X-API-KEY': token!,
         },

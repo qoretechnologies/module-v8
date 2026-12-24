@@ -4,6 +4,7 @@ import { CLICKUP_APP_NAME, ClickUpError } from '../constants';
 import { clickUpClient } from '../client';
 import { getClickUpSpaceIdAllowedValues } from '../helpers/get-space-id-allowed-values';
 import { getClickUpWorkspaceIdAllowedValues } from '../helpers/get-workspace-id-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const options = {
   workspace: {
@@ -40,7 +41,7 @@ const createFolder = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      return await clickUpClient.post(`space/${space}/folder`, { name }, { token });
+      return await clickUpClient.post(apiPath`space/${space}/folder`, { name }, { token });
     } catch (error) {
       throw new ClickUpError(`Failed to create a folder: ${error}`);
     }

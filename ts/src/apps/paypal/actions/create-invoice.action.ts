@@ -3,6 +3,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { getPayPalErrorMessage, PAYPAL_APP_NAME, PayPalError } from '../constants';
 import { payPalApiClient } from '../helpers/constants';
 import { PayPalCurrencyCodesAllowedValues } from '../helpers/get-currency.allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'create_invoice';
 
@@ -170,7 +171,7 @@ const createInvoice = QoreAppCreator.createLocalizedAction<typeof options>({
 
       if (obj?.send_to_recipient) {
         await payPalApiClient({
-          path: `v2/invoicing/invoices/${invoiceId}/send`,
+          path: apiPath`v2/invoicing/invoices/${invoiceId}/send`,
           method: 'POST',
           body: {
             send_to_recipient: true,
@@ -182,7 +183,7 @@ const createInvoice = QoreAppCreator.createLocalizedAction<typeof options>({
       }
 
       const invoice = await payPalApiClient<Record<string, any>>({
-        path: `v2/invoicing/invoices/${invoiceId}`,
+        path: apiPath`v2/invoicing/invoices/${invoiceId}`,
         method: 'GET',
         environment,
         token,

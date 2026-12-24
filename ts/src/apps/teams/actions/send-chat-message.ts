@@ -8,6 +8,7 @@ import {
 import { TEAMS_APP_NAME } from '../constants';
 import { getTeamsChatIdAllowedValues } from '../helpers/get-chat-id-allowed-values';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const options = {
   chatId: {
@@ -94,7 +95,7 @@ const SendTeamsChatMessage = QoreAppCreator.createLocalizedAction<typeof options
         },
       };
 
-      const response = await client.api(`/chats/${chatId}/messages`).post(messageBody);
+      const response = await client.api(apiPath`/chats/${chatId}/messages`).post(messageBody);
 
       return {
         id: response.id,

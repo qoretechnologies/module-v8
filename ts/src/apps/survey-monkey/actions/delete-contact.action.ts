@@ -4,7 +4,7 @@ import { SURVEY_MONKEY_APP_NAME, SurveyMonkeyError } from '../constants';
 import { surveyMonkeyClient } from '../helpers/constants';
 import { getSurveyMonkeyContactAllowedValues } from '../helpers/get-contact-allowed-values';
 import { SurveyMonkeyDeleteResponseType } from '../response-types';
-import { encodePathId } from '../../../global/helpers/path-id';
+import { apiPath, encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_contact';
 
@@ -33,7 +33,7 @@ const deleteSurveyMonkeyContact = QoreAppCreator.createLocalizedAction<typeof op
 
     try {
       const id = encodePathId(contact_id, 'contact_id', SurveyMonkeyError);
-      await surveyMonkeyClient.delete(`contacts/${id}`, { token });
+      await surveyMonkeyClient.delete(apiPath`contacts/${id}`, { token });
 
       return { success: true, deleted_id: contact_id };
     } catch (error: any) {

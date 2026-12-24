@@ -4,6 +4,7 @@ import { SURVEY_MONKEY_APP_NAME, SurveyMonkeyError } from '../constants';
 import { surveyMonkeyClient } from '../helpers/constants';
 import { getSurveyMonkeySurveyAllowedValues } from '../helpers/get-survey-allowed-values';
 import { SurveyMonkeyCollectorResponseType } from '../response-types';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'create_collector';
 
@@ -50,7 +51,7 @@ const createSurveyMonkeyCollector = QoreAppCreator.createLocalizedAction<typeof 
 
     try {
       const collector = await surveyMonkeyClient.post(
-        `surveys/${survey_id}/collectors`,
+        apiPath`surveys/${survey_id}/collectors`,
         { type, name },
         { token }
       );

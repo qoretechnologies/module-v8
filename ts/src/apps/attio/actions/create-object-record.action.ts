@@ -11,6 +11,7 @@ import { formatAttioResponse } from '../helpers/format-response';
 import { getAttioAttributesAsQoreOptions } from '../helpers/get-object-properties';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { getAttioResponseType } from '../helpers/get-response-type';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const setRequiredFields = (object: string, attributes: TQoreOptions) => {
   let requiredFields: string[] = [];
@@ -96,7 +97,7 @@ const createAttioObjectRecord = QoreAppCreator.createLocalizedAction<
     try {
       const response = await QorusRequest.post<{ data: any }>(
         {
-          path: `/v2/objects/${object}/records`,
+          path: apiPath`/v2/objects/${object}/records`,
           data: {
             data: {
               values: attributes,

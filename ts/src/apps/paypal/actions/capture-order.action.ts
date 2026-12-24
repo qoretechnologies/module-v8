@@ -3,6 +3,7 @@ import { getPayPalErrorMessage, PAYPAL_APP_NAME, PayPalError } from '../constant
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { payPalApiClient } from '../helpers/constants';
 import { omit } from 'lodash';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const options = {
   order_id: {
@@ -55,7 +56,7 @@ const captureOrder = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await payPalApiClient<Record<string, any>>({
-        path: `v2/checkout/orders/${order_id}/capture`,
+        path: apiPath`v2/checkout/orders/${order_id}/capture`,
         method: 'POST',
         body: Object.keys(captureBody).length > 0 ? captureBody : undefined,
         token,

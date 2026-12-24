@@ -5,6 +5,7 @@ import { surveyMonkeyClient } from '../helpers/constants';
 import { getSurveyMonkeyContactAllowedValues } from '../helpers/get-contact-allowed-values';
 import { getSurveyMonkeyContactListAllowedValues } from '../helpers/get-contact-list-allowed-values';
 import { SurveyMonkeyBulkContactResponseType } from '../response-types';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'add_contacts_to_list';
 
@@ -39,7 +40,7 @@ const addContactsToSurveyMonkeyList = QoreAppCreator.createLocalizedAction<typeo
 
     try {
       const result = await surveyMonkeyClient.post(
-        `contact_lists/${contact_list_id}/contacts/bulk`,
+        apiPath`contact_lists/${contact_list_id}/contacts/bulk`,
         { contact_ids },
         { token }
       );

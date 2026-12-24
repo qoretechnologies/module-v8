@@ -11,6 +11,7 @@ import { getTeamsTeamIdAllowedValues } from '../helpers/get-team-id-allowed-valu
 import { getOutlookEventTime } from '../../outlook/helpers/get-event-time';
 import { getOutlookTimezonesAllowedValues } from '../../outlook/helpers/get-timezone-allowed-values';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const options = {
   subject: {
@@ -177,7 +178,7 @@ const CreateTeamsMeeting = QoreAppCreator.createLocalizedAction<typeof options>(
       let response;
       if (teamId && channelId) {
         response = await client
-          .api(`/teams/${teamId}/channels/${channelId}/calendarView`)
+          .api(apiPath`/teams/${teamId}/channels/${channelId}/calendarView`)
           .post(meetingBody);
       } else {
         response = await client.api('/me/events').post(meetingBody);

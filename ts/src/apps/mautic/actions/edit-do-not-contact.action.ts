@@ -8,6 +8,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { MAUTIC_APP_NAME, MauticError } from '../constants';
 import { mauticClient } from '../client';
 import { getMauticContactsAllowedValues } from '../helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'edit_do_not_contact';
 
@@ -77,8 +78,8 @@ const editDoNotContact = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const endpoint =
         operation === 'add'
-          ? `contacts/${contact}/dnc/${channel}/add`
-          : `contacts/${contact}/dnc/${channel}/remove`;
+          ? apiPath`contacts/${contact}/dnc/${channel}/add`
+          : apiPath`contacts/${contact}/dnc/${channel}/remove`;
 
       await mauticClient.post(
         endpoint,

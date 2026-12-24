@@ -7,6 +7,7 @@ import { getNocoDBLinkFieldAllowedValues } from '../helpers/get-link-field-allow
 import { getNocoDBRecordAllowedValues } from '../helpers/get-record-allowed-values';
 import { getNocoDBTableIdAllowedValues } from '../helpers/get-table-allowed-values';
 import { getNocoDBWorkspaceAllowedValues } from '../helpers/get-workspace-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'link_records';
 
@@ -84,7 +85,7 @@ const LinkRecords = QoreAppCreator.createLocalizedAction<typeof options>({
       const requestBody = recordIdsToLink.map((id) => ({ id: String(id) }));
 
       const response = await nocodbClient.post<TLinkResponse>(
-        `data/${baseId}/${table}/links/${linkField}/${recordId}`,
+        apiPath`data/${baseId}/${table}/links/${linkField}/${recordId}`,
         requestBody,
         {
           token,

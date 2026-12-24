@@ -9,6 +9,7 @@ import {
   getBaserowTableColumnOptions,
   getBaserowTableColumnsResponseType,
 } from '../helpers/get-table-fields';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_row';
 
@@ -47,7 +48,7 @@ const updateRow = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const response = await baserowClient.patch<{ id: string }>(`database/rows/table/${table}/${row}`, data, {
+      const response = await baserowClient.patch<{ id: string }>(apiPath`database/rows/table/${table}/${row}`, data, {
         token,
         connectionOptions: { url },
         params: {

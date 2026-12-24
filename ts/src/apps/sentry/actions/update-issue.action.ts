@@ -5,6 +5,7 @@ import { sentryApiClient } from '../helpers/constants';
 import { getSentryIssueAllowedValues } from '../helpers/get-issue-allowed-values';
 import { getSentryProjectAllowedValues } from '../helpers/get-project-allowed-values';
 import { getSentryTeamAllowedValues } from '../helpers/get-team-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_issue';
 
@@ -85,7 +86,7 @@ const updateIssue = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await sentryApiClient<Record<string, any>>({
-        path: `/api/0/issues/${issueId}/`,
+        path: apiPath`/api/0/issues/${issueId}/`,
         method: 'PUT',
         body,
         token,

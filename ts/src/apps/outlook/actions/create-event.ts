@@ -14,6 +14,7 @@ import {
   mapOutlookRecipientToAddress,
 } from '../helpers/get-recepient-allowed-values';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { apiPath } from '../../../global/helpers/path-id';
 
 // the length of an event without an end
 const DEFAULT_DURATION_MS = 60 * 60 * 1000;
@@ -234,7 +235,7 @@ const CreateOutlookEvent = QoreAppCreator.createLocalizedAction<typeof options>(
     };
 
     try {
-      const result = await client.api(`/me/calendars/${calendarId}/events`).post(itemInput);
+      const result = await client.api(apiPath`/me/calendars/${calendarId}/events`).post(itemInput);
 
       return result;
     } catch (error) {

@@ -10,6 +10,7 @@ import { FRONT_APP_NAME, FrontError } from '../constants';
 import { formatFrontResponse } from '../helpers/format-response';
 import { getFrontConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
 import { FrontMessageResponseType } from '../response-types/message';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'create_message_reply';
 
@@ -76,7 +77,7 @@ const createFrontMessageReply = QoreAppCreator.createLocalizedAction<typeof opti
       if (isDraft !== undefined) requestBody.options = { ...requestBody.options, draft: isDraft };
 
       const message = await frontClient.post<Record<string, any>>(
-        `conversations/${conversationId}/messages`,
+        apiPath`conversations/${conversationId}/messages`,
         requestBody,
         { token }
       );

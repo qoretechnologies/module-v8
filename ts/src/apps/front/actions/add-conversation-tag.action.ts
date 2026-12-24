@@ -9,6 +9,7 @@ import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { getFrontConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
 import { getFrontTagAllowedValues } from '../helpers/get-tag-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'add_conversation_tag';
 
@@ -49,7 +50,7 @@ const addFrontConversationTag = QoreAppCreator.createLocalizedAction<typeof opti
     });
 
     try {
-      await frontClient.post(`conversations/${conversationId}/tags`, { tag_ids: tagIds }, { token });
+      await frontClient.post(apiPath`conversations/${conversationId}/tags`, { tag_ids: tagIds }, { token });
 
       return {
         success: true,

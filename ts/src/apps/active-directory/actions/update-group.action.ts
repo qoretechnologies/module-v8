@@ -4,6 +4,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { ACTIVE_DIRECTORY_APP_NAME, ActiveDirectoryError } from '../constants';
 import { createActiveDirectoryClient } from '../helpers/constants';
 import { getActiveDirectoryGroupAllowedValues } from '../helpers/get-group-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_group';
 
@@ -139,9 +140,12 @@ const updateGroup = QoreAppCreator.createLocalizedAction<typeof options>({
         throw new ActiveDirectoryError('At least one field must be provided to update');
       }
 
-      await client.api(`/groups/${group_id}`).patch(requestBody);
+      await client.api(apiPath`/groups/${group_id}`).patch(requestBody);
 
-      const updatedGroup = await client.api(`/groups/${group_id}`).select('*').get();
+      const updatedGroup = await client
+        .api(apiPath`/groups/${group_id}`)
+        .select('*')
+        .get();
 
       return omit(updatedGroup, ['@odata.context']);
     } catch (error) {

@@ -10,6 +10,7 @@ import { helpScoutApiClient } from '../helpers/constants';
 import { getHelpScoutConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
 import { getHelpScoutUserAllowedValues } from '../helpers/get-user-allowed-values';
 import { HelpScoutConversationStatusAllowedValues } from './create-conversation.action';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_conversation';
 
@@ -78,7 +79,7 @@ const updateHelpScoutConversation = QoreAppCreator.createLocalizedAction<typeof 
 
       await helpScoutApiClient({
         token,
-        path: `conversations/${conversationId}`,
+        path: apiPath`conversations/${conversationId}`,
         method: 'PATCH',
         body: operations?.length > 1 ? operations : operations[0],
       });

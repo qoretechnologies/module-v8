@@ -7,6 +7,7 @@ import {
 import { OUTLOOK_APP_NAME } from '../constants';
 import { getOutlookContactIdAllowedValues } from '../helpers/get-contact-id-allowed-values';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const options = {
   contactId: {
@@ -213,9 +214,9 @@ const UpdateOutlookContact = QoreAppCreator.createLocalizedAction<typeof options
     };
 
     try {
-      await client.api(`/me/contacts/${contactId}`).patch(updateInput);
+      await client.api(apiPath`/me/contacts/${contactId}`).patch(updateInput);
 
-      const updatedContact = await client.api(`/me/contacts/${contactId}`).get();
+      const updatedContact = await client.api(apiPath`/me/contacts/${contactId}`).get();
 
       return updatedContact;
     } catch (error) {

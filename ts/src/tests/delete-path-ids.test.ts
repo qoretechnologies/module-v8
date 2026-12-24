@@ -982,6 +982,22 @@ describe('Microsoft Teams: the member that is removed from a channel', () => {
   });
 });
 
+describe('Active Directory: the user that is added to a group', () => {
+  // the body names the user by an address, in which the ID is one name
+  it.each([
+    ['0f0a1b2c-1111-4222-8333-444455556666', '0f0a1b2c-1111-4222-8333-444455556666'],
+    ['anna@example.com', 'anna@example.com'],
+    ['a/b?c', 'a%2Fb%3Fc'],
+  ])('%s', async (userId, name) => {
+    await run('active-directory', 'add_user_to_group', { group_id: 'g', user_id: userId });
+    const [, init] = (global.fetch as jest.Mock).mock.calls[0];
+    expect(requests).toEqual(['POST /v1.0/groups/g/members/$ref']);
+    expect(JSON.parse(init.body)).toEqual({
+      '@odata.id': `https://graph.microsoft.com/v1.0/users/${name}`,
+    });
+  });
+});
+
 describe('Contentful: the environment', () => {
   const unpublish = (environment_id?: string) =>
     run('contentful', 'unpublish_entry', { entry_id: 'e', environment_id });

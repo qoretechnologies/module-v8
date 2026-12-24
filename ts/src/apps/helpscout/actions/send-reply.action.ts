@@ -11,6 +11,7 @@ import { getHelpScoutConversationAllowedValues } from '../helpers/get-conversati
 import { getHelpScoutCustomerAllowedValues } from '../helpers/get-customer-allowed-values';
 import { getHelpScoutUserAllowedValues } from '../helpers/get-user-allowed-values';
 import { HelpScoutConversationStatusAllowedValues } from './add-note.action';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'send_reply';
 
@@ -109,7 +110,7 @@ const sendHelpScoutReply = QoreAppCreator.createLocalizedAction<typeof options>(
         headers: { 'resource-id': string };
       }>({
         token,
-        path: `conversations/${conversationId}/reply`,
+        path: apiPath`conversations/${conversationId}/reply`,
         method: 'POST',
         getHeaderValues: true,
         body,

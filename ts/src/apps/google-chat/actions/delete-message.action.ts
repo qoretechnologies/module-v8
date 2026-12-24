@@ -8,7 +8,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GOOGLE_CHAT_APP_NAME, GoogleChatError } from '../constants';
 import { getGoogleChatMessageIdAllowedValues } from '../helpers/get-message-id-allowed-values';
 import { getGoogleChatSpaceIdAllowedValues } from '../helpers/get-space-id-allowed-values';
-import { encodePathId } from '../../../global/helpers/path-id';
+import { apiPath, encodePathId, pathNames } from '../../../global/helpers/path-id';
 
 const options = {
   spaceId: {
@@ -62,7 +62,7 @@ const deleteMessage = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       await QorusRequest.deleteReq(
         {
-          path: `/v1/${name}`,
+          path: apiPath`/v1/${pathNames(name)}`,
           headers: {
             Authorization: `Bearer ${token}`,
           },

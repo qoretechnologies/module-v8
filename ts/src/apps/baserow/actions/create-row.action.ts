@@ -8,6 +8,7 @@ import {
   getBaserowTableColumnsResponseType,
 } from '../helpers/get-table-fields';
 import { getBaserowTableRowsAllowedValues } from '../helpers/get-table-row-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'create_row';
 
@@ -49,7 +50,7 @@ const createRow = QoreAppCreator.createLocalizedAction<typeof options>({
     const before = obj?.before_row_id ? String(obj.before_row_id) : undefined;
 
     try {
-      const response = await baserowClient.post<{ id: string }>(`database/rows/table/${table}`, data, {
+      const response = await baserowClient.post<{ id: string }>(apiPath`database/rows/table/${table}`, data, {
         token,
         connectionOptions: { url },
         params: {

@@ -9,6 +9,7 @@ import { getClickUpSpaceIdAllowedValues } from '../helpers/get-space-id-allowed-
 import { getClickUpTaskIdAllowedValues } from '../helpers/get-task-id-allowed-values';
 import { getClickUpWorkspaceIdAllowedValues } from '../helpers/get-workspace-id-allowed-values';
 import { getClickUpWorkspaceMemberIdAllowedValues } from '../helpers/get-workspace-member-id-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const options = {
   workspace: {
@@ -83,7 +84,7 @@ const createTaskComment = QoreAppCreator.createLocalizedAction<typeof options>({
     const { assignee, group_assignee } = obj || {};
 
     try {
-      return await clickUpClient.post(`task/${task}/comment`, {
+      return await clickUpClient.post(apiPath`task/${task}/comment`, {
         comment_text,
         notify_all,
         ...(assignee && { assignee }),

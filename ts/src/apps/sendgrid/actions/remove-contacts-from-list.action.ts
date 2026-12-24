@@ -9,7 +9,7 @@ import { SENDGRID_APP_NAME, SendGridError } from '../constants';
 import { createSendGridClient } from '../helpers/constants';
 import { getSendGridContactAllowedValues } from '../helpers/get-contact-allowed-values';
 import { getSendGridListAllowedValues } from '../helpers/get-list-allowed-values';
-import { encodePathId } from '../../../global/helpers/path-id';
+import { apiPath, encodePathId, rawPath } from '../../../global/helpers/path-id';
 
 const action = 'remove_contacts_from_list';
 
@@ -68,7 +68,7 @@ const removeSendGridContactsFromList = QoreAppCreator.createLocalizedAction<type
       const listPath = `/v3/contactdb/lists/${encodePathId(listId, 'listId', SendGridError)}/recipients`;
       const contacts = contactIds.map((contactId: string) => ({
         contactId,
-        url: `${listPath}/${encodePathId(contactId, 'contactIds', SendGridError)}`,
+        url: apiPath`${rawPath(listPath)}/${encodePathId(contactId, 'contactIds', SendGridError)}`,
       }));
 
       const removedIds: string[] = [];

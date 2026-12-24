@@ -5,6 +5,7 @@ import { todoistApiClient } from '../helpers/constants';
 import { getTodoistTaskAllowedValues } from '../helpers/get-task-allowed-values';
 import { getTodoistProjectAllowedValues } from '../helpers/get-project-allowed-values';
 import { getTodoistSectionAllowedValues } from '../helpers/get-section-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'move_task_to_section';
 
@@ -45,7 +46,7 @@ const moveTaskToSection = QoreAppCreator.createLocalizedAction<typeof options>({
         results: Record<string, any>[];
         next_cursor?: string;
       }>({
-        path: `tasks/${task_id}/move`,
+        path: apiPath`tasks/${task_id}/move`,
         method: 'POST',
         token,
         body: {

@@ -10,7 +10,7 @@ import { getTeamsTeamIdAllowedValues } from '../helpers/get-team-id-allowed-valu
 import { getTeamsChannelIdDependentOptions } from '../helpers/get-channel-id-dependent-options';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 import { stopIfUnconfirmed } from '../../../global/helpers/unconfirmed-request';
-import { encodePathId } from '../../../global/helpers/path-id';
+import { apiPath, encodePathId, rawPath } from '../../../global/helpers/path-id';
 
 const options = {
   teamId: {
@@ -154,10 +154,10 @@ const UpdateTeamsChannel = QoreAppCreator.createLocalizedAction<
       if (channelInfo.membershipType === 'private') {
         for (const userId of addMembers) {
           try {
-            await client.api(`${channelPath}/members`).post({
+            await client.api(apiPath`${rawPath(channelPath)}/members`).post({
               '@odata.type': '#microsoft.graph.aadUserConversationMember',
               roles: ['member'],
-              'user@odata.bind': `https://graph.microsoft.com/v1.0/users/${userId}`,
+              'user@odata.bind': apiPath`https://graph.microsoft.com/v1.0/users/${userId}`,
             });
             addedMembers.push(userId);
           } catch (memberError) {
@@ -169,14 +169,14 @@ const UpdateTeamsChannel = QoreAppCreator.createLocalizedAction<
         for (const userId of removeMembers) {
           try {
             const memberships = await client
-              .api(`${channelPath}/members`)
+              .api(apiPath`${rawPath(channelPath)}/members`)
               .filter(`microsoft.graph.aadUserConversationMember/userId eq '${String(userId).replace(/'/g, "''")}'`)
               .get();
 
             if (memberships.value && memberships.value.length > 0) {
               const membershipId = memberships.value[0].id;
               await client
-                .api(`${channelPath}/members/${encodePathId(membershipId, 'removeMembers')}`)
+                .api(apiPath`${rawPath(channelPath)}/members/${encodePathId(membershipId, 'removeMembers')}`)
                 .delete();
               removedMembers.push(userId);
             }

@@ -11,6 +11,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { bambooHRClient } from '../client';
 import { BAMBOOHR_APP_NAME, BambooHRError } from '../constants';
 import { getEmployeeFileCategoriesAllowedValues } from '../helpers/get-file-categories';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_employee_file';
 
@@ -86,7 +87,7 @@ const updateEmployeeFile = QoreAppCreator.createLocalizedAction<typeof options>(
 
     try {
       await bambooHRClient.post(
-        `employees/${employee_id}/files/${file_id}`,
+        apiPath`employees/${employee_id}/files/${file_id}`,
         updateData,
         {
           token,

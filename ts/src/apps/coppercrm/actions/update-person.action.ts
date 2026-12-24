@@ -21,6 +21,7 @@ import { getCopperCrmPersonAllowedValues } from '../helpers/get-person-allowed-v
 import { getCopperCrmUserAllowedValues } from '../helpers/get-user-allowed-values';
 import CopperCrmPersonResponseType from '../response-types/person';
 import { getCopperCrmTagAllowedValues } from '../helpers/get-tag-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_person';
 
@@ -226,7 +227,7 @@ const UpdatePerson = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await copperCrmApiClient<TUpdatePersonResponse>({
-        path: `people/${person_id}`,
+        path: apiPath`people/${person_id}`,
         method: 'PUT',
         token,
         body,

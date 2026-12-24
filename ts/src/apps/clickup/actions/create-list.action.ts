@@ -6,6 +6,7 @@ import { getClickUpFolderIdAllowedValues } from '../helpers/get-folder-id-allowe
 import { getClickUpSpaceIdAllowedValues } from '../helpers/get-space-id-allowed-values';
 import { getClickUpWorkspaceMemberIdAllowedValues } from '../helpers/get-workspace-member-id-allowed-values';
 import { getClickUpWorkspaceIdAllowedValues } from '../helpers/get-workspace-id-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const options = {
   workspace: {
@@ -79,7 +80,7 @@ const createList = QoreAppCreator.createLocalizedAction<typeof options>({
     const dueDateTime = due_date ? new Date(due_date).getTime() : undefined;
 
     try {
-      return await clickUpClient.post(`folder/${folder}/list`, {
+      return await clickUpClient.post(apiPath`folder/${folder}/list`, {
         name,
         ...(content && { content }),
         ...(assignee && { assignee }),

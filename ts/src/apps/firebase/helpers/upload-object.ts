@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { randomUUID } from 'crypto';
+import { apiPath } from '../../../global/helpers/path-id';
 import { FirebaseError } from '../constants';
 import { FIREBASE_STORAGE_URL } from './constants';
 
@@ -62,7 +63,7 @@ export const uploadObject = async <ResponseType>(
 
   const params = new URLSearchParams({ uploadType, name });
   const response = await fetch(
-    `${FIREBASE_STORAGE_URL}/upload/storage/v1/b/${encodeURIComponent(bucket)}/o?${params}`,
+    `${FIREBASE_STORAGE_URL}${apiPath`/upload/storage/v1/b/${bucket}/o`}?${params}`,
     {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': type },

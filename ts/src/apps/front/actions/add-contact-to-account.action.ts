@@ -9,6 +9,7 @@ import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { getFrontAccountAllowedValues } from '../helpers/get-account-allowed-values';
 import { getFrontContactAllowedValues } from '../helpers/get-contact-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'add_contact_to_account';
 
@@ -49,7 +50,7 @@ const addFrontContactToAccount = QoreAppCreator.createLocalizedAction<typeof opt
     });
 
     try {
-      await frontClient.post(`accounts/${accountId}/contacts`, { contact_ids: contactIds }, { token });
+      await frontClient.post(apiPath`accounts/${accountId}/contacts`, { contact_ids: contactIds }, { token });
 
       return {
         success: true,

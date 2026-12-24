@@ -4,6 +4,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { getPayPalErrorMessage, PAYPAL_APP_NAME, PayPalError } from '../constants';
 import { payPalApiClient } from '../helpers/constants';
 import { PayPalCurrencyCodesAllowedValues } from '../helpers/get-currency.allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const options = {
   capture_id: {
@@ -69,7 +70,7 @@ const refundPayment = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await payPalApiClient<Record<string, any>>({
-        path: `v2/payments/captures/${capture_id}/refund`,
+        path: apiPath`v2/payments/captures/${capture_id}/refund`,
         method: 'POST',
         body: Object.keys(refundBody).length > 0 ? refundBody : undefined,
         token,

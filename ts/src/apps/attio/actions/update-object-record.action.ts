@@ -7,6 +7,7 @@ import { getAttioObjectApiSlugAllowedValues } from '../helpers/get-object-allowe
 import { getAttioAttributesAsQoreOptions } from '../helpers/get-object-properties';
 import { getAttioObjectRecordIdAllowedValues } from '../helpers/get-object-record-id-allowed-values';
 import { getAttioResponseType } from '../helpers/get-response-type';
+import { apiPath, rawPath } from '../../../global/helpers/path-id';
 
 const options = {
   object: {
@@ -71,7 +72,7 @@ const updateAttioObjectRecord = QoreAppCreator.createLocalizedAction<
 
     try {
       const response = await axios.patch(
-        `${ATTIO_APP_API_URL}/v2/objects/${object}/records/${record_id}`,
+        apiPath`${rawPath(ATTIO_APP_API_URL)}/v2/objects/${object}/records/${record_id}`,
         {
           data: {
             values: attributes,

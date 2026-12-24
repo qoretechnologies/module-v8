@@ -12,6 +12,7 @@ import { getAttioListParentRecordIdAllowedValues } from '../helpers/get-list-par
 import { getListParentObjectDefaultValue } from '../helpers/get-list-parent-object-default-value';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { getAttioResponseType } from '../helpers/get-response-type';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const options = {
   list: {
@@ -88,7 +89,7 @@ const createAttioListEntry = QoreAppCreator.createLocalizedAction<
     try {
       const response = await QorusRequest.post<{ data: any }>(
         {
-          path: `/v2/lists/${list}/entries`,
+          path: apiPath`/v2/lists/${list}/entries`,
           data: {
             data: {
               parent_record_id,

@@ -3,6 +3,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { FIREBASE_APP_NAME, FirebaseError, getFirebaseErrorMessage } from '../constants';
 import { firebaseApiClient, FIREBASE_FCM_URL } from '../helpers/constants';
 import { getFirebaseProjectIdAllowedValues } from '../helpers/get-project-id-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const options = {
   project_id: {
@@ -85,7 +86,7 @@ const sendPushNotification = QoreAppCreator.createLocalizedAction<typeof options
 
       const response = await firebaseApiClient<{ name: string }>({
         token,
-        path: `/v1/projects/${project_id}/messages:send`,
+        path: apiPath`/v1/projects/${project_id}/messages:send`,
         method: 'POST',
         body: {
           message,

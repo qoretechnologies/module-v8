@@ -19,6 +19,7 @@ import {
   transformBambooHRResponseToOutput,
 } from '../helpers/dynamic-types';
 import { getAllFieldsString } from '../helpers/get-fields';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_employee';
 
@@ -55,7 +56,7 @@ const updateEmployee = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       // Update the employee (BambooHR uses POST for updates)
       await bambooHRClient.post(
-        `employees/${employee_id}`,
+        apiPath`employees/${employee_id}`,
         apiData,
         {
           token,
@@ -66,7 +67,7 @@ const updateEmployee = QoreAppCreator.createLocalizedAction<typeof options>({
       // Fetch the updated employee to return full data
       const fieldsParam = await getAllFieldsString(connectionOptions);
       const updatedEmployee = await bambooHRClient.get<IBambooHREmployee>(
-        `employees/${employee_id}`,
+        apiPath`employees/${employee_id}`,
         {
           token,
           connectionOptions: { company_domain },

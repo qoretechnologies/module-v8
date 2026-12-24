@@ -4,6 +4,7 @@ import { MAUTIC_APP_NAME, MauticError } from '../constants';
 import { mauticClient } from '../client';
 import { getMauticCompaniesAllowedValues } from '../helpers';
 import { MauticCompanyResponseType, TMauticCompany } from '../response-types';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_company';
 
@@ -101,7 +102,7 @@ const updateCompany = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await mauticClient.patch<{ company: TMauticCompany }>(
-        `companies/${company}/edit`,
+        apiPath`companies/${company}/edit`,
         {
           ...(companyname && { companyname }),
           ...(companyemail && { companyemail }),

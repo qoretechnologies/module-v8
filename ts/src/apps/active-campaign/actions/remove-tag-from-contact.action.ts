@@ -4,7 +4,7 @@ import { ACTIVE_CAMPAIGN_APP_NAME, ActiveCampaignError } from '../constants';
 import { activeCampaignClient } from '../helpers/constants';
 import { getActiveCampaignContactAllowedValues } from '../helpers/get-contact-id-allowed-values';
 import { getActiveCampaignContactTagAllowedValues } from '../helpers/get-tag-allowed-values';
-import { encodePathId } from '../../../global/helpers/path-id';
+import { apiPath, encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'remove_tag_from_contact';
 
@@ -38,7 +38,7 @@ const removeTagFromContact = QoreAppCreator.createLocalizedAction<typeof options
 
     try {
       const tagId = encodePathId(tag, 'tag', ActiveCampaignError);
-      const response = await activeCampaignClient.delete(`contactTags/${tagId}`, {
+      const response = await activeCampaignClient.delete(apiPath`contactTags/${tagId}`, {
 token,
         baseUrl: instance_url
       });

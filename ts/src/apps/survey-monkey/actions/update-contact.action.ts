@@ -4,6 +4,7 @@ import { SURVEY_MONKEY_APP_NAME, SurveyMonkeyError } from '../constants';
 import { surveyMonkeyClient } from '../helpers/constants';
 import { getSurveyMonkeyContactAllowedValues } from '../helpers/get-contact-allowed-values';
 import { SurveyMonkeyContactResponseType } from '../response-types';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_contact';
 
@@ -56,7 +57,7 @@ const updateSurveyMonkeyContact = QoreAppCreator.createLocalizedAction<typeof op
         ...(phone_number && { phone_number }),
       };
 
-      const contact = await surveyMonkeyClient.patch(`contacts/${contact_id}`, body, { token });
+      const contact = await surveyMonkeyClient.patch(apiPath`contacts/${contact_id}`, body, { token });
 
       return contact;
     } catch (error: any) {

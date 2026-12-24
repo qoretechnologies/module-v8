@@ -9,6 +9,7 @@ import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { getFrontConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
 import { getFrontTeammateAllowedValues } from '../helpers/get-teammate-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'add_conversation_followers';
 
@@ -50,7 +51,7 @@ const addFrontConversationFollowers = QoreAppCreator.createLocalizedAction<typeo
 
     try {
       await frontClient.post(
-        `conversations/${conversationId}/followers`,
+        apiPath`conversations/${conversationId}/followers`,
         { teammate_ids: teammateIds },
         { token }
       );

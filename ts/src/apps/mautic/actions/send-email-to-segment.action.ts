@@ -8,6 +8,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { MAUTIC_APP_NAME, MauticError } from '../constants';
 import { mauticClient } from '../client';
 import { getSegmentEmailsAllowedValues } from '../helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'send_email_to_segment';
 
@@ -44,7 +45,7 @@ const sendEmailToSegment = QoreAppCreator.createLocalizedAction<typeof options>(
 
     try {
       const response = await mauticClient.post<{ success?: number; sentCount?: number }>(
-        `emails/${email}/send`,
+        apiPath`emails/${email}/send`,
         {},
         {
           connectionOptions: { instance_url, username, password },

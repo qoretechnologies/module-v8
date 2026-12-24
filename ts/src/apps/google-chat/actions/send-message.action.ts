@@ -9,6 +9,7 @@ import {
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GOOGLE_CHAT_APP_NAME, GoogleChatError } from '../constants';
 import { getGoogleChatSpaceIdAllowedValues } from '../helpers/get-space-id-allowed-values';
+import { apiPath, pathNames } from '../../../global/helpers/path-id';
 
 interface GoogleChatMessageRequest {
   text?: string;
@@ -73,7 +74,7 @@ const sendMessage = QoreAppCreator.createLocalizedAction<typeof options>({
 
       const response = await QorusRequest.post<{ data: chat_v1.Schema$Message }>(
         {
-          path: `/v1/${spaceId}/messages`,
+          path: apiPath`/v1/${pathNames(spaceId)}/messages`,
           params: queryParams,
           data: requestBody,
           headers: {
