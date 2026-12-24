@@ -946,6 +946,10 @@ public class TenantActionRunner {
             *softlist<auto> args, *V8::SandboxCapture capture) {
         hash<TsTenantContext> tctx = cast<hash<TsTenantContext>>(ctx);
         TenantActionRunner::checkContext(tctx);
+        # the functions of an action, such as its value lists and types, are refused as the action itself
+        if (api.action) {
+            TenantActionRunner::checkActionSupported({"app": api.app, "action": api.action});
+        }
         bool search = api.type == "search_records";
         auto rv = TenantActionRunner::run(tctx, api.app, {
             "key": api.key,
@@ -2098,8 +2102,9 @@ public class TenantActionRunner {
         The app's sources and the packages that they depend on are scanned too (see scanBuiltins()): a builtin that
         a function requires (lazily) is refused when the function runs, after the seal, so the app is marked
         unavailable when its shared code requires one, and otherwise each action whose own code does is marked
-        unavailable (getActionInfo() reports it, and its calls are refused with \c TS-TENANT-APP-UNSUPPORTED); a
-        builtin that a source requires at its top is required before the seal, and is only reported.  The packages
+        unavailable (getActionInfo() reports it, and its calls and those of its functions, such as value lists and
+        types, are refused with \c TS-TENANT-APP-UNSUPPORTED); a builtin that a source requires at its top is required
+        before the seal, and is only reported.  The packages
         are resolved as the restricted program resolves them, with its roots: a package entry declared with
         \c exports in its \c package.json (the \c "." entry with the \c require, \c node or \c default
         condition) before \c main, and bare names from the roots that are \c node_modules directories too.  A
@@ -2235,8 +2240,32 @@ public class TenantActionRunner {
             return {"package": f[0], "builtin": f[1], "lazy": f[2]};
         };
         rv.shared = map to_finding($1), h.shared;
-        rv.actions = map {$1.key: (map to_finding($1), $1.value)}, (h.actions ?? {}).pairIterator();
+        foreach hash<auto> i in (h.actions) {
+            string action = TenantActionRunner::getScannedAction(app, i.names);
+            rv.actions{action} = (rv.actions{action} ?? ()) + (map to_finding($1), i.findings);
+        }
         return rv;
+    }
+
+    #! Returns the name of the registered action that an action file defines
+    /** The calls are checked with the registered name, which can differ from the file's
+
+        @param app the app
+        @param names the names that the file can register its action with, the most likely one first
+
+        @return the first name that the app has registered; if there is none, the first name
+    */
+    private:internal static string getScannedAction(string app, list<auto> names) {
+        foreach string name in (names) {
+            try {
+                if (exists DataProviderActionCatalog::getAppAction(app, name, False)) {
+                    return name;
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                # not a registered action
+            }
+        }
+        return names[0];
     }
 
     #! the scanner of probeApps(): JavaScript of the full runtime that reads the sources (see scanBuiltins())
@@ -2415,7 +2444,31 @@ function closure(start, roots, memo, skip_actions, actions) {
     }
     return Array.from(found.values());
 }
-// the findings of an app: those of its shared code (its entry, without its actions), and those of each action
+// the names that an action file can register its action with, the most likely one first: the constant "action", the
+// value of a key "action" (a string, or the name of a constant), and the name of the file, as it is and with
+// underscores; the caller takes the first one that the app has registered
+function actionNames(file, text) {
+    const names = [];
+    const constant = (name) => {
+        const re = "\\bconst " + name.replace(/\$/g, "\\$&") + "\\s*=\\s*[\"\x27]([^\"\x27]+)[\"\x27]";
+        const m = new RegExp(re).exec(text);
+        if (m) {
+            names.push(m[1]);
+        }
+    };
+    constant("action");
+    for (const m of text.matchAll(/\baction["\x27]?\s*:\s*(?:["\x27]([^"\x27]+)["\x27]|([A-Za-z_$][\w$]*)\s*[,}\n])/g)) {
+        if (m[1]) {
+            names.push(m[1]);
+        } else {
+            constant(m[2]);
+        }
+    }
+    const base = path.basename(file).replace(ACTION_FILE, "");
+    names.push(base, base.replace(/-/g, "_"));
+    return Array.from(new Set(names));
+}
+// the findings of an app: those of its shared code (its entry, without its actions), and those of each action file
 globalThis.qoreTenantScan = function (entry, root_list) {
     // the real paths of the roots, as the program compares them
     const roots = [];
@@ -2433,16 +2486,14 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             start = path.join(entry, "index.js");
         }
     } catch (e) {
-        return JSON.stringify({shared: [], actions: {}});
+        return JSON.stringify({shared: [], actions: []});
     }
     const real_start = insideRoots(start, roots) || start;
     const shared = closure(real_start, roots, memo, true, action_files);
-    const actions = {};
+    const actions = [];
     for (const af of action_files) {
         const info = fileInfo(af, roots, memo);
-        const m = /\bconst action\s*=\s*["\x27]([^"\x27]+)["\x27]/.exec(info.text || "");
-        const name = m ? m[1] : path.basename(af).replace(ACTION_FILE, "");
-        actions[name] = closure(af, roots, memo, false, null);
+        actions.push({names: actionNames(af, info.text || ""), findings: closure(af, roots, memo, false, null)});
     }
     return JSON.stringify({shared: shared, actions: actions});
 };

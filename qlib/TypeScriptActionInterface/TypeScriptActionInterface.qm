@@ -336,7 +336,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()": each app is loaded in a
       restricted program, and the module graph of the app and of the packages that it requires is scanned for the
       builtins of Node.js that tenants do not get; one that a function requires (when it runs, after the seal) makes
-      the app unavailable if its shared code reaches it, and otherwise each action whose own code reaches it;
+      the app unavailable if its shared code reaches it, and otherwise each action whose own code reaches it, with the
+      functions of the action, such as its value lists and types;
       @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" reports both
 
     @section typescriptactioninterface_connection_owner The Owner of a Connection
@@ -728,6 +729,9 @@ rest_modifiers: {
       action that it names; before, it also registered the other pending actions of the app
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()" marks an action with its registered
+      name, also if its file has another name, and records no app that is not registered; @b behaviour @b change: the
+      value lists, dependent options and types of a marked action are refused as the action itself
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)

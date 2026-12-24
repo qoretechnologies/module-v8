@@ -1,0 +1,116 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+%modern
+%no-child-restrictions
+%requires qore >= 3.0
+%requires QUnit
+%requires json
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+
+%exec-class TenantProbeNamesTest
+
+#! What the probe finds in an action file belongs to the action that the file registers
+/** The name of a registered action can be another one than the name of its file.  The functions of an action that the
+    probe found to need a refused builtin, such as its value lists, are refused as the action itself
+*/
+class TenantProbeNamesTest inherits QUnit::Test {
+    private {
+        JavaScriptProgramPool catalogue_pool;
+        Program host_pgm;
+
+        const App = "tenant-names";
+
+        #! the actions that need a refused builtin
+        const Refused = {
+            "by_key": "fs",
+            "by_const": "vm",
+            "by_action": "net",
+            "by_file": "child_process",
+        };
+    }
+
+    constructor() : QUnit::Test("TenantProbeNames", "1.0", \ARGV) {
+        addTestCase("the probe marks the registered actions", \namesTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string dir = realpath(get_script_dir() + "/tenant-probe-names");
+        string script = dir + "/catalogue.js";
+        # the files of the actions are resolved from the directory of the catalogue
+        catalogue_pool = new JavaScriptProgramPool("globalThis.require = require('module').createRequire("
+            + make_json(script) + ");\nvar exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (dir,), catalogue_pool);
+        TypeScriptActionInterface::initApp(App, True);
+        # every connection is a tenant's
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            return {"tenant": "t", "connection": conn.name, "conn_opts": {"url": "https://names.example.com"}};
+        });
+        host_pgm = new Program(PO_NEW_STYLE);
+        host_pgm.parse("auto sub run(code c) { return call_function(c); }", "host-sandbox");
+        host_pgm.setSandboxManager(new SandboxManager());
+        TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code call) {
+            return host_pgm.callFunction("run", call);
+        });
+    }
+
+    #! Returns the error of a call, or nothing
+    private *hash<auto> refusal(code call) {
+        try {
+            call_function(call);
+        } catch (hash<ExceptionInfo> ex) {
+            # the error of a value list has the error of the function as its cause or in its description
+            return {"err": ex.err, "desc": ex.desc, "arg": ex.arg};
+        }
+    }
+
+    namesTest() {
+        TypeScriptAppRestConnection conn({"name": "c", "url": "tsrest-tenant-names://names.example.com"});
+        AbstractDataProvider prov = conn.getDataProvider();
+        hash<TsTenantContext> ctx({"tenant": "t"});
+        code values = list<auto> sub (string action) {
+            return map $1.value, prov.getChildProviderEx(action).getReferenceData("choice");
+        };
+        code fields = list<string> sub (string action) {
+            return keys prov.getChildProviderEx(action).getRequestTypeWithOptions({"key": "A"}).getFields();
+        };
+
+        # before the probe, the functions of each action are called
+        map assertEq(("one",), values($1), $1), keys Refused;
+        assertTrue(fields("by_key").contains("dep"));
+
+        hash<auto> probe = TenantActionRunner::probeApps(App){App};
+        assertTrue(probe.available, sprintf("%y", probe));
+        assertEq((map {$1.key: $1.value}, Refused.pairIterator()) + {"never": "fs"},
+            map {$1.key: $1.value.builtin}, probe.unavailable_actions.pairIterator(), sprintf("%y", probe));
+
+        foreach hash<auto> i in (Refused.pairIterator()) {
+            assertEq({"tenant_available": False, "tenant_unsupported_builtin": i.value},
+                TenantActionRunner::getActionInfo(ctx, App, i.key){"tenant_available", "tenant_unsupported_builtin"},
+                i.key);
+            foreach code call in (
+                auto sub () { return TenantActionRunner::exec(ctx, App, i.key, NOTHING); },
+                auto sub () { return prov.getChildProviderEx(i.key).doRequest(); },
+                auto sub () { return values(i.key); },
+                auto sub () { return fields(i.key); },
+            ) {
+                *hash<auto> ex = refusal(call);
+                assertRegex("TS-TENANT-APP-UNSUPPORTED", ex.err + ": " + ex.desc, sprintf("%s: %y", i.key, ex));
+                assertRegex("cannot run for tenants: it needs \"" + i.value, ex.desc, i.key);
+            }
+        }
+        # an action that needs nothing is as before
+        assertTrue(TenantActionRunner::getActionInfo(ctx, App, "plain_one").tenant_available);
+        assertEq({"ok": True}, prov.getChildProviderEx("plain_one").doRequest());
+        assertEq(("one",), values("plain_one"));
+        assertTrue(fields("plain_one").contains("dep"));
+    }
+}
