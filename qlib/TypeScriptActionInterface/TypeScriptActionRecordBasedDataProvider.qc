@@ -118,6 +118,12 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         }
     }
 
+    #! Removes what was retrieved with another connection
+    private resetConnectionData() {
+        TypeScriptActionDataProviderBase::resetConnectionData();
+        remove record_type;
+    }
+
     #! Evaluates the option functions with the connection that has been set
     private connectionSet() {
         if (!ofmap) {

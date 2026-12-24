@@ -251,6 +251,7 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
                 "%y instead", self.className(), connobj.className());
         }
         self.conn = conn;
+        resetConnectionData();
         self.rest = cast<RestClient>(connobj);
         try {
             stop();

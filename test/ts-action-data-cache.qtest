@@ -17,10 +17,39 @@ class TypeScriptDataCacheTest inherits QUnit::Test {
         addTestCase("concurrent readers receive a success", sub () { concurrentReaders(False); });
         addTestCase("concurrent readers receive an error", sub () { concurrentReaders(True); });
         addTestCase("an app's entries are dropped after it creates a value", \clearApp());
+        addTestCase("the number of entries is limited", \entryLimit());
         set_return_value(main());
     }
 
     #! A channel created from a channel option must be in the next lookup's choices (qorus#683)
+    entryLimit() {
+        TypeScriptActionInterface::TypeScriptDataCache cache();
+        const int Max = TypeScriptActionInterface::TypeScriptDataCache::MaxEntries;
+        bool created;
+        # pending work is not dropped, also when it is the oldest
+        TypeScriptActionInterface::CacheEntry pending = cache.get("pending", \created, "App");
+        for (int i = 1; i < Max; ++i) {
+            cache.get("key-" + i, \created, "App").setValue(i);
+            assertTrue(created);
+        }
+        assertEq(1, cache.get("key-1", \created).getValue());
+        assertFalse(created, "the limit is not exceeded");
+
+        cache.get("new", \created, "App").setValue("new");
+        assertTrue(created);
+        assertEq(2, cache.get("key-2", \created).getValue());
+        assertFalse(created);
+        assertEq("new", cache.get("new", \created).getValue());
+        assertFalse(created);
+        cache.get("pending", \created);
+        assertFalse(created);
+        pending.setValue("done");
+        assertEq("done", cache.get("pending", \created).getValue());
+        # the oldest completed one was dropped
+        cache.get("key-1", \created);
+        assertTrue(created);
+    }
+
     clearApp() {
         TypeScriptActionInterface::TypeScriptDataCache cache();
         bool created;

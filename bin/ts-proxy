@@ -330,11 +330,9 @@ class TsProxy inherits TypeScriptProxy {
             hash<auto> search_options) {
         ASSERT(!event);
         TypeScriptActionInterface::initApp(app);
-        TypeScriptActionRecordBasedDataProvider prov =
-            TypeScriptActionInterface::getAppDataProvider(app).getChildProviderPath("tables/" + search_options.table);
-        if (conn_name.val()) {
-            prov.setConnection(getRestConnection(app, conn_name, conn_opts));
-        }
+        TypeScriptActionRecordBasedDataProvider prov = getRequestProvider(
+            TypeScriptActionInterface::getAppDataProvider(app).getChildProviderPath("tables/" + search_options.table),
+            app, conn_name, conn_opts);
         hash<DataProviderExpression> where_cond;
         if (where_cond_data) {
             where_cond = Serializable::deserialize(where_cond_data);
@@ -586,13 +584,9 @@ class TsProxy inherits TypeScriptProxy {
             LoggerUtil::getArgSummary(conn_opts), LoggerUtil::getArgSummary(options));
         TypeScriptActionInterface::initApp(app);
         TypeScriptActionInterface::initAppAction(app, action);
-        TypeScriptActionEventDataProviderBase prov = TypeScriptActionInterface::getAppDataProvider(app)
-            .getChildProviderEx(action);
-        prov.setLogger(logger);
+        TypeScriptActionEventDataProviderBase prov = getRequestProvider(
+            TypeScriptActionInterface::getAppDataProvider(app).getChildProviderEx(action), app, conn_name, conn_opts);
         DataProviderDataContextHelper dch(options);
-        if (conn_name.val()) {
-            prov.setConnection(getRestConnection(app, conn_name, conn_opts));
-        }
         *HashDataType type = prov.getEventInfoWithOptions(prov.getEventId(), options).type;
         string yaml = makeSend(CC_OK, {
             "rv": type ? type.serialize() : NOTHING,
@@ -606,13 +600,9 @@ class TsProxy inherits TypeScriptProxy {
             LoggerUtil::getArgSummary(conn_opts), LoggerUtil::getArgSummary(options));
         TypeScriptActionInterface::initApp(app);
         TypeScriptActionInterface::initAppAction(app, action);
-        TypeScriptActionDataProviderBase prov = TypeScriptActionInterface::getAppDataProvider(app)
-            .getChildProviderEx(action);
-        prov.setLogger(logger);
+        TypeScriptActionDataProviderBase prov = getRequestProvider(TypeScriptActionInterface::getAppDataProvider(app)
+            .getChildProviderEx(action), app, conn_name, conn_opts);
         DataProviderDataContextHelper dch(options);
-        if (conn_name.val()) {
-            prov.setConnection(getRestConnection(app, conn_name, conn_opts));
-        }
         *hash<string, hash<ActionOptionInfo>> rv = prov.tryGetActionOptionsWithOptions(
             DataProviderActionCatalog::getAppAction(app, action), options);
         string yaml = makeSend(CC_OK, {
@@ -626,16 +616,12 @@ class TsProxy inherits TypeScriptProxy {
             LoggerUtil::getArgSummary(conn_opts), LoggerUtil::getArgSummary(options));
         TypeScriptActionInterface::initApp(app);
         TypeScriptActionInterface::initAppAction(app, action);
-        TypeScriptActionApiDataProvider prov = TypeScriptActionInterface::getAppDataProvider(app)
-            .getChildProviderEx(action);
-        prov.setLogger(logger);
+        TypeScriptActionApiDataProvider prov = getRequestProvider(TypeScriptActionInterface::getAppDataProvider(app)
+            .getChildProviderEx(action), app, conn_name, conn_opts);
         DataProviderDataContextHelper dch(options);
-        if (conn_name.val()) {
-            prov.setConnection(getRestConnection(app, conn_name, conn_opts));
-        }
         *AbstractDataProviderType type = prov.getRequestTypeWithOptions(options);
         if (type && (type instanceof HashDataType)) {
-            TypeScriptActionInterface::resolveDynamicType(prov, options, type);
+            type = TypeScriptActionInterface::getResolvedType(prov, options, cast<HashDataType>(type));
         }
         string yaml = makeSend(CC_OK, {
             "rv": type ? type.serialize() : NOTHING,
@@ -649,21 +635,30 @@ class TsProxy inherits TypeScriptProxy {
             LoggerUtil::getArgSummary(conn_opts), LoggerUtil::getArgSummary(options));
         TypeScriptActionInterface::initApp(app);
         TypeScriptActionInterface::initAppAction(app, action);
-        TypeScriptActionApiDataProvider prov = TypeScriptActionInterface::getAppDataProvider(app)
-            .getChildProviderEx(action);
-        prov.setLogger(logger);
+        TypeScriptActionApiDataProvider prov = getRequestProvider(TypeScriptActionInterface::getAppDataProvider(app)
+            .getChildProviderEx(action), app, conn_name, conn_opts);
         DataProviderDataContextHelper dch(options);
-        if (conn_name.val()) {
-            prov.setConnection(getRestConnection(app, conn_name, conn_opts));
-        }
         *AbstractDataProviderType type = prov.getResponseTypeWithOptions(options);
         if (type && (type instanceof HashDataType)) {
-            TypeScriptActionInterface::resolveDynamicType(prov, options, type);
+            type = TypeScriptActionInterface::getResolvedType(prov, options, cast<HashDataType>(type));
         }
         string yaml = makeSend(CC_OK, {
             "rv": type ? type.serialize() : NOTHING,
         });
         safeSendParent(yaml);
+    }
+
+    #! Returns a copy of a provider for one request, with the connection of the request
+    /** The provider itself never gets a connection: it is used for all requests, and a provider keeps data that it
+        retrieves with its connection
+    */
+    private TypeScriptActionDataProviderBase getRequestProvider(TypeScriptActionDataProviderBase prov, string app,
+            *string conn_name, *hash<auto> conn_opts) {
+        TypeScriptActionDataProviderBase rv = prov.copyForConnection(conn_name.val()
+            ? getRestConnection(app, conn_name, conn_opts)
+            : NOTHING);
+        rv.setLogger(logger);
+        return rv;
     }
 
     private TypeScriptAppRestConnection getRestConnection(string app, string conn_name, *hash<auto> conn_opts) {

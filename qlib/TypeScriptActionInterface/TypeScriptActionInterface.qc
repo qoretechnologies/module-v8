@@ -5908,18 +5908,39 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         return TsaiProcessState::Internal.execAsyncValueDirect(logger, call, args);
     }
 
+    #! Returns a copy of the type whose fields have the allowed values and default values for the request
+    /** The type itself is not changed: it can be the type of the action, which is used for every request
+
+        @param prov the data provider that the values are requested with
+        @param req the option values of the request
+        @param type the type to resolve
+
+        @return the copy, which belongs to the request
+    */
+    static HashDataType getResolvedType(TypeScriptActionDataProviderBase prov, auto req, HashDataType type) {
+        hash<string, AbstractDataProviderType> done = {};
+        HashDataType rv = cast<HashDataType>(TsaiProcessState::copyType(type, \done));
+        TypeScriptActionInterface::resolveDynamicType(prov, req, rv);
+        return rv;
+    }
+
+    #! Sets the allowed values and default values for a request in the fields of the type
+    /** The type is changed, so it must belong to the request; see getResolvedType()
+    */
     static resolveDynamicType(TypeScriptActionDataProviderBase prov, auto req, HashDataType type) {
         # find allowed values
         foreach TypeScriptDataField f in (type.getFields().iterator()) {
             *hash<auto> attr = f.getAttributes();
             if (attr.ref_data.val()) {
                 f.setAllowedValues(prov.getReferenceData(attr.ref_data, req) ?? (), f.getAllowedValuesCreatable());
-                f.replaceAttributes(attr - "ref_data");
+                attr -= "ref_data";
+                f.replaceAttributes(attr);
             }
             if (attr.element_ref_data.val()) {
                 f.setElementAllowedValues(prov.getElementReferenceData(attr.element_ref_data, req) ?? (),
                     f.getElementAllowedValuesCreatable());
-                f.replaceAttributes(attr - "element_ref_data");
+                attr -= "element_ref_data";
+                f.replaceAttributes(attr);
             }
             if (attr.default_ref_data) {
                 # a call registered for a sandboxed caller is kept in its own provider (see
@@ -5927,13 +5948,16 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 *hash<AsyncCallInfo> call;
                 try {
                     call = TsaiProcessState::findCall(prov, attr.get_default_value);
-                    auto v = prov.getAsyncValue(call, prov.getCallContextInfo(req));
+                    auto v = prov.getAsyncValueWithCache(call, req, prov.getCallContextInfo(req));
                     f.setDefaultValue(v);
+                    # the field returns the value of the request, and does not call the function again
+                    attr -= "get_default_value";
                 } catch (hash<ExceptionInfo> ex) {
                     TSAI::error("Failed to retrieve default value for field %y: %y: %s", f.getName(),
                         call.label ?? attr.get_default_value, get_exception_string(ex));
                 }
-                f.replaceAttributes(attr - "default_ref_data");
+                attr -= "default_ref_data";
+                f.replaceAttributes(attr);
             }
             AbstractDataProviderType t = f.getType();
             if (t instanceof HashDataType) {

@@ -472,6 +472,12 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - the allowed values and default values of the options of an action and of the fields of an event type are resolved
+      for each request and its connection, also in the processes that the server starts; a value that was retrieved is
+      used again for up to 10 minutes for the same connection options and option values
+    - a data provider that gets another connection with
+      @ref TypeScriptActionInterface::TypeScriptActionDataProviderBase::setConnection() "setConnection()" retrieves its
+      types and options again
     - the server that the user gives in an app's \c url connection option is the URL of the connection for the
       connection test and for the app's actions alike, with its scheme, port and path; this applies to the Baserow,
       Craft, NocoDB and SeaTable apps and to any app that has this option and no post-auth function; without the

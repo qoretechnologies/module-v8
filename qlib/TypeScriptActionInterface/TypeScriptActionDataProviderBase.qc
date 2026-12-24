@@ -143,6 +143,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     /** If the provider has no logger, it gets the logger of the connection, if any, with setLogger(); the logger is
         set first, so a refused change leaves the provider unchanged
 
+        The types and options that the provider retrieved with another connection are removed.  A provider has one
+        connection at a time: threads that use different connections need a provider each, as
+        @ref copyForConnection() returns
+
         @throw SANDBOX-OBJECT-ACCESS-ERROR the provider has no logger, the connection has one, and the calling code is
         sandboxed or acts for sandboxed code whose sandbox did not create the provider (such as a copy that the module
         made for it, which copyForConnection() gives a connection), with a %Qore library whose setLogger() refuses
@@ -155,6 +159,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             setLogger(clogger);
         }
         self.conn = conn;
+        resetConnectionData();
         connectionSet();
     }
 
@@ -167,7 +172,23 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             logger = conn.getLogger();
         }
         self.conn = conn;
+        resetConnectionData();
         connectionSet();
+    }
+
+    #! Removes what was retrieved with another connection; subclasses that keep more of it override it
+    private resetConnectionData() {
+        remove rest;
+        remove dtcache;
+        remove docache;
+    }
+
+    #! Returns the type to its declaration
+    private static resetTypeInfo(reference<hash<DynamicTypeInfo>> type_info) {
+        remove type_info.resolved_type;
+        remove type_info.dtfields;
+        remove type_info.dynamic_type_done;
+        remove type_info.dtfields_done;
     }
 
     #! Called after the connection has been set; subclasses that process the connection override it
@@ -252,10 +273,12 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     }
 
     auto getAsyncValueWithCache(hash<AsyncCallInfo> api, *hash<auto> cache_opts, ...) {
+        # the connection that getCallContextInfo() gives to the function
+        *RestConnection conn = self.conn ?? _thread_conn;
         return getAsyncValueArgs(self, api, argv, cache_opts + {
-            "conn_opts": conn.getRealOptions() + {
+            "conn_opts": conn ? conn.getRealOptions() + {
                 "url": conn.real_url,
-            },
+            } : NOTHING,
         }, True);
     }
 
@@ -852,6 +875,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             }
             if (!type) {
                 type = cast<HashDataType>(rt.copy());
+                # checkFieldDependencies() marks the fields that others depend on: not those of the action's own type
+                type.setFields(map {$1.key: $1.value.copy()}, type.getFields().pairIterator());
             }
             map type.addField(TypeScriptActionInterface::getField("dynamic-type", $1.key, $1.value, self, True)),
                 res.pairIterator();
@@ -1154,7 +1179,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             reference<hash<DynamicTypeInfo>> type_info, *hash<auto> opts = TSAI::getDataContext(),
             *hash<string, hash<AsyncCallInfo>> dtmap) {
         on_error LoggerWrapper::error("Error acquiring dynamic %s type: %s", dtype, get_exception_string($1));
-        bool new_type;
+        *AbstractDataProviderType type = type_info.resolved_type ?? type_info.type;
         if (type_info.get_dynamic_type && !type_info.dynamic_type_done) {
             auto res = callDynamicType(type_info.get_dynamic_type, opts);
             if (res) {
@@ -1164,17 +1189,17 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     throw "DYNAMIC-TYPE-ERROR", sprintf("Dynamic %s type for @%s/%s is type %y; expecting \"hash\"",
                         dtype, app, action, t.getName());
                 }
-                if (!type_info.type) {
-                    type_info.type = t;
+                if (!type) {
+                    type = t;
                 } else if (*hash<string, AbstractDataField> fields = t.getFields()) {
-                    if (!(type_info.type instanceof HashDataType)) {
+                    if (!(type instanceof HashDataType)) {
                         throw "DYNAMIC-TYPE-ERROR", sprintf("Cannot add dynamic type for @%s/%s to existing %s "
-                            "type %y; must be a hash to extend", app, action, dtype, type_info.type.getName());
+                            "type %y; must be a hash to extend", app, action, dtype, type.getName());
                     }
                     # do not modify the original type
-                    type_info.type = type_info.type.copyWithFields(type_info.type.getFields() + fields);
+                    type = type.copyWithFields(type.getFields() + fields);
                 }
-                new_type = True;
+                type_info.resolved_type = type;
             }
             type_info.dynamic_type_done = True;
         }
@@ -1186,7 +1211,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 debug("Retrieving dynamic %s type for option %y for data provider %y", dtype, i.key, getName());
 
                 # check for dependencies
-                if (type_info.type && (*hash<string, AbstractDataField> fields = type_info.type.getFields())
+                if (type && (*hash<string, AbstractDataField> fields = type.getFields())
                     && fields{i.key} && (*softlist<string> deps = fields{i.key}.getAttributes().depends_on)
                     && opts{deps}.size() != deps.size()) {
                     debug("Skipping dynamic %s type for option %y for data provider %y; deps %y not satisfied (%y)",
@@ -1221,19 +1246,20 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             }
         }
         if (type_info.dtfields) {
-            if (!type_info.type) {
-                type_info.type = new HashDataType(AutoHashType, dtype[0].upr() + dtype[1..] + "Type");
+            if (!type) {
+                type = new HashDataType(AutoHashType, dtype[0].upr() + dtype[1..] + "Type");
             } else {
-                type_info.type = type_info.type.copy();
+                type = type.copy();
             }
-            map type_info.type.addOrReplaceField($1), type_info.dtfields.iterator();
+            map type.addOrReplaceField($1), type_info.dtfields.iterator();
+            type_info.resolved_type = type;
             debug("Added / replaced dynamic fields: %y", keys type_info.dtfields);
         }
         debug("getDynamicTypeIntern() returning type: %y fields: %y dtfields: %y dtfields_done: %y",
-            type_info.type ? type_info.type.getName() : "n/a",
-            type_info.type ? keys type_info.type.getFields() : NOTHING,
+            type ? type.getName() : "n/a",
+            type ? keys type.getFields() : NOTHING,
             keys type_info.dtfields, type_info.dtfields_done);
-        return type_info.type;
+        return type;
     }
 
     #! Check and assign REST client
@@ -1273,7 +1299,10 @@ hashdecl DynamicTypeInfo {
     bool dynamic_type_done;
     *hash<string, AbstractDataField> dtfields;
     bool dtfields_done;
+    #! The declared type
     *AbstractDataProviderType type;
+    #! The type with what the type functions returned
+    *AbstractDataProviderType resolved_type;
 }
 
 thread_local *bool _ts_no_io;

@@ -93,6 +93,9 @@ class CacheEntry {
 public class TypeScriptDataCache {
     public {
         const MaxAge = 10m;
+
+        #! The maximum number of entries; the oldest completed one is dropped for a new one
+        const MaxEntries = 1000;
     }
 
     private:internal {
@@ -128,6 +131,9 @@ return entry.getValue();
         if (entry) {
             return entry;
         }
+        if (cache.size() >= MaxEntries) {
+            removeOldest();
+        }
         if (app) {
             key_apps{key} = app;
         }
@@ -149,6 +155,18 @@ return entry.getValue();
             if (key_apps{key} == app) {
                 remove cache{key};
                 remove key_apps{key};
+            }
+        }
+    }
+
+    #! Removes the oldest completed entry; pending work is not removed, as others can wait for it
+    private:internal removeOldest() {
+        date cutoff = now_us() + 1s;
+        foreach string key in (keys cache) {
+            if (cache{key}.isExpired(cutoff)) {
+                remove cache{key};
+                remove key_apps{key};
+                return;
             }
         }
     }

@@ -80,6 +80,8 @@ public class TypeScriptActionApiDataProvider inherits TypeScriptActionDataProvid
         if (!SandboxManager::isProcessWideRegistrationAllowed()) {
             request_type_info.type = TsaiProcessState::typeForCaller(request_type_info.type);
             response_type_info.type = TsaiProcessState::typeForCaller(response_type_info.type);
+            request_type_info.resolved_type = TsaiProcessState::typeForCaller(request_type_info.resolved_type);
+            response_type_info.resolved_type = TsaiProcessState::typeForCaller(response_type_info.resolved_type);
             # a schema-only action (or a Google API action without a function) has no call
             if (api) {
                 api.post_processing = NOTHING;
@@ -91,6 +93,13 @@ public class TypeScriptActionApiDataProvider inherits TypeScriptActionDataProvid
                 response_type_info.get_dynamic_type.post_processing = NOTHING;
             }
         }
+    }
+
+    #! Removes what was retrieved with another connection
+    private resetConnectionData() {
+        TypeScriptActionDataProviderBase::resetConnectionData();
+        TypeScriptActionDataProviderBase::resetTypeInfo(\request_type_info);
+        TypeScriptActionDataProviderBase::resetTypeInfo(\response_type_info);
     }
 
     #! "Normalizes" the request and response for testing if necessary

@@ -1001,8 +1001,9 @@ async function runWithTimeout(promise, delay) {
         try {
             typeDependent(p);
         } catch (hash<ExceptionInfo> ex) {
-            # the error of the child process: the call was made there
-            return ex.err == "SERIALIZATION-ERROR" && ex.desc =~ /ts-proxy/ ? "" : ex.err;
+            # the error of the child process, which cannot serialize the provider that a field refers to: the call was
+            # made there
+            return ex.err =~ /^(SERIALIZATION-ERROR|OBJECT-INCOMPATIBLE)$/ && ex.desc =~ /ts-proxy/ ? "" : ex.err;
         }
         return "";
     }
