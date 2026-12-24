@@ -98,6 +98,29 @@ class HoldingAppender inherits LoggerAppenderWithLayout {
     }
 }
 
+#! The host's logger: a message with the given text raises an exception
+class FailingAppender inherits LoggerAppenderWithLayout {
+    public {
+        Queue arrived();
+    }
+
+    private {
+        string text;
+    }
+
+    constructor(string text) : LoggerAppenderWithLayout("failing", new LoggerLayoutPattern("%m")) {
+        self.text = text;
+        open();
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG && params.find(text) >= 0) {
+            arrived.push(True);
+            throw "LOGGER-ERROR", "raised by the logger of the host";
+        }
+    }
+}
+
 #! Single polls of tenants' triggers (qoretechnologies/qore#9877)
 /** The event function runs for one pass and ends; the host keeps the position between two polls.  Most cases give the
     trigger "steps" of the test's catalogue the steps that it takes.
@@ -215,6 +238,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         addTestCase("the time limit ends the poll whatever it does", \timeoutTest());
         addTestCase("the memory limit ends the poll", \heapTest());
         addTestCase("a poll that the host's logger holds up does not hold up other calls", \loggerTest());
+        addTestCase("a poll whose end cannot be recorded has failed", \unknownEndTest());
         addTestCase("a stop ends the poll whatever it does", \stopTest());
         addTestCase("a stop directly after the start", \stopAtOnceTest());
         addTestCase("the thread that waits for the poll is cancelled", \waiterTest());
@@ -688,6 +712,31 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         assertEq("TS-TENANT-LIMIT", rv.err, sprintf("%y", rv));
         assertEq({"limit": "memory", "max": 64 * 1024 * 1024}, rv.arg);
         checkFree(t, "after the memory limit");
+    }
+
+    #! A poll that ends without a known result must not look like one that found nothing new
+    /** The host's logger raises an exception when the poll's thread reports the memory limit, so the thread ends before
+        it has recorded an error; the trigger has stored a position, with which the poll would look complete
+    */
+    unknownEndTest() {
+        string t = newTenant();
+        TenantActionRunner::setTenantLimits(<TsTenantLimits>{"heap_limit": 64 * 1024 * 1024});
+        on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
+        FailingAppender appender("bytes of heap");
+        Logger logger("test", LoggerLevel::getLevelError());
+        logger.addAppender(appender);
+        *LoggerInterface old = DataProvider::getGlobalLogger();
+        hash<auto> rv;
+        {
+            DataProvider::setGlobalLogger(logger);
+            on_exit DataProvider::setGlobalLogger(old);
+            rv = poll(t, (("set", {}), ("hog",)));
+        }
+        assertGt(0, appender.arrived.size());
+        assertEq("TS-TENANT-ACTION-ERROR", rv.err, sprintf("%y", rv));
+        assertEq(sprintf("the poll of app %y ended unexpectedly", App), rv.desc);
+        assertNothing(rv.result);
+        checkFree(t, "after the unknown end");
     }
 
     #! What a poll does under its lock, or the host's logger for it, delays no other call of the runner
