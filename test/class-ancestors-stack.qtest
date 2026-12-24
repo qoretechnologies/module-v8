@@ -1,0 +1,300 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+# test-platform: macos - the stack that is left in the initial thread and in threads with small stacks
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires v8
+%requires QUnit
+%requires json
+%requires FsUtil
+
+%exec-class ClassAncestorsStackTest
+
+#! The stack that a class needs in JavaScript does not depend on its ancestors (qoretechnologies/qore#9266)
+/** The constructor function that JavaScript gets for a Qore class is made with those of its ancestors, when the first
+    object of the class is given to JavaScript or the class is used there.  A class with many ancestors works in threads
+    with small stacks and at the end of the stack; a class that is refused, as the stack is nearly used up, is complete
+    when it is used again.  Each case runs in a process of its own, so that the end of the process is a failed case.
+*/
+class ClassAncestorsStackTest inherits Test {
+    public {
+        #! the code that a child process runs first: it prints its results on lines that start with "RESULT: "
+        const ChildPrelude = "%modern
+%requires v8
+%requires json
+sub result(auto v) { print(\"RESULT: \" + make_json(v) + \"\\n\"); flush(); }
+#! JavaScript: calls each method that an object has from the classes C0 to C<n>
+const SumJs = \"globalThis.sum = (o, n) => { let rv = 0; for (let i = 0; i <= n; ++i) { rv += o['f' + i](); }\"
+    \" return rv; };\";
+#! JavaScript: functions that take an object as an argument or as the result of a call
+const CallJs = \"globalThis.argument = (o) => typeof o; globalThis.result = (f) => typeof f();\";
+#! the result of the code in a thread with a stack of the given size in KB
+auto sub in_thread(int kb, code c) {
+    int size = get_default_thread_stack_size();
+    set_default_thread_stack_size(kb * 1024);
+    on_exit set_default_thread_stack_size(size);
+    Queue q();
+    background sub () {
+        try {
+            q.push(c());
+        } catch (hash<ExceptionInfo> ex) {
+            q.push(ex.err + \": \" + ex.desc);
+        }
+    }();
+    return q.get();
+}
+";
+        #! sandboxed code with the classes, which calls what it is given
+        const TenantCode = "
+# made where there is stack: Qore itself needs stack for each ancestor when it makes an object
+our T o();
+our int calls = 0;
+our hash<string, int> seen;
+string sub give(string way, code f) {
+    try {
+        return way == 'argument' ? f(o) : f(object sub () { return o; });
+    } catch (hash<ExceptionInfo> ex) {
+        return ex.err;
+    }
+}
+sub nest(string way, code f) {
+    try {
+        nest(way, f);
+    } catch (hash<ExceptionInfo> ex) {
+        if (ex.err != 'STACK-LIMIT-EXCEEDED') {
+            rethrow;
+        }
+    }
+    # the first levels cannot make the call at all: only a call that was made is counted
+    if (calls < 60) {
+        string res = give(way, f);
+        ++calls;
+        ++seen{res};
+    }
+}
+hash<string, int> sub run(string way, code f) {
+    nest(way, f);
+    return seen;
+}
+int sub sum(code f, int n) {
+    return f(o, n);
+}
+";
+        const StackErr = "STACK-LIMIT-EXCEEDED";
+        #! the ancestors of the class C<n>
+        const Levels = 800;
+        #! what SumJs gives for them
+        const Sum = Levels * (Levels + 1) / 2;
+    }
+
+    constructor() : Test("class ancestors stack test", "1.0") {
+        foreach string way in (("argument", "result")) {
+            foreach string kind in (("first", "second")) {
+                addTestCase(sprintf("an object as the %s of a call; the ancestors of its %s parent", way, kind),
+                    \objectTest(), (way, kind));
+            }
+        }
+        addTestCase("a class used by JavaScript code", \namespaceTest());
+        addTestCase("a method called with an argument", \methodArgTest());
+        addTestCase("a class whose object was refused is complete afterwards", \refusedTest());
+        addTestCase("a class with a constant that is an object of the class", \ownConstantTest());
+        addTestCase("classes with a few ancestors", \fewTest());
+
+        set_return_value(main());
+    }
+
+    objectTest(string way, string kind) {
+        list<auto> out = runChild(sprintf("
+string way = %y;
+V8::JavaScriptProgram js(SumJs + CallJs, 'a.js');
+code f = js.getGlobal().getProperty(way).toData();
+Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+p.parse(%y, 'tenant');
+SandboxManager sm();
+if (V8::SandboxCapture::hasIsolationDomains()) {
+    call_object_method(sm, 'setIsolationDomain', 'ancestors-1');
+}
+p.setSandboxManager(sm);
+p.run();
+result(in_thread(256, auto sub () { return p.callFunction('give', way, f); }));
+# another program, whose first use of the class is at the end of the stack
+V8::JavaScriptProgram js2(SumJs + CallJs, 'b.js');
+result(p.callFunction('run', way, js2.getGlobal().getProperty(way).toData()));
+result(map p.callFunction('sum', $1.getGlobal().getProperty('sum').toData(), %d), (js, js2));
+", way, getClasses(Levels, kind) + TenantCode, Levels));
+        assertEq(3, out.size(), "the process went on");
+        assertEq("object", out[0], "in a thread with a small stack");
+        assertEq({}, out[1] - ("object", StackErr, "JAVASCRIPT-EXCEPTION"), "at the end of the stack");
+        assertGt(0, out[1]."object");
+        assertEq(60, (foldl $1 + $2, out[1].iterator()), "every call returned");
+        assertEq((Sum, Sum), out[2], "the objects have the methods of all the ancestors");
+    }
+
+    namespaceTest() {
+        list<auto> out = runChild(sprintf("
+int n = %d;
+V8::JavaScriptProgram js(SumJs + 'globalThis.use = (n) => [typeof qore.T, qore.T[`s${n}`](), '
+    'qore.T[`K${n}`], qore.T.s0(), qore.T.K0];'
+    'globalThis.first = (n) => typeof qore[`C${n}`];'
+    'globalThis.made = (n) => { const t = new qore.T(), c = new qore[`C${n}`](); return [sum(t, n), sum(c, n), '
+    't instanceof qore.T, t instanceof qore.A, t instanceof qore.C0, c instanceof qore.C0, '
+    'c instanceof qore.A]; };', 'a.js');
+result(in_thread(256, auto sub () { return js.getGlobal().use(n); }));
+result(in_thread(256, auto sub () { return js.getGlobal().first(n); }));
+result(js.getGlobal().made(n));
+", Levels), Levels, "second");
+        assertEq(3, out.size(), "the process went on");
+        assertEq(("function", Levels, Levels, 0, 0), out[0], "the ancestors of the second parent");
+        assertEq("function", out[1], "the ancestors of the first parent");
+        # JavaScript has only the first parent in the prototype chain
+        assertEq((Sum, Sum, True, True, False, True, False), out[2]);
+    }
+
+    methodArgTest() {
+        # more ancestors: the search for a method needs less stack for each than the function of a class
+        int levels = 2000;
+        # the calls are made in a thread with a small stack, and at the end of the stack, where JavaScript still runs
+        list<auto> out = runChild(sprintf("
+V8::JavaScriptProgram js(SumJs + 'globalThis.call = (o) => o.f0({a: 1}) + qore.T.s0({a: 1});'
+    'globalThis.nest = (o) => { const rv = []; const level = () => { try { level(); } '
+    'catch (e) { if (!(e instanceof RangeError)) { throw e; } } if (rv.length < 60) { try { rv.push(call(o)); } '
+    'catch (e) { rv.push(e instanceof RangeError ? `range` : String(e)); } } }; level(); return rv; };', 'a.js');
+T o();
+result(js.getGlobal().sum(o, %d));
+result(in_thread(200, auto sub () { return js.getGlobal().call(o); }));
+result(js.getGlobal().nest(o));
+result(js.getGlobal().call(o));
+", levels), levels, "second");
+        assertEq(4, out.size(), "the process went on");
+        assertEq(levels * (levels + 1) / 2, out[0]);
+        assertEq(0, out[1], "in a thread with a small stack");
+        assertEq(60, out[2].size(), "every call returned");
+        assertEq((), (select out[2], $1 !== 0 && $1 != "range" && $1 !~ /STACK-LIMIT-EXCEEDED/), "no other error");
+        assertEq(0, out[3]);
+    }
+
+    refusedTest() {
+        # an object at the end of a value of n levels: with fewer levels, there is more stack left for its class
+        list<auto> out = runChild(sprintf("
+V8::JavaScriptProgram js(SumJs
+    + 'globalThis.bottom = (v) => { while (Array.isArray(v)) { v = v[0]; } return typeof v; };'
+    'globalThis.is = (o) => o instanceof qore.T && o instanceof qore.C0;', 'a.js');
+T o();
+result(in_thread(256, auto sub () {
+    list<string> rv = ();
+    for (int n = 900; n >= 0; --n) {
+        auto v = o;
+        for (int i = 0; i < n; ++i) {
+            v = (v,);
+        }
+        try {
+            push rv, js.getGlobal().bottom(v);
+        } catch (hash<ExceptionInfo> ex) {
+            push rv, ex.err;
+        }
+    }
+    return rv;
+}));
+result((js.getGlobal().sum(o, %d), js.getGlobal().sum(new T(), %d), js.getGlobal().is(o)));
+", Levels, Levels), Levels, "first");
+        assertEq(2, out.size(), "the process went on");
+        list<auto> results = out[0];
+        assertEq(901, results.size(), "every call returned");
+        assertEq((), (select results, $1 != "object" && $1 != StackErr), "no other result");
+        assertEq(StackErr, results[0]);
+        assertEq("object", results.last());
+        assertEq((Sum, Sum, True), out[1], "the class has the methods of all the ancestors");
+    }
+
+    ownConstantTest() {
+        list<auto> out = runChild("
+class D { public { const X = new D(); } }
+V8::JavaScriptProgram js('globalThis.use = () => typeof qore.D; globalThis.ok = () => 1;', 'a.js');
+for (int i = 0; i < 2; ++i) {
+    try {
+        result(js.getGlobal().use());
+    } catch (hash<ExceptionInfo> ex) {
+        result(ex.desc =~ /STACK-LIMIT-EXCEEDED/ ? 'refused' : ex.desc);
+    }
+}
+result(js.getGlobal().ok());
+");
+        assertEq(("refused", "refused", 1), out);
+    }
+
+    fewTest() {
+        list<auto> out = runChild("
+class P { public { const X = 'P'; const Y = 'P'; } string f() { return 'P'; } string g() { return 'P'; }
+    static string s() { return 'P'; } }
+class Q inherits P { public { const X = 'Q'; } string f() { return 'Q'; } }
+class R { public { const X = 'R'; const Z = 'R'; } string f() { return 'R'; } string h() { return 'R'; }
+    static string s() { return 'R'; } static string t() { return 'R'; } }
+class S inherits P, R { public { const Z = 'S'; } string h() { return 'S'; } string own(string a) { return a; } }
+class U inherits private Q, S { string f() { return 'U'; } }
+V8::JavaScriptProgram js('globalThis.look = (o, c) => [o.f(), o.g(), o instanceof c, o instanceof qore.P, '
+    'o.constructor === c, Object.getPrototypeOf(c.prototype) === qore.P.prototype];'
+    'globalThis.more = (o) => [o.h(), o.own(`x`)];', 'a.js');
+V8::JavaScriptObject g = js.getGlobal();
+foreach object o in ((new P(), new Q(), new S())) {
+    result(g.look(o, g.qore.getProperty(o.className())));
+}
+result(g.more(new S()));
+V8::JavaScriptProgram js2('globalThis.rv = [qore.P.s(), qore.S.s(), qore.S.t(), qore.P.X, qore.P.Y, qore.Q.X, '
+    'qore.S.X, qore.S.Z, '
+    '(new qore.U()).f(), (new qore.U()).h(), (new qore.U()).own(`y`), qore.P === qore.P];', 'b.js');
+result(js2.getGlobal().rv);
+");
+        assertEq((
+            ("P", "P", True, True, True, False),
+            ("Q", "P", True, True, True, True),
+            ("P", "P", True, True, True, True),
+            ("S", "x"),
+            ("P", "R", "R", "P", "P", "Q", "R", "S", "U", "S", "y", True),
+        ), out);
+    }
+
+    #! Runs the code with the classes in a new process, in this one's execution mode; returns its results, parsed
+    private list<auto> runChild(string body, *int levels, *string kind) {
+        # the interpreter: this one, unless this test runs as an executable that qcc compiled
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        *string mode = (select QORE_ARGV, $1 =~ /^--exec-mode=/)[0];
+        TmpDir dir();
+        string file = dir.path + DirSep + "child.q";
+        File f();
+        f.open2(file, O_CREAT | O_WRONLY | O_TRUNC);
+        f.write(ChildPrelude + (levels ? getClasses(levels, kind) : "") + body);
+        f.close();
+        int rc;
+        string out = backquote(sprintf("%s -b --enable-debug %s %s 2>&1", qore, mode ? quote(mode) : "", quote(file)),
+            \rc);
+        assertEq(0, rc, out.substr(-2000));
+        list<auto> rv = ();
+        foreach string line in (out.split("\n")) {
+            if (line =~ /^RESULT: /) {
+                push rv, parse_json(line.substr(8));
+            }
+        }
+        return rv;
+    }
+
+    #! Returns the source of the classes C0 to C<n>, each the parent of the next one, A, and T
+    /** @param n the number of ancestors of C<n>
+        @param kind which parent of T C<n> is: "first" or "second" (after A)
+    */
+    private static string getClasses(int n, string kind) {
+        list<string> src = map sprintf("class C%d %s{ public { const K%d = %d; } int f%d(auto arg) { return %d; } "
+            "static int s%d(auto arg) { return %d; } }\n", $1, $1 ? "inherits C" + ($1 - 1) + " " : "", $1, $1, $1, $1,
+            $1, $1), xrange(n + 1);
+        return (foldl $1 + $2, src) + sprintf("class A { int fa() { return -1; } }\nclass T inherits %sC%d { }\n",
+            kind == "second" ? "A, " : "", n);
+    }
+
+    private static string quote(string value) {
+        return "'" + replace(value, "'", "'\"'\"'") + "'";
+    }
+}

@@ -2697,19 +2697,29 @@ bool is_plain_object(v8::Isolate* isolate, v8::Local<v8::Object> obj) {
     return proto->StrictEquals(get_prototype(v8::Object::New(isolate)));
 }
 
-// adds the method of the given name of the class and of all its parent classes, whose variants a call can reach
-void add_class_methods(std::vector<const QoreExternalFunction*>& fv, std::set<const QoreClass*>& seen,
-        const QoreClass& cls, const char* name, bool is_static) {
-    if (!seen.insert(&cls).second) {
-        return;
-    }
-    const QoreMethod* m = is_static ? cls.findLocalStaticMethod(name) : cls.findLocalMethod(name);
-    if (m) {
-        fv.push_back(m->getFunction());
-    }
-    QoreParentClassIterator i(cls);
-    while (i.next()) {
-        add_class_methods(fv, seen, i.getParentClass(), name, is_static);
+// adds the method of the given name of the class and of all its parent classes, whose variants a call can reach: each
+// class before its parents, in a loop, so that the stack that is used does not depend on the number of ancestors
+void add_class_methods(std::vector<const QoreExternalFunction*>& fv, const QoreClass& cls, const char* name,
+        bool is_static) {
+    std::set<const QoreClass*> seen;
+    // the next class is the last one
+    std::vector<const QoreClass*> classes = {&cls};
+    while (!classes.empty()) {
+        const QoreClass* c = classes.back();
+        classes.pop_back();
+        if (!seen.insert(c).second) {
+            continue;
+        }
+        const QoreMethod* m = is_static ? c->findLocalStaticMethod(name) : c->findLocalMethod(name);
+        if (m) {
+            fv.push_back(m->getFunction());
+        }
+        std::vector<const QoreClass*> parents;
+        QoreParentClassIterator i(*c);
+        while (i.next()) {
+            parents.push_back(&i.getParentClass());
+        }
+        classes.insert(classes.end(), parents.rbegin(), parents.rend());
     }
 }
 }
@@ -2720,8 +2730,7 @@ int QoreV8Program::convertMethodArgs(ExceptionSink* xsink, const QoreClass& cls,
         return 0;
     }
     std::vector<const QoreExternalFunction*> fv;
-    std::set<const QoreClass*> seen;
-    add_class_methods(fv, seen, cls, name, is_static);
+    add_class_methods(fv, cls, name, is_static);
     return convertObjectArgs(xsink, fv, info, args);
 }
 
