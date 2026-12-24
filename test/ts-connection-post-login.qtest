@@ -219,16 +219,18 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
         hash<SerializationInfo> data = c.serializeToData();
         string cls = getClassData(data).name;
         string key = data._data._index;
-        # an earlier version has the members in the data
+        # an earlier version has the members in the data; no value is taken from there
         data = withHash(data, "cache", {"k": "from the data"});
         data._index{key}._class_data{cls} += {"post_auth": NOTHING, "post_auth_code": NOTHING};
         c = Serializable::deserialize(data);
-        # kept values are read as before
-        assertEq("from the data", cached(c));
+        assertEq("new", cached(c));
         assertEq("full", c.processOAuth2TokenResponse(Answer).code_marker);
-        # a value that is no function's
-        data._index{key}._class_data{cls}.post_auth_code = "from the data";
-        assertThrows("RUNTIME-TYPE-ERROR", \Serializable::deserialize(), data);
+        # a value of another type, in data that any code has written, is refused
+        foreach string member in (("post_auth", "post_auth_code", "cache")) {
+            hash<SerializationInfo> written = data;
+            written._index{key}._class_data{cls}{member} = "from the data";
+            assertThrows("RUNTIME-TYPE-ERROR", \Serializable::deserialize(), written, member);
+        }
     }
 
     unknownAppTest() {

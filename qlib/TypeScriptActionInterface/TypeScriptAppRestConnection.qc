@@ -1708,7 +1708,10 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         transient hash<string, Condition> cmap;
         transient hash<string, int> wmap;
         transient hash<string, bool> pmap;
-        transient hash<auto> cache;
+        #! The values that the app caches for the connection
+        /** A value in serialized data is not taken: a transient member with an initial value gets that value
+        */
+        transient hash<auto> cache = {};
     }
 
     # the calls of the app are not readable by subclasses (qoretechnologies/qore#6749)
@@ -1805,8 +1808,10 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         - opts (optional hash): connection options
         - logger (optional LoggerInterface object): logger for the connection
         - post_auth_done (optional bool): @ref True if \c opts has the options of the app's post-auth functions already,
-          as the options of a connection that was created before have them: the functions are not called again.  Ignored
-          if the calling code is restricted
+          as the options of a connection that was created before have them: the functions are not called again.  An
+          app's function can also check the options, such as the address that a user has given: a host gives this key
+          only for options that this module itself has produced for the connection and that nobody has changed since.
+          Ignored if the calling code is restricted
         @param attr optional connection attributes
         - monitor (optional bool): should the connection be monitored? Default: True
         - enabled (optional bool): is the connection enabled? Default: True

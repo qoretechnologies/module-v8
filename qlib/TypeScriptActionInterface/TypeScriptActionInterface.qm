@@ -810,10 +810,12 @@ rest_modifiers: {
       an error that asks for the final address: in both cases, enter the final address in the connection; see
       @ref typescriptactioninterface_redirects
     - a connection of an app with post-auth functions can be serialized: the functions are looked up by the app's name
-      in the process that uses the connection, and values that the app caches for the connection are not serialized
+      in the process that uses the connection, and values that the app caches for the connection are not serialized, nor
+      taken from the data of an earlier version
       (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
     - the configuration of a TypeScriptAppRestConnection accepts \c post_auth_done for options that have the options of
-      the app's post-auth functions already; the functions are then not called again
+      the app's post-auth functions already; the functions are then not called again; a host gives it only for options
+      that the module itself has produced for the connection and that nobody has changed since
       (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
