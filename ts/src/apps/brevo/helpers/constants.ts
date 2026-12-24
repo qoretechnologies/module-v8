@@ -7,6 +7,9 @@ import {
   DealsApiApiKeys,
 } from '@getbrevo/brevo';
 import { TQoreType } from '@qoretechnologies/ts-toolkit';
+import { useOwnBrevoRequest } from './request';
+
+useOwnBrevoRequest();
 
 export const createBrevoClient = (token: string) => {
   const contactsClient = new ContactsApi();
