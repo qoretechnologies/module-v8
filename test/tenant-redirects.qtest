@@ -82,6 +82,8 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
     private {
         # static: the host's code that the module keeps must not hold the test object
         static JavaScriptProgramPool catalogue_pool;
+        #! the scheme of the URLs that the host's policy refuses, if any
+        static *string refused_scheme;
 
         HttpServer server;
         #! the first origin
@@ -107,6 +109,8 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         addTestCase("another host with the same port", \samePortTest());
         addTestCase("https to http", \downgradeTest());
         addTestCase("https to http at the same host and port", \schemeTest());
+        addTestCase("http to https at the same host", \upgradeTest());
+        addTestCase("the redirects that keep the credentials", \keepsCredentialsTest());
         addTestCase("the URL of the next request", \urlTest());
         addTestCase("a relative location", \relativeTest());
         addTestCase("a location of another scheme", \otherSchemeTest());
@@ -134,7 +138,8 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
 
         # a certificate that the bridge's client accepts: its issuer is in the file of the trusted certificates
         string pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
-            "-out /dev/stdout -days 1 -nodes -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 2>/dev/null");
+            "-out /dev/stdout -days 1 -nodes -subj /CN=127.0.0.1 "
+            "-addext subjectAltName=IP:127.0.0.1,IP:127.0.0.77,IP:127.0.0.78 2>/dev/null");
         *string cert = (pem =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0];
         *string key = (pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0];
         if (cert && key) {
@@ -158,6 +163,10 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             });
         TenantActionRunner::setCatalogue(script, (get_script_dir(),), catalogue_pool);
         TypeScriptActionInterface::initApp("redirect-test", True);
+        TenantActionRunner::setEgressPolicy(bool sub (string tenant, *string connection, hash<UrlInfo> url,
+                list<string> ips) {
+            return url.protocol != TenantRedirectsTest::refused_scheme;
+        });
         TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
             return {"tenant": "a", "connection": conn.name,
                 "conn_opts": conn.getRealOptions() + {"url": "https://conn.example.com"}};
@@ -320,6 +329,96 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         assertEq((), (select Names, exists second{$1}));
         assertEq("end", r.text);
         listener.close();
+    }
+
+    #! the step from the port 80 to the port 443 of the same host keeps the headers and the body
+    upgradeTest() {
+        if (!secure || run(secure + "/end").error) {
+            testSkip("no certificate that the client accepts");
+        }
+        *string http;
+        try {
+            http = regex_subst(listen("127.0.0.77", 80), ":80$", "");
+            listen("127.0.0.78", 80);
+            map server.addListener(<HttpListenerOptionInfo>{"node": $1, "service": 443, "cert": ssl_cert,
+                "key": ssl_key, "enable_h3": False}), ("127.0.0.77", "127.0.0.78");
+        } catch (hash<ExceptionInfo> ex) {
+            testSkip(sprintf("the ports 80 and 443 cannot be used here: %s: %s", ex.err, ex.desc));
+        }
+        string https = "https://127.0.0.77";
+        string https_other = "https://127.0.0.78";
+        RedirectHandler::take();
+        # the request as it arrives: the origin without the default port, the method, the body and the headers
+        code got = list<list<auto>> sub () {
+            return map (regex_subst($1.origin, ":(?:80|443)$", ""), $1.method, $1.body,
+                TenantRedirectsTest::credentials($1) == Names), RedirectHandler::take();
+        };
+        hash<auto> post = {"method": "POST", "body": "the body"};
+        foreach string to in (https + "/end", https + ":443/end") {
+            foreach int status in (301, 302, 303, 307, 308) {
+                string label = sprintf("%d %s", status, to);
+                assertEq("end", run(hop(http, status, to)).text, label);
+                assertEq(((http, "GET", NOTHING, True), (https, "GET", NOTHING, True)), got(), label);
+                assertEq("end", run(hop(http, status, to), post).text, label);
+                assertEq(((http, "POST", "the body", True), status > 303
+                    ? (https, "POST", "the body", True)
+                    : (https, "GET", NOTHING, True)), got(), label);
+            }
+        }
+        assertEq("end", run(hop(http + ":80", 307, https + "/end"), post).text);
+        assertEq(((http, "POST", "the body", True), (https, "POST", "the body", True)), got(), "with the port");
+        assertEq("end", run(hop(http, 302, https + "/end"), {}, "http").text);
+        assertEq(((http, "GET", NOTHING, True), (https, "GET", NOTHING, True)), got(), "http.request()");
+        # the credentials end where the host changes, also after this step
+        assertEq("end", run(hop(http, 302, hop(https, 302, https_other + "/end"))).text);
+        assertEq(((http, "GET", NOTHING, True), (https, "GET", NOTHING, True), (https_other, "GET", NOTHING, False)),
+            got(), "then another host");
+        hash<auto> r = run(hop(http, 307, hop(https, 307, https_other + "/end")), post);
+        assertRegex("to another origin", r.error ?? "no error");
+        assertEq(((http, "POST", "the body", True), (https, "POST", "the body", True)), got(), "then another host, POST");
+        # no other step
+        foreach list<auto> l in (((hop(http, 302, https_other + "/end"), http, https_other),
+                (hop(https, 302, http + "/end"), https, http),
+                (hop(http, 302, secure + "/end"), http, secure), (hop(origin, 302, https + "/end"), origin, https))) {
+            run(l[0]);
+            assertEq(((l[1], "GET", NOTHING, True), (l[2], "GET", NOTHING, False)), got(), l[1] + " to " + l[2]);
+            r = run(replace(l[0], "/hop/302/", "/hop/307/"), post);
+            assertRegex("to another origin", r.error ?? "no error", l[1] + " to " + l[2]);
+            assertEq(((l[1], "POST", "the body", True),), got(), l[1] + " to " + l[2] + ", POST");
+        }
+        # the host's policy is asked for the next request too
+        refused_scheme = "https";
+        on_exit refused_scheme = NOTHING;
+        r = run(hop(http, 307, https + "/end"), post);
+        assertRegex("egress policy refused", r.error ?? "no error");
+        assertEq(((http, "POST", "the body", True),), got(), "refused by the policy");
+    }
+
+    keepsCredentialsTest() {
+        StaticMethod keeps = Class::forName("TypeScriptActionInterface::TenantActionRunner")
+            .getStaticMethod("keepsCredentials");
+        foreach list<auto> l in ((
+                ("http://a.example/x", "https://a.example/y", True),
+                ("http://a.example:80", "https://a.example:443", True),
+                ("HTTP://A.example/x", "https://a.EXAMPLE/x", True),
+                ("http://[::1]/x", "https://[::1]/x", True),
+                ("https://a.example/x", "http://a.example/x", False),
+                ("http://a.example/x", "https://a.example:8443/x", False),
+                ("http://a.example:8080/x", "https://a.example/x", False),
+                ("http://a.example:443/x", "https://a.example/x", False),
+                ("http://a.example/x", "https://a.example:80/x", False),
+                ("http://a.example/x", "http://a.example:443/x", False),
+                ("http://a.example/x", "https://b.a.example/x", False),
+                ("http://b.a.example/x", "https://a.example/x", False),
+                ("http://a.example/x", "https://a.example./x", False),
+                ("http://a.example/x", "https://a.example.org/x", False),
+                ("http://a.example/x", "https://b.example/a.example", False),
+                ("http://a.example/x", "http://a.example:80/y", True),
+                ("https://a.example/x", "https://a.example:443/y", True),
+                ("http://a.example:8080/x", "http://a.example:8080/y", True),
+                ("http://a.example:8080/x", "http://a.example:8081/y", False))) {
+            assertEq(l[2], keeps.getVariants()[0].call(l[0], l[1]), l[0] + " to " + l[1]);
+        }
     }
 
     #! the location alone gives the next URL: nothing of the query of the request before it is sent, also not as the

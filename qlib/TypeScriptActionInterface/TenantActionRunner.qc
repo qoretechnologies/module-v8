@@ -109,6 +109,8 @@ public hashdecl TsTenantLimits {
       each request
     - a number sign in the URL that an app gives is sent percent-encoded, with the text after it, and the hook of the
       host gets the path and the query in this form; the fragment of a redirect's \c Location is not sent
+    - a redirect keeps the credentials and the body of a request only at the same origin (the scheme, the host and the
+      port), and from \c http with the port 80 to \c https with the port 443 at the same host
     - a call has a time limit, a heap cap and a limit of concurrent calls per tenant (setTenantLimits())
 
     The errors are defined: \c TS-TENANT-ERROR (an invalid context, an unknown app or action, or an argument
@@ -2572,7 +2574,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                 # the credentials are for the origin that the program sends them to: they are removed for the rest of
                 # the redirects, as fetch() does it, also if a later one leads back to that origin; Qore's HTTP
                 # clients define which headers carry them, except the one for a proxy, which the bridge has no use for
-                bool other_origin = TenantActionRunner::getOrigin(next) != TenantActionRunner::getOrigin(url);
+                bool other_origin = !TenantActionRunner::keepsCredentials(url, next);
                 if (other_origin) {
                     headers -= (map $1, keys headers, HTTPClient::isOriginBoundHeader($1)
                         || $1.lwr() == "proxy-authorization");
@@ -2688,11 +2690,29 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         return path + replace(l[1] ?? "", "'", "%27");
     }
 
-    #! Returns the origin of a URL: its scheme, host and port
-    static private:internal string getOrigin(string url) {
+    #! Returns True if a redirect keeps the credentials and the body of the request
+    /** This is so at the same origin (the scheme, the host and the port), and in exactly one other case: from \c http
+        with the port 80 to \c https with the port 443 at the same host, as a service sends its clients to its own
+        address with TLS.  It is not so in the other direction, nor for another host, a subdomain or another port
+
+        @param from the URL of the request that was redirected
+        @param to the URL of the next request
+    */
+    static private:internal bool keepsCredentials(string from, string to) {
+        (string from_scheme, string from_host, int from_port) = TenantActionRunner::getOrigin(from);
+        (string to_scheme, string to_host, int to_port) = TenantActionRunner::getOrigin(to);
+        if (from_host != to_host) {
+            return False;
+        }
+        return (from_scheme == to_scheme && from_port == to_port)
+            || (from_scheme == "http" && from_port == 80 && to_scheme == "https" && to_port == 443);
+    }
+
+    #! Returns the origin of a URL: its scheme, its host, both in lower case, and its port
+    static private:internal list<auto> getOrigin(string url) {
         hash<UrlInfo> ui = parse_url(TenantActionRunner::splitUrl(url)[0]);
         string scheme = (ui.protocol ?? "http").lwr();
-        return sprintf("%s://%s:%d", scheme, (ui.host ?? "").lwr(), ui.port ?? (scheme == "https" ? 443 : 80));
+        return (scheme, (ui.host ?? "").lwr(), ui.port ?? (scheme == "https" ? 443 : 80));
     }
 
     #! Returns the addresses of a host

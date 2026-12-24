@@ -204,6 +204,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       another name is sent on: use <tt>redirect: "manual"</tt> for it
     - a redirect that would repeat the request's body at another origin (the status 307 or 308, or 301 or 302 for
       another method than \c POST) is an error, as a body can carry credentials too
+    - a redirect from \c http with the port 80 to \c https with the port 443 at the same host keeps the request's headers
+      and body, as at the same origin; no other change of the scheme, the host (also a subdomain) or the port does, and
+      the request that follows is checked as any other
     - a request to a UNIX domain socket is refused, and so is one to a URL without \c http:// or \c https:// or with an
       invalid host, such as a number (ex: <tt>http://8080/</tt>)
     - the \c Location of a redirect is resolved with @ref Qore::resolve_url() "resolve_url()"; one of another scheme than
@@ -531,10 +534,10 @@ rest_modifiers: {
       (<a href="https://github.com/qoretechnologies/qore/issues/9872">issue 9872</a>)
     - a redirect of a tenant's request to another origin is made without the request's credentials, a \c HEAD request
       stays one after a redirect with the status 303, and the \c fetch() option <tt>redirect: "error"</tt> is applied
-      (see @ref typescriptactioninterface_tenants); a request to an \c http:// address that the service redirects to
-      \c https:// therefore arrives there without credentials: give the app the final address
-    - a redirect that would repeat the body of a tenant's request at another origin is an error, also one from
-      \c http:// to \c https:// (see @ref typescriptactioninterface_tenants)
+      (see @ref typescriptactioninterface_tenants); a redirect from \c http:// to \c https:// at the same host, with the
+      default ports, keeps them
+    - a redirect that would repeat the body of a tenant's request at another origin is an error, except one from
+      \c http:// to \c https:// at the same host, with the default ports (see @ref typescriptactioninterface_tenants)
     - a request of a tenant's program to a UNIX domain socket is refused
     - a relative redirect of a tenant's request goes to the path relative to the one that was redirected, where it went to
       a path of the root; <tt>//host/path</tt> goes to that host, redirects of a server with an IPv6 address work, a
