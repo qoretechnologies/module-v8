@@ -1005,6 +1005,46 @@ describe('a stored position with large numbers', () => {
   });
 });
 
+describe('an item without a key in a trigger that keeps polling', () => {
+  /** Runs a trigger over one item without a key from a stored state, and returns what it delivers and stores. */
+  const run = async (poll: 'created' | 'updated', state?: any) => {
+    const checkpoint = makeCheckpoint(throughHost(state));
+    const events: any[] = [];
+    let polls = 0;
+    const opts = {
+      trigger_name: 'test',
+      uniqueField: 'id',
+      getItems: async () => {
+        ++polls;
+        return [{ name: 'no key', updated: '2026-12-23T12:00:00.000Z' }];
+      },
+      update: (item: any) => {
+        events.push(item);
+      },
+      // the baseline and a complete poll, or only the poll if there is a stored state
+      should_stop: () => polls > (state ? 1 : 2),
+    };
+
+    await runWithTriggerCheckpoint(checkpoint, () =>
+      poll === 'created'
+        ? pollCreatedItemsForTrigger<any>(opts)
+        : pollUpdatedItemsForTrigger<any>({ ...opts, updatedDateField: 'updated' })
+    );
+
+    return { events, state: checkpoint.state, polls };
+  };
+
+  it.each(['created', 'updated'] as const)(
+    'is not new after a restart (%s items)',
+    async (poll) => {
+      const first = await run(poll);
+      expect(first).toMatchObject({ events: [], polls: 3 });
+      expect(first.state).toBeDefined();
+      expect(await run(poll, first.state)).toMatchObject({ events: [], polls: 2 });
+    }
+  );
+});
+
 describe('a failed first poll', () => {
   const failure = new Error('unavailable');
 
@@ -1846,6 +1886,30 @@ describe('single polls of updated items', () => {
     expect((await poll(host, [{ id: 'a' }])).events).toEqual([]);
     expect(ids((await poll(host, [edited('a', 1)])).events)).toEqual(['a']);
     expect((await poll(host, [{ id: 'a' }])).events).toEqual([]);
+  });
+
+  it('delivers an item without a key once, and again when it was edited', async () => {
+    const host = new PollHost();
+    const item = (seconds: number) => ({ name: 'no key', updated: edited('', seconds).updated });
+    const cursors: any[] = [];
+    const listed = (seconds: number) => (cursor?: any) => {
+      cursors.push(cursor);
+      return [item(seconds)];
+    };
+
+    // what is there in the first poll is old
+    expect((await poll(host, listed(-5))).events).toEqual([]);
+    expect((await poll(host, listed(-5))).events).toEqual([]);
+    expect((await poll(host, listed(5))).events).toEqual([item(5)]);
+    expect(host.position.edits).toEqual([[null, NOW + 5000]]);
+    expect((await poll(host, listed(5))).events).toEqual([]);
+    // the cursor has the time only
+    expect(cursors.map((cursor) => [cursor?.sinceMs, cursor?.lastId])).toEqual([
+      [undefined, undefined],
+      [NOW - 5000, undefined],
+      [NOW - 5000, undefined],
+      [NOW + 5000, undefined],
+    ]);
   });
 
   it('starts again at the last complete poll when the key version changes', async () => {

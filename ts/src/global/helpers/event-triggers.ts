@@ -204,6 +204,15 @@ const orderOldestFirst = <ItemType extends Record<string, any>>(
   });
 };
 
+/**
+ * Returns the value that identifies an item. A missing key is `null`, which comes back from the host's storage as it
+ * was stored; `undefined` does not, and the item would be new in every poll.
+ */
+const uniqueKeyOf = <ItemType extends Record<string, any>>(
+  item: ItemType,
+  uniqueField: keyof ItemType
+): string | number => (item[uniqueField] ?? null) as string | number;
+
 /** Drops the least recently added entries once the delivered set outgrows its bound. */
 const pruneDelivered = (delivered: Set<string | number>): Set<string | number> => {
   if (delivered.size <= DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX) {
@@ -279,8 +288,7 @@ const pollCreatedItemsOnce = async <ItemType extends Record<string, any>>(
     updateLastPollTime(new Date(lastPollMs));
   }
 
-  // a missing key is stored as `null`, which survives the host's storage
-  const keyOf = (item: ItemType) => (item[uniqueField] ?? null) as string | number;
+  const keyOf = (item: ItemType) => uniqueKeyOf(item, uniqueField);
   const createdMs = (item: ItemType): number =>
     createdDateField ? toEpochMs(get(item, createdDateField)) : NaN;
 
@@ -430,7 +438,7 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
       // feed, and store it, so that a restart before the first delivery resumes from it (and so that a
       // checkpoint stored under an old key is replaced)
       const initialItems = await getItems();
-      delivered = new Set(initialItems.map((item) => item[uniqueField]));
+      delivered = new Set(initialItems.map((item) => uniqueKeyOf(item, uniqueField)));
       await saveTriggerCheckpoint(trigger_name, checkpointOf());
     }
   });
@@ -444,7 +452,7 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
           break;
         }
 
-        const id = item[uniqueField];
+        const id = uniqueKeyOf(item, uniqueField);
 
         if (delivered.has(id)) {
           continue;
@@ -567,6 +575,7 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
   let lastSeenEdits = new Map<string | number, number>();
   let lastEvicted: [string | number, number] | undefined;
 
+  const keyOf = (item: ItemType) => uniqueKeyOf(item, uniqueField);
   const getEditTime = (item: ItemType): number => new Date(get(item, updatedDateField)).getTime();
 
   const compareEntries = (a: [string | number, number], b: [string | number, number]): number => {
@@ -594,7 +603,8 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
         (time === maxTime && (maxId === undefined || id > maxId))
       ) {
         maxTime = time;
-        maxId = id;
+        // a cursor has no ID if the item has none
+        maxId = id ?? undefined;
       }
     }
     if (maxTime === undefined) {
@@ -612,7 +622,7 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
     }
     const evictedCursor =
       lastEvicted && Number.isFinite(lastEvicted[1]) && lastEvicted[1] >= cutoffMs
-        ? { sinceMs: lastEvicted[1], lastId: lastEvicted[0] }
+        ? { sinceMs: lastEvicted[1], lastId: lastEvicted[0] ?? undefined }
         : undefined;
     return {
       sinceMs: maxTime,
@@ -679,8 +689,8 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
       if (diff !== 0) {
         return diff;
       }
-      const a = left[uniqueField];
-      const b = right[uniqueField];
+      const a = keyOf(left);
+      const b = keyOf(right);
       return a < b ? -1 : a > b ? 1 : 0;
     });
 
@@ -704,7 +714,7 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
     if (!resumed) {
       for (const item of items) {
         if (givenSinceMs === undefined || !isSince(getEditTime(item), givenSinceMs)) {
-          lastSeenEdits.set(item[uniqueField], getEditTime(item));
+          lastSeenEdits.set(keyOf(item), getEditTime(item));
         }
       }
     }
@@ -714,7 +724,7 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
       poll,
       should_stop,
       (item) => {
-        const previous = lastSeenEdits.get(item[uniqueField]);
+        const previous = lastSeenEdits.get(keyOf(item));
         const time = getEditTime(item);
 
         return (
@@ -724,16 +734,16 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
       },
       async (item) => {
         await update(item);
-        lastSeenEdits.set(item[uniqueField], getEditTime(item));
+        lastSeenEdits.set(keyOf(item), getEditTime(item));
       }
     );
 
     // the entry of an item that is still listed is never dropped: the item would be delivered again
     const pruned = new Map(pruneEdits(lastSeenEdits));
     for (const item of items) {
-      const time = lastSeenEdits.get(item[uniqueField]);
+      const time = lastSeenEdits.get(keyOf(item));
       if (time !== undefined) {
-        pruned.set(item[uniqueField], time);
+        pruned.set(keyOf(item), time);
       }
     }
 
@@ -779,7 +789,7 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
       const initialItems = await getItems();
 
       for (const item of initialItems) {
-        lastSeenEdits.set(item[uniqueField], getEditTime(item));
+        lastSeenEdits.set(keyOf(item), getEditTime(item));
       }
 
       lastSeenEdits = pruneEdits(lastSeenEdits);
@@ -799,7 +809,7 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
             break;
           }
 
-          const id = item[uniqueField];
+          const id = keyOf(item);
           const previousEditTime = lastSeenEdits.get(id);
           const newEditTime = getEditTime(item);
 
