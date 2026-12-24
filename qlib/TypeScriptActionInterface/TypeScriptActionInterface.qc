@@ -292,6 +292,12 @@ public class TypeScriptActionInterface {
     }
 
     private:internal {
+        #! The errors that stop the running code whatever it does: a cancellation, an interruption, a limit of a sandbox
+        const StopErrors = (
+            "THREAD-CANCELLED", "PROGRAM-INTERRUPTED", "SANDBOX-TIMEOUT", "SANDBOX-MEMORY-LIMIT",
+            "STACK-LIMIT-EXCEEDED",
+        );
+
         #! The base directory for apps currently being registered
         /** App definitions can refer to their resources with paths relative to the directory holding the app
             catalogue (ex: \c "schemas/asana.swagger.json"); those paths must be resolved relative to that
@@ -4293,6 +4299,11 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                     }
                 }
             } catch (hash<ExceptionInfo> ex) {
+                # this is no fault of the definition: the registration has to fail, or the functions would be missing
+                # as long as the process runs
+                if (inlist(ex.err, StopErrors)) {
+                    rethrow;
+                }
                 TSAI::debug("app %y action %y override option %y: %s: %s", app, action, i.key, ex.err, ex.desc);
             }
         }

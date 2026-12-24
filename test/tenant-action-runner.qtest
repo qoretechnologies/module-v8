@@ -13,10 +13,42 @@
 %requires TypeScriptActionInterface
 %requires FsUtil
 %requires HttpServer
+%requires Logger
 %requires ConnectionProvider
 %requires RestClient
 
 %exec-class TenantActionRunnerTest
+
+#! Cancels the thread that logs a message with a text, once
+class CancelAppender inherits LoggerAppenderWithLayout {
+    public {
+        #! how often the thread was cancelled
+        int count = 0;
+    }
+
+    private {
+        string text;
+    }
+
+    constructor(string text) : LoggerAppenderWithLayout("cancel", new LoggerLayoutPattern("%m")) {
+        self.text = text;
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG && !count && params.toString().find(text) >= 0) {
+            ++count;
+            # a thread cannot cancel itself, and a wait here would be cancelled already
+            int tid = gettid();
+            bool done = False;
+            background sub () {
+                cancel_thread(tid, "cancelled by the test");
+                done = True;
+            }();
+            while (!done) {
+            }
+        }
+    }
+}
 
 #! the local server of the egress tests
 class EgressHandler inherits AbstractHttpRequestHandler {
@@ -135,6 +167,8 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
                 .getFields(){name};
         }
         switch (kind) {
+            case \"ref-data\": return {\"result\": field.getAttributes().ref_data};
+            case \"supported-elements\": return {\"result\": sort(keys prov.getSupportedElementReferenceData())};
             case \"field\": return {\"result\": field.getName()};
             case \"allowed\": return {\"result\": (map $1.value, prov.getReferenceData(field.getAttributes().ref_data, opts))};
             case \"element\": return {\"result\": (map $1.value, prov.getElementReferenceData(field.getAttributes().element_ref_data, opts))};
@@ -173,6 +207,12 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
     }
 
     constructor() : QUnit::Test("TenantActionRunner", "1.0", \ARGV) {
+        # before a sandboxed caller uses the catalogue: the catalogue's worker would register the app for it
+        addTestCase("a cancelled registration of override options fails, and the next one registers all of them",
+            \overrideCancelTest());
+        addTestCase("a registration of override options that reaches a limit fails", \overrideStopTest());
+        addTestCase("the name of an override option is only in the names of its own functions",
+            \overrideNamesTest());
         addTestCase("a sandboxed tenant runs an action with plain data", \runTest());
         addTestCase("invalid contexts and unknown actions", \contextTest());
         addTestCase("tenants do not share programs", \isolationTest());
@@ -227,6 +267,8 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
             \overrideFirstCallTest());
         addTestCase("the functions of override options are registered with the action",
             \overrideRegistrationTest());
+        addTestCase("an invalid override option does not keep the functions of the others from being registered",
+            \overrideInvalidTest());
         addTestCase("each new provider of a sandboxed caller gives the values, for two tenants in turn",
             \overrideNewProviderTest());
         addTestCase("each kind of function of the override options runs in the tenant's program",
@@ -245,6 +287,10 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
             \overrideCachedTypeTest());
         addTestCase("a sandboxed caller's new provider gives every kind of value after the type was read",
             \overrideCachedTypeSandboxedTest());
+        addTestCase("a function that needs another option's value is not called without it",
+            \overrideDependsTest());
+        addTestCase("a new provider knows the options whose elements have values from a REST call",
+            \overrideRestElementsTest());
         addTestCase("fields with the same name in two override options have their own functions",
             \overrideSameNameTest());
         addTestCase("a builtin that tenants do not get is refused for the call that needs it", \unsupportedTest());
@@ -1030,6 +1076,148 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         # an option that has no such function has no call
         assertThrows("ASYNC-CALL-ERROR", "Unknown call",
             \TypeScriptActionInterface::getCall(), "app-tenant-oapi-transfer-currency-get_default_value");
+    }
+
+    overrideInvalidTest() {
+        foreach string name in (("currency", "account")) {
+            hash<auto> call = TypeScriptActionInterface::getCall("app-tenant-oapi-invalid-" + name
+                + "-get_allowed_values");
+            assertTrue(call.async_call.callp(), name);
+        }
+        # the definition is reported when the options are made
+        hash<auto> rv = overrideTenant("o8").callFunction("option", overrideConn("o8"), "invalid", "allowed",
+            "currency");
+        assertRegex("no-such-type", rv.desc, sprintf("%y", rv));
+    }
+
+    overrideCancelTest() {
+        code registered = *list<string> sub () {
+            return map $1, ("currency", "account"), exists TenantActionRunnerTest::tryGetCall(
+                "app-tenant-cancel-transfer-" + $1 + "-get_allowed_values");
+        };
+        *LoggerInterface old = DataProvider::getGlobalLogger();
+        Logger logger("cancel", LoggerLevel::LevelDebug);
+        # the message about the invalid option, which is between the two others
+        CancelAppender appender("override option \"note\"");
+        appender.open();
+        logger.addAppender(appender);
+        DataProvider::setGlobalLogger(logger);
+        *hash<ExceptionInfo> ex;
+        try {
+            TypeScriptActionInterface::initApp("tenant-cancel", True);
+        } catch (hash<ExceptionInfo> ex0) {
+            ex = ex0;
+        }
+        clear_thread_cancel();
+        if (old) {
+            DataProvider::setGlobalLogger(old);
+        } else {
+            logger.setLevel(LoggerLevel::LevelOff);
+        }
+        assertEq(1, appender.count);
+        assertEq("THREAD-CANCELLED", ex.err, sprintf("%y", ex));
+        # the options behind the cancelled one are not there yet
+        assertFalse(inlist("account", registered() ?? ()));
+        # the action is pending again: its next use registers it
+        TypeScriptActionInterface::checkAppActions("tenant-cancel");
+        assertEq(("currency", "account"), registered());
+    }
+
+    overrideStopTest() {
+        # a cancelled thread stays cancelled, so the next check raises the error again; the error of the stack limit is
+        # raised once: a registration must not pass over it and leave the functions of the option out
+        # the name of a function in the type of an option has the path of its field
+        code step = string sub (string kind, string name) {
+            return "/" + kind + "/" + regex_subst(make_base64_string(name), "=+$", "");
+        };
+        list<string> expected = (
+            "currency",
+            "note-option" + step("field", "note") + step("type", "hash")
+                + strmul(step("field", "deep") + step("type", "hash"), 20) + step("field", "code") + "-code",
+            "account",
+        );
+        code registered = list<string> sub () {
+            return (map $1, expected, exists TenantActionRunnerTest::tryGetCall(
+                "app-tenant-deep-transfer-" + $1 + "-get_allowed_values")) ?? ();
+        };
+        int stopped;
+        bool complete = False;
+        int old_size = get_default_thread_stack_size();
+        # a larger stack each time, as the need depends on the platform
+        for (int size = 192 * 1024; size <= 8192 * 1024; size += 32 * 1024) {
+            Queue result();
+            {
+                set_default_thread_stack_size(size);
+                on_exit set_default_thread_stack_size(old_size);
+                background sub () {
+                    try {
+                        TypeScriptActionInterface::initApp("tenant-deep", True);
+                        TypeScriptActionInterface::checkAppActions("tenant-deep");
+                        result.push("registered");
+                    } catch (hash<ExceptionInfo> ex) {
+                        result.push(ex.err);
+                    }
+                }();
+            }
+            string rv = result.get(1m);
+            if (rv == "registered") {
+                complete = True;
+                break;
+            }
+            assertEq("STACK-LIMIT-EXCEEDED", rv, sprintf("%d", size));
+            ++stopped;
+        }
+        assertTrue(complete);
+        assertGt(0, stopped);
+        # the first registration that does not fail has them all
+        assertEq(expected, registered());
+    }
+
+    #! returns a registered call, if any
+    private static *hash<auto> tryGetCall(string key) {
+        try {
+            return TypeScriptActionInterface::getCall(key);
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err != "ASYNC-CALL-ERROR") {
+                rethrow;
+            }
+        }
+    }
+
+    overrideNamesTest() {
+        # an app that is registered in the thread that has registered override options
+        TypeScriptActionInterface::initApp("tenant-plain", True);
+        AbstractDataProvider prov = TypeScriptActionInterface::getAppDataProvider("tenant-plain")
+            .getChildProviderEx("plain");
+        AbstractDataField place = prov.getRequestType().getFields().place;
+        *string name = cast<HashDataType>(place.getType()).getFields().code.getAttributes().ref_data;
+        assertRegex("^provider-schema", name);
+        # a field of an override option has it
+        hash<auto> rv = overrideTrusted().callFunction("option", overrideConn("trusted-names"), "transfer", "ref-data",
+            "address.country");
+        assertRegex("^address-", rv.result, sprintf("%y", rv));
+    }
+
+    #! Calls code for a trusted caller and for a sandboxed one: each new provider gets the type that was read before
+    private forCachedType(code c) {
+        c(overrideTrusted(), overrideConn("trusted-new"));
+        c(overrideTenant("o9"), overrideConn("o9"));
+    }
+
+    overrideDependsTest() {
+        forCachedType(sub (Program p, TypeScriptAppRestConnection c) {
+            AbstractDataProvider prov = p.callFunction("provider", c, "transfer");
+            assertEq({"result": ("region-x",)}, p.callFunction("read", prov, "allowed", "region", {"currency": "x"}),
+                c.name);
+            assertEq({"result": NOTHING}, p.callFunction("read", prov, "allowed", "region"), c.name);
+        });
+    }
+
+    overrideRestElementsTest() {
+        forCachedType(sub (Program p, TypeScriptAppRestConnection c) {
+            hash<auto> rv = p.callFunction("option", c, "transfer", "supported-elements", "labels");
+            assertTrue(inlist("tags", rv.result), sprintf("%s: %y", c.name, rv));
+        });
     }
 
     overrideNewProviderTest() {

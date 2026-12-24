@@ -775,7 +775,8 @@ rest_modifiers: {
       list elements, the default values by the name of the option and the dependent options of \c override_options,
       which were missing without an error; only the allowed values were there.  A request with such a provider is
       therefore also checked with the dependent options, whose functions are called before it is sent, as with the
-      provider that read the type first
+      provider that read the type first.  Such a provider also knows which options an option depends on
+      (\c depends_on): the function of the option was called without their values
       (<a href="https://github.com/qoretechnologies/module-v8/issues/396">issue 396</a>)
     - Sandboxed code gets the dependent options of an action also while the in-process pool is enabled but not
       started; the call failed with \c SANDBOX-REGISTRATION-ERROR

@@ -324,6 +324,12 @@ exports.actionsCatalogue = {
                     "get_allowed_values": async () => values("channel-" + where()),
                     "get_dependent_options": async () => ({["dep_" + where()]: opt("dep", {})}),
                 }),
+                // an option whose function needs the value of another one
+                "region": opt("region", {"depends_on": ["currency"],
+                    "get_allowed_values": async (ctx) => values("region-" + ctx.opts.currency)}),
+                // an option whose allowed values are read with a REST call of the module, not with a function
+                "tags": {"type": "list", "element_type": "string", "display_name": "t", "short_desc": "t", "desc": "t",
+                    "rest_get_element_allowed_values": {"method": "GET", "path": "/tags", "values": "body.id"}},
                 "added_note": opt("added_note", {"get_default_value": async () => "added-" + where()}),
                 "added_payload": {"type": "hash", "display_name": "p", "short_desc": "p", "desc": "p",
                     "get_dynamic_type": dynType},
@@ -366,6 +372,109 @@ exports.actionsCatalogue = {
                 "to.payload": {"type": "hash", "get_dynamic_type": dynTypeOf("to")},
                 "account": {"type": regionType("account")},
                 "note": {"type": regionType("note")},
+            },
+        });
+        // an action with an override option that is invalid, between two that are not
+        api.registerAction({
+            "app": "tenant-oapi",
+            "action": "invalid",
+            "display_name": "invalid",
+            "short_desc": "invalid",
+            "desc": "invalid",
+            "action_code": 2,
+            "openapi_path": "/transfers/POST",
+            "override_options": {
+                "currency": opt("currency", {"get_allowed_values": async () => values(where())}),
+                "note": {"type": {"type": "no-such-type", "fields": {
+                    "code": opt("code", {"get_allowed_values": async () => values(where())}),
+                }}},
+                "account": opt("account", {"get_allowed_values": async () => values("after-" + where())}),
+            },
+        });
+        // an app whose registration is cancelled by a test after its invalid option, before the last one
+        api.registerApp({
+            "name": "tenant-cancel",
+            "display_name": "Tenant cancel",
+            "short_desc": "Tenant cancel",
+            "desc": "Tenant cancel",
+            "groups": ["Other"],
+            "logo": "PHN2Zy8+",
+            "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml",
+            "rest": {"data": "json", "url": "tsrest-tenant-cancel://cancel.example.com"},
+            "openapi": (typeof __dirname === 'string' ? __dirname + '/' : '') + "tenant-overrides.openapi3.yaml",
+        });
+        api.registerAction({
+            "app": "tenant-cancel",
+            "action": "transfer",
+            "display_name": "transfer",
+            "short_desc": "transfer",
+            "desc": "transfer",
+            "action_code": 2,
+            "openapi_path": "/transfers/POST",
+            "override_options": {
+                "currency": opt("currency", {"get_allowed_values": async () => values(where())}),
+                "note": {"type": {"type": "no-such-type", "fields": {
+                    "code": opt("code", {"get_allowed_values": async () => values(where())}),
+                }}},
+                "account": opt("account", {"get_allowed_values": async () => values("after-" + where())}),
+            },
+        });
+        // an app whose registration reaches the stack limit of a thread in the option between the two others
+        api.registerApp({
+            "name": "tenant-deep",
+            "display_name": "Tenant deep",
+            "short_desc": "Tenant deep",
+            "desc": "Tenant deep",
+            "groups": ["Other"],
+            "logo": "PHN2Zy8+",
+            "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml",
+            "rest": {"data": "json", "url": "tsrest-tenant-deep://deep.example.com"},
+            "openapi": (typeof __dirname === 'string' ? __dirname + '/' : '') + "tenant-overrides.openapi3.yaml",
+        });
+        let fields = {"code": opt("code", {"get_allowed_values": async () => values(where())})};
+        for (let i = 0; i < 20; ++i) {
+            fields = {"deep": {"display_name": "deep", "short_desc": "deep", "desc": "deep",
+                "type": {"type": "hash", fields}}};
+        }
+        api.registerAction({
+            "app": "tenant-deep",
+            "action": "transfer",
+            "display_name": "transfer",
+            "short_desc": "transfer",
+            "desc": "transfer",
+            "action_code": 2,
+            "openapi_path": "/transfers/POST",
+            "override_options": {
+                "currency": opt("currency", {"get_allowed_values": async () => values(where())}),
+                "note": {"type": {"type": "hash", fields}},
+                "account": opt("account", {"get_allowed_values": async () => values("after-" + where())}),
+            },
+        });
+        // an app without override options: its option has a type with a function
+        api.registerApp({
+            "name": "tenant-plain",
+            "display_name": "Tenant plain",
+            "short_desc": "Tenant plain",
+            "desc": "Tenant plain",
+            "groups": ["Other"],
+            "logo": "PHN2Zy8+",
+            "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml",
+        });
+        api.registerAction({
+            "app": "tenant-plain",
+            "action": "plain",
+            "display_name": "plain",
+            "short_desc": "plain",
+            "desc": "plain",
+            "action_code": 2,
+            "api_function": async () => ({}),
+            "options": {
+                "place": {"display_name": "p", "short_desc": "p", "desc": "p", "type": {"type": "hash", "fields": {
+                    "code": opt("code", {"get_allowed_values": async () => values("place-" + where())}),
+                }}},
             },
         });
         // a request for the connection's caller (trusted code's tenant calls: TenantActionRunner::dispatchTrusted())

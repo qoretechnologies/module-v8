@@ -727,6 +727,8 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             map reomap{$1.key} = $1.value, source.reomap.pairIterator(), !reomap{$1.key};
             map dvmap{$1.key} = $1.value, source.dvmap.pairIterator(), !dvmap{$1.key};
             map dmap{$1.key} = $1.value, source.dmap.pairIterator(), !dmap{$1.key};
+            # without the options that an option depends on, its function would be called before they are given
+            map depmap{$1.key} = $1.value, source.depmap.pairIterator(), !depmap{$1.key};
             return True;
         }
     }
