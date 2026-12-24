@@ -220,6 +220,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         addTestCase("the thread that waits for the poll is cancelled", \waiterTest());
         addTestCase("the thread that starts the poll is cancelled", \starterTest());
         addTestCase("a start that fails gives back its own call only", \failedStartTest());
+        addTestCase("a cancellation directly after a start gives back nothing", \startedCancelTest());
         addTestCase("polls started, fetched and stopped at the end of the caller's stack", \stackTest());
         addTestCase("a stop after the end keeps the result", \stopAfterEndTest());
         addTestCase("a stop and the time limit while the program is built", \buildTest());
@@ -906,6 +907,51 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         }
         TenantActionRunner::stopEvents(ctx, id);
         waitUntilFree(t);
+    }
+
+    #! The thread is cancelled as soon as the poll or the event source runs: only its own thread gives its call back
+    startedCancelTest() {
+        foreach string what in ("poll_call", "events_call") {
+            string t = newTenant();
+            hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": t};
+            code start = string sub () {
+                if (what == "events_call") {
+                    return TenantActionRunner::startEvents(ctx, App, "steps", {"steps": (("forever",),)});
+                }
+                return TenantActionRunner::startPoll(ctx, App, "steps", {"steps": (("forever",),)}, NOTHING,
+                    <TsTenantPollOptions>{});
+            };
+            # ends what the test case started also when a check fails
+            on_error TenantActionRunner::shutdown();
+            StaticMember m = runnerMember(what);
+            code trusted = m.getValue();
+            string id;
+            {
+                m.setValue(auto sub () {
+                    auto rv = call_function_args(trusted, argv);
+                    # another thread requests the cancellation, which stays pending when this returns
+                    int tid = gettid();
+                    defer_thread_cancel(sub () {
+                        Counter done(1);
+                        background sub () {
+                            on_exit done.dec();
+                            cancel_thread(tid, "cancelled by the test");
+                        }();
+                        done.waitForZero();
+                    });
+                    return rv;
+                });
+                on_exit m.setValue(trusted);
+                on_exit clear_thread_cancel();
+                id = start();
+                assertTrue(thread_cancelled(), what);
+            }
+            # the one that runs counts once
+            assertEq(1, runnerMember("running").getValue(){t}, what);
+            TenantActionRunner::stopEvents(ctx, id);
+            waitUntilFree(t);
+            checkFree(t, what);
+        }
     }
 
     #! As stackTest() in tenant-stopped-calls.qtest: what finds too little stack takes nothing, and leaves nothing
