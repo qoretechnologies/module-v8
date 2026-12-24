@@ -92,6 +92,9 @@
       \c ConnectionOptionError, marked all credential options \c sensitive: \c true, and mapped Magento's 2FA refusal
       to a clear message recommending an integration token or OAuth 1.0a while preserving Magento's own error text
       (<a href="https://github.com/qoretechnologies/qore/issues/8616">issue 8616</a>)
+    - Brevo: the actions, triggers and lists of values return the answer of the service in a tenant's program too, where
+      each call reported an error after the service had done it
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/404">issue 404</a>)
     - credential connection options across TypeScript apps (API keys, auth/bot/user tokens, client secrets, passwords,
       and post-auth credential hashes) are now marked \c sensitive: \c true so their option values are omitted from
       connection information and masked in the UI
