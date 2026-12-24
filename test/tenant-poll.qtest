@@ -759,8 +759,11 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
                     # the server has the request and does not answer
                     assertEq("block-stop", handler.arrived.get(HangGuard), label);
                 }
+                auto stopped = runnerMember("polls").getValue(){id};
                 date begun = now_us();
                 assertEq({}, call("stop", t, (id,)), label);
+                # the thread of the poll has ended: the stop did not just give up waiting for it
+                assertTrue(stopped.isFinished(), label);
                 hash<auto> rv = q ? q.get(HangGuard) : call("wait", t, (id,));
                 assertEq("TS-TENANT-CANCELLED", rv.err, sprintf("%s: %y", label, rv));
                 assertTrue(now_us() - begun < Soon, label);
