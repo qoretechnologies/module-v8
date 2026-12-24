@@ -86,6 +86,55 @@ hash<auto> sub call(string what, hash<auto> ctx, *list<auto> args) {
     }
 }
 ";
+
+        #! a tenant's code that recurses to the end of its stack, and polls at each level on the way back until it works
+        /** What was done at one level is not repeated at the next one, which has more stack; returns the errors of the
+            calls that failed
+        */
+        const DeepSource = "%modern
+%requires TypeScriptActionInterface
+our hash<auto> errs;
+our bool ok;
+our *string id;
+sub begin(hash<TsTenantContext> c) {
+    id = TenantActionRunner::startPoll(c, \"poll-test\", \"steps\", {\"steps\": ((\"set\", {}),)}, NOTHING,
+        <TsTenantPollOptions>{});
+}
+sub make(string what, hash<TsTenantContext> c) {
+    if (!id) {
+        begin(c);
+    }
+    if (what == \"stop\") {
+        TenantActionRunner::stopEvents(c, id);
+    } else if (what == \"wait\") {
+        TenantActionRunner::waitPoll(c, id);
+    }
+}
+sub recurse(string what, hash<auto> ctx) {
+    try {
+        recurse(what, ctx);
+    } catch (hash<ExceptionInfo> ex) {
+    }
+    if (ok) {
+        return;
+    }
+    try {
+        make(what, cast<hash<TsTenantContext>>(ctx));
+        ok = True;
+    } catch (hash<ExceptionInfo> ex) {
+        errs{ex.err} = True;
+    }
+}
+hash<auto> sub deep(string what, hash<auto> ctx) {
+    errs = {};
+    ok = False;
+    if (what != \"start\") {
+        begin(cast<hash<TsTenantContext>>(ctx));
+    }
+    recurse(what, ctx);
+    return {\"ok\": ok, \"errs\": keys errs, \"id\": id};
+}
+";
     }
 
     private {
@@ -121,6 +170,8 @@ hash<auto> sub call(string what, hash<auto> ctx, *list<auto> args) {
         addTestCase("a stop ends the poll whatever it does", \stopTest());
         addTestCase("a stop directly after the start", \stopAtOnceTest());
         addTestCase("the thread that waits for the poll is cancelled", \waiterTest());
+        addTestCase("the thread that starts the poll is cancelled", \starterTest());
+        addTestCase("polls started, fetched and stopped at the end of the caller's stack", \stackTest());
         addTestCase("a stop after the end keeps the result", \stopAfterEndTest());
         addTestCase("a stop and the time limit while the program is built", \buildTest());
         addTestCase("the workspace is gone while the program is built, and while the function runs", \unmountTest());
@@ -192,18 +243,26 @@ hash<auto> sub call(string what, hash<auto> ctx, *list<auto> args) {
         if (*Program p = tenant_programs{tenant}) {
             return p;
         }
+        return tenant_programs{tenant} = newProgram(tenant, network);
+    }
+
+    #! Creates a Program for a tenant; the caller holds the lock, or no other thread knows the tenant
+    private Program newProgram(string tenant, bool network = True, string source = TenantSource, *int max_stack) {
         # as a host runs a tenant's code: it must not control the process
         Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS | PO_NO_PROCESS_CONTROL | PO_NO_THREAD_CONTROL
             | PO_NO_TOP_LEVEL_STATEMENTS);
-        p.parse(TenantSource, "tenant");
+        p.parse(source, "tenant");
         SandboxManager sm();
+        if (max_stack) {
+            sm.setMaxStackSize(max_stack);
+        }
         sm.setNetworkDefaultPolicy(network);
         if (V8::SandboxCapture::hasIsolationDomains()) {
             call_object_method(sm, "setIsolationDomain", tenant);
         }
         p.setSandboxManager(sm);
         tenant_sandboxes{tenant} = sm;
-        return tenant_programs{tenant} = p;
+        return p;
     }
 
     private hash<auto> call(string what, string tenant, *list<auto> args, *hash<auto> ctx) {
@@ -599,6 +658,88 @@ hash<auto> sub call(string what, hash<auto> ctx, *list<auto> args) {
         checkFree(t, "after the waiting thread was cancelled");
     }
 
+    #! The thread that starts a poll is cancelled at any time: no poll runs that a shutdown does not find
+    starterTest() {
+        string t = newTenant();
+        hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": t};
+        code start_poll = string sub () {
+            return TenantActionRunner::startPoll(ctx, App, "steps", {"steps": (("forever",),)}, NOTHING,
+                <TsTenantPollOptions>{});
+        };
+        TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_concurrent": 1000, "max_programs": 1000,
+            "max_unfetched_polls": 1000});
+        int cancelled = 0;
+        {
+            on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
+            # the first starts take longer than the later ones
+            int took = 1000000;
+            for (int i = 0; i < 10; ++i) {
+                date begun = now_us();
+                start_poll();
+                took = min(took, (now_us() - begun).durationMicroseconds());
+            }
+            for (int i = 0; i < 150; ++i) {
+                Queue tid();
+                Queue result();
+                background sub () {
+                    # the cancellation can also reach the thread before or after the start
+                    try {
+                        tid.push(gettid());
+                        start_poll();
+                        result.push("started");
+                    } catch (hash<ExceptionInfo> ex) {
+                        result.push(ex.err);
+                    }
+                }();
+                int starter = tid.get(HangGuard);
+                usleep(took * 2 * i / 150);
+                try {
+                    cancel_thread(starter, "cancelled by the test");
+                } catch (hash<ExceptionInfo> ex) {
+                    # the thread has ended already
+                }
+                if (result.get(HangGuard) == "THREAD-CANCELLED") {
+                    ++cancelled;
+                }
+            }
+            TenantActionRunner::shutdown();
+        }
+        assertGt(0, cancelled);
+        # long before the time limit of five minutes
+        waitUntilFree(t, Soon);
+        checkFree(t, "after the starting threads were cancelled");
+    }
+
+    #! As stackTest() in tenant-stopped-calls.qtest: what finds too little stack takes nothing, and leaves nothing
+    stackTest() {
+        foreach string what in (("start", "wait", "stop")) {
+            # limits in small steps, so that the calls are made at different distances from the end of the stack
+            foreach auto max in ((NOTHING, 262144, 263000, 264100, 265200, 266144, 600000)) {
+                string t = newTenant();
+                hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": t};
+                string label = sprintf("%s, stack limit %y", what, max);
+                hash<auto> rv;
+                {
+                    TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_concurrent": 1, "max_programs": 1});
+                    on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
+                    rv = newProgram(t, True, DeepSource, max).callFunction("deep", what, ctx);
+                }
+                assertTrue(rv.ok, sprintf("%s: %y", label, rv));
+                # a call that was refused did not take the poll, or its place
+                assertEq(("STACK-LIMIT-EXCEEDED",), rv.errs, sprintf("%s: %y", label, rv));
+                if (what == "start") {
+                    assertEq({}, TenantActionRunner::waitPoll(ctx, rv.id).position, label);
+                } else if (what == "wait") {
+                    assertThrows("TS-TENANT-ERROR", \TenantActionRunner::waitPoll(), (ctx, rv.id), label);
+                } else {
+                    # a stop does not wait for the build of the program
+                    waitUntilFree(t);
+                }
+                checkFree(t, label);
+            }
+        }
+    }
+
     stopAtOnceTest() {
         string t = newTenant();
         TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_concurrent": 8, "max_programs": 8});
@@ -617,8 +758,8 @@ hash<auto> sub call(string what, hash<auto> ctx, *list<auto> args) {
     }
 
     #! Waits until a tenant can start a call again
-    private waitUntilFree(string tenant) {
-        date guard = now_us() + HangGuard;
+    private waitUntilFree(string tenant, timeout limit = HangGuard) {
+        date guard = now_us() + milliseconds(limit);
         while (now_us() < guard) {
             TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_concurrent": 1, "max_programs": 1});
             on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});

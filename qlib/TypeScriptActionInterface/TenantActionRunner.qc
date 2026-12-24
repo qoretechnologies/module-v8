@@ -1348,8 +1348,8 @@ public class TenantActionRunner {
             TenantActionRunner::releaseConcurrencyInternal(c.tenant);
         }
         # the program is taken on the thread of the poll, as its build can take longer than the caller waits; the poll
-        # is created in the trusted call for the reason given in startEvents()
-        TenantPoll p = call_function(poll_call, {
+        # is created in the trusted call for the reason given in startEvents(), and listed there before its threads start
+        string id = call_function(poll_call, {
             "tenant": c.tenant,
             "app": info.app,
             "heap_limit": lim.heap_limit,
@@ -1364,10 +1364,8 @@ public class TenantActionRunner {
             "connection": c.connection,
             "capture": capture,
         });
+        # the poll's own thread releases the call and the program from now on
         started = True;
-        string id = PollIdPrefix + UUID::get();
-        AutoLock al(lock);
-        polls{id} = p;
         return id;
     }
 
@@ -1415,15 +1413,19 @@ public class TenantActionRunner {
             }
             p = found;
         }
-        # the ID is known until the poll has ended, so that it can be stopped
-        on_exit {
-            AutoLock al(lock);
-            remove polls{id};
-        }
+        # the ID is known until the poll has ended, so that it can be stopped; it is removed also if this thread was
+        # cancelled or interrupted
+        on_exit defer_thread_cancel(\TenantActionRunner::removePoll(), id);
         # a poll that nobody waits for anymore is ended by its own watchdog: this thread can have been interrupted with
         # the program of the calling code, and could not do it itself
         on_exit p.abandon();
         return p.getResult();
+    }
+
+    #! Removes a single poll from the list; called with the cancellation of the thread deferred
+    private:internal static removePoll(string id) {
+        AutoLock al(lock);
+        remove polls{id};
     }
 
     #! Stops a subscription: ends the event function, waits for it, and frees its program
@@ -1633,8 +1635,8 @@ public class TenantActionRunner {
         return src;
     }
 
-    #! Creates a single poll and starts its threads; runs as trusted code (see init())
-    private:internal static TenantPoll startPollThreads(hash<auto> args, string key, hash<DataContextInfo> dctx,
+    #! Creates and lists a single poll, starts its threads, and returns its ID; runs as trusted code (see init())
+    private:internal static string startPollThreads(hash<auto> args, string key, hash<DataContextInfo> dctx,
             hash<auto> call) {
         # the values of the tenant that enter the program, copied again here (see startEventThread())
         {
@@ -1642,13 +1644,27 @@ public class TenantActionRunner {
             args.position = vals.checkpoint;
             dctx = vals.dctx;
         }
+        string id = PollIdPrefix + UUID::get();
         TenantPoll p(args);
+        # a poll whose caller is cancelled now must not run without being listed: nothing could stop it
+        defer_thread_cancel(\TenantActionRunner::beginPoll(), p, id, key, dctx, call);
+        return id;
+    }
+
+    #! Lists a single poll and starts its threads; called with the cancellation of the thread deferred
+    private:internal static beginPoll(TenantPoll p, string id, string key, hash<DataContextInfo> dctx,
+            hash<auto> call) {
+        # listed first, so that a shutdown finds every poll that runs
+        {
+            AutoLock al(lock);
+            polls{id} = p;
+        }
+        on_error TenantActionRunner::removePoll(id);
         # the watchdog's thread first: if one of the two cannot be started, the function does not run, and only the
         # caller gives back the call
         background p.watch();
         on_error p.finish();
         background TenantActionRunner::runPoll(p, key, dctx, call);
-        return p;
     }
 
     #! Runs a single poll; the thread of the poll
@@ -2790,8 +2806,9 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                 }
             } catch (hash<ExceptionInfo> ex) {
                 if (src) {
-                    # the stop's cancellation request is cleared at once, before any other wait of the thread
-                    # also if the tenant's sandbox is interrupted: a later stop would cancel this thread otherwise
+                    # the stop's cancellation request is cleared at once, before any other wait of the thread.  The
+                    # call is deferred so that the request is left also if the tenant's sandbox is interrupted: a later
+                    # stop would cancel this thread otherwise
                     defer_thread_cancel(leave_call, src);
                     if (ex.err == "THREAD-CANCELLED") {
                         throw ErrorContext, "the event source was stopped";
@@ -3485,9 +3502,11 @@ class TenantPoll inherits TenantEventSource {
 
     #! Waits for the thread of a poll that has ended; the caller holds the lock
     private:internal waitLocked() {
+        # a poll that ended by itself and was not cut gives back its call and its program now
+        date limit = (cut ?? now_us()) + EndWait;
         # while the program is built there is nothing to wait for
         while (!finished && pgm) {
-            date left = cut + EndWait - now_us();
+            date left = limit - now_us();
             if (left <= 0s) {
                 break;
             }

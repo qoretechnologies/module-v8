@@ -67,7 +67,7 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 "call_function(stop_call, src);": "the trusted stop of an event source",
                 "call_function(leave_call, src);":
                     "the trusted end of an event source's request, which runs no code of the app",
-                "TenantPoll p = call_function(poll_call, {":
+                "string id = call_function(poll_call, {":
                     "the trusted start of a single poll, which runs in the tenant's own program",
                 "call_function(stop_call, p);": "the trusted stop of a single poll, which runs no code of the app",
                 "JavaScriptObject catalogue = pgm.getGlobal().exports.actionsCatalogue;": "the load of a tenant's program",
