@@ -8,6 +8,11 @@
     - accept the reviewed HubSpot Forms schema revision of 2026-12-22, which only rewords field descriptions and
       operation summaries; retain the previous compatible revisions for imports and qualification, refresh CI's source
       checksum, and translate the reworded descriptions in all catalog languages
+    - the Google Ads actions, SeaTable's \c run_sql and Browse AI's \c run_task read their option values from the
+      action's arguments, where the module passes them; they read them from the call context, which is empty in a
+      module call, so a customer ID, SQL statement or task input given as an option was missing.  A test now finds
+      every action that reads option values from the call context
+      (<a href="https://github.com/qoretechnologies/qore/issues/9960">issue 9960</a>)
     - a plain JavaScript object passed to a %Qore function, constructor or method that takes a \c hash is now passed as a
       \c hash (see @ref v8javascript_javascript_objects_as_hashes); it was passed as a @ref V8::JavaScriptObject,
       which no such parameter accepts, so JavaScript code could not call these %Qore APIs

@@ -48,7 +48,7 @@ const uploadClickConversion = QoreAppCreator.createLocalizedAction<typeof option
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { customer } = getGoogleAdsCustomerFromContext(context as any, [
+    const { customer } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any, [
       'gclid',
       'conversion_action_id',
       'conversion_date_time',
