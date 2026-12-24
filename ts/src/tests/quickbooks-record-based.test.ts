@@ -798,7 +798,7 @@ describe('QuickBooks Record-Based', () => {
     const base_context = {
       conn_opts: {
         token: '',
-        instance_type: 'sandbox',
+        instance_type: 'sandbox-quickbooks',
         realm_id: '',
       } as Record<string, string>,
     };

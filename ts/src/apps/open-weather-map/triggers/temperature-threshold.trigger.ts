@@ -1,3 +1,4 @@
+import { createPollReporter } from '../../../global/helpers/poll-report';
 import {
   EQoreAppActionCode,
   QoreAppCreator,
@@ -175,6 +176,7 @@ const TemperatureThreshold = QoreAppCreator.createLocalizedTrigger<
     let previousTemp: number | null = null;
     let wasAboveThreshold: boolean | null = null;
 
+    const poll = createPollReporter();
     while (!should_stop()) {
       try {
         const weather = await fetchCurrentWeather(
@@ -206,9 +208,9 @@ const TemperatureThreshold = QoreAppCreator.createLocalizedTrigger<
 
         wasAboveThreshold = isAboveThreshold;
         previousTemp = currentTemp;
+        poll.recovered();
       } catch (error) {
-        // Log error but continue polling
-        console.error(`Error polling weather for temperature threshold: ${error}`);
+        poll.failed(error);
       }
 
       await delayOrCancel(DEFAULT_TRIGGER_POLLING_INTERVAL, should_stop);

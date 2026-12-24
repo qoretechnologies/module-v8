@@ -30,6 +30,8 @@
 
 %include google-discovery-fixture.q
 
+%include poll-warning.q
+
 public class TypeScriptActionInterfaceTest inherits QUnit::Test {
     private {
         Logger logger;
@@ -50,6 +52,11 @@ public class TypeScriptActionInterfaceTest inherits QUnit::Test {
     constructor() : Test("TypeScriptActionInterfaceTest", "1.0") {
         setupLogger();
 
+        addTestCase("poll warnings reach the host", sub () {
+            DataProviderActionCatalog::getAppEx("js-openapi-test");
+            PollWarningCapture capture();
+            assertEq(PollWarningCapture::expected(), capture.run(getTestConnection(), new MyObserver()));
+        });
         addTestCase("js event extension", \jsEventExtensionTest());
         addTestCase("js events", \jsEventTest());
         addTestCase("event checkpoints", \eventCheckpointTest());

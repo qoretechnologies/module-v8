@@ -39,6 +39,7 @@ class PostAuthOptionsTest inherits QUnit::Test {
         foreach string app in (keys Options) {
             addTestCase(app, \checkConnection(), (app,));
         }
+        addTestCase("Quickbooks sandbox", \checkConnection(), ("Quickbooks", "sandbox-quickbooks"));
         set_return_value(main());
     }
 
@@ -59,9 +60,12 @@ class PostAuthOptionsTest inherits QUnit::Test {
         assertEq(sort(keys Options), sort(names));
     }
 
-    checkConnection(string app) {
+    checkConnection(string app, *string instance_type) {
         string scheme = "tsrest-" + app.lwr();
         hash<auto> opts = Options{app};
+        if (instance_type) {
+            opts.instance_type = instance_type;
+        }
         TypeScriptAppRestConnection conn({"name": "fixture", "url": scheme + "://127.0.0.1", "opts": opts});
         assertEq(app.lwr(), conn.getAppName().lwr());
         hash<auto> declared = ConnectionSchemeCache::getSchemeEx(scheme).options;
@@ -77,7 +81,12 @@ class PostAuthOptionsTest inherits QUnit::Test {
                     "conn_name": "fixture", "conn_opts": opts + login,
                 });
                 if (app == "Quickbooks") {
-                    assertEq(login.realmId, extra.realm_id);
+                    # The callback adds the realm, leaving the connection template to select the host (qore#9863).
+                    assertEq({"realm_id": login.realmId}, extra);
+                    TypeScriptAppRestConnection after({"name": "after-login", "url": scheme + "://",
+                        "opts": opts + extra});
+                    assertEq(login.realmId, after.getRealOptions().realm_id);
+                    assertEq(conn.getUrl(), after.getUrl());
                 }
                 if (app == "ZohoCRM") {
                     assertEq(opts.location, extra.location);
@@ -89,10 +98,7 @@ class PostAuthOptionsTest inherits QUnit::Test {
             }
         }
         if (app == "Quickbooks") {
-            assertEq("tsrest-quickbooks://quickbooks.api.intuit.com", conn.getUrl());
-            TypeScriptAppRestConnection sandbox({"name": "sandbox", "url": scheme + "://",
-                "opts": {"instance_type": "sandbox-quickbooks"}});
-            assertEq("tsrest-quickbooks://sandbox-quickbooks.api.intuit.com", sandbox.getUrl());
+            assertEq("tsrest-quickbooks://" + opts.instance_type + ".api.intuit.com", conn.getUrl());
         }
         if (app == "ZohoCRM") {
             assertEq("tsrest-zohocrm://www.zohoapis.eu", conn.getUrl());

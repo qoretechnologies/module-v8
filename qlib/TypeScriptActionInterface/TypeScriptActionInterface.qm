@@ -356,6 +356,9 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
+      \c sandbox-quickbooks, and reject unknown instance types
+      (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)
     - Mautic and ActiveCampaign connections use the instance URL directly, and the post-auth functions of Quickbooks
       and ZohoCRM leave the URL to the connection template
       (<a href="https://github.com/qoretechnologies/qore/issues/9852">issue 9852</a>)
@@ -464,6 +467,8 @@ rest_modifiers: {
       longer print its arguments or its answer, and the error for a call that cannot be serialized names its
       arguments only: they put a connection's access token and refresh token into the host's log
       (qoretechnologies/qorus#1125).
+    - @ref TypeScriptActionEventDataProvider warns the host when polling fails, the reported failure changes or
+      polling recovers, including the HTTP status when available (qoretechnologies/qore#9896).
 
     @section TypeScriptActionInterface_v1_1 TypeScriptActionInterface v1.1
     - Added support for Google apps.

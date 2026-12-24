@@ -1,3 +1,4 @@
+import { createPollReporter } from '../../../global/helpers/poll-report';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { DEFAULT_TRIGGER_POLLING_INTERVAL } from '../../../global/constants';
 import { delayOrCancel } from '../../../global/helpers/event-triggers';
@@ -19,6 +20,7 @@ const pollMailchimpNewSubscribers = async (options: {
 }) => {
   const { trigger_name, token, datacenter, audienceId, update, should_stop } = options;
 
+  const poll = createPollReporter();
   try {
     let lastPollTime = new Date().toISOString();
 
@@ -83,10 +85,9 @@ const pollMailchimpNewSubscribers = async (options: {
         }
 
         lastPollTime = currentPollTime;
+        poll.recovered();
       } catch (error) {
-        Debugger.log(
-          `[${trigger_name}] Error during polling: ${error instanceof Error ? error.message : error}`
-        );
+        poll.failed(error);
       }
 
       await delayOrCancel(DEFAULT_TRIGGER_POLLING_INTERVAL, should_stop);
@@ -94,9 +95,7 @@ const pollMailchimpNewSubscribers = async (options: {
 
     Debugger.log(`[${trigger_name}] Polling stopped`);
   } catch (error) {
-    Debugger.log(
-      `[${trigger_name}] Fatal error during polling: ${error instanceof Error ? error.message : error}`
-    );
+    poll.failed(error);
   }
 };
 

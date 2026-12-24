@@ -71,6 +71,10 @@ event_function: async (ctx, update, should_stop, checkpoint) => {
 }
     @endcode
 
+    The optional \c checkpoint.reportPoll(state) reports a change in polling health to the host. A positive
+    HTTP status describes a failed request, -1 means no response, -2 another failure and 0 recovery. No request
+    or response text crosses this channel. It does not read or change the checkpoint.
+
     The state is opaque to this class: the event function owns its shape. It is wrapped in a versioned envelope
     with a monotonic sequence number so that a checkpoint arriving out of order — possible when the event function
     runs in a separate process and pushes checkpoints over the event socket — cannot move the cursor backwards.
@@ -426,6 +430,9 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
     */
     private hash<auto> getCheckpointApi(TypeScriptEventCheckpointCommit commit) {
         return {
+            "reportPoll": sub (int state) {
+                TSAI::reportPoll(event.app, event.action, state);
+            },
             "get": auto sub () {
                 return getCheckpointState();
             },

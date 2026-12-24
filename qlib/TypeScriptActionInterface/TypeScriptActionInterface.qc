@@ -6064,6 +6064,17 @@ class TSAI inherits TypeScriptActionInterface {
         TSAI::logIntern(LoggerLevel::LevelInfo, fmt, argv, stdout);
     }
 
+    #! Only the status crosses the script boundary: a request error can include headers, URLs or response data
+    static reportPoll(string app, string action, int state) {
+        if (!state) {
+            TSAI::warn("Polling recovered for @%s/%s", app, action);
+        } else {
+            string reason = state >= 100 && state <= 599 ? sprintf("HTTP %d", state)
+                : state == -1 ? "no response from server" : "event function error";
+            TSAI::warn("Polling failed for @%s/%s: %s", app, action, reason);
+        }
+    }
+
     static warn(string fmt, ...) {
         TSAI::logIntern(LoggerLevel::LevelWarn, fmt, argv, stderr);
     }
