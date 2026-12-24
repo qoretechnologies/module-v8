@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Audiences of Mailchimp and fields of Mailchimp and Freshdesk are stored for each connection. What is created in the
- * service later must be found without a restart, and a connection must see its own fields only.
+ * Audiences of Mailchimp and fields of Mailchimp, Freshdesk and NetSuite are stored for each connection. What is
+ * created in the service later must be found without a restart, and a connection must see its own fields only.
  */
 
 import { QorusRequest } from '@qoretechnologies/ts-toolkit';
@@ -12,6 +12,7 @@ import { FRESHDESK_ENTITIES } from '../apps/freshdesk/helpers/record-based/const
 import { getFreshdeskRecordType } from '../apps/freshdesk/helpers/record-based/get-record-type';
 import { getMailchimpRecordType } from '../apps/mailchimp/helpers/record-based/get-record-type';
 import { getMailchimpTableList } from '../apps/mailchimp/helpers/record-based/get-table-list';
+import { getRecordFieldsViaQuery } from '../apps/netsuite/helpers/record-based/constants';
 import { CONNECTION_STORE_RELOAD_AFTER } from '../global/helpers/connection-store';
 import { EXPIRING_STORE_LIFETIME, ExpiringStore } from '../global/helpers/expiring-store';
 
@@ -222,6 +223,90 @@ it('Freshdesk: each entity of a connection has its own custom fields', async () 
   }
 
   expect(new Set(names).size).toBe(FRESHDESK_ENTITIES.length);
+});
+
+describe('NetSuite: the fields of a record type', () => {
+  /** The first record that a connection sees, by token */
+  let records: Record<string, Record<string, unknown> | undefined>;
+  let post: jest.SpyInstance;
+  /** Lets the answers of the requests of a token wait */
+  let held: Record<string, Promise<void>>;
+
+  const getFields = async (token: string, { accountId = 'account', recordType = 'invoice' } = {}) =>
+    Object.fromEntries(await getRecordFieldsViaQuery({ token, accountId, recordType }));
+
+  beforeEach(() => {
+    records = {};
+    held = {};
+    post = jest.spyOn(QorusRequest, 'post').mockImplementation((async ({ headers }: any) => {
+      const token = headers.Authorization.replace('Bearer ', '');
+      const record = records[token];
+      await held[token];
+      return { data: { items: record ? [record] : [], count: record ? 1 : 0, hasMore: false } };
+    }) as any);
+  });
+
+  it('appear with the first record', async () => {
+    const token = newToken();
+    await expect(getFields(token)).resolves.toEqual({ id: 'string' });
+    records[token] = { id: '1', total: 5 };
+    await expect(getFields(token)).resolves.toEqual({ id: 'string', total: 'number' });
+    await expect(getFields(token)).resolves.toEqual({ id: 'string', total: 'number' });
+    expect(post).toHaveBeenCalledTimes(2);
+  });
+
+  it('show a field that was added after 5 minutes', async () => {
+    const token = newToken();
+    records[token] = { id: '1' };
+    await expect(getFields(token)).resolves.toEqual({ id: 'string' });
+    records[token] = { id: '1', total: 5 };
+    now += EXPIRING_STORE_LIFETIME - 1;
+    await expect(getFields(token)).resolves.toEqual({ id: 'string' });
+    now += 1;
+    await expect(getFields(token)).resolves.toEqual({ id: 'string', total: 'number' });
+  });
+
+  it.each(['first', 'second'])(
+    'belong to a connection when the calls of two overlap and the %s one is answered later',
+    async (later) => {
+      const [first, second] = [newToken(), newToken()];
+      records[first] = { id: '1', total: 5 };
+      records[second] = { id: '1', name: 'x' };
+      let release = () => {};
+      held[later === 'first' ? first : second] = new Promise((resolve) => {
+        release = resolve;
+      });
+      const calls = [getFields(first), getFields(second)];
+      await calls[later === 'first' ? 1 : 0];
+      release();
+      const expected = [
+        { id: 'string', total: 'number' },
+        { id: 'string', name: 'string' },
+      ];
+      await expect(Promise.all(calls)).resolves.toEqual(expected);
+      await expect(Promise.all([getFields(first), getFields(second)])).resolves.toEqual(expected);
+      expect(post).toHaveBeenCalledTimes(2);
+    }
+  );
+
+  it('belong to an account and a record type', async () => {
+    const token = newToken();
+    records[token] = { id: '1' };
+    await getFields(token);
+    records[token] = { name: 'x' };
+    await expect(getFields(token, { accountId: 'other' })).resolves.toEqual({ name: 'string' });
+    await expect(getFields(token, { recordType: 'customer' })).resolves.toEqual({ name: 'string' });
+    await expect(getFields(token)).resolves.toEqual({ id: 'string' });
+    expect(post).toHaveBeenCalledTimes(3);
+  });
+
+  it('are loaded by the next call after a request that failed', async () => {
+    const token = newToken();
+    records[token] = { id: '1', total: 5 };
+    post.mockRejectedValueOnce(failure);
+    await expect(getFields(token)).rejects.toThrow(failure.message);
+    await expect(getFields(token)).resolves.toEqual({ id: 'string', total: 'number' });
+  });
 });
 
 describe('ExpiringStore', () => {

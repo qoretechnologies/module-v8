@@ -9,6 +9,7 @@
 
 import { QorusRequest, TQoreType } from '@qoretechnologies/ts-toolkit';
 import { delay } from '../../../../global/helpers';
+import { ExpiringStore } from '../../../../global/helpers/expiring-store';
 import { fetchSuiteQlData } from '../constants';
 
 /**
@@ -112,23 +113,21 @@ export const inferQoreTypeFromValue = (value: unknown): TQoreType => {
 };
 
 /**
- * Cache for record type field schemas to avoid repeated queries
+ * The fields of the record types; two connections of one account can see different fields
  */
-type TFieldCacheEntry = Map<string, TQoreType>;
-const fieldCache = new Map<string, TFieldCacheEntry>();
-let fieldCacheToken: string | null = null;
+const fieldStore = new ExpiringStore<Map<string, TQoreType>>();
 
 /**
- * Clear the field cache (useful for testing)
+ * Clear the stored fields (useful for testing)
  */
 export const clearFieldCache = (): void => {
-  fieldCache.clear();
-  fieldCacheToken = null;
+  fieldStore.clear();
 };
 
 /**
- * Fetch record field names and types via SuiteQL `SELECT * FROM {type} LIMIT 1`.
- * Results are cached per account + record type combination.
+ * Get record field names and types via SuiteQL `SELECT * FROM {type} LIMIT 1`.
+ * They are stored for 5 minutes for each connection and record type. The fields of a type without a record are not
+ * known: it has the field `id` only until there is one, and nothing is stored.
  */
 export const getRecordFieldsViaQuery = async (options: {
   token: string;
@@ -137,38 +136,26 @@ export const getRecordFieldsViaQuery = async (options: {
 }): Promise<Map<string, TQoreType>> => {
   const { token, accountId, recordType } = options;
 
-  // Invalidate cache if token changed
-  if (fieldCacheToken !== token) {
-    fieldCache.clear();
-    fieldCacheToken = token;
-  }
+  const fields = await fieldStore.get(
+    [accountId, token, recordType],
+    async () => {
+      const safeRecordType = escapeSqlIdentifier(recordType);
+      const result = await fetchSuiteQlData({
+        accountId,
+        token,
+        q: `SELECT * FROM ${safeRecordType}`,
+        limit: 1,
+      });
+      const record = (result.items[0] ?? {}) as Record<string, unknown>;
 
-  const cacheKey = `${accountId}:${recordType}`;
-  if (fieldCache.has(cacheKey)) {
-    return fieldCache.get(cacheKey)!;
-  }
+      return new Map(
+        Object.entries(record).map(([name, value]) => [name, inferQoreTypeFromValue(value)])
+      );
+    },
+    (loaded) => loaded.size > 0
+  );
 
-  const fieldsMap = new Map<string, TQoreType>();
-
-  const safeRecordType = escapeSqlIdentifier(recordType);
-  const result = await fetchSuiteQlData({
-    accountId,
-    token,
-    q: `SELECT * FROM ${safeRecordType}`,
-    limit: 1,
-  });
-
-  if (result.items.length > 0) {
-    const record = result.items[0] as Record<string, unknown>;
-    for (const [fieldName, fieldValue] of Object.entries(record)) {
-      fieldsMap.set(fieldName, inferQoreTypeFromValue(fieldValue));
-    }
-  } else {
-    fieldsMap.set('id', 'string');
-  }
-
-  fieldCache.set(cacheKey, fieldsMap);
-  return fieldsMap;
+  return fields.size > 0 ? fields : new Map([['id', 'string']]);
 };
 
 /**

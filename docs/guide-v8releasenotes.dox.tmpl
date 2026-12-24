@@ -31,6 +31,10 @@
     - Mailchimp and Freshdesk: a merge field or custom field that was added later appears after 5 minutes; before, the
       fields stayed the same until the process was restarted or served another connection of the app
       (<a href="https://github.com/qoretechnologies/module-v8/issues/401">issue 401</a>)
+    - NetSuite: the fields of a record type appear with its first record; a field that was added later appears after 5
+      minutes, once the first record has a value in it; and each connection gets its own fields, also when two
+      connections of one account are used at the same time
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/402">issue 402</a>)
     - Compatibility change for dynamic TypeScript apps: underscores are invalid in the generated \c tsrest-
       URL scheme. Rename apps such as \c my_app to \c my-app and rebuild the index. Registration rejects
       invalid names and cached discovery logs and skips them while continuing to register other apps
