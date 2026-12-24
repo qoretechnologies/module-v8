@@ -84,8 +84,29 @@ static inline int qore_v8_check_stack(ExceptionSink* xsink, size_t margin = QORE
     return 0;
 }
 
+//! the maximum number of levels of a value that a tenant's call takes (qoretechnologies/qore#9266)
+/** Checked when the call enters (V8::SandboxCapture::copyPlainData()), for each value that the caller gives
+*/
+#define QORE_V8_PLAIN_DATA_MAX_DEPTH 1000
+
+//! the levels that a conversion allows in addition, for those that are put around a value that a call takes
+/** The module puts a value of a call into values of its own before it is converted:
+    - event options are a member of the action's context: one level
+    - the value of a column in a search condition is an argument of an expression: the expression that joins the
+      columns, its arguments, the operator, its arguments and the hash of the value: five levels, where the request
+      has two, so three more than the request
+    - a request, request options, a record, the members of a context, a checkpoint and the arguments of dispatch() are
+      converted as they are: no level
+
+    An action adds levels of its own when it returns a value that it was given, for example in a hash, or in the
+    columns of a block of records.  The others are a reserve for them.
+*/
+#define QORE_V8_ADDED_VALUE_LEVELS 16
+
 //! the maximum number of levels of a value converted between Qore and JavaScript in either direction
-#define QORE_V8_MAX_VALUE_DEPTH 1000
+/** More than a tenant's call takes, so that a value that the call has taken is converted in both directions
+*/
+#define QORE_V8_MAX_VALUE_DEPTH (QORE_V8_PLAIN_DATA_MAX_DEPTH + QORE_V8_ADDED_VALUE_LEVELS)
 
 //! Counts the levels of the value being converted in the current thread, and checks the thread's stack
 /** A conversion of a list, a hash, an array or an object creates one for each level; a value nested more than

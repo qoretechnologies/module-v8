@@ -13,10 +13,11 @@
       when it is called; a wait for a promise could run them afterwards, without an end if they had none; a call that is
       stopped ends also when its code is run by the conversion of a value, such as a getter of an object given to %Qore,
       and the conversion of a value ends with it
-    - deeply nested values are refused with an error: a value with more than 1,000 levels of lists, hashes, arrays
+    - deeply nested values are refused with an error: a value with more than 1,016 levels of lists, hashes, arrays
       or objects in a conversion between %Qore and JavaScript (the levels of conversions nested in one thread are
-      counted together) raises \c JAVASCRIPT-VALUE-ERROR, and a thread whose
-      stack is nearly used up raises \c STACK-LIMIT-EXCEEDED instead of calling JavaScript or converting a level;
+      counted together; a value of a tenant's call can have 1,000 levels) raises \c JAVASCRIPT-VALUE-ERROR, and a
+      thread whose stack is nearly used up raises \c STACK-LIMIT-EXCEEDED instead of calling JavaScript or converting
+      a level;
       JavaScript's stack limit is set at the end of each thread's stack, so that deep recursion of JavaScript code, or
       between JavaScript and %Qore, raises an exception
     - a JavaScript program is destroyed by exactly one thread: when the release of the program's last reference met

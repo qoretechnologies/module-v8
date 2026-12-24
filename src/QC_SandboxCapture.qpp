@@ -19,14 +19,11 @@
 */
 
 #include "QC_SandboxCapture.h"
+#include "QoreV8Program.h"
 
 #include <cstring>
 #include <string>
 #include <vector>
-
-// the deepest nesting that copyPlainData() walks (qoretechnologies/qore#9266): a deeper value is refused, rather than
-// walked with the C++ stack
-static constexpr int QORE_V8_PLAIN_DATA_MAX_DEPTH = 1000;
 
 // the most values that copyPlainData() and copyPlainDataMembers() count, with the values counted before the copy
 // (qoretechnologies/qore#9266): every value counts, each hash and list too, and a hash or a list that the value holds
