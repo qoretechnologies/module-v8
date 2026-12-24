@@ -348,8 +348,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       registered action it is; any other action is refused when it reaches the builtin.  A file whose own action name
       is computed must not have the name of another registered action in its text as a value of a key \c action, if no
       other file has that name: the other action is taken for the one of the file, and it is refused although it can
-      run.  A later probe replaces what an earlier one found;
-      @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" reports both
+      run.  A later probe replaces the marks of the actions if it finds the app available, and removes the mark of an
+      app that could not be loaded or scanned before if it ends without an error; an app that is marked because of a
+      builtin stays marked until the process ends, also after a probe that finds none.
+      @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" reports the marks of apps
+      and actions
 
     @section typescriptactioninterface_connection_owner The Owner of a Connection
 
