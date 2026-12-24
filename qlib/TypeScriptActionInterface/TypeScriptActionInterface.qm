@@ -215,6 +215,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       that Node.js refuses there is an error; options given with a URL replace the parts of the URL;
       characters that no URI has (such as <tt>[</tt> or a \c % without two hex digits) are always percent-encoded; the
       host's egress policy gets the path and the query that are sent
+    - a request to a URL of more than 65536 characters is refused with \c TS-TENANT-EGRESS-DENIED, also after a redirect
+      (see @ref TypeScriptActionInterface::TenantActionRunner::MaxUrlLength "TenantActionRunner::MaxUrlLength")
+    - no redirect is followed after the time limit of the call
     - every request of a call is made with the call's own context (its sandbox, the host's egress policy and meter,
       and its stop), on whichever thread the program's code makes it: code that an \c await, a timer or a promise
       resumes runs on other threads than the call's own; a request of a program that serves no call is refused
@@ -530,6 +533,8 @@ rest_modifiers: {
       @ref typescriptactioninterface_tenants)
     - a request of a tenant's program to a URL without \c http:// or \c https://, or with an invalid host, is refused;
       each option of \c http.request() sets only its own part of the URL, also of a URL that is given with the options
+    - @b behaviour @b change: a request of a tenant's program to a URL of more than 65536 characters is refused, and no
+      redirect is followed after the time limit of the call (see @ref typescriptactioninterface_tenants)
     - the error of an app's post-auth function (\c set_options_post_auth, \c set_options_post_auth_code) is raised
       as \c CONNECTION-OPTION-ERROR or \c TYPESCRIPT-POST-AUTH-ERROR with the app's display name and the function's
       own message, where it was only logged and the connection went on without the function's options, so that an

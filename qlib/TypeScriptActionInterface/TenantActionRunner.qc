@@ -178,6 +178,14 @@ public class TenantActionRunner {
         #! the maximum number of redirects that the bridge follows for a request
         const MaxRedirects = 10;
 
+        #! the maximum length in characters of the URL of a request, also of one that a redirect leads to
+        /** The URL counts as the program's HTTP client gives it to the bridge: \c fetch() and \c http.request() with a
+            URL encode some characters in it first
+
+            @since TypeScriptActionInterface 2.2
+        */
+        const MaxUrlLength = 65536;
+
         #! the maximum size of a response body that the bridge gives to a program
         const MaxResponseBytes = 64 * 1024 * 1024;
     }
@@ -1894,6 +1902,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             "tenant": ctx.tenant,
             "connection": ctx.connection,
             "capture": capture,
+            "deadline": now_us() + milliseconds(to_ms),
         };
         ProgramCallBinding binding(pgm.bridge_key, call);
         # the binding ends with the call, before the program is discarded
@@ -2427,6 +2436,10 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             call_function(egress_meter, call.tenant, call.connection, bytes_out, bytes_in);
         }
         for (int hop = 0; hop <= MaxRedirects; ++hop) {
+            # the end of the program does not end a request: no redirect is followed after the time limit of the call
+            if (call.deadline && now_us() > call.deadline) {
+                throw ErrorTimeout, "the call exceeded its time limit";
+            }
             # the URL is sent as the program gave it: percent-encoded octets are never encoded again.  Only the authority
             # is given to Qore's URL parser and client, as the parser refuses some URLs with an "@" in the path or the
             # query; the policy gets the request target that is sent.  The fragment is for the program only: no client
@@ -2435,6 +2448,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             if (url !~ /^https?:\/\//i) {
                 throw ErrorEgress, "a request to a URL that is not an http or https URL is refused";
             }
+            TenantActionRunner::checkUrlLength(url);
             (string base, string target) = TenantActionRunner::splitUrl(url);
             url = base + target;
             hash<UrlInfo> ui = parse_url(base);
@@ -2505,6 +2519,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                 if (req.redirect == "error") {
                     throw ErrorEgress, "the request does not allow redirects, and the server redirected it";
                 }
+                TenantActionRunner::checkUrlLength(resp.location);
                 # Qore's client masks user information in the value, so that the URL is not known
                 if (resp.location =~ /<masked>@/) {
                     throw ErrorEgress, "the server redirected the request to a URL with user information, or with a URL with "
@@ -2518,6 +2533,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                 if (next !~ /^https?:\/\//i) {
                     throw ErrorEgress, "the server redirected the request to a URL that is not an http or https URL";
                 }
+                TenantActionRunner::checkUrlLength(next);
                 # a Qore client that does not mask it: the next request would send it as credentials
                 hash<UrlInfo> next_info = parse_url(TenantActionRunner::splitUrl(next)[0]);
                 if (exists next_info.username || exists next_info.password) {
@@ -2588,6 +2604,14 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         }
     }
 
+    #! Refuses a URL that is longer than @ref MaxUrlLength
+    static private:internal checkUrlLength(string url) {
+        if (url.length() > MaxUrlLength) {
+            throw ErrorEgress, sprintf("a request to a URL of %d characters is refused: the limit is %d characters",
+                url.length(), MaxUrlLength);
+        }
+    }
+
     #! Returns the scheme and the authority of a URL, and its request target without the fragment
     /** The authority ends at the first \c "/", \c "?" or \c "#" (RFC 3986 section 3.2).  The target is at least \c "/"
     */
@@ -2607,14 +2631,18 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         if (target !~ /[^A-Za-z0-9._~!$&'()*+,;=:@\/?%-]|%(?![0-9A-Fa-f]{2})/) {
             return target;
         }
-        string rv;
-        foreach string part in (regex_extract(target,
-                "((?:[A-Za-z0-9._~!$&'()*+,;=:@/?-]|%[0-9A-Fa-f]{2})+|[\\s\\S])", RE_Global)) {
-            rv += part =~ /^(?:[A-Za-z0-9._~!$&'()*+,;=:@\/?-]|%[0-9A-Fa-f]{2})/
-                ? part
-                : regex_subst(make_hex_string(binary(convert_encoding(part, "UTF-8"))).upr(), "(..)", "%$1", RE_Global);
+        # only calls that go over the whole text: the time and the memory do not depend on how many octets are encoded
+        # this encodes "%", the characters up to the space, the double quote and what is not ASCII
+        string rv = encode_url(convert_encoding(target, "UTF-8"));
+        # the other characters that no URI has
+        foreach hash<auto> i in ({
+            "#": "%23", "<": "%3C", ">": "%3E", "[": "%5B", "\\": "%5C", "]": "%5D", "^": "%5E", "`": "%60",
+            "{": "%7B", "|": "%7C", "}": "%7D", "\x7f": "%7F",
+        }.pairIterator()) {
+            rv = replace(rv, i.key, i.value);
         }
-        return rv;
+        # each "%" is "%25" now: the octets that were percent-encoded already get theirs back
+        return regex_subst(rv, "%25(?=[0-9A-Fa-f]{2})", "%", RE_Global);
     }
 
     #! Returns a \c Location value with what \c fetch() changes in a URL that it is given (WHATWG URL Standard)

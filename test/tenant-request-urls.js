@@ -16,6 +16,12 @@
     });
     const Value = "a@b c/d#e&f+g=h%i?\u00fc\u20ac:,$'()*!~";
 
+    const Limit = 65536;
+    // the client takes no response head of more than 65536 bytes
+    const LongLocation = 65000;
+    const fill = (s, n, c) => s + (c || "a").repeat(n - s.length);
+    const size = (p) => p.then((text) => text.length, (e) => e.code + ": " + e.message);
+
     // o is the server's origin; other is another server, which no request goes to
     const rows = (o, other) => {
         const url = (s) => () => viaFetch(o + s);
@@ -109,6 +115,26 @@
                 "http URL and undefined options": () => viaHttp(o + "/one?a=1", {"path": undefined, "port": undefined,
                     "hostname": undefined, "host": undefined, "protocol": undefined}),
                 "http URL and an authority": () => viaHttp(o + "/one", {"path": "@" + otherHost + "/x"}),
+            },
+            // each gives the length of the target that arrived, or the error's code and message
+            "long": {
+                "fetch, at the limit": () => size(viaFetch(fill(o + "/x?", Limit))),
+                "fetch, above it": () => size(viaFetch(fill(o + "/x?", Limit + 1))),
+                "http URL, at the limit": () => size(viaHttp(fill(o + "/x?", Limit))),
+                "http URL, above it": () => size(viaHttp(fill(o + "/x?", Limit + 1))),
+                "http options, at the limit": () => size(path(fill("/x?", Limit - o.length))()),
+                "http options, above it": () => size(path(fill("/x?", Limit - o.length + 1))()),
+                "http options, encoded": () => size(path(fill("/x?", Limit - o.length, "|"))()),
+                "http options, encoded, two octets": () => size(path(fill("/x?", Limit - o.length, "\u00e9"))()),
+                "ten redirects": () => size(viaFetch(o + "/hops/10/" + LongLocation)),
+                // the Location is shorter than the limit, the URL that it stands for is not
+                "redirect above it": () => size(viaFetch(fill(o + "/relative/" + LongLocation + "/", 1000) + "/x")),
+                "data URL": () => size(viaFetch("data:text/plain;base64,YQ==")),
+                "data URL, above it": () => size(viaFetch(fill("data:text/plain;base64,", Limit + 1))),
+            },
+            // the server answers after the time limit of the call
+            "late": {
+                "redirect": url("/late"),
             },
             // no request is made, except the first one of a redirect
             "refused": {
