@@ -205,10 +205,6 @@ class TenantRequestUrlsTest inherits QUnit::Test {
         assertEq("error ERR_UNESCAPED_CHARACTERS", tenant."http options, CR LF");
         list<string> heads = server.take();
         checkHeads(heads);
-        # the user information of a URL is sent as a header also when options are given with the URL
-        list<string> l = select heads, $1 =~ /^GET \/user-information /;
-        assertEq(1, l.size());
-        assertEq("Basic " + make_base64_string("a:b@c"), (l[0] =~ x/\r\nauthorization: ([^\r]*)\r\n/i)[0]);
     }
 
     encodedTest() {
@@ -228,6 +224,9 @@ class TenantRequestUrlsTest inherits QUnit::Test {
             "number sign, after the host, a query": "/%23x?a=b",
             "number sign, a slash after it": "/a%23b/c",
             "number sign, an authority after it": "/a%23@" + other.origin.split("/")[2] + "/x",
+            "at sign in the path": "/users/a:b@" + other.origin.split("/")[2] + "/x",
+            "at sign in the query": "/?q=a:b@" + other.origin.split("/")[2] + "/x",
+            "http at sign in the path": "/users/a:b@" + other.origin.split("/")[2] + "/x",
             "number sign, other characters after it": "/a%23b%20c%C3%A9%5B1%5D%22%3C%3E%60%7B%7C%7D%25zz",
             "number sign, CR LF after it": "/a%23%20HTTP/1.1X-Injected:%201",
             "semicolon": "/a;b/c;d=1?e;f",
@@ -263,7 +262,7 @@ class TenantRequestUrlsTest inherits QUnit::Test {
             asked = ();
         }
         hash<auto> r = run("refused");
-        assertGt(20, r.size());
+        assertGt(45, r.size());
         assertEq({}, (map {$1.key: $1.value}, r.pairIterator(),
             $1.value !~ /^error (TS-TENANT-EGRESS-DENIED|ERR_[A-Z_]+)$/));
         # neither a server nor the host's policy got anything, except the requests that were redirected

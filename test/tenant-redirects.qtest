@@ -115,6 +115,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         addTestCase("a relative location", \relativeTest());
         addTestCase("a location of another scheme", \otherSchemeTest());
         addTestCase("a location with user information", \userInfoTest());
+        addTestCase("a URL with user information", \userInfoUrlTest());
         addTestCase("the fragment of a URL", \fragmentTest());
         addTestCase("the method and the body", \bodyTest());
         addTestCase("a body at another origin", \otherOriginBodyTest());
@@ -525,6 +526,40 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             assertEq((NOTHING, True), (r.status, exists r.error), location);
             assertNRegex("pwd", r.error ?? "", location);
             check(((origin, True),), location);
+        }
+    }
+
+    #! it is an error, which does not contain the URL
+    userInfoUrlTest() {
+        string other = other_host.split("//")[1];
+        foreach string via in ("fetch", "http") {
+            foreach string text in (":x@", "@", ":x%40y@", "user:pwd@", "%40", ":x%40") {
+                foreach string base in ("http://127.0.0.1", origin, "https://127.0.0.1") {
+                    string url = base + text + other + "/end";
+                    hash<auto> r = run(url, {}, via);
+                    assertEq((NOTHING, True), (r.status, exists r.error), via + " " + url);
+                    if (text !~ /%40$/) {
+                        assertEq("TS-TENANT-EGRESS-DENIED: a request to a URL with user information is refused: give the "
+                            "login in the connection", r.error, via + " " + url);
+                    }
+                    # nothing of the URL is in the error
+                    assertNRegex("pwd|127\\.0\\.0", r.error, via + " " + url);
+                    assertEq((), RedirectHandler::take(), via + " " + url);
+                }
+            }
+            # a password with a character that ends the authority
+            foreach string text in ("/d", "?d", "#d", "/") {
+                string url = "http://user:pwd" + text + "@" + other + "/end";
+                hash<auto> r = run(url, {}, via);
+                assertEq((NOTHING, True), (r.status, exists r.error), via + " " + url);
+                assertNRegex("pwd", r.error, via + " " + url);
+                assertEq((), RedirectHandler::take(), via + " " + url);
+            }
+            # an "@" in the path or the query
+            foreach string text in ("/user:pwd@", "?user:pwd@", "/a/@", "#:x@") {
+                assertEq("end", run(origin + text + other + "/end", {}, via).text, via + " " + text);
+                check(((origin, True),), via + " " + text);
+            }
         }
     }
 

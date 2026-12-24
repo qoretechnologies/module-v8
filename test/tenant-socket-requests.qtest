@@ -161,8 +161,14 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
 
     directTest() {
         foreach hash<auto> i in (urls.pairIterator()) {
-            assertRegex(i.value =~ /^https?:/i ? Refusal : "not an http or https URL", run(i.value).error ?? "no error",
-                i.key);
+            string expected = Refusal;
+            if (i.value !~ /^https?:/i) {
+                expected = "not an http or https URL";
+            } else if (i.value =~ /@/) {
+                # a URL with user information is refused for that already
+                expected = "a URL with user information";
+            }
+            assertRegex(expected, run(i.value).error ?? "no error", i.key);
             assertEq((), SocketTestHandler::take(), i.key);
         }
         assertRegex(Refusal, run(urls.http, {"method": "POST", "body": "b"}).error ?? "no error");

@@ -109,6 +109,7 @@ public hashdecl TsTenantLimits {
       each request
     - a number sign in the URL that an app gives is sent percent-encoded, with the text after it, and the hook of the
       host gets the path and the query in this form; the fragment of a redirect's \c Location is not sent
+    - a request to a URL with a user or a password before its host is refused
     - a redirect keeps the credentials and the body of a request only at the same origin (the scheme, the host and the
       port), and from \c http with the port 80 to \c https with the port 443 at the same host
     - a call has a time limit, a heap cap and a limit of concurrent calls per tenant (setTenantLimits())
@@ -2524,6 +2525,11 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             }
             TenantActionRunner::checkUrlLength(url);
             (string base, string target) = TenantActionRunner::splitUrl(url);
+            # as fetch() in Node.js; the text can hold a password and is not in the error
+            if (base =~ /@|%40/) {
+                throw ErrorEgress, "a request to a URL with user information is refused: give the login in the "
+                    "connection";
+            }
             url = base + target;
             hash<UrlInfo> ui = parse_url(base);
             ui.path = target;

@@ -209,6 +209,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       the request that follows is checked as any other
     - a request to a UNIX domain socket is refused, and so is one to a URL without \c http:// or \c https:// or with an
       invalid host, such as a number (ex: <tt>http://8080/</tt>)
+    - a request to a URL with user information (ex: <tt>https://user:password\@host/path</tt>) is refused, as by
+      \c fetch() in Node.js, also with \c http.request(); give the login in the connection.  An \c "@" in the path or
+      the query is sent.  An app encodes or checks a value that it puts into a URL
     - the \c Location of a redirect is resolved with @ref Qore::resolve_url() "resolve_url()"; one of another scheme than
       \c http or \c https, or with user information (ex: <tt>https://user:password\@host/path</tt>), is an error, and
       the fragment of the \c Location is not sent
@@ -570,6 +573,9 @@ rest_modifiers: {
       a path of the root; <tt>//host/path</tt> goes to that host, redirects of a server with an IPv6 address work, a
       redirect to a URL with user information or of another scheme than \c http or \c https is an error, and the fragment
       of its \c Location is not sent to the server
+    - @b behaviour @b change: a request of a tenant's program to a URL with a user or a password before its host is
+      refused with \c TS-TENANT-EGRESS-DENIED; give the login in the connection (see
+      @ref typescriptactioninterface_tenants)
     - a number sign in the URL of a tenant's request is sent percent-encoded, with the text after it, so that an app
       that puts a name such as <tt>order\#1</tt> into a URL does not address another resource (see
       @ref typescriptactioninterface_tenants)
