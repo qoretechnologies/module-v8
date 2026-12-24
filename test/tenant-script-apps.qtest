@@ -54,7 +54,7 @@ class TenantScriptAppsTest inherits QUnit::Test {
             {"id": 2, "name": "b", "url": "https://script.example.com"}), rv.search.result, sprintf("%y", rv.search));
         # an app that needs vm while it loads: refused by the build of a call's program, and recorded
         assertEq("TS-TENANT-APP-UNSUPPORTED", rv.vm_call.err, sprintf("%y", rv.vm_call));
-        assertEq({"app": "tenant-vm-app", "builtin": "vm"}, rv.vm_call.arg);
+        assertEq({"app": "tenant-vm-call-app", "builtin": "vm"}, rv.vm_call.arg);
         assertEq({"tenant_available": False, "tenant_unsupported_builtin": "vm"}, rv.vm_info_before);
         # the probe: the app that needs vm while it loads is unavailable up front
         assertEq(False, rv.probe."tenant-vm-app".available, sprintf("%y", rv.probe));
@@ -75,6 +75,10 @@ class TenantScriptAppsTest inherits QUnit::Test {
             assertEq("TS-TENANT-APP-UNSUPPORTED", rv.event_refusal{app}.err, rv.event_refusal{app}.desc);
             assertEq({"app": app}, rv.event_refusal{app}.arg, app);
         }
+        # the probe of a name that is not registered yet records nothing: the app registered with it later runs
+        assertEq(False, rv.late_probe.available, sprintf("%y", rv.late_probe));
+        assertEq(True, rv.late_info, sprintf("%y", rv.late_run));
+        assertEq({"late": True}, rv.late_run.result, sprintf("%y", rv.late_run));
         # actions that are files of their own: only the action whose package requires fs lazily is unavailable; the
         # package that requires fs at its top is reported only
         hash<auto> g = rv.probe."tenant-graph";

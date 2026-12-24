@@ -2147,7 +2147,8 @@ public class TenantActionRunner {
                 r.available = False;
                 r.error = r.error ?? sprintf("%s: %s", ex.err, ex.desc);
             }
-            {
+            # nothing is recorded for a name that no catalogue registered: an app can be registered with it later
+            if (TenantActionRunner::getSource(app)) {
                 AutoLock al(lock);
                 if (r.error && !exists unsupported{app}.builtin) {
                     # The host can inspect r.error; tenant callers receive only the availability decision.

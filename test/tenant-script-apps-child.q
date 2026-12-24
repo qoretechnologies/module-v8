@@ -53,8 +53,8 @@ rv.search = p.callFunction("run", "tenant-records", "search", {"table": "items"}
 Program p2(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS | PO_NO_PROCESS_CONTROL);
 p2.parse(TenantSource, "tenant");
 p2.setSandboxManager(sm);
-rv.vm_call = p2.callFunction("run", "tenant-vm-app", "run", NOTHING);
-rv.vm_info_before = TypeScriptActionInterface::TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "s"}, "tenant-vm-app", "run"){"tenant_available", "tenant_unsupported_builtin"};
+rv.vm_call = p2.callFunction("run", "tenant-vm-call-app", "run", NOTHING);
+rv.vm_info_before = TypeScriptActionInterface::TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "s"}, "tenant-vm-call-app", "run"){"tenant_available", "tenant_unsupported_builtin"};
 # the host probes the apps when it builds its catalogue
 # the plain action of tenant-graph runs before the probe, which then refuses the lazy one
 rv.graph_plain_before = p.callFunction("run", "tenant-graph", "plain", NOTHING);
@@ -66,6 +66,18 @@ rv.trigger_supported_before = TenantActionRunner::supportsPoll("tenant-graph", "
     f.write("throw new Error('planned load failure');");
 }
 rv.probe = TenantActionRunner::probeApps(("tenant-test", "tenant-vm-app", "tenant-scan-error", "tenant-build-error", "tenant-graph"));
+# a name that is probed before a catalogue registers an app with it
+rv.late_probe = TenantActionRunner::probeApps("tenant-late")."tenant-late";
+{
+    string script = get_script_dir() + "/tenant-late-catalogue.js";
+    JavaScriptProgramPool pool("var exports = {};\nasync function runWithTimeout(p, d) { "
+        "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+        sub (V8::JavaScriptProgram pgm) {
+            pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+        });
+    rv.late_info = TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "s"}, "tenant-late", "run").tenant_available;
+    rv.late_run = p.callFunction("run", "tenant-late", "run", NOTHING);
+}
 foreach string app in ("tenant-scan-error", "tenant-build-error") {
     rv.info_available{app} = TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "s"}, app, "run").tenant_available;
     rv.refusal{app} = p.callFunction("run", app, "run", NOTHING);
