@@ -214,6 +214,7 @@ exports.actionsCatalogue = {
                 }
                 await new Promise((r) => setTimeout(r, 1));
                 walkAll(ctx, table);
+                globalThis.__typed = ctx.conn_opts?.url;
                 return {"type": "hash", "fields": {"typed": {...opt("typed", "*string"), "required": false,
                     "get_dynamic_type": async () => ({"type": "string"})},
                     "dflt": {...opt("dflt", "*string"), "required": false, "get_default_value": async () => "found"}}};
@@ -224,12 +225,14 @@ exports.actionsCatalogue = {
             },
             "search_records": async (ctx, where, opts) => {
                 let done = false;
+                // each call has a program of its own: another one did not see this call's record type
+                const same = globalThis.__typed === ctx.conn_opts?.url;
                 return (ctx2, block_size) => {
                     if (done) {
                         return;
                     }
                     done = true;
-                    return {"typed": ["found"], "dflt": ["found"]};
+                    return {"typed": ["found"], "dflt": [same ? "found" : "another program"]};
                 };
             },
         });

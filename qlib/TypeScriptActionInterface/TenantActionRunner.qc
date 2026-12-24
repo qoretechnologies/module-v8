@@ -2743,8 +2743,10 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         # the binding ends with the call, before the program is discarded
         on_exit delete binding;
         # the thread serves a tenant: the module's log marks and bounds what it logs (TSAI::forTenant())
+        # a call that the host makes while the thread serves another one leaves that one as it was
+        *hash<auto> old_call = _tenant_call;
         _tenant_call = call + {"data_context_error": vals.data_context_error};
-        on_exit remove _tenant_call;
+        on_exit _tenant_call = old_call;
         hash<auto> rv = call_function(exec_call, pgm.pgm, work, to_ms, lim.heap_limit);
         if (rv.terminated) {
             if (rv.over_heap) {
@@ -2815,8 +2817,11 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         hash<auto> req = work.record;
         int max = work.max_records;
 
+        # restored, not removed: the call can be made while the thread runs another record action, whose next functions
+        # must run in its own program
+        *hash<string, code> old_calls = _ts_tenant_calls;
         _ts_tenant_calls = work.calls;
-        on_exit remove _ts_tenant_calls;
+        on_exit _ts_tenant_calls = old_calls;
 
         hash<string, hash<string, hash<auto>>> ofmap;
         hash<DataProviderInfo> info = TypeScriptActionRecordBasedDataProvider::getDataProviderInfo(appinfo, \ofmap);
@@ -4125,8 +4130,9 @@ class TenantPoll inherits TenantEventSource {
         # TenantEventSource::runFunction())
         ProgramCallBinding binding(pgm.bridge_key, call + {"src": self});
         on_exit delete binding;
+        *hash<auto> old_call = _tenant_call;
         _tenant_call = call;
-        on_exit remove _tenant_call;
+        on_exit _tenant_call = old_call;
         TsaiProcessState::Internal.execAsyncValueDirect(NOTHING, api, (dctx,
             sub (auto o) {
                 emit(o);

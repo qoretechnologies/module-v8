@@ -136,6 +136,7 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
         addTestCase("the full runtime's server branches are taken only for code that is not sandboxed",
             \serverBranchTest());
         addTestCase("the module reads the data context of the thread only at the reviewed sites", \dataContextTest());
+        addTestCase("a call restores the state of the thread that it sets", \restoreTest());
         set_return_value(main());
     }
 
@@ -155,6 +156,25 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
             "TenantActionRunner.qc: : {\"args\": work.args}) + {\"data_context\": DataProviderDataContextHelper::get()});",
             "TypeScriptActionInterface.qc: auto rv = DataProviderDataContextHelper::get();",
         ), sort(found), "use TSAI::getDataContext() or TSAI::getDataContextHash()");
+    }
+
+    #! a call can be made while the thread serves another one, whose state must be there again when the call ends
+    restoreTest() {
+        list<string> l = lines("TenantActionRunner.qc");
+        # the number of places that set each one for the time of a call
+        foreach hash<auto> i in ({"_tenant_call": 2, "_ts_tenant_calls": 1}.pairIterator()) {
+            string var = i.key;
+            int set = 0;
+            foreach string line in (l) {
+                if (line.find("on_exit remove " + var) >= 0) {
+                    fail(var + " is removed: " + line);
+                }
+                if (line.find("on_exit " + var + " = old_call") >= 0) {
+                    ++set;
+                }
+            }
+            assertEq(i.value, set, var);
+        }
     }
 
     sitesTest() {

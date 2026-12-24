@@ -472,6 +472,8 @@ hash<auto> sub type_in_context(auto data, object conn, string label) {
         addTestCase("the data context of the calling thread is plain data", \dataContextTest());
         addTestCase("the provider context of the calling thread is not used in a call", \providerContextTest());
         addTestCase("other code makes no call with values in a tenant's call", \callAgainTest());
+        addTestCase("a call that the host makes during a record action leaves the action in its program",
+            \nestedCallTest());
         addTestCase("the runner's own provider is not available to sandboxed code", \ownProviderTest());
         addTestCase("the tenant's own closures", \ownClosureTest());
         addTestCase("references and weak references of the caller are refused", \referencesTest());
@@ -961,6 +963,58 @@ hash<auto> sub type_in_context(auto data, object conn, string label) {
             }
         }
         return rv;
+    }
+
+    #! the functions of a record action run in its own program also after another call on the same thread
+    nestedCallTest() {
+        const list<hash<auto>> Found = ({"typed": "found", "dflt": "found"},);
+        hash<auto> search = {"table": "items", "where": {"typed": "found"}};
+        Program p = tenant("x20");
+        on_exit egress_hook = NOTHING;
+        # the call made during the record action: a record action, one that fails, and an action
+        hash<string, code> inner_calls = {
+            "record action": auto sub (string tenant) {
+                return TenantActionRunner::exec(<TsTenantContext>{"tenant": tenant,
+                    "conn_opts": {"url": "https://inner.example.com"}}, "tenant-args-typed", "search", search);
+            },
+            "record action that fails": auto sub (string tenant) {
+                try {
+                    return TenantActionRunner::exec(<TsTenantContext>{"tenant": tenant}, "tenant-args-typed",
+                        "search", search + {"where": {"none": 1}});
+                } catch (hash<ExceptionInfo> ex) {
+                    return ex.err;
+                }
+            },
+            "action": auto sub (string tenant) {
+                return TenantActionRunner::exec(<TsTenantContext>{"tenant": tenant}, "tenant-args", "walk",
+                    {"data": {}});
+            },
+        };
+        foreach hash<auto> i in (inner_calls.pairIterator()) {
+            foreach bool host_call in ((False, True)) {
+                string label = sprintf("%s, call of the host: %y", i.key, host_call);
+                auto inner;
+                # once: the call that the hook makes asks the policy too
+                egress_hook = sub () {
+                    egress_hook = NOTHING;
+                    # the caller's sandbox governs the hook too: a call for another tenant is refused there
+                    inner = i.value(host_call ? "x20-inner" : "x20");
+                };
+                hash<auto> rv = host_call
+                    ? {"result": TenantActionRunner::exec(<TsTenantContext>{"tenant": "x20-host",
+                        "conn_opts": {"url": "https://api.example.com"}}, "tenant-args-typed", "search", search)}
+                    : p.callFunction("run", ctx("x20"), "tenant-args-typed", "search", search);
+                if (!ran(rv, label)) {
+                    return;
+                }
+                assertEq(Found, rv.result, sprintf("%s: %y", label, rv));
+                switch (i.key) {
+                    case "record action": assertEq(Found, inner, label); break;
+                    case "action": assertEq(NT_HASH, inner.typeCode(), label); break;
+                    default: assertEq(NT_STRING, inner.typeCode(), sprintf("%s: %y", label, inner)); break;
+                }
+            }
+        }
     }
 
     #! a tenant's code can't create or inherit the class of the provider that makes the calls of a record request
