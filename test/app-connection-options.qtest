@@ -166,6 +166,7 @@ hash<auto> sub own(hash<auto> config, bool async) {
                 (caller, "app", True));
             addTestCase(caller + ": runtime options", \runtimeOptionsTest(), caller);
             addTestCase(caller + ": a connection of its own", \ownTest(), caller);
+            addTestCase(caller + ": a copy that the host made", \hostCopyTest(), caller);
         }
         set_return_value(main());
     }
@@ -333,6 +334,24 @@ hash<auto> sub own(hash<auto> config, bool async) {
     }
 
     #! The creator of a connection gets its own callback, and the renewals reach it
+    #! A copy of the connection reports a renewed token to the host as the connection does
+    hostCopyTest(string caller) {
+        Program p = getProgram(caller);
+        foreach bool async in (False, True) {
+            hash<auto> stored = {};
+            TypeScriptAppRestConnection conn = getConnection(sub (hash<auto> h) { stored += h; }).copy();
+            hash<auto> opts = p.callFunction("options", conn);
+            assertEq(caller == "host", exists opts.update_options);
+            assertEq(caller == "host" ? "Logger" : "RestrictedLogger", opts.logger.className());
+            appender.take("");
+            assertEq("Bearer access-1", p.callFunction("request", conn, async).authorization);
+            assertEq({"token": "access-1", "oauth2_refresh_token": "refresh-1"},
+                stored{"token", "oauth2_refresh_token"});
+            assertGt(now_us(), stored.oauth2_token_expiry);
+            assertGt(0, appender.take(""), "the client logs with the logger of the connection");
+        }
+    }
+
     ownTest(string caller) {
         Program p = getProgram(caller);
         foreach bool async in (False, True) {
