@@ -13,6 +13,7 @@ import {
   OTHERS_FOLLOW,
   FIELDS,
   RECORDS,
+  STATUS_LOST,
   TABLES,
   VALUES,
   WHERE,
@@ -24,6 +25,9 @@ import { IScenario, StandInService, TOutcome } from './helpers/stand-in-service'
  * 503, or closes the connection without an answer, the request must not be sent again, and the action must end with an
  * error (those in LEFT_OUT do not yet).  An action whose requests are not known here fails the test, so that a new one is added to it.
  *
+ * The error says that the request may have been carried out only if this can be so: not after a request that the service
+ * refused, whatever the body of its answer is, and not if nothing was sent, as with a login that no header can hold.
+ *
  * Not covered: actions that Qore runs itself (they have no function here), and Google Ads, whose library uses gRPC.
  */
 const APPS = join(__dirname, '../apps');
@@ -31,6 +35,16 @@ const APPS = join(__dirname, '../apps');
 const READS =
   /^(check|count|describe|download|export|fetch|find|get|list|lookup|query|read|retrieve|suite_ql|run_(realtime_)?report|search|batch_run_reports|validate_user)([_-]|$)/;
 const service = new StandInService();
+const MAY_BE_DONE = 'It may have been carried out';
+/** No header can have this character, so that a library fails before it sends a request with it */
+const NOT_SENDABLE = '\u2026';
+
+const unsendable = Object.fromEntries(
+  Object.entries(inventedConnection).map(([key, value]) => [
+    key,
+    /^invented/i.test(String(value)) ? `${value}${NOT_SENDABLE}` : value,
+  ])
+);
 
 const names = readdirSync(APPS).filter(
   (app) => existsSync(join(APPS, app, 'index.ts')) && app !== 'google-ads'
@@ -50,32 +64,31 @@ test.each(names)(
   '%s sends each writing request once',
   async (name) => {
     const app = require(join(APPS, name)).default('en');
+    let login = inventedConnection;
     const calls: Array<[string, ...Array<() => unknown>]> = [];
     for (const action of app.actions ?? []) {
       const opts = inventedOptions(action.options);
-      const context = { conn_opts: inventedConnection, opts, data: opts };
+      const getContext = () => ({ conn_opts: login, opts, data: opts });
       if (action.api_function) {
         const known = VALUES[`${name}/${action.action}`];
         const required = inventedOptions(action.options, true);
         const variants = known ? [known, { ...required, ...known }] : [opts, required];
         calls.push([
           action.action,
-          ...variants.map(
-            (v) => () => action.api_function(v, {}, { conn_opts: inventedConnection, opts: v })
-          ),
+          ...variants.map((v) => () => action.api_function(v, {}, { conn_opts: login, opts: v })),
         ]);
       }
       if (action.webhook_register) {
         calls.push([
           `${action.action} (register)`,
-          () => action.webhook_register(context, 'https://hook.example.com/x'),
+          () => action.webhook_register(getContext(), 'https://hook.example.com/x'),
         ]);
       }
       if (action.webhook_deregister) {
         calls.push([
           `${action.action} (deregister)`,
           () =>
-            action.webhook_deregister(context, 'https://hook.example.com/x', {
+            action.webhook_deregister(getContext(), 'https://hook.example.com/x', {
               id: '7',
               webhookId: '7',
               webhook_id: '7',
@@ -87,7 +100,7 @@ test.each(names)(
         ]);
       }
     }
-    const table = { conn_opts: inventedConnection, opts: { sheet_id: '7' } };
+    const getTable = () => ({ conn_opts: login, opts: { sheet_id: '7' } });
     const where = WHERE[name] ?? {
       exp: '==',
       args: [
@@ -98,13 +111,13 @@ test.each(names)(
     const records = RECORDS[name] ?? { name: ['n', 'm'] };
     for (const place of [TABLES[name] ?? { table: 't' }].flat()) {
       const operations: Array<[string, (() => unknown) | undefined]> = [
-        ['create', app.create_records && (() => app.create_records(table, records, place))],
-        ['upsert', app.upsert_records && (() => app.upsert_records(table, records, place))],
+        ['create', app.create_records && (() => app.create_records(getTable(), records, place))],
+        ['upsert', app.upsert_records && (() => app.upsert_records(getTable(), records, place))],
         [
           'update',
-          app.update_records && (() => app.update_records(table, { name: 'n' }, where, place)),
+          app.update_records && (() => app.update_records(getTable(), { name: 'n' }, where, place)),
         ],
-        ['delete', app.delete_records && (() => app.delete_records(table, where, place))],
+        ['delete', app.delete_records && (() => app.delete_records(getTable(), where, place))],
       ];
       for (const [operation, call] of operations) {
         if (call) {
@@ -160,6 +173,29 @@ test.each(names)(
             problems.push(`${what}: ${writes.length} requests`);
           }
         }
+      }
+      const says = ({ error, result }: { error?: Error; result?: unknown }) =>
+        `${error?.message} ${JSON.stringify(result)}`.includes(MAY_BE_DONE);
+      for (const status of [401, 404, 422, 429]) {
+        const refused = await run(
+          {
+            // some libraries wait longer each time that they get 429
+            write: (n) => (status !== 429 || n === 1 ? status : 403),
+            errorPage: '<p>no</p>',
+          },
+          call
+        );
+        if (good.writes.length && says(refused) !== !!STATUS_LOST[name]?.includes(status)) {
+          problems.push(`${id}, refused with ${status}: ${refused.error?.message}`);
+        }
+      }
+      // a call takes the login when it starts: the calls that run beside it keep theirs
+      login = unsendable;
+      const running = run({}, call);
+      login = inventedConnection;
+      const unsent = await running;
+      if (says(unsent) && !unsent.writes.length) {
+        problems.push(`${id}, nothing sent: ${unsent.error?.message}`);
       }
       if (ended && LEFT_OUT.includes(id)) {
         problems.push(`${id} ends with an error: take it out of LEFT_OUT`);

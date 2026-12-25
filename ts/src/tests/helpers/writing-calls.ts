@@ -430,6 +430,12 @@ export const LEFT_OUT = [
   'zendesk/(update records)',
 ];
 
+/**
+ * The library loses these statuses of a refusal if the answer is not JSON, and gives the same error for the status 500:
+ * the action says that the answer can't be read and that the request may have been carried out
+ */
+export const STATUS_LOST: Record<string, number[]> = { webflow: [401, 404, 429] };
+
 /** These send no writing request here */
 export const NOT_REACHED: string[] = [
   // the records of the table that is used here cannot be deleted

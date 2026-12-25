@@ -7,6 +7,9 @@ const READ_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 const NEVER_CONNECTED_CODES = ['UND_ERR_CONNECT_TIMEOUT'];
 const CONNECT_CALLS = ['connect', 'getaddrinfo'];
 
+/** What an unconfirmed request ended with, if its answer is broken off or is no JSON */
+export const UNREADABLE = "the answer can't be read";
+
 /** An error whose text needs no name in front of it, as the apps add their errors to a text of their own */
 class WriteError extends Error {
   constructor(
@@ -22,16 +25,16 @@ class WriteError extends Error {
 }
 
 /**
- * A request that writes was sent, and the service did not confirm it: it answered with a server error, or the
- * connection closed without an answer. Such a request is not sent again, as it may have been carried out.
+ * A request that writes was sent, and the service did not confirm it: it answered with a server error, the connection
+ * closed without an answer, or the answer cannot be read. Such a request is not sent again, as it may have been carried
+ * out.
  */
 export class UnconfirmedRequestError extends WriteError {
   readonly status?: number;
 
-  constructor(status?: number) {
+  constructor(status?: number, detail = status ? `HTTP status ${status}` : 'no answer') {
     super(
-      "The service didn't confirm the request. It may have been carried out: check before you send it again. " +
-        (status ? `(HTTP status ${status})` : '(no answer)')
+      `The service didn't confirm the request. It may have been carried out: check before you send it again. (${detail})`
     );
     this.name = 'UnconfirmedRequestError';
     this.status = status;
@@ -56,14 +59,40 @@ const getLocalFailure = (error: any, depth = 0): string | undefined => {
     : getLocalFailure(error.cause, depth + 1);
 };
 
+/** Codes of a request that Node.js does not send, as something in it is not allowed */
+const NOT_SENDABLE_CODES = /^(ERR_INVALID_|ERR_HTTP_INVALID_|ERR_UNESCAPED_)/;
+/** fetch() gives these texts to an error that comes after its own checks */
+const FETCH_FAILURES = ['fetch failed', 'terminated'];
+/** Codes of an error that comes after a redirect, whose address can be the invalid part */
+const REDIRECT_CODES = /^ERR_FR_/;
+
+/** The error was raised before anything was sent: the request has a value that no request can have */
+const failedBeforeSending = (error: any, depth = 0): boolean => {
+  if (!error || depth > 5 || REDIRECT_CODES.test(error.code)) {
+    return false;
+  }
+  if (FETCH_FAILURES.includes(error.message)) {
+    return error.cause?.code === 'UND_ERR_INVALID_ARG';
+  }
+
+  return (
+    NOT_SENDABLE_CODES.test(error.code) ||
+    (error.name === 'TypeError' && !error.cause && !error.code) ||
+    failedBeforeSending(error.cause, depth + 1)
+  );
+};
+
 /**
  * The error that takes the place of an outcome that the service did not confirm.  A client library repeats no request
- * after it.
+ * after it.  An error that was raised before anything was sent is kept.
  *
  * @param error the error of the library, if there was no answer
  * @param status the status of the answer
  */
 export const getUnconfirmedError = (error: any, status?: number): Error => {
+  if (!status && failedBeforeSending(error)) {
+    return error;
+  }
   const failure = status ? undefined : getLocalFailure(error);
 
   return failure
@@ -162,6 +191,51 @@ export const stopIfUnconfirmed = (error: any, done: string): void => {
   );
 };
 
+/** Fails if the answer to a request that writes does not say what became of it: libraries make a result of some */
+export const checkAnswer = async (response: Response): Promise<void> => {
+  if (isUnconfirmedStatus(response.status)) {
+    throw new UnconfirmedRequestError(response.status);
+  }
+  if (response.ok && /json/i.test(response.headers.get('content-type') ?? '')) {
+    try {
+      const text = await response.clone().text();
+      if (text) {
+        JSON.parse(text);
+      }
+    } catch {
+      throw new UnconfirmedRequestError(response.status, UNREADABLE);
+    }
+  }
+};
+
+/**
+ * fetch() for a client library: a request that writes and that the service did not confirm ends with the error that
+ * says so.  Only here it is known if a request was sent, and what the status of its answer is: an error of a library
+ * can also come from its own checks, or from an answer that it cannot read.
+ */
+export const fetchConfirmed: typeof fetch = async (url, init) => {
+  if (isReadMethod(init?.method)) {
+    return fetch(url, init);
+  }
+  let response: Response;
+  try {
+    response = await fetch(url, init);
+  } catch (error) {
+    throw wasNeverSent(error) ? error : getUnconfirmedError(error);
+  }
+  await checkAnswer(response);
+
+  return response;
+};
+
+/** Finds the error that this file puts in the place of another one, also if a library wrapped it */
+const findWriteError = (error: any, depth = 0): WriteError | undefined =>
+  !error || depth > 5
+    ? undefined
+    : error instanceof WriteError
+      ? error
+      : findWriteError(error.cause, depth + 1);
+
 const MAX_REPEATS = 2;
 const MAX_DELAY_MS = 60000;
 
@@ -177,11 +251,12 @@ const getDelay = (retryAfter: string | null | undefined, repeat: number): number
 };
 
 /**
- * Sends a request that writes with a library that repeats either every failed request or none.
+ * Sends a request that writes with a library that repeats either every failed request or none.  Every other error than
+ * a refusal with the status 429 is given to the caller.
  *
- * @param send sends the request once: with the repetition of the library switched off
- * @param inspect gives the status and the "retry-after" value of an error of the library; an error without a status
- * is a request without an answer
+ * @param send sends the request once: with the repetition of the library switched off, and with an error of this file
+ * if the service did not confirm it
+ * @param inspect gives the status and the "retry-after" value of an error of the library
  */
 export const sendWriteOnce = async <T>(
   send: () => Promise<T>,
@@ -196,10 +271,7 @@ export const sendWriteOnce = async <T>(
         await new Promise((resolve) => setTimeout(resolve, getDelay(retryAfter, repeat)));
         continue;
       }
-      if (status && !isUnconfirmedStatus(status)) {
-        throw error;
-      }
-      throw wasNeverSent(error) ? error : getUnconfirmedError(error, status);
+      throw findWriteError(error) ?? error;
     }
   }
 };

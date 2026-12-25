@@ -134,6 +134,137 @@ describe("a request that the host of a tenant's program refuses", () => {
   });
 });
 
+describe('an error of the library itself, before it sends anything, is kept', () => {
+  it.each([21334, 22000, 32000, 64000])('Claude refuses %i tokens', async (max_tokens) => {
+    const { writes, error } = await run(
+      'claude',
+      'send_message',
+      { model: 'm', message: 'm', max_tokens },
+      {}
+    );
+    expect(writes).toHaveLength(0);
+    expect(error?.message).toContain('Streaming is required');
+    expect(error?.message).not.toContain(TEXT);
+  });
+
+  it.each([1000, 21000, 21333])('Claude sends a request with %i tokens', async (max_tokens) => {
+    const { writes, error } = await run(
+      'claude',
+      'send_message',
+      { model: 'm', message: 'm', max_tokens },
+      {}
+    );
+    expect(writes).toHaveLength(1);
+    expect(error).toBeUndefined();
+  });
+
+  it('Webflow refuses a field that has a BigInt', async () => {
+    const { writes, error } = await run(
+      'webflow',
+      'create_item',
+      { collection: 'c', name: 'n', slug: 's', size: BigInt(2) ** BigInt(60) },
+      {}
+    );
+    expect(writes).toHaveLength(0);
+    expect(error?.message).toContain('BigInt');
+    expect(error?.message).not.toContain(TEXT);
+  });
+
+  it.each([new TypeError('of a check'), new Error('of a check')])(
+    'sendWriteOnce() gives the caller a %s of the function',
+    async (error) => {
+      const send = jest.fn().mockRejectedValue(error);
+      await expect(sendWriteOnce(send, () => ({}))).rejects.toBe(error);
+      expect(send).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it.each(WRITES)('%s %s with a login that no header can have', async (app, action, opts) => {
+    const text = 'a\u2026';
+    const conn_opts = {
+      ...inventedConnection,
+      token: text,
+      access_key_id: text,
+      secret_access_key: text,
+    };
+    const found = require(`../apps/${app}`)
+      .default('en')
+      .actions.find((item: any) => item.action === action);
+    const { writes, error } = await service.run({ headers: NOW, answer: answerOf(app) }, () =>
+      found.api_function(opts, {}, { conn_opts, opts })
+    );
+    expect(writes).toHaveLength(0);
+    expect(error).toBeDefined();
+    expect(error?.message).not.toContain(TEXT);
+  });
+});
+
+it('a request that the service redirects to an invalid address is unconfirmed', async () => {
+  const { writes, error } = await run(
+    'claude',
+    'send_message',
+    { model: 'm', message: 'm' },
+    { write: () => 302, headers: { location: 'http://[' } }
+  );
+  expect(writes).toHaveLength(1);
+  expect(error?.message).toContain(TEXT);
+});
+
+describe('an answer that is not JSON', () => {
+  const page = { errorPage: '<p>no</p>' };
+
+  it.each(WRITES.filter(([app]) => app !== 'webflow'))(
+    '%s %s: a refusal is one, whatever its body is',
+    async (app, action, opts) => {
+      for (const status of [401, 403, 404, 422]) {
+        const { writes, error } = await run(app, action, opts, { ...page, write: () => status });
+        expect(writes).toHaveLength(1);
+        expect(error).toBeDefined();
+        expect(error?.message).not.toContain(TEXT);
+      }
+      const { writes, error } = await run(app, action, opts, { ...page, write: () => 503 });
+      expect(writes).toHaveLength(1);
+      expect(error?.message).toContain(`${TEXT} (HTTP status 503)`);
+    }
+  );
+
+  // the library gives no status with its error in these cases
+  it.each<[number, string | undefined]>([
+    [401, "the answer can't be read"],
+    [404, "the answer can't be read"],
+    [429, "the answer can't be read"],
+    [500, "the answer can't be read"],
+    [403, undefined],
+    [422, undefined],
+    [503, 'HTTP status 503'],
+  ])('Webflow, status %i: %s', async (status, detail) => {
+    const opts = { site: 's', order: 'o', status: 'refunded' };
+    const { writes, error } = await run('webflow', 'mark_order_status', opts, {
+      ...page,
+      write: () => status,
+    });
+    expect(writes).toHaveLength(1);
+    if (detail) {
+      expect(error?.message).toContain(`${TEXT} (${detail})`);
+    } else {
+      expect(error?.message).toContain(`${status}`);
+      expect(error?.message).not.toContain(TEXT);
+    }
+  });
+
+  // the libraries of Amazon and of Contentful read the body in their own way
+  it.each(WRITES.filter(([app]) => !/^(amazon|contentful)/.test(app)))(
+    '%s %s: unconfirmed if an answer 200 breaks off or is broken JSON',
+    async (app, action, opts) => {
+      for (const outcome of ['break', 'garble'] as TOutcome[]) {
+        const { writes, error } = await run(app, action, opts, { write: () => outcome });
+        expect(writes).toHaveLength(1);
+        expect(error?.message).toContain(TEXT);
+      }
+    }
+  );
+});
+
 describe('a request that only reads is sent again', () => {
   it.each<TCall>([
     ['outlook', 'list-contacts', {}],
@@ -535,6 +666,37 @@ describe('the error that takes the place of one without an answer', () => {
     ],
     ['an error that does not tell its cause', new Error('e'), `${TEXT} (no answer)`],
     ['a failure of the library itself', { message: 'm', cause: new ReferenceError('e') }, 'e'],
+    ['a value that no request can have', new TypeError('e'), 'e'],
+    [
+      'the same, in an error of the library',
+      Object.assign(new Error('m'), {
+        cause: Object.assign(new Error('e'), { code: 'ERR_INVALID_CHAR' }),
+      }),
+      'm',
+    ],
+    [
+      'a header that fetch() refuses at the end',
+      Object.assign(new TypeError('fetch failed'), { cause: { code: 'UND_ERR_INVALID_ARG' } }),
+      'fetch failed',
+    ],
+    [
+      'a redirect to an invalid address',
+      Object.assign(new TypeError('fetch failed'), {
+        cause: Object.assign(new TypeError('Invalid URL'), { code: 'ERR_INVALID_URL' }),
+      }),
+      `${TEXT} (no answer)`,
+    ],
+    [
+      'the same, in an error of another client',
+      { code: 'ERR_FR_REDIRECTION_FAILURE', cause: { code: 'ERR_INVALID_URL' } },
+      `${TEXT} (no answer)`,
+    ],
+    ['an error of fetch() that has no cause', new TypeError('fetch failed'), `${TEXT} (no answer)`],
+    [
+      'a connection that closed during fetch()',
+      Object.assign(new TypeError('fetch failed'), { cause: { code: 'UND_ERR_SOCKET' } }),
+      `${TEXT} (no answer)`,
+    ],
     [
       'a module that a tenant has not',
       new Error('QORE_TENANT_DENIED_BUILTIN: e'),

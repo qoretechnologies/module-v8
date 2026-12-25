@@ -7,10 +7,10 @@ import https from 'https';
 import { AddressInfo } from 'net';
 
 /**
- * What the stand-in does with a request: a status, no answer at all, a connection that is never opened, or the error
- * that a tenant's program gets if its host refuses the request
+ * What the stand-in does with a request: a status, no answer at all, a connection that is never opened, the error that a
+ * tenant's program gets if its host refuses the request, or an answer 200 that breaks off or ends in the middle of JSON
  */
-export type TOutcome = number | 'close' | 'refuse' | 'deny';
+export type TOutcome = number | 'close' | 'refuse' | 'deny' | 'break' | 'garble';
 
 export interface IRequest {
   /** method, path and body: the same for a repeated request */
@@ -26,6 +26,8 @@ export interface IScenario {
   headers?: Record<string, string>;
   /** the body of an answer; default: an empty object */
   answer?: (method: string, url: string) => unknown;
+  /** the text that takes the place of the body of an answer with an error status; it is no JSON */
+  errorPage?: string;
 }
 
 interface IRun extends IScenario {
@@ -187,8 +189,28 @@ export class StandInService {
     run.requests.push({ key: `${method} ${request.url} ${body}`, write });
     const count = run.requests.filter((entry) => entry.write === write).length;
     const outcome = (write ? run.write : run.read)?.(count) ?? 200;
+    if (outcome === 'break' || outcome === 'garble') {
+      const part = '{"id": "1", "da';
+      response.writeHead(200, {
+        Connection: 'close',
+        ...run.headers,
+        'Content-Type': 'application/json',
+        'Content-Length': outcome === 'break' ? 1000 : part.length,
+      });
+      response.end(part, outcome === 'break' ? () => request.socket.destroy() : undefined);
+      return;
+    }
     if (typeof outcome === 'string') {
       request.socket.destroy();
+      return;
+    }
+    if (run.errorPage !== undefined && outcome >= 400) {
+      response.writeHead(outcome, {
+        Connection: 'close',
+        ...run.headers,
+        'Content-Type': 'text/html',
+      });
+      response.end(run.errorPage);
       return;
     }
     const answer = run.answer?.(method, request.url!) ?? {};

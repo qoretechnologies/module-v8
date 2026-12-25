@@ -32,6 +32,7 @@ class UnconfirmingServer {
         #! the status of its answer; 0: none
         int status;
         string answer;
+        string content_type;
     }
 
     public {
@@ -52,12 +53,14 @@ class UnconfirmingServer {
         listener.close();
     }
 
-    set(int first, int status, auto answer) {
+    #! @param page the body of the answers instead of JSON
+    set(int first, int status, auto answer, *string page) {
         AutoLock al(lck);
         writes = 0;
         self.first = first;
         self.status = status;
-        self.answer = make_json(answer);
+        self.answer = page ?? make_json(answer);
+        content_type = page ? "text/html" : "application/json";
     }
 
     #! returns the number of writing requests since the last call of set()
@@ -80,16 +83,18 @@ class UnconfirmingServer {
                 }
                 int code = 200;
                 string body;
+                string type;
                 {
                     AutoLock al(lck);
                     body = answer;
+                    type = content_type;
                     if (h.method != "GET" && ++writes >= first) {
                         code = status;
                     }
                 }
                 if (code) {
                     s.send(sprintf("HTTP/1.1 %d Test\r\nConnection: close\r\nRetry-After: 0\r\nContent-Type: "
-                        "application/json\r\nContent-Length: %d\r\n\r\n%s", code, body.size(), body));
+                        "%s\r\nContent-Length: %d\r\n\r\n%s", code, type, body.size(), body));
                 }
             } catch (hash<ExceptionInfo> ex) {
                 # the client is gone
@@ -143,6 +148,8 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             addTestCase(app + ": one request", \onceTest(), app);
         }
         addTestCase("a request that the sandbox refuses", \refusedTest());
+        addTestCase("a request that the service answers", \answeredTest());
+        addTestCase("a request that the library refuses", \unsentTest());
         set_return_value(main());
     }
 
@@ -241,6 +248,49 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             }
             assertRegex("network policy refused the request", r.error ?? "no error", i.key);
             assertNRegex("confirm", r.error ?? "", i.key);
+        }
+    }
+
+    #! an accepted request succeeds, and a refused one is no unconfirmed one, also if the answer is not JSON
+    answeredTest() {
+        checkCatalogue();
+        hash<auto> found = {"id": "1", "data": {"id": "1", "attributes": {"secret": "s"}}, "sys": {"id": "1"}};
+        foreach hash<auto> i in (Calls.pairIterator()) {
+            foreach bool tenant in (i.key == MainSystemOnly ? (False,) : (True, False)) {
+                string label = sprintf("%s, %s", i.key, tenant ? "tenant" : "main system");
+                if (i.key != MainSystemOnly) {
+                    server.set(1, 200, found);
+                    hash<auto> r = run(i.key, i.value, tenant);
+                    if (r.lacks) {
+                        continue;
+                    }
+                    assertEq((1, NOTHING), (server.count(), r.error), label);
+                }
+                server.set(1, 401, NOTHING, "<p>no</p>");
+                hash<auto> r = run(i.key, i.value, tenant);
+                assertEq(1, server.count(), label);
+                if (i.key == "webflow") {
+                    # its library loses this status
+                    assertRegex("\\(the answer can't be read\\)", r.error ?? "no error", label);
+                } else {
+                    assertEq(True, exists r.error, label);
+                    assertNRegex("confirm", r.error, label);
+                }
+            }
+        }
+    }
+
+    #! nothing is sent, and the error of the library is kept
+    unsentTest() {
+        checkCatalogue();
+        foreach bool tenant in ((True, False)) {
+            server.set(1, 200, {});
+            hash<auto> call = Calls.claude + {"args": Calls.claude.args + {"max_tokens": 32000}};
+            hash<auto> r = run("claude", call, tenant);
+            assertEq(0, server.count());
+            if (!r.lacks) {
+                assertRegex("Streaming is required", r.error ?? "no error");
+            }
         }
     }
 }

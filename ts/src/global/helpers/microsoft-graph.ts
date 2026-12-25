@@ -10,10 +10,9 @@ import {
   RetryHandlerOptions,
 } from '@microsoft/microsoft-graph-client';
 import {
+  checkAnswer,
   getUnconfirmedError,
   isReadMethod,
-  isUnconfirmedStatus,
-  UnconfirmedRequestError,
   wasNeverSent,
 } from './unconfirmed-request';
 
@@ -38,9 +37,8 @@ class UnconfirmedRequestHandler implements Middleware {
       }
       throw getUnconfirmedError(error);
     }
-    const status = context.response?.status;
-    if (!read && isUnconfirmedStatus(status)) {
-      throw new UnconfirmedRequestError(status);
+    if (!read && context.response) {
+      await checkAnswer(context.response);
     }
   }
 }
