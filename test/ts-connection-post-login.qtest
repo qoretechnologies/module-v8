@@ -47,6 +47,8 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
         addTestCase("a client in another process keeps its connection", \releasedConnectionTest());
         addTestCase("the data of an earlier version", \olderDataTest());
         addTestCase("the state of the cache is not taken from the data", \cacheStateTest());
+        addTestCase("the names in the data are those of one app", \namesTest());
+        addTestCase("functions in the data", \functionsInDataTest());
         addTestCase("an app that is not known", \unknownAppTest());
         addTestCase("a configuration that has the options of the functions", \doneTest());
         # the host sets its hooks once: these are the last ones
@@ -229,10 +231,46 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
         assertEq("new", cached(c));
         assertEq("full", c.processOAuth2TokenResponse(Answer).code_marker);
         # a value of another type, in data that any code has written, is refused
-        foreach string member in (("post_auth", "post_auth_code", "cache")) {
+        hash<SerializationInfo> written = data;
+        written._index{key}._class_data{cls}."cache" = "from the data";
+        assertThrows("RUNTIME-TYPE-ERROR", \Serializable::deserialize(), written);
+    }
+
+    #! The functions of the app are only taken from the app
+    functionsInDataTest() {
+        hash<SerializationInfo> data = oauth().serializeToData();
+        string key = data._data._index;
+        string cls = getClassData(data).name;
+        # no function can be serialized
+        hash<AsyncCallInfo> call = <AsyncCallInfo>{
+            "key": "k",
+            "app": "tenant-direct-oauth",
+            "type": "post-auth",
+            "label": "from the data",
+            "async_call": auto sub () { return {"code_marker": "from the data"}; },
+        };
+        assertThrows("SERIALIZATION-ERROR", \Serializable::serializeToData(), call);
+        # the description of a call without its function, as data can have it
+        remove call.async_call;
+        hash<SerializationInfo> call_data = Serializable::serializeToData(call);
+        hash<auto> info = call_data._index{call_data._data._index};
+        assertRegex("AsyncCallInfo$", info._hash);
+        foreach string member in (("post_auth", "post_auth_code")) {
+            string next = data._index.size().toString();
+            assertNothing(data._index{next});
             hash<SerializationInfo> written = data;
-            written._index{key}._class_data{cls}{member} = "from the data";
-            assertThrows("RUNTIME-TYPE-ERROR", \Serializable::deserialize(), written, member);
+            written._index = {next: info} + written._index;
+            written._index{key}._class_data{cls}{member} = {"_index": next};
+            assertThrows("DESERIALIZATION-ERROR", "has post-auth functions", \Serializable::deserialize(), written,
+                member);
+            foreach auto value in ("from the data", "", 0, 1, False, True) {
+                written = data;
+                written._index{key}._class_data{cls}{member} = value;
+                assertThrows("DESERIALIZATION-ERROR", "has post-auth functions", \Serializable::deserialize(),
+                    written, sprintf("%s: %y", member, value));
+            }
+            assertThrows("DESERIALIZATION-ERROR", "has post-auth functions", \Serializable::deserialize(),
+                withHash(data, member, {}), member + ": empty hash");
         }
     }
 
@@ -264,11 +302,90 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
         }
     }
 
+    #! Returns the data with other values for the names of the app; a name with the value @ref nothing is removed
+    private hash<SerializationInfo> withNames(hash<SerializationInfo> data, hash<auto> names) {
+        string key = data._data._index;
+        string cls = getClassData(data).name;
+        list<string> base = select keys data._index{key}._class_data, $1 =~ /::AbstractConnection$/;
+        assertEq(1, base.size());
+        foreach hash<auto> i in (names.pairIterator()) {
+            string c = i.key == "url" ? base[0] : cls;
+            # the name is in the data
+            assertTrue(exists data._index{key}._class_data{c}{i.key}, i.key);
+            if (exists i.value) {
+                data._index{key}._class_data{c}{i.key} = i.value;
+            } else {
+                remove data._index{key}._class_data{c}{i.key};
+            }
+        }
+        return data;
+    }
+
+    #! The functions of the app are looked up by its name: data that has the names of two apps is refused
+    namesTest() {
+        hash<SerializationInfo> data = oauth().serializeToData();
+        hash<auto> other = {
+            "app": "tenant-direct",
+            "appname": "tenant-direct",
+            "scheme": "tsrest-tenant-direct",
+            "url": "tsrest-tenant-direct://example.com",
+        };
+        foreach string name in (keys other) {
+            # one name of the other app
+            assertThrows("DESERIALIZATION-ERROR", "names of different apps", \Serializable::deserialize(),
+                withNames(data, {name: other{name}}), name);
+            # one name of this app
+            assertThrows("DESERIALIZATION-ERROR", "names of different apps", \Serializable::deserialize(),
+                withNames(data, other - name), "all but " + name);
+            # a name that is missing; a connection without a URL is not one of another app
+            if (name != "url") {
+                assertThrows("DESERIALIZATION-ERROR", "names of different apps", \Serializable::deserialize(),
+                    withNames(data, {name: NOTHING}), "no " + name);
+            }
+        }
+        assertThrows("DESERIALIZATION-ERROR", "names of different apps", \Serializable::deserialize(),
+            withNames(data, {"app": NOTHING, "appname": NOTHING, "scheme": NOTHING}), "no names");
+        # a scheme that fits the URL, or that the URL says nothing about, but not the app
+        foreach string url in (other.url, "example.com") {
+            assertThrows("DESERIALIZATION-ERROR", "names of different apps", \Serializable::deserialize(),
+                withNames(data, {"scheme": other.scheme, "url": url}), "scheme and URL " + url);
+        }
+        # the error has a limited length, and nothing of a URL with another scheme
+        string long = strmul("x", 100000);
+        hash<string, hash<auto>> errors = {
+            "names": {"app": long, "appname": long, "scheme": long, "url": "tsrest-" + long + "://example.com"},
+            "URL": {"app": "tenant-direct", "url": "url-user:url-password@example.com"},
+        };
+        foreach hash<auto> i in (errors.pairIterator()) {
+            hash<ExceptionInfo> error;
+            try {
+                Serializable::deserialize(withNames(data, i.value));
+            } catch (hash<ExceptionInfo> ex) {
+                error = ex;
+            }
+            assertEq("DESERIALIZATION-ERROR", error.err, i.key);
+            assertRegex("names of different apps", error.desc, i.key);
+            assertGt(error.desc.size(), 1000, i.key);
+            assertNRegex("url-user|url-password", error.desc, i.key);
+        }
+        # the names of one app, whatever the case of the scheme in the URL
+        TypeScriptAppRestConnection c = Serializable::deserialize(withNames(data, other));
+        assertEq("tenant-direct", c.getAppName());
+        c = Serializable::deserialize(withNames(data, {"url": "TSREST-Tenant-Direct-OAuth://example.com"}));
+        assertEq("full", c.processOAuth2TokenResponse(Answer).code_marker);
+        # the host's part of the URL is no name of the app
+        c = Serializable::deserialize(withNames(data, {"url": "tsrest-tenant-direct-oauth://other.example.com"}));
+        assertEq("full", c.processOAuth2TokenResponse(Answer).code_marker);
+    }
+
     unknownAppTest() {
         hash<SerializationInfo> data = oauth().serializeToData();
-        string cls = getClassData(data).name;
-        data._index{data._data._index}._class_data{cls}.app = "no-such-app";
-        TypeScriptAppRestConnection c = Serializable::deserialize(data);
+        TypeScriptAppRestConnection c = Serializable::deserialize(withNames(data, {
+            "app": "no-such-app",
+            "appname": "No-Such-App",
+            "scheme": "tsrest-no-such-app",
+            "url": "tsrest-no-such-app://example.com",
+        }));
         assertThrows("APP-ERROR", "no-such-app", \c.processOAuth2TokenResponse(), Answer);
     }
 

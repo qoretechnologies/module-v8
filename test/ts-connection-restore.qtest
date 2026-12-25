@@ -1,0 +1,218 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# Restoring a connection from its data calls nothing of the app: no function, no request and no child process
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires v8
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+
+%exec-class TsConnectionRestoreTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! Answers each HTTP request with an empty object and keeps its path
+class RequestRecorder {
+    public {
+        string url;
+    }
+
+    private {
+        Socket listener();
+        Mutex lck();
+        list<string> paths = ();
+        bool stopping = False;
+        Counter running(1);
+    }
+
+    constructor() {
+        listener.bindINET("127.0.0.1", 0);
+        listener.listen();
+        url = sprintf("http://127.0.0.1:%d", listener.getSocketInfo().port);
+        background run();
+    }
+
+    list<string> getPaths() {
+        lck.lock();
+        on_exit lck.unlock();
+        return paths;
+    }
+
+    #! Ends the thread with a connection of its own, as it waits in accept()
+    stop() {
+        {
+            lck.lock();
+            on_exit lck.unlock();
+            stopping = True;
+        }
+        Socket s();
+        s.connectINET("127.0.0.1", url.split(":")[2]);
+        s.close();
+        running.waitForZero();
+        listener.close();
+    }
+
+    private run() {
+        on_exit running.dec();
+        while (True) {
+            *Socket s = listener.accept();
+            {
+                lck.lock();
+                on_exit lck.unlock();
+                if (stopping) {
+                    return;
+                }
+                # a connection counts also if it sends no valid request
+                push paths, "connected";
+            }
+            try {
+                string path = s.readHTTPHeader(10s).path;
+                {
+                    lck.lock();
+                    on_exit lck.unlock();
+                    paths[paths.size() - 1] = path;
+                }
+                s.sendHTTPResponse(200, "OK", "1.1", {"Content-Type": "application/json", "Connection": "close"}, "{}");
+                s.close();
+            } catch (hash<ExceptionInfo> ex) {
+                lck.lock();
+                on_exit lck.unlock();
+                push paths, ex.err;
+            }
+        }
+    }
+}
+
+public class TsConnectionRestoreTest inherits QUnit::Test {
+    public {
+        const Answer = {"access_token": "new", "token_type": "bearer"};
+    }
+
+    private {
+        RequestRecorder recorder();
+    }
+
+    constructor() : Test("TsConnectionRestore", "1.0", \ARGV) {
+        DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+        # the first case: no function has been called and no child process has been started before it
+        addTestCase("nothing of the app is called", \restoreTest());
+        addTestCase("a URL without a scheme from the app's function", \bareUrlTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/ts-connection-restore-catalogue.js";
+        # the child process loads the apps, and the module of this source tree
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("QORE_MODULE_DIR", get_script_dir() + "/../qlib"
+            + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""));
+        JavaScriptProgramPool pool("var exports = {};\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (JavaScriptProgram pgm) {});
+        pool.getProgram().getGlobal().exports.actionsCatalogue.registerAppActions(
+            TypeScriptActionInterface::getInterface());
+        map TypeScriptActionInterface::initApp($1, True), ("restore-one", "restore-two", "restore-bare");
+        # the first call that needs the process server starts it
+        TypeScriptActionInterface::startServerOnDemand();
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+        recorder.stop();
+    }
+
+    restoreTest() {
+        # the constructor of an OAuth2 app's connection calls no function
+        TypeScriptAppRestConnection c({"name": "own", "url": "tsrest-restore-one://conn.example.com", "opts": {
+            "token": "old",
+            "oauth2_client_id": "id",
+            "oauth2_client_secret": "s",
+            "oauth2_redirect_url": "https://host.example.com",
+            "report": recorder.url,
+        }});
+        hash<SerializationInfo> data = c.serializeToData();
+        string key = data._data._index;
+        string cls = (select keys data._index{key}._class_data, $1 =~ /::TypeScriptAppRestConnection$/)[0];
+        string base = (select keys data._index{key}._class_data, $1 =~ /::AbstractConnection$/)[0];
+        # a request to the connection's address would reach the test, too
+        data._index{key}._class_data{base}.real_url = recorder.url;
+        hash<string, bool> children = getChildren();
+
+        c = Serializable::deserialize(data);
+        assertEq(recorder.url, c.real_url);
+        check(children, "valid data");
+
+        # refused data; "cache" is the last member of the data, after all others have been set
+        hash<string, hash<auto>> refused = {
+            "other app": {"app": "restore-two"},
+            "no app": {"app": NOTHING},
+            "no names": {"app": NOTHING, "appname": NOTHING, "scheme": NOTHING},
+            "a function": {"post_auth": "text"},
+        };
+        foreach hash<auto> i in (refused.pairIterator()) {
+            hash<SerializationInfo> written = data;
+            foreach hash<auto> member in (i.value.pairIterator()) {
+                if (exists member.value) {
+                    written._index{key}._class_data{cls}{member.key} = member.value;
+                } else {
+                    remove written._index{key}._class_data{cls}{member.key};
+                }
+            }
+            assertThrows("DESERIALIZATION-ERROR", \Serializable::deserialize(), written, i.key);
+            check(children, i.key);
+        }
+        hash<SerializationInfo> written = data;
+        written._index{key}._class_data{cls}."cache" = "text";
+        assertEq("cache", (keys written._index{key}._class_data{cls}).last());
+        assertThrows("RUNTIME-TYPE-ERROR", \Serializable::deserialize(), written);
+        check(children, "the last member");
+
+        # control: the function's call is seen, as is the child process that makes it
+        assertEq("restore-one", c.processOAuth2TokenResponse(Answer).called);
+        assertEq(("/restore-one",), recorder.getPaths());
+        assertGt(0, (select keys getChildren(), !children{$1}).size());
+    }
+
+    bareUrlTest() {
+        TypeScriptAppRestConnection c({"name": "own", "url": "tsrest-restore-bare://conn.example.com"});
+        assertEq("given.example.com", c.url);
+        assertEq("given.example.com", cast<TypeScriptAppRestConnection>(Serializable::deserialize(c.serialize())).url);
+    }
+
+    #! No request has arrived and no child process has been started
+    private check(hash<string, bool> children, string label) {
+        assertEq((), recorder.getPaths(), label);
+        assertEq((), (select keys getChildren(), !children{$1}) ?? (), label);
+    }
+
+    private hash<string, bool> getChildren() {
+        hash<string, bool> rv();
+        foreach string line in (backquote("ps -A -o pid= -o ppid= -o args=").split("\n")) {
+            *list<*string> l = line =~ x/^ *([0-9]+) +([0-9]+) +(.*)$/;
+            if (l && l[1].toInt() == getpid() && l[2] !~ /ps -A/) {
+                rv{l[0]} = True;
+            }
+        }
+        return rv;
+    }
+}
+%else
+class TsConnectionRestoreTest {
+    constructor() {
+        print("ERROR: missing external module(s); skipping tests\n");
+    }
+}
+%endif

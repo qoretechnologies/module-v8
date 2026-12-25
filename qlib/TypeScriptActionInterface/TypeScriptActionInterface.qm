@@ -813,6 +813,9 @@ rest_modifiers: {
       in the process that uses the connection, and values that the app caches for the connection are not serialized, nor
       taken from the data of an earlier version, nor is the state of the cache
       (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
+    - the serialized data of a TypeScriptAppRestConnection must name one app, and can have no functions; other data is
+      refused with a \c DESERIALIZATION-ERROR when the connection is restored
+      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
     - the configuration of a TypeScriptAppRestConnection accepts \c post_auth_done for options that have the options of
       the app's post-auth functions already; the functions are then not called again; a host gives it only for options
       that the module itself has produced for the connection and that nobody has changed since

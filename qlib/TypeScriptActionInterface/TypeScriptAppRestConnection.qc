@@ -1718,11 +1718,12 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     # the calls of the app are not readable by subclasses (qoretechnologies/qore#6749)
     private:internal {
         #! not used: the functions of the app are looked up when they are called (getPostAuthCalls())
-        /** The members stay declared, as the serialized data of an earlier version can have them; a value there is not used
+        /** The members stay declared so that a value in serialized data is found and refused, whatever it is
+            (checkRestoredData()); no version of the module writes one
         */
-        transient *hash<AsyncCallInfo> post_auth;
+        transient auto post_auth;
         #! not used; see \c post_auth
-        transient *hash<AsyncCallInfo> post_auth_code;
+        transient auto post_auth_code;
         auto secret_url_path;
         #! the owner in the configuration that the connection was created with; \c internal_info is public
         /** Never part of the serialized data, which any code can write
@@ -1742,6 +1743,11 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             deserialization, whatever the data has
         */
         transient string post_auth_state = "";
+        #! checks a restored connection
+        /** The initial value is made after the other members have been restored; a connection that is being created has
+            no names yet, and a copy has those of its original
+        */
+        transient bool data_checked = checkRestoredData();
         #! @ref True for a connection that getProbe() made, whose configuration is checked by the code that uses it
         transient bool probe = False;
         #! the owner if restricted code created or deserialized the connection: used in place of \c owner
@@ -2738,6 +2744,40 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             return value == expected;
         }
         return value.typeCode() == expected.typeCode() && value == expected;
+    }
+
+    #! Checks the data of a restored connection: it has the names of one app, and no functions
+    /** The app's provider, its post-auth functions and its options are looked up by the names.  The key of an app is its
+        name in lower case.
+
+        @throw DESERIALIZATION-ERROR the app, the name of the app, the scheme and the URL are not those of one app, one
+        of the first three is missing, or the data has a value for the post-auth functions
+    */
+    private:internal bool checkRestoredData() {
+        if (exists post_auth || exists post_auth_code) {
+            throw "DESERIALIZATION-ERROR", sprintf("the data of connection %y has post-auth functions; they are only "
+                "taken from the app", TypeScriptAppRestConnection::getShortText(name));
+        }
+        # the members of a connection that is being created have no values yet
+        if (!exists app && !exists scheme && !exists appname && !exists name && !exists url) {
+            return True;
+        }
+        # a URL that an app's post-auth function gave can have no scheme
+        if (!app.val() || scheme != "tsrest-" + app || !appname.val() || appname.lwr() != app
+            || (url =~ /^tsrest-/i && url.lwr().find(scheme + "://") != 0)) {
+            throw "DESERIALIZATION-ERROR", sprintf("the data of connection %y has the names of different apps: app %y, "
+                "name %y, scheme %y, URL scheme %y", TypeScriptAppRestConnection::getShortText(name),
+                TypeScriptAppRestConnection::getShortText(app), TypeScriptAppRestConnection::getShortText(appname),
+                TypeScriptAppRestConnection::getShortText(scheme),
+                # no other part of the URL, which can have user information
+                TypeScriptAppRestConnection::getShortText((url =~ x/^(tsrest-[^:]*):/i)[0]));
+        }
+        return True;
+    }
+
+    #! Returns a text of serialized data for an error message, where it can have any length
+    private:internal static *string getShortText(*string text) {
+        return text.size() > 100 ? text.substr(0, 100) + "..." : text;
     }
 
     #! Returns the options for the constructor, and says in the constructor's own variable if the functions gave options
