@@ -1467,6 +1467,10 @@
           "source": "Whether to use the PayPal sandbox or production environment",
           "message": "Чи використовувати середовище тестування PayPal чи продуктивне середовище"
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBheXBhbA.option.ZW52aXJvbm1lbnQ.desc": {
+          "source": "Choose Production for live payments or Sandbox for tests; there is no default value, and a connection without one is refused.",
+          "message": "Виберіть «Продукція» для реальних платежів або «Середовище тестування» для тестів; значення за замовчуванням немає, і з'єднання без значення відхиляється."
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBheXBhbA.option.ZW52aXJvbm1lbnQ.allowed_values.c3RyaW5nOmFwaS1t.display_name": {
           "source": "Production",
           "message": "Продукція"

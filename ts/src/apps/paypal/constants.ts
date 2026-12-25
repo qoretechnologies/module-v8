@@ -25,15 +25,17 @@ export const PAYPAL_CONN_OPTIONS = {
     type: 'string',
     sensitive: true,
   },
+  // no default value: a connection uses PayPal's production servers, where payments are real, only if that was
+  // chosen and stored with it (qoretechnologies/qore#10113)
   environment: {
     display_name: 'Environment',
     short_desc: 'Whether to use the PayPal sandbox or production environment',
+    desc: 'Choose Production for live payments or Sandbox for tests; there is no default value, and a connection without one is refused.',
     type: 'string',
     allowed_values: [
       { value: 'api-m', display_name: 'Production' },
       { value: 'api-m.sandbox', display_name: 'Sandbox' },
     ],
-    default_value: 'api-m',
   },
 } satisfies TCustomConnOptions;
 
