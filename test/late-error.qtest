@@ -20,6 +20,11 @@ class RefusingLogger inherits Logger {
     public {
         list<string> messages = ();
         bool refuse = False;
+        # the thread whose next call waits for its result only when the counter is zero
+        *int held_tid;
+        *Counter held;
+        # the time limit of that wait, so that a failure does not hang the test
+        const HangGuard = 2m;
     }
 
     constructor() : Logger("late-error", LoggerLevel::getLevelAll()) {
@@ -27,6 +32,13 @@ class RefusingLogger inherits Logger {
 
     logArgs(LoggerLevel level, string fmt, auto args) {
         string msg = vsprintf(fmt, args);
+        if (held_tid == gettid() && msg == "Waiting for result") {
+            remove held_tid;
+            if (held.waitForZero(HangGuard)) {
+                throw "TEST-ERROR", "the program was not stopped";
+            }
+            return;
+        }
         if (msg !~ /after the call by work left/) {
             return;
         }
@@ -47,6 +59,9 @@ class LateErrorTest inherits QUnit::Test {
 
     private {
         static JavaScriptProgramPool pool;
+        # the program of the app with this name is stopped: without a pool, no other program takes its place
+        static JavaScriptProgramPool other_pool;
+        const OtherApp = "late-error-other";
         # the program that made the last call of the hook
         static *JavaScriptProgram pgm;
         static code hook;
@@ -58,8 +73,8 @@ class LateErrorTest inherits QUnit::Test {
     constructor() : Test("late error test", "1.0", \ARGV) {
         foreach string mode in ("direct", "pool", "server") {
             addTestCase(mode + ": start", \start(), mode);
-            foreach list<string> l in (("limit", "later"), ("result", "later"), ("result-next-pass",
-                    "later-next-pass"), ("limit", "later-error"), ("result", "later-error")) {
+            foreach list<string> l in (("limit", "later"), ("result", "later"), ("result", "later-next-pass"),
+                    ("limit", "later-error"), ("result", "later-error")) {
                 addTestCase(sprintf("%s: %s, then %s", mode, l[0], l[1]), \laterTest(), (mode, l[0], l[1]));
             }
             addTestCase(mode + ": a call gets its result when work of its own fails", \ownTest(), mode);
@@ -73,7 +88,12 @@ class LateErrorTest inherits QUnit::Test {
         }
         foreach string mode in ("pool", "direct") {
             addTestCase(mode + ": start", \start(), mode);
+            addTestCase(mode + ": the program is stopped before the last pass", \terminateBeforeTest(), mode);
             addTestCase(mode + ": the program is stopped in the last pass", \terminateTest(), mode);
+            if (mode == "pool") {
+                addTestCase(mode + ": the program is stopped before the result is converted",
+                    \terminateBeforeTest(), (mode, "object-then-hook"));
+            }
             addTestCase(mode + ": stop", \stop());
         }
         set_return_value(main());
@@ -85,19 +105,25 @@ class LateErrorTest inherits QUnit::Test {
         # the server's child processes load the app from the script
         setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
         setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
-        pool = new JavaScriptProgramPool("var exports = {};
+        pool = LateErrorTest::getPool(script, "");
+        other_pool = LateErrorTest::getPool(script, sprintf("globalThis.lateErrorApp = '%s';\n", OtherApp));
+        TypeScriptActionInterface::initApp("late-error", True);
+        TypeScriptActionInterface::initApp(OtherApp, True);
+    }
+
+    private static JavaScriptProgramPool getPool(string script, string source) {
+        return new JavaScriptProgramPool("var exports = {};
 async function runWithTimeout(promise, delay) {
     let timer;
     const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timed out')), delay); });
     return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
 }
-" + ReadOnlyFile::readTextFile(script), script, sub (JavaScriptProgram p) {
-            code c = bool sub () { LateErrorTest::pgm = p; return LateErrorTest::hook(); };
+" + source + ReadOnlyFile::readTextFile(script), script, sub (JavaScriptProgram p) {
+            code c = auto sub () { LateErrorTest::pgm = p; return LateErrorTest::hook(); };
             hooks += c;
             p.getGlobal().setProperty("lateErrorHook", c);
             p.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
         });
-        TypeScriptActionInterface::initApp("late-error", True);
     }
 
     globalTearDown() {
@@ -122,8 +148,8 @@ async function runWithTimeout(promise, delay) {
         assertFalse(TypeScriptActionInterface::checkServer());
     }
 
-    private static auto call(string action, string label) {
-        TypeScriptAppRestConnection conn({"name": label, "url": "tsrest-late-error://api.example.com",
+    private static auto call(string action, string label, string app = "late-error") {
+        TypeScriptAppRestConnection conn({"name": label, "url": sprintf("tsrest-%s://api.example.com", app),
             "opts": {"label": label}});
         return conn.getDataProvider().getChildProviderEx(action).doRequest({"label": label});
     }
@@ -189,9 +215,14 @@ async function runWithTimeout(promise, delay) {
         assertEq(count + 1, thrown());
     }
 
-    #! Makes the later call in a thread of its own, and returns what it gives
-    private hash<auto> laterInThread(code action) {
-        leave("result-hook");
+    #! Makes a call in a thread of its own, and returns what it gives
+    /** @param held the thread waits for its result only when this counter is zero
+        @param action the action
+        @param test called in each pass of the loop with \c True if the calling thread makes the pass, which it does
+        only after it has the result of the call; the wait for the result is made in another thread
+        @param app the app
+    */
+    private hash<auto> callInThread(*Counter held, string action, code test, string app = "late-error") {
         remove pgm;
         Queue q();
         Counter started(1);
@@ -199,35 +230,64 @@ async function runWithTimeout(promise, delay) {
             started.waitForZero();
             hash<auto> rv;
             try {
-                rv.result = LateErrorTest::call("later-next-pass-text", "second");
+                rv.result = LateErrorTest::call(action, "second", app);
             } catch (hash<ExceptionInfo> ex) {
                 rv.ex = ex;
             }
             q.push(rv);
         }();
-        hook = bool sub () { return action(tid); };
+        on_exit remove logger.held_tid;
+        if (held) {
+            logger.held = held;
+            logger.held_tid = tid;
+        }
+        hook = string sub () { return test(gettid() == tid, tid); };
         started.dec();
         return q.get();
+    }
+
+    #! Makes a call that leaves work, which then calls the test's code in the passes of the next call
+    private leaveHook(string app = "late-error") {
+        hook = string sub () { return "again"; };
+        assertEq(First, call("result-hook", First, app).label);
+        logger.messages = ();
     }
 
     #! The cancellation is raised to the thread after the pass, and not the error of the work
     cancelTest() {
         int count = thrown();
-        hash<auto> rv = laterInThread(bool sub (int tid) {
+        leaveHook();
+        hash<auto> rv = callInThread(NOTHING, "later-text", string sub (bool last_pass, int tid) {
+            if (!last_pass) {
+                return "again";
+            }
             # a thread cannot cancel itself
             Counter done(1);
             background sub () { cancel_thread(tid, "test"); done.dec(); }();
             defer_thread_cancel(\done.waitForZero());
-            return False;
+            return "fail";
         });
         assertEq("THREAD-CANCELLED", rv.ex.err);
         assertNRegex(First + " *$|late error of", sprintf("%N", rv.ex) + get_exception_string(rv.ex));
         assertEq(count + 1, thrown());
     }
 
-    #! The stop is raised, and not as an error of the program's code; the pool does not use the program again
+    #! The app whose program a test stops: the pool replaces it, and without a pool each test has an app of its own
+    private static string getApp(string mode, bool other) {
+        return mode == "direct" && other ? OtherApp : "late-error";
+    }
+
+    #! A stop in the last pass is raised, and not as an error of the program's code
     terminateTest(string mode) {
-        hash<auto> rv = laterInThread(bool sub (int tid) { pgm.terminate(); return True; });
+        string app = LateErrorTest::getApp(mode, False);
+        leaveHook(app);
+        hash<auto> rv = callInThread(NOTHING, "later-text", string sub (bool last_pass, int tid) {
+            if (!last_pass) {
+                return "again";
+            }
+            pgm.terminate();
+            return "stop";
+        }, app);
         # the stop was made in this case
         assertTrue(pgm && pgm.isTerminated());
         assertEq("JAVASCRIPT-PROGRAM-ERROR", rv.ex.err);
@@ -235,16 +295,48 @@ async function runWithTimeout(promise, delay) {
         assertNothing(rv.ex.arg);
         assertNothing(rv.ex.next);
         assertNothing(rv.result);
-        if (mode == "pool") {
-            JavaScriptInProcessPool ip = TypeScriptActionInterface::checkInProcessServer();
-            for (int i = 0; i < 3; ++i) {
-                assertEq("next", call("later", "next").label);
-            }
-            # there is one program, and not the one that was stopped
-            hash<InProcessProgramInfo> info = ip.get();
-            on_exit ip.release(info);
-            assertFalse(info.pgm.isTerminated());
-            assertNeq(pgm.uniqueHash(), info.id);
+        checkReplaced(mode);
+    }
+
+    #! A call that has its result when the program is stopped, before the last pass, returns the result
+    /** @param mode the mode
+        @param action the action; a result that the stopped program must convert cannot be returned
+    */
+    terminateBeforeTest(string mode, string action = "text-then-hook") {
+        # the calling thread goes on when the program is stopped, and finds the result of the call
+        Counter stopped(1);
+        *bool in_last_pass;
+        hash<auto> rv = callInThread(stopped, action, string sub (bool last_pass, int tid) {
+            in_last_pass = last_pass;
+            pgm.terminate();
+            stopped.dec();
+            return "stop";
+        }, LateErrorTest::getApp(mode, True));
+        assertEq(False, in_last_pass);
+        assertTrue(pgm && pgm.isTerminated());
+        if (action == "text-then-hook") {
+            assertNothing(rv.ex);
+            assertEq("second", rv.result);
+        } else {
+            assertEq("JAVASCRIPT-PROGRAM-ERROR", rv.ex.err);
+            assertNothing(rv.result);
         }
+        checkReplaced(mode);
+    }
+
+    #! The pool does not use a program again that was stopped
+    private checkReplaced(string mode) {
+        if (mode != "pool") {
+            return;
+        }
+        JavaScriptInProcessPool ip = TypeScriptActionInterface::checkInProcessServer();
+        for (int i = 0; i < 3; ++i) {
+            assertEq("next", call("later", "next").label);
+        }
+        # there is one program, and not the one that was stopped
+        hash<InProcessProgramInfo> info = ip.get();
+        on_exit ip.release(info);
+        assertFalse(info.pgm.isTerminated());
+        assertNeq(pgm.uniqueHash(), info.id);
     }
 }

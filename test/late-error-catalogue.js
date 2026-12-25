@@ -3,52 +3,46 @@
 //
 // A catalogue of a test app whose calls leave work in the program that throws an error after the call has ended
 
-const fs = require("fs");
-
-let due = 0;
 let thrown = 0;
 // throws an error with a property
 const fail = (label) => {
     ++thrown;
     throw Object.assign(new Error("late error of " + label), {"detail": {"value": label}});
 };
-// the time from the end of a call to its late error; the call must have ended by then, also on a loaded machine
-const Late = 700;
-// what is left of a call
-const leave = (label, ms) => {
-    due = Date.now() + ms;
-    setTimeout(() => fail(label), ms);
+// the left work throws its error in the next pass of the loop
+let due;
+// leaves work that makes a pass of the loop after the other until its error is due: no pass is made between two calls
+const leave = (label) => {
+    due = false;
+    const pass = () => { due ? fail(label) : setImmediate(pass); };
+    setImmediate(pass);
 };
-// makes a call in the pass of the loop after this one: the callback of a file operation started in a timer
-let file;
-const inNextPass = (code) => {
-    file = fs.openSync("/");
-    fs.close(file, code);
-};
-// waits, without an event of the loop, until the file operation has ended, so that its callback is ready
-const fileClosed = () => {
-    let end = Date.now() + 5000;
-    try {
-        while (Date.now() < end) { fs.fstatSync(file); }
-    } catch (e) {
-        // the descriptor is closed; the thread that closed it reports the end next
-    }
-    end = Date.now() + 50;
-    while (Date.now() < end) {}
-};
-// an event of the loop that comes at once: the call does not wait for the timer that it leaves
+// an event of the loop that comes at once, after the left work of an earlier call in the same pass
 const event = () => new Promise((resolve) => setImmediate(resolve));
-// ends after the left work is due, without an event of the loop
-const passDue = () => { while (Date.now() <= due + 5) {} };
 
+// calls the test's code in each pass of the loop until that code ends the wait: with "stop" when it has stopped the
+// program, or with "fail".  The test's code decides so by the thread that makes the pass
+const askTest = (label) => {
+    const rv = globalThis.lateErrorHook();
+    if (rv === "again") {
+        setImmediate(() => askTest(label));
+        return;
+    }
+    // the code of a stopped program ends here
+    while (rv === "stop") {}
+    fail(label);
+};
+
+// a program can register the app with another name
+const App = globalThis.lateErrorApp ?? "late-error";
 const opt = (name) => ({"type": "string", "display_name": name, "short_desc": name, "desc": name});
-const action = (name, code, mods) => ({"app": "late-error", "action": name, "display_name": name, "short_desc": name,
+const action = (name, code, mods) => ({"app": App, "action": name, "display_name": name, "short_desc": name,
     "desc": name, "action_code": 2, "api_function": code, "options": {"label": opt("label")}, ...mods});
 
 exports.actionsCatalogue = {
     registerAppActions: function(api) {
         api.registerApp({
-            "name": "late-error",
+            "name": App,
             "display_name": "Late Error",
             "short_desc": "Late error",
             "desc": "Late error",
@@ -56,49 +50,49 @@ exports.actionsCatalogue = {
             "logo": "PHN2Zy8+",
             "logo_file_name": "test.svg",
             "logo_mime_type": "image/svg+xml",
-            "rest": {"data": "json", "url": "tsrest-late-error://api.example.com"},
+            "rest": {"data": "json", "url": "tsrest-" + App + "://api.example.com"},
             "rest_modifiers": {"options": {"label": opt("label")}},
         });
         // does not end before its time limit
-        api.registerAction(action("limit", async (o) => { leave(o.label, 1000 + Late); await new Promise(() => {}); },
+        api.registerAction(action("limit", async (o) => { leave(o.label); await new Promise(() => {}); },
             {"io_timeout_secs": 1}));
         // ends with a result and leaves its work
         api.registerAction(action("result", async (o) => {
-            leave(o.label, Late);
+            leave(o.label);
             await event();
             return {"label": o.label};
         }));
-        // the later call
-        api.registerAction(action("later", async (o) => { passDue(); return {"label": o.label}; }));
+        // the later call, which ends without a pass of the loop
+        api.registerAction(action("later", async (o) => { due = true; return {"label": o.label}; }));
         // the later call, with an error of its own
-        api.registerAction(action("later-error", async (o) => { passDue(); throw new Error("own error"); }));
-        // leaves work that throws in the pass of the loop after the one that ends the next call: the timers of both are
-        // due in one pass, and the file operation started there ends in the next one
-        api.registerAction(action("result-next-pass", async (o) => {
-            due = Date.now() + Late;
-            setTimeout(() => inNextPass(() => fail(o.label)), Late);
+        api.registerAction(action("later-error", async (o) => { due = true; throw new Error("own error"); }));
+        // the later call, which ends in a pass of the loop: the left work, which ran before in this pass, throws in the
+        // next one
+        api.registerAction(action("later-next-pass", async (o) => {
             await event();
+            due = true;
             return {"label": o.label};
         }));
-        const nextPass = async (value) => {
-            // due after the timer of the left work, and in the same pass
-            const at = due + 10;
-            const rv = new Promise((resolve) => setTimeout(() => { fileClosed(); resolve(value); }, at - Date.now()));
-            while (Date.now() <= at + 5) {}
-            return rv;
-        };
-        api.registerAction(action("later-next-pass", (o) => nextPass({"label": o.label})));
-        // its result needs no conversion by the program after the call
-        api.registerAction(action("later-next-pass-text", (o) => nextPass(o.label)));
-        // leaves work that calls the test's code before it throws; it does not end while that code returns true
+        // leaves work that calls the test's code in the passes of the later call
         api.registerAction(action("result-hook", async (o) => {
-            due = Date.now() + Late;
-            setTimeout(() => inNextPass(() => { while (globalThis.lateErrorHook()) {} fail(o.label); }), Late);
+            setImmediate(() => askTest(o.label));
             await event();
             return {"label": o.label};
         }));
-        // leaves work and ends after it is due
-        api.registerAction(action("own", async (o) => { leave(o.label, 20); passDue(); return {"label": o.label}; }));
+        // the later call; its result needs no conversion by the program after the call
+        api.registerAction(action("later-text", async (o) => { await event(); return o.label; }));
+        // calls the test's code in the pass that gives the result, after everything that waits for the result has run
+        api.registerAction(action("text-then-hook", (o) => new Promise((resolve) => {
+            setImmediate(() => resolve(o.label));
+            setImmediate(() => askTest(o.label));
+        })));
+        // the same with a result that the program must convert after the call
+        api.registerAction(action("object-then-hook", (o) => new Promise((resolve) => {
+            setImmediate(() => resolve({"label": o.label}));
+            setImmediate(() => askTest(o.label));
+        })));
+        // leaves work whose error is due when the call ends
+        api.registerAction(action("own", async (o) => { leave(o.label); due = true; return {"label": o.label}; }));
         // the number of errors thrown
         api.registerAction(action("thrown", async () => { await event(); return {thrown}; }));
     },

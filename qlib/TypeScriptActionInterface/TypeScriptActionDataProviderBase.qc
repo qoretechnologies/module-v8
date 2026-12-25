@@ -579,7 +579,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         left in the program.  It is not raised, and one message without its details is logged.  A thread with too little
         stack left for the event loop skips the pass.
 
-        A stop of the program is raised.  A cancellation of the thread or an interrupt of the caller stays set.
+        A stop of the program during this pass is raised.  The pass is not made in a program that was stopped before it:
+        the call then keeps its result, unless the program must still convert it.
+
+        A cancellation of the thread or an interrupt of the caller stays set.
 
         @param js the program of the call
         @param label the label of the call for the log message
@@ -661,7 +664,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             # upstream keep-alive idle timeout (~15s) when the connection is left open after the response
             # a terminated program (the call was stopped or timed out) is not spun again: it refuses every entry, and
             # the error that ended the wait is the one reported (qoretechnologies/qore#7284)
-            # this pump never turns a call that has its result into an error; see spinAfterCall()
+            # an exception of work that is left in the program does not turn a call that has its result into an error,
+            # and a stop of the program does so only during this pass; see spinAfterCall()
             on_exit if (!js.isTerminated()) {
                 TypeScriptActionDataProviderBase::spinAfterCall(js, api.label);
             }
