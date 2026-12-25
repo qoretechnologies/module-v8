@@ -8,6 +8,7 @@ import {
   wasNeverSent,
 } from '../global/helpers/unconfirmed-request';
 import { inventedConnection } from './helpers/invented-values';
+import { answerOf } from './helpers/writing-calls';
 import { IScenario, StandInService, TOutcome } from './helpers/stand-in-service';
 
 const service = new StandInService();
@@ -402,5 +403,51 @@ describe('a connection counts as never opened', () => {
     ['not if the error does not tell', new Error('connect ECONNREFUSED'), false],
   ])('%s', (_, error, expected) => {
     expect(wasNeverSent(error)).toBe(expected);
+  });
+});
+
+describe('writes that follow another one', () => {
+  it.each<[TOutcome, number]>([
+    [429, 2],
+    [503, 1],
+    ['close', 1],
+  ])('of Google Sheets cells after %s: %s request(s)', async (outcome, times) => {
+    const { writes, error } = await run(
+      'google-sheets',
+      'create_spreadsheet_column',
+      { spreadsheet_id: 's', sheet_id: '7', column_title: 'c', column_index: 0 },
+      {
+        answer: answerOf('google-sheets'),
+        write: (count) => (count === 2 ? outcome : 200),
+      }
+    );
+    expect(writes.filter((write) => write === writes[1])).toHaveLength(times);
+    expect(!error).toBe(outcome === 429);
+  });
+});
+
+describe('a registration at Patreon', () => {
+  it.each<TOutcome>([429, 503, 'close'])('is sent once also after %s', async (outcome) => {
+    const trigger = require('../apps/patreon')
+      .default('en')
+      .actions.find((item: any) => item.webhook_register);
+    const opts = { campaignId: 'c', trigger: 'posts:publish' };
+    const { writes, error } = await service.run(
+      {
+        headers: NOW,
+        answer: () => ({ data: { id: '1', attributes: { secret: 's' } } }),
+        write: (count) => (count === 1 ? outcome : 200),
+      },
+      () =>
+        trigger.webhook_register(
+          { conn_opts: inventedConnection, opts, data: opts },
+          'https://hook.example.com/x'
+        )
+    );
+    expect(writes).toHaveLength(1);
+    expect(error).toBeDefined();
+    if (outcome !== 429) {
+      expect(error?.message).toContain(TEXT);
+    }
   });
 });

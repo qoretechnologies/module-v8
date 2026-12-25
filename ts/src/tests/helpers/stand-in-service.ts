@@ -33,6 +33,14 @@ interface IRun extends IScenario {
 }
 
 const READS = ['GET', 'HEAD', 'OPTIONS'];
+/** Services that take a search or a report as a POST request */
+const READING_PATH = /\/(search|query|suiteql|reports\/custom)([/?]|$)/;
+const READING_BODY = /^\{"query":"\s*(query\b|\{)/;
+
+const isWrite = (method: string, url: string, body: string) =>
+  !READS.includes(method) &&
+  !(method === 'POST' && (READING_PATH.test(url) || READING_BODY.test(body)));
+
 const runs = new AsyncLocalStorage<string>();
 
 /**
@@ -171,7 +179,7 @@ export class StandInService {
   private handle(request: http.IncomingMessage, response: http.ServerResponse, body: string) {
     const run = this.runs.get(String(request.headers['x-run']));
     const method = request.method!;
-    const write = !READS.includes(method);
+    const write = isWrite(method, request.url!, body);
     if (!run) {
       request.socket.destroy();
       return;
