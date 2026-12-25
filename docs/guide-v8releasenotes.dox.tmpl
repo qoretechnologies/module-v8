@@ -11,6 +11,8 @@
     - a JavaScript program's memory clean-up is finished before its environment is freed
 
     @section v8_2_2 v8 Module Version 2.2
+    - @b Behaviour @b change: the Slack action "upload file" sends the bytes of the file; before, it sent them as JSON
+      text; an empty file, which Slack does not accept, is refused before anything is sent
     - @b Behaviour @b change: the Firebase action "upload file" stores the bytes of the file; before, it sent a short JSON
       text in their place; with metadata, it uses an upload of the type \c multipart
     - a @ref v8restricted "restricted program" finds the files that the field \c exports of a package names, also for a

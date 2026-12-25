@@ -52,11 +52,18 @@ const UploadFile = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: SlackError,
     });
 
+    if (typeof file.content !== 'string') {
+      throw new SlackError('Failed to upload file: the file has no content');
+    }
+
     const filename = obj?.filename || file.name || 'file';
     const comment = obj?.comment;
 
     // Decode base64 content to get the actual file buffer
     const fileBuffer = Buffer.from(file.content, 'base64');
+    if (!fileBuffer.length) {
+      throw new SlackError('Failed to upload file: Slack does not accept an empty file');
+    }
 
     try {
       // Step 1: Get upload URL from Slack
@@ -85,17 +92,19 @@ const UploadFile = QoreAppCreator.createLocalizedAction<typeof options>({
       const uploadUrl = getUrlResponse.data.upload_url;
       const fileId = getUrlResponse.data.file_id;
 
-      // Step 2: Upload file content to the external URL
-      await QorusRequest.post(
-        {
-          headers: {
-            'Content-Type': file.mime_type || 'application/octet-stream',
-          },
-          path: '',
-          data: fileBuffer,
-        },
-        { url: uploadUrl, endpointId: SLACK_APP_NAME }
-      );
+      // Step 2: Upload the bytes of the file to the external URL; QorusRequest would send them as JSON
+      const uploadResponse = await fetch(uploadUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': file.mime_type || 'application/octet-stream' },
+        body: fileBuffer,
+      });
+      // an answer that breaks off is an error too
+      await uploadResponse.text();
+      if (uploadResponse.status !== 200) {
+        throw new SlackError(
+          `Slack did not accept the content of the file (HTTP status ${uploadResponse.status})`
+        );
+      }
 
       // Step 3: Complete the upload and share to channel
       // This endpoint expects JSON body

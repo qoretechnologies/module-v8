@@ -15,7 +15,7 @@ globalThis.fetch = (input, init) => {
 };
 
 const apps = {};
-for (const name of ["firebase"]) {
+for (const name of ["firebase", "slack"]) {
     apps[name] = require("DIST/apps/" + name).default("en");
 }
 

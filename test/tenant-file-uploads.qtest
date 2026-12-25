@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: MIT
 #
 # Actions of shipped apps that store a file, in a tenant's program and in the main system: the service gets the bytes
-# of the file.  More rows are in ts/src/tests/firebase-upload.test.ts.
+# of the file.  More rows are in ts/src/tests/firebase-upload.test.ts and
+# ts/src/tests/slack-upload.test.ts.
 # Run with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT set to the built catalogue (ts/dist/index.js).
 %modern
 %no-child-restrictions
@@ -37,6 +38,9 @@ class UploadServer {
         #! The answers of the services, by the start of the path
         const Answers = {
             "/storage.googleapis.com/upload/": {"name": "stored", "bucket": "b", "size": "1"},
+            "/slack.com/api/files.getUploadURLExternal": {"ok": True, "upload_url": "https://files.slack.com/upload/x",
+                "file_id": "F1"},
+            "/slack.com/api/files.completeUploadExternal": {"ok": True, "files": ()},
         };
     }
 
@@ -118,6 +122,13 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, hash<a
                 "args": {"project_id": "p", "bucket": "b", "file_path": "dir/a.bin"},
                 "path": "/storage.googleapis.com/upload/storage/v1/b/b/o",
                 "empty": True,
+            },
+            "slack": {
+                "call": "upload_file",
+                "args": {"channel": "C1"},
+                "path": "/files.slack.com/upload/x",
+                # the request for the URL
+                "before": 1,
             },
         };
     }
