@@ -52,7 +52,7 @@
 %requires uuid
 
 module TypeScriptActionInterface {
-    version = "1.1";
+    version = "1.1.1";
     desc = "User module providing an API for Qore DataProvider app actions in TypeScript";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -354,6 +354,12 @@ rest_modifiers: {
 */
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
+
+    @section TypeScriptActionInterface_v1_1_1 TypeScriptActionInterface v1.1.1
+    - the actions of an app are registered one after the other, where each one registered the next inside its own
+      registration, so that an app with many actions needed a large stack and actions could be missing
+    - @ref TypeScriptActionInterface::TypeScriptActionInterface::initAppAction() "initAppAction()" registers only the
+      action that it names; before, it also registered the other pending actions of the app
 
     @section typescriptactioninterfaceupcoming Upcoming release
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for

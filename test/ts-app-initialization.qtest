@@ -29,6 +29,12 @@ class AppInitializationTest inherits QUnit::Test {
         const CatalogueEnv = ("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT", "QORE_TYPESCRIPT_ACTION_SCRIPTS",
             "QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS", "QORE_DATA_PROVIDERS", "QORE_CONNECTION_PROVIDERS",
             "QORE_DATASOURCE_PROVIDERS", "QORE_PROVIDER_INDEX_DIR");
+
+        #! more actions than any app of the catalogue has
+        const ManyActions = 100;
+
+        #! the stack of a thread that registers them, in bytes; one registration inside another takes at least 64 KiB
+        const SmallStack = 2 * 1024 * 1024;
     }
 
     constructor() : Test("TypeScript app initialization", "1.0") {
@@ -47,6 +53,10 @@ class AppInitializationTest inherits QUnit::Test {
         addTestCase("action failures retain their action identity", \actionFailureTest());
         addTestCase("module loading survives app initialization failure", \moduleLoadTest());
         addTestCase("HubSpot without a schema snapshot", \hubspotTest());
+        addTestCase("the actions of a large app are registered one after the other", \manyActionsTest());
+        addTestCase("an action that fails does not stop the others", \manyActionsFailureTest());
+        addTestCase("the first action of an app that the catalogue has not started", \manyActionsPendingAppTest());
+        addTestCase("naming one action registers only this action", \oneActionTest());
         set_return_value(main());
     }
 
@@ -315,6 +325,142 @@ class AppInitializationTest inherits QUnit::Test {
         assertEq(names[1], data.failures[0].app);
         assertEq("FIXTURE-LOAD-ERROR", data.failures[0].error);
         assertEq("Install the app resource", data.failures[0].description);
+    }
+
+    #! Registers the actions of an app, which are initialized when they are used, and returns their names in order
+    private list<string> addActions(string app, JavaScriptProgramPool pool, *string unsupported) {
+        list<string> names = map sprintf("action%03d", $1), xrange(ManyActions);
+        foreach string name in (names) {
+            hash<auto> info = actionInfo(app);
+            info.action = name;
+            if (name == unsupported) {
+                info.action_code = 999;
+            }
+            TypeScriptActionInterface::registerAction(info, pool);
+        }
+        return names;
+    }
+
+    #! Calls a closure in a thread whose stack is too small for a depth that grows with the number of actions
+    private onSmallStack(code call) {
+        Queue result();
+        {
+            int size = get_default_thread_stack_size();
+            set_default_thread_stack_size(SmallStack);
+            on_exit set_default_thread_stack_size(size);
+            background sub () {
+                try {
+                    call_function(call);
+                    result.push(NOTHING);
+                } catch (hash<ExceptionInfo> ex) {
+                    result.push(sprintf("%s: %s", ex.err, ex.desc));
+                }
+            }();
+        }
+        assertNothing(result.get());
+    }
+
+    #! The names of the registered actions of an app, in the order of their registration
+    private list<string> registeredActions(string app) {
+        return (map $1.action, DataProviderActionCatalog::getActionsNoInit(app)) ?? ();
+    }
+
+    #! The registration of an action does not register the next one inside its own
+    private manyActionsTest() {
+        hash<string, code> uses = {
+            "getAppEx": sub (string app) { DataProviderActionCatalog::getAppEx(app); },
+            "getActionHashEx": sub (string app) { DataProviderActionCatalog::getActionHashEx(app); },
+            "initApp": sub (string app) { TypeScriptActionInterface::initApp(app, True); },
+            "checkAppActions": sub (string app) { TypeScriptActionInterface::checkAppActions(app); },
+        };
+        JavaScriptProgramPool pool("", "many-actions.js", sub (JavaScriptProgram pgm) {});
+        foreach hash<auto> use in (uses.pairIterator()) {
+            string app = "ManyActions-" + get_random_string(8);
+            on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+            TypeScriptActionInterface::registerApp(appInfo(app), pool);
+            list<string> names = addActions(app, pool);
+            assertEq((), registeredActions(app), use.key + ": before the first use");
+            onSmallStack(sub () { call_function(use.value, app); });
+            assertEq((), DataProviderActionCatalog::getInitializationFailures((app,)), use.key);
+            assertEq(names, registeredActions(app), use.key + ": all actions, in their order");
+        }
+    }
+
+    private manyActionsFailureTest() {
+        JavaScriptProgramPool pool("", "many-actions-failure.js", sub (JavaScriptProgram pgm) {});
+        string app = "ManyActionsFailure-" + get_random_string(8);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        TypeScriptActionInterface::registerApp(appInfo(app), pool);
+        string failed = "action050";
+        list<string> names = addActions(app, pool, failed);
+        onSmallStack(sub () { DataProviderActionCatalog::getAppEx(app); });
+        assertEq((failed + ": TYPESCRIPT-ACTION-ERROR",),
+            (map $1.action + ": " + $1.error, DataProviderActionCatalog::getInitializationFailures((app,))));
+        assertEq((select names, $1 != failed), registeredActions(app));
+    }
+
+    #! The actions of an app that another module registered are registered at once; the first one starts the app
+    private manyActionsPendingAppTest() {
+        JavaScriptProgramPool pool("", "many-actions-pending.js", sub (JavaScriptProgram pgm) {});
+        string app = "ManyActionsPending-" + get_random_string(8);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        int started = 0;
+        DataProviderActionCatalog::registerPendingApp(app, sub () {
+            ++started;
+            DataProviderActionCatalog::registerApp(<DataProviderAppInfo>{
+                "name": app,
+                "display_name": app,
+                "short_desc": app,
+                "desc": app,
+                "groups": (AppGroup::ApiIntegration,),
+                "logo": "<svg/>",
+                "logo_file_name": "fixture.svg",
+                "logo_mime_type": MimeTypeSvg,
+                "dynamic": True,
+            });
+        });
+        TypeScriptActionInterface::registerExistingApp({"name": app, "module": "DiscordDataProvider"}, pool);
+        assertEq(0, started, "the app is not started before its first action");
+        list<string> names = addActions(app, pool);
+        assertEq(1, started);
+        assertEq((), DataProviderActionCatalog::getInitializationFailures((app,)));
+        assertEq(names, registeredActions(app));
+        # an app that the catalogue does not know
+        string unknown = "ManyActionsUnknown-" + get_random_string(8);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(unknown);
+        TypeScriptActionInterface::registerExistingApp({"name": unknown, "module": "DiscordDataProvider"}, pool);
+        assertThrows("TYPESCRIPT-ACTION-ERROR", "application \"" + unknown + "\" is not registered", sub () {
+            TypeScriptActionInterface::registerAction(actionInfo(unknown), pool);
+        });
+    }
+
+    #! Naming one action registers this action; the others are registered when they are used
+    private oneActionTest() {
+        JavaScriptProgramPool pool("", "one-action.js", sub (JavaScriptProgram pgm) {});
+        string app = "OneAction-" + get_random_string(8);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        TypeScriptActionInterface::registerApp(appInfo(app), pool);
+        list<string> names = addActions(app, pool);
+        hash<auto> info = actionInfo(app);
+        info.action = "answer";
+        info.api_function = int sub (*hash<auto> req, *hash<auto> opts, *hash<auto> ctx) { return 42; };
+        TypeScriptActionInterface::registerAction(info, pool);
+        push names, info.action;
+        # an action is initialized once: True means that it was pending until this call
+        assertTrue(TypeScriptActionInterface::initAppAction(app, names[5]));
+        assertEq((names[5],), registeredActions(app));
+        assertFalse(TypeScriptActionInterface::initAppAction(app, names[5]));
+        assertTrue(TypeScriptActionInterface::initAppAction(app, names[3]));
+        assertEq((names[5], names[3]), registeredActions(app));
+        # a reader of the catalogue that names an action gets it, and no other one is registered
+        assertEq(names[7], DataProviderActionCatalog::getAppActionEx(app, names[7]).action);
+        list<string> used = (names[5], names[3], names[7]);
+        assertEq(used, registeredActions(app));
+        # the provider of the app registers the others before it returns the one that is used
+        AbstractDataProvider prov = TypeScriptActionInterface::getAppDataProvider(app).getChildProviderEx("answer");
+        assertEq(42, prov.doRequest());
+        assertEq(used + (select names, !inlist($1, used)), registeredActions(app));
+        assertEq((), DataProviderActionCatalog::getInitializationFailures((app,)));
     }
 }
 %else

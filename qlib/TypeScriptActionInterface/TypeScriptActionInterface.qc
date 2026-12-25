@@ -3264,6 +3264,24 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             "type %y", v.type());
     }
 
+    #! Returns the app of an action that is being registered
+    /** The registration of an action needs its app, not the app's other actions.  The application getters of the
+        catalogue complete the app: from here, they would register the next pending action inside the registration of
+        this one, and that one the next, so that the depth of the stack would grow with the number of actions.  They
+        are called only for an app that the catalogue has not registered yet, which registers it; then every nested
+        registration finds it here.
+
+        @throw APP-ERROR the app is not registered
+    */
+    private:internal static hash<DataProviderAppInfo> getAppForRegistration(string name) {
+        foreach hash<DataProviderAppInfo> app in (DataProviderActionCatalog::getAllAppsNoInit()) {
+            if (app.name == name) {
+                return app;
+            }
+        }
+        return DataProviderActionCatalog::getAppEx(name);
+    }
+
     #! Returns the path to the data provider
     private:internal static generateDataProvider(reference<hash<auto>> action, JavaScriptProgramPool pool) {
         # Normalize swagger_* aliases to openapi_* (openapi_* are the primary property names)
@@ -3278,7 +3296,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         {
             on_error rethrow "TYPESCRIPT-ACTION-ERROR", sprintf("Error registering action %y: %s: %s", action.action,
                 $1.err, $1.desc);
-            app = DataProviderActionCatalog::getAppEx(action.app);
+            app = TypeScriptActionInterface::getAppForRegistration(action.app);
         }
         string appname = action.app.lwr();
         *AbstractRestSchemaValidator schema;
