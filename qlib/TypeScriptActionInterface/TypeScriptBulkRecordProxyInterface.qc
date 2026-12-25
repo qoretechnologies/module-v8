@@ -1,7 +1,7 @@
 # -*- mode: qore; indent-tabs-mode: nil -*-
 #! Qore TypeScriptActionInterface module definition
 
-/*  TypeScriptBulkRecordProxyInterface.qc Copyright 2024 - 2025 Qore Technologies, s.r.o.
+/*  TypeScriptBulkRecordProxyInterface.qc Copyright 2024 - 2026 Qore Technologies, s.r.o.
 
     Permission is hereby granted, free of charge, to any person obtaining a
     copy of this software and associated documentation files (the "Software"),
@@ -35,6 +35,8 @@ public class TypeScriptBulkRecordProxyInterface inherits AbstractDataProviderBul
         *JavaScriptProgramProxy proxy;
         *hash<auto> first_block;
         bool have_first_block;
+        # the code and the text of the error that ended the search
+        *hash<auto> failure;
     }
 
     #! Creates the object from the arguments
@@ -71,8 +73,14 @@ public class TypeScriptBulkRecordProxyInterface inherits AbstractDataProviderBul
         - This call moves the internal record pointer forward, therefore multiple calls of this methods will
           return different results as long as data is available
         - The first hash key must be assigned to a list and cannot be assigned to a constant value
+        - After an error, every further call raises an error with the same code without asking the helper process; see
+          TypeScriptBulkRecordInterface::getValueImpl()
     */
     *hash<auto> getValueImpl() {
+        # before all other checks, so that an error is never followed by the end of the search
+        if (failure) {
+            TSAI::throwSearchFailure(failure);
+        }
         if (have_first_block) {
             remove have_first_block;
             *hash<auto> block = remove first_block;
@@ -82,7 +90,18 @@ public class TypeScriptBulkRecordProxyInterface inherits AbstractDataProviderBul
         if (!proxy) {
             return;
         }
-        *hash<auto> rv = proxy.getRecords(id);
+        *hash<auto> rv;
+        # the search counts as failed until the block is there; see TypeScriptBulkRecordInterface::getValueImpl()
+        failure = TSAI::SearchEndedError;
+        try {
+            rv = proxy.getRecords(id);
+            remove failure;
+        } catch (hash<ExceptionInfo> ex) {
+            defer_thread_cancel(sub () {
+                failure = TSAI::getSearchFailure(ex);
+            });
+            rethrow;
+        }
         if (!rv.firstValue().lsize()) {
             TSAI::info("Search %y complete", id);
             release();

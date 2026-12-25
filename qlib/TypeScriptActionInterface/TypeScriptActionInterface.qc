@@ -7032,6 +7032,38 @@ class TSAI inherits TypeScriptActionInterface {
         }
     }
 
+    #! The error of a search while a call of it runs, and after one that ended before its own error could be kept
+    const SearchEndedError = {
+        "err": "SEARCH-ERROR",
+        "desc": "another call of this search is running, or the last one did not end normally; start the search again",
+    };
+
+    #! The error of a search after a call that ended as its thread was cancelled or its program was stopped
+    const SearchCancelledError = {
+        "err": "SEARCH-ERROR",
+        "desc": "an earlier call of this search was cancelled or stopped; start the search again",
+    };
+
+    #! Returns the error that every further call of a search raises after the given one: its code and its text
+    /** The data of errors are left out.  A cancelled thread and a stopped program concern only the call that they ended:
+        the code would tell a later caller that it is cancelled itself
+    */
+    static hash<auto> getSearchFailure(hash<ExceptionInfo> ex) {
+        if (ex.err == "THREAD-CANCELLED" || ex.err == "PROGRAM-INTERRUPTED") {
+            return SearchCancelledError;
+        }
+        ex = TypeScriptProxy::withoutErrorData(TSAI::withoutChildData(ex));
+        return {"err": ex.err, "desc": ex.desc};
+    }
+
+    #! Raises the error of a search that has ended with one; if the calling thread is cancelled, that comes first
+    static throwSearchFailure(hash<auto> failure) {
+        if (thread_cancelled()) {
+            throw "THREAD-CANCELLED", "the thread was cancelled while it read the records of a search";
+        }
+        throw failure.err, failure.desc;
+    }
+
     #! The codes of errors whose text has names only, and is kept in the error of a type; see rethrowTypeError()
     const TypeErrorsKept = {
         "APP-ERROR": True,

@@ -39,6 +39,8 @@ public class TypeScriptBulkRecordInterface inherits AbstractDataProviderBulkReco
         TypeScriptActionRecordBasedDataProvider prov;
         *hash<DataContextInfo> cctx;
         *hash<DataProviderExpression> where_exp;
+        # the code and the text of the error that ended the search
+        *hash<auto> failure;
     }
 
     #! Creates the object from the arguments
@@ -79,8 +81,31 @@ public class TypeScriptBulkRecordInterface inherits AbstractDataProviderBulkReco
         - This call moves the internal record pointer forward, therefore multiple calls of this methods will
           return different results as long as data is available
         - The first hash key must be assigned to a list and cannot be assigned to a constant value
+        - After an error, every further call raises an error with the same code without calling the app: the app can
+          have moved on by a block that was not received, for example when its answer came after the time limit.  After
+          a call that was cancelled or stopped, the code is \c SEARCH-ERROR, unless the calling thread is cancelled
     */
     *hash<auto> getValueImpl() {
+        if (failure) {
+            TSAI::throwSearchFailure(failure);
+        }
+        # the search counts as failed until the block is there: a cancelled thread or a stopped program can also end the
+        # catch block below
+        failure = TSAI::SearchEndedError;
+        try {
+            *hash<auto> rv = readBlock();
+            remove failure;
+            return rv;
+        } catch (hash<ExceptionInfo> ex) {
+            defer_thread_cancel(sub () {
+                failure = TSAI::getSearchFailure(ex);
+            });
+            rethrow;
+        }
+    }
+
+    #! Reads the next block that has records after the filter; returns @ref nothing at the end of the search
+    private:internal *hash<auto> readBlock() {
         # without a function for its records, a search has none
         while (get_records) {
             auto results = TypeScriptActionDataProviderBase::execAsyncValueArgs(
