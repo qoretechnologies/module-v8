@@ -53,7 +53,7 @@
 %requires uuid
 
 module TypeScriptActionInterface {
-    version = "1.1";
+    version = "1.3";
     desc = "User module providing an API for Qore DataProvider app actions in TypeScript";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -546,7 +546,7 @@ rest_modifiers: {
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
-    @section typescriptactioninterfaceupcoming Upcoming release
+    @section TypeScriptActionInterface_v1_3 TypeScriptActionInterface v1.3
     - the connections of an app that declares I/O that the sandbox does not control (\c external_io without
       \c sandbox_aware) refuse sandboxed code with \c APP-SANDBOX-ACCESS-DENIED, however the app was started; see
       @ref typescriptactioninterface_external_io
@@ -596,8 +596,6 @@ rest_modifiers: {
       QuickBooks apps check the form of the account values, and a Zoho CRM connection takes the data center by the
       code that Zoho's answer names, such as \c "us"
       (see @ref typescriptactioninterface_oauth2_answer)
-    - actions can override nested request fields and use JSON when an operation declares no media type, without
-      changing the published REST schema or the request types of other actions
     - the REST schema of an app is published for the whole process when the app is registered, so that the options and
       the request types of the app's actions are complete for every caller also after code in a sandbox read them first;
       an app that is registered on its first use is registered as the module's own code, whoever uses it first
@@ -650,20 +648,6 @@ rest_modifiers: {
     - @b behaviour @b change: a call of a tenant that needs the data context of the thread is refused with
       \c TS-TENANT-ERROR if the data context is not plain data, and so is any other call of an app's function with
       arguments on a thread that serves a call of a tenant (see @ref TypeScriptActionInterface::TenantActionRunner)
-    - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
-      \c sandbox-quickbooks, and reject unknown instance types
-      (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)
-    - Mautic and ActiveCampaign connections use the instance URL directly, and the post-auth functions of Quickbooks
-      and ZohoCRM leave the URL to the connection template
-      (<a href="https://github.com/qoretechnologies/qore/issues/9852">issue 9852</a>)
-    - the error of an app's post-auth function (\c set_options_post_auth, \c set_options_post_auth_code) is raised
-      as \c CONNECTION-OPTION-ERROR or \c TYPESCRIPT-POST-AUTH-ERROR with the app's display name and the function's
-      own message, where it was only logged and the connection went on without the function's options, so that an
-      invalid option of a self-hosted server gave an error about a URL that the user never entered; a connection that
-      sandboxed code creates calls the function in the tenant's program, where the call was refused and the
-      connection went on without its options; a connection created with a configuration without options no longer
-      fails with \c RUNTIME-TYPE-ERROR (see @ref typescriptactioninterface_connection_errors)
-      (<a href="https://github.com/qoretechnologies/qore/issues/8493">issue 8493</a>)
     - a command that ends without its complete answer (its thread is cancelled, for example, or a dynamic type or
       options call exceeds its time) ends the \c ts-proxy child process, and the next command starts a new one; every
       answer has the number of its command
@@ -682,6 +666,58 @@ rest_modifiers: {
       provider set its client
     - an observer of an event that is added while the setup of the event fails gets its events from a new child process
       or is told that they have ended
+    - the Amazon apps can't be used in a workspace yet: their calls are refused with
+      \c TS-TENANT-APP-UNSUPPORTED
+    - an action whose request or answer is converted by a function of the app is refused before anything is sent if the
+      calling code may not run the app's functions; before, the service had acted when the call failed with
+      \c INVALID-FUNCTION-ACCESS (see @ref typescriptactioninterface_tenants)
+    - a compressed response of a tenant's request can be read by libraries that unpack it by its headers, such as
+      node-fetch, which the libraries of the Airtable and QuickBooks apps use to ask for compressed responses (see
+      @ref typescriptactioninterface_tenants)
+    - the error of a request to a URL with user information says that the address is to be entered without it
+    - a first poll that fails, of a trigger for new or updated items, is reported to the host as well and is tried
+      again after the usual interval
+    - The functions of an action's \c override_options (allowed values, allowed values of list elements, default
+      values, dynamic types and dependent options) are registered with the action, as those of its \c options are, and
+      the programs of tenants and of the in-process pool have them.  Once the action is registered, sandboxed code
+      gets their values also if no other code has read the type of the action, except for an action that overrides a
+      field inside an option of the REST schema (\c "from.id"); such a call failed with \c TS-TENANT-ERROR or
+      \c ASYNC-CALL-ERROR, as the functions were registered only when the type was read.  Fields with the same name in
+      two override options (\c "from.kind" and \c "to.kind", or in the types of two options) use their own functions,
+      where both used those of the last one
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/396">issue 396</a>)
+    - A new data provider of an action with a REST schema whose type was read before also gives the allowed values of
+      list elements, the default values by the name of the option and the dependent options of \c override_options,
+      which were missing without an error; only the allowed values were there.  A request with such a provider is
+      therefore also checked with the dependent options, whose functions are called before it is sent, as with the
+      provider that read the type first.  Such a provider also knows which options an option depends on
+      (\c depends_on): the function of the option was called without their values
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/396">issue 396</a>)
+    - Sandboxed code gets the dependent options of an action also while the in-process pool is enabled but not
+      started; the call failed with \c SANDBOX-REGISTRATION-ERROR
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/396">issue 396</a>)
+
+    @section typescriptactioninterfaceupcoming Upcoming release
+    - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
+      \c sandbox-quickbooks, and reject unknown instance types
+      (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)
+    - Mautic and ActiveCampaign connections use the instance URL directly, and the post-auth functions of Quickbooks
+      and ZohoCRM leave the URL to the connection template
+      (<a href="https://github.com/qoretechnologies/qore/issues/9852">issue 9852</a>)
+    - actions can override nested request fields and use JSON when an operation declares no media type, without
+      changing the published REST schema or the request types of other actions
+    - an answer that a library makes again from a stream of its body (<tt>new Response(stream)</tt>), as axios does if
+      it has a limit for the size of a response, is read right in a tenant's program: 10 actions of the SendGrid app
+      gave the text <tt>[object ReadableStream]</tt>, an empty list or nothing, 7 lists of values reported an error and
+      the other 6 were empty (<a href="https://github.com/qoretechnologies/module-v8/issues/405">issue 405</a>)
+    - the error of an app's post-auth function (\c set_options_post_auth, \c set_options_post_auth_code) is raised
+      as \c CONNECTION-OPTION-ERROR or \c TYPESCRIPT-POST-AUTH-ERROR with the app's display name and the function's
+      own message, where it was only logged and the connection went on without the function's options, so that an
+      invalid option of a self-hosted server gave an error about a URL that the user never entered; a connection that
+      sandboxed code creates calls the function in the tenant's program, where the call was refused and the
+      connection went on without its options; a connection created with a configuration without options no longer
+      fails with \c RUNTIME-TYPE-ERROR (see @ref typescriptactioninterface_connection_errors)
+      (<a href="https://github.com/qoretechnologies/qore/issues/8493">issue 8493</a>)
     - an app's \c ping_response_errors REST modifier declares the errors that its API reports in a successful
       response; the connection's ping, synchronous or polled, fails with the rule's message, where a connection with
       a refused login (Odoo's JSON-RPC answers a wrong password with HTTP 200) passed its test (see
@@ -717,8 +753,7 @@ rest_modifiers: {
       for tenants that a sandbox governs, in restricted programs of their own, with plain data, the network only through
       the tenant's sandbox, and time, memory and concurrency limits; see @ref typescriptactioninterface_tenants
       (<a href="https://github.com/qoretechnologies/qore/issues/6845">issue 6845</a>); their event actions run as
-      event sources whose events the host pulls.  The Amazon apps can't be used in a workspace yet: their calls are
-      refused with \c TS-TENANT-APP-UNSUPPORTED
+      event sources whose events the host pulls
     - a call of trusted code for a tenant's connection (a host's REST handler, flow or test engine) also runs in the
       tenant's program: the host's tenant context resolver is asked for the connection of every call, and decides
       from the connection, not from the calling thread
@@ -769,45 +804,13 @@ rest_modifiers: {
       header this way instead of copying the token into \c ping_headers with a post-auth-code function: the ping
       replaces a token on a thread where such a function cannot be called, so the copy stayed that of the token
       before (qoretechnologies/qorus#1125).
-    - an action whose request or answer is converted by a function of the app is refused before anything is sent if the
-      calling code may not run the app's functions; before, the service had acted when the call failed with
-      \c INVALID-FUNCTION-ACCESS (see @ref typescriptactioninterface_tenants)
     - The messages about a token answer and about the options an app's post-auth call adds name the fields and the
       options and no longer print their values, the \c INFO messages of a call through the child process no
       longer print its arguments or its answer, and the error for a call that cannot be serialized names its
       arguments only: they put a connection's access token and refresh token into the host's log
       (qoretechnologies/qorus#1125).
-    - a compressed response of a tenant's request can be read by libraries that unpack it by its headers, such as
-      node-fetch, which the libraries of the Airtable and QuickBooks apps use to ask for compressed responses (see
-      @ref typescriptactioninterface_tenants)
-    - the error of a request to a URL with user information says that the address is to be entered without it
-    - an answer that a library makes again from a stream of its body (<tt>new Response(stream)</tt>), as axios does if
-      it has a limit for the size of a response, is read right in a tenant's program: 10 actions of the SendGrid app
-      gave the text <tt>[object ReadableStream]</tt>, an empty list or nothing, 7 lists of values reported an error and
-      the other 6 were empty (<a href="https://github.com/qoretechnologies/module-v8/issues/405">issue 405</a>)
     - @ref TypeScriptActionEventDataProvider warns the host when polling fails, the reported failure changes or
       polling recovers, including the HTTP status when available (qoretechnologies/qore#9896).
-    - a first poll that fails, of a trigger for new or updated items, is reported to the host as well and is tried
-      again after the usual interval
-    - The functions of an action's \c override_options (allowed values, allowed values of list elements, default
-      values, dynamic types and dependent options) are registered with the action, as those of its \c options are, and
-      the programs of tenants and of the in-process pool have them.  Once the action is registered, sandboxed code
-      gets their values also if no other code has read the type of the action, except for an action that overrides a
-      field inside an option of the REST schema (\c "from.id"); such a call failed with \c TS-TENANT-ERROR or
-      \c ASYNC-CALL-ERROR, as the functions were registered only when the type was read.  Fields with the same name in
-      two override options (\c "from.kind" and \c "to.kind", or in the types of two options) use their own functions,
-      where both used those of the last one
-      (<a href="https://github.com/qoretechnologies/module-v8/issues/396">issue 396</a>)
-    - A new data provider of an action with a REST schema whose type was read before also gives the allowed values of
-      list elements, the default values by the name of the option and the dependent options of \c override_options,
-      which were missing without an error; only the allowed values were there.  A request with such a provider is
-      therefore also checked with the dependent options, whose functions are called before it is sent, as with the
-      provider that read the type first.  Such a provider also knows which options an option depends on
-      (\c depends_on): the function of the option was called without their values
-      (<a href="https://github.com/qoretechnologies/module-v8/issues/396">issue 396</a>)
-    - Sandboxed code gets the dependent options of an action also while the in-process pool is enabled but not
-      started; the call failed with \c SANDBOX-REGISTRATION-ERROR
-      (<a href="https://github.com/qoretechnologies/module-v8/issues/396">issue 396</a>)
 
     @section TypeScriptActionInterface_v1_1 TypeScriptActionInterface v1.1
     - Added support for Google apps.

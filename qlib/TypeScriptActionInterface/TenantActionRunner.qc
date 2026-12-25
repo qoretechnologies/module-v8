@@ -247,7 +247,7 @@ public class TenantActionRunner {
         /** The URL counts as the program's HTTP client gives it to the bridge: \c fetch() and \c http.request() with a
             URL encode some characters in it first
 
-            @since TypeScriptActionInterface 2.2
+            @since TypeScriptActionInterface 1.3
         */
         const MaxUrlLength = 65536;
 
