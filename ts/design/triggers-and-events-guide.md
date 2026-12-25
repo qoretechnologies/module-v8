@@ -36,6 +36,10 @@ Both types use `QoreAppCreator.createLocalizedTrigger()` and require `event_info
 Polling triggers periodically fetch data from the API and detect new items by comparing
 against previously seen items using a unique field for deduplication.
 
+Both helpers first take the items that are already there as their position. If that first poll fails, it is
+tried again after the usual interval: nothing is delivered before the trigger knows which items were there already.
+An item that is created while the first polls fail is part of that position and is not delivered.
+
 ### Using pollCreatedItemsForTrigger
 
 The standard helper for polling new items:

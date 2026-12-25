@@ -51,6 +51,40 @@ interface IUpdatedItemsCheckpoint {
 }
 
 /**
+ * Establishes the initial position of a trigger that keeps polling, and tries again after the usual interval if that
+ * fails: without a position every item that is already there would be delivered as new.
+ *
+ * An item that is created while the attempts fail is part of the position that the first successful attempt takes,
+ * so it is not delivered: it cannot be told apart from the items that were there before the trigger started.
+ *
+ * @returns `false` if the trigger was stopped before it had a position.
+ */
+const establishPosition = async (
+  trigger_name: string,
+  should_stop: () => boolean,
+  establish: () => Promise<void>
+): Promise<boolean> => {
+  for (;;) {
+    try {
+      await establish();
+      return true;
+    } catch (error) {
+      Debugger.log(`Error establishing the initial position for trigger: ${trigger_name}`, error);
+    }
+
+    if (should_stop()) {
+      return false;
+    }
+
+    await delayOrCancel(DEFAULT_TRIGGER_POLLING_INTERVAL, should_stop);
+
+    if (should_stop()) {
+      return false;
+    }
+  }
+};
+
+/**
  * Orders a page of items oldest-first.
  *
  * Without an `orderKey` the page is simply reversed, which is the long-standing behavior and assumes the
@@ -128,6 +162,8 @@ const describeDiscardedCheckpoint = (
  * - When the host provides a durable checkpoint, the set of delivered items survives a reload, so items
  *   that arrived while the trigger was down are still delivered. Without one, the first poll establishes
  *   a baseline from whatever the upstream currently returns and those items are never reported.
+ * - Nothing is delivered before that baseline exists: if the first poll fails, it is tried again after the
+ *   usual interval.
  *
  * @param opts - The options for the polling function.
  * @param opts.trigger_name - The name of the trigger.
@@ -172,7 +208,7 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
     delivered: Array.from(pruneDelivered(delivered)),
   });
 
-  try {
+  const established = await establishPosition(trigger_name, should_stop, async () => {
     const restored = loadTriggerCheckpoint<ICreatedItemsCheckpoint>(trigger_name);
     const recognized = restored?.version === 1 && Array.isArray(restored.delivered);
 
@@ -192,11 +228,9 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
       delivered = new Set(initialItems.map((item) => item[uniqueField]));
       await saveTriggerCheckpoint(trigger_name, checkpointOf());
     }
-  } catch (error) {
-    Debugger.log(`Error establishing the initial position for trigger: ${trigger_name}`, error);
-  }
+  });
 
-  while (!should_stop()) {
+  while (established && !should_stop()) {
     try {
       const latestItems = await getItems();
 
@@ -429,7 +463,7 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
     ...(lastEvicted ? { evicted: lastEvicted } : {}),
   });
 
-  try {
+  const established = await establishPosition(trigger_name, should_stop, async () => {
     const restored = loadTriggerCheckpoint<IUpdatedItemsCheckpoint>(trigger_name);
     const recognized = restored?.version === 1 && Array.isArray(restored.edits);
 
@@ -458,11 +492,9 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
       lastSeenEdits = pruneEdits(lastSeenEdits);
       await saveTriggerCheckpoint(trigger_name, checkpointOf(lastSeenEdits));
     }
-  } catch (error) {
-    Debugger.log(`Error establishing the initial position for trigger: ${trigger_name}`, error);
-  }
+  });
 
-  while (!should_stop()) {
+  while (established && !should_stop()) {
     try {
       const cursor = getWatermarkCursor();
       const latestItems = await getItems(cursor);

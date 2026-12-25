@@ -32,6 +32,9 @@
     - an exception that an app's code throws after a call of its function has ended is logged and no longer raised
       instead of the result of the call; a program of the in-process pool that was terminated is replaced before the next
       call
+    - a polling trigger of a TypeScript app whose first poll fails tries it again after the usual interval before it
+      delivers anything; before, its next poll delivered every listed item as new, so that old records started workflows
+      again
     - a plain JavaScript object passed to a %Qore function, constructor or method that takes a \c hash is now passed as a
       \c hash (see @ref v8javascript_javascript_objects_as_hashes); it was passed as a @ref V8::JavaScriptObject,
       which no such parameter accepts, so JavaScript code could not call these %Qore APIs

@@ -804,3 +804,269 @@ describe('checkpoint key versions', () => {
     expect(checkpoint.state).toEqual({ version: 1, edits: [['a', 1000]] });
   });
 });
+
+describe('a first look that fails', () => {
+  // the items that were there before the trigger started, newest first
+  const old: ITestItem[] = [
+    { id: 'o3', created: 30, updated: new Date(3000).toISOString() },
+    { id: 'o2', created: 20, updated: new Date(2000).toISOString() },
+    { id: 'o1', created: 10, updated: new Date(1000).toISOString() },
+  ];
+
+  /**
+   * A source that stands in for an app's API: its first `failures` looks fail, and from the look given in `newAt`
+   * on its page also holds the item `n1`; `extra` items join the page after the look given in their `at`.
+   */
+  const makeSource = (opts: {
+    failures: number;
+    newAt?: number;
+    page?: ITestItem[];
+    extra?: { at: number; item: ITestItem }[];
+    newItem?: ITestItem;
+  }) => {
+    const source = { looks: 0, failed: 0 };
+    const newItem = opts.newItem ?? { id: 'n1', created: 40, updated: new Date(4000).toISOString() };
+    const getItems = async (): Promise<ITestItem[]> => {
+      const look = source.looks++;
+      if (look < opts.failures) {
+        source.failed++;
+        throw new Error('upstream unavailable');
+      }
+      const extra = (opts.extra ?? []).filter((e) => look >= e.at).map((e) => e.item);
+      const fresh = opts.newAt !== undefined && look >= opts.newAt ? [newItem] : [];
+      return [...fresh, ...extra, ...(opts.page ?? old)];
+    };
+    return { source, getItems };
+  };
+
+  const pollCreated = (
+    getItems: () => Promise<ITestItem[]>,
+    delivered: string[],
+    should_stop: () => boolean
+  ) =>
+    pollCreatedItemsForTrigger<ITestItem>({
+      trigger_name: 'first-look',
+      uniqueField: 'id',
+      getItems,
+      update: (item) => {
+        delivered.push(item.id);
+      },
+      should_stop,
+    });
+
+  const pollUpdated = (
+    getItems: () => Promise<ITestItem[]>,
+    delivered: string[],
+    should_stop: () => boolean
+  ) =>
+    pollUpdatedItemsForTrigger<ITestItem>({
+      trigger_name: 'first-look',
+      uniqueField: 'id',
+      updatedDateField: 'updated',
+      getItems,
+      update: (item) => {
+        delivered.push(item.id);
+      },
+      should_stop,
+    });
+
+  const helpers = [
+    ['pollCreatedItemsForTrigger', pollCreated],
+    ['pollUpdatedItemsForTrigger', pollUpdated],
+  ] as const;
+
+  describe.each(helpers)('%s', (_name, poll) => {
+    it.each([1, 3, 4])(
+      'fails %i time(s), then reports nothing old and the next new item exactly once',
+      async (failures) => {
+        const delivered: string[] = [];
+        // the first good look takes the position; the new item appears two looks later and stays listed
+        const { source, getItems } = makeSource({ failures, newAt: failures + 2 });
+
+        await poll(getItems, delivered, () => source.looks > failures + 5);
+
+        expect(source.failed).toBe(failures);
+        expect(delivered).toEqual(['n1']);
+      }
+    );
+
+    it('does not report an item made while the looks failed: it is part of the first position', async () => {
+      const delivered: string[] = [];
+      // 'mid' is created after the first failed look, before the first good one
+      const { source, getItems } = makeSource({
+        failures: 2,
+        newAt: 4,
+        extra: [{ at: 1, item: { id: 'mid', created: 35, updated: new Date(3500).toISOString() } }],
+      });
+
+      await poll(getItems, delivered, () => source.looks > 6);
+
+      expect(delivered).toEqual(['n1']);
+    });
+
+    // a guard as well as a check: the code before the repair also passes it
+    it('reports nothing while every look fails until it is stopped, and takes the position after a restart', async () => {
+      const delivered: string[] = [];
+      const checkpoint = makeCheckpoint();
+      const first = makeSource({ failures: Infinity });
+
+      await runWithTriggerCheckpoint(checkpoint, () =>
+        poll(first.getItems, delivered, () => first.source.looks >= 3)
+      );
+
+      // stopped while it had no position: no further look, nothing reported, nothing stored
+      expect(first.source.looks).toBe(3);
+      expect(delivered).toEqual([]);
+      expect(checkpoint.saved).toEqual([]);
+
+      // the restart: the source answers again and holds the old items; a new item appears later
+      const second = makeSource({ failures: 0, newAt: 2 });
+      await runWithTriggerCheckpoint(checkpoint, () =>
+        poll(second.getItems, delivered, () => second.source.looks > 4)
+      );
+
+      expect(delivered).toEqual(['n1']);
+    });
+
+    it('a restart after a failed look takes the position again and reports nothing old', async () => {
+      const delivered: string[] = [];
+      const checkpoint = makeCheckpoint();
+      const first = makeSource({ failures: 1 });
+
+      // stopped right after the failed look
+      await runWithTriggerCheckpoint(checkpoint, () =>
+        poll(first.getItems, delivered, () => first.source.looks >= 1)
+      );
+      expect(delivered).toEqual([]);
+
+      const second = makeSource({ failures: 1, newAt: 3 });
+      await runWithTriggerCheckpoint(checkpoint, () =>
+        poll(second.getItems, delivered, () => second.source.looks > 5)
+      );
+
+      expect(second.source.failed).toBe(1);
+      expect(delivered).toEqual(['n1']);
+    });
+
+    it('reports the first item of a source whose first page is empty', async () => {
+      const delivered: string[] = [];
+      const { source, getItems } = makeSource({ failures: 1, newAt: 3, page: [] });
+
+      await poll(getItems, delivered, () => source.looks > 5);
+
+      expect(delivered).toEqual(['n1']);
+    });
+
+    it('does not change a trigger whose first look succeeds', async () => {
+      const delivered: string[] = [];
+      const { source, getItems } = makeSource({ failures: 0, newAt: 1 });
+
+      await poll(getItems, delivered, () => source.looks > 3);
+
+      expect(delivered).toEqual(['n1']);
+      expect(source.looks).toBe(4);
+    });
+  });
+
+  it.each([
+    ['under another key version', { version: 1, keyVersion: 1, delivered: ['o1-old-key'] }],
+    ['that is not recognized', { version: 2, delivered: ['o1'] }],
+  ])(
+    'pollCreatedItemsForTrigger: a failed first look with a checkpoint %s reports nothing old',
+    async (_what, stored) => {
+      const delivered: string[] = [];
+      const checkpoint = makeCheckpoint(stored);
+      const { source, getItems } = makeSource({ failures: 1, newAt: 3 });
+
+      await runWithTriggerCheckpoint(checkpoint, () =>
+        pollCreatedItemsForTrigger<ITestItem>({
+          trigger_name: 'first-look',
+          uniqueField: 'id',
+          keyVersion: 2,
+          getItems,
+          update: (item) => {
+            delivered.push(item.id);
+          },
+          should_stop: () => source.looks > 5,
+        })
+      );
+
+      expect(source.failed).toBe(1);
+      expect(delivered).toEqual(['n1']);
+      // the baseline replaced the stale checkpoint, under the trigger's key version
+      expect(checkpoint.saved[0]).toEqual({ version: 1, keyVersion: 2, delivered: ['o3', 'o2', 'o1'] });
+    }
+  );
+
+  it.each([
+    ['under another key version', { version: 1, keyVersion: 1, edits: [['o1', 1000]] }],
+    ['that is not recognized', { version: 2, edits: [['o1', 1000]] }],
+  ])(
+    'pollUpdatedItemsForTrigger: a failed first look with a checkpoint %s reports nothing old',
+    async (_what, stored) => {
+      const delivered: string[] = [];
+      const checkpoint = makeCheckpoint(stored);
+      const { source, getItems } = makeSource({ failures: 1, newAt: 3 });
+
+      await runWithTriggerCheckpoint(checkpoint, () =>
+        pollUpdatedItemsForTrigger<ITestItem>({
+          trigger_name: 'first-look',
+          uniqueField: 'id',
+          updatedDateField: 'updated',
+          keyVersion: 2,
+          getItems,
+          update: (item) => {
+            delivered.push(item.id);
+          },
+          should_stop: () => source.looks > 5,
+        })
+      );
+
+      expect(source.failed).toBe(1);
+      expect(delivered).toEqual(['n1']);
+      expect(checkpoint.saved[0]).toEqual(
+        expect.objectContaining({ version: 1, keyVersion: 2, edits: expect.arrayContaining([['o1', 1000]]) })
+      );
+    }
+  );
+
+  it('pollCreatedItemsForTrigger: with a stored position a failed first look loses nothing and repeats nothing', async () => {
+    const delivered: string[] = [];
+    // 'o1' and 'o2' were delivered before the restart; 'o3' and 'n1' arrived while the trigger was down
+    const checkpoint = makeCheckpoint({ version: 1, delivered: ['o1', 'o2'] });
+    const { source, getItems } = makeSource({ failures: 1, newAt: 0 });
+
+    await runWithTriggerCheckpoint(checkpoint, () =>
+      pollCreated(getItems, delivered, () => source.looks > 4)
+    );
+
+    expect(source.failed).toBe(1);
+    expect(delivered).toEqual(['o3', 'n1']);
+    expect(checkpoint.state?.delivered).toEqual(expect.arrayContaining(['o1', 'o2', 'o3', 'n1']));
+  });
+
+  it('pollUpdatedItemsForTrigger: with a stored position a failed first look loses nothing and repeats nothing', async () => {
+    const delivered: string[] = [];
+    // 'o2' was edited at 2500 after the stored position, 'o1' and 'o3' were not; 'n1' is new
+    const checkpoint = makeCheckpoint({
+      version: 1,
+      edits: [
+        ['o1', 1000],
+        ['o2', 1500],
+        ['o3', 3000],
+      ],
+    });
+    const { source, getItems } = makeSource({
+      failures: 1,
+      newAt: 0,
+      page: [old[0], { ...old[1], updated: new Date(2500).toISOString() }, old[2]],
+    });
+
+    await runWithTriggerCheckpoint(checkpoint, () =>
+      pollUpdated(getItems, delivered, () => source.looks > 4)
+    );
+
+    expect(source.failed).toBe(1);
+    expect(delivered).toEqual(['o2', 'n1']);
+  });
+});
