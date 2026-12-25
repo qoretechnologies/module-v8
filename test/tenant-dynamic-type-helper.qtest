@@ -1,0 +1,111 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+# The functions of the fields of an option's dynamic type give their values while the module's ts-proxy helper
+# processes serve the host's calls: a sandboxed caller gets the values of the tenant's restricted program, the host's
+# code those of a helper process
+# test-platform: macos - ts-proxy helper child processes and the restricted programs of the tenants
+
+%modern
+%requires qore >= 3.0
+%no-child-restrictions
+
+%requires QUnit
+%requires v8
+%requires DataProvider
+%requires ConnectionProvider
+%requires TypeScriptActionInterface
+
+%exec-class TenantDynamicTypeHelperTest
+
+public class TenantDynamicTypeHelperTest inherits QUnit::Test {
+    private {
+        static JavaScriptProgramPool catalogue_pool;
+
+        #! the code that reads the values that the functions of the fields of the option's type give
+        const FieldsSource = "%modern
+%requires TypeScriptActionInterface
+hash<auto> sub fields(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
+    AbstractDataProvider prov = conn.getDataProvider().getChildProviderEx(\"choose\");
+    return map {$1.key: (map $1.value, $1.value.getAllowedValues()) ?? (map $1.value, $1.value.getElementAllowedValues()) ?? $1.value.getDefaultValue()}, prov.getRequestType().getFields().nested.getType().getFields().pairIterator();
+}
+";
+    }
+
+    constructor() : QUnit::Test("TenantDynamicTypeHelper", "1.0", \ARGV) {
+        addTestCase("a sandboxed caller gets the values of the tenant's program while helper processes serve the host",
+            \sandboxedTest());
+        addTestCase("the host's code gets the values of a helper process", \hostTest());
+        addTestCase("a sandboxed caller gets the values of the tenant's program after the host's code read the type",
+            \sandboxedAfterHostTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/tenant-dynamic-type-helper.js";
+        catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), catalogue_pool);
+        # the helper processes load the catalogue themselves
+        setenv("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT", script);
+        setenv("PATH", normalize_dir(get_script_dir() + "/../bin") + ":" + ENV.PATH);
+        TypeScriptActionInterface::initApp("dyn-helper", True);
+        # every connection whose name starts with "tenant" is a tenant's
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection c) {
+            if (c.name =~ /^tenant/) {
+                return {"tenant": "t1", "connection": c.name, "conn_opts": c.getRealOptions()};
+            }
+        });
+        TypeScriptActionInterface::startServerOnDemand();
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+    }
+
+    #! the values for a caller: a sandboxed one of the tenant, otherwise the host's code
+    private hash<auto> values(string conn_name, bool sandboxed) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(FieldsSource, "fields");
+        if (sandboxed) {
+            SandboxManager sm();
+            sm.setNetworkDefaultPolicy(True);
+            sm.setIsolationDomain("t1");
+            p.setSandboxManager(sm);
+        }
+        return p.callFunction("fields", new TypeScriptAppRestConnection({"name": conn_name,
+            "url": "tsrest-dyn-helper://conn.example.com", "opts": {}}));
+    }
+
+    sandboxedTest() {
+        checkRestricted("tenant-a");
+    }
+
+    hostTest() {
+        hash<auto> rv = values("host-a", False);
+        # the three functions ran in one helper process, not in this process
+        *string pid = (rv.default =~ x/^default-full-([0-9]+)$/)[0];
+        assertTrue(exists pid, sprintf("host-a: %y", rv));
+        if (!exists pid) {
+            return;
+        }
+        assertNeq(getpid(), pid.toInt(), "host-a: a helper process served the call");
+        assertEq({"allowed": ("allowed-full-" + pid,), "list": ("element-full-" + pid,),
+            "default": "default-full-" + pid}, rv, "host-a");
+    }
+
+    sandboxedAfterHostTest() {
+        # the type that the host's code read before does not give a sandboxed caller the values of a helper process
+        values("host-b", False);
+        checkRestricted("tenant-b");
+    }
+
+    private checkRestricted(string conn_name) {
+        assertEq({"allowed": ("allowed-restricted",), "list": ("element-restricted",),
+            "default": "default-restricted"}, values(conn_name, True), conn_name);
+    }
+}
