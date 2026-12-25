@@ -6019,8 +6019,19 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
     /** The type is changed, so it must belong to the request; see getResolvedType()
     */
     static resolveDynamicType(TypeScriptActionDataProviderBase prov, auto req, HashDataType type) {
-        # find allowed values
-        foreach TypeScriptDataField f in (type.getFields().iterator()) {
+        hash<string, bool> done = {};
+        TypeScriptActionInterface::resolveDynamicTypeIntern(prov, req, type, \done);
+    }
+
+    #! Sets the values in each type once: a type of a schema can contain itself
+    private:internal static resolveDynamicTypeIntern(TypeScriptActionDataProviderBase prov, auto req,
+            HashDataType type, reference<hash<string, bool>> done) {
+        if (done{type.uniqueHash()}) {
+            return;
+        }
+        done{type.uniqueHash()} = True;
+        # find allowed values; the fields of a type of a schema have other classes
+        foreach AbstractDataField f in (type.getFields().iterator()) {
             *hash<auto> attr = f.getAttributes();
             if (attr.ref_data.val()) {
                 f.setAllowedValues(prov.getReferenceData(attr.ref_data, req) ?? (), f.getAllowedValuesCreatable());
@@ -6033,7 +6044,22 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 attr -= "element_ref_data";
                 f.replaceAttributes(attr);
             }
-            if (attr.default_ref_data) {
+            if (AnswerFunctionsHelper::isAnswerKey(attr.get_default_value)) {
+                # only this process has the function of an answer: the field has the value itself instead
+                auto v;
+                {
+                    DataProviderContextHelper current(prov);
+                    v = f.getDefaultValue();
+                }
+                attr -= ("get_default_value", "default_ref_data");
+                f.replaceAttributes(attr);
+                try {
+                    f.setDefaultValue(v);
+                } catch (hash<ExceptionInfo> ex) {
+                    TSAI::error("Failed to set the default value of field %y: %s", f.getName(),
+                        TSAI::getExceptionText(ex));
+                }
+            } else if (attr.default_ref_data) {
                 # a call registered for a sandboxed caller is kept in its own provider (see
                 # TsaiProcessState::registerAsyncCallArgs()), so the call is looked up there first
                 *hash<AsyncCallInfo> call;
@@ -6050,14 +6076,27 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 attr -= "default_ref_data";
                 f.replaceAttributes(attr);
             }
-            AbstractDataProviderType t = f.getType();
+            AbstractDataProviderType t;
+            if (AnswerFunctionsHelper::isAnswerKey(attr.dynamic_type)) {
+                # as for the default value: the field has the type itself instead
+                {
+                    # the functions of the retrieved type belong to the provider as well
+                    DataProviderContextHelper current(prov);
+                    t = f.getType();
+                }
+                attr -= "dynamic_type";
+                f.replaceAttributes(attr);
+                cast<QoreDataField>(f).updateFieldType(t);
+            } else {
+                t = f.getType();
+            }
             if (t instanceof HashDataType) {
-                resolveDynamicType(prov, req, cast<HashDataType>(t));
+                resolveDynamicTypeIntern(prov, req, cast<HashDataType>(t), \done);
             }
             if (t instanceof ListDataType) {
                 ListDataType ldt = cast<ListDataType>(t);
                 if (ldt.getElementType() instanceof HashDataType) {
-                    resolveDynamicType(prov, req, cast<HashDataType>(ldt.getElementType()));
+                    resolveDynamicTypeIntern(prov, req, cast<HashDataType>(ldt.getElementType()), \done);
                 }
             }
         }

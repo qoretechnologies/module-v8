@@ -112,6 +112,8 @@ class RequestOptionsTest inherits QUnit::Test {
         addTestCase("the functions of added options at the same time", \addedFunctionSameTimeTest());
         addTestCase("a copy of a provider that is deleted", \deletedCopyTest());
         addTestCase("in a pool of programs in this process", \poolTest());
+        addTestCase("the data that a helper process sends", \sentDataTest());
+        addTestCase("the types for several connections", \eventAnswerTest());
         addTestCase("in a helper process", \processTest());
         set_return_value(main());
     }
@@ -471,9 +473,7 @@ class RequestOptionsTest inherits QUnit::Test {
                         answer = fieldValues(type(prov, options)).choice;
                         expected = sprintf("choice-%s-%s", token, values.version);
                     } else {
-                        # a helper process cannot return the types with the option that others depend on yet
-                        answer = names(prov, action, server_used && action != "event-options"
-                            ? options - "kind" : options).join(",");
+                        answer = names(prov, action, options).join(",");
                         expected = action + "-" + token;
                     }
                     if (answer != expected) {
@@ -586,16 +586,10 @@ class RequestOptionsTest inherits QUnit::Test {
         return rv ? regex_subst(rv, "-[0-9]+$", "") : NOTHING;
     }
 
-    #! Gets the options that depend on others; a helper process cannot return those of an API action
+    #! Gets the options that depend on others
     private *hash<string, hash<ActionOptionInfo>> addedOptions(AbstractDataProvider prov, string action) {
-        hash<auto> options = {"kind": "k", "other": "f" + ++serial};
-        try {
-            return prov.tryGetActionOptionsWithOptions(DataProviderActionCatalog::getAppActionEx(App, action),
-                options);
-        } catch (hash<ExceptionInfo> ex) {
-            assertTrue(server_used, ex.err + ": " + ex.desc);
-            assertRegex("^(SERIALIZATION-ERROR|OBJECT-INCOMPATIBLE)$", ex.err);
-        }
+        return prov.tryGetActionOptionsWithOptions(DataProviderActionCatalog::getAppActionEx(App, action),
+            {"kind": "k", "other": "f" + ++serial});
     }
 
     #! A declared option has its own function, also if an added option has the same name
@@ -645,16 +639,15 @@ class RequestOptionsTest inherits QUnit::Test {
             }
             AbstractDataProvider prov = provider("first", action, SchemaApp);
             bool added;
-            try {
-                *AbstractDataField f = type(prov, {"kind": "k", "id": "e" + ++serial}).getFields().extra;
-                if (f) {
-                    assertEq(Extra, f.getAttributes().ref_data);
-                    assertEq("held-first", choice(prov, Extra, "first"), action);
-                    added = True;
-                }
-            } catch (hash<ExceptionInfo> ex) {
-                assertTrue(server_used, ex.err + ": " + ex.desc);
-                assertRegex("^(SERIALIZATION-ERROR|OBJECT-INCOMPATIBLE|RUNTIME-TYPE-ERROR)$", ex.err);
+            *AbstractDataField f = type(prov, {"kind": "k", "id": "e" + ++serial}).getFields().extra;
+            if (f && server_used) {
+                # a helper process sends the values
+                assertNothing(f.getAttributes().ref_data);
+                assertRegex("^held-first-", f.getAllowedValues()[0].value, action);
+            } else if (f) {
+                assertEq(Extra, f.getAttributes().ref_data);
+                assertEq("held-first", choice(prov, Extra, "first"), action);
+                added = True;
             }
             map none(action, $1), ("second", "third", "first");
             if (added) {
@@ -894,6 +887,135 @@ class RequestOptionsTest inherits QUnit::Test {
         addedFunctionSameTimeTest();
     }
 
+    #! Returns the keys of functions of answers that are left in the fields of a type
+    private list<string> functionsLeft(AbstractDataProviderType t) {
+        if (t instanceof ListDataType) {
+            *AbstractDataProviderType et = cast<ListDataType>(t).getElementType();
+            return et ? functionsLeft(et) : ();
+        }
+        list<string> rv = ();
+        if (t instanceof HashDataType) {
+            foreach AbstractDataField f in (cast<HashDataType>(t).getFields().iterator()) {
+                *hash<auto> attr = f.getAttributes();
+                map rv += f.getName() + ": " + $1, (attr.dynamic_type, attr.get_default_value),
+                    $1.val() && $1 =~ /^answer:/;
+                rv += functionsLeft(f instanceof TypeScriptDataField
+                    ? cast<TypeScriptDataField>(f).getDeclaredType()
+                    : f.getType());
+            }
+        }
+        return rv;
+    }
+
+    #! Checks the fields that have functions of an answer: a helper process sends their results
+    private checkSent(HashDataType more, string token, string what) {
+        assertEq((), functionsLeft(more), what);
+        hash<string, AbstractDataField> fields = more.getFields();
+        values.take();
+        assertEq(("held-" + token, "held-" + token, "held-start-" + token, "held-type-" + token),
+            (map regex_subst($1 ?? "none", "-[0-9]+$", ""), (
+                fields.inner.getAllowedValues()[0].value,
+                fields.inners.getElementAllowedValues()[0].value,
+                fields.start.getDefaultValue(),
+                cast<HashDataType>(fields.typed.getType()).getFields().name.getDefaultValue(),
+            )), what);
+        assertEq((), values.take(), what + ": no more requests");
+        assertEq(token, fields.given.getDefaultValue(), what + ": a function that uses the connection of its call");
+    }
+
+    #! The data of a type has nothing of the provider that the fields were made for, and no function of an answer
+    sentDataTest() {
+        AbstractDataProvider prov = provider("first", "holding");
+        hash<auto> options = {"kind": "k", "other": "sent" + ++serial};
+        HashDataType t = type(prov, options);
+        string data = sprintf("%y", TypeScriptActionInterface::getResolvedType(prov, options, t).serializeToData());
+        assertRegex("TypeScriptDataField", data);
+        assertRegex("held-first-", data, "the values of the lists");
+        assertNRegex("fctx|own_calls|own_key", data);
+        assertNRegex("DataProviderBase|ApiDataProvider|RestConnection|RestClient|AsyncCallInfo|answer:", data);
+        # the type that was sent is a copy: the fields of the provider still have their functions
+        assertNeq((), functionsLeft(t));
+
+        # a type that contains itself, and a field of another class, as in the types of a schema
+        HashDataType node("node");
+        node.addField(new QoreDataField("name", "name", AbstractDataProviderTypeMap."string"));
+        node.addField(new QoreDataField("next", "next", node));
+        HashDataType resolved = TypeScriptActionInterface::getResolvedType(prov, options, node);
+        assertEq(("name", "next"), keys resolved.getFields());
+    }
+
+    #! Types that exist at the same time have the default values, lists and types of their own connection
+    eventAnswerTest() {
+        hash<string, HashDataType> declared;
+        hash<string, HashDataType> resolved;
+        list<string> tokens = ("first", "second", "third");
+        foreach string token in (tokens) {
+            AbstractDataProvider prov = provider(token, "event-holding");
+            hash<auto> options = {"kind": "k", "other": "event" + ++serial};
+            resolved{token} = cast<HashDataType>(type(prov, options).getFields().more.getType());
+            declared{token} = cast<HashDataType>(type(provider(token, "holding"), options).getFields().more
+                .getType());
+        }
+        # all the types exist at the same time, and are read in another order than they were made
+        foreach string token in (tokens + reverse(tokens)) {
+            checkSent(resolved{token}, token, "event type for " + token);
+        }
+        # the type of a request, whose functions are called when a field is read, without a provider in the context
+        # of the thread
+        foreach string token in (reverse(tokens) + tokens) {
+            hash<string, AbstractDataField> fields = declared{token}.getFields();
+            assertRegex("^held-start-" + token + "-", fields.start.getDefaultValue(), token);
+            assertRegex("^held-type-" + token + "-", cast<HashDataType>(fields.typed.getType()).getFields().name
+                .getDefaultValue(), token);
+        }
+    }
+
+    #! What a helper process sends for actions whose added options have functions
+    processAnswerTest() {
+        {
+            # a schema action, whose added option has a function of a field of a field
+            AbstractDataField typed = type(provider("first", "added-type-sent", SchemaApp),
+                {"kind": "k", "id": "h" + ++serial}).getFields().typed;
+            assertEq((), functionsLeft(cast<TypeScriptDataField>(typed).getDeclaredType()));
+            assertRegex("^held-start-first-", cast<HashDataType>(cast<HashDataType>(typed.getType())
+                .getFields().part.getType()).getFields().start.getDefaultValue());
+        }
+        foreach string token in (("first", "second", "third", "first")) {
+            values.version = "" + ++serial;
+            # the type of a request
+            AbstractDataProvider prov = provider(token, "holding");
+            hash<auto> options = {"kind": "k", "other": "PUT"};
+            hash<string, AbstractDataField> fields = type(prov, options).getFields();
+            string own = fields.choice.getAllowedValues()[0].value;
+            assertRegex("^held-" + token + "-", own);
+            checkSent(cast<HashDataType>(fields.more.getType()), token, "request type for " + token);
+
+            # a request with values for the added options
+            assertEq(sprintf("call-%s-%s", token, values.version), prov.doRequest(options + {
+                "choice": own,
+                "more": {"inner": own, "inners": (own,), "start": "x", "typed": {"name": "y"}},
+            }), "a request of " + token);
+            # the value of another connection is refused
+            *hash<ExceptionInfo> ex;
+            try {
+                prov.doRequest(options + {"choice": replace(own, token, "other")});
+            } catch (hash<ExceptionInfo> ex0) {
+                ex = ex0;
+            }
+            assertRegex(own, ex.desc, "the allowed values are in the error");
+
+            # the options for a form
+            hash<string, hash<ActionOptionInfo>> added = addedOptions(provider(token, "holding"), "holding");
+            assertRegex("^held-" + token + "-", added.choice.allowed_values[0].value, "options for " + token);
+            checkSent(cast<HashDataType>(added.more.type), token, "options for " + token);
+
+            # the type of a response
+            assertEq(("response-types-" + token,), (map regex_subst($1, "-[0-9]+$", ""),
+                keys provider(token, "types").getResponseTypeWithOptions({"kind": "k", "other": "h" + ++serial})
+                    .getFields(), $1 =~ /^response/));
+        }
+    }
+
     processTest() {
         assertTrue(TypeScriptActionInterface::startServer());
         server_used = True;
@@ -906,6 +1028,7 @@ class RequestOptionsTest inherits QUnit::Test {
         requestTests("event");
         connectionTests();
         promiseTest();
+        processAnswerTest();
         # last: it uses several helper processes, and each keeps the values that it requested
         sameTimeTest();
     }

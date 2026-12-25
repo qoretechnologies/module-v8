@@ -27,14 +27,15 @@ public namespace TypeScriptActionInterface {
 public class TypeScriptDataField inherits DataProvider::QoreDataField {
     # the provider that the field was created for, whose calls a lookup of the field's call keys finds; a weak
     # reference, as the provider holds the types that hold the field (qoretechnologies/qore#7185)
+    # these members have a meaning only in this process: a helper process sends the field without them
     private:internal {
-        *ActionFunctionContext fctx;
+        transient *ActionFunctionContext fctx;
 
         #! The functions of the field that came with a retrieved type, which can exist longer than the provider
-        *hash<string, hash<AsyncCallInfo>> own_calls;
+        transient *hash<string, hash<AsyncCallInfo>> own_calls;
 
         #! Identifies these functions in the keys of the value cache: the same field of another answer has others
-        *hash<auto> own_key;
+        transient *hash<auto> own_key;
     }
 
     #! Creates the field from the argument
@@ -56,7 +57,7 @@ public class TypeScriptDataField inherits DataProvider::QoreDataField {
     AbstractDataProviderType getType() {
         # static metadata, such as the data provider index, never depends on a call context
         if (attr.dynamic_type && !DataProviderStaticMetadataHelper::get()) {
-            *TypeScriptActionApiWithSchemaDataProvider prov = ActionProviderContextHelper::get();
+            *TypeScriptActionDataProviderBase prov = ActionProviderContextHelper::get();
             # the call of the provider in context or of the provider that the field was created for, as a call
             # registered for a sandboxed caller is kept in its own provider (qoretechnologies/qore#7185)
             hash<AsyncCallInfo> call = own_calls{attr.dynamic_type}
@@ -105,7 +106,7 @@ AbstractDataProviderType declared_type = field.getDeclaredType();
     auto getDefaultValue() {
         # static metadata, such as the data provider index, never depends on a call context
         if (attr.get_default_value.val() && !DataProviderStaticMetadataHelper::get()) {
-            *TypeScriptActionApiWithSchemaDataProvider prov = ActionProviderContextHelper::get();
+            *TypeScriptActionDataProviderBase prov = ActionProviderContextHelper::get();
             # see getType()
             hash<AsyncCallInfo> call = own_calls{attr.get_default_value}
                 ?? TsaiProcessState::findCall(prov ?? fctx, attr.get_default_value);

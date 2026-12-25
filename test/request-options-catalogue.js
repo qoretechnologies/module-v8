@@ -61,6 +61,8 @@ exports.actionsCatalogue = {
                 "inners": desc("inners", {"type": "list", "element_type": "string",
                     "get_element_allowed_values": async () => await allowed("held")(ctx)}),
                 "start": text("start", {"get_default_value": async () => await get("held-start", ctx)}),
+                // the function uses the connection that it is called with
+                "given": text("given", {"get_default_value": async (own) => own?.conn_opts?.token ?? "none"}),
                 "typed": desc("typed", {"type": "hash", "get_dynamic_type": async () => ({"type": "hash", "fields": {
                     "name": text("name", {"default_value": await get("held-type", ctx)}),
                 }})}),
@@ -120,7 +122,7 @@ exports.actionsCatalogue = {
             }})}),
         }});
         // the type of the added option comes from a function, and has a function in a field of a field
-        api.registerAction({...schema, "action": "added-type", "openapi_path": "/ids/POST", "override_options": {
+        const typed = {"openapi_path": "/ids/POST", "override_options": {
             "kind": text("kind", {"get_dependent_options": async (ctx) => ({
                 "typed": desc("typed", {"type": "hash", "get_dynamic_type": async () => ({"type": "hash", "fields": {
                     "part": desc("part", {"type": {"type": "hash", "fields": {
@@ -128,6 +130,9 @@ exports.actionsCatalogue = {
                     }}}),
                 }})}),
             })}),
-        }});
+        }};
+        for (const name of ["added-type", "added-type-sent"]) {
+            api.registerAction({...schema, ...typed, "action": name});
+        }
     },
 };
