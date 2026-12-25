@@ -1,0 +1,186 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+%requires v8
+
+%exec-class WebhookAddressLogTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+
+#! Keeps all messages of a logger
+class CaptureAppender inherits LoggerAppenderWithLayout {
+    private {
+        list<string> lines = ();
+        Mutex m();
+    }
+
+    constructor() : LoggerAppenderWithLayout("capture", new LoggerLayoutPattern("%p %m")) {
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG) {
+            AutoLock al(m);
+            lines += params;
+        }
+    }
+
+    list<string> take() {
+        AutoLock al(m);
+        return extract lines, 0;
+    }
+}
+
+class NoObserver inherits Observer {
+    update(string event_id, hash<auto> data_) {
+    }
+}
+
+#! The log of a webhook trigger has the name of its data provider, not the address of the webhook
+class WebhookAddressLogTest inherits QUnit::Test {
+    private {
+        const App = "webhook-address";
+        const Address = "https://127.0.0.1:1/webhooks/invented-secret-93ac1f";
+        const Secret = "invented-secret-93ac1f";
+
+        CaptureAppender capture();
+        int created = 0;
+        int deleted = 0;
+    }
+
+    constructor() : Test("webhook address log test", "1.0", \ARGV) {
+        addTestCase("register and deregister a webhook", \registerTest());
+        addTestCase("a deregistration that fails", \deregisterErrorTest());
+        addTestCase("a registration that fails", \registerErrorTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/webhook-address-catalogue.js";
+        capture.open();
+        Logger logger("webhook-address", LoggerLevel::LevelAll);
+        logger.addAppender(capture);
+        DataProvider::setGlobalLogger(logger);
+
+        JavaScriptProgramPool pool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (JavaScriptProgram pgm) {});
+        pool.getProgram().getGlobal().exports.actionsCatalogue.registerAppActions(
+            TypeScriptActionInterface::getInterface());
+        TypeScriptActionInterface::initApp(App, True);
+        TypeScriptActionInterface::registerWebhookCreateDestroyApis(
+            hash<auto> sub (hash<auto> h) { ++created; return {"url": Address}; },
+            sub (hash<auto> info) { ++deleted; });
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+    }
+
+    registerTest() {
+        TypeScriptAppRestConnection conn({"name": "hook", "url": "tsrest-webhook-address://conn.example.com"});
+        AbstractDataProvider prov = TypeScriptActionInterface::getDataProvider(App, conn).getChildProviderEx("hook");
+        string name = prov.getName();
+        capture.take();
+
+        NoObserver o();
+        cast<Observable>(prov).registerObserver(o);
+        cast<DelayedObservable>(prov).observersReady();
+        cast<DelayedObservable>(prov).stopEvents();
+
+        # the server made and removed the webhook, and the app got its address: its functions throw otherwise
+        assertEq(1, created, "the webhook was made");
+        assertEq(1, deleted, "the webhook was removed");
+
+        list<string> lines = capture.take();
+        list<string> webhook = select lines, $1 =~ /webhook/i;
+        assertEq((), (select lines, $1.find(Secret) >= 0), "no message has the address");
+        assertEq((), (select lines, $1 =~ /127\.0\.0\.1:1/), "no message has the host of the address");
+        assertEq((), (select lines, $1 =~ /WEBHOOK-DEREGISTRATION-ERROR|another address/),
+            "the app got the address and its registration");
+        string pname = sprintf("%y", name);
+        foreach string want in (
+                "INFO Registered the webhook of data provider " + pname,
+                "DEBUG Registering webhook for data provider " + pname + " opts ",
+                "DEBUG Webhook for data provider " + pname + " registered (opts: ",
+                "DEBUG Deregistering webhook for data provider " + pname + " (opts: ",
+            ) {
+            assertEq(1, (select webhook, $1.find(want) == 0).size(), "the log has: " + want);
+        }
+    }
+
+    # the error of a deregistration that fails is raised, not logged; its text is left as it is: it has the address
+    deregisterErrorTest() {
+        TypeScriptAppRestConnection conn({"name": "hook", "url": "tsrest-webhook-address://conn.example.com"});
+        AbstractDataProvider prov = TypeScriptActionInterface::getDataProvider(App, conn)
+            .getChildProviderEx("hook-deregister-fails");
+        string name = prov.getName();
+        capture.take();
+
+        NoObserver o();
+        cast<Observable>(prov).registerObserver(o);
+        cast<DelayedObservable>(prov).observersReady();
+        *hash<ExceptionInfo> err;
+        try {
+            cast<DelayedObservable>(prov).stopEvents();
+        } catch (hash<ExceptionInfo> ex) {
+            err = ex;
+        }
+        assertTrue(exists err, "the deregistration fails");
+        assertEq("WEBHOOK-DEREGISTRATION-ERROR", err.err);
+        assertRegex("the service refused the deregistration", err.desc, "the error has the app's text");
+        assertRegex("deregistering webhook \"" + Address + "\"", err.desc, "the error has the address of the webhook");
+
+        list<string> lines = capture.take();
+        assertEq((), (select lines, $1.find(Secret) >= 0), "no message has the address");
+        assertEq(1, (select lines, $1.find(sprintf("DEBUG Deregistering webhook for data provider %y (opts: ", name))
+            == 0).size(), "the log has the deregistration");
+    }
+
+    # the text of the error that the registration raises is left as it is: it has the address
+    registerErrorTest() {
+        TypeScriptAppRestConnection conn({"name": "hook", "url": "tsrest-webhook-address://conn.example.com"});
+        AbstractDataProvider prov = TypeScriptActionInterface::getDataProvider(App, conn)
+            .getChildProviderEx("hook-register-fails");
+        NoObserver o();
+        cast<Observable>(prov).registerObserver(o);
+        *hash<ExceptionInfo> err;
+        try {
+            cast<DelayedObservable>(prov).observersReady();
+        } catch (hash<ExceptionInfo> ex) {
+            err = ex;
+        }
+        assertTrue(exists err, "the registration fails");
+        assertRegex("the service refused the registration", err.desc, "the error has the app's text");
+        assertRegex("while registering webhook URL \"" + Address + "\"", err.desc,
+            "the error has the address of the webhook");
+    }
+}
+
+%else
+
+class WebhookAddressLogTest inherits QUnit::Test {
+    constructor() : Test("webhook address log test", "1.0", \ARGV) {
+        addTestCase("skipped", sub () { testSkip("a required external module is missing"); });
+        set_return_value(main());
+    }
+}
+
+%endif
