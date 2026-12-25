@@ -301,9 +301,8 @@ exports.actionsCatalogue = {
             assertEq("APP-SANDBOX-ACCESS-DENIED", rv.renamed, how + ": the public name of the app does not decide");
             assertRegex("FirstUseUncontrolledSchema\" does network or filesystem I/O", rv.renamed_text, how);
             rv = run("handed FirstUseSandboxAwareSchema " + how);
-            # the generic API call prepares the client of the connection, which is an object of the trusted code here
-            assertEq(allowed + {"generic": "SANDBOX-OBJECT-ACCESS-ERROR"}, rv.sandboxed - "text",
-                sprintf("%s: %y", how, rv.sandboxed.text));
+            # also the generic API call: its provider makes a copy of the lent client for sandboxed code
+            assertEq(allowed, rv.sandboxed - "text", sprintf("%s: %y", how, rv.sandboxed.text));
             assertEq(allowed, rv.trusted - "text", sprintf("%s: %y", how, rv.trusted.text));
         }
     }
