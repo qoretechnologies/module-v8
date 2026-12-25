@@ -26,6 +26,8 @@ class LifetimeHandler inherits AbstractHttpRequestHandler {
     public {
         #! the grant type and the refresh token of each token request
         static list<string> token_requests = ();
+        #! the signature header of each token request, if any
+        static list<auto> signatures = ();
         #! the refresh token that is valid
         static *string valid;
         static int count = 0;
@@ -38,6 +40,7 @@ class LifetimeHandler inherits AbstractHttpRequestHandler {
             hash<auto> args = mime_parse_form_urlencoded_string(body);
             AutoLock al(m);
             token_requests += args.refresh_token ?? args.grant_type;
+            signatures += hdr."x-token-signature";
             if (args.refresh_token && args.refresh_token != valid) {
                 return makeResponse(400, make_json({"error": "invalid_grant"}), json_hdr);
             }
@@ -52,6 +55,7 @@ class LifetimeHandler inherits AbstractHttpRequestHandler {
     static reset(*string refresh_token) {
         AutoLock al(m);
         token_requests = ();
+        signatures = ();
         valid = refresh_token;
         count = 0;
     }
@@ -134,6 +138,7 @@ hash<auto> sub run(object client, string how, *string url) {
         case 'request': return client.get('/r').body;
         case 'copy': return client.copyWithUrl(url).get('/r').body;
         case 'copy of a copy': return client.copyWithUrl(url).copyWithUrl(url).get('/r').body;
+        case 'other origin': return client.copyForOtherOrigin(url).get('/r').body;
         case 'connection': return {'name': client.getAppConnection().name};
     }
     throw 'UNKNOWN', how;
@@ -198,6 +203,20 @@ object sub connection(object client) {
     }
 }
 
+# sets a token signer of the sandboxed code on the connection, its client and a copy of the client
+hash<auto> sub signer(object conn, string url) {
+    code c = string sub (hash<auto> req) { return 'tenant'; };
+    object client = conn.get(False);
+    return {
+        'connection': attempt(auto sub () { conn.setAltTokenSigner(c, 'X-Token-Signature'); return 'set'; }),
+        'client': attempt(auto sub () { client.setAltTokenSigner(c, 'X-Token-Signature'); return 'set'; }),
+        'copy': attempt(auto sub () {
+            client.copyWithUrl(url).setAltTokenSigner(c, 'X-Token-Signature');
+            return 'set';
+        }),
+    };
+}
+
 hash<auto> sub generic(object conn) {
     return conn.getDataProvider().getChildProviderEx('__call__').doRequest({'method': 'GET', 'path': '/r'});
 }
@@ -210,6 +229,13 @@ hash<auto> sub generic(object conn) {
             addTestCase(caller + ": refresh with a refresh token that is replaced", \refreshTest(), caller);
             addTestCase(caller + ": copies of the client and its connection", \copyTest(), caller);
             addTestCase(caller + ": the generic API call", \genericTest(), caller);
+            addTestCase(caller + ": the generic API call of a connection with a token signer", \genericSignerTest(),
+                caller);
+            addTestCase(caller + ": copies of a client of a connection with a token signer", \copySignerTest(), caller);
+            addTestCase(caller + ": a copy for another origin of a client of a connection with a token signer",
+                \otherOriginSignerTest(), caller);
+            addTestCase(caller + ": the token signer of a connection, its client and a copy are set by their owner",
+                \setSignerTest(), caller);
             addTestCase(caller + ": the connection is released before the client is used", \releasedTest(), caller);
             addTestCase(caller + ": the connection and its clients are destroyed after use", \destroyedTest(), caller);
         }
@@ -408,6 +434,71 @@ hash<auto> sub generic(object conn) {
         assertEq("Bearer access-1", p.callFunction("generic", host.conn).body.authorization);
         assertEq(("refresh-0",), LifetimeHandler::token_requests);
         checkStored(host, p);
+    }
+
+    #! Returns a connection whose token requests the host's signer signs
+    /** @param alt_token_url the URL of the token requests that are signed: a URL, or a path on the server of the
+        client
+    */
+    private ConnectionHost getSigned(string alt_token_url) {
+        ConnectionHost host(CodeApp, getExpired() + {"oauth2_alt_token_url": alt_token_url});
+        host.conn.setAltTokenSigner(string sub (hash<auto> req) { return "signed " + req.method + " " + req.path; },
+            "X-Token-Signature");
+        return host;
+    }
+
+    #! The generic API call copies the client of a connection whose token requests the host's signer signs
+    genericSignerTest(string caller) {
+        Program p = getProgram(caller);
+        ConnectionHost host = getSigned(url + "/token");
+        assertEq("Bearer access-1", p.callFunction("generic", host.conn).body.authorization);
+        assertEq(("refresh-0",), LifetimeHandler::token_requests);
+        assertEq(("signed POST /token",), LifetimeHandler::signatures);
+    }
+
+    #! A copy of the client of a connection with a signer has the signer
+    copySignerTest(string caller) {
+        Program p = getProgram(caller);
+        foreach string how in ("copy", "copy of a copy") {
+            ConnectionHost host = getSigned(url + "/token");
+            assertEq("Bearer access-1", p.callFunction("use", host.conn, how, rest_url).authorization, how);
+            assertEq(("refresh-0",), LifetimeHandler::token_requests, how);
+            assertEq(("signed POST /token",), LifetimeHandler::signatures, how);
+        }
+    }
+
+    #! The signer of a copy for another origin signs only for the origin that the connection set it for
+    otherOriginSignerTest(string caller) {
+        Program p = getProgram(caller);
+        # the token URL of the connection: the copy's token requests go to it, and are signed
+        ConnectionHost host = getSigned(url + "/token");
+        assertEq("Bearer access-1", p.callFunction("use", host.conn, "other origin", url).authorization);
+        assertEq(("refresh-0",), LifetimeHandler::token_requests);
+        assertEq(("signed POST /token",), LifetimeHandler::signatures);
+        # a path on the server of the client: the copy's token requests would go to another server, and are not made
+        host = getSigned("/token");
+        assertThrows("OAUTH2-SIGNER-SETTINGS-ERROR", sub () { p.callFunction("use", host.conn, "other origin", url); });
+        assertEq((), LifetimeHandler::token_requests);
+        # the client itself signs for its server
+        assertEq("Bearer access-1", p.callFunction("use", host.conn, "request").authorization);
+        assertEq(("refresh-0",), LifetimeHandler::token_requests);
+        assertEq(("signed POST /token",), LifetimeHandler::signatures);
+    }
+
+    #! Only the owner of a connection or a client sets its token signer
+    setSignerTest(string caller) {
+        Program p = getProgram(caller);
+        ConnectionHost host = getSigned(url + "/token");
+        hash<auto> rv = p.callFunction("signer", host.conn, rest_url);
+        if (caller == "host") {
+            assertEq({"connection": "set", "client": "set", "copy": "set"}, rv);
+        } else {
+            assertEq({"connection": "SANDBOX-OBJECT-ACCESS-ERROR", "client": "SANDBOX-OBJECT-ACCESS-ERROR",
+                "copy": "SANDBOX-OBJECT-ACCESS-ERROR"}, map {$1.key: $1.value.err}, rv.pairIterator());
+            # the requests of the connection's clients are still signed by the host's signer
+            assertEq("Bearer access-1", p.callFunction("use", host.conn, "copy", rest_url).authorization);
+            assertEq(("signed POST /token",), LifetimeHandler::signatures);
+        }
     }
 
     releasedTest(string caller) {

@@ -34,7 +34,7 @@
 %requires(reexport) TypeScriptProxy >= 1.1
 %requires ConnectionProvider
 %requires ProviderIndexUtil
-%requires RestClient
+%requires RestClient >= 2.21
 %requires RestClientIo
 %requires Swagger
 %requires OpenApi3

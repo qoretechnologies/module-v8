@@ -1141,11 +1141,8 @@ hash<auto> metadata = client.introspectOAuth2Token(
             # not among the options that RestClient saved: getRestClientOptions() kept it from it
             opts.token_api_key_header = token_header;
         }
-        RestClient copy = cast<RestClient>(Class::getClass(self).newObject(conn, opts, True));
-        if (alt_token_signer) {
-            copy.setAltTokenSigner(alt_token_signer, alt_token_signer_header);
-        }
-        return copy;
+        # RestClient::copyWithUrl() gives the copy the token signer of this client with the origin that it signs for
+        return cast<RestClient>(Class::getClass(self).newObject(conn, opts, True));
     }
 
     #! Returns options to update after an OAuth2 login
