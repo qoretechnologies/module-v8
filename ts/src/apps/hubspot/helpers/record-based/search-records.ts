@@ -61,11 +61,12 @@ export const searchHubspotRecords: TQoreSearchRecordsFunction = async (ctx, wher
 
     const maxLimit = opts.limit as number | undefined;
     let after: string | undefined;
+    let hasMore = true;
     let recordsReturned = 0;
 
     const get_records: TQoreSearchRecordsIterator = (_ctx, blockSize) => {
       return (async () => {
-        if (maxLimit !== undefined && recordsReturned >= maxLimit) {
+        if (!hasMore || (maxLimit !== undefined && recordsReturned >= maxLimit)) {
           return null;
         }
 
@@ -111,10 +112,12 @@ export const searchHubspotRecords: TQoreSearchRecordsFunction = async (ctx, wher
           const results = response?.data?.results;
 
           if (!results || results.length === 0) {
+            hasMore = false;
             return null;
           }
 
           after = response.data.paging?.next?.after;
+          hasMore = !!after;
 
           const mappedData = results.map((record) => ({
             id: record.id,

@@ -60,11 +60,26 @@ export const searchNotionRecords: TQoreSearchRecordsFunction = async (ctx, where
 
     const maxLimit = opts.limit as number | undefined;
     let cursor: string | undefined;
+    let hasMore = true;
     let recordsReturned = 0;
+    // Notion gives a limited number of records for one query; after them it names no further page, but says so
+    let incomplete = false;
+    const checkComplete = () => {
+      if (incomplete && (maxLimit === undefined || recordsReturned < maxLimit)) {
+        throw new NotionError(
+          'The search matches more records than Notion gives for one query (10,000 by default); ' +
+            'narrow the search with a condition, or set a limit'
+        );
+      }
+    };
 
     const get_records: TQoreSearchRecordsIterator = (_ctx, blockSize) => {
       return (async () => {
         if (maxLimit !== undefined && recordsReturned >= maxLimit) {
+          return null;
+        }
+        if (!hasMore) {
+          checkComplete();
           return null;
         }
 
@@ -80,11 +95,16 @@ export const searchNotionRecords: TQoreSearchRecordsFunction = async (ctx, where
 
           const response = await notion.dataSources.query(pagedQueryParams);
 
+          incomplete = response.request_status?.type === 'incomplete';
+
           if (!response.results || response.results.length === 0) {
+            hasMore = false;
+            checkComplete();
             return null;
           }
 
           cursor = response.has_more ? response.next_cursor || undefined : undefined;
+          hasMore = !!cursor;
 
           const mappedData = response.results.map((page) => {
             const pageObj = page as PageObjectResponse;
@@ -100,6 +120,11 @@ export const searchNotionRecords: TQoreSearchRecordsFunction = async (ctx, where
           });
 
           recordsReturned += mappedData.length;
+
+          // a block with fewer records than asked for is the last one for the caller, so no further call is certain
+          if (mappedData.length < blockSize) {
+            checkComplete();
+          }
 
           return mapObjectToColumnFormat(mappedData);
         } catch (error) {
