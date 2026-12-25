@@ -832,6 +832,49 @@ describe('poll warnings', () => {
     expect(reportPoll.mock.calls).toEqual([[-2], [-2], [0]]);
   });
 
+  it.each(['created', 'updated'])(
+    'reports a failed first poll of %s items, and delivers nothing that was there before',
+    async (kind) => {
+      const reportPoll = jest.fn();
+      const checkpoint = Object.assign(makeCheckpoint(), { reportPoll });
+      const old = { id: 'old', created: 1, updated: '2026-01-01T00:00:00Z' };
+      const added = { id: 'added', created: 2, updated: '2026-01-02T00:00:00Z' };
+      const answers: (Error | ITestItem[])[] = [
+        withRequestStatus(new Error('private app detail'), { statusCode: 401 }),
+        withRequestStatus(new Error('private app detail'), { statusCode: 503 }),
+        [old],
+        [old],
+        [added, old],
+      ];
+      const delivered: unknown[] = [];
+      const opts = {
+        trigger_name: 'synthetic_poll',
+        uniqueField: 'id' as const,
+        updatedDateField: 'updated' as const,
+        getItems: async (): Promise<ITestItem[]> => {
+          const answer = answers.shift();
+          if (answer instanceof Error) {
+            // nothing is stored while there is no position
+            expect(checkpoint.state).toBeUndefined();
+            throw answer;
+          }
+          return answer ?? [];
+        },
+        update: (item: ITestItem) => {
+          delivered.push(item.id);
+        },
+        should_stop: () => delivered.length > 0,
+      };
+      await runWithTriggerCheckpoint(checkpoint, () =>
+        kind === 'created'
+          ? pollCreatedItemsForTrigger<ITestItem>(opts)
+          : pollUpdatedItemsForTrigger<ITestItem>(opts)
+      );
+      expect(delivered).toEqual(['added']);
+      expect(reportPoll.mock.calls).toEqual([[401], [503], [0]]);
+    }
+  );
+
   it.each(['created', 'updated'])('reports changes and recovery for %s items', async (kind) => {
     const { createServer } = await import('node:http');
     const { QorusRequest } = await import('@qoretechnologies/ts-toolkit');

@@ -145,6 +145,9 @@
       meetings, webinars and meeting summaries. The catalogue protocol is version 3: the module and the TypeScript
       catalogue must be installed together
       (<a href="https://github.com/qoretechnologies/qore/issues/9877">issue 9877</a>)
+    - an event source of the tenant action runner that is stopped while it waits for the answer to a request gives back
+      its program and its place among the tenant's concurrent calls; before, both could stay in use until the process
+      ended
     - Odoo: incremental partner sync and shared list/filter improvements
       (<a href="https://github.com/qoretechnologies/qore/issues/8609">issue 8609</a>):
       - comparison and set operators (\c =, \c !=, \c <, \c <=, \c >, \c >=, \c like, \c ilike, \c in, \c not \c in)
