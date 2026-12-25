@@ -220,6 +220,14 @@ hash<auto> sub signer(object conn, string url) {
 hash<auto> sub generic(object conn) {
     return conn.getDataProvider().getChildProviderEx('__call__').doRequest({'method': 'GET', 'path': '/r'});
 }
+
+# the generic API call of a connection that the code makes, with a token signer of its own
+hash<auto> sub ownGeneric(string app, hash<auto> opts) {
+    TypeScriptAppRestConnection conn({'name': 'own', 'url': 'tsrest-' + app.lwr() + '://', 'opts': opts});
+    conn.setAltTokenSigner(string sub (hash<auto> req) { return 'own ' + req.method + ' ' + req.path; },
+        'X-Token-Signature');
+    return generic(conn);
+}
 ";
     }
 
@@ -244,6 +252,8 @@ hash<auto> sub generic(object conn) {
         }
         addTestCase("sandboxed: the connection of a client gives what the lent connection gives", \accessTest());
         addTestCase("sandboxed: the connection is deleted before the client is used", \deletedTest());
+        addTestCase("sandboxed: the generic API call of a connection with a token signer that the sandboxed code made",
+            \ownSignerTest());
         set_return_value(main());
     }
 
@@ -499,6 +509,17 @@ hash<auto> sub generic(object conn) {
             assertEq("Bearer access-1", p.callFunction("use", host.conn, "copy", rest_url).authorization);
             assertEq(("signed POST /token",), LifetimeHandler::signatures);
         }
+    }
+
+    #! The generic API call of a connection that sandboxed code makes copies the client for code that sets its settings
+    /** The client is the caller's, so the call provider makes its copy with copyWithSettings(False)
+    */
+    ownSignerTest() {
+        Program p = getProgram("sandboxed");
+        hash<auto> opts = getExpired() + {"oauth2_alt_token_url": url + "/token"};
+        assertEq("Bearer access-1", p.callFunction("ownGeneric", CodeApp, opts).body.authorization);
+        assertEq(("refresh-0",), LifetimeHandler::token_requests);
+        assertEq(("own POST /token",), LifetimeHandler::signatures);
     }
 
     releasedTest(string caller) {
