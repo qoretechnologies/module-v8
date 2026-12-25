@@ -103,6 +103,64 @@ the app on access, after which the dynamic values resolve normally. Verified:
 accessing a pending app's action request type loads only that app and exposes
 the dynamic-allowed-values option. No extra code is required.
 
+## An app that cannot start
+
+An app closes only itself. Qore's check of a sandboxed caller (`DataProviderSandboxCheck`) knows the module of a
+connection, not its app, and refuses the whole module while an app of it is pending, because the declarations of that
+app (`external_io`, `sandbox_aware`) are not known. A failed start leaves the app pending there. So after a failed start
+of the host, `TypeScriptActionInterface::finishAppInit()`:
+1. records the failure (`app_start_failures`): from then on, restricted code is refused the app by name;
+2. clears the marker of the start (`app_init_inprogress`);
+3. takes the app out of the catalogue with `DataProviderActionCatalog::deregisterDynamicApp()`, which only removes the
+   catalogue's records in memory (`TypeScriptActionInterface::deregisterDynamicApp()` also deletes the app's directory);
+4. takes the app's connection scheme out if it is still pending: a caller that loads all schemes
+   (`ConnectionSchemeCache::getLoadAll()`) would fail each time;
+5. reports the failure again, as the removal also removes it: hosts show the reason from there.
+
+The order matters: with 3 before 1, a connection of the app could be used without a check, as an app's connection scheme
+is registered before the app. With 3 before 2, the thread that has the app's place in the catalogue could wait for the
+marker while this thread waits for the catalogue. `app_removals` keeps a new start away until 5 is done.
+
+Not a failure of the app:
+- a start that served restricted code: the restrictions of the caller can be the cause. A lookup of the connection
+  scheme runs as deferred module initialization, where no query tells restricted code from the host, so it never counts;
+- the end of a thread that was cancelled, or whose program was interrupted. Only `thread_cancelled()` and the code of
+  the error tell this, never its text, which the app chooses: an app whose error looks like a stop would stay pending
+  and close the module to restricted code. A limit that was reached or a refused access is a failure of the app;
+- an error after the app was registered, such as that of one of its actions;
+- an error for a name that no app of the module has: any caller can choose it, so nothing is kept or started for it, and
+  an app that other code registered with the name stays.
+
+The host starts a failed app again with `initApp()` at any time. The cause can also be temporary, such as a lack of
+files or memory, and the use of any other app is enough for the first start, as the catalogue starts all pending apps of
+the module. So the module starts the app again itself 10 minutes after its last start (`QORE_TYPESCRIPT_APP_RETRY_SECS`;
+monotonic clock). A thread of the module does it (`appRetryMain()`), not the next use of the app: once the app and its
+scheme are out of the registries, a lookup of the app, of its actions or of its scheme no longer reaches the module.
+- No sandbox governs the thread (`createSystemThreadCall()`), so a start has the rights of the module and its result
+  does not depend on a user. Its failure is one of the host's start: steps 1 - 5 run again, and the time begins again.
+- Nobody waits for it: until the app has started, every user is refused at once. A caller can hold the lock of a module
+  load that the start needs.
+- There is one thread, and only while an app has failed; it starts one app after the other. It waits for the time of the
+  next app; the end of the process wakes and cancels it (`stopAppRetries()`).
+- The same thread starts an app at once after a lookup of its scheme has failed, which can be due to the restrictions of
+  the caller: its result says if the app has failed.
+- The thread takes the locks in the order of a lookup. A lookup of a pending scheme has a lock of
+  `ConnectionSchemeCache` while it starts the app, or waits for another thread that does: before ConnectionProvider 3.10
+  this is the lock of the registry, which every start needs to register the scheme. So the thread makes a start at once
+  by a lookup of its own (`getScheme()`), and it leaves the app to another thread that starts it already. The scheme of
+  a failed app is not pending, and its users do not wait.
+
+The error of a scheme lookup has no reason, as it could have
+paths of the host; the pending scheme is registered again, so the next lookup finds it.
+
+A start registers the app's connection scheme only when the options of its connections are in place, as users can look
+the scheme up while the module starts the app in the background.
+
+The app's connections check the app's own declarations, too (`checkAppAccess()`). A connection can be used while another
+thread completes the start of its app: it is refused only if the declarations are not known yet, or the app has failed.
+
+Tests: `test/ts-failed-app.qtest`.
+
 ## Transparency acceptance test
 
 Against eager and lazy builds, with the module **unloaded**:

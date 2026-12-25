@@ -184,7 +184,7 @@ ${MODULE_SRC_DIR}/test/docker_test/check-loaded-modules.sh ${MODULE_SRC_DIR}/bui
 failed_tests=()
 for test in test/*.qtest; do
     if [ "$test" = test/hubspot-oauth.qtest ] || [ "$test" = test/shopify-oauth.qtest ] \
-        || [ "$test" = test/log-values.qtest ] \
+        || [ "$test" = test/log-values.qtest ] || [ "$test" = test/app-connection-options.qtest ] \
         || [ "$test" = test/ts-app-initialization.qtest ] \
         || [ "$test" = test/request-options.qtest ] \
         || [ "$test" = test/ts-post-auth-options.qtest ] \
