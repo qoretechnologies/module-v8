@@ -787,6 +787,8 @@ rest_modifiers: {
       the other 6 were empty (<a href="https://github.com/qoretechnologies/module-v8/issues/405">issue 405</a>)
     - @ref TypeScriptActionEventDataProvider warns the host when polling fails, the reported failure changes or
       polling recovers, including the HTTP status when available (qoretechnologies/qore#9896).
+    - a first poll that fails, of a trigger for new or updated items, is reported to the host as well and is tried
+      again after the usual interval
     - The functions of an action's \c override_options (allowed values, allowed values of list elements, default
       values, dynamic types and dependent options) are registered with the action, as those of its \c options are, and
       the programs of tenants and of the in-process pool have them.  Once the action is registered, sandboxed code
