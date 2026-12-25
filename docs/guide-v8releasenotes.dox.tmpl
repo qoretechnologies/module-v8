@@ -11,6 +11,9 @@
     - a JavaScript program's memory clean-up is finished before its environment is freed
 
     @section v8_2_2 v8 Module Version 2.2
+    - @b Behaviour @b change: a table of the Notion app is the data source that has exactly the title that is given; before,
+      it was the first result of the title search of Notion, which also finds similar titles, so records could be read
+      from or created in another data source; a title that no data source has, or that more than one has, is an error
     - @b Behaviour @b change: the Slack action "upload file" sends the bytes of the file; before, it sent them as JSON
       text; an empty file, which Slack does not accept, is refused before anything is sent
     - @b Behaviour @b change: the Firebase action "upload file" stores the bytes of the file; before, it sent a short JSON
