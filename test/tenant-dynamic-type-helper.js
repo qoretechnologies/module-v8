@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 // an action whose option has a dynamic type; each field of the type has a function of its own: allowed values, the
 // allowed values of the elements of a list, and a default value; each value names the runtime that the function ran
-// in: "restricted" in a tenant's program, which refuses child_process, otherwise "full-" and the ID of the process
+// in: "restricted" in a tenant's program, which refuses child_process, otherwise "full-" and the ID of the process;
+// any require('child_process') that fails gives "restricted", so only a runtime that loads it gives "full-"
 const text = (n, more) => ({'display_name': n, 'short_desc': n, 'desc': n, ...more});
 const where = () => {
     try {

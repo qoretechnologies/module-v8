@@ -77,8 +77,9 @@ hash<auto> sub fields(TypeScriptActionInterface::TypeScriptAppRestConnection con
             sm.setIsolationDomain("t1");
             p.setSandboxManager(sm);
         }
+        # the host's own connections say so; those of the tenant get their owner from the tenant context
         return p.callFunction("fields", new TypeScriptAppRestConnection({"name": conn_name,
-            "url": "tsrest-dyn-helper://conn.example.com", "opts": {}}));
+            "url": "tsrest-dyn-helper://conn.example.com", "opts": {}} + (sandboxed ? {} : {"sandboxed": False})));
     }
 
     sandboxedTest() {
@@ -86,22 +87,28 @@ hash<auto> sub fields(TypeScriptActionInterface::TypeScriptAppRestConnection con
     }
 
     hostTest() {
-        hash<auto> rv = values("host-a", False);
-        # the three functions ran in one helper process, not in this process
-        *string pid = (rv.default =~ x/^default-full-([0-9]+)$/)[0];
-        assertTrue(exists pid, sprintf("host-a: %y", rv));
-        if (!exists pid) {
-            return;
-        }
-        assertNeq(getpid(), pid.toInt(), "host-a: a helper process served the call");
-        assertEq({"allowed": ("allowed-full-" + pid,), "list": ("element-full-" + pid,),
-            "default": "default-full-" + pid}, rv, "host-a");
+        checkHost("host-a");
     }
 
     sandboxedAfterHostTest() {
         # the type that the host's code read before does not give a sandboxed caller the values of a helper process
-        values("host-b", False);
+        checkHost("host-b");
         checkRestricted("tenant-b");
+    }
+
+    #! the host's code gets the values of a process other than this one: a helper process
+    private checkHost(string conn_name) {
+        hash<auto> rv = values(conn_name, False);
+        list<auto> got = (rv.allowed ?? ()) + (rv.list ?? ()) + (exists rv.default ? (rv.default,) : ());
+        assertEq(3, got.size(), sprintf("%s: %y", conn_name, rv));
+        foreach auto v in (got) {
+            *string pid = (v =~ x/^(?:allowed|element|default)-full-([0-9]+)$/)[0];
+            assertTrue(exists pid, sprintf("%s: %y", conn_name, v));
+            if (exists pid) {
+                assertNeq(getpid(), pid.toInt(), conn_name + ": a helper process served the call");
+            }
+        }
+        assertEq(("allowed-", "element-", "default-"), (map ($1 =~ x/^([a-z]+-)/)[0], got), conn_name);
     }
 
     private checkRestricted(string conn_name) {
