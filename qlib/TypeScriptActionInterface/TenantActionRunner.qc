@@ -353,6 +353,9 @@ public class TenantActionRunner {
     }
 
     private:internal {
+        #! a part of the error of a redirect that would repeat the body of a request at another server
+        const RedirectBodyError = "its body is not sent there";
+
         #! the error of a redirect to a URL with user information
         const RedirectUserInfoError = "the server redirected the request to a URL with user information, or with a URL "
             "with user information in it";
@@ -2760,7 +2763,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             if (rv.error.err == ErrorLimit) {
                 throw rv.error.err, rv.error.desc, rv.error.arg;
             }
-            TenantActionRunner::rethrowMapped(app, rv.error);
+            TenantActionRunner::rethrowMapped(app, rv.error, TenantActionRunner::wasRedirected(pgm.bridge_key));
         }
         return rv.result;
     }
@@ -2899,12 +2902,21 @@ globalThis.qoreTenantScan = function (entry, root_list) {
     }
 
     #! Raises the defined error for an exception of a call: plain-data args, no credentials or headers
-    private:internal static rethrowMapped(string app, hash<ExceptionInfo> ex) {
+    /** @param app the app
+        @param ex the exception
+        @param redirected @ref True if the bridge refused to repeat the body of a request of the call at another server:
+        the error of that refusal says what to do, and no other error of the app's code has its text
+    */
+    private:internal static rethrowMapped(string app, hash<ExceptionInfo> ex, bool redirected = False) {
         string desc = ex.desc ?? "";
         if (ex.err == ErrorEgress || desc =~ /NETWORK-ACCESS-DENIED|TS-TENANT-EGRESS-DENIED/) {
             if (desc =~ /a request to a URL with user information is refused/) {
                 throw ErrorEgress, "the address of the request has a user name or password before the host, as in "
                     "https://user:password@host, and is not requested: enter the address without them";
+            }
+            if (redirected && desc.contains(RedirectBodyError)) {
+                throw ErrorEgress, "The service redirected the request to another server. Enter the final address of "
+                    "the service in the connection.";
             }
             throw ErrorEgress, "a request of the action was refused by the network policy";
         }
@@ -3269,9 +3281,9 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             }
         }
         if (call && call.capture.isSandboxed()) {
-            return call.capture.call(\TenantActionRunner::doRequest(), req, call);
+            return call.capture.call(\TenantActionRunner::doRequest(), req, call, bridge_key);
         }
-        return TenantActionRunner::doRequest(req, call);
+        return TenantActionRunner::doRequest(req, call, bridge_key);
     }
 
     #! Records the call that a program serves, or removes it with no \a call (see ProgramCallBinding)
@@ -3287,8 +3299,24 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         }
     }
 
+    #! Records that the body of a request of the call that a program serves is not sent to another server
+    /** The mark is on the call, not in the text of the error, which any code of the app can write
+    */
+    private:internal static setRedirected(string bridge_key) {
+        AutoLock al(bridge_lock);
+        if (program_calls{bridge_key}) {
+            program_calls{bridge_key}.redirected = True;
+        }
+    }
+
+    #! Returns True if setRedirected() was called for the call that a program serves
+    private:internal static bool wasRedirected(string bridge_key) {
+        AutoLock al(bridge_lock);
+        return program_calls{bridge_key}.redirected ?? False;
+    }
+
     #! Makes a request of the bridge, following redirects itself so that each hop is checked
-    static private:internal string doRequest(hash<auto> req, *hash<auto> call) {
+    static private:internal string doRequest(hash<auto> req, *hash<auto> call, *string bridge_key) {
         string url = req.url;
         string method = req.method ?? "GET";
         *binary body = req.body_b64 ? parse_base64_string(req.body_b64) : NOTHING;
@@ -3449,8 +3477,11 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                 # a body can carry credentials (the client's secret in a request for a token), and nothing tells
                 # which ones do: it is not repeated at another origin
                 if (other_origin && body) {
-                    throw ErrorEgress, sprintf("the server redirected the %s request to another origin (status %d): "
-                        "its body is not sent there", method, status);
+                    if (call) {
+                        TenantActionRunner::setRedirected(bridge_key);
+                    }
+                    throw ErrorEgress, sprintf("the server redirected the %s request to another origin (status %d): %s",
+                        method, status, RedirectBodyError);
                 }
                 continue;
             }

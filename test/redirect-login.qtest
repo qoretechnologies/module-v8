@@ -1,0 +1,579 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# When a server redirects an app's request to another server, the login of the request is not sent there.  The rows with
+# axios need QORE_V8_TEST_NODE_MODULES, a node_modules directory with it.
+%modern
+%no-child-restrictions
+%append-module-path "${SCRIPT_DIR}"
+%requires qore >= 3.0
+%requires RedirectLoginEnv
+%requires QUnit
+%requires FsUtil
+%requires Mime
+%requires json
+%requires v8
+%requires TypeScriptActionInterface
+%requires HttpServer
+%requires ConnectionProvider
+%requires DataProvider
+%exec-class RedirectLoginTest
+
+#! records each request; "/hop/<status>/<the location in hexadecimal, or "none">" and "/loop" (to itself) redirect
+class RedirectLoginHandler inherits AbstractHttpRequestHandler {
+    public {
+        static list<hash<auto>> received = ();
+        static Mutex lck();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        *list<*string> m = (hdr.path =~ x/\/?hop\/(\d+)\/([0-9a-f]+|none)$/);
+        if (hdr.path =~ /loop$/) {
+            AutoLock al(lck);
+            received += {"path": hdr.path};
+            return makeResponse(302, "moved", {"Location": "/loop"});
+        }
+        if (!m) {
+            AutoLock al(lck);
+            received += {
+                "origin": "http://" + hdr.host,
+                "method": hdr.method,
+                "path": hdr.path,
+                "body": body ? body.toString() : NOTHING,
+                "hdr": hdr,
+            };
+            return makeResponse(200, "end", {"Content-Type": MimeTypeText});
+        }
+        return makeResponse(m[0].toInt(), "moved", m[1] == "none" ? {"X-Range": "0-1"} : {
+            "Location": binary_to_string(parse_hex_string(m[1])),
+        });
+    }
+
+    static list<hash<auto>> take() {
+        AutoLock al(lck);
+        on_exit received = ();
+        return received;
+    }
+}
+
+class RedirectLoginTest inherits QUnit::Test {
+    public {
+        const App = "redirect-login";
+        const Advice = "The service redirected the request to another server. Enter the final address of the service "
+            "in the connection.";
+        const Clients = ("fetch", "early fetch", "Request", "axios", "early axios");
+        const Statuses = (301, 302, 303, 307, 308);
+
+        #! the headers of the requests in which apps send a login, with names in upper and lower case
+        const Login = {
+            "Authorization": "Bearer made-up",
+            "COOKIE": "session=made-up",
+            "X-Shopify-Access-Token": "made-up",
+            "Api-Token": "made-up",
+            "xc-token": "made-up",
+            "apiKey": "made-up",
+            "x-key": "made-up",
+            "Ocp-Apim-Subscription-Key": "made-up",
+            "X-Client-Secret": "made-up",
+        };
+
+        #! the code of a tenant that makes the request
+        const Source = "%modern
+%requires TypeScriptActionInterface
+auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
+    return conn.getDataProvider().getChildProviderEx(\"go\").doRequest();
+}
+";
+        #! the limit of the start of the helper process: a guard against a hang only
+        const HangGuard = 2m;
+    }
+
+    private {
+        # static: the host's code that the module keeps must not hold the test object
+        static JavaScriptProgramPool pool;
+
+        HttpServer server;
+        #! the first server, another port of its host, and another host
+        string own;
+        string other_port;
+        string other_host;
+        bool have_axios;
+        #! has a package that stands for follow-redirects (see runRule())
+        TmpDir dir();
+        #! True while the connections are a tenant's
+        static bool tenant = False;
+    }
+
+    constructor() : QUnit::Test("RedirectLogin", "1.0", \ARGV) {
+        foreach string mode in ("this process", "the in-process pool", "a helper process") {
+            string m = mode;
+            addTestCase("start: " + m, \startTest(), (m,));
+            foreach string client in (Clients) {
+                string c = client;
+                addTestCase(sprintf("%s: another server gets no login: %s", m, c), \otherServerTest(), (c,));
+                addTestCase(sprintf("%s: the same server gets login and body: %s", m, c), \sameServerTest(), (c,));
+                addTestCase(sprintf("%s: a status without a location: %s", m, c), \noLocationTest(), (c,));
+            }
+            addTestCase("stop: " + m, \stopTest(), (m,));
+        }
+        foreach string client in (Clients) {
+            string c = client;
+            addTestCase("a redirect that leads back: " + c, \returnTest(), (c,));
+            addTestCase("the error of a write: " + c, \errorTest(), (c,));
+            addTestCase("a write without a body: " + c, \noBodyTest(), (c,));
+            addTestCase("the modes of a client: " + c, \modeTest(), (c,));
+            addTestCase("too many redirects: " + c, \loopTest(), (c,));
+        }
+        addTestCase("the answer of fetch()", \answerTest());
+        addTestCase("the forms of a body", \bodyTest());
+        addTestCase("the login of axios' option \"auth\"", \axiosAuthTest());
+        addTestCase("which servers are the same", \addressTest());
+        addTestCase("which headers carry a login", \headerTest());
+        addTestCase("the package follow-redirects with a proxy", \proxyTest());
+        addTestCase("a workspace: the error of a write", \tenantTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("redirects", new RedirectLoginHandler());
+        own = listen("127.0.0.1");
+        other_port = listen("127.0.0.1");
+        other_host = listen("127.0.0.2");
+
+        # the helper process loads the script as this one did (see RedirectLoginEnv.qm)
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        setenv("QORE_MODULE_DIR", get_script_dir() + "/../qlib"
+            + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""));
+
+        pool = TypeScriptActionInterface::getFirstPool();
+        TenantActionRunner::setCatalogue(get_script_dir() + "/redirect-login.js", (get_script_dir(),), pool);
+        TypeScriptActionInterface::initApp(App, True);
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            return RedirectLoginTest::tenant
+                ? {"tenant": "a", "connection": conn.name,
+                    "conn_opts": conn.getRealOptions() + {"url": "https://conn.example.com"}}
+                : NOTHING;
+        });
+        mkdir(dir.path + "/follow-redirects");
+        File f();
+        f.open2(dir.path + "/follow-redirects/index.js", O_CREAT | O_WRONLY);
+        # it keeps the options of the last request, as the package gives them to its callback
+        f.write("const make = () => ({request(o, cb) { module.exports.last = o; return module.exports.req; }});\n"
+            "module.exports = {http: make(), https: make()};\n");
+        f.close();
+
+        have_axios = go({"via": "has axios"}).axios;
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+        TypeScriptActionInterface::shutdownInProcessServer();
+        if (server) {
+            server.stop();
+        }
+    }
+
+    setUp() {
+        RedirectLoginHandler::take();
+    }
+
+    private string listen(string node) {
+        return sprintf("http://%s:%d", node, server.addListener(<HttpListenerOptionInfo>{"node": node,
+            "service": 0}).port);
+    }
+
+    private static string hop(string origin, int status, *string location) {
+        return sprintf("%s/hop/%d/%s", origin, status, location ? make_hex_string(location) : "none");
+    }
+
+    private static TypeScriptAppRestConnection conn(hash<auto> request) {
+        return new TypeScriptAppRestConnection({"name": "c", "url": "tsrest-redirect-login://conn.example.com",
+            "opts": {"token": "x", "request": make_json(request)}});
+    }
+
+    private static auto go(hash<auto> request) {
+        return conn(request).getDataProvider().getChildProviderEx("go").doRequest();
+    }
+
+    private checkClient(string client) {
+        if (client =~ /axios/ && !have_axios) {
+            testSkip("axios is not available (QORE_V8_TEST_NODE_MODULES)");
+        }
+    }
+
+    #! Returns the names of the login headers that a request has
+    private static list<string> loginOf(hash<auto> request) {
+        return (map $1, keys Login, exists request.hdr{$1.lwr()}) ?? ();
+    }
+
+    startTest(string mode) {
+        switch (mode) {
+            case "a helper process":
+                JavaScriptProgramProxy::setStartupTimeout(HangGuard);
+                assertTrue(TypeScriptActionInterface::startServer());
+                break;
+            case "the in-process pool":
+                TypeScriptActionInterface::setInProcessServer(new JavaScriptInProcessPool(pool, 2));
+                break;
+        }
+        assertEq(mode == "a helper process", TypeScriptActionInterface::checkServer());
+        assertEq(mode == "the in-process pool", exists TypeScriptActionInterface::checkInProcessServer());
+    }
+
+    stopTest(string mode) {
+        switch (mode) {
+            case "a helper process":
+                TypeScriptActionInterface::shutdownServer();
+                break;
+            case "the in-process pool":
+                TypeScriptActionInterface::shutdownInProcessServer();
+                break;
+        }
+        assertFalse(TypeScriptActionInterface::checkServer());
+        assertNothing(TypeScriptActionInterface::checkInProcessServer());
+    }
+
+    otherServerTest(string client) {
+        checkClient(client);
+        foreach string other in ((other_port, other_host)) {
+            foreach int status in (Statuses) {
+                string info = sprintf("%s: %d", other, status);
+                hash<auto> rv = go({"via": client, "method": "GET", "url": hop(own, status, other + "/end"),
+                    "headers": Login + {"X-Plain": "p"}});
+                assertEq(200, rv.status, info + sprintf(": %y", rv));
+                list<hash<auto>> l = RedirectLoginHandler::take();
+                assertEq((other,), (map $1.origin, l), info);
+                assertEq((), loginOf(l[0]), info);
+                assertEq("p", l[0].hdr."x-plain", info);
+
+                rv = go({"via": client, "method": "POST", "url": hop(own, status, other + "/end"),
+                    "headers": Login + {"X-Plain": "p", "Content-Type": "text/plain"}, "body": "made-up body"});
+                l = RedirectLoginHandler::take();
+                if (status > 303) {
+                    assertEq((), l, info);
+                    assertTrue((rv.error ?? "").contains(Advice), info + sprintf(": %y", rv));
+                    continue;
+                }
+                assertEq((("GET", NOTHING),), (map ($1.method, $1.body), l), info);
+                assertEq((), loginOf(l[0]), info);
+            }
+        }
+    }
+
+    sameServerTest(string client) {
+        checkClient(client);
+        foreach string location in ((own + "/end", "/end")) {
+            foreach int status in (Statuses) {
+                foreach string method in (("GET", "POST", "PUT")) {
+                    string info = sprintf("%s %d %s", location, status, method);
+                    *string body = method == "GET" ? NOTHING : "made-up body";
+                    hash<auto> rv = go({"via": client, "method": method, "url": hop(own, status, location),
+                        "headers": Login + (body ? {"Content-Type": "text/plain"} : {})}
+                        + (body ? {"body": body} : {}));
+                    assertEq(200, rv.status, info + sprintf(": %y", rv));
+                    list<hash<auto>> l = RedirectLoginHandler::take();
+                    bool get = status == 303 || (status < 303 && method == "POST");
+                    assertEq(((get ? "GET" : method, get ? NOTHING : body),), (map ($1.method, $1.body), l), info);
+                    # the headers of the body go with it
+                    assertEq(!get && body ? "text/plain" : NOTHING, l[0].hdr."content-type", info);
+                    assertEq(keys Login, loginOf(l[0]), info);
+                }
+            }
+        }
+    }
+
+    #! Services answer 308 to a part of an upload: it is no redirect
+    noLocationTest(string client) {
+        checkClient(client);
+        foreach int status in (Statuses) {
+            hash<auto> rv = go({"via": client, "method": "PUT", "url": hop(own, status), "headers": Login,
+                "body": "part"});
+            assertEq((status, "moved", NOTHING), (rv.status, rv.text, rv.location), sprintf("%y", rv));
+            assertEq((), RedirectLoginHandler::take());
+        }
+    }
+
+    returnTest(string client) {
+        checkClient(client);
+        hash<auto> rv = go({"via": client, "method": "GET", "headers": Login,
+            "url": hop(own, 302, hop(other_port, 302, own + "/end"))});
+        assertEq(200, rv.status, sprintf("%y", rv));
+        list<hash<auto>> l = RedirectLoginHandler::take();
+        assertEq((own,), (map $1.origin, l));
+        assertEq((), loginOf(l[0]));
+    }
+
+    #! The action fails with the advice, without the address or the login
+    errorTest(string client) {
+        checkClient(client);
+        try {
+            go({"via": client, "method": "POST", "url": hop(own, 307, other_port + "/end"), "headers": Login,
+                "body": "made-up body", "fail": True});
+            fail("no exception");
+        } catch (hash<ExceptionInfo> ex) {
+            assertTrue(ex.desc.contains(Advice), ex.desc);
+            string first = (ex.desc =~ x/^([^\n]*)/)[0];
+            assertFalse(first.contains(other_port), first);
+            assertFalse(first.contains("made-up"), first);
+        }
+        assertEq((), RedirectLoginHandler::take());
+    }
+
+    noBodyTest(string client) {
+        checkClient(client);
+        foreach string method in (("DELETE", "POST")) {
+            hash<auto> rv = go({"via": client, "method": method, "url": hop(own, 307, other_port + "/end"),
+                "headers": Login});
+            assertEq(200, rv.status, sprintf("%s: %y", method, rv));
+            list<hash<auto>> l = RedirectLoginHandler::take();
+            assertEq((method,), (map $1.method, l));
+            assertEq((), loginOf(l[0]), method);
+        }
+    }
+
+    modeTest(string client) {
+        checkClient(client);
+        hash<auto> request = {"via": client, "method": "GET", "url": hop(own, 302, other_port + "/end"),
+            "headers": Login};
+        hash<auto> rv = go(request + {"init": client =~ /axios/ ? {"maxRedirects": 0} : {"redirect": "manual"}});
+        assertEq((302, other_port + "/end"), (rv.status, rv.location), sprintf("%y", rv));
+        if (client !~ /axios/) {
+            rv = go(request + {"init": {"redirect": "error"}});
+            assertEq("fetch failed", rv.error, sprintf("%y", rv));
+        }
+        assertEq((), RedirectLoginHandler::take());
+    }
+
+    loopTest(string client) {
+        checkClient(client);
+        hash<auto> rv = go({"via": client, "method": "GET", "url": own + "/loop", "headers": Login}
+            + (client =~ /axios/ ? {"init": {"maxRedirects": 20}} : {}));
+        assertRegex("redirect", rv.error + rv.cause, sprintf("%y", rv));
+        # the first request and 20 redirects
+        assertEq(21, RedirectLoginHandler::take().size());
+    }
+
+    answerTest() {
+        hash<auto> rv = go({"via": "fetch", "method": "GET", "url": hop(own, 302, "/end#part")});
+        assertEq((200, "end", own + "/end", True), (rv.status, rv.text, rv.url, rv.redirected), sprintf("%y", rv));
+        rv = go({"via": "fetch", "method": "GET", "url": own + "/end"});
+        assertEq((200, "end", own + "/end", False), (rv.status, rv.text, rv.url, rv.redirected), sprintf("%y", rv));
+        foreach hash<auto> i in ({
+            "ftp://127.0.0.1/": "scheme",
+            # fetch() itself answers such a URL
+            "data:text/plain,end": "scheme",
+            "http://": "invalid redirect URL",
+            replace(other_port, "://", "://user:made-up@"): "user information",
+        }.pairIterator()) {
+            rv = go({"via": "fetch", "method": "GET", "url": hop(own, 302, i.key)});
+            assertEq("fetch failed", rv.error, i.key);
+            assertRegex(i.value, rv.cause, i.key);
+            assertFalse(rv.cause.contains("made-up"), rv.cause);
+        }
+        # a name in the location that is not percent-encoded
+        rv = go({"via": "fetch", "method": "GET", "url": hop(own, 302, "/\xc3\xa9nd")});
+        assertEq((200, own + "/%C3%A9nd"), (rv.status, rv.url), sprintf("%y", rv));
+    }
+
+    bodyTest() {
+        foreach string client in (("fetch", "Request")) {
+            foreach string kind in (("text", "form", "params", "blob", "bytes", "stream", "node stream")) {
+                string info = client + ": " + kind;
+                hash<auto> request = {"via": client, "method": "POST", "headers": Login, "body": "made-up",
+                    "kind": kind};
+                hash<auto> rv = go(request + {"url": hop(own, 307, "/end")});
+                list<hash<auto>> l = RedirectLoginHandler::take();
+                if (kind =~ /stream/ && client == "fetch") {
+                    # a stream can be read once: it is never sent empty
+                    assertEq(((), "fetch failed"), (l, rv.error), info);
+                    assertRegex("only once", rv.cause, info);
+                } else {
+                    assertEq(200, rv.status, info + sprintf(": %y", rv));
+                    assertEq(("POST",), (map $1.method, l), info);
+                    assertRegex("made-up", l[0].body, info);
+                }
+                rv = go(request + {"url": hop(own, 307, other_port + "/end")});
+                assertEq(Advice, rv.error, info);
+                assertEq((), RedirectLoginHandler::take(), info);
+            }
+        }
+    }
+
+    axiosAuthTest() {
+        checkClient("axios");
+        hash<auto> request = {"via": "axios", "method": "GET", "init": {"auth": {"username": "u",
+            "password": "made-up"}}};
+        foreach hash<auto> i in ({
+            own + "/end": True,
+            other_port + "/end": False,
+            hop(other_port, 302, own + "/end"): False,
+        }.pairIterator()) {
+            hash<auto> rv = go(request + {"url": hop(own, 302, i.key)});
+            assertEq(200, rv.status, sprintf("%y", rv));
+            assertEq((i.value,), (map exists $1.hdr.authorization, RedirectLoginHandler::take()), i.key);
+        }
+    }
+
+    #! Returns the module's rule from its source: the class that has it is private to the module
+    private static string getRule() {
+        *string def = (ReadOnlyFile::readTextFile(get_script_dir()
+            + "/../qlib/TypeScriptActionInterface/TypeScriptActionInterfacePriv.qc")
+            =~ x/const RedirectCode = ("(?:[^"\\]|\\[\s\S])*");/)[0];
+        Program p(PO_NEW_STYLE);
+        p.parse("string sub get() { return " + def + "; }", "rule");
+        return p.callFunction("get");
+    }
+
+    #! Runs JavaScript after the module's rule, with a fetch() and a package of its own in place of the real ones
+    /** @return a function that calls the script's function "run" with string arguments and returns its result
+    */
+    private code runRule(string before, string code) {
+        string rule = getRule();
+        JavaScriptProgram p(sprintf("var exports = {};\nconst PackageDir = %s;\n",
+            make_json(dir.path + "/follow-redirects")) + before + rule + code, dir.path + "/script.js");
+        # the function holds the program
+        return string sub () {
+            return RedirectLoginTest::result(p.getGlobal().exports.run.callAsFunctionArgs(NOTHING, argv));
+        };
+    }
+
+    addressTest() {
+        # from, to, and whether login and body go along
+        list<list<auto>> rows = (
+            ("http://Own.example/", "https://own.example/", True),
+            ("http://own.example/", "https://own.example:443/x", True),
+            ("http://own.example:80/", "https://own.example/", True),
+            ("https://own.example/", "https://OWN.example:443/", True),
+            ("http://own.example/", "http://own.example:80/", True),
+            ("http://[::1]/", "https://[0:0:0:0:0:0:0:1]/", True),
+            ("http://own.example/", "https://own.example./", False),
+            ("https://own.example/", "http://own.example/", False),
+            ("http://own.example:8080/", "https://own.example/", False),
+            ("http://own.example/", "https://own.example:8443/", False),
+            ("http://own.example/", "https://www.own.example/", False),
+            ("https://own.example/", "https://example/", False),
+            ("https://own.example/", "https://own.example:8443/", False),
+        );
+        code r = runRule("const sent = [];
+let to;
+globalThis.fetch = async (url, init) => {
+    sent.push({login: new Headers(init.headers).has('xc-token'), body: init.body});
+    return sent.length % 2 ? new Response(null, {status: 307, headers: {location: to}}) : new Response('end');
+};
+", "exports.run = async (json) => {
+    const rv = [];
+    for (const [from, target] of JSON.parse(json)) {
+        const row = [];
+        for (const body of [undefined, 'b']) {
+            sent.length = 0;
+            to = target;
+            try {
+                await fetch(from, {method: 'POST', headers: {'xc-token': 't'}, body});
+            } catch (e) {
+                row.push('refused');
+                continue;
+            }
+            row.push(sent[1].login, sent[1].body ?? null);
+        }
+        rv.push(row);
+    }
+    return JSON.stringify(rv);
+};
+");
+        list<auto> got = parse_json(r(make_json(rows)));
+        foreach list<auto> row in (rows) {
+            list<auto> expected = row[2] ? (True, NOTHING, True, "b") : (False, NOTHING, "refused");
+            assertEq(expected, got[$#], row[0] + " -> " + row[1]);
+        }
+    }
+
+    #! Returns the value of a promise as a string
+    private static string result(auto v) {
+        if (v instanceof JavaScriptPromise) {
+            v.wait();
+            v = v.getResult();
+        }
+        return v.toString();
+    }
+
+    #! The rule has the names of Qore's HTTP clients, and the one for a proxy, as the bridge of the tenants' programs
+    headerTest() {
+        list<string> names = ("Host", "X-Plain", "Content-Type", "Accept", "User-Agent", "X-Request-Id", "Key", "Keys",
+            "X-Tokens", "X-Vendor-ApiKey", "x-vendor-api-key", "My-Password", "Author", "Notion-Version",
+            "Unstructured-Api-Key") + keys HttpCredentialHeaders + keys Login;
+        code r = runRule("", "exports.run = (json) => {
+    const f = require(PackageDir);
+    f.http.request({});
+    const headers = Object.fromEntries(JSON.parse(json).map((n) => [n, 'v']));
+    f.last.beforeRedirect({href: 'http://b.example/', method: 'GET', headers}, {}, {url: 'http://a.example/'});
+    return JSON.stringify(Object.keys(headers));
+};
+");
+        list<auto> kept = parse_json(r(make_json(names)));
+        foreach string name in (names) {
+            assertEq(HTTPClient::isOriginBoundHeader(name) || name.lwr() == "proxy-authorization",
+                !inlist(name, kept), name);
+        }
+    }
+
+    #! The address of the service counts, not the proxy's, and the proxy gets its login
+    proxyTest() {
+        code r = runRule("", "exports.run = (to, method, parts) => {
+    const f = require(PackageDir);
+    f.req = {_requestBodyBuffers: JSON.parse(parts)};
+    const own = (o) => { o.hostname = 'proxy.example'; o.headers['Proxy-Authorization'] = 'new'; };
+    f.http.request({auth: 'u:p', beforeRedirect: own});
+    const o = {href: to, hostname: 'own.example', method, headers: {'xc-token': 't', 'Proxy-Authorization': 'old'}};
+    try { f.last.beforeRedirect(o, {}, {url: 'http://own.example/a'}); } catch (e) { return e.message; }
+    return JSON.stringify([Object.keys(o.headers).sort().join(), o.headers['Proxy-Authorization'], o.auth ?? '']);
+};
+");
+        assertEq(("Proxy-Authorization,xc-token", "new", "u:p"),
+            parse_json(r("http://own.example/b", "POST", "[{\"data\": \"x\"}]")));
+        assertEq(("Proxy-Authorization", "new", ""),
+            parse_json(r("http://b.example/", "GET", "[]")));
+        assertEq(("Proxy-Authorization", "new", ""),
+            parse_json(r("http://b.example/", "DELETE", "[{\"data\": \"\"}]")));
+        assertEq(Advice, r("http://b.example/", "PUT", "[{\"data\": \"x\"}]"));
+        # a version of the package without the list of the body's parts
+        assertEq(Advice, r("http://b.example/", "PUT", "null"));
+        assertEq(("Proxy-Authorization", "new", ""),
+            parse_json(r("http://b.example/", "GET", "null")));
+    }
+
+    tenantTest() {
+        tenant = True;
+        on_exit tenant = False;
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(Source, "tenant");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setIsolationDomain("a");
+        p.setSandboxManager(sm);
+        hash<auto> request = {"via": "fetch", "method": "POST", "headers": Login, "body": "made-up", "fail": True};
+        # the bridge's refusal says what to do
+        assertThrows("TS-TENANT-EGRESS-DENIED", "^" + Advice, \p.callFunction(), ("run",
+            conn(request + {"url": hop(own, 307, other_port + "/end")})));
+        assertEq((), RedirectLoginHandler::take());
+        # other refusals keep their text
+        assertThrows("TS-TENANT-EGRESS-DENIED", "refused by the network policy", \p.callFunction(), ("run",
+            conn(request + {"url": hop(own, 307, "/end"), "init": {"redirect": "error"}})));
+        # an app's own error with the text of the bridge or of the advice is no refusal for this reason
+        assertThrows("TS-TENANT-EGRESS-DENIED", "refused by the network policy", \p.callFunction(), ("run",
+            conn({"raise": "TS-TENANT-EGRESS-DENIED: its body is not sent there"})));
+        # nor is another refusal after a redirect whose error the action handled
+        assertThrows("TS-TENANT-EGRESS-DENIED", "refused by the network policy", \p.callFunction(), ("run",
+            conn(request + {"url": hop(own, 307, other_port + "/end"),
+                "raise": "TS-TENANT-EGRESS-DENIED: another refusal"})));
+        assertEq((), RedirectLoginHandler::take());
+        try {
+            p.callFunction("run", conn({"raise": Advice}));
+            fail("no exception");
+        } catch (hash<ExceptionInfo> ex) {
+            assertNeq("TS-TENANT-EGRESS-DENIED", ex.err);
+            assertTrue(ex.desc.equalPartial(Advice), ex.desc);
+        }
+    }
+}
