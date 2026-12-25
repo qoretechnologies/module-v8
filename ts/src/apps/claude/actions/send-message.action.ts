@@ -13,6 +13,8 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getClaudeModelAllowedValues,
+    // a list that cannot be read must not keep the user from giving the name of a model
+    allowed_values_creatable: true,
   },
   message: {
     type: 'string',
