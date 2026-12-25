@@ -2,7 +2,7 @@ import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnolog
 import { omit } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { WEBFLOW_APP_NAME, WebflowError } from '../constants';
-import { createWebflowClient } from '../helpers/constants';
+import { createWebflowClient, webflowWrite } from '../helpers/constants';
 import { getWebflowItemUpdateOptions } from '../helpers/get-item-dependent-options';
 import { getWebflowItemAllowedValues } from '../helpers/get-item-id-allowed-values';
 import { getWebflowItemFieldsResponseType } from '../helpers/get-item-response-type';
@@ -76,12 +76,19 @@ const updateItem = QoreAppCreator.createLocalizedAction<typeof options>({
         slug: string;
       };
 
-      const response = await client.collections.items.updateItem(collection, item, {
-        ...(data && { fieldData: data }),
-        ...(isArchived !== undefined && { isArchived }),
-        ...(isDraft !== undefined && { isDraft }),
-        ...(cmsLocaleId && { cmsLocaleId }),
-      });
+      const response = await webflowWrite((once) =>
+        client.collections.items.updateItem(
+          collection,
+          item,
+          {
+            ...(data && { fieldData: data }),
+            ...(isArchived !== undefined && { isArchived }),
+            ...(isDraft !== undefined && { isDraft }),
+            ...(cmsLocaleId && { cmsLocaleId }),
+          },
+          once
+        )
+      );
 
       return response;
     } catch (error) {

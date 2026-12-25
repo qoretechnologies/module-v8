@@ -5,11 +5,11 @@ import {
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
 import { TEAMS_APP_NAME } from '../constants';
-import { Client } from '@microsoft/microsoft-graph-client';
 import { getTeamsChannelIdAllowedValues } from '../helpers/get-channel-id-allowed-values';
 import { getTeamsAttendeesAllowedValues } from '../helpers/get-attendee-allowed-values';
 import { getTeamsTeamIdAllowedValues } from '../helpers/get-team-id-allowed-values';
 import { getOutlookTimezonesAllowedValues } from '../../outlook/helpers/get-timezone-allowed-values';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
 const options = {
   meetingId: {
@@ -144,11 +144,7 @@ const UpdateTeamsMeeting = QoreAppCreator.createLocalizedAction<typeof options>(
       throw new Error('Both teamId and channelId must be provided for channel meetings');
     }
 
-    const client = Client.initWithMiddleware({
-      authProvider: {
-        getAccessToken: () => Promise.resolve(token!),
-      },
-    });
+    const client = createMicrosoftGraphClient(token!);
 
     try {
       const meetingBody: any = {};

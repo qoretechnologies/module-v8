@@ -1,10 +1,11 @@
-import { Client, PageCollection } from '@microsoft/microsoft-graph-client';
+import { PageCollection } from '@microsoft/microsoft-graph-client';
 import { Event } from '@microsoft/microsoft-graph-types';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { OUTLOOK_APP_NAME } from '../constants';
 import { getOutlookCalendarIdAllowedValues } from '../helpers/get-calendar-id-allowed-values';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
 const options = {
   calendarId: {
@@ -160,11 +161,7 @@ const OutlookNewEventTrigger = QoreAppCreator.createLocalizedTrigger({
 });
 
 const getLastOutlookEvents = async (token: string, calendarId?: string) => {
-  const client = Client.initWithMiddleware({
-    authProvider: {
-      getAccessToken: () => Promise.resolve(token!),
-    },
-  });
+  const client = createMicrosoftGraphClient(token!);
 
   try {
     const endpoint = calendarId ? `/me/calendars/${calendarId}/events` : '/me/events';

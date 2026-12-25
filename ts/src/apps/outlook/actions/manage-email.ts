@@ -1,4 +1,3 @@
-import { Client } from '@microsoft/microsoft-graph-client';
 import {
   EQoreAppActionCode,
   QoreAppCreator,
@@ -9,6 +8,7 @@ import { OUTLOOK_APP_NAME } from '../constants';
 import { getOutlookMailFoldersAllowedValues } from '../helpers/get-email-folder-allowed-values';
 import { getOutlookMessageIdAllowedValues } from '../helpers/get-message-id-allowed-values';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
 const options = {
   messageId: {
@@ -75,11 +75,7 @@ const ManageOutlookEmail = QoreAppCreator.createLocalizedAction<
       throw new Error('Missing required option targetFolderId for the action "move"');
     }
 
-    const client = Client.initWithMiddleware({
-      authProvider: {
-        getAccessToken: () => Promise.resolve(token!),
-      },
-    });
+    const client = createMicrosoftGraphClient(token!);
 
     try {
       if (action === 'delete') {

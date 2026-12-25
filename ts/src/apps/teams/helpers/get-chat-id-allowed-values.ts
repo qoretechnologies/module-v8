@@ -1,13 +1,14 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 // SPDX-License-Identifier: MIT
 
-import { Client, PageCollection } from '@microsoft/microsoft-graph-client';
+import { PageCollection } from '@microsoft/microsoft-graph-client';
 import { Chat, ConversationMember } from '@microsoft/microsoft-graph-types';
 import {
   IQoreAllowedValue,
   TCustomConnOptions,
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
 export const getTeamsChatIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -19,11 +20,7 @@ export const getTeamsChatIdAllowedValues: TQoreGetAllowedValuesFunction<
     throw new Error('Token is required to get Teams chat allowed values');
   }
 
-  const client = Client.initWithMiddleware({
-    authProvider: {
-      getAccessToken: () => Promise.resolve(token!),
-    },
-  });
+  const client = createMicrosoftGraphClient(token!);
 
   const allowedValues: IQoreAllowedValue<string>[] = [];
 

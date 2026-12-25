@@ -1,7 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { WEBFLOW_APP_NAME, WebflowError } from '../constants';
-import { createWebflowClient } from '../helpers/constants';
+import { createWebflowClient, webflowWrite } from '../helpers/constants';
 import { getWebflowItemCreationOptions } from '../helpers/get-item-dependent-options';
 import { getWebflowItemFieldsResponseType } from '../helpers/get-item-response-type';
 import { omit } from 'lodash';
@@ -68,12 +68,18 @@ const createItem = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const client = createWebflowClient(token);
 
-      const response = await client.collections.items.createItem(collection, {
-        fieldData: data,
-        isArchived,
-        isDraft,
-        ...(cmsLocaleId && { cmsLocaleId }),
-      });
+      const response = await webflowWrite((once) =>
+        client.collections.items.createItem(
+          collection,
+          {
+            fieldData: data,
+            isArchived,
+            isDraft,
+            ...(cmsLocaleId && { cmsLocaleId }),
+          },
+          once
+        )
+      );
 
       return response;
     } catch (error) {

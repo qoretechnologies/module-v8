@@ -1,10 +1,11 @@
-import { Client, PageCollection } from '@microsoft/microsoft-graph-client';
+import { PageCollection } from '@microsoft/microsoft-graph-client';
 import {
   IQoreAllowedValue,
   TCustomConnOptions,
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { getTeamsChannelMembersAllowedValues } from './get-channel-member-allowed-values';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
 export const getTeamsChannelAddableMembersAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -25,11 +26,7 @@ export const getTeamsChannelAddableMembersAllowedValues: TQoreGetAllowedValuesFu
     );
   }
 
-  const client = Client.initWithMiddleware({
-    authProvider: {
-      getAccessToken: () => Promise.resolve(token!),
-    },
-  });
+  const client = createMicrosoftGraphClient(token!);
 
   const allowedValues: IQoreAllowedValue<string>[] = [];
 

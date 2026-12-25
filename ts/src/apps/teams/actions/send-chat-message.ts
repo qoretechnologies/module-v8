@@ -6,8 +6,8 @@ import {
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
 import { TEAMS_APP_NAME } from '../constants';
-import { Client } from '@microsoft/microsoft-graph-client';
 import { getTeamsChatIdAllowedValues } from '../helpers/get-chat-id-allowed-values';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
 const options = {
   chatId: {
@@ -84,11 +84,7 @@ const SendTeamsChatMessage = QoreAppCreator.createLocalizedAction<typeof options
       );
     }
 
-    const client = Client.initWithMiddleware({
-      authProvider: {
-        getAccessToken: () => Promise.resolve(token!),
-      },
-    });
+    const client = createMicrosoftGraphClient(token!);
 
     try {
       const messageBody = {
