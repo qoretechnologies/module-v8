@@ -61,6 +61,18 @@ public hashdecl TsTenantContext {
     *timeout timeout;
 }
 
+#! The values of a call that are counted together for its limits (see TenantActionRunner::plainCopy())
+hashdecl TsPlainCount {
+    #! the greatest size in bytes, or 0 for no limit
+    int max_bytes;
+
+    #! the number of values
+    int values = 0;
+
+    #! the size of the values in bytes
+    int bytes = 0;
+}
+
 #! The limits of the calls of tenants (see TenantActionRunner::setTenantLimits())
 public hashdecl TsTenantLimits {
     #! the maximum number of calls that a tenant can run at a time
@@ -70,6 +82,9 @@ public hashdecl TsTenantLimits {
     int max_concurrent = 4;
 
     #! the heap cap of a tenant's program, in bytes
+    /** The values that a call gives the program have the same limit of their own; all the values of a call count
+        together (see @ref tenant_plain_data "the plain-data rule")
+    */
     int heap_limit = 256 * 1024 * 1024;
 
     #! the maximum number of programs that a tenant has for an app at a time: one for each of its running calls and
@@ -226,12 +241,14 @@ public hashdecl TsTenantPollResult {
     <tt>request.a[0].b</tt>, rooted at the name of the argument: \c request, \c request_options, \c ctx,
     \c options, \c checkpoint, \c position, \c poll or \c args; a path longer than about 1 kB is shortened, with
     \c "..." in it) and \c type (its type); it is never converted or dropped, which could change what the call does.  A
-    value is also refused, with the \c limit \c "depth" or \c "values" in the args, if it is nested more than 1000 levels deep
+    value is also refused, with the \c limit \c "depth", \c "values" or \c "size" in the args, if it is nested more
+    than 1000 levels deep
     (each argument: each request, context, option or checkpoint, and each argument of dispatch(), is a value of its
-    own for the depth) or if the values of the call are more than 1000000 in all (counting each hash and list, and a
-    hash or a list held more than once each time: the copy holds it each time; all the arguments of a call are
-    counted together, however many there are), so that the time and the memory that the call's values take before
-    its own limits apply are bounded: each copy of them has at most 1000000 values, whatever the caller gives.  The
+    own for the depth), if the values of the call are more than 1000000 in all (counting each hash and list, and a
+    hash or a list held more than once each time: the copy holds it each time), or if they are larger than the memory
+    limit of the tenant's calls (@ref TsTenantLimits::heap_limit "heap_limit"; the size is that of the data in %Qore,
+    as V8::SandboxCapture::copyPlainData() counts it, and a value held more than once counts each time).  All the
+    values of a call count together.  The
     rule applies to every entry: exec() (the context, the request and the request options), startEvents() (the
     context, the options and the checkpoint), startPoll() (the context, the options, the position and the options of the
     poll), dispatch() and dispatchTrusted() (the arguments of the call and the context that the host's resolver
@@ -240,12 +257,15 @@ public hashdecl TsTenantPollResult {
     event source, or the position and the context of a single poll) are checked again when the call enters, before the
     program is taken, and in the trusted call that enters the program, with the same check (with a path rooted at
     \c call), so
-    that no other entry can pass them and the trusted call refuses none that the entry took; each copy has at most
-    1000000 values, so the memory of the copies of a call is bounded too.  A reference (<tt>\\var</tt>), a weak
+    that no other entry can pass them and the trusted call refuses none that the entry took; each copy has the
+    same limits, so the memory of the copies of a call is bounded too.  A reference (<tt>\\var</tt>), a weak
     reference (\c :=) or an opaque reference held by a hash or a list is refused as well (with the \c type
     \c "reference", \c "weak hash reference", \c "opaque reference", ...), as the caller could change what it
-    designates after the check.  Each entry copies the values when the call enters (every hash and list is rebuilt)
-    and uses only the copies from then on, so that no later change of the caller's variables, from any thread,
+    designates after the check.  The context of a method that starts no call, and the arguments of the function that
+    returns the records of a search, have a limit of 16 MiB of their own, as they do not count as calls.  Each entry
+    copies the values when the call has its place among the tenant's concurrent
+    calls (every hash and list is rebuilt), so that a call that is refused for that limit makes no copy; it uses
+    only the copies from then on, so that no later change of the caller's variables, from any thread,
     reaches the call; a reference given for an argument itself (which makes the parameter the caller's variable) is
     read once, then.  Code values are never passed through the runner: a closure of the tenant's own is refused as an
     argument too, as the runner cannot tell whose code a closure is, while the tenant's closures work as before when
@@ -283,6 +303,11 @@ public class TenantActionRunner {
             "tenant_context_resolver", "connection_update_handler", "egress_policy", "egress_meter",
             "trusted_call_sandbox",
         );
+
+        #! the maximum size in bytes of the values of a call that is not one of the tenant's concurrent calls: the
+        #! context of a method that starts no call, and the arguments of the function that returns the records of a
+        #! search
+        const MaxContextSize = 16 * 1024 * 1024;
 
         #! the maximum number of redirects that the bridge follows for a request
         const MaxRedirects = 10;
@@ -483,6 +508,10 @@ public class TenantActionRunner {
 
         #! the limits
         static hash<TsTenantLimits> limits = <TsTenantLimits>{};
+
+        #! Test hook called in debug mode when a call has its place among the concurrent calls of its tenant, before its
+        #! values are copied (see setTestPlaceHook())
+        static *code test_place_hook;
 
         #! whether applyHostHooks() ran: the host's hooks are applied once, by the module's initialization
         static bool host_hooks_applied;
@@ -809,15 +838,12 @@ public class TenantActionRunner {
         @throw APP-SANDBOX-ACCESS-DENIED the calling code is restricted and may not use the app
     */
     static auto dispatch(*object src, hash<AsyncCallInfo> api, *softlist<auto> args) [dom=PROCESS_CONTROL] {
-        # plain data only, copied once: the call runs as trusted code, and only the copy is used from here on; each
-        # argument is checked for depth as a value of its own, as the arguments are when the call enters the
-        # program, and all the values of the call are counted together, however many arguments the caller gives
-        # (qoretechnologies/qore#9266)
-        int used;
-        *list<auto> call_args = TenantActionRunner::plainCopyMembers(args, "args", \used);
         # the records function that a search returned: the runner's own closure over the records it read, which
-        # gives its arguments to no program; it is called with the copy too, as the function is the caller's to give
+        # gives its arguments to no program; it is called with a copy too, as the function is the caller's to give.  It
+        # does not count as a call of the tenant, so its arguments have a small limit of their own
         if (api.type == "get_records") {
+            hash<TsPlainCount> count = TenantActionRunner::newPlainCount(MaxContextSize);
+            *list<auto> call_args = TenantActionRunner::plainCopyMembers(args, "args", \count);
             return call_function_args(api.async_call, call_args);
         }
         # also for a provider that the caller got from other code, or before the app was registered again; the calls
@@ -856,8 +882,15 @@ public class TenantActionRunner {
             throw ErrorContext, "the context has no tenant";
         }
         TenantActionRunner::checkCallerDomain(new V8::SandboxCapture(), <TsTenantContext>{"tenant": rctx.tenant});
+        hash<TsPlainCount> used = TenantActionRunner::newPlainCount();
         hash<TsTenantContext> ctx = TenantActionRunner::tenantContext(rctx, \used);
-        return TenantActionRunner::runTenantCall(conn, ctx, api, call_args);
+        # plain data only, copied when the call has its place: the call runs as trusted code, and only the copy is used;
+        # each argument is checked for depth as a value of its own, as the arguments are when the call enters the
+        # program, and all the values of the call are counted together, however many arguments the caller gives
+        # (qoretechnologies/qore#9266)
+        return TenantActionRunner::runTenantCall(conn, ctx, api, *list<auto> sub () {
+            return TenantActionRunner::plainCopyMembers(args, "args", \used);
+        });
     }
 
     #! Makes a call of trusted code for a tenant's connection in the tenant's own program, if the host says so
@@ -936,11 +969,10 @@ public class TenantActionRunner {
             throw ErrorContext, sprintf("%s: events are not available for a tenant's connection %y", api.label,
                 conn.name);
         }
-        # plain data only, copied once: a tenant's call runs as trusted code, and only the copies are used from here
-        # on (qoretechnologies/qore#9266)
-        int used;
+        # plain data only: a tenant's call runs as trusted code, and only the copies are used
+        # (qoretechnologies/qore#9266)
+        hash<TsPlainCount> used = TenantActionRunner::newPlainCount();
         hash<TsTenantContext> tctx = TenantActionRunner::tenantContext(ctx, \used);
-        *list<auto> args = TenantActionRunner::plainCopyMembers(args_arg, "args", \used);
         # the requests of the call are made under the host's sandbox for the tenant
         *code host_sandbox;
         {
@@ -958,7 +990,10 @@ public class TenantActionRunner {
             throw ErrorContext, sprintf("%s: the host's sandbox for the tenant calls of trusted code governs "
                 "nothing", api.label);
         }
-        return TenantActionRunner::runTenantCall(conn, tctx, api, args, capture);
+        # the arguments are copied when the call has its place; the call counts for the tenant of the connection
+        return TenantActionRunner::runTenantCall(conn, tctx, api, *list<auto> sub () {
+            return TenantActionRunner::plainCopyMembers(args_arg, "args", \used);
+        }, capture);
     }
 
     #! Returns the next records of a search as a hash of columns with up to the given number of records
@@ -1019,8 +1054,10 @@ public class TenantActionRunner {
     }
 
     #! Makes the call of a tenant in the tenant's own program
+    /** @param get_args returns the copies of the arguments; called when the call has its place
+    */
     private:internal static auto runTenantCall(AbstractConnection conn, hash<auto> ctx, hash<AsyncCallInfo> api,
-            *softlist<auto> args, *V8::SandboxCapture capture) {
+            code get_args, *V8::SandboxCapture capture) {
         hash<TsTenantContext> tctx = cast<hash<TsTenantContext>>(ctx);
         TenantActionRunner::checkContext(tctx);
         # the functions of an action, such as its value lists and types, are refused as the action itself
@@ -1028,10 +1065,13 @@ public class TenantActionRunner {
             TenantActionRunner::checkActionSupported({"app": api.app, "action": api.action});
         }
         bool search = api.type == "search_records";
-        auto rv = TenantActionRunner::run(tctx, api.app, {
-            "key": api.key,
-            "args": args,
-            "drain": search,
+        auto rv = TenantActionRunner::run(tctx.tenant, api.app, hash<auto> sub () {
+            return {
+                "ctx": tctx,
+                "key": api.key,
+                "args": call_function(get_args),
+                "drain": search,
+            };
         }, capture);
         if (search) {
             # the records were read in the call; the bulk interface reads them from this closure
@@ -1279,7 +1319,7 @@ public class TenantActionRunner {
         TenantActionRunner::checkStack();
         # a sandboxed caller asks only for its own tenant (qoretechnologies/qore#7227), checked on a copy of the
         # context (qoretechnologies/qore#9266)
-        int used;
+        hash<TsPlainCount> used = TenantActionRunner::newPlainCount(MaxContextSize);
         TenantActionRunner::checkCallerDomain(new V8::SandboxCapture(),
             TenantActionRunner::tenantContext(ctx, \used));
         hash<auto> info = TenantActionRunner::getAction(app, action);
@@ -1336,22 +1376,31 @@ public class TenantActionRunner {
     */
     static auto exec(hash<TsTenantContext> ctx, string app, string action, auto request, *hash<auto> request_options) {
         TenantActionRunner::checkStack();
-        # plain data only, copied once when the call enters: the call runs as trusted code, and only the copies are
-        # used from here on, so that no later change of the caller's variables reaches it (qoretechnologies/qore#9266)
-        # all the values of the call are counted together for the limit of values
-        int used;
-        hash<TsTenantContext> c = TenantActionRunner::tenantContext(ctx, \used);
+        # all the values of the call are counted together for its limits
+        hash<TsPlainCount> used = TenantActionRunner::newPlainCount();
         # a sandboxed caller runs actions only for its own tenant, checked before anything else of the call
-        TenantActionRunner::checkCallerDomain(new V8::SandboxCapture(), c);
-        auto req = TenantActionRunner::plainCopy(request, "request", \used);
-        *hash<auto> ropts = TenantActionRunner::plainCopy(request_options, "request_options", \used);
+        hash<auto> caller = TenantActionRunner::getCaller(ctx, \used);
         hash<auto> info = TenantActionRunner::getAction(app, action);
         TenantActionRunner::checkActionSupported(info);
+        # plain data only, copied once when the call has its place: the call runs as trusted code, and only the copies
+        # are used, so that no later change of the caller's variables reaches it (qoretechnologies/qore#9266)
+        code get_values = hash<auto> sub () {
+            hash<TsTenantContext> c = TenantActionRunner::getContext(caller, ctx, \used);
+            return {
+                "ctx": c,
+                "request": TenantActionRunner::plainCopy(request, "request", \used),
+                "request_options": TenantActionRunner::plainCopy(request_options, "request_options", \used),
+            };
+        };
         switch (info.action_code) {
             case DPAT_API:
-                auto rv = TenantActionRunner::run(c, info.app, {
-                    "key": sprintf("app-%s-%s-api_function", info.app, info.action),
-                    "args": (req, ropts, TenantActionRunner::getDataContext(c)),
+                auto rv = TenantActionRunner::run(caller.tenant, info.app, hash<auto> sub () {
+                    hash<auto> v = call_function(get_values);
+                    return {
+                        "ctx": v.ctx,
+                        "key": sprintf("app-%s-%s-api_function", info.app, info.action),
+                        "args": (v.request, v.request_options, TenantActionRunner::getDataContext(v.ctx)),
+                    };
                 });
                 if (rv.typeCode() == NT_HASH && rv.connection_update.typeCode() == NT_HASH) {
                     rv.connection_update = drop_tls_options(rv.connection_update, "the connection update of an app");
@@ -1363,8 +1412,12 @@ public class TenantActionRunner {
             case DPAT_UPDATE:
             case DPAT_UPSERT:
             case DPAT_DELETE:
-                return TenantActionRunner::run(c, info.app, {
-                    "record": TenantActionRunner::getRecordRequest(info.action_code, req),
+                return TenantActionRunner::run(caller.tenant, info.app, hash<auto> sub () {
+                    hash<auto> v = call_function(get_values);
+                    return {
+                        "ctx": v.ctx,
+                        "record": TenantActionRunner::getRecordRequest(info.action_code, v.request),
+                    };
                 });
         }
         throw ErrorContext, sprintf("action %y of app %y is not an API or record action", action, app);
@@ -1472,26 +1525,12 @@ public class TenantActionRunner {
     static string startEvents(hash<TsTenantContext> ctx, string app, string action, *hash<auto> options,
             auto checkpoint) {
         TenantActionRunner::checkStack();
-        # plain data only, copied once when the call enters: the source runs as trusted code, and only the copies are
-        # used from here on, so that no later change of the caller's variables reaches it, also while its program is
-        # built (qoretechnologies/qore#9266)
-        # all the values of the call are counted together for the limit of values
-        int used;
-        hash<TsTenantContext> c = TenantActionRunner::tenantContext(ctx, \used);
-        V8::SandboxCapture capture();
+        # all the values of the call are counted together for its limits
+        hash<TsPlainCount> used = TenantActionRunner::newPlainCount();
         # a sandboxed caller starts sources only for its own tenant, checked before anything else of the call
-        TenantActionRunner::checkCallerDomain(capture, c);
-        *hash<auto> opts = TenantActionRunner::plainCopy(options, "options", \used);
-        auto cp = TenantActionRunner::plainCopy(checkpoint, "checkpoint", \used);
-        # the values that the source gives its program, checked as the trusted call checks them (startEventThread()),
-        # so that it refuses none that the entry took
-        hash<DataContextInfo> dctx = TenantActionRunner::getDataContext(c);
-        dctx.opts = opts;
-        {
-            hash<auto> vals = TenantActionRunner::checkEventValues(cp, dctx);
-            cp = vals.checkpoint;
-            dctx = vals.dctx;
-        }
+        hash<auto> caller = TenantActionRunner::getCaller(ctx, \used);
+        V8::SandboxCapture capture = caller.capture;
+        string tenant = caller.tenant;
         hash<auto> info = TenantActionRunner::checkEventCall(app, action);
         string key = TenantActionRunner::getEventFunctionKey(info);
         hash<TsTenantLimits> lim;
@@ -1502,24 +1541,37 @@ public class TenantActionRunner {
             TenantActionRunner::checkOpenLocked(seen);
             TenantActionRunner::checkAppAvailableLocked(info.app);
             lim = limits;
-            int n = (select sources.iterator(), $1.tenant == c.tenant).size();
+            int n = (select sources.iterator(), $1.tenant == tenant).size();
             if (n >= lim.max_event_sources) {
                 throw ErrorLimit, sprintf("the tenant runs %d event sources already, its limit", n),
                     {"limit": "event_sources", "max": lim.max_event_sources};
             }
-            if (running{c.tenant} >= lim.max_concurrent) {
-                throw ErrorLimit, sprintf("the tenant runs %d calls already, its limit", running{c.tenant}),
-                    {"limit": "concurrency", "max": lim.max_concurrent};
-            }
-            ++running{c.tenant};
+            TenantActionRunner::checkConcurrencyLocked(tenant, lim);
+            ++running{tenant};
         }
         bool started;
         on_exit if (!started) {
-            TenantActionRunner::releaseConcurrencyInternal(c.tenant);
+            TenantActionRunner::releaseConcurrencyInternal(tenant);
         }
-        hash<auto> pgm = TenantActionRunner::getProgram(c.tenant, info.app);
+        # plain data only, copied once when the call has its place: the source runs as trusted code, and only the copies
+        # are used, so that no later change of the caller's variables reaches it, also while its program is built
+        # (qoretechnologies/qore#9266)
+        TenantActionRunner::placeTaken();
+        hash<TsTenantContext> c = TenantActionRunner::getContext(caller, ctx, \used);
+        auto cp;
+        hash<DataContextInfo> dctx = TenantActionRunner::getDataContext(c);
+        dctx.opts = TenantActionRunner::plainCopy(options, "options", \used);
+        cp = TenantActionRunner::plainCopy(checkpoint, "checkpoint", \used);
+        # the values that the source gives its program, checked as the trusted call checks them (startEventThread()),
+        # so that it refuses none that the entry took
+        {
+            hash<auto> vals = TenantActionRunner::checkEventValues(cp, dctx, lim.heap_limit);
+            cp = vals.checkpoint;
+            dctx = vals.dctx;
+        }
+        hash<auto> pgm = TenantActionRunner::getProgram(tenant, info.app);
         on_exit if (!started) {
-            TenantActionRunner::releaseProgram(c.tenant, info.app, pgm);
+            TenantActionRunner::releaseProgram(tenant, info.app, pgm);
         }
         if (!pgm.call_map{key}) {
             throw ErrorContext, sprintf("action %y of app %y has no event function (webhook events are not "
@@ -1561,7 +1613,7 @@ public class TenantActionRunner {
     */
     static hash<auto> pollEvents(hash<TsTenantContext> ctx, string id, int max = 100, *timeout wait) {
         TenantActionRunner::checkStack();
-        int used;
+        hash<TsPlainCount> used = TenantActionRunner::newPlainCount(MaxContextSize);
         hash<TsTenantContext> c = TenantActionRunner::tenantContext(ctx, \used);
         # a source's ID is no authorization: a sandboxed caller polls only its own tenant's sources
         # (qoretechnologies/qore#7227)
@@ -1670,24 +1722,12 @@ public class TenantActionRunner {
         # the time limit runs from here on
         date now = now_us();
         TenantActionRunner::checkStack();
-        # plain data only, copied once when the call enters, as in startEvents() (qoretechnologies/qore#9266)
-        int used;
-        hash<TsTenantContext> c = TenantActionRunner::tenantContext(ctx, \used);
-        V8::SandboxCapture capture();
+        # all the values of the call are counted together for its limits
+        hash<TsPlainCount> used = TenantActionRunner::newPlainCount();
         # a sandboxed caller polls only for its own tenant, checked before anything else of the call
-        TenantActionRunner::checkCallerDomain(capture, c);
-        hash<TsTenantPollOptions> popts = cast<hash<TsTenantPollOptions>>(TenantActionRunner::plainCopy(poll, "poll",
-            \used));
-        *hash<auto> opts = TenantActionRunner::plainCopy(options, "options", \used);
-        *hash<auto> pos = TenantActionRunner::plainCopy(position, "position", \used);
-        # the values that the poll gives its program, checked as the trusted call checks them (startPollThreads())
-        hash<DataContextInfo> dctx = TenantActionRunner::getDataContext(c);
-        dctx.opts = opts;
-        {
-            hash<auto> vals = TenantActionRunner::checkEventValues(pos, dctx);
-            pos = vals.checkpoint;
-            dctx = vals.dctx;
-        }
+        hash<auto> caller = TenantActionRunner::getCaller(ctx, \used);
+        V8::SandboxCapture capture = caller.capture;
+        string tenant = caller.tenant;
         hash<auto> info = TenantActionRunner::checkEventCall(app, action);
         if (!TenantActionRunner::isSinglePoll(info)) {
             throw ErrorContext, sprintf("This trigger isn't available in cloud workspaces yet: action %y of app %y "
@@ -1701,30 +1741,40 @@ public class TenantActionRunner {
             TenantActionRunner::checkOpenLocked(seen);
             TenantActionRunner::checkAppAvailableLocked(info.app);
             lim = limits;
-            if (popts.max_events < 1 || popts.max_events > lim.max_queued_events) {
-                throw ErrorContext, sprintf("the option \"max_events\" of a poll is 1 to %d; got %d",
-                    lim.max_queued_events, popts.max_events);
-            }
-            if (popts.timeout <= 0) {
-                throw ErrorContext, sprintf("the option \"timeout\" of a poll is greater than 0; got %d",
-                    popts.timeout);
-            }
             TenantActionRunner::dropOldPollsLocked();
-            if (running{c.tenant} >= lim.max_concurrent) {
-                throw ErrorLimit, sprintf("the tenant runs %d calls already, its limit", running{c.tenant}),
-                    {"limit": "concurrency", "max": lim.max_concurrent};
-            }
-            int unfetched = TenantActionRunner::countUnfetchedLocked(c.tenant, lim.max_unfetched_polls);
+            TenantActionRunner::checkConcurrencyLocked(tenant, lim);
+            int unfetched = TenantActionRunner::countUnfetchedLocked(tenant, lim.max_unfetched_polls);
             if (unfetched >= lim.max_unfetched_polls) {
                 throw ErrorLimit, sprintf("the results of %d polls of the tenant were not fetched, its limit; each "
                     "poll is fetched with waitPoll()", unfetched),
                     {"limit": "unfetched_polls", "max": lim.max_unfetched_polls};
             }
-            ++running{c.tenant};
+            ++running{tenant};
         }
         bool started;
         on_exit if (!started) {
-            TenantActionRunner::releaseConcurrencyInternal(c.tenant);
+            TenantActionRunner::releaseConcurrencyInternal(tenant);
+        }
+        # plain data only, copied once when the call has its place, as in startEvents() (qoretechnologies/qore#9266)
+        TenantActionRunner::placeTaken();
+        hash<TsTenantContext> c = TenantActionRunner::getContext(caller, ctx, \used);
+        hash<TsTenantPollOptions> popts = cast<hash<TsTenantPollOptions>>(TenantActionRunner::plainCopy(poll, "poll",
+            \used));
+        if (popts.max_events < 1 || popts.max_events > lim.max_queued_events) {
+            throw ErrorContext, sprintf("the option \"max_events\" of a poll is 1 to %d; got %d",
+                lim.max_queued_events, popts.max_events);
+        }
+        if (popts.timeout <= 0) {
+            throw ErrorContext, sprintf("the option \"timeout\" of a poll is greater than 0; got %d", popts.timeout);
+        }
+        hash<DataContextInfo> dctx = TenantActionRunner::getDataContext(c);
+        dctx.opts = TenantActionRunner::plainCopy(options, "options", \used);
+        *hash<auto> pos = TenantActionRunner::plainCopy(position, "position", \used);
+        # the values that the poll gives its program, checked as the trusted call checks them (startPollThreads())
+        {
+            hash<auto> vals = TenantActionRunner::checkEventValues(pos, dctx, lim.heap_limit);
+            pos = vals.checkpoint;
+            dctx = vals.dctx;
         }
         # the program is taken on the thread of the poll, as its build can take longer than the caller waits; the poll
         # is created in the trusted call for the reason given in startEvents(), and listed there before its threads start
@@ -1782,7 +1832,7 @@ public class TenantActionRunner {
     */
     static hash<TsTenantPollResult> waitPoll(hash<TsTenantContext> ctx, string id) {
         TenantActionRunner::checkStack();
-        int used;
+        hash<TsPlainCount> used = TenantActionRunner::newPlainCount(MaxContextSize);
         hash<TsTenantContext> c = TenantActionRunner::tenantContext(ctx, \used);
         # a poll's ID is no authorization, as for an event source (see pollEvents())
         TenantActionRunner::checkCallerDomain(new V8::SandboxCapture(), c);
@@ -1825,7 +1875,7 @@ public class TenantActionRunner {
     */
     static stopEvents(hash<TsTenantContext> ctx, string id) {
         TenantActionRunner::checkStack();
-        int used;
+        hash<TsPlainCount> used = TenantActionRunner::newPlainCount(MaxContextSize);
         hash<TsTenantContext> c = TenantActionRunner::tenantContext(ctx, \used);
         # a source's ID is no authorization: a sandboxed caller stops only its own tenant's sources
         # (qoretechnologies/qore#7227)
@@ -1974,7 +2024,7 @@ public class TenantActionRunner {
 
     #! Returns a copy of the position of a single poll that is checked as startPoll() checks it, which gets it back
     private:internal static hash<auto> positionCopy(hash<auto> position) {
-        int used;
+        hash<TsPlainCount> used = TenantActionRunner::newPlainCount();
         return TenantActionRunner::plainCopy(position, "position", \used);
     }
 
@@ -2040,7 +2090,7 @@ public class TenantActionRunner {
         # in the trusted call itself, so that only this copy reaches the program (qoretechnologies/qore#9266)
         # as startEvents() checked them, so that this check refuses no value that the entry took
         {
-            hash<auto> vals = TenantActionRunner::checkEventValues(checkpoint, dctx);
+            hash<auto> vals = TenantActionRunner::checkEventValues(checkpoint, dctx, heap_limit);
             checkpoint = vals.checkpoint;
             dctx = vals.dctx;
         }
@@ -2054,7 +2104,7 @@ public class TenantActionRunner {
             hash<auto> call, int seen) {
         # the values of the tenant that enter the program, copied again here (see startEventThread())
         {
-            hash<auto> vals = TenantActionRunner::checkEventValues(args.position, dctx);
+            hash<auto> vals = TenantActionRunner::checkEventValues(args.position, dctx, args.heap_limit);
             args.position = vals.checkpoint;
             dctx = vals.dctx;
         }
@@ -2651,8 +2701,13 @@ globalThis.qoreTenantScan = function (entry, root_list) {
     }
 
     #! Runs a call of a tenant's program for an app
-    private:internal static auto run(hash<TsTenantContext> ctx, string app, hash<auto> work,
-            *V8::SandboxCapture call_capture) {
+    /** @param tenant the tenant: for a sandboxed caller, the isolation domain of its sandbox
+        @param app the app
+        @param get_work returns the copies of the values of the call, with its context (\c ctx); called when the call
+        has its place among the tenant's concurrent calls, so that the calls of a tenant that are refused hold no copies
+        @param call_capture the sandbox of the requests, if it is not that of the calling code
+    */
+    private:internal static auto run(string tenant, string app, code get_work, *V8::SandboxCapture call_capture) {
         # the sandbox that governs the requests that the program makes for the call: the calling code's own, or, for
         # a call of trusted code for a tenant's connection, the one dispatchTrusted() took (the host chose the tenant
         # from the connection, so there is no caller's domain to check)
@@ -2661,32 +2716,32 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             capture = call_capture;
         } else {
             capture = new V8::SandboxCapture();
-            TenantActionRunner::checkCallerDomain(capture, ctx);
+            TenantActionRunner::checkCallerDomain(capture, <TsTenantContext>{"tenant": tenant});
         }
         TenantActionRunner::checkStack();
-        # the values that the call gives the program, checked before the program is taken as the trusted call checks
-        # them (execCall()), so that it refuses none that this check took (qoretechnologies/qore#9266)
-        hash<auto> vals = TenantActionRunner::checkCallValues((work.record
-            ? {"record": work.record, "dctx": TenantActionRunner::getDataContext(ctx)}
-            : {"args": work.args}) + {"data_context": DataProviderDataContextHelper::get()});
-        # until the call returns or fails, the data context of the thread is the copy, or nothing if it is refused:
-        # the module's code reads it in the call for the functions of the app (see TSAI::getDataContext())
-        DataProviderDataContextHelper dch(vals.data_context);
-        # the module's code calls the provider in context for the type of a field: no provider of the caller is called
-        DataProviderContextHelper pch();
         hash<TsTenantLimits> lim;
         {
             AutoLock al(lock);
             TenantActionRunner::checkAppAvailableLocked(app);
             lim = limits;
-            if (running{ctx.tenant} >= lim.max_concurrent) {
-                throw ErrorLimit, sprintf("the tenant runs %d calls already, its limit", running{ctx.tenant}),
-                    {"limit": "concurrency", "max": lim.max_concurrent};
-            }
-            ++running{ctx.tenant};
+            TenantActionRunner::checkConcurrencyLocked(tenant, lim);
+            ++running{tenant};
         }
-        on_exit TenantActionRunner::releaseConcurrencyInternal(ctx.tenant);
+        on_exit TenantActionRunner::releaseConcurrencyInternal(tenant);
+        TenantActionRunner::placeTaken();
 
+        hash<auto> work = call_function(get_work);
+        hash<TsTenantContext> ctx = remove work.ctx;
+        # the values that the call gives the program, checked before the program is taken as the trusted call checks
+        # them (execCall()), so that it refuses none that this check took (qoretechnologies/qore#9266)
+        hash<auto> vals = TenantActionRunner::checkCallValues((work.record
+            ? {"record": work.record, "dctx": TenantActionRunner::getDataContext(ctx)}
+            : {"args": work.args}) + {"data_context": DataProviderDataContextHelper::get()}, lim.heap_limit);
+        # until the call returns or fails, the data context of the thread is the copy, or nothing if it is refused:
+        # the module's code reads it in the call for the functions of the app (see TSAI::getDataContext())
+        DataProviderDataContextHelper dch(vals.data_context);
+        # the module's code calls the provider in context for the type of a field: no provider of the caller is called
+        DataProviderContextHelper pch();
         hash<auto> pgm = TenantActionRunner::getProgram(ctx.tenant, app);
         # the program is discarded after the call, never used again: work that the call left (a timer, an immediate,
         # a promise) runs when a program's event loop runs next, and nothing tells its requests from those of a later
@@ -2776,7 +2831,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         # in the trusted call itself, so that only these copies reach the program; this trusted call is the only way
         # into a tenant's program for a call (qoretechnologies/qore#9266)
         # checked as run() checked them, on the same values, so that this check refuses no value that run() took
-        work += TenantActionRunner::checkCallValues(work);
+        work += TenantActionRunner::checkCallValues(work, heap_limit);
         # the program is discarded after the call: it is terminated when the call ends, also after an error or its
         # time limit, so that work that the call left (a timer, a request in flight on another thread) ends now, not
         # when the last reference of the program goes; declared first, so that it runs last
@@ -2954,19 +3009,102 @@ globalThis.qoreTenantScan = function (entry, root_list) {
 
         @param v the value
         @param what the name of the value, for the error
-        @param used the number of values of the call counted before the copy; the values of the copy are added: all
-        the values of a call are counted together, so that the limit of values bounds the copies of the call whatever
-        the number of its values
+        @param used the values of the call counted before the copy, with the greatest size (see newPlainCount()); those
+        of the copy are added: all the values of a call are counted together, so that the limits bound the copies of
+        the call whatever the number of its values
 
         @return the copy of \a v
 
         @throw TS-TENANT-ERROR the value is not plain data, or it is past a limit of the copy (nested more than 1000
-        levels deep, or past 1000000 values with the values of the call counted before it); the args are a hash with
-        \c path (where the value is, rooted at \a what), \c type (its type, or the limit) and, for a limit, \c limit
-        (\c "depth" or \c "values")
+        levels deep, or past 1000000 values or the greatest size with the values of the call counted before it); the
+        args are a hash with \c path (where the value is, rooted at \a what), \c type (its type, or the limit) and,
+        for a limit, \c limit (\c "depth", \c "values" or \c "size")
     */
-    private:internal static auto plainCopy(auto v, string what, reference<int> used) {
-        return TenantActionRunner::checkPlainCopy(V8::SandboxCapture::copyPlainData(v, used), what, \used);
+    private:internal static auto plainCopy(auto v, string what, reference<hash<TsPlainCount>> used) {
+        return TenantActionRunner::checkPlainCopy(V8::SandboxCapture::copyPlainData(v, used.values, used.bytes,
+            used.max_bytes), what, \used);
+    }
+
+    #! Returns a new count of the values of a call
+    /** @param max_bytes the greatest size of the values; by default the memory limit of the tenants
+    */
+    private:internal static hash<TsPlainCount> newPlainCount(*int max_bytes) {
+        if (!max_bytes) {
+            AutoLock al(lock);
+            max_bytes = limits.heap_limit;
+        }
+        return <TsPlainCount>{"max_bytes": max_bytes};
+    }
+
+    #! Returns the tenant of a call, checked for a sandboxed caller, before the call has its place
+    /** The tenant of a sandboxed caller is the isolation domain of its sandbox, and nothing of the caller's context is
+        copied here.  The context of trusted code tells the tenant: it is copied.
+
+        @param ctx the context that the caller gives
+        @param used the values of the call; those of a copy are added
+
+        @return a hash with \c tenant, \c capture (the sandbox of the calling code) and, for trusted code, \c ctx (the
+        copy of the context)
+
+        @throw TS-TENANT-ERROR the caller may not make calls for the tenant, or the context is not valid
+    */
+    private:internal static hash<auto> getCaller(hash<TsTenantContext> ctx, reference<hash<TsPlainCount>> used) {
+        V8::SandboxCapture capture();
+        if (!capture.isSandboxed()) {
+            hash<TsTenantContext> c = TenantActionRunner::tenantContext(ctx, \used);
+            return {"tenant": c.tenant, "capture": capture, "ctx": c};
+        }
+        # read once: the copy of the context is checked again (see getContext())
+        hash<TsTenantContext> c = <TsTenantContext>{"tenant": ctx.tenant ?? ""};
+        TenantActionRunner::checkContext(c);
+        TenantActionRunner::checkCallerDomain(capture, c);
+        return {"tenant": c.tenant, "capture": capture};
+    }
+
+    #! Returns the copy of the context of a call that has its place
+    /** @param caller the result of getCaller()
+        @param ctx the context that the caller gives
+        @param used the values of the call; those of a copy are added
+
+        @throw TS-TENANT-ERROR the context is not valid, or it does not have the tenant that was checked
+    */
+    private:internal static hash<TsTenantContext> getContext(hash<auto> caller, hash<TsTenantContext> ctx,
+            reference<hash<TsPlainCount>> used) {
+        if (caller.ctx) {
+            return caller.ctx;
+        }
+        # the caller can change its variable meanwhile
+        hash<TsTenantContext> c = TenantActionRunner::tenantContext(ctx, \used);
+        TenantActionRunner::checkCallerDomain(caller.capture, c);
+        return c;
+    }
+
+    #! Refuses a call if the tenant has its limit of concurrent calls already; called with the lock held
+    private:internal static checkConcurrencyLocked(string tenant, hash<TsTenantLimits> lim) {
+        if (running{tenant} >= lim.max_concurrent) {
+            throw ErrorLimit, sprintf("the tenant runs %d calls already, its limit", running{tenant}),
+                {"limit": "concurrency", "max": lim.max_concurrent};
+        }
+    }
+
+    #! Sets a hook for tests that is called when a call has its place, before its values are copied; debug mode only
+    /** The hook is called with no lock held, on the thread of the call
+
+        @throw TS-TENANT-ERROR the calling code is sandboxed
+    */
+    static setTestPlaceHook(*code hook) [dom=PROCESS_CONTROL] {
+        TenantActionRunner::checkTrusted("setTestPlaceHook");
+        test_place_hook = hook;
+    }
+
+    #! Called when a call has its place among the concurrent calls of its tenant, before its values are copied
+    private:internal static placeTaken() {
+        @debug {
+            *code hook = test_place_hook;
+            if (hook) {
+                hook();
+            }
+        }
     }
 
     #! Returns a copy of the members of a list or a hash of a tenant's call, each checked as a value of its own
@@ -2983,8 +3121,9 @@ globalThis.qoreTenantScan = function (entry, root_list) {
 
         @throw TS-TENANT-ERROR as plainCopy()
     */
-    private:internal static auto plainCopyMembers(auto v, string what, reference<int> used) {
-        return TenantActionRunner::checkPlainCopy(V8::SandboxCapture::copyPlainDataMembers(v, used), what, \used);
+    private:internal static auto plainCopyMembers(auto v, string what, reference<hash<TsPlainCount>> used) {
+        return TenantActionRunner::checkPlainCopy(V8::SandboxCapture::copyPlainDataMembers(v, used.values, used.bytes,
+            used.max_bytes), what, \used);
     }
 
     #! Returns copies of the values that a call gives a tenant's program, with one count of values for all of them
@@ -3001,8 +3140,8 @@ globalThis.qoreTenantScan = function (entry, root_list) {
 
         @throw TS-TENANT-ERROR as plainCopy(), with a path rooted at \c call; not for \c data_context
     */
-    private:internal static hash<auto> checkCallValues(hash<auto> vals) {
-        int used;
+    private:internal static hash<auto> checkCallValues(hash<auto> vals, int max_bytes) {
+        hash<TsPlainCount> used = TenantActionRunner::newPlainCount(max_bytes);
         hash<auto> rv = {};
         if (exists vals.args) {
             rv.args = TenantActionRunner::plainCopyMembers(vals.args, "call.args", \used);
@@ -3035,13 +3174,15 @@ globalThis.qoreTenantScan = function (entry, root_list) {
 
         @param checkpoint the checkpoint of the source
         @param dctx the data context of the source, with its options
+        @param max_bytes the greatest size of the values
 
         @return a hash with \c checkpoint and \c dctx, the copies
 
         @throw TS-TENANT-ERROR as plainCopy(), with a path rooted at \c call
     */
-    private:internal static hash<auto> checkEventValues(auto checkpoint, hash<DataContextInfo> dctx) {
-        int used;
+    private:internal static hash<auto> checkEventValues(auto checkpoint, hash<DataContextInfo> dctx,
+            int max_bytes) {
+        hash<TsPlainCount> used = TenantActionRunner::newPlainCount(max_bytes);
         return {
             "checkpoint": TenantActionRunner::plainCopy(checkpoint, "call.checkpoint", \used),
             "dctx": cast<hash<DataContextInfo>>(TenantActionRunner::plainCopyMembers(dctx, "call.ctx", \used)),
@@ -3049,16 +3190,17 @@ globalThis.qoreTenantScan = function (entry, root_list) {
     }
 
     #! Returns the copy of a value, or refuses the value (see plainCopy()); adds the values of the copy to \a used
-    private:internal static auto checkPlainCopy(hash<auto> h, string what, reference<int> used) {
-        used = h.values;
+    private:internal static auto checkPlainCopy(hash<auto> h, string what, reference<hash<TsPlainCount>> used) {
         if (h.ok) {
+            used.values = h.values;
+            used.bytes = h.bytes;
             return h.value;
         }
         string path = what + h.path;
         if (h.limit) {
             throw ErrorContext, sprintf("%s is past a limit of a tenant's call (%s): its values are plain data only, "
-                "nested at most 1000 levels deep, with at most 1000000 values in all the values of the call", path,
-                h.type),
+                "nested at most 1000 levels deep, with at most 1000000 values%s in all the values of the call", path,
+                h.type, used.max_bytes ? sprintf(" and %d bytes", used.max_bytes) : ""),
                 {"path": path, "type": h.type, "limit": h.limit};
         }
         throw ErrorContext, sprintf("%s is a value of type %y, which a tenant's call does not take: its values are "
@@ -3072,7 +3214,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
 
         @throw TS-TENANT-ERROR the context is not plain data (see plainCopy()), or it has no tenant
     */
-    private:internal static hash<TsTenantContext> tenantContext(hash<auto> ctx, reference<int> used) {
+    private:internal static hash<TsTenantContext> tenantContext(hash<auto> ctx, reference<hash<TsPlainCount>> used) {
         hash<TsTenantContext> rv = cast<hash<TsTenantContext>>(TenantActionRunner::plainCopy(ctx, "ctx", \used));
         TenantActionRunner::checkContext(rv);
         return rv;

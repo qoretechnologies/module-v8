@@ -109,6 +109,24 @@ static inline int qore_v8_check_stack(ExceptionSink* xsink, size_t margin = QORE
 */
 #define QORE_V8_MAX_VALUE_DEPTH (QORE_V8_PLAIN_DATA_MAX_DEPTH + QORE_V8_ADDED_VALUE_LEVELS)
 
+// what the parts of data use in Qore, in bytes, as measured with 64-bit libraries: each is the size of the nodes with
+// their buffers and what the allocator adds
+//! a string, without its bytes
+#define QORE_V8_STRING_SIZE 208
+//! an empty list or hash
+#define QORE_V8_CONTAINER_SIZE 320
+//! an element of a list; lists grow by doubling
+#define QORE_V8_ELEMENT_SIZE 16
+//! a key of a hash, without its bytes
+#define QORE_V8_KEY_SIZE 112
+//! a date, a number, or a binary value without its bytes
+#define QORE_V8_SCALAR_SIZE 136
+
+//! Returns the memory that a value of plain data uses in Qore in bytes, without the members of a hash or a list
+/** An approximation; 0 for a value that is held in its container
+*/
+DLLLOCAL int64 qore_v8_value_size(const QoreValue v);
+
 //! Counts the levels of the value being converted in the current thread, and checks the thread's stack
 /** A conversion of a list, a hash, an array or an object creates one for each level; a value nested more than
     QORE_V8_MAX_VALUE_DEPTH levels deep is refused with \c JAVASCRIPT-VALUE-ERROR, and a thread whose stack is nearly

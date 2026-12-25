@@ -377,6 +377,23 @@ void QoreV8Program::requestHeapCheck(int64 cap) {
     isolate->RequestInterrupt(qore_v8_heap_check, this);
 }
 
+int64 qore_v8_value_size(const QoreValue v) {
+    switch (v.getType()) {
+        case NT_STRING:
+            return QORE_V8_STRING_SIZE + static_cast<int64>(v.get<const QoreStringNode>()->size());
+        case NT_BINARY:
+            return QORE_V8_SCALAR_SIZE + static_cast<int64>(v.get<const BinaryNode>()->size());
+        case NT_DATE:
+        case NT_NUMBER:
+            return QORE_V8_SCALAR_SIZE;
+        case NT_LIST:
+        case NT_HASH:
+            return QORE_V8_CONTAINER_SIZE;
+    }
+    // held in its container
+    return 0;
+}
+
 void QoreV8Program::raiseHeapCheckFailedError(ExceptionSink* xsink) {
     xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "the heap checks of the program cannot be run: the interrupts "
         "that run them did not run twice in a row (a function that does nothing could not be called), so the program "

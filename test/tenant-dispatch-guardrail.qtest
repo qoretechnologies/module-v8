@@ -69,6 +69,11 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 # its arguments are the plain-data copy of the caller's (qoretechnologies/qore#9266)
                 "return call_function_args(api.async_call, call_args);": "the runner's own closure over a search's "
                     "records",
+                "\"args\": call_function(get_args),": "the runner's own closure that copies the arguments of a call",
+                "hash<auto> v = call_function(get_values);": "the runner's own closure that copies the values of "
+                    "a call",
+                "hash<auto> work = call_function(get_work);": "the runner's own closure that copies the values of a "
+                    "call, or gives those that it copied",
                 "call_function(handler, conn, update);": "the host's connection update handler",
                 "*hash<auto> ctx = call_function(resolver, conn);": "the host's tenant context resolver",
                 "return call_function(resolver, conn);": "the host's tenant context resolver",
@@ -153,7 +158,8 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 && trim($1) !~ /^(#|\*)/ && $1 !~ /DataProvider::DataProviderDataContextHelper\)/;
         }
         assertEq((
-            "TenantActionRunner.qc: : {\"args\": work.args}) + {\"data_context\": DataProviderDataContextHelper::get()});",
+            "TenantActionRunner.qc: : {\"args\": work.args}) + {\"data_context\": DataProviderDataContextHelper::get()}, "
+                "lim.heap_limit);",
             "TypeScriptActionInterface.qc: auto rv = DataProviderDataContextHelper::get();",
         ), sort(found), "use TSAI::getDataContext() or TSAI::getDataContextHash()");
     }

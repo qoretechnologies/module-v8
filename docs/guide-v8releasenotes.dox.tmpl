@@ -15,6 +15,14 @@
       raised by the wait
     - @ref V8::JavaScriptProgram::terminate() "JavaScriptProgram::terminate()" also ends the promise jobs that are queued
       when it is called, and the conversion of a value between JavaScript and %Qore
+    - the values of a tenant's call are limited by their size: all the values of a call together are at most as large as
+      the memory limit of the tenant's calls (\c heap_limit), and larger ones are refused with \c TS-TENANT-ERROR and
+      the \c limit \c "size".  A call takes its place among the tenant's concurrent calls before its values are copied,
+      so that a call without a place gets the error of that limit, whatever its values are; see
+      @ref tenant_plain_data "the plain-data rule"
+    - @ref V8::SandboxCapture::copyPlainData() "SandboxCapture::copyPlainData()" and
+      @ref V8::SandboxCapture::copyPlainDataMembers() "SandboxCapture::copyPlainDataMembers()" count the size of the
+      data and take a limit for it, and they end with an exception when the thread is cancelled
     - Claude: "list models" and the choice of the model in "send message" read every page of the list; before, they asked
       for the first page again and again when the service had more models than fit on one page
     - an exception that an app's code throws after a call of its function has ended is logged and no longer raised
