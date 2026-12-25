@@ -1833,7 +1833,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
           app's function can also check the options, such as the address that a user has given: a host gives this key
           only for options that this module itself has produced for the connection and that nobody has changed since;
           see @ref isPostAuthDone().  The connection has the URL in \c url then, also if the app has a fixed URL or
-          takes it from an option.
+          takes it from an option; if that URL has no host, as \c "tsrest-app://", the app's own URL is used.
           Ignored if the calling code is restricted
         @param attr optional connection attributes
         - monitor (optional bool): should the connection be monitored? Default: True
@@ -3025,8 +3025,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             }
             rv.url = val;
         }
-        # the URL of a configuration that has the options of the app's functions can be one that a function gave
-        if (done) {
+        # the URL of a configuration that has the options of the app's functions can be one that a function gave; the
+        # app's own URL is used if it has no host
+        if (done && url !~ /^[^:]+:\/\/([^\/?#]*@)?(:[0-9]*)?([\/?#]|$)/) {
             rv.url = url;
         }
 

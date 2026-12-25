@@ -93,6 +93,19 @@ class TsPostAuthStateTest inherits QUnit::Test {
         };
         const RunWithTimeout = "var exports = {};\nasync function runWithTimeout(p, d) { "
             "return await (typeof p === 'function' ? p() : p); }\n";
+        #! apps that have a URL of their own, with the options that it needs
+        const NoHostApps = {
+            "state-server": {"url": "tsrest-state-server://fixed.example.com"},
+            "state-fixed": {"url": "tsrest-state-fixed://fixed.example.com"},
+            "state-option": {
+                "url": "tsrest-state-option://user.example.com/api",
+                "opts": {"address": "https://user.example.com/api"},
+            },
+            "state-template": {
+                "url": "tsrest-state-template://mine.example.com",
+                "opts": {"site": "mine"},
+            },
+        };
         const Threads = 8;
         #! the methods of a hash and of any value: code in a hash under such a key takes the place of the method
         const HashMethods = ("at", "compareKeys", "complexType", "contextIterator", "empty", "firstKey", "firstValue",
@@ -112,6 +125,9 @@ class TsPostAuthStateTest inherits QUnit::Test {
         addTestCase("a function failed", \failedTest());
         addTestCase("the constructor called no function", \notCalledTest());
         addTestCase("the URL of a configuration that has the options", \keptUrlTest());
+        foreach string app in (keys NoHostApps) {
+            addTestCase("a URL without a host in a configuration that has the options: " + app, \noHostTest(), app);
+        }
         addTestCase("the URL or an option changes", \changeTest());
         addTestCase("an option changes only in its type", \typeTest());
         addTestCase("an option that is an object or code", \objectTest());
@@ -334,6 +350,20 @@ class TsPostAuthStateTest inherits QUnit::Test {
             # with the app there, the same connection has its rules
             assertEq("tsrest-state-rules://conn.example.com/links/<masked>/api",
                 TsPostAuthStateTest::makeWithRules().getInfo().url);
+        }
+    }
+
+    #! The app's own URL is used if the URL of a configuration that has the options has no host
+    noHostTest(string app) {
+        hash<auto> info = NoHostApps{app};
+        foreach string rest in ("", "/", "/path", "?a=b", ":8080", "user:pass@", "user:pass@:8080/path") {
+            assertEq(info.url, make(app, info.opts, {"url": "tsrest-" + app + "://" + rest, "post_auth_done": True}).url,
+                rest);
+        }
+        # a URL with a host is the connection's
+        foreach string rest in ("other.example.com", "[::1]:8080", "u@other.example.com/p") {
+            string url = "tsrest-" + app + "://" + rest;
+            assertEq(url, make(app, info.opts, {"url": url, "post_auth_done": True}).url, rest);
         }
     }
 
