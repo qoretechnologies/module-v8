@@ -42,17 +42,23 @@ const mail = {
   subject: 's',
   body_text: 't',
 };
+const entry = { space_id: 's', environment_id: 'master', entry_id: 'e' };
 
 type TCall = [app: string, action: string, opts: Record<string, any>];
 
 const WRITES: TCall[] = [
   ['outlook', 'delete-event', { calendarId: 'c', eventId: 'e' }],
   ['teams', 'send-chat-message', { chatId: 'c', message: 'm', contentType: 'text' }],
+  ['active-directory', 'delete_group', { group_id: 'g' }],
   ['amazon-ses', 'send_email', mail],
   ['amazon-sqs', 'create_message', { queue_url: queue, message_body: 'b' }],
   ['amazon-sns', 'create_message', { topic_arn: topic, message: 'm' }],
   ['amazon-lambda', 'invoke_function', { function_name: 'f' }],
+  ['amazon-ec2', 'reboot_instance', { instance_ids: ['i-1'] }],
+  ['amazon-cloudwatch', 'enable_alarm_actions', { alarm_names: ['a'] }],
   ['webflow', 'mark_order_status', { site: 's', order: 'o', status: 'refunded' }],
+  ['contentful', 'archive_entry', entry],
+  ['claude', 'send_message', { model: 'm', message: 'm' }],
 ];
 
 describe.each(WRITES)('%s %s', (app, action, opts) => {
@@ -88,7 +94,10 @@ describe.each(WRITES)('%s %s', (app, action, opts) => {
 });
 
 describe('a request whose connection is never opened', () => {
-  it.each<[...TCall, number]>([['amazon-ses', 'send_email', mail, 3]])(
+  it.each<[...TCall, number]>([
+    ['amazon-ses', 'send_email', mail, 3],
+    ['contentful', 'archive_entry', entry, 6],
+  ])(
     'is sent again by %s, as the service cannot have it',
     async (app, action, opts, times) => {
       const { writes, error } = await run(app, action, opts, { write: () => 'refuse' });
@@ -120,7 +129,10 @@ describe("a request that the host of a tenant's program refuses", () => {
 describe('a request that only reads is sent again', () => {
   it.each<TCall>([
     ['outlook', 'list-contacts', {}],
+    ['active-directory', 'get_user', { user_id: 'u' }],
     ['webflow', 'get_order', { site: 's', order: 'o' }],
+    ['contentful', 'get_content_type', { ...entry, content_type_id: 'c' }],
+    ['claude', 'list_models', {}],
   ])('%s %s', async (app, action, opts) => {
     const { reads } = await run(app, action, opts, { read: (count) => (count === 1 ? 503 : 200) });
     expect(reads.length).toBeGreaterThan(1);
@@ -131,6 +143,8 @@ describe('a request that only reads is sent again', () => {
     ['amazon-ses', 'get_send_statistics', {}],
     ['amazon-sqs', 'list_queues', {}],
     ['amazon-sns', 'list_topics', {}],
+    ['amazon-ec2', 'describe_regions', {}],
+    ['amazon-cloudwatch', 'list_alarms', {}],
   ])('%s %s, which the SDK sends with POST', async (app, action, opts) => {
     const { writes } = await run(app, action, opts, {
       write: (count) => (count === 1 ? 503 : 200),
@@ -231,6 +245,54 @@ describe('Amazon', () => {
 });
 
 describe('an action that writes several times', () => {
+  const item = { sys: { id: 'e', version: 1, publishedVersion: 1 }, fields: {} };
+  const contentful = (_method: string, url: string) =>
+    /locales/.test(url)
+      ? { items: [{ code: 'en-US', default: true }] }
+      : /content_types/.test(url)
+        ? { ...item, name: 'n', fields: [{ id: 'f', name: 'f', type: 'Symbol' }] }
+        : item;
+
+  it('says that the entry exists if publishing it fails', async () => {
+    const { writes, error } = await run(
+      'contentful',
+      'create_entry',
+      { ...entry, content_type_id: 'c', fields: { a: 'x' }, publish: true },
+      { answer: contentful, write: (count) => (count === 2 ? 503 : 200) }
+    );
+    expect(writes).toHaveLength(2);
+    expect(error?.message).toContain(`The entry was created, but the next step failed: ${TEXT}`);
+  });
+
+  it('says that the field is marked if removing it fails', async () => {
+    const { writes, error } = await run(
+      'contentful',
+      'delete_field_from_content_type',
+      { ...entry, content_type_id: 'c', field_id: 'f' },
+      { answer: contentful, write: (count) => (count === 2 ? 503 : 200) }
+    );
+    expect(writes).toHaveLength(2);
+    expect(error?.message).toContain('The field was marked as omitted, but the next step failed');
+  });
+
+  it.each([
+    ['delete_entry', entry],
+    ['delete_asset', { ...entry, asset_id: 'a' }],
+  ])('%s deletes nothing after an unconfirmed "unpublish"', async (action, opts) => {
+    const failed = await run('contentful', action, opts, { answer: contentful, write: () => 503 });
+    expect(failed.writes).toHaveLength(1);
+    expect(failed.writes[0]).toContain('/published');
+    expect(failed.error?.message).toContain(TEXT);
+
+    // an "unpublish" that is refused does not stop the action
+    const refused = await run('contentful', action, opts, {
+      answer: contentful,
+      write: (count) => (count === 1 ? 400 : 200),
+    });
+    expect(refused.error).toBeUndefined();
+    expect(refused.writes).toHaveLength(2);
+  });
+
   describe('Teams update-channel', () => {
     const answer = (_method: string, url: string) =>
       /members/.test(url) ? { value: [{ id: 'm' }] } : { id: 'c', membershipType: 'private' };

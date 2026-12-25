@@ -3,7 +3,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
 import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-values';
-import { createGoogleSheetsClient } from '../helpers/constants';
+import { createGoogleSheetsClient, WRITE_CELLS_ONCE } from '../helpers/constants';
 import { toColumnLetter } from './constants';
 
 const options = {
@@ -92,14 +92,17 @@ const createSpreadsheetColumn = QoreAppCreator.createLocalizedAction<typeof opti
         },
       });
 
-      await sheetsClient.spreadsheets.values.update({
-        spreadsheetId: spreadsheet_id,
-        range: `${sheetTitle}!${toColumnLetter(column_index + 1)}1`,
-        valueInputOption: 'USER_ENTERED',
-        requestBody: {
-          values: [[column_title]],
+      await sheetsClient.spreadsheets.values.update(
+        {
+          spreadsheetId: spreadsheet_id,
+          range: `${sheetTitle}!${toColumnLetter(column_index + 1)}1`,
+          valueInputOption: 'USER_ENTERED',
+          requestBody: {
+            values: [[column_title]],
+          },
         },
-      });
+        WRITE_CELLS_ONCE
+      );
 
       const headerRowFormatResponse = await sheetsClient.spreadsheets.get({
         spreadsheetId: spreadsheet_id,

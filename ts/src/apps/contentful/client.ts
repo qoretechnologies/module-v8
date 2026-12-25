@@ -4,6 +4,33 @@ import * as contentfulModule from 'contentful-management';
 const contentful = (contentfulModule as unknown as { default?: typeof contentfulModule }).default || contentfulModule;
 import { getQoreContextRequiredValues } from '../../global/helpers';
 import { ContentfulError } from './constants';
+import {
+  getUnconfirmedError,
+  isReadMethod,
+  isUnconfirmedStatus,
+  wasNeverSent,
+} from '../../global/helpers/unconfirmed-request';
+
+/**
+ * The library repeats every request after a server error and after a missing answer.  It gives every outcome to this
+ * function before it decides on that: the error thrown here ends a request that writes and that the service did not
+ * confirm.  The library still repeats such a request after the status 429, and if its connection was never opened.
+ */
+const stopUnconfirmedWrite = (outcome: any) => {
+  if (!(outcome instanceof Error)) {
+    return;
+  }
+  const { config, response } = outcome as any;
+  const status = response?.status;
+  if (
+    isReadMethod(config?.method) ||
+    (status && !isUnconfirmedStatus(status)) ||
+    wasNeverSent(outcome)
+  ) {
+    return;
+  }
+  throw getUnconfirmedError(outcome, status);
+};
 
 /**
  * Creates a plain Contentful Management client with just the access token.
@@ -17,7 +44,7 @@ export const getContentfulClient = (context: Record<string, unknown> | undefined
   });
 
   return contentful.createClient(
-    { accessToken: token },
+    { accessToken: token, responseLogger: stopUnconfirmedWrite },
     { type: 'plain' }
   );
 };
@@ -38,7 +65,7 @@ export const getContentfulScopedClient = (
   });
 
   return contentful.createClient(
-    { accessToken: token },
+    { accessToken: token, responseLogger: stopUnconfirmedWrite },
     {
       type: 'plain',
       defaults: {

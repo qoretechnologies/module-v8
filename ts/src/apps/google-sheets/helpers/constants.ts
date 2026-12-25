@@ -7,3 +7,8 @@ export const createGoogleSheetsClient = (token: string) => {
 
   return sheets({ version: 'v4', auth });
 };
+
+/** For a request that writes cells: Google's library would also repeat it when its outcome is unknown */
+export const WRITE_CELLS_ONCE = {
+  retryConfig: { statusCodesToRetry: [[429, 429]], noResponseRetries: 0 },
+};

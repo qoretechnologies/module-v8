@@ -4,6 +4,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { CLAUDE_APP_NAME, ClaudeError } from '../constants';
 import { createClaudeClient } from '../helpers/constants';
 import { getClaudeModelAllowedValues } from '../helpers/get-model-allowed-values';
+import { sendWriteOnce } from '../../../global/helpers/unconfirmed-request';
 
 const action = 'send_message';
 
@@ -95,20 +96,27 @@ const sendMessage = QoreAppCreator.createLocalizedAction<typeof options>({
     ] satisfies MessageParam['content'];
 
     try {
-      const response = await client.messages.create({
-        model: model as Model,
-        max_tokens,
-        messages: [
-          {
-            role: 'user',
-            content,
-          },
-        ],
-        ...(system && { system }),
-        ...(temperature !== undefined && { temperature }),
-        ...(top_k !== undefined && { top_k }),
-        ...(top_p !== undefined && { top_p }),
-      });
+      const response = await sendWriteOnce(
+        () =>
+          client.messages.create(
+            {
+              model: model as Model,
+              max_tokens,
+              messages: [
+                {
+                  role: 'user',
+                  content,
+                },
+              ],
+              ...(system && { system }),
+              ...(temperature !== undefined && { temperature }),
+              ...(top_k !== undefined && { top_k }),
+              ...(top_p !== undefined && { top_p }),
+            },
+            { maxRetries: 0 }
+          ),
+        (error) => ({ status: error?.status, retryAfter: error?.headers?.get?.('retry-after') })
+      );
 
       return response;
     } catch (error) {
