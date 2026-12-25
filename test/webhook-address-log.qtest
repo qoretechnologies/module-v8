@@ -7,6 +7,8 @@
 %prepend-module-path "${SCRIPT_DIR}/../qlib"
 
 %requires QUnit
+%requires Logger
+%requires DataProvider
 %try-module json
 %define MISSING_EXTERNAL_MODULE
 %endtry
@@ -16,10 +18,6 @@
 %try-module uuid
 %define MISSING_EXTERNAL_MODULE
 %endtry
-%ifndef MISSING_EXTERNAL_MODULE
-%requires TypeScriptActionInterface
-%endif
-%requires v8
 
 %exec-class WebhookAddressLogTest
 
@@ -48,24 +46,30 @@ class CaptureAppender inherits LoggerAppenderWithLayout {
     }
 }
 
-class NoObserver inherits Observer {
-    update(string event_id, hash<auto> data_) {
-    }
-}
-
 #! The log of a webhook trigger has the name of its data provider, not the address of the webhook
+/** The TypeScript module takes the global logger when it initializes, which it does while it is loaded when an app
+    file is given (\c QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT, as in CI), as a host such as Qorus sets its logger before
+    it loads the module.  The test therefore sets its logger first, and only then loads the module, in the Program of
+    its cases (webhook-address-log-cases.q), so that its log is the module's with and without an app file
+*/
 class WebhookAddressLogTest inherits QUnit::Test {
     private {
-        const App = "webhook-address";
         const Address = "https://127.0.0.1:1/webhooks/invented-secret-93ac1f";
         const Secret = "invented-secret-93ac1f";
 
         CaptureAppender capture();
         int created = 0;
         int deleted = 0;
+
+        #! the Program of the cases, which loads the TypeScript module
+        Program cases;
+
+        #! the execution mode that the cases must run in
+        int want_mode;
     }
 
     constructor() : Test("webhook address log test", "1.0", \ARGV) {
+        addTestCase("the cases run in the mode of the test", \modeTest());
         addTestCase("register and deregister a webhook", \registerTest());
         addTestCase("a deregistration that fails", \deregisterErrorTest());
         addTestCase("a registration that fails", \registerErrorTest());
@@ -73,37 +77,39 @@ class WebhookAddressLogTest inherits QUnit::Test {
     }
 
     globalSetUp() {
-        string script = get_script_dir() + "/webhook-address-catalogue.js";
         capture.open();
         Logger logger("webhook-address", LoggerLevel::LevelAll);
         logger.addAppender(capture);
         DataProvider::setGlobalLogger(logger);
 
-        JavaScriptProgramPool pool("var exports = {};\nasync function runWithTimeout(p, d) { "
-            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
-            sub (JavaScriptProgram pgm) {});
-        pool.getProgram().getGlobal().exports.actionsCatalogue.registerAppActions(
-            TypeScriptActionInterface::getInterface());
-        TypeScriptActionInterface::initApp(App, True);
-        TypeScriptActionInterface::registerWebhookCreateDestroyApis(
+        # the mode that a %modern child Program of this test gets: the mode given to the test, or tiered
+        want_mode = new Program(PO_MODERN).getExecMode();
+
+        # the module is loaded after the logger is set; the Program is kept only once its code runs
+        string path = get_script_dir() + "/webhook-address-log-cases.q";
+        Program pgm(PO_MODERN);
+        pgm.parse(ReadOnlyFile::readTextFile(path), path);
+        pgm.run();
+        cases = pgm;
+        printf("cases run in execution mode %d (%d expected)\n", cases.getExecMode(), want_mode);
+        cases.callFunction("setUpApp", get_script_dir() + "/webhook-address-catalogue.js",
             hash<auto> sub (hash<auto> h) { ++created; return {"url": Address}; },
             sub (hash<auto> info) { ++deleted; });
     }
 
     globalTearDown() {
-        TypeScriptActionInterface::shutdownServer();
+        if (cases) {
+            cases.callFunction("tearDownApp");
+        }
+    }
+
+    # the cases do not fall back to another mode, so the module is driven in the mode that the test runs in
+    modeTest() {
+        assertEq(want_mode, cases.getExecMode(), "the execution mode of the cases");
     }
 
     registerTest() {
-        TypeScriptAppRestConnection conn({"name": "hook", "url": "tsrest-webhook-address://conn.example.com"});
-        AbstractDataProvider prov = TypeScriptActionInterface::getDataProvider(App, conn).getChildProviderEx("hook");
-        string name = prov.getName();
-        capture.take();
-
-        NoObserver o();
-        cast<Observable>(prov).registerObserver(o);
-        cast<DelayedObservable>(prov).observersReady();
-        cast<DelayedObservable>(prov).stopEvents();
+        string name = cases.callFunction("registerAndDeregister", sub () { capture.take(); });
 
         # the server made and removed the webhook, and the app got its address: its functions throw otherwise
         assertEq(1, created, "the webhook was made");
@@ -111,11 +117,8 @@ class WebhookAddressLogTest inherits QUnit::Test {
 
         list<string> lines = capture.take();
         list<string> webhook = select lines, $1 =~ /webhook/i;
-        assertEq((), (select lines, $1.find(Secret) >= 0), "no message has the address");
-        assertEq((), (select lines, $1 =~ /127\.0\.0\.1:1/), "no message has the host of the address");
-        assertEq((), (select lines, $1 =~ /WEBHOOK-DEREGISTRATION-ERROR|another address/),
-            "the app got the address and its registration");
         string pname = sprintf("%y", name);
+        # the messages are there: the checks below look at them
         foreach string want in (
                 "INFO Registered the webhook of data provider " + pname,
                 "DEBUG Registering webhook for data provider " + pname + " opts ",
@@ -124,49 +127,31 @@ class WebhookAddressLogTest inherits QUnit::Test {
             ) {
             assertEq(1, (select webhook, $1.find(want) == 0).size(), "the log has: " + want);
         }
+        assertEq((), (select lines, $1.find(Secret) >= 0), "no message has the address");
+        assertEq((), (select lines, $1 =~ /127\.0\.0\.1:1/), "no message has the host of the address");
+        assertEq((), (select lines, $1 =~ /WEBHOOK-DEREGISTRATION-ERROR|another address/),
+            "the app got the address and its registration");
     }
 
     # the error of a deregistration that fails is raised, not logged; its text is left as it is: it has the address
     deregisterErrorTest() {
-        TypeScriptAppRestConnection conn({"name": "hook", "url": "tsrest-webhook-address://conn.example.com"});
-        AbstractDataProvider prov = TypeScriptActionInterface::getDataProvider(App, conn)
-            .getChildProviderEx("hook-deregister-fails");
-        string name = prov.getName();
-        capture.take();
-
-        NoObserver o();
-        cast<Observable>(prov).registerObserver(o);
-        cast<DelayedObservable>(prov).observersReady();
-        *hash<ExceptionInfo> err;
-        try {
-            cast<DelayedObservable>(prov).stopEvents();
-        } catch (hash<ExceptionInfo> ex) {
-            err = ex;
-        }
+        hash<auto> rv = cases.callFunction("deregisterFails", sub () { capture.take(); });
+        *hash<ExceptionInfo> err = rv.err;
         assertTrue(exists err, "the deregistration fails");
         assertEq("WEBHOOK-DEREGISTRATION-ERROR", err.err);
         assertRegex("the service refused the deregistration", err.desc, "the error has the app's text");
         assertRegex("deregistering webhook \"" + Address + "\"", err.desc, "the error has the address of the webhook");
 
         list<string> lines = capture.take();
+        # the messages are there: the check of the address looks at them
+        assertEq(1, (select lines, $1.find(sprintf("DEBUG Deregistering webhook for data provider %y (opts: ",
+            rv.name)) == 0).size(), "the log has the deregistration");
         assertEq((), (select lines, $1.find(Secret) >= 0), "no message has the address");
-        assertEq(1, (select lines, $1.find(sprintf("DEBUG Deregistering webhook for data provider %y (opts: ", name))
-            == 0).size(), "the log has the deregistration");
     }
 
     # the text of the error that the registration raises is left as it is: it has the address
     registerErrorTest() {
-        TypeScriptAppRestConnection conn({"name": "hook", "url": "tsrest-webhook-address://conn.example.com"});
-        AbstractDataProvider prov = TypeScriptActionInterface::getDataProvider(App, conn)
-            .getChildProviderEx("hook-register-fails");
-        NoObserver o();
-        cast<Observable>(prov).registerObserver(o);
-        *hash<ExceptionInfo> err;
-        try {
-            cast<DelayedObservable>(prov).observersReady();
-        } catch (hash<ExceptionInfo> ex) {
-            err = ex;
-        }
+        *hash<ExceptionInfo> err = cases.callFunction("registerFails");
         assertTrue(exists err, "the registration fails");
         assertRegex("the service refused the registration", err.desc, "the error has the app's text");
         assertRegex("while registering webhook URL \"" + Address + "\"", err.desc,
