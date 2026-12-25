@@ -28,3 +28,21 @@ export const ZoomEndpointData = {
   url: ZOOM_APP_API_URL,
   endpointId: ZOOM_APP_NAME,
 };
+
+/**
+ * The descriptions of the options for which Zoom's API description asks the caller to encode a UUID. The actions name
+ * the option in `double_encoded_path_vars`, so that the module encodes the UUID when it sends the request.
+ */
+export const ZOOM_UUID_OPTION_DESCRIPTIONS = {
+  pastMeeting:
+    "The meeting's ID or its universally unique ID (UUID). With a meeting ID, the response is for the latest instance " +
+    'of the meeting. Enter a UUID as Zoom shows it, without encoding it.',
+  meetingSummary:
+    "The meeting's universally unique ID (UUID). Enter it as Zoom shows it, without encoding it.",
+  recordings:
+    'The ID or the UUID of a meeting or a webinar. With an ID, the response is for the latest instance of the meeting ' +
+    'or the webinar. Enter a UUID as Zoom shows it, without encoding it.',
+  pastWebinar:
+    "The webinar's ID or its universally unique ID (UUID). With a webinar ID, the response is for the latest instance " +
+    'of the webinar. Enter a UUID as Zoom shows it, without encoding it.',
+} as const;

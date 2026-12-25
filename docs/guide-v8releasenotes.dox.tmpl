@@ -56,6 +56,18 @@
       a connection with only one of \c username and \c password now names the missing option in its
       \c CONNECTION-OPTION-ERROR
       (<a href="https://github.com/qoretechnologies/module-v8/issues/390">issue 390</a>)
+    - Zoom: the UUID of a meeting or a webinar that begins with \c "/" or contains \c "//" is encoded twice, as Zoom
+      asks for it, by the actions that take a UUID (the participants of a past meeting and of a past webinar, the
+      recordings of a meeting and their deletion, the meeting summary, and the webinar's details); it was encoded
+      once.  Meeting and webinar numbers and all other UUIDs are sent as before.  The options ask for the UUID as Zoom
+      shows it, and the description of the action for the participants of a past meeting does not ask to encode it any
+      more.  The stored API description of Zoom must be imported again with this version
+      (<tt>qore-app-schemas update zoom</tt> or <tt>qore-app-schemas import zoom FILE</tt>); the actions of the app
+      report \c APP-SCHEMAS-UNAVAILABLE until then
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/400">issue 400</a>)
+    - TypeScript actions with an API description: the new attribute \c double_encoded_path_vars names the variables of
+      the path whose value is encoded twice if it begins with \c "/" or contains \c "//"
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/400">issue 400</a>)
     - Pipedrive: accepted the 2026-12-18 revision of the v2 API, which documents the value formats of custom fields
       and the rules for activity types and addresses; the record types now give custom fields the formats that the API
       accepts: a monetary field is a \c hash with the amount in \c value and an optional \c currency (a number was

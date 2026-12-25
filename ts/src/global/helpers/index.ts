@@ -50,6 +50,18 @@ export const createSwaggerPaths = (paths: TAllowedPaths): string[] => {
   return swaggerPaths;
 };
 
+/** The data of a path that the app builder passes on to the module, with what the toolkit's type does not have */
+export interface IAppAllowedPathData extends IAllowedPathData {
+  /**
+   * The variables of the path for a service that asks for a value to be encoded twice if it begins with "/" or contains
+   * "//". The module does it when it sends the request, without a call of the app's code; every other value is encoded
+   * once, as always.
+   */
+  double_encoded_path_vars?: string[];
+}
+
+export type TAppAllowedPaths = Record<string, Partial<Record<THttpMethod, IAppAllowedPathData>>>;
+
 type TAllowedPathWithData = {
   methods: Set<string>;
   actionData?: IAllowedPathData;
@@ -58,7 +70,7 @@ type TAllowedPathWithData = {
 
 type TBuildActionsFromSwaggerSchemaParams = {
   schema: OpenAPIV2.Document;
-  allowedPaths?: TAllowedPaths;
+  allowedPaths?: TAppAllowedPaths;
   app?: string;
   locale?: Locales;
   schemaPath?: string;
