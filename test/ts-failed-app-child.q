@@ -34,29 +34,24 @@ class HookLogger inherits Logger {
     }
 }
 
-#! Runs code as soon as the cache of the connection types has a type and its lock is free
+#! Runs code when a connection type is registered: directly before the cache of the connection types has it
+/** From this moment on, other threads can make connections of the type.  The cache asks each time whether the thread has
+    its lock; it can take the lock without a call of a method of this class
+*/
 class HookMutex inherits Mutex {
     private {
-        string scheme;
         *code hook;
-        bool busy = False;
     }
 
-    constructor(string scheme, code hook) {
-        self.scheme = scheme;
+    constructor(code hook) {
         self.hook = hook;
     }
 
-    unlock() {
-        Mutex::unlock();
-        if (!hook || busy) {
-            return;
-        }
-        busy = True;
-        on_exit busy = False;
-        if (inlist(scheme, ConnectionSchemeCache::listSchemes() ?? ())) {
+    bool lockOwner() {
+        if (hook && (select get_thread_call_stack(), $1.function =~ /registerScheme$/)) {
             call_function(remove hook);
         }
+        return Mutex::lockOwner();
     }
 }
 
@@ -316,6 +311,23 @@ public auto sub catalogue(string app) {
             case "flow": return flowStep(args[1], args[2]);
             # the host makes the connection that the later steps use
             case "connect": connection(app); return "connected";
+            # the same when the type is about to be registered: the cache has it for this connection only
+            case "make": {
+                StaticMember cache
+                    = Class::forName("ConnectionProvider::ConnectionSchemeCache").getStaticMember("cache");
+                hash<string, hash<ConnectionSchemeInfo>> old = cache.getValue();
+                Class cls = Class::forName("TypeScriptAppRestConnection");
+                cache.setValue(old + {
+                    "tsrest-" + app.lwr(): <ConnectionSchemeInfo>{
+                        "cls": cls,
+                        "options": Class::forName(Interface).getConstant("TypeScriptAppRestConnectionOptions")
+                            .getValue(),
+                    },
+                });
+                on_exit cache.setValue(old);
+                conns{app} = newConnection(cls, app);
+                return "connected";
+            }
             case "tree": return FailedAppChild::getTree(dir);
             case "init": return call_static_method(Interface, "initApp", app, True);
             # another app has the name in the catalogue: the start of the app fails after its connection scheme is
@@ -380,14 +392,14 @@ public auto sub catalogue(string app) {
             case "removal": return removal(app);
             case "failing": return failing(args[1], args[2]);
             case "overtaken": return overtaken(args[1], args[2], args[3] == "failed");
-            # the host starts the app; a connection is made at the moment when its type can be used
+            # the host starts the app; a connection is made at the moment when its type is registered
             case "published": {
                 StaticMember lock = Class::forName("ConnectionProvider::ConnectionSchemeCache").getStaticMember("lck");
                 auto old = lock.getValue();
                 on_exit lock.setValue(old);
                 hash<auto> rv;
-                lock.setValue(new HookMutex("tsrest-" + app.lwr(), sub () {
-                    rv.during = result(("connect", app));
+                lock.setValue(new HookMutex(sub () {
+                    rv.during = result(("make", app));
                 }));
                 rv.started = call_static_method(Interface, "initApp", app, True);
                 return rv;
@@ -397,7 +409,7 @@ public auto sub catalogue(string app) {
                 StaticMember lock = Class::forName("ConnectionProvider::ConnectionSchemeCache").getStaticMember("lck");
                 auto old = lock.getValue();
                 on_exit lock.setValue(old);
-                lock.setValue(new HookMutex("tsrest-" + app.lwr(), sub () { connection(app); }));
+                lock.setValue(new HookMutex(sub () { result(("make", app)); }));
                 hash<auto> rv;
                 HookListener listener(sub () {
                     if (!exists rv.during && conns{app}) {
@@ -910,12 +922,12 @@ public string sub init(string app) {
 
     private AbstractConnection connection(string app) {
         if (!conns{app}) {
-            string scheme = "tsrest-" + app.lwr();
-            conns{app} = ConnectionSchemeCache::getSchemeEx(scheme).cls.newObject({
-                "name": "c-" + app,
-                "url": scheme + "://app.example.com",
-            });
+            conns{app} = newConnection(ConnectionSchemeCache::getSchemeEx("tsrest-" + app.lwr()).cls, app);
         }
         return conns{app};
+    }
+
+    private AbstractConnection newConnection(Class cls, string app) {
+        return cls.newObject({"name": "c-" + app, "url": "tsrest-" + app.lwr() + "://app.example.com"});
     }
 }
