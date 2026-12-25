@@ -74,7 +74,70 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         static bool internal_set = TsaiProcessState::setInternal({
             "execAsyncValueDirect": \TypeScriptActionDataProviderBase::execAsyncValueDirectUnchecked(),
             "clearAppCache": \TypeScriptActionDataProviderBase::clearAppCacheUnchecked(),
+            "getLogins": \TypeScriptActionDataProviderBase::getLogins(),
+            "getCleanText": \TypeScriptActionDataProviderBase::getCleanText(),
         });
+
+        #! The logins that are removed from the text of an error, in the order in which they are applied
+        /** A value that was removed before can be a part of what a pattern matches; each repetition is
+            possessive, as the text can have the whole answer of a service
+        */
+        const CleanPatterns = (
+            # the user information of an address, also of one with escaped slashes
+            {
+                "pattern": '(:(?:\\?/){2})(?:(?:[^\s"\x27<>@:]|:(?!\\?/\\?/)|<masked>)*+@)++',
+                "subst": '$1<masked>@',
+            },
+            # the query and the fragment of an address
+            {
+                "pattern": '(:(?:\\?/){2}(?:[^\s"\x27<>?#:]|:(?!\\?/\\?/)|<masked>)*+[?#])(?:[^\s"\x27<>]|<masked>)++',
+                "subst": '$1<masked>',
+            },
+            # a login or cookie header, to the end of its value
+            {
+                "pattern": '((?:authorization|cookie)["\x27]?\s*+[:=]\s*+)'
+                    '(?:"(?:[^"\\]++|\\.)*+"?|\x27(?:[^\x27\\]++|\\.)*+\x27?|[^\r\n]++)',
+                "subst": '$1<masked>',
+            },
+            # the value of a header without its name; the words "basic" and "bearer" in a sentence are kept
+            {
+                "pattern": '\b(basic|bearer)\s++(?=(?-i:[a-z0-9+/._~-]*[A-Z0-9+/=_]))[a-z0-9+/=._~-]{4,}+',
+                "subst": '$1 <masked>',
+            },
+            # a named password, key or token: a quoted value, a number, or any value after "="
+            {
+                "pattern": '((?:password|passwd|passphrase|secret|token|(?:api|private)[-_]?key)'
+                    '\\?["\x27]?\s*+(?:=|:(?=\s*+[\\"\x27\d]))\s*+)'
+                    '(?:\\"(?:(?!\\").)*+(?:\\")?|"(?:[^"\\]++|\\.)*+"?'
+                    '|\x27(?:[^\x27\\]++|\\.)*+\x27?|[^\s,;&"\x27})\]]++)',
+                "subst": '$1<masked>',
+            },
+            # a header such as "x-api-key" or "xc-token", also with a value that is not quoted
+            {
+                "pattern": '(-(?:key|token|secret|password)["\x27]?\s*+:\s*+)(?!<masked>)[^\s,;&"\x27})\]]++',
+                "subst": '$1<masked>',
+            },
+        );
+
+        #! The names of the options of a connection that hold a login, and the exceptions
+        const LoginOption = "(?i)pass|secret|token|key|auth|credential|cookie";
+        const NoLoginOption = "(?i)(url|type|expiry|expires|path|method|scopes?|header|mode|pkce|location|char|app)$";
+        #! The options of an app that hold a login without a name that shows it: app -> options
+        const AppLoginOptions = {
+            "craft": {"url": True},
+            "odoo": {"ping_body": True},
+            "pushover": {"user": True},
+        };
+        #! The minimum length of a value that is removed as a login
+        const MinLoginLength = 4;
+        #! The minimum length of a value that is removed also as a part of a word
+        const MinLoginLengthInWord = 8;
+        #! The most work for one text: its bytes times the number of searches; a text with more is not given
+        /** The time of the check grows with both, and a service or an app can write a text of any length
+        */
+        const MaxCleanWork = 128 * 1024 * 1024;
+        #! The number of levels of the options of a connection that are searched for logins
+        const MaxArgumentDepth = 8;
     }
 
     #! Creates the object from the arguments
@@ -666,6 +729,108 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         }
 
         return rv;
+    }
+
+    #! Returns a text of an error without the logins of addresses, headers and assignments in it
+    /** The user information of an address ends at the last \c "@" of the address, as a password can have each other
+        character of an address; the query of an address is removed, as it can hold a key
+
+        @param text the text, which can have several lines, such as a stack
+        @param logins the logins of the call; see getLogins()
+    */
+    private:internal static string getCleanText(*string text, *softlist<string> logins) {
+        if (!text.val()) {
+            return text ?? "";
+        }
+        if (text.size() * (logins.lsize() + CleanPatterns.size()) > MaxCleanWork) {
+            return "<the text is too long to be checked for logins>";
+        }
+        try {
+            foreach string login in (logins) {
+                # a short login can be a word, or a part of one: only the whole word is removed
+                text = login.length() < MinLoginLengthInWord
+                    ? regex_subst(text, "(?<![a-zA-Z0-9])\\Q" + replace(login, "\\E", "\\E\\\\E\\Q")
+                        + "\\E(?![a-zA-Z0-9])", "<masked>", RE_Global)
+                    : replace(text, login, "<masked>");
+            }
+            foreach hash<auto> i in (CleanPatterns) {
+                text = regex_subst(text, i.pattern, i.subst, RE_Global | RE_Caseless);
+            }
+        } catch (hash<ExceptionInfo> ex) {
+            # the text is not given without the check; the error itself still reaches the caller
+            return sprintf("<the text could not be checked for logins: %s>", ex.err);
+        }
+        return text;
+    }
+
+    #! Returns the logins in the options of the connection that an app's function was called with, longest first
+    /** An app can write a login anywhere in the text of an error, such as in the path of an address
+    */
+    private:internal static *list<string> getLogins(*softlist<auto> args, *string app) {
+        hash<string, bool> rv = {};
+        foreach auto arg in (args) {
+            # a hash with a declared type raises an error for a member that it does not have
+            if (arg.typeCode() == NT_HASH && arg.hasKey("conn_opts") && arg.conn_opts.typeCode() == NT_HASH) {
+                TypeScriptActionDataProviderBase::addLogins(\rv, arg.conn_opts,
+                    app ? AppLoginOptions{app.lwr()} : NOTHING);
+            }
+        }
+        return sort_descending(keys rv, int sub (string l, string r) { return l.length() <=> r.length(); });
+    }
+
+    #! Returns the string as it is written in a JSON document, without the quotes around it
+    private:internal static string getJsonText(string str) {
+        string rv = make_json(str);
+        return rv.substr(1, rv.length() - 2);
+    }
+
+    #! Adds the logins in the given options, also in options that are hashes, such as the headers of a connection
+    private:internal static addLogins(reference<hash<string, bool>> logins, hash<auto> options,
+            *hash<auto> names, int depth = 0) {
+        foreach hash<auto> i in (options.pairIterator()) {
+            if (i.value.typeCode() == NT_HASH && depth < MaxArgumentDepth) {
+                TypeScriptActionDataProviderBase::addLogins(\logins, i.value, NOTHING, depth + 1);
+                continue;
+            }
+            if (i.value.typeCode() != NT_STRING) {
+                continue;
+            }
+            softlist<string> values = ();
+            if (names{i.key}) {
+                # the start of longer addresses
+                values = regex_subst(i.value, "/+$", "");
+            } else if (*string password = (i.value =~ x/:\/\/[^\/\s:]*:(\S*)@/)[0]) {
+                # the password in an address, as it is there and decoded
+                values = password;
+                try {
+                    values += decode_url(password);
+                } catch (hash<ExceptionInfo> ex) {
+                    TSAI::debug("the password of an address is not encoded: %s", ex.err);
+                }
+            } else if (regex(i.key, LoginOption) && !regex(i.key, NoLoginOption)) {
+                values = i.value;
+            }
+            # a value with several lines, such as a private key, can be written line by line
+            foreach string value in (values) {
+                foreach string line in (value.split("\n")) {
+                    trim line;
+                    if (line.length() >= MinLoginLengthInWord) {
+                        values += line;
+                    }
+                }
+            }
+            foreach string value in (values) {
+                if (value.length() >= MinLoginLength) {
+                    logins{value} = True;
+                    logins{encode_url(value, True)} = True;
+                    logins{encode_uri_request(value)} = True;
+                    # as a string in a JSON document, and in one that is a string in another one
+                    string json = TypeScriptActionDataProviderBase::getJsonText(value);
+                    logins{json} = True;
+                    logins{TypeScriptActionDataProviderBase::getJsonText(json)} = True;
+                }
+            }
+        }
     }
 
     static processError(reference<string> desc, reference<hash<auto>> arg, *string errloc, auto err) {

@@ -147,6 +147,51 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         #! The number of commands sent; each command has its number, which its reply must repeat
         int command_count = 0;
 
+        #! The logins of the connections whose options the child got, which are removed from its logged output
+        /** In the order of their last use: the output is read later than it is written
+        */
+        hash<string, bool> child_logins;
+
+        #! How many times the logins that were not used for the longest time were forgotten; see addChildLogins()
+        int child_logins_forgotten = 0;
+
+        #! The value of \c child_logins_forgotten when an output was last read to its end; PID and stream -> count
+        /** An output with a lower value can have a login that is forgotten, and is not logged
+        */
+        hash<string, int> child_output_checked;
+
+        #! Set if the logins of a command could not be determined: the output of the child is not logged then
+        bool child_logins_unknown;
+
+        #! The ends of the read output of the children that are not whole lines yet; PID and stream -> bytes
+        /** A child that is ended and the one that replaces it can both have output
+        */
+        hash<string, binary> child_output;
+
+        #! Set for an output whose current line is too long: the rest of the line is skipped; PID and stream -> True
+        hash<string, bool> child_output_skip;
+
+        #! Guards the logins and the kept output of the child (a leaf lock)
+        Mutex child_output_m();
+
+        #! The number of bytes that are read at once from the output of the child
+        const MaxChildOutput = 64 * 1024;
+
+        #! The length of a line of the output of the child, in bytes, that is kept until its end is read
+        const MaxChildLine = 256 * 1024;
+
+        #! The number of logins that are kept; connections get new tokens.  The half of them is kept when there are more
+        const MaxChildLogins = 1000;
+
+        #! The shortest start of a login that is removed where a value in the output of the child was cut
+        const MinCutLogin = 4;
+
+        #! The shortest start or end of a login that is removed anywhere in the output of the child
+        const MinLoginPart = 8;
+
+        #! Joins parts of a text whose bytes are its characters: the result has the encoding of the separator
+        const NoBytes = force_encoding("", "ISO-8859-1");
+
         #! Whether the reply to the current command has started to arrive
         bool reply_started;
 
@@ -1007,6 +1052,14 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         TsaiProcessState::checkHostScope("read the event listener state of the TypeScript action proxies");
         @debug {
             return es_cnt;
+        }
+    }
+
+    #! Logs the output of the given process as that of a child process (debug tests only)
+    testLogChildOutput(*Process target, *bool always_output) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("use a test hook of the TypeScript action proxies");
+        @debug {
+            logChildOutput(always_output, target);
         }
     }
 
@@ -2873,6 +2926,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             # also when the thread is cancelled: the release of a running child process waits for its end
             defer_thread_cancel(\terminateAndWaitProc(), child);
         }
+        setNewChildOutput(child);
         @debug {
             *code sh = test_child_spawned_hook;
             if (sh) {
@@ -3112,6 +3166,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             }
         }
         checkNotInherited();
+        addChildLogins(cmd, args);
         int no = ++command_count;
         string yaml = makeSend(cmd, {"no": no, "args": args});
         hash<auto> h;
@@ -3508,6 +3563,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         if (ex && !reply_started && isChildEndError(ex) && proc && proc.running()) {
             waitForChildEnd();
         }
+        # with no lock held: the check of the output takes time
+        logChildOutput();
         {
             AutoLock al(m);
             # a proxy being destroyed is not restarted: closing is protected by m (rank 2)
@@ -3538,10 +3595,6 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                     }
                 }
                 return True;
-            }
-
-            if (proc) {
-                logChildOutput();
             }
 
             # Restart the child when it has died, or when the command IPC socket was closed/reset
@@ -3692,31 +3745,337 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         }
     }
 
+    #! Adds the logins in the arguments of a command for the child to those that are removed from its output
+    private:internal addChildLogins(string cmd, *softlist<auto> args) {
+        AutoLock al(child_output_m);
+        try {
+            *string app;
+            # the options of a connection are an argument of their own, or in the context, which is one of the arguments
+            # of the app's function.  The list is made value by value: a list of texts takes the type of its values, and
+            # refuses a hash that is added
+            list<auto> all = ();
+            foreach auto arg in (args) {
+                push all, arg;
+                if (arg.typeCode() == NT_LIST) {
+                    foreach auto v in (arg) {
+                        push all, v;
+                    }
+                }
+            }
+            switch (cmd) {
+                case PC_GET_REQUEST_TYPE:
+                case PC_GET_RESPONSE_TYPE:
+                case PC_GET_EVENT_TYPE:
+                case PC_GET_DYNAMIC_OPTIONS:
+                    app = args[0];
+                    push all, {"conn_opts": args[3]};
+                    break;
+                case PC_SEARCH_RECORDS:
+                    app = args[0];
+                    push all, {"conn_opts": args[2]};
+                    break;
+                case PC_CALL:
+                case PC_SETUP_EVENT:
+                    app = args[0];
+                    break;
+            }
+            *list<string> logins = TsaiProcessState::Internal.getLogins(all, app);
+            if (logins.lsize() > MaxChildLogins / 2) {
+                # the logins of the running call are never forgotten
+                child_logins_unknown = True;
+                return;
+            }
+            foreach string login in (logins) {
+                # a login that is used again is the last one
+                remove child_logins{login};
+                child_logins{login} = True;
+            }
+            if (child_logins.size() > MaxChildLogins) {
+                # before the first one is removed: no output is logged with only a part of the logins
+                ++child_logins_forgotten;
+                while (child_logins.size() > MaxChildLogins / 2) {
+                    string oldest = child_logins.firstKey();
+                    remove child_logins{oldest};
+                }
+            }
+        } catch (hash<ExceptionInfo> ex) {
+            # the call is made, but the output of the child is not logged without the check
+            child_logins_unknown = True;
+        }
+    }
+
+    #! Logs the output of the child since the last call without the logins of connections
+    /** The child runs with its messages for debugging, and its apps can write anything, such as the error of a request
+        with its headers.
+
+        A part of the output is read, and it can end in the middle of a line: such an end is kept until the rest of
+        the line is read, so that a login in it is found.
+
+        @param always_output if True, a missing output is logged
+        @param target the child process
+
+        @return the logged output
+    */
     private:internal *hash<auto> logChildOutput(*bool always_output, *Process target = proc) {
         if (!target) {
             return;
         }
-        *string str = target.readStdout(64 * 1024, 0s);
+        # nothing follows the output that is read when the child has ended
+        bool ended = always_output && !target.running();
         hash<auto> rv;
-        if (str) {
-            trim str;
-            string pfx = " > stdout: ";
-            str = pfx + str;
-            str = replace(str, "\n", "\n" + pfx);
+        if (*string str = getChildOutput("stdout", target, ended)) {
             info("Child output follows:\n%s", str);
             rv."stdout" = str;
         }
-        str = target.readStderr(64 * 1024, 0s);
-        if (str) {
-            trim str;
-            string pfx = " > stderr: ";
-            str = pfx + str;
-            str = replace(str, "\n", "\n" + pfx);
+        if (*string str = getChildOutput("stderr", target, ended)) {
             error("Child error output follows:\n%s", str);
             rv."stderr" = str;
         }
         if (always_output && !rv) {
             info("child has no output");
+        }
+        return rv;
+    }
+
+    #! Returns the whole lines of the output of the child for the log, without logins
+    /** @param name "stdout" or "stderr"
+        @param target the child process
+        @param ended the child has ended
+    */
+    private:internal *string getChildOutput(string name, Process target, bool ended) {
+        string pfx = sprintf(" > %s: ", name);
+        try {
+            string str;
+            list<string> logins;
+            {
+                AutoLock al(child_output_m);
+                # read with the lock held, without waiting: more than one thread logs the output, and its parts are
+                # joined in the order in which they are read
+                *binary output = name == "stdout"
+                    ? target.readStdoutBinary(MaxChildOutput, 0s)
+                    : target.readStderrBinary(MaxChildOutput, 0s);
+                string key = sprintf("%d %s", target.id(), name);
+                if ((child_output_checked{key} ?? 0) < child_logins_forgotten) {
+                    return dropChildOutput(key, output) ? pfx + "<the output could not be checked for logins>"
+                        : NOTHING;
+                }
+                str = getChildLines(key, output, ended);
+                if (child_logins_unknown && str.val()) {
+                    return pfx + "<the output could not be checked for logins>";
+                }
+                # the longest first
+                logins = sort_descending((keys child_logins) ?? (), int sub (string l, string r) {
+                    return l.length() <=> r.length();
+                });
+            }
+            str = trim(JavaScriptProgramProxy::getValidLines(str));
+            if (!str) {
+                return;
+            }
+            str = JavaScriptProgramProxy::removeCutLogins(TsaiProcessState::Internal.getCleanText(str, logins),
+                logins);
+            return pfx + replace(str, "\n", "\n" + pfx);
+        } catch (hash<ExceptionInfo> ex) {
+            # the output is not logged without the check, and the call goes on
+            return sprintf("%s<the output could not be checked for logins: %s>", pfx, ex.err);
+        }
+    }
+
+    #! Drops an output that can have a login that is forgotten; a caller holds \c child_output_m
+    /** @param key the child process and the name of the output
+        @param output the output that was read
+
+        @return True if there was any output
+    */
+    private:internal bool dropChildOutput(string key, *binary output) {
+        binary data = ((remove child_output{key}) ?? binary()) + (output ?? binary());
+        if (data && data[data.size() - 1] != 10) {
+            # the rest of the line can have a part of the login
+            child_output_skip{key} = True;
+        }
+        if (output.size() < MaxChildOutput) {
+            # all of the output from before is read
+            child_output_checked{key} = child_logins_forgotten;
+        }
+        return data.val();
+    }
+
+    #! Sets that a new child has no output with a login that is forgotten: it did not get any of them
+    private:internal setNewChildOutput(Process child) {
+        AutoLock al(child_output_m);
+        foreach string name in ("stdout", "stderr") {
+            child_output_checked{sprintf("%d %s", child.id(), name)} = child_logins_forgotten;
+        }
+    }
+
+    #! Returns the whole lines of the output of the child, and keeps the rest until the next output
+    /** The output is read as bytes, as it is cut anywhere, also in a character; a caller holds \c child_output_m
+
+        @param key the child process and the name of the output
+        @param output the output that was read
+        @param ended the child has ended
+    */
+    private:internal string getChildLines(string key, *binary output, bool ended) {
+        binary data = ((remove child_output{key}) ?? binary()) + (output ?? binary());
+        if (ended) {
+            # the last line has no end if the child ended while it wrote it
+            return (remove child_output_skip{key}) ? "" : data.toString("UTF-8");
+        }
+        string str = data.toString("UTF-8");
+        int pos = brindex(str, "\n") + 1;
+        string lines = data.substr(0, pos).toString("UTF-8");
+        if (pos && (remove child_output_skip{key})) {
+            # the end of a line that was too long
+            int start = bindex(lines, "\n") + 1;
+            lines = binary(lines).substr(start).toString("UTF-8");
+        }
+        if (data.size() - pos > MaxChildLine) {
+            child_output_skip{key} = True;
+            lines += "<a line that is too long is not logged>\n";
+        } else if (pos < data.size()) {
+            child_output{key} = data.substr(pos);
+        }
+        return lines;
+    }
+
+    #! Returns the text with the lines that can be checked; a line that is not valid text is not logged
+    /** The output of a child that was terminated can end in a character
+    */
+    private:internal static string getValidLines(string str) {
+        if (JavaScriptProgramProxy::isValidText(str)) {
+            return str;
+        }
+        return (map JavaScriptProgramProxy::isValidText($1) ? $1
+            : "<a line that is not valid text is not logged>", str.split("\n")).join("\n");
+    }
+
+    private:internal static bool isValidText(string str) {
+        try {
+            str.length();
+            return True;
+        } catch (hash<ExceptionInfo> ex) {
+            return False;
+        }
+    }
+
+    #! Removes the parts of logins that are left where a value or the output was cut
+    /** Long values are cut in log messages (LoggerUtil::getArgSummary()) and end with "...", and the output of a child
+        that was terminated can end anywhere, or go on with later output: a part of a login there is not found as the
+        login.  A short part is only removed where the text was cut.
+    */
+    private:internal static string removeCutLogins(string str, list<string> logins) {
+        string encoding = str.encoding();
+        # each byte is a character: the access to one does not depend on its position in the text
+        str = force_encoding(str, "ISO-8859-1");
+        logins = map force_encoding($1, "ISO-8859-1"), logins;
+        str = JavaScriptProgramProxy::removeStarts(str, logins);
+        str = JavaScriptProgramProxy::removeShortStarts(str, logins);
+        # the end of a login is the start of the login read backwards
+        str = reverse(JavaScriptProgramProxy::removeStarts(reverse(str), (map reverse($1), logins), True));
+        return force_encoding(str, encoding);
+    }
+
+    #! Removes the starts of logins with less than \c MinLoginPart bytes where a value or the text was cut
+    private:internal static string removeShortStarts(string str, list<string> logins) {
+        hash<string, bool> starts = {};
+        foreach string login in (logins) {
+            for (int len = MinCutLogin; len < MinLoginPart && len <= login.length(); ++len) {
+                starts{login.substr(0, len)} = True;
+            }
+        }
+        list<string> parts = ();
+        # the end of the text that is in the parts
+        int done = 0;
+        int pos = 0;
+        while (True) {
+            int cut = str.find("...", pos);
+            int end = cut < 0 ? str.length() : cut;
+            for (int len = MinLoginPart - 1; len >= MinCutLogin; --len) {
+                if (end - len >= done && starts{str.substr(end - len, len)}) {
+                    push parts, str.substr(done, end - len - done) + "<masked>";
+                    done = end;
+                    break;
+                }
+            }
+            if (cut < 0) {
+                break;
+            }
+            pos = cut + 1;
+        }
+        push parts, str.substr(done);
+        return parts.join(NoBytes);
+    }
+
+    #! Removes each start of a login with at least \c MinLoginPart bytes, as far as the text is that of a login
+    /** @param str the text
+        @param logins the logins
+        @param backwards the text and the logins are read backwards
+    */
+    private:internal static string removeStarts(string str, list<string> logins, *bool backwards) {
+        string mask = backwards ? reverse("<masked>") : "<masked>";
+        # logins with the same start are searched once, and the one that goes on longest in the text counts
+        hash<string, list<string>> groups = {};
+        foreach string login in (logins) {
+            if (login.length() >= MinLoginPart) {
+                string start = login.substr(0, MinLoginPart);
+                if (!groups{start}) {
+                    groups{start} = ();
+                }
+                push groups{start}, login;
+            }
+        }
+        foreach hash<auto> i in (groups.pairIterator()) {
+            int pos = str.find(i.key);
+            if (pos < 0) {
+                continue;
+            }
+            list<string> group = sort(i.value);
+            list<string> parts = ();
+            int done = 0;
+            while (pos >= 0) {
+                int end = pos + JavaScriptProgramProxy::getStartLength(str, pos, group);
+                # a character of more than one byte is removed as a whole; its first byte is the last one backwards
+                while (end < str.length() && (ord(str, backwards ? end - 1 : end) & 0xc0) == 0x80) {
+                    ++end;
+                }
+                push parts, str.substr(done, pos - done) + mask;
+                done = end;
+                pos = str.find(i.key, end);
+            }
+            push parts, str.substr(done);
+            str = parts.join(NoBytes);
+        }
+        return str;
+    }
+
+    #! Returns how many bytes of the text from the given position are the start of a login
+    /** @param str the text
+        @param pos the position in the text
+        @param group sorted logins that all have the same first \c MinLoginPart bytes, which are in the text at \a pos
+    */
+    private:internal static int getStartLength(string str, int pos, list<string> group) {
+        int low = 0;
+        int high = group.size();
+        while (low < high) {
+            int mid = (low + high) / 2;
+            if (group[mid] <= str.substr(pos, group[mid].length())) {
+                low = mid + 1;
+            } else {
+                high = mid;
+            }
+        }
+        # the login with the longest common start is beside the place of the text in the sorted list
+        int rv = MinLoginPart;
+        foreach int i in (low - 1, low) {
+            if (i < 0 || i >= group.size()) {
+                continue;
+            }
+            string login = group[i];
+            int len = MinLoginPart;
+            while (len < login.length() && pos + len < str.length() && str[pos + len] === login[len]) {
+                ++len;
+            }
+            rv = max(rv, len);
         }
         return rv;
     }

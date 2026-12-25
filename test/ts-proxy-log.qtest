@@ -1,0 +1,202 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# What the two processes of a call write about a connection: the parent logs the output of the server process, which
+# runs with its messages for debugging.  The test's own child (ts-proxy-log-child.q) makes the calls with the ts-proxy
+# of this directory's repository; the output of the server process in the log of the parent is searched
+%modern
+%requires qore >= 3.0
+%requires QUnit
+%requires json
+%requires Util
+%exec-class TsProxyLogTest
+
+class TsProxyLogTest inherits QUnit::Test {
+    constructor() : Test("the log of the server process", "1.0") {
+        addTestCase("nothing that is written has the login of the connection", \logTest());
+        addTestCase("the output is not written if the logins are not known", \unknownTest());
+        addTestCase("the lines of two processes are not mixed", \twoTest());
+        addTestCase("two threads that log the output", \threadsTest());
+        addTestCase("long texts and logins that start or end alike", \longTest());
+        addTestCase("more logins than are kept", \manyTest());
+        set_return_value(main());
+    }
+
+    #! Runs the child and returns what was written
+    private hash<string, string> run(string token, string arg = "") {
+        string dir = sprintf("%s/ts-proxy-log-%d-%s", tmp_location(), getpid(), get_random_string(8));
+        mkdir(dir, 0700);
+        mkdir(dir + "/server", 0700);
+        on_exit {
+            foreach string sub_dir in ("/server", "") {
+                Dir d();
+                d.chdir(dir + sub_dir);
+                map unlink(dir + sub_dir + "/" + $1), d.listFiles();
+                rmdir(dir + sub_dir);
+            }
+        }
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", get_script_dir() + "/ts-proxy-log.js");
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        setenv("TS_PROXY_LOGDIR", dir + "/server");
+        setenv("TS_PROXY_LOG_TEST_LOGIN", token);
+        # the interpreter: this one, unless this test runs as an executable that qcc compiled
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        int rc = system(sprintf("%s -b --enable-debug %s/ts-proxy-log-child.q %s/parent.log %s > %s/stdout "
+            "2> %s/stderr", qore, get_script_dir(), dir, arg, dir, dir));
+        assertEq(0, rc);
+
+        hash<string, string> written = map {$1: File::readTextFile(dir + "/" + $1)},
+            ("parent.log", "stdout", "stderr");
+        Dir server();
+        server.chdir(dir + "/server");
+        written.server = foldl $1 + $2, (map File::readTextFile(dir + "/server/" + $1), server.listFiles());
+        return written;
+    }
+
+    #! Returns the starts of the lines with the login, which name the messages
+    private list<string> found(hash<string, string> written, string token) {
+        list<string> rv = ();
+        foreach hash<auto> i in (written.pairIterator()) {
+            foreach string line in (i.value.split("\n")) {
+                if (line =~ /^ > std(out|err): / && line.find(token) >= 0) {
+                    rv += i.key + ": " + (replace(line, token, "") =~ x/^([^"{]{0,150})/)[0];
+                }
+            }
+        }
+        return rv;
+    }
+
+    unknownTest() {
+        string token = "tk" + get_random_string(24);
+        hash<string, string> written = run(token, "unknown");
+        assertGt(-1, written.stdout.find("RESULT: {\"output\":\"JAVASCRIPT-ASYNC-ERROR\"}"));
+        assertGt(-1, written."parent.log".find("stdout: <the output could not be checked for logins>"));
+        assertGt(-1, written."parent.log".find("stderr: <the output could not be checked for logins>"));
+        assertEq((), found(written, token));
+    }
+
+    twoTest() {
+        string token = "tk" + get_random_string(24);
+        hash<string, string> written = run(token, "two");
+        assertGt(-1, written.stdout.find("RESULT: {}"));
+        list<string> lines = map $1.substr(11), written."parent.log".split("\n"),
+            $1 =~ /^ > stdout: app (first|second) /;
+        assertEq(("app first <masked> end", "app second <masked> end", "app first rest", "app second rest"), lines);
+        assertGt(-1, written."parent.log".find("child has no output"));
+        assertEq((), found(written, token));
+    }
+
+    threadsTest() {
+        string token = "tk" + get_random_string(24);
+        hash<string, string> written = run(token, "threads");
+        assertGt(-1, written.stdout.find("RESULT: {\"waits\": true}"));
+        list<string> lines = map $1.substr(11), written."parent.log".split("\n"),
+            $1 =~ /^ > stdout: app (one|two|three|cut)/;
+        # the output of two reads can be in the log in another order; a line that is in both of them is complete
+        assertEq(("app two <masked> end", "app three", "app one", "app cut <masked> end"), lines);
+        assertEq((), found(written, token));
+        # also not in two parts that are too short to be found
+        assertEq(-1, written."parent.log".find(token.substr(0, 5)));
+    }
+
+    longTest() {
+        string token = "tk" + get_random_string(24);
+        hash<string, string> written = run(token, "long");
+        # the time does not grow with the square of the length; the limit is far above the time of a slow machine
+        int ms = (written.stdout =~ x/^RESULT: ([0-9]+)$/m)[0].toInt();
+        assertLt(20000, ms);
+        string log = written."parent.log";
+        string line = (select log.split("\n"), $1.find("app slow") >= 0)[0];
+        assertGt(300000, line.size());
+        assertEq(" end", line.substr(-4));
+        # the login that goes on longest in the text counts, and nothing of it is left
+        assertGt(-1, log.find("stdout: app alike <masked>... <masked>... end\n"));
+        assertGt(-1, log.find("stdout: app ends ...<masked> ...<masked> end\n"));
+        assertGt(-1, log.find("stdout: app short <masked>... end\n"));
+        # a character is removed as a whole
+        assertGt(-1, log.find("stdout: app char <masked> end\n"));
+        assertGt(-1, log.find("stdout: app last <masked> end\n"));
+        # the login is where a line gets too long, or is cut by the end of a read, or both
+        assertGt(-1, log.find("stdout: app across <masked> end\n"));
+        assertEq(1, (select log.split("\n"), $1 =~ /stdout: app edge x+ <masked> end$/).size());
+        assertGt(-1, log.find("stdout: <a line that is too long is not logged>\n"));
+        assertGt(-1, log.find("stdout: app behind\n"));
+        assertEq((), (select ("app over", "app rest"), log.find($1) >= 0));
+        assertGt(-1, log.find("stdout: <the text is too long to be checked for logins>\n"));
+        assertEq(-1, log.find("app large"));
+        assertGt(-1, log.find("stdout: app done\n"));
+        assertEq((), found(written, token));
+    }
+
+    manyTest() {
+        string token = "tk" + get_random_string(24);
+        hash<string, string> written = run(token, "many");
+        assertGt(-1, written.stdout.find("RESULT: {}"));
+        string log = written."parent.log";
+        # the output from before the login was forgotten is not there, also not the rest of its last line
+        assertEq((), (select ("app old", "app open", "app rest"), log.find($1) >= 0));
+        assertGt(-1, log.find("stdout: <the output could not be checked for logins>\n"));
+        # a login that was used again, and that of the last call, are still removed
+        assertGt(-1, log.find("stdout: app again <masked> <masked> end\n"));
+        # a new process has nothing from before: its output is there from the start
+        assertGt(-1, log.find("stdout: app new\n"));
+        # a call with too many logins: nothing is written from then on
+        assertEq(-1, log.find("app full"));
+        foreach string login in (token, "us" + reverse(token), "la" + reverse(token)) {
+            assertEq((), found(written, login));
+        }
+    }
+
+    logTest() {
+        # an invented login
+        string token = "tk" + get_random_string(24);
+        hash<string, string> written = run(token);
+
+        # the calls were made with the login
+        hash<auto> rv = parse_json((written.stdout =~ x/^RESULT: (\{.*\})$/m)[0]);
+        assertEq({"good": token.length(), "returns": True, "failed": "JAVASCRIPT-ASYNC-ERROR",
+            "output": "JAVASCRIPT-ASYNC-ERROR", "next": "JAVASCRIPT-ASYNC-ERROR",
+            "repeated": {"err": "JAVASCRIPT-ASYNC-ERROR", "answer": True},
+            "options": ("key", "dependent", "event_id"), "event": token.length(),
+            "search": (True, True)},
+            rv - ("killed", "restart", "restart_output", "crash"));
+        assertEq((token.length(), "JAVASCRIPT-ASYNC-ERROR"), (rv.restart.last(), rv.restart_output));
+        assertEq((), (select rv.crash, $1.typeCode() != NT_STRING));
+        assertGt(0, rv.killed);
+        # ... through the server process, whose messages are in both logs
+        foreach string text in ("Got msg from server: ", "Get request type app: ", "Get response type app: ",
+                "Get event type app: ", "Get dynamic options app: ", "Running event function for ",
+                " started -> ", "Retrieved records -> ") {
+            assertGt(-1, written.server.find(text), text);
+        }
+        foreach string text in ("Child output follows", "Got msg from server: ",
+                "Restarting child process after an error", "Error restarting child process") {
+            assertGt(-1, written."parent.log".find(text), text);
+        }
+
+        assertEq((), found(written, token));
+
+        # what an app writes is in the log, up to its login
+        foreach string text in ("stdout: app output", "stderr: app error", "stdout: app cut <masked>",
+                "stderr: app cut <masked>", "stdout: app fill <masked> <masked>", "stderr: app fill <masked> <masked>",
+                "stdout: <a line that is too long is not logged>", "stdout: app after",
+                "stdout: app next", "stdout: app options for <masked>", "stdout: app foreign",
+                "stdout: app parts <masked> and <masked> end",
+                "stdout: app text \xe2\x82\xac", "stderr: app repeated Error: refused: ", "Authorization: ") {
+            assertGt(-1, written."parent.log".find(text), text);
+        }
+        # no part of a login either, where the output is cut, not text or in a line that is too long
+        assertEq((), (select ("app bytes", "app inside", "app long"), written."parent.log".find($1) >= 0));
+        assertGe(2, (written."parent.log" =~ x/(stdout: <a line that is not valid text is not logged>)/g).size());
+        foreach string part in (token.substr(0, 12), token.substr(-12), reverse(token)) {
+            assertEq((), found(written, part));
+        }
+        assertEq(-1, written."parent.log".find("could not be checked"));
+        # each line is whole, except for the last one of a stream when the process was killed
+        list<string> lines = select written."parent.log".split("\n"), $1.find("app fill") >= 0;
+        assertGt(100, lines.size());
+        assertLe(2, (select lines, $1 !~ /: app fill (<masked> ){20}end$/).size());
+    }
+}
