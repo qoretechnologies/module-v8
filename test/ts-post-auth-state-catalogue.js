@@ -1,0 +1,65 @@
+// Copyright (C) 2026 Qore Technologies, s.r.o.
+// SPDX-License-Identifier: MIT
+//
+// The apps of ts-post-auth-state.qtest: apps whose post-auth functions give options, give none, or fail
+
+const opt = (name, extra) => Object.assign({"type": "string", "display_name": name, "short_desc": name, "desc": name}, extra);
+
+const app = (name, functions, rest) => ({
+    "name": name,
+    "display_name": name,
+    "short_desc": name,
+    "desc": name,
+    "groups": ["Other"],
+    "logo": "PHN2Zy8+",
+    "logo_file_name": "test.svg",
+    "logo_mime_type": "image/svg+xml",
+    "rest": Object.assign({"data": "json", "url": "tsrest-" + name + "://conn.example.com"}, rest),
+    "rest_modifiers": Object.assign({
+        "options": {
+            "first": opt("first", {}),
+            "second": opt("second", {}),
+            "fail": opt("fail", {}),
+            "any": opt("any", {"type": "any"}),
+            "secret": opt("secret", {"sensitive": true}),
+        },
+    }, functions),
+});
+
+const first = async () => ({"first": "1"});
+const second = async () => ({"second": "2"});
+const nothing = async () => undefined;
+
+exports.actionsCatalogue = {
+    registerAppActions: function(api) {
+        const failing = async (ctx) => {
+            if (ctx.conn_opts.fail) {
+                throw new Error("refused");
+            }
+            return {"second": "2"};
+        };
+        api.registerApp(app("state-two", {"set_options_post_auth": first, "set_options_post_auth_code": second}));
+        api.registerApp(app("state-one", {"set_options_post_auth": first}));
+        api.registerApp(app("state-code", {"set_options_post_auth_code": second}));
+        const url = app("state-url", {"set_options_post_auth": async () => ({"url": "https://given.example.com"})});
+        url.rest_modifiers.options.url = opt("url", {});
+        api.registerApp(url);
+        const template = app("state-template", {"set_options_post_auth": first}, {"url": "https://{{site}}.example.com"});
+        Object.assign(template.rest_modifiers, {"required_options": "site", "url_template_options": ["site"]});
+        template.rest_modifiers.options.site = opt("site", {});
+        api.registerApp(template);
+        api.registerApp(app("state-nothing", {"set_options_post_auth": nothing}));
+        api.registerApp(app("state-first-nothing", {"set_options_post_auth": nothing,
+            "set_options_post_auth_code": second}));
+        api.registerApp(app("state-second-nothing", {"set_options_post_auth": first,
+            "set_options_post_auth_code": nothing}));
+        api.registerApp(app("state-fail", {"set_options_post_auth": first, "set_options_post_auth_code": failing}));
+        api.registerApp(app("state-none", {}));
+        api.registerApp(app("state-oauth", {"set_options_post_auth": first}, {
+            "url": "https://rest.example.com",
+            "oauth2_grant_type": "authorization_code",
+            "oauth2_auth_url": "https://auth.example.com/authorize",
+            "oauth2_token_url": "https://auth.example.com/token",
+        }));
+    },
+};

@@ -1737,6 +1737,11 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             connection is not known
         */
         transient bool constructed = False;
+        #! the digest of the URL and the options after the constructor called the app's functions; see isPostAuthDone()
+        /** Empty if they were not all called, or one of them gave no options.  The initial value is also assigned after
+            deserialization, whatever the data has
+        */
+        transient string post_auth_state = "";
         #! @ref True for a connection that getProbe() made, whose configuration is checked by the code that uses it
         transient bool probe = False;
         #! the owner if restricted code created or deserialized the connection: used in place of \c owner
@@ -1775,6 +1780,10 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             "transfer-encoding": True,
             "user-agent": True,
         };
+        #! the key of the digests of this process: the options hold credentials, and no digest can be compared outside
+        static binary state_key = get_random_bytes(32);
+        #! the key of a constructor's own variable that markConfig() sets
+        const PostAuthMark = "post_auth_mark";
     }
 
     #! Creates the object
@@ -1790,13 +1799,14 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         @throw CONNECTION-OPTION-ERROR missing or invalid connection option
     */
     constructor(string name, string description, string url, hash<auto> attributes = {}, hash<auto> options = {})
-            : RestConnection(TypeScriptAppRestConnection::getConfig({
+            : RestConnection(TypeScriptAppRestConnection::markConfig({
                 "name": name,
                 "desc": description,
                 "url": url,
                 "opts": options,
-            }), attributes) {
+            }, \options), attributes) {
         constructed = True;
+        setPostAuthState(options);
     }
 
     #! creates the TypeScriptAppRestConnection object
@@ -1811,7 +1821,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         - post_auth_done (optional bool): @ref True if \c opts has the options of the app's post-auth functions already,
           as the options of a connection that was created before have them: the functions are not called again.  An
           app's function can also check the options, such as the address that a user has given: a host gives this key
-          only for options that this module itself has produced for the connection and that nobody has changed since.
+          only for options that this module itself has produced for the connection and that nobody has changed since;
+          see @ref isPostAuthDone().
           Ignored if the calling code is restricted
         @param attr optional connection attributes
         - monitor (optional bool): should the connection be monitored? Default: True
@@ -1827,10 +1838,11 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         @throw TS-TENANT-ERROR the owner of the connection is not known
     */
     constructor(hash<auto> config, *hash<auto> attr)
-            : RestConnection(TypeScriptAppRestConnection::getConfig(config), attr) {
+            : RestConnection(TypeScriptAppRestConnection::markConfig(config, \config), attr) {
         owner = config{"sandboxed", "group_namespace"};
         constructed = True;
         creation_tenant = TypeScriptAppRestConnection::getCreationTenant(config);
+        setPostAuthState(config);
     }
 
     #! Returns @ref True if a connection is marked as a tenant's
@@ -2152,6 +2164,48 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     #! Returns the app name
     *string getAppName() {
         return appname;
+    }
+
+    #! Returns @ref True if the connection's options have those of the app's post-auth functions
+    /** This is the state at the time of the call.  A host that describes the connection to another process asks with
+        the values of its description instead, as another thread can change the connection meanwhile.
+
+        @return @ref True if the constructor of this connection, or of the one that it is a copy of, called all
+        post-auth functions of the app in this process, each of them gave options, and \c url and \c opts are the same
+        as after the constructor, with their types; the order of the options does not count.  @ref False in all other
+        cases, such as:
+        - the app has no post-auth function, or a function gave no options
+        - the connection has an OAuth2 login: its functions are called at the login
+        - the functions were not called, as the configuration has \c post_auth_done
+        - the connection was restored from serialized data
+        - the URL or an option has changed, or an option is an object or code
+
+        @note
+        - It says nothing about the owner of the connection.
+        - It raises no error, sends no request, waits for nothing and calls no code in an option: if the values cannot
+          be compared, the answer is @ref False, also in a thread that is being stopped
+
+        @since %TypeScriptActionInterface 1.4
+    */
+    bool isPostAuthDone() {
+        return isPostAuthDone(url, opts);
+    }
+
+    #! Returns @ref True if the given options have those of the app's post-auth functions
+    /** A host that describes the connection to another process gives the configuration key \c post_auth_done there
+        only if this method returns @ref True for the URL and the options of the description.  The answer is right
+        whatever another thread does with the connection at the same time.
+
+        @param url the URL to compare with the one that the connection had after its constructor
+        @param opts the options to compare with those that the connection had after its constructor
+
+        @return as isPostAuthDone(), but for the given values in place of the present \c url and \c opts
+
+        @since %TypeScriptActionInterface 1.4
+    */
+    bool isPostAuthDone(string url, *hash<auto> opts) {
+        return post_auth_state != ""
+            && post_auth_state == TypeScriptAppRestConnection::getStateDigest(url, opts);
     }
 
     #! returns the type
@@ -2686,8 +2740,91 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return value.typeCode() == expected.typeCode() && value == expected;
     }
 
+    #! Returns the options for the constructor, and says in the constructor's own variable if the functions gave options
+    /** @param config the configuration
+        @param own the variable of the constructor: PostAuthMark is set in it in all cases, so no value of the caller
+        counts; the caller's hash is not changed
+
+        A thread that creates a connection while it creates another one, or after an error, has another variable
+    */
+    private:internal static hash<auto> markConfig(hash<auto> config, reference<hash<auto>> own) {
+        bool done = False;
+        hash<auto> rv = TypeScriptAppRestConnection::getConfig(config, \done);
+        # a copy that holds any value
+        hash<auto!> marked = own;
+        marked{PostAuthMark} = done;
+        own = marked;
+        return rv;
+    }
+
+    #! Keeps the digest of the URL and the options if the app's functions gave their options
+    private:internal setPostAuthState(hash<auto> own) {
+        if (own{PostAuthMark} === True) {
+            post_auth_state = TypeScriptAppRestConnection::getStateDigest(url, opts);
+        }
+    }
+
+    #! Returns the digest of a URL and options with their types, or an empty string if a value has none
+    /** It raises no error: neither the creation of a connection nor its description fails for the digest.  In a thread
+        that is being stopped, the next operation of the caller raises the error of the stop
+    */
+    private:internal static string getStateDigest(string url, *hash<auto> opts) {
+        try {
+            string text = "";
+            if (TypeScriptAppRestConnection::addStateText(\text, url)
+                && TypeScriptAppRestConnection::addStateText(\text, opts)) {
+                return SHA256_hmac(text, state_key);
+            }
+        } catch () {
+            # the values cannot be compared
+        }
+        return "";
+    }
+
+    #! Adds a value with its type to the text of a digest; returns @ref False for a value that is no plain data
+    private:internal static bool addStateText(reference<string> text, auto value) {
+        # no method call on the value: code in a hash under the method's name, or an object's own method, would be
+        # called
+        switch (call_pseudo(value, "typeCode")) {
+            case NT_HASH:
+                list<string> names = sort(keys value);
+                text += sprintf("h%d;", names.size());
+                foreach string key in (names) {
+                    if (!TypeScriptAppRestConnection::addStateText(\text, key)
+                        || !TypeScriptAppRestConnection::addStateText(\text, value{key})) {
+                        return False;
+                    }
+                }
+                return True;
+            case NT_LIST:
+                text += sprintf("l%d;", value.size());
+                foreach auto element in (value) {
+                    if (!TypeScriptAppRestConnection::addStateText(\text, element)) {
+                        return False;
+                    }
+                }
+                return True;
+            case NT_NOTHING:
+            case NT_NULL:
+            case NT_BOOLEAN:
+            case NT_INT:
+            case NT_FLOAT:
+            case NT_NUMBER:
+            case NT_STRING:
+            case NT_BINARY:
+            case NT_DATE:
+                # the serialized form has the type, the exact value and the encoding of a string
+                text += Serializable::serialize({"v": value}).toHex() + ";";
+                return True;
+        }
+        return False;
+    }
+
     #! Returns options for @ref TypeScriptAppRestConnection::constructor()
-    static private hash<auto> getConfig(hash<auto> config) {
+    /** @param config the configuration
+        @param all_gave set to @ref True if all of the app's post-auth functions were called and gave options
+    */
+    static private hash<auto> getConfig(hash<auto> config, *reference<bool> all_gave) {
         # a copy that holds any value: the caller's hash keeps its own value type, and a configuration without
         # options, as {"name": "x", "url": "tsrest-app://"}, is a hash<string, string> that cannot take the options
         # below
@@ -2735,12 +2872,14 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 bool as_host;
                 *TypeScriptAppRestConnection probe = TypeScriptAppRestConnection::getTenantProbe(orig_config,
                     \as_host);
+                bool gave = !done;
                 foreach *hash<AsyncCallInfo> call in ((post_auth, post_auth_code)) {
-                    if (call && !done) {
-                        TypeScriptAppRestConnection::applyPostAuthCall(probe, call, \rv,
-                            "tsrest-" + appname.lwr() + "://", as_host);
+                    if (call && !done && !TypeScriptAppRestConnection::applyPostAuthCall(probe, call, \rv,
+                        "tsrest-" + appname.lwr() + "://", as_host)) {
+                        gave = False;
                     }
                 }
+                all_gave = gave;
             }
         }
 
@@ -2852,7 +2991,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         @throw CONNECTION-OPTION-ERROR the function refused an option
         @throw TYPESCRIPT-POST-AUTH-ERROR the function failed otherwise
     */
-    private:internal static applyPostAuthCall(*TypeScriptAppRestConnection probe, hash<AsyncCallInfo> call,
+    private:internal static bool applyPostAuthCall(*TypeScriptAppRestConnection probe, hash<AsyncCallInfo> call,
             reference<hash<auto>> rv, string conn_scheme, *bool as_host) {
         *hash<auto> new_opts;
         hash<auto> args = {
@@ -2870,7 +3009,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         }
         new_opts = drop_tls_options(new_opts, call.label);
         if (!new_opts) {
-            return;
+            return False;
         }
         # a new hash: the options that were given can be a hash of strings, which takes no other value
         rv.opts = rv.opts + new_opts;
@@ -2881,6 +3020,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 rv.url = new_opts.url;
             }
         }
+        return True;
     }
 }
 

@@ -817,6 +817,10 @@ rest_modifiers: {
       the app's post-auth functions already; the functions are then not called again; a host gives it only for options
       that the module itself has produced for the connection and that nobody has changed since
       (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
+    - added @ref TypeScriptActionInterface::TypeScriptAppRestConnection::isPostAuthDone() "TypeScriptAppRestConnection::isPostAuthDone()",
+      which says if a connection has the options of the app's post-auth functions, so that a host can give
+      \c post_auth_done with them
+      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)
