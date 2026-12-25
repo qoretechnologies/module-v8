@@ -1696,8 +1696,11 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         JavaScriptProgram pgm = app.getProgram();
         JavaScriptProgramPool pool;
         bool first;
-        on_error TSAI::error("TypeScriptActionInterface: error registering app %y: %s", app.name,
-            TSAI::getExceptionText($1));
+        # the error of a custom app that is left out is logged once, by registerOrSkipApp()
+        on_error if (!DynamicAppContextHelper::optional()) {
+            TSAI::error("TypeScriptActionInterface: error registering app %y: %s", app.name,
+                TSAI::getExceptionText($1));
+        }
         try {
             hash<auto> pool_info = TsaiProcessState::Internal.poolGetPoolInfo(pgm);
             pool = pool_info.pool;
@@ -1790,8 +1793,11 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         JavaScriptProgram pgm = action.getProgram();
         JavaScriptProgramPool pool;
         bool first;
-        on_error TSAI::error("TypeScriptActionInterface: error registering app %y action %y: %s", action.app,
-            action.action, TSAI::getExceptionText($1));
+        # the error of a custom app that is left out is logged once, by registerOrSkipApp()
+        on_error if (!DynamicAppContextHelper::optional()) {
+            TSAI::error("TypeScriptActionInterface: error registering app %y action %y: %s", action.app,
+                action.action, TSAI::getExceptionText($1));
+        }
         try {
             hash<auto> pool_info = TsaiProcessState::Internal.poolGetPoolInfo(pgm);
             pool = pool_info.pool;
@@ -2054,6 +2060,13 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 app += dynamic_info;
                 DynamicAppContextHelper::addApp(app.name);
                 TSAI::info("Registering dynamic app with info: %y", TypeScriptProxy::valueNames(dynamic_info));
+            } else if (DynamicAppContextHelper::optional()) {
+                # a custom app that is left out if its registration fails: it is recorded only here, as an app that
+                # is refused above as a duplicate, or here as the app of another module, must not be removed
+                if (inlist(app.name, DataProviderActionCatalog::getAppNamesNoInit())) {
+                    throw "APP-ERROR", sprintf("App %y has already been registered by another module", app.name);
+                }
+                DynamicAppContextHelper::addApp(app.name);
             }
             TypeScriptActionInterface::normalizeProviderSchemaVersion(\app,
                 "app", app.name);

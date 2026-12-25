@@ -70,6 +70,15 @@ class TypeScriptActionInterfacePriv {
         #! Static storage for JavaScriptProgramPool objects for app / actions, to ensure they do not go out of scope
         static hash<string, JavaScriptProgramPool> pstore = {};
 
+        #! The custom apps that the first program of a pool left out, by pool and folder; see registerOrSkipApp()
+        static hash<string, bool> skipped_apps = {};
+
+        #! The longest text of a custom app's error in the log, in characters
+        const MaxAppErrorSize = 400;
+
+        #! The lock of @ref skipped_apps
+        static Mutex skipped_lck();
+
         #! True when static JavaScript action initialization has already run
         static bool initialized;
 
@@ -730,6 +739,78 @@ function setenv(vr, value) {
         return rv;
     }
 
+    #! Registers one app of a catalogue's custom apps, or leaves it out if its registration fails
+    /** The custom apps of an installation (\c CUSTOM_APPS_DIR) are not part of the catalogue: an app that cannot be
+        loaded or registered must not take the catalogue's other apps with it.  The app is registered with all of
+        its actions or not at all: if the registration fails, also after the app or some of its actions were
+        registered, what it registered is removed again, the discovery inventory is restored and the error is logged.
+
+        Every other program of the same pool, also one for a tenant, leaves out the apps that the pool's first program
+        left out: an app that was refused as its name was taken would otherwise give its functions to the app that has
+        the name.
+
+        @param folder the folder of the app
+        @param register the function that registers the app with the interface of the catalogue; it raises the error
+        of an app that could not be loaded
+
+        @throw THREAD-CANCELLED or PROGRAM-INTERRUPTED the registration was stopped; this is no error of the app
+    */
+    static registerOrSkipApp(string folder, JavaScriptObject register) {
+        hash<auto> info = TsaiProcessState::Internal.poolGetPoolInfo(register.getProgram());
+        string key = TsaiProcessState::Internal.poolUniqueHash(info.pool) + ":" + folder;
+        if (_pool_clone_mode || !info.first) {
+            {
+                AutoLock al(skipped_lck);
+                if (skipped_apps{key}) {
+                    return;
+                }
+            }
+            try {
+                register.callAsFunctionArgs();
+            } catch (hash<ExceptionInfo> ex) {
+                if (TypeScriptActionInterfacePriv::isStopped(ex)) {
+                    rethrow;
+                }
+                TSAI::error("The custom app in %y is left out of a program of its catalogue: %s", folder,
+                    TypeScriptActionInterfacePriv::getAppErrorLine(ex));
+            }
+            return;
+        }
+        DynamicAppContextHelper dach();
+        try {
+            register.callAsFunctionArgs();
+        } catch (hash<ExceptionInfo> ex) {
+            defer_thread_cancel(\TypeScriptActionInterfacePriv::rollbackDynamicRegistration());
+            if (TypeScriptActionInterfacePriv::isStopped(ex)) {
+                rethrow;
+            }
+            {
+                AutoLock al(skipped_lck);
+                skipped_apps{key} = True;
+            }
+            TSAI::error("The custom app in %y is skipped, as it cannot be registered; the other apps are not "
+                "affected: %s", folder, TypeScriptActionInterfacePriv::getAppErrorLine(ex));
+            return;
+        }
+        TypeScriptActionInterfacePriv::retainDynamicFailures();
+    }
+
+    #! Returns @ref True if the error means that the thread or its program was stopped
+    /** The text of the error does not count, as the app chooses it.  An app cannot choose the code: an error out of
+        JavaScript has the code \c JAVASCRIPT-EXCEPTION
+    */
+    private static bool isStopped(hash<ExceptionInfo> ex) {
+        return thread_cancelled() || ex.err == "THREAD-CANCELLED" || ex.err == "PROGRAM-INTERRUPTED";
+    }
+
+    #! Returns the code and the first line of an app's error for the log, without the source text of the app
+    /** The text of a syntax error goes on with the line of the file, which can be the whole file of a bundled app
+    */
+    private static string getAppErrorLine(hash<ExceptionInfo> ex) {
+        string line = TSAI::getErrorLine(ex);
+        return line.size() > MaxAppErrorSize ? line.substr(0, MaxAppErrorSize) + "..." : line;
+    }
+
     #! Writes the source of a dynamic app to a new directory below the given directory; returns the new directory
     private static string writeDynamicAppDir(string base_dir, data fdata) {
         string dir = sprintf("%s/%s", base_dir, UUID::get());
@@ -1088,6 +1169,7 @@ class TsaiProcessState {
                 "registerApp": Internal.registerApp,
                 "registerExistingApp": Internal.registerExistingApp,
                 "registerAction": Internal.registerAction,
+                "registerOrSkipApp": \TypeScriptActionInterfacePriv::registerOrSkipApp(),
             };
             CloneApi = map {$1.key: $1.key == "getCatalogueProtocolVersion"
                 ? $1.value
@@ -1971,6 +2053,17 @@ class DynamicAppContextHelper {
         *hash<auto> old;
     }
 
+    #! Starts the registration of a custom app that is left out if it fails; it is not a dynamic app
+    /** The apps, the discovery inventory and the failures of the registration are recorded, so that it can be undone;
+        see TypeScriptActionInterfacePriv::registerOrSkipApp()
+    */
+    constructor() {
+        old = _app_ctx;
+        hash<auto> ctx = {};
+        ctx.optional = True;
+        _app_ctx = ctx;
+    }
+
     constructor(string path, *bool replace) {
         old = _app_ctx;
         # a new context: a registration made while another one is in progress in the same thread (as when a
@@ -2014,9 +2107,14 @@ class DynamicAppContextHelper {
         return _app_ctx.replace;
     }
 
-    #! Returns @ref True if a dynamic registration is in progress in the current thread
+    #! Returns @ref True if a registration that is undone if it fails is in progress in the current thread
     static bool active() {
-        return exists _app_ctx.info;
+        return exists _app_ctx.info || DynamicAppContextHelper::optional();
+    }
+
+    #! Returns @ref True if the registration in progress is that of a custom app that is left out if it fails
+    static bool optional() {
+        return _app_ctx.optional ?? False;
     }
 
     #! Records a previous version of an app that the registration deregistered, with its kept directory, if any

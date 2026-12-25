@@ -59,6 +59,12 @@ its pending closure fires.
 - `loadAppFromPath(api, appDir)` — `require()` one app dir, map it
   (`processNewApp`) and register its actions on demand.
 - `initializeCatalogue()` only sets up the small custom/existing sets.
+- `registerAppActions()` registers the existing apps (`EXISTING_APPS`) first, so that a custom app with the name of one
+  of them is refused, and then the custom apps, each with `registerOrSkipApp()`: one that cannot be loaded or
+  registered is undone as a whole, logged and left out; the others are registered. Every later program of the same pool
+  leaves out the same apps, as a refused duplicate would otherwise give its functions to the app that has the name. A
+  skipped app is not a failed one (see below): nothing is kept for it, and it is not started again.
+  Tests: `test/ts-custom-app-skip.qtest`, `ts/src/tests/actions-catalogue.test.ts`.
 
 Result: the master is now lightweight (it is loaded only to provide
 `loadAppFromPath`).

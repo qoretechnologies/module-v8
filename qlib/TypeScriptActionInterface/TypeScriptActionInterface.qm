@@ -58,7 +58,7 @@
 %requires uuid
 
 module TypeScriptActionInterface {
-    version = "1.5";
+    version = "1.6";
     desc = "User module providing an API for Qore DataProvider app actions in TypeScript";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -751,6 +751,10 @@ rest_modifiers: {
 */
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
+
+    @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
+    - a custom app (\c CUSTOM_APPS_DIR) that cannot be loaded or registered is skipped with an error in the log; before,
+      no app of the catalogue was available
 
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
     - a connection that code creates while another thread starts its app for the first time has all of the app's
