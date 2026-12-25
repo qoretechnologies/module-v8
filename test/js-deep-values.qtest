@@ -63,7 +63,8 @@ var prop;
         # stack the thread gets; before any thread of this test has ended, a thread gets the small stack it asks for
         addTestCase("creating a program and running its event loop are refused at the end of the stack",
             \entriesAtStackEndTest());
-        addTestCase("the event loop is refused with less stack left than it needs", \loopStackTest());
+        addTestCase("the event loop and creating a program are refused with less stack left than they need",
+            \loopStackTest());
         addTestCase("values of 1,000 levels are converted from Qore", \fromQoreTest());
         addTestCase("values of 1,000 levels are converted from JavaScript", \fromJavaScriptTest());
         addTestCase("a callback's argument of more than 1,000 levels is an exception in JavaScript", \callbackTest());
@@ -72,6 +73,7 @@ var prop;
         addTestCase("recursion between JavaScript and Qore ends with an error", \mutualTest());
         addTestCase("a getter that calls the Qore function that reads it ends with an error", \getterTest());
         addTestCase("JavaScript called from deep Qore code", \deepQoreTest());
+        addTestCase("a program is created, used and destroyed by deep Qore code", \createDeepTest());
         addTestCase("other places where a value crosses", \crossingsTest());
         addTestCase("a thread with a small stack", \smallStackTest());
         addTestCase("a program last used by a thread with a small stack is used and destroyed by deep Qore code",
@@ -253,6 +255,23 @@ var prop;
         }
     }
 
+    createDeepTest() {
+        # as in deepQoreTest(): several MB of the stack are used, or Qore's own limit is reached
+        foreach list<auto> t in (((1000, "^3 RangeError"), (8000, "^STACK-LIMIT-EXCEEDED"))) {
+            auto rv = inThread(auto sub () {
+                return atDepth(t[0], auto sub () {
+                    JavaScriptProgram pgm(Src, "deep.js");
+                    JavaScriptObject g = pgm.getGlobal();
+                    string rv = g.depth(mk("list", 3)) + " " + g.recurse();
+                    remove g;
+                    delete pgm;
+                    return rv;
+                });
+            });
+            assertRegex(t[1], rv, sprintf("Qore depth %d", t[0]));
+        }
+    }
+
     crossingsTest() {
         JavaScriptProgram pgm(Src, "deep.js");
         JavaScriptObject g = pgm.getGlobal();
@@ -416,6 +435,8 @@ let t = {}; for (let i = 0; i < 50000; ++i) t['k' + i] = {i, s: 'v' + i};
             "spinEventLoop": auto sub () { return pgm.spinEventLoop(); },
             # waiting for a promise runs the event loop
             "wait": auto sub () { p.wait(); return "waited"; },
+            # Node's own code runs while a program is created
+            "create": auto sub () { JavaScriptProgram p3(Src, "deep3.js"); return "created"; },
             # a call does not run the event loop, and it works in such a thread
             "call": auto sub () { return g.depth(mk("list", 3)); },
         };

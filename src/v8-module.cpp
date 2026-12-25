@@ -586,12 +586,6 @@ static QoreStringNode* v8_module_init_intern(bool repeat) {
     // Initialize V8.
     v8::V8::InitializePlatform(platform.get());
     v8::V8::SetFlagsFromString("--no-hard-abort");
-    // V8 takes the frames of a thread's JavaScript to lie in the part of its stack that --stack-size gives, below the
-    // start of the stack; an exception whose handler lies below that part (a call into JavaScript made from Qore code
-    // or a conversion that has used more of the stack) is taken to be on a WebAssembly stack, which crashes the
-    // process.  The part is therefore larger than the stack of any thread, and the limit of JavaScript is set to the
-    // end of the stack of the thread at each entry (see QoreV8Program::setStackLimit())
-    v8::V8::SetFlagsFromString("--stack-size=" QORE_V8_STACK_WINDOW_KB_STR);
     v8::V8::Initialize();
     st->state = QV8NI_DONE;
     st->error[0] = '\0';

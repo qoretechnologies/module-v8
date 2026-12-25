@@ -35,11 +35,6 @@
 
 #include "v8-module.h"
 
-//! the size of the part of a thread's stack in kilobytes that V8 takes for JavaScript frames (V8's --stack-size)
-/** Larger than the stack of any thread; the real limit is set at each entry (see QoreV8Program::setStackLimit())
-*/
-#define QORE_V8_STACK_WINDOW_KB 1048576
-#define QORE_V8_STACK_WINDOW_KB_STR "1048576"
 //! the part of a thread's stack below the limit of JavaScript that V8 takes for its own frames
 /** V8's wasm::StackMemory::kJSLimitOffsetKB: V8 takes the frames of a thread to lie between the limit of JavaScript
     less this margin and the start of the thread's stack; QoreV8Program::setStackLimit() puts the limit this much above
@@ -60,6 +55,12 @@
     entry, no timer is removed and the loop never ends; with this margin the call has the room it needs
 */
 #define QORE_V8_LOOP_STACK_MARGIN (128 * 1024)
+
+//! the stack that a thread must have left before the end that Qore allows it to create a program
+/** Node runs its own bootstrap code while it creates the environment of a program, and that code needs its stack in
+    full: about 40 KB above the limit of JavaScript (see QORE_V8_STACK_MARGIN)
+*/
+#define QORE_V8_CREATE_STACK_MARGIN (128 * 1024)
 
 //! Checks that the current thread has \a margin bytes of stack left before calling into V8
 /** @param xsink for the exception, or nullptr to raise none

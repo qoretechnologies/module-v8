@@ -18,7 +18,10 @@
       counted together) raises \c JAVASCRIPT-VALUE-ERROR, and a thread whose
       stack is nearly used up raises \c STACK-LIMIT-EXCEEDED instead of calling JavaScript or converting a level;
       JavaScript's stack limit is set at the end of each thread's stack, so that deep recursion of JavaScript code, or
-      between JavaScript and %Qore, raises an exception
+      between JavaScript and %Qore, raises an exception.  A call into JavaScript needs a part of the
+      thread's stack: with too little left it ends with an error (\c STACK-LIMIT-EXCEEDED, or a \c RangeError in
+      JavaScript).  In a debug build of %Qore, a small call needed a thread with up to 105 KB of usable stack; threads
+      have 8 MB by default.  Creating a program and running its event loop need 128 KB
     - a JavaScript program is destroyed by exactly one thread: when the release of the program's last reference met
       the thread that left the program last, both destroyed it, which crashed the process or hung it; the handles of
       the program are reset with the isolate's lock held, the Qore values that the program releases are released
