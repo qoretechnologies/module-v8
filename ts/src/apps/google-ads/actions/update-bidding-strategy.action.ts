@@ -43,7 +43,7 @@ const updateBiddingStrategy = QoreAppCreator.createLocalizedAction<typeof option
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { customer, customer_id } = getGoogleAdsCustomerFromContext(context as any);
+    const { customer, customer_id } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any);
 
     const { strategy_id, name, target_cpa, target_roas } = obj || {};
 

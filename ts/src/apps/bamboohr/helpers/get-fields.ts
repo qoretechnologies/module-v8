@@ -11,28 +11,10 @@
 import { bambooHRClient } from '../client';
 import { BambooHRError } from '../constants';
 import { IBambooHRConnectionOptions, IBambooHRFieldMetadata } from '../types';
+import { BambooHRConnectionCache } from './connection-cache';
 
-/**
- * Simple in-memory cache for field metadata.
- * Cache key is company_domain, value is { fields, timestamp }.
- */
-const fieldsCache = new Map<
-  string,
-  {
-    fields: IBambooHRFieldMetadata[];
-    timestamp: number;
-  }
->();
-
-/** Cache duration: 5 minutes */
-const CACHE_TTL_MS = 5 * 60 * 1000;
-
-/**
- * Check if cache entry is still valid.
- */
-const isCacheValid = (timestamp: number): boolean => {
-  return Date.now() - timestamp < CACHE_TTL_MS;
-};
+/** In-memory cache for the field metadata of each connection */
+const fieldsCache = new BambooHRConnectionCache<IBambooHRFieldMetadata[]>();
 
 /**
  * Fetch all available fields from BambooHR.
@@ -50,27 +32,13 @@ export const getBambooHRFields = async (
     throw new BambooHRError('API key and company domain are required');
   }
 
-  // Check cache first
-  const cacheKey = company_domain;
-  const cached = fieldsCache.get(cacheKey);
-
-  if (cached && isCacheValid(cached.timestamp)) {
-    return cached.fields;
-  }
-
   try {
-    const fields = await bambooHRClient.get<IBambooHRFieldMetadata[]>('meta/fields', {
-      token: token,
-      connectionOptions: { company_domain },
-    });
-
-    // Update cache
-    fieldsCache.set(cacheKey, {
-      fields,
-      timestamp: Date.now(),
-    });
-
-    return fields;
+    return await fieldsCache.get(options, () =>
+      bambooHRClient.get<IBambooHRFieldMetadata[]>('meta/fields', {
+        token: token,
+        connectionOptions: { company_domain },
+      })
+    );
   } catch (error) {
     throw new BambooHRError(`Failed to fetch BambooHR fields: ${error}`);
   }

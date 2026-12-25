@@ -104,6 +104,9 @@ public:
 
     DLLLOCAL QoreObject* getReferencedProgram();
 
+    //! Returns the parent JavaScriptProgram object for value-aware registration checks (qore#9853)
+    DLLLOCAL QoreListNode* getValuesForCheck() const;
+
 protected:
     DLLLOCAL AbstractQoreNode* toData(QoreV8ProgramHelper& v8h, v8::Local<v8::Value> parent, v8::Set& objset) const;
 
@@ -113,5 +116,10 @@ protected:
     QoreV8Program* pgm;
     v8::Global<v8::Object> obj;
 };
+
+#ifdef QORE_HAVE_PRIVATE_DATA_VALUE_CHECK
+//! Private-data visitor for JavaScriptObject and JavaScriptPromise (qore#9853)
+DLLLOCAL QoreListNode* qore_v8_object_check_values(AbstractPrivateData* pd);
+#endif
 
 #endif

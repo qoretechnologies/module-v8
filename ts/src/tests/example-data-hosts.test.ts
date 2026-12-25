@@ -169,7 +169,7 @@ const conn_opts = {
   oauth2_client_id: 'i',
   oauth2_client_secret: 's',
   oauth2_refresh_token: 'r',
-  instance_type: 'sandbox',
+  instance_type: 'sandbox-quickbooks',
   environment: 'sandbox',
   cloud_id: 'c',
   account_id: 'a',

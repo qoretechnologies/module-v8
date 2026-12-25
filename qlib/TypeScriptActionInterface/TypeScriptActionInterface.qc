@@ -4043,13 +4043,24 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
 
             # check for path vars
             *hash<string, bool> path_vars = map {$1: True}, (openapi_path =~ x/\{([^\}]*)}/g);
+            *hash<string, bool> double_encoded_path_vars;
+            {
+                on_error rethrow $1.err, sprintf("%s (in the \"double_encoded_path_vars\" attribute)", $1.desc);
+                double_encoded_path_vars = map {$1: True},
+                    cast<*softlist<string>>(remove action.double_encoded_path_vars);
+            }
+            if (*hash<string, bool> unknown = double_encoded_path_vars - keys path_vars) {
+                throw "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y has an invalid "
+                    "\"double_encoded_path_vars\" attribute; the path %y has no variables %y", action.app,
+                    action.action, openapi_path, keys unknown);
+            }
             # Get include_response_headers flag (default: True for backwards compatibility)
             bool include_response_headers = app_include_response_headers_map{appname} ?? True;
             TypeScriptActionApiWithSchemaDataProvider dp(\action, openapi_path, api, path_vars,
                 (map {$1: True}, independent_path_vars), app_conn_opt_map{appname},
                 remove action.override_options, remove action.ignore_options, openapi_fctx, get_dynamic_request_type,
                 get_dynamic_response_type, request_data_converter, response_data_converter, request_type,
-                response_type, include_response_headers);
+                response_type, include_response_headers, double_encoded_path_vars);
             child = dp;
 
             action.output_type = child.getResponseType();
@@ -6318,6 +6329,17 @@ class TSAI inherits TypeScriptActionInterface {
 
     static info(string fmt, ...) {
         TSAI::logIntern(LoggerLevel::LevelInfo, fmt, argv, stdout);
+    }
+
+    #! Only the status crosses the script boundary: a request error can include headers, URLs or response data
+    static reportPoll(string app, string action, int state) {
+        if (!state) {
+            TSAI::warn("Polling recovered for @%s/%s", app, action);
+        } else {
+            string reason = state >= 100 && state <= 599 ? sprintf("HTTP %d", state)
+                : state == -1 ? "no response from server" : "event function error";
+            TSAI::warn("Polling failed for @%s/%s: %s", app, action, reason);
+        }
     }
 
     static warn(string fmt, ...) {

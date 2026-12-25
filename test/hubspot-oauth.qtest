@@ -574,7 +574,8 @@ class HubspotOAuthTest inherits QUnit::Test {
             }
             assertTrue(exists caught);
             assertEq("FIXTURE-REQUEST-ERROR", caught.err);
-            assertEq("original request failure", caught.desc);
+            # Qore's RestClient may add the masked URL of the request to the description
+            assertRegex("^original request failure( \\(REST URL \"<masked>\"\\))?$", caught.desc);
             assertEq(error_arg, caught.arg);
         }
     }

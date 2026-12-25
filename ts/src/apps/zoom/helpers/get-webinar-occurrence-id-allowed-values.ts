@@ -6,6 +6,7 @@ import {
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ZoomError } from '../constants';
 import { fetchZoomAllowedValues } from './constants';
+import { encodeZoomIdForPath } from './encode-uuid';
 
 type TZoomWebinarOccurrenceTemplate = {
   occurrence_id: string;
@@ -35,7 +36,7 @@ export const getZoomWebinarOccurrenceIdAllowedValues: TQoreGetAllowedValuesFunct
     ErrorClass: ZoomError,
   });
 
-  const path = `/webinars/${webinarId}`;
+  const path = `/webinars/${encodeZoomIdForPath(webinarId)}`;
 
   return await fetchZoomAllowedValues<TZoomWebinarOccurrenceTemplate, 'occurrences'>({
     token,

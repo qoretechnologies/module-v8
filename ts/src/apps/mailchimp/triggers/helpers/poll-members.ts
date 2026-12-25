@@ -1,3 +1,4 @@
+import { withRequestStatus } from '../../../../global/helpers/poll-report';
 import { MailchimpError } from '../../constants';
 import { fetchMailchimpData } from '../../helpers/constants';
 
@@ -81,10 +82,13 @@ export const getMailchimpListMembers = async (
 
     return data;
   } catch (error) {
-    throw new MailchimpError(
-      `Failed to fetch members for list ${listId}: ${
-        error instanceof Error ? error.message : error
-      }`
+    throw withRequestStatus(
+      new MailchimpError(
+        `Failed to fetch members for list ${listId}: ${
+          error instanceof Error ? error.message : error
+        }`
+      ),
+      error
     );
   }
 };

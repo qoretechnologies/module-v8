@@ -9,6 +9,8 @@
  */
 
 import { QorusRequest } from '@qoretechnologies/ts-toolkit';
+import { ConnectionStore } from '../../../../global/helpers/connection-store';
+import { ExpiringStore } from '../../../../global/helpers/expiring-store';
 import { MailchimpError } from '../../error';
 import { fetchMailchimpPaginatedData } from '../constants';
 
@@ -91,50 +93,29 @@ export type TMailchimpList = {
 
 // --- Caching ---
 
-type MailchimpMappings = {
-  lists: Map<string, string>; // name -> id
-  mergeFields: Map<string, TMailchimpMergeField[]>; // listId -> merge fields
-};
-
-let mappingsCache: MailchimpMappings | null = null;
-let mappingsCacheToken: string | null = null;
-
-/**
- * Clear the mappings cache (useful for testing)
- */
-export const clearMappingsCache = (): void => {
-  mappingsCache = null;
-  mappingsCacheToken = null;
-};
-
-/**
- * Ensure the cache is initialized for the given token
- */
-const ensureCache = (token: string): MailchimpMappings => {
-  if (!mappingsCache || mappingsCacheToken !== token) {
-    mappingsCache = {
-      lists: new Map(),
-      mergeFields: new Map(),
-    };
-    mappingsCacheToken = token;
-  }
-  return mappingsCache;
-};
-
-/**
- * Fetch and cache all audiences (lists)
- */
-export const getMailchimpLists = async (options: {
+type TMailchimpConnection = {
   token: string;
   datacenter: string;
-}): Promise<Map<string, string>> => {
-  const { token, datacenter } = options;
-  const cache = ensureCache(token);
+};
 
-  if (cache.lists.size > 0) {
-    return cache.lists;
-  }
+const listStore = new ConnectionStore<Map<string, string>>(); // name -> id
+const mergeFieldStore = new ExpiringStore<TMailchimpMergeField[]>();
 
+/**
+ * Clear the stored audiences and merge fields (useful for testing)
+ */
+export const clearMappingsCache = (): void => {
+  listStore.clear();
+  mergeFieldStore.clear();
+};
+
+const getConnectionKey = ({ token, datacenter }: TMailchimpConnection): string =>
+  JSON.stringify([datacenter, token]);
+
+const loadLists = async ({
+  token,
+  datacenter,
+}: TMailchimpConnection): Promise<Map<string, string>> => {
   const lists = await fetchMailchimpPaginatedData<TMailchimpList>({
     token,
     datacenter,
@@ -142,56 +123,57 @@ export const getMailchimpLists = async (options: {
     dataPath: 'lists',
   });
 
-  for (const list of lists) {
-    cache.lists.set(list.name, list.id);
-  }
-
-  return cache.lists;
+  return new Map(lists.map(({ name, id }) => [name, id]));
 };
 
 /**
- * Get list ID by name, using cache
+ * Fetch all audiences (lists) and store them for the calls that look up a name
  */
-export const getListIdByName = async (options: {
-  token: string;
-  datacenter: string;
-  listName: string;
-}): Promise<string> => {
-  const { token, datacenter, listName } = options;
-  const listsMap = await getMailchimpLists({ token, datacenter });
-  const listId = listsMap.get(listName);
+export const getMailchimpLists = async (
+  options: TMailchimpConnection
+): Promise<Map<string, string>> =>
+  listStore.reload(getConnectionKey(options), () => loadLists(options));
 
-  if (!listId) {
-    throw new MailchimpError(`Audience "${listName}" not found.`);
-  }
+/**
+ * Get list ID by name, using the stored audiences; a name that is not among them is looked up in a new load, if the
+ * last one is a minute old or older
+ */
+export const getListIdByName = async (
+  options: TMailchimpConnection & { listName: string }
+): Promise<string> => {
+  const { listName } = options;
 
-  return listId;
+  return listStore.find(
+    getConnectionKey(options),
+    () => loadLists(options),
+    (lists) => {
+      const listId = lists.get(listName);
+
+      if (!listId) {
+        throw new MailchimpError(`Audience "${listName}" not found.`);
+      }
+
+      return listId;
+    }
+  );
 };
 
 /**
- * Fetch and cache merge fields for a list
+ * Get the merge fields of a list; they are stored for 5 minutes
  */
-export const getMergeFieldsForList = async (options: {
-  token: string;
-  datacenter: string;
-  listId: string;
-}): Promise<TMailchimpMergeField[]> => {
+export const getMergeFieldsForList = async (
+  options: TMailchimpConnection & { listId: string }
+): Promise<TMailchimpMergeField[]> => {
   const { token, datacenter, listId } = options;
-  const cache = ensureCache(token);
 
-  if (cache.mergeFields.has(listId)) {
-    return cache.mergeFields.get(listId)!;
-  }
-
-  const mergeFields = await fetchMailchimpPaginatedData<TMailchimpMergeField>({
-    token,
-    datacenter,
-    path: `lists/${listId}/merge-fields`,
-    dataPath: 'merge_fields',
-  });
-
-  cache.mergeFields.set(listId, mergeFields);
-  return mergeFields;
+  return mergeFieldStore.get([datacenter, token, listId], () =>
+    fetchMailchimpPaginatedData<TMailchimpMergeField>({
+      token,
+      datacenter,
+      path: `lists/${listId}/merge-fields`,
+      dataPath: 'merge_fields',
+    })
+  );
 };
 
 // --- Transform utilities ---

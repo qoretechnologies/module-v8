@@ -22,18 +22,12 @@ import {
   IBambooHREmployeeFilesResponse,
   IBambooHRFileCategory,
 } from '../types';
+import { BambooHRConnectionCache } from './connection-cache';
 
-// Cache for employee file categories with 5-minute TTL
-const employeeCategoriesCache = new Map<
-  string,
-  { data: IBambooHRFileCategory[]; timestamp: number }
->();
-// Cache for company file categories with 5-minute TTL
-const companyCategoriesCache = new Map<
-  string,
-  { data: IBambooHRFileCategory[]; timestamp: number }
->();
-const CACHE_TTL = 5 * 60 * 1000;
+// Cache for the employee file categories of each connection, by employee
+const employeeCategoriesCache = new BambooHRConnectionCache<IBambooHRFileCategory[]>();
+// Cache for the company file categories of each connection
+const companyCategoriesCache = new BambooHRConnectionCache<IBambooHRFileCategory[]>();
 
 /**
  * Clear the file categories cache. Useful for testing.
@@ -54,35 +48,23 @@ export const clearFileCategoriesCache = (): void => {
 export const getEmployeeFileCategories = async (
   connectionOptions: IBambooHRConnectionOptions,
   employeeId: string
-): Promise<IBambooHRFileCategory[]> => {
-  const cacheKey = `${connectionOptions.company_domain}_${employeeId}`;
-  const cached = employeeCategoriesCache.get(cacheKey);
+): Promise<IBambooHRFileCategory[]> =>
+  employeeCategoriesCache.get(
+    connectionOptions,
+    async () => {
+      // Fetch from files/view endpoint and extract categories
+      const response = await bambooHRClient.get<IBambooHREmployeeFilesResponse>(
+        `employees/${employeeId}/files/view/`,
+        {
+          token: connectionOptions.token,
+          connectionOptions: { company_domain: connectionOptions.company_domain },
+        }
+      );
 
-  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-    return cached.data;
-  }
-
-  // Fetch from files/view endpoint and extract categories
-  const response = await bambooHRClient.get<IBambooHREmployeeFilesResponse>(
-    `employees/${employeeId}/files/view/`,
-    {
-      token: connectionOptions.token,
-      connectionOptions: { company_domain: connectionOptions.company_domain },
-    }
+      return (response?.categories || []).map(({ id, name }) => ({ id, name }));
+    },
+    employeeId
   );
-
-  const categories: IBambooHRFileCategory[] = (response?.categories || []).map((cat) => ({
-    id: cat.id,
-    name: cat.name,
-  }));
-
-  employeeCategoriesCache.set(cacheKey, {
-    data: categories,
-    timestamp: Date.now(),
-  });
-
-  return categories;
-};
 
 /**
  * Get company file categories from BambooHR.
@@ -91,32 +73,16 @@ export const getEmployeeFileCategories = async (
  */
 export const getCompanyFileCategories = async (
   connectionOptions: IBambooHRConnectionOptions
-): Promise<IBambooHRFileCategory[]> => {
-  const cacheKey = connectionOptions.company_domain;
-  const cached = companyCategoriesCache.get(cacheKey);
+): Promise<IBambooHRFileCategory[]> =>
+  companyCategoriesCache.get(connectionOptions, async () => {
+    // Fetch from files/view endpoint and extract categories
+    const response = await bambooHRClient.get<IBambooHRCompanyFilesResponse>('files/view/', {
+      token: connectionOptions.token,
+      connectionOptions: { company_domain: connectionOptions.company_domain },
+    });
 
-  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-    return cached.data;
-  }
-
-  // Fetch from files/view endpoint and extract categories
-  const response = await bambooHRClient.get<IBambooHRCompanyFilesResponse>('files/view/', {
-    token: connectionOptions.token,
-    connectionOptions: { company_domain: connectionOptions.company_domain },
+    return (response?.categories || []).map(({ id, name }) => ({ id, name }));
   });
-
-  const categories: IBambooHRFileCategory[] = (response?.categories || []).map((cat) => ({
-    id: cat.id,
-    name: cat.name,
-  }));
-
-  companyCategoriesCache.set(cacheKey, {
-    data: categories,
-    timestamp: Date.now(),
-  });
-
-  return categories;
-};
 
 /**
  * Get employee file categories as allowed values for action options.

@@ -10,6 +10,7 @@
  */
 
 import { TQoreType } from '@qoretechnologies/ts-toolkit';
+import { ExpiringStore } from '../../../../global/helpers/expiring-store';
 import { freshdeskClient } from '../../client';
 
 /**
@@ -181,7 +182,7 @@ export const resolveEntity = (tablePath: string | undefined): FreshdeskEntity =>
   return tablePath as FreshdeskEntity;
 };
 
-// ---- Custom field caching ----
+// ---- Custom fields ----
 
 type TFreshdeskCustomField = {
   id: number;
@@ -191,61 +192,43 @@ type TFreshdeskCustomField = {
   choices?: Record<string, string> | string[];
 };
 
-type TCustomFieldCache = {
-  fields: Map<string, TFreshdeskCustomField>;
-  token: string;
-};
-
-const customFieldCaches: Record<string, TCustomFieldCache | null> = {
-  Tickets: null,
-  Contacts: null,
-  Companies: null,
-};
+const customFieldStore = new ExpiringStore<Map<string, TFreshdeskCustomField>>();
 
 /**
- * Clear custom field caches (useful for testing)
+ * Clear the stored custom fields (useful for testing)
  */
 export const clearCustomFieldsCache = (): void => {
-  customFieldCaches.Tickets = null;
-  customFieldCaches.Contacts = null;
-  customFieldCaches.Companies = null;
+  customFieldStore.clear();
 };
 
 /**
- * Fetch and cache custom fields for an entity type
+ * Get the custom fields of an entity type; they are stored for 5 minutes
  */
 export const getCustomFields = async (
   token: string,
   subdomain: string,
   entity: FreshdeskEntity
-): Promise<Map<string, TFreshdeskCustomField>> => {
-  const cache = customFieldCaches[entity];
+): Promise<Map<string, TFreshdeskCustomField>> =>
+  customFieldStore.get([subdomain, token, entity], async () => {
+    const config = ENTITY_CONFIG[entity];
+    const fieldsMap = new Map<string, TFreshdeskCustomField>();
 
-  if (cache && cache.token === token) {
-    return cache.fields;
-  }
+    const fields = await freshdeskClient.get<TFreshdeskCustomField[]>(config.fieldsPath, {
+      token,
+      connectionOptions: { subdomain },
+    });
 
-  const config = ENTITY_CONFIG[entity];
-  const fieldsMap = new Map<string, TFreshdeskCustomField>();
-
-  const fields = await freshdeskClient.get<TFreshdeskCustomField[]>(config.fieldsPath, {
-    token,
-    connectionOptions: { subdomain },
-  });
-
-  if (Array.isArray(fields)) {
-    for (const field of fields) {
-      // Custom fields have names starting with cf_
-      if (field.name && field.name.startsWith(CUSTOM_FIELD_PREFIX)) {
-        fieldsMap.set(field.name, field);
+    if (Array.isArray(fields)) {
+      for (const field of fields) {
+        // Custom fields have names starting with cf_
+        if (field.name && field.name.startsWith(CUSTOM_FIELD_PREFIX)) {
+          fieldsMap.set(field.name, field);
+        }
       }
     }
-  }
 
-  customFieldCaches[entity] = { fields: fieldsMap, token };
-
-  return fieldsMap;
-};
+    return fieldsMap;
+  });
 
 /**
  * Map Freshdesk field types to Qore types

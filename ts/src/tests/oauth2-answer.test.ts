@@ -36,7 +36,6 @@ describe('Zoho CRM data centers', () => {
 
   it.each(Object.entries(ZOHO_DATA_CENTERS))('takes %s by its code and its domain', (code, dc) => {
     const expected = {
-      url: `https://www.zohoapis.${dc.domain}`,
       oauth2_token_url: `${dc.accounts}/oauth/v2/token`,
       'accounts-server': dc.accounts,
       location: dc.domain,
@@ -47,9 +46,8 @@ describe('Zoho CRM data centers', () => {
     );
   });
 
-  it('gives the complete URLs', () => {
+  it('gives the complete URL of the token server and leaves the URL of the API to the template', () => {
     expect(postAuth({ location: 'us', 'accounts-server': 'https://accounts.zoho.com' })).toEqual({
-      url: 'https://www.zohoapis.com',
       oauth2_token_url: 'https://accounts.zoho.com/oauth/v2/token',
       'accounts-server': 'https://accounts.zoho.com',
       location: 'com',
@@ -58,10 +56,10 @@ describe('Zoho CRM data centers', () => {
 
   it('uses the options when the answer names none, as for a renewed token', () => {
     const conn_opts = { location: 'eu', 'accounts-server': 'https://accounts.zoho.eu' };
-    expect(postAuth({ access_token: 'x' }, conn_opts).url).toBe('https://www.zohoapis.eu');
+    expect(postAuth({ access_token: 'x' }, conn_opts).location).toBe('eu');
     expect(
-      postAuth({ location: 'in', 'accounts-server': 'https://accounts.zoho.in' }, conn_opts).url
-    ).toBe('https://www.zohoapis.in');
+      postAuth({ location: 'in', 'accounts-server': 'https://accounts.zoho.in' }, conn_opts).location
+    ).toBe('in');
   });
 
   it.each([
@@ -144,7 +142,6 @@ describe('account IDs', () => {
     const postAuth = app(quickbooksApp);
     expect(postAuth({ conn_opts, oauth2_answer: { realmId: '4620816365' } })).toEqual({
       realm_id: '4620816365',
-      url: 'https://quickbooks.api.intuit.com',
     });
     for (const realmId of ['1/2', '1?x', '../1', 'a']) {
       expect(() => postAuth({ conn_opts, oauth2_answer: { realmId } })).toThrow(

@@ -1,4 +1,4 @@
-import { TQoreAppActionFunctionContext, TQoreAppWithActions } from '@qoretechnologies/ts-toolkit';
+import { TQoreAppWithActions } from '@qoretechnologies/ts-toolkit';
 import { mapActionsToApp } from '../../global/helpers';
 import L from '../../i18n/i18n-node';
 import { Locales } from '../../i18n/i18n-types';
@@ -27,16 +27,6 @@ export default (locale: Locales) =>
     rest_modifiers: {
       options: MAUTIC_CONN_OPTIONS,
       required_options: 'instance_url,username,password',
-      set_options_post_auth: (
-        context: Omit<TQoreAppActionFunctionContext<typeof MAUTIC_CONN_OPTIONS>, 'opts'>
-      ) => {
-        const instance_url = context.conn_opts?.instance_url;
-
-        return {
-          baseUrl: instance_url,
-          url: instance_url,
-        };
-      },
       url_from_option: 'instance_url',
     },
   }) satisfies TQoreAppWithActions;

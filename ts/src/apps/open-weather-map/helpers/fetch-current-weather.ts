@@ -1,3 +1,4 @@
+import { withRequestStatus } from '../../../global/helpers/poll-report';
 import { openWeatherMapClient } from '../client';
 import { OpenWeatherMapError } from '../constants';
 import { CurrentWeatherResponse } from '../response-types';
@@ -78,6 +79,9 @@ export const fetchCurrentWeather = async (
     return result;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    throw new OpenWeatherMapError(`Failed to fetch current weather: ${message}`);
+    throw withRequestStatus(
+      new OpenWeatherMapError(`Failed to fetch current weather: ${message}`),
+      error
+    );
   }
 };

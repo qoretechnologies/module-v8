@@ -55,7 +55,7 @@ describe('Test Quickbooks Actions', () => {
   const base_context = {
     conn_opts: {
       token: '',
-      instance_type: 'sandbox',
+      instance_type: 'sandbox-quickbooks',
       realm_id: '',
     } as any,
   };

@@ -1,3 +1,4 @@
+import { createPollReporter } from './poll-report';
 import { get } from 'lodash';
 import { Debugger } from '../../utils/Debugger';
 import {
@@ -60,7 +61,7 @@ interface IUpdatedItemsCheckpoint {
  * @returns `false` if the trigger was stopped before it had a position.
  */
 const establishPosition = async (
-  trigger_name: string,
+  poll: ReturnType<typeof createPollReporter>,
   should_stop: () => boolean,
   establish: () => Promise<void>
 ): Promise<boolean> => {
@@ -69,7 +70,7 @@ const establishPosition = async (
       await establish();
       return true;
     } catch (error) {
-      Debugger.log(`Error establishing the initial position for trigger: ${trigger_name}`, error);
+      poll.failed(error);
     }
 
     if (should_stop()) {
@@ -208,7 +209,8 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
     delivered: Array.from(pruneDelivered(delivered)),
   });
 
-  const established = await establishPosition(trigger_name, should_stop, async () => {
+  const poll = createPollReporter();
+  const established = await establishPosition(poll, should_stop, async () => {
     const restored = loadTriggerCheckpoint<ICreatedItemsCheckpoint>(trigger_name);
     const recognized = restored?.version === 1 && Array.isArray(restored.delivered);
 
@@ -257,10 +259,11 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
       if (updateLastPollTime) {
         updateLastPollTime(new Date());
       }
+      poll.recovered();
     } catch (error) {
       // end this cycle, not the trigger: items that were not delivered are still not recorded as
       // delivered, so the next cycle retries them
-      Debugger.log(`Error during polling data for trigger: ${trigger_name}`, error);
+      poll.failed(error);
     }
 
     await delayOrCancel(DEFAULT_TRIGGER_POLLING_INTERVAL, should_stop);
@@ -463,7 +466,8 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
     ...(lastEvicted ? { evicted: lastEvicted } : {}),
   });
 
-  const established = await establishPosition(trigger_name, should_stop, async () => {
+  const poll = createPollReporter();
+  const established = await establishPosition(poll, should_stop, async () => {
     const restored = loadTriggerCheckpoint<IUpdatedItemsCheckpoint>(trigger_name);
     const recognized = restored?.version === 1 && Array.isArray(restored.edits);
 
@@ -535,8 +539,9 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
           await saveTriggerCheckpoint(trigger_name, checkpointOf(lastSeenEdits));
         }
       }
+      poll.recovered();
     } catch (error) {
-      Debugger.log(`Error during polling data for trigger: ${trigger_name}`, error);
+      poll.failed(error);
     }
 
     await delayOrCancel(DEFAULT_TRIGGER_POLLING_INTERVAL, should_stop);

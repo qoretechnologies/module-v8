@@ -1,5 +1,6 @@
 import { TQoreGetTableListFunction } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
+import { ConnectionStore } from '../../../../global/helpers/connection-store';
 import { nocodbClient } from '../../client';
 import { NocoDBError } from '../../constants';
 
@@ -56,8 +57,41 @@ type NocoDBMappings = {
   bases: Map<string, Map<string, string>>; // workspaceId -> (title -> id)
 };
 
-let mappingsCache: NocoDBMappings | null = null;
-let mappingsCacheToken: string | null = null;
+const mappingsStore = new ConnectionStore<NocoDBMappings>();
+
+/**
+ * Fetch all workspaces and their bases
+ */
+const loadMappings = async (token: string, url: string): Promise<NocoDBMappings> => {
+  const mappings: NocoDBMappings = {
+    workspaces: new Map(),
+    bases: new Map(),
+  };
+
+  // Fetch all workspaces
+  const workspacesResponse = await nocodbClient.get<{ list: NocoDBWorkspace[] }>('meta/workspaces', {
+    token,
+    connectionOptions: { url },
+  });
+
+  for (const ws of workspacesResponse?.list || []) {
+    mappings.workspaces.set(ws.title, ws.id);
+
+    // Fetch bases for each workspace
+    const basesResponse = await nocodbClient.get<{ list: NocoDBBase[] }>(`meta/workspaces/${ws.id}/bases`, {
+      token,
+      connectionOptions: { url },
+    });
+
+    const basesMap = new Map<string, string>();
+    for (const base of basesResponse?.list || []) {
+      basesMap.set(base.title, base.id);
+    }
+    mappings.bases.set(ws.id, basesMap);
+  }
+
+  return mappings;
+};
 
 /**
  * Get table ID by parsing the hierarchical table path
@@ -71,49 +105,26 @@ export const getNocoDBTableIdByPath = async (options: {
 
   const { workspaceTitle, baseTitle, tableName } = parseTablePath(tablePath);
 
-  // Refresh cache if token changed or not initialized
-  if (!mappingsCache || mappingsCacheToken !== token) {
-    mappingsCache = {
-      workspaces: new Map(),
-      bases: new Map(),
-    };
-    mappingsCacheToken = token;
-
-    // Fetch all workspaces
-    const workspacesResponse = await nocodbClient.get<{ list: NocoDBWorkspace[] }>('meta/workspaces', {
-      token,
-      connectionOptions: { url },
-    });
-
-    for (const ws of workspacesResponse?.list || []) {
-      mappingsCache.workspaces.set(ws.title, ws.id);
-
-      // Fetch bases for each workspace
-      const basesResponse = await nocodbClient.get<{ list: NocoDBBase[] }>(`meta/workspaces/${ws.id}/bases`, {
-        token,
-        connectionOptions: { url },
-      });
-
-      const basesMap = new Map<string, string>();
-      for (const base of basesResponse?.list || []) {
-        basesMap.set(base.title, base.id);
+  const baseId = await mappingsStore.find(
+    // one token can be used for different servers
+    JSON.stringify([url, token]),
+    () => loadMappings(token, url),
+    (mappings) => {
+      // Resolve workspace
+      const workspaceId = mappings.workspaces.get(workspaceTitle);
+      if (!workspaceId) {
+        throw new NocoDBError(`Workspace "${workspaceTitle}" not found.`);
       }
-      mappingsCache.bases.set(ws.id, basesMap);
+
+      // Resolve base
+      const id = mappings.bases.get(workspaceId)?.get(baseTitle);
+      if (!id) {
+        throw new NocoDBError(`Base "${baseTitle}" not found in workspace "${workspaceTitle}".`);
+      }
+
+      return id;
     }
-  }
-
-  // Resolve workspace
-  const workspaceId = mappingsCache.workspaces.get(workspaceTitle);
-  if (!workspaceId) {
-    throw new NocoDBError(`Workspace "${workspaceTitle}" not found.`);
-  }
-
-  // Resolve base
-  const basesMap = mappingsCache.bases.get(workspaceId);
-  const baseId = basesMap?.get(baseTitle);
-  if (!baseId) {
-    throw new NocoDBError(`Base "${baseTitle}" not found in workspace "${workspaceTitle}".`);
-  }
+  );
 
   // Resolve table
   const tablesResponse = await nocodbClient.get<{ list: NocoDBTable[] }>(`meta/bases/${baseId}/tables`, {

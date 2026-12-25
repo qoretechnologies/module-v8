@@ -3,17 +3,27 @@
 
 import { get } from 'lodash';
 import QuickBooks, { AppConfig } from 'quickbooks-node-promise';
+import { ConnectionOptionError } from '../../../global/helpers/connection-option-error';
+import { QUICKBOOKS_CONN_OPTIONS } from '../constants';
 
 export const createQuickbooksClient = (options: {
   realm_id: string;
-  instance_type: string;
+  instance_type?: string;
   token: string;
 }) => {
+  const { instance_type = QUICKBOOKS_CONN_OPTIONS.instance_type.default_value } = options;
+  if (instance_type !== 'quickbooks' && instance_type !== 'sandbox-quickbooks') {
+    throw new ConnectionOptionError(
+      'QuickBooks connection option "instance_type" must be "quickbooks" or "sandbox-quickbooks"',
+      'instance_type'
+    );
+  }
+
   const appConfig = {
     accessToken: options.token,
     autoRefresh: false,
     debug: false,
-    useProduction: options.instance_type === 'production',
+    useProduction: instance_type === 'quickbooks',
   } satisfies AppConfig;
 
   return new QuickBooks(appConfig, options.realm_id);

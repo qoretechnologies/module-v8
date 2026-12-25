@@ -15,28 +15,10 @@ import {
   IBambooHRListMetadata,
   IBambooHRListsResponse,
 } from '../types';
+import { BambooHRConnectionCache } from './connection-cache';
 
-/**
- * Simple in-memory cache for list options.
- * Cache key is company_domain, value is { lists, timestamp }.
- */
-const listsCache = new Map<
-  string,
-  {
-    lists: IBambooHRListMetadata[];
-    timestamp: number;
-  }
->();
-
-/** Cache duration: 5 minutes */
-const CACHE_TTL_MS = 5 * 60 * 1000;
-
-/**
- * Check if cache entry is still valid.
- */
-const isCacheValid = (timestamp: number): boolean => {
-  return Date.now() - timestamp < CACHE_TTL_MS;
-};
+/** In-memory cache for the list options of each connection */
+const listsCache = new BambooHRConnectionCache<IBambooHRListMetadata[]>();
 
 /**
  * Fetch all list field options from BambooHR.
@@ -54,29 +36,15 @@ export const getBambooHRLists = async (
     throw new BambooHRError('API key and company domain are required');
   }
 
-  // Check cache first
-  const cacheKey = company_domain;
-  const cached = listsCache.get(cacheKey);
-
-  if (cached && isCacheValid(cached.timestamp)) {
-    return cached.lists;
-  }
-
   try {
-    const response = await bambooHRClient.get<IBambooHRListsResponse>('meta/lists', {
-      token: token,
-      connectionOptions: { company_domain },
+    return await listsCache.get(options, async () => {
+      const response = await bambooHRClient.get<IBambooHRListsResponse>('meta/lists', {
+        token: token,
+        connectionOptions: { company_domain },
+      });
+
+      return response?.lists || [];
     });
-
-    const lists = response?.lists || [];
-
-    // Update cache
-    listsCache.set(cacheKey, {
-      lists,
-      timestamp: Date.now(),
-    });
-
-    return lists;
   } catch (error) {
     throw new BambooHRError(`Failed to fetch BambooHR lists: ${error}`);
   }

@@ -604,6 +604,12 @@ rest_modifiers: {
     - @b behaviour @b change: a call of a tenant that needs the data context of the thread is refused with
       \c TS-TENANT-ERROR if the data context is not plain data, and so is any other call of an app's function with
       arguments on a thread that serves a call of a tenant (see @ref TypeScriptActionInterface::TenantActionRunner)
+    - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
+      \c sandbox-quickbooks, and reject unknown instance types
+      (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)
+    - Mautic and ActiveCampaign connections use the instance URL directly, and the post-auth functions of Quickbooks
+      and ZohoCRM leave the URL to the connection template
+      (<a href="https://github.com/qoretechnologies/qore/issues/9852">issue 9852</a>)
     - the error of an app's post-auth function (\c set_options_post_auth, \c set_options_post_auth_code) is raised
       as \c CONNECTION-OPTION-ERROR or \c TYPESCRIPT-POST-AUTH-ERROR with the app's display name and the function's
       own message, where it was only logged and the connection went on without the function's options, so that an
@@ -733,6 +739,8 @@ rest_modifiers: {
       it has a limit for the size of a response, is read right in a tenant's program: 10 actions of the SendGrid app
       gave the text <tt>[object ReadableStream]</tt>, an empty list or nothing, 7 lists of values reported an error and
       the other 6 were empty (<a href="https://github.com/qoretechnologies/module-v8/issues/405">issue 405</a>)
+    - @ref TypeScriptActionEventDataProvider warns the host when polling fails, the reported failure changes or
+      polling recovers, including the HTTP status when available (qoretechnologies/qore#9896).
 
     @section TypeScriptActionInterface_v1_1 TypeScriptActionInterface v1.1
     - Added support for Google apps.

@@ -4,7 +4,7 @@
 import * as helpers from '../apps/quickbooks/helpers/constants';
 
 const failure = new Error('fixture upstream failure');
-const context = { conn_opts: { token: 'fixture', realm_id: 'fixture', instance_type: 'sandbox' } };
+const context = { conn_opts: { token: 'fixture', realm_id: 'fixture', instance_type: 'sandbox-quickbooks' } };
 const entities = [
   ['account', 'Account', 'Accounts'],
   ['bill', 'Bill', 'Bills'],

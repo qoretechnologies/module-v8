@@ -54,10 +54,36 @@
       "new transcription" and Amazon Lambda "new layer version" triggers still skip a recording or a layer
       whose poll fails, and the Mailchimp "new subscriber", "new unsubscriber" and "email opened"
       triggers still end when their first poll fails
+    - accept the reviewed HubSpot Forms schema revision of 2026-12-22, which only rewords field descriptions and
+      operation summaries; retain the previous compatible revisions for imports and qualification, refresh CI's source
+      checksum, and translate the reworded descriptions in all catalog languages
+    - the Google Ads actions, SeaTable's \c run_sql and Browse AI's \c run_task read their option values from the
+      action's arguments, where the module passes them; they read them from the call context, which is empty in a
+      module call, so a customer ID, SQL statement or task input given as an option was missing.  A test now finds
+      every action that reads option values from the call context
+      (<a href="https://github.com/qoretechnologies/qore/issues/9960">issue 9960</a>)
     - a plain JavaScript object passed to a %Qore function, constructor or method that takes a \c hash is now passed as a
       \c hash (see @ref v8javascript_javascript_objects_as_hashes); it was passed as a @ref V8::JavaScriptObject,
       which no such parameter accepts, so JavaScript code could not call these %Qore APIs
       (<a href="https://github.com/qoretechnologies/qore/issues/9434">issue 9434</a>)
+    - Asana, ClickUp, NocoDB and Trello: the names of the tables are loaded again after a load that failed, and once more
+      for a name that is not among them, such as a table that was created later (in NocoDB: a workspace or a base), if
+      the last load is a minute old or older; before, such a table stayed "not found" until the process was restarted or
+      served another connection of the app
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/397">issue 397</a>)
+    - BambooHR: the lists of fields, of the values of list fields, of time-off types and of file categories are kept for
+      each connection; before, two connections to one company shared them for up to 5 minutes
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/398">issue 398</a>)
+    - Mailchimp: an audience that was created or renamed later is found, and the list of tables shows it at once; for a
+      name that is not among the audiences they are loaded again if the last load is a minute old or older
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/401">issue 401</a>)
+    - Mailchimp and Freshdesk: a merge field or custom field that was added later appears after 5 minutes; before, the
+      fields stayed the same until the process was restarted or served another connection of the app
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/401">issue 401</a>)
+    - NetSuite: the fields of a record type appear with its first record; a field that was added later appears after 5
+      minutes, once the first record has a value in it; and each connection gets its own fields, also when two
+      connections of one account are used at the same time
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/402">issue 402</a>)
     - Compatibility change for dynamic TypeScript apps: underscores are invalid in the generated \c tsrest-
       URL scheme. Rename apps such as \c my_app to \c my-app and rebuild the index. Registration rejects
       invalid names and cached discovery logs and skips them while continuing to register other apps
@@ -84,6 +110,18 @@
       a connection with only one of \c username and \c password now names the missing option in its
       \c CONNECTION-OPTION-ERROR
       (<a href="https://github.com/qoretechnologies/module-v8/issues/390">issue 390</a>)
+    - Zoom: the UUID of a meeting or a webinar that begins with \c "/" or contains \c "//" is encoded twice, as Zoom
+      asks for it, by the actions that take a UUID (the participants of a past meeting and of a past webinar, the
+      recordings of a meeting and their deletion, the meeting summary, and the webinar's details); it was encoded
+      once.  Meeting and webinar numbers and all other UUIDs are sent as before.  The options ask for the UUID as Zoom
+      shows it, and the description of the action for the participants of a past meeting does not ask to encode it any
+      more.  The stored API description of Zoom must be imported again with this version
+      (<tt>qore-app-schemas update zoom</tt> or <tt>qore-app-schemas import zoom FILE</tt>); the actions of the app
+      report \c APP-SCHEMAS-UNAVAILABLE until then
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/400">issue 400</a>)
+    - TypeScript actions with an API description: the new attribute \c double_encoded_path_vars names the variables of
+      the path whose value is encoded twice if it begins with \c "/" or contains \c "//"
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/400">issue 400</a>)
     - Pipedrive: accepted the 2026-12-18 revision of the v2 API, which documents the value formats of custom fields
       and the rules for activity types and addresses; the record types now give custom fields the formats that the API
       accepts: a monetary field is a \c hash with the amount in \c value and an optional \c currency (a number was

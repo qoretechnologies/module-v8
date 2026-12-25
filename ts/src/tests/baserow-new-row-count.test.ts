@@ -2,7 +2,6 @@ import NewRow from '../apps/baserow/triggers/new-row.trigger';
 import { baserowClient } from '../apps/baserow/client';
 import { withCheckpointSupport } from '../ActionsCatalogue';
 import { ITriggerCheckpoint } from '../global/helpers/trigger-checkpoint';
-import { Debugger } from '../utils/Debugger';
 
 jest.mock('../global/constants', () => ({
   ...jest.requireActual('../global/constants'),
@@ -49,10 +48,21 @@ const context: any = {
   opts: { table: 7 },
 };
 
-/** A checkpoint API backed by memory, standing in for the host's durable storage */
-const makeCheckpoint = (): ITriggerCheckpoint & { saved: Record<string, any>[] } => {
-  const cp: ITriggerCheckpoint & { saved: Record<string, any>[]; state?: Record<string, any> } = {
+/** A checkpoint API backed by memory, standing in for the host's durable storage and its report of polls */
+const makeCheckpoint = (): ITriggerCheckpoint & {
+  saved: Record<string, any>[];
+  reported: number[];
+} => {
+  const cp: ITriggerCheckpoint & {
+    saved: Record<string, any>[];
+    reported: number[];
+    state?: Record<string, any>;
+  } = {
     saved: [],
+    reported: [],
+    reportPoll: (state: number) => {
+      cp.reported.push(state);
+    },
     get: () => cp.state,
     set: async (state: Record<string, any>) => {
       cp.state = state;
@@ -62,36 +72,31 @@ const makeCheckpoint = (): ITriggerCheckpoint & { saved: Record<string, any>[] }
   return cp;
 };
 
-const failedPollMessage = 'Error during polling data for trigger: baserow_new_document';
-
 describe('Baserow "new row" trigger with a row count that fails', () => {
-  let log: jest.SpyInstance;
-
   beforeEach(() => {
     get.mockReset();
-    log = jest.spyOn(Debugger, 'log').mockImplementation(() => undefined);
-  });
-
-  afterEach(() => {
-    log.mockRestore();
   });
 
   it('retries a first look whose count fails and reports no old row', async () => {
     // the first count fails; the table has rows 1 to 3, and row 4 is added from the fourth count on
     const seen = standIn([new Error('Request failed with status code 503'), 3, 3, 4]);
+    const checkpoint = makeCheckpoint();
     const delivered: number[] = [];
 
-    await trigger.event_function(
+    const wrapped: any = withCheckpointSupport(trigger);
+    await wrapped.event_function(
       context,
       (item: any) => {
         delivered.push(item.id);
       },
-      () => seen.counts >= 5
+      () => seen.counts >= 5,
+      checkpoint
     );
 
     // the failed count is not taken for an empty table: the retry takes rows 1 to 3 as the position
     expect(delivered).toEqual([4]);
-    expect(log.mock.calls.some((c) => String(c[0]).startsWith('Error establishing'))).toBe(true);
+    // the host is told of the failure (-2: without a status), and of the next poll that succeeds
+    expect(checkpoint.reported).toEqual([-2, 0]);
     // the failed look asked for no page
     expect(seen.pages).toBe(seen.counts - 1);
   });
@@ -119,8 +124,8 @@ describe('Baserow "new row" trigger with a row count that fails', () => {
     );
 
     expect(delivered).toEqual([4]);
-    // the failure is logged as a failed poll, not passed over as an empty table
-    expect(log.mock.calls.some((c) => c[0] === failedPollMessage)).toBe(true);
+    // the failure is reported to the host as a failed poll, not passed over as an empty table
+    expect(checkpoint.reported).toEqual([-2, 0]);
     // nothing was stored by the failed look: the baseline is the only store before row 4
     expect(storedAtFailure).toBe(1);
     expect(checkpoint.saved[0].delivered).toEqual([1, 2, 3]);

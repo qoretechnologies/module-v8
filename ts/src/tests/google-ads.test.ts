@@ -126,6 +126,18 @@ describe('Google Ads', () => {
     hasCredentials = true;
   });
 
+  // calls an action as the module does: the values of its options (with the customer ID of the run) in the first
+  // argument, and a context with the connection's options only
+  const callAsModule = (
+    action: IQoreAppActionWithFunction,
+    obj: Record<string, any>,
+    _opts: undefined,
+    context: { conn_opts: Record<string, any>; opts?: Record<string, any> }
+  ) =>
+    action.api_function({ customer_id: context.opts?.customer_id, ...obj }, undefined, {
+      conn_opts: context.conn_opts,
+    } as any);
+
   const skipIfNoCredentials = () => {
     if (!hasCredentials) {
       console.warn('Skipping test: no Google Ads credentials');
@@ -260,7 +272,7 @@ describe('Google Ads', () => {
         if (!hasCredentials) return;
 
         const action = GetCustomerInfo as IQoreAppActionWithFunction;
-        const result = await action.api_function({}, undefined, base_context);
+        const result = await callAsModule(action, {}, undefined, base_context);
 
         expect(result).toBeDefined();
         expect(Array.isArray(result)).toBe(true);
@@ -278,7 +290,8 @@ describe('Google Ads', () => {
         if (!hasCredentials) return;
 
         const action = ListCampaigns as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           { status_filter: 'ALL', limit: 10 },
           undefined,
           base_context
@@ -296,7 +309,8 @@ describe('Google Ads', () => {
         if (!hasCredentials) return;
 
         const action = CreateBudget as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           {
             name: `Test Budget ${Date.now()}`,
             daily_amount: 5.0,
@@ -321,7 +335,8 @@ describe('Google Ads', () => {
         if (!hasCredentials) return;
 
         const action = CreateCampaign as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           {
             name: `Test Campaign ${Date.now()}`,
             channel_type: 'SEARCH',
@@ -353,7 +368,8 @@ describe('Google Ads', () => {
         if (!hasCredentials || !createdCampaignId) return;
 
         const action = GetCampaign as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           { campaign_id: createdCampaignId },
           undefined,
           base_context
@@ -373,7 +389,8 @@ describe('Google Ads', () => {
         if (!hasCredentials || !createdCampaignId) return;
 
         const action = UpdateCampaign as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           {
             campaign_id: createdCampaignId,
             name: `Updated Test Campaign ${Date.now()}`,
@@ -394,7 +411,7 @@ describe('Google Ads', () => {
         if (!hasCredentials) return;
 
         const action = ListBudgets as IQoreAppActionWithFunction;
-        const result = await action.api_function({ limit: 10 }, undefined, base_context);
+        const result = await callAsModule(action, { limit: 10 }, undefined, base_context);
 
         expect(result).toBeDefined();
         expect(Array.isArray(result)).toBe(true);
@@ -412,7 +429,8 @@ describe('Google Ads', () => {
         const budgetId = parts[parts.length - 1];
 
         const action = UpdateBudget as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           {
             budget_id: budgetId,
             name: `Updated Budget ${Date.now()}`,
@@ -438,7 +456,8 @@ describe('Google Ads', () => {
         if (!hasCredentials || !createdCampaignId) return;
 
         const action = CreateAdGroup as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           {
             campaign_id: createdCampaignId,
             name: `Test Ad Group ${Date.now()}`,
@@ -465,7 +484,8 @@ describe('Google Ads', () => {
         if (!hasCredentials) return;
 
         const action = ListAdGroups as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           { campaign_id: createdCampaignId, status_filter: 'ALL', limit: 10 },
           undefined,
           base_context
@@ -483,7 +503,8 @@ describe('Google Ads', () => {
         if (!hasCredentials || !createdAdGroupId) return;
 
         const action = UpdateAdGroup as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           {
             ad_group_id: createdAdGroupId,
             name: `Updated Ad Group ${Date.now()}`,
@@ -509,7 +530,8 @@ describe('Google Ads', () => {
         if (!hasCredentials || !createdAdGroupId) return;
 
         const action = CreateResponsiveSearchAd as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           {
             ad_group_id: createdAdGroupId,
             headlines: ['Test Headline 1', 'Test Headline 2', 'Test Headline 3'],
@@ -538,7 +560,8 @@ describe('Google Ads', () => {
         if (!hasCredentials) return;
 
         const action = ListAds as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           { ad_group_id: createdAdGroupId, limit: 10 },
           undefined,
           base_context
@@ -556,7 +579,8 @@ describe('Google Ads', () => {
         if (!hasCredentials || !createdAdGroupId || !createdAdId) return;
 
         const action = UpdateAdStatus as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           {
             ad_group_id: createdAdGroupId,
             ad_id: createdAdId,
@@ -581,7 +605,8 @@ describe('Google Ads', () => {
         if (!hasCredentials || !createdAdGroupId) return;
 
         const action = AddKeywords as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           {
             ad_group_id: createdAdGroupId,
             keywords: [
@@ -611,7 +636,8 @@ describe('Google Ads', () => {
         if (!hasCredentials) return;
 
         const action = ListKeywords as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           { ad_group_id: createdAdGroupId, limit: 10 },
           undefined,
           base_context
@@ -629,7 +655,8 @@ describe('Google Ads', () => {
         if (!hasCredentials || !createdAdGroupId || !createdKeywordCriterionId) return;
 
         const action = UpdateKeyword as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           {
             ad_group_id: createdAdGroupId,
             criterion_id: createdKeywordCriterionId,
@@ -652,7 +679,8 @@ describe('Google Ads', () => {
         if (!hasCredentials || !createdCampaignId) return;
 
         const action = AddNegativeKeywords as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           {
             campaign_id: createdCampaignId,
             keywords: [{ text: 'free', match_type: 'BROAD' }],
@@ -677,7 +705,7 @@ describe('Google Ads', () => {
         if (!hasCredentials) return;
 
         const action = ListBiddingStrategies as IQoreAppActionWithFunction;
-        const result = await action.api_function({ limit: 10 }, undefined, base_context);
+        const result = await callAsModule(action, { limit: 10 }, undefined, base_context);
 
         expect(result).toBeDefined();
         expect(Array.isArray(result)).toBe(true);
@@ -691,7 +719,8 @@ describe('Google Ads', () => {
         if (!hasCredentials) return;
 
         const action = CreateBiddingStrategy as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           {
             name: `Test Bidding Strategy ${Date.now()}`,
             type: 'TARGET_CPA',
@@ -704,7 +733,6 @@ describe('Google Ads', () => {
         expect(result).toBeDefined();
         expect(result.resource_name).toBeDefined();
         expect(result.success).toBe(true);
-
       })
     );
   });
@@ -719,7 +747,8 @@ describe('Google Ads', () => {
         if (!hasCredentials) return;
 
         const action = RunCampaignReport as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           { date_range: 'LAST_30_DAYS', limit: 10 },
           undefined,
           base_context
@@ -737,7 +766,8 @@ describe('Google Ads', () => {
         if (!hasCredentials) return;
 
         const action = RunAdGroupReport as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           { date_range: 'LAST_30_DAYS', limit: 10 },
           undefined,
           base_context
@@ -755,7 +785,8 @@ describe('Google Ads', () => {
         if (!hasCredentials) return;
 
         const action = RunKeywordReport as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           { date_range: 'LAST_30_DAYS', limit: 10 },
           undefined,
           base_context
@@ -773,7 +804,8 @@ describe('Google Ads', () => {
         if (!hasCredentials) return;
 
         const action = RunCustomReport as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           {
             query: `SELECT campaign.id, campaign.name FROM campaign LIMIT 5`,
           },
@@ -797,7 +829,7 @@ describe('Google Ads', () => {
         if (!hasCredentials) return;
 
         const action = ListConversionActions as IQoreAppActionWithFunction;
-        const result = await action.api_function({ limit: 10 }, undefined, base_context);
+        const result = await callAsModule(action, { limit: 10 }, undefined, base_context);
 
         expect(result).toBeDefined();
         expect(Array.isArray(result)).toBe(true);
@@ -813,7 +845,8 @@ describe('Google Ads', () => {
         const action = UploadClickConversion as IQoreAppActionWithFunction;
 
         await expect(
-          action.api_function(
+          callAsModule(
+            action,
             {
               gclid: 'invalid_gclid_for_testing',
               conversion_action_id: '0',
@@ -839,7 +872,7 @@ describe('Google Ads', () => {
         if (!hasCredentials) return;
 
         const action = ListCustomerLists as IQoreAppActionWithFunction;
-        const result = await action.api_function({ limit: 10 }, undefined, base_context);
+        const result = await callAsModule(action, { limit: 10 }, undefined, base_context);
 
         expect(result).toBeDefined();
         expect(Array.isArray(result)).toBe(true);
@@ -853,7 +886,8 @@ describe('Google Ads', () => {
         if (!hasCredentials) return;
 
         const action = CreateCustomerList as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           {
             name: `Test Customer List ${Date.now()}`,
             description: 'Automated test customer list',
@@ -865,7 +899,6 @@ describe('Google Ads', () => {
 
         expect(result).toBeDefined();
         expect(result.resource_name).toBeDefined();
-
       })
     );
   });
@@ -920,7 +953,7 @@ describe('Google Ads', () => {
 
       const action = GetCampaign as IQoreAppActionWithFunction;
 
-      await expect(action.api_function({}, undefined, base_context)).rejects.toThrow();
+      await expect(callAsModule(action, {}, undefined, base_context)).rejects.toThrow();
     });
 
     it('Should fail to create campaign without required options', async () => {
@@ -928,7 +961,7 @@ describe('Google Ads', () => {
 
       const action = CreateCampaign as IQoreAppActionWithFunction;
 
-      await expect(action.api_function({}, undefined, base_context)).rejects.toThrow();
+      await expect(callAsModule(action, {}, undefined, base_context)).rejects.toThrow();
     });
 
     it('Should fail to run custom report without query', async () => {
@@ -936,7 +969,7 @@ describe('Google Ads', () => {
 
       const action = RunCustomReport as IQoreAppActionWithFunction;
 
-      await expect(action.api_function({}, undefined, base_context)).rejects.toThrow();
+      await expect(callAsModule(action, {}, undefined, base_context)).rejects.toThrow();
     });
 
     it('Should fail to create ad group without campaign ID', async () => {
@@ -945,7 +978,8 @@ describe('Google Ads', () => {
       const action = CreateAdGroup as IQoreAppActionWithFunction;
 
       await expect(
-        action.api_function(
+        callAsModule(
+          action,
           { name: 'Test', type: 'SEARCH_STANDARD' } as any,
           undefined,
           base_context
@@ -957,10 +991,9 @@ describe('Google Ads', () => {
       const action = ListCampaigns as IQoreAppActionWithFunction;
 
       await expect(
-        action.api_function({}, undefined, {
+        callAsModule(action, { customer_id: '0' }, undefined, {
           conn_opts: { token: 'invalid', developer_token: 'invalid' },
-          opts: { customer_id: '0' },
-        } as any)
+        })
       ).rejects.toThrow();
     });
   });
@@ -977,7 +1010,8 @@ describe('Google Ads', () => {
 
       try {
         const action = RemoveKeyword as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           {
             ad_group_id: createdAdGroupId,
             criterion_id: createdKeywordCriterionId,
@@ -998,7 +1032,8 @@ describe('Google Ads', () => {
 
       try {
         const action = RemoveAd as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           {
             ad_group_id: createdAdGroupId,
             ad_id: createdAdId,
@@ -1019,7 +1054,8 @@ describe('Google Ads', () => {
 
       try {
         const action = RemoveAdGroup as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           { ad_group_id: createdAdGroupId },
           undefined,
           base_context
@@ -1037,7 +1073,8 @@ describe('Google Ads', () => {
 
       try {
         const action = RemoveCampaign as IQoreAppActionWithFunction;
-        const result = await action.api_function(
+        const result = await callAsModule(
+          action,
           { campaign_id: createdCampaignId },
           undefined,
           base_context

@@ -9,6 +9,8 @@ import { Debugger } from '../../utils/Debugger';
  * silently skips everything that arrived while it was not running.
  */
 export interface ITriggerCheckpoint {
+  /** Optional host warning channel. HTTP status, -1 for no response, -2 for other errors, 0 for recovery. */
+  reportPoll?: (state: number) => void;
   /**
    * Returns the state stored by the previous run, or `undefined` if there is none.
    *

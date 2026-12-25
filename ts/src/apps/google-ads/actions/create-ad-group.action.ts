@@ -64,7 +64,7 @@ const createAdGroup = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { customer, customer_id } = getGoogleAdsCustomerFromContext(context as any, [
+    const { customer, customer_id } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any, [
       'campaign_id',
       'name',
     ]);

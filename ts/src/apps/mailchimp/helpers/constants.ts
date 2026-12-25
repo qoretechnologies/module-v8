@@ -1,3 +1,4 @@
+import { withRequestStatus } from '../../../global/helpers/poll-report';
 import { IQoreAllowedValue, QorusRequest } from '@qoretechnologies/ts-toolkit';
 import { get } from 'lodash';
 import { MailchimpError } from '../error';
@@ -51,8 +52,11 @@ export const fetchMailchimpData = async <DataType = unknown>(
 
     return response.data;
   } catch (error) {
-    throw new MailchimpError(
-      `Failed to fetch data for ${path}: ${error instanceof Error ? error.message : error}`
+    throw withRequestStatus(
+      new MailchimpError(
+        `Failed to fetch data for ${path}: ${error instanceof Error ? error.message : error}`
+      ),
+      error
     );
   }
 };

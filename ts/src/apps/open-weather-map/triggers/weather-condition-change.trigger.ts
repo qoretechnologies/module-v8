@@ -1,3 +1,4 @@
+import { createPollReporter } from '../../../global/helpers/poll-report';
 import {
   EQoreAppActionCode,
   QoreAppCreator,
@@ -168,6 +169,7 @@ const WeatherConditionChange = QoreAppCreator.createLocalizedTrigger<
 
     let previousCondition: string | null = null;
 
+    const poll = createPollReporter();
     while (!should_stop()) {
       try {
         const weather = await fetchCurrentWeather(
@@ -201,9 +203,9 @@ const WeatherConditionChange = QoreAppCreator.createLocalizedTrigger<
         }
 
         previousCondition = currentCondition;
+        poll.recovered();
       } catch (error) {
-        // Log error but continue polling
-        console.error(`Error polling weather for condition change: ${error}`);
+        poll.failed(error);
       }
 
       await delayOrCancel(DEFAULT_TRIGGER_POLLING_INTERVAL, should_stop);

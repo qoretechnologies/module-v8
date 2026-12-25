@@ -55,18 +55,9 @@ export default (locale: Locales) =>
       options: QUICKBOOKS_CONN_OPTIONS,
       required_options: 'instance_type',
       url_template_options: ['realm_id', 'instance_type'],
-      set_options_post_auth: (context) => {
-        const instanceType = context.conn_opts?.instance_type;
-        const realmId = getOAuth2AnswerId(context, 'realmId', /^[0-9]+$/);
-
-        return {
-          realm_id: realmId,
-          url:
-            instanceType === 'sandbox'
-              ? 'https://sandbox-quickbooks.api.intuit.com'
-              : 'https://quickbooks.api.intuit.com',
-        };
-      },
+      set_options_post_auth: (context) => ({
+        realm_id: getOAuth2AnswerId(context, 'realmId', /^[0-9]+$/),
+      }),
     },
     // Record-based support
     get_table_list: getQuickbooksTableList,

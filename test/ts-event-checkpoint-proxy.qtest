@@ -29,6 +29,8 @@
 /** The child's event listener stores the checkpoints of the observers of an event source with their commit objects;
     stopping a provider waits for the listener while the listener stores checkpoints
 */
+%include poll-warning.q
+
 public class TsEventCheckpointProxyTest inherits QUnit::Test {
     public {
         #! the number of stops while the event function stores checkpoints
@@ -43,6 +45,10 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
 
     constructor() : Test("TsEventCheckpointProxyTest", "1.0") {
         DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+        addTestCase("poll warnings reach the host", sub () {
+            PollWarningCapture capture();
+            assertEq(PollWarningCapture::expected(), capture.run(getConnection(), new WaitingObserver()));
+        });
         addTestCase("observers of one event source store their own checkpoints", \sharedSourceTest());
         addTestCase("stopping while the event listener stores checkpoints", \stopWhileStoringTest());
         addTestCase("stopping while the event function ends in the child", \stopWhileEndingTest());

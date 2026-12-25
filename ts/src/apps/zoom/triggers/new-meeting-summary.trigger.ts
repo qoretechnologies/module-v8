@@ -1,3 +1,4 @@
+import { withRequestStatus } from '../../../global/helpers/poll-report';
 import { EQoreAppActionCode, QoreAppCreator, QorusRequest } from '@qoretechnologies/ts-toolkit';
 import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
@@ -160,7 +161,10 @@ const fetchLatestMeetingSummaries = async (token: string, from?: Date) => {
       ZoomEndpointData
     );
   } catch (error) {
-    throw new ZoomError(`Failed to fetch latest meeting summaries: ${error.message || error}`);
+    throw withRequestStatus(
+      new ZoomError(`Failed to fetch latest meeting summaries: ${error.message || error}`),
+      error
+    );
   }
 
   const summaries = response?.data?.summaries;

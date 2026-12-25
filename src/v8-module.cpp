@@ -496,6 +496,13 @@ static QoreStringNode* v8_module_init_intern(bool repeat) {
         V8NS->addSystemClass(initJavaScriptObjectClass(*V8NS));
         V8NS->addSystemClass(initJavaScriptPromiseClass(*V8NS));
         V8NS->addSystemClass(initSandboxCaptureClass(*V8NS));
+#ifdef QORE_HAVE_PRIVATE_DATA_VALUE_CHECK
+        qore_class_set_private_data_visitor(QC_JAVASCRIPTPROGRAM, qore_v8_program_check_values);
+        qore_class_set_private_data_visitor(QC_TYPESCRIPTPROGRAM, qore_v8_program_check_values);
+        qore_class_set_private_data_visitor(QC_JAVASCRIPTOBJECT, qore_v8_object_check_values);
+        qore_class_set_private_data_visitor(QC_JAVASCRIPTPROMISE, qore_v8_object_check_values);
+        qore_class_set_private_data_value_free(QC_SANDBOXCAPTURE);
+#endif
 #ifdef DEBUG
         V8NS->addBuiltinVariant("dbg_thread_data_needs_scan", f_dbg_thread_data_needs_scan, QCF_NO_FLAGS,
             QDOM_THREAD_CONTROL | QDOM_UNCONTROLLED_API, boolTypeInfo, 0);

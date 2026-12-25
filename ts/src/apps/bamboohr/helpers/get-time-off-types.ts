@@ -13,10 +13,10 @@
 import { IQoreAllowedValue } from '@qoretechnologies/ts-toolkit';
 import { bambooHRClient } from '../client';
 import { IBambooHRConnectionOptions, IBambooHRTimeOffType } from '../types';
+import { BambooHRConnectionCache } from './connection-cache';
 
-// Cache for time off types with 5-minute TTL
-const timeOffTypesCache = new Map<string, { data: IBambooHRTimeOffType[]; timestamp: number }>();
-const CACHE_TTL = 5 * 60 * 1000;
+// Cache for the time off types of each connection
+const timeOffTypesCache = new BambooHRConnectionCache<IBambooHRTimeOffType[]>();
 
 /**
  * Clear the time off types cache. Useful for testing.
@@ -31,31 +31,18 @@ export const clearTimeOffTypesCache = (): void => {
  */
 export const getTimeOffTypes = async (
   connectionOptions: IBambooHRConnectionOptions
-): Promise<IBambooHRTimeOffType[]> => {
-  const cacheKey = connectionOptions.company_domain;
-  const cached = timeOffTypesCache.get(cacheKey);
+): Promise<IBambooHRTimeOffType[]> =>
+  timeOffTypesCache.get(connectionOptions, async () => {
+    const response = await bambooHRClient.get<{ timeOffTypes: IBambooHRTimeOffType[] }>(
+      'meta/time_off/types',
+      {
+        token: connectionOptions.token,
+        connectionOptions: { company_domain: connectionOptions.company_domain },
+      }
+    );
 
-  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-    return cached.data;
-  }
-
-  const response = await bambooHRClient.get<{ timeOffTypes: IBambooHRTimeOffType[] }>(
-    'meta/time_off/types',
-    {
-      token: connectionOptions.token,
-      connectionOptions: { company_domain: connectionOptions.company_domain },
-    }
-  );
-
-  const types = response?.timeOffTypes || [];
-
-  timeOffTypesCache.set(cacheKey, {
-    data: types,
-    timestamp: Date.now(),
+    return response?.timeOffTypes || [];
   });
-
-  return types;
-};
 
 /**
  * Get time off types as allowed values for action options.

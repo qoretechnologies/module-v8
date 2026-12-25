@@ -93,7 +93,6 @@ export const setZohoCrmOptionsPostAuth: IQoreRestConnectionModifiers['set_option
   }
 
   return {
-    url: `https://www.zohoapis.${dataCenter.domain}`,
     oauth2_token_url: `${dataCenter.accounts}/oauth/v2/token`,
     'accounts-server': dataCenter.accounts,
     location: dataCenter.domain,

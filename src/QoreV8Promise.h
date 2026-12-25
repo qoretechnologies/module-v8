@@ -93,6 +93,9 @@ public:
     */
     DLLLOCAL ResolvedCallReferenceNode* getCall(v8::Isolate* isolate, v8::Local<v8::Promise>& promise);
 
+    //! Returns a strong reference to the Qore callback for registration checks, or nullptr if released (qore#9853)
+    DLLLOCAL ResolvedCallReferenceNode* getCallForCheck() override;
+
 private:
     //! protects info
     std::mutex m;
