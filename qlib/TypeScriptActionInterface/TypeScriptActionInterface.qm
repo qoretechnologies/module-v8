@@ -58,7 +58,7 @@
 %requires uuid
 
 module TypeScriptActionInterface {
-    version = "1.5.1";
+    version = "1.5.2";
     desc = "User module providing an API for Qore DataProvider app actions in TypeScript";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -907,6 +907,8 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section TypeScriptActionInterface_v1_5_2 TypeScriptActionInterface v1.5.2
+    - a custom app (\c CUSTOM_APPS_DIR) that cannot be loaded or registered is skipped with an error in the log; before,
+      no app of the catalogue was available
     - Slack list, history and search results indicate when more entries are available. Search count applies across
       pages. Channel creation and reaction triggers take a new baseline, and message triggers resume by timestamp.
 
