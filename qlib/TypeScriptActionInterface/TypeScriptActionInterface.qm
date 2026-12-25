@@ -153,6 +153,28 @@ public sub ASSERT(*softbool b) {}
     REST clients retain their owning connection when copied. Use
     <tt>TypeScriptAppRestClient::introspectOAuth2Token()</tt> when the app supports token introspection.
 
+    @section typescriptactioninterface_external_io Apps With I/O That the Sandbox Does Not Control
+
+    A %JavaScript app declares with two fields of the object that it registers whether sandboxed code can use it:
+    - \c external_io: the app does network or filesystem I/O that the sandbox does not see
+    - \c sandbox_aware: the app checks all of that I/O against the policy of its caller's sandbox; it has no effect
+      without \c external_io
+
+    @code{.js}
+api.registerApp({ ...myApp, external_io: true });
+    @endcode
+
+    Sandboxed code is refused an app that sets \c external_io without \c sandbox_aware, with an
+    \c APP-SANDBOX-ACCESS-DENIED exception that has the name of the app.  This applies to the app's actions in the
+    action catalog and to its connections, with their clients and data providers, no matter which code started the app
+    or when the connection was made.  Trusted code is never refused.
+
+    @note %Qore checks a connection also by its module: when such an app has been started, sandboxed code is refused
+    the connections of all apps of this module.
+
+    The fields are those of the action catalog's @ref DataProvider::DataProviderAppInfo "DataProviderAppInfo"; see
+    @ref dataprovider_external_io for the rule and for the sandboxes that it applies to.
+
     @section typescriptactioninterface_failed_apps Apps That Cannot Be Started
 
     An app that cannot be started does not make the other apps unavailable.  The app itself is refused by its name, and
@@ -525,6 +547,9 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - the connections of an app that declares I/O that the sandbox does not control (\c external_io without
+      \c sandbox_aware) refuse sandboxed code with \c APP-SANDBOX-ACCESS-DENIED, however the app was started; see
+      @ref typescriptactioninterface_external_io
     - an app that cannot be started no longer makes the other apps unavailable to sandboxed code: only the app itself
       is refused, with an error that has its name; the reason is in the log and in
       @ref DataProvider::DataProviderActionCatalog::getInitializationFailures(), and trusted code can start the app

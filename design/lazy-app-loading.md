@@ -138,8 +138,9 @@ monotonic clock). A thread of the module does it (`appRetryMain()`), not the nex
 scheme are out of the registries, a lookup of the app, of its actions or of its scheme no longer reaches the module.
 - No sandbox governs the thread (`createSystemThreadCall()`), so a start has the rights of the module and its result
   does not depend on a user. Its failure is one of the host's start: steps 1 - 5 run again, and the time begins again.
-- Nobody waits for it: until the app has started, every user is refused at once. A caller can hold the lock of a module
-  load that the start needs.
+- Restricted code and lookups of the app do not wait for it: until the app has started, they are refused at once. A
+  caller can hold the lock of a module load that the start needs. Only the host's own `initApp()` of the same app waits
+  until the start has ended, as for a start by any other thread.
 - There is one thread, and only while an app has failed; it starts one app after the other. It waits for the time of the
   next app; the end of the process wakes and cancels it (`stopAppRetries()`).
 - The same thread starts an app at once after a lookup of its scheme has failed, which can be due to the restrictions of
@@ -156,10 +157,12 @@ paths of the host; the pending scheme is registered again, so the next lookup fi
 A start registers the app's connection scheme only when the options of its connections are in place, as users can look
 the scheme up while the module starts the app in the background.
 
-The app's connections check the app's own declarations, too (`checkAppAccess()`). A connection can be used while another
-thread completes the start of its app: it is refused only if the declarations are not known yet, or the app has failed.
+The app's connections check the app's own declarations, too (`checkAppAccess()`): restricted code is refused an app with
+`external_io` and without `sandbox_aware`. A connection can be used while another thread completes the start of its app:
+it is refused if the declarations are not known yet, or the app has failed. `getDataProvider()` can start the app
+itself, or wait for its start, so it checks the declarations again when the app has started.
 
-Tests: `test/ts-failed-app.qtest`.
+Tests: `test/ts-failed-app.qtest`, `test/ts-app-first-use.qtest`.
 
 ## Transparency acceptance test
 
