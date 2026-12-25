@@ -2600,7 +2600,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         configuration's keys \c sandboxed and \c group_namespace, as they are, in the connection's \c internal_info
         (see @ref typescriptactioninterface_connection_owner); they are not read for sandboxed code, which wrote the
         configuration itself, except for a connection of the host that the host's own code creates under a sandbox that
-        does not restrict it: its call is made as one of trusted code.
+        does not restrict it: its call is made as one of trusted code.  The other connections that the main system's
+        code creates (TenantActionRunner::isHostCaller()) are those of trusted code here: a configuration that does not
+        tell the owner is refused.
 
         @param config the configuration of the connection being created
         @param as_host set to @ref True if the call is made as one of trusted code for the host's own sandboxed code
@@ -2619,9 +2621,11 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 as_host = True;
                 return;
             }
-            return TypeScriptAppRestConnection::getProbe(config);
+            if (!TsaiProcessState::Internal.runnerIsHostCaller()) {
+                return TypeScriptAppRestConnection::getProbe(config);
+            }
         }
-        bool resolver = TenantActionRunner::hasTenantContextResolver();
+        bool resolver = TsaiProcessState::Internal.runnerHasResolver();
         if (!resolver && !TypeScriptAppRestConnection::isTenantOwner(config)) {
             # a host without tenants
             return;
@@ -2629,7 +2633,10 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         TypeScriptAppRestConnection probe = TypeScriptAppRestConnection::getProbe(
             config - ("sandboxed", "group_namespace"));
         probe.internal_info += config{"sandboxed", "group_namespace"};
-        if (TenantActionRunner::isTenantCall(probe)) {
+        # isTenantCall() is True for each connection if a sandbox governs the code
+        if (SandboxManager::isSandboxed()
+            ? TsaiProcessState::Internal.runnerIsTenantSource(probe)
+            : TenantActionRunner::isTenantCall(probe)) {
             if (TypeScriptAppRestConnection::isHostOwner(config)) {
                 TypeScriptAppRestConnection::refuseHostConfig(config);
             }

@@ -496,6 +496,11 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             TypeScriptProxy::valueNames(args));
         on_error TSAI::error("%s", TypeScriptActionDataProviderBase::getLoggedException($1, args, api.app));
 
+        # the host's own code, which a sandbox governs but does not restrict, makes the calls of trusted code
+        if (!_ts_tenant_calls && TsaiProcessState::Internal.runnerIsHostCaller()) {
+            return TsaiProcessState::Internal.runnerDispatchHost(logger, api, args);
+        }
+
         # sandboxed code: the call is made by TenantActionRunner, in the tenant's own program, or refused; this is the
         # module's single path into an app's code for sandboxed code (see TenantActionRunner::dispatch())
         if (!_ts_tenant_calls) {
