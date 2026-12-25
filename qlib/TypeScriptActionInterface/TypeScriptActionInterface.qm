@@ -744,6 +744,8 @@ rest_modifiers: {
       value lists, dependent options and types of a marked action are refused as the action itself
     - a connection whose options are all strings no longer fails with \c RUNTIME-TYPE-ERROR if a post-auth function
       returns an option of another type (see @ref typescriptactioninterface_connection_errors)
+    - the requests of a single poll of a trigger use the TLS options of the connection as the requests of an
+      action do
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)

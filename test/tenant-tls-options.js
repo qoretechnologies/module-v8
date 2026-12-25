@@ -52,6 +52,17 @@ exports.actionsCatalogue = {
             "desc": "events", "action_code": 1,
             "event_info": {"desc": "e", "type": {"type": "hash", "fields": {"text": opt("string", "text")}}},
             "event_function": async (ctx, emit) => { emit(await go({"url": ctx.opts.url}, ctx)); }});
+        // a trigger for single polls: a request for each URL, one after the other, each after an event of the loop
+        api.registerAction({"app": "tls-test", "action": "single", "display_name": "single", "short_desc": "single",
+            "desc": "single", "action_code": 1, "single_poll": true,
+            "event_info": {"desc": "e", "type": {"type": "hash", "fields": {"text": opt("string", "text")}}},
+            "event_function": async (ctx, emit, isStopped, checkpoint) => {
+                for (const url of ctx.opts.urls) {
+                    emit(await go({url}, ctx));
+                    await new Promise((resolve) => setTimeout(resolve, 1));
+                }
+                checkpoint.set({"done": true});
+            }});
         api.registerAction({"app": "tls-test", "action": "update", "display_name": "update", "short_desc": "update",
             "desc": "update", "action_code": 2, "api_function": async (obj) => ({"connection_update": obj.update})});
         // apps whose post-auth functions return the options in the connection's option "returned"

@@ -1719,6 +1719,7 @@ public class TenantActionRunner {
             "tenant": c.tenant,
             "connection": c.connection,
             "capture": capture,
+            "tls": TenantActionRunner::getConnectionTls(c, info.app),
         }, seen);
         # the poll's own thread releases the call and the program from now on; no loop and no call that can wait may
         # stand between its start and this line: a cancellation raised there would release the call twice

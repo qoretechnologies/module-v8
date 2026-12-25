@@ -61,6 +61,11 @@ hash<auto> sub call(string what, hash<auto> ctx, *list<auto> args) {
             case \"exec\": return {\"result\": TypeScriptActionInterface::TenantActionRunner::exec(c, args[0], args[1], args[2])};
             case \"start\": return {\"result\": TypeScriptActionInterface::TenantActionRunner::startEvents(c, args[0], args[1], args[2])};
             case \"poll\": return {\"result\": TypeScriptActionInterface::TenantActionRunner::pollEvents(c, args[0], 10, 30s)};
+            case \"single\": {
+                string id = TypeScriptActionInterface::TenantActionRunner::startPoll(c, args[0], args[1], args[2],
+                    NOTHING, <TypeScriptActionInterface::TsTenantPollOptions>{\"timeout\": 2m});
+                return {\"result\": TypeScriptActionInterface::TenantActionRunner::waitPoll(c, id)};
+            }
             case \"stop\": TypeScriptActionInterface::TenantActionRunner::stopEvents(c, args[0]); return {};
         }
     } catch (hash<ExceptionInfo> ex) {
@@ -108,6 +113,7 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
     constructor() : QUnit::Test("TenantTlsOptions", "1.0", \ARGV) {
         addTestCase("without options the server is verified", \defaultTest());
         addTestCase("each option at the connection's own address", \ownTest());
+        addTestCase("the requests of a single poll", \singlePollTest());
         addTestCase("no option at another address", \otherTest());
         addTestCase("a redirect to another address", \redirectTest());
         addTestCase("a certificate that does not match", \wrongTest());
@@ -325,6 +331,29 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
             assertEq("end", run(i.value, regex_subst(own, "^https", "HTTPS")).text, i.key);
             TlsHandler::take();
         }
+    }
+
+    #! Runs a single poll that makes a request to each URL, and returns the answers
+    private list<hash<auto>> poll(hash<auto> tls, list<string> urls) {
+        hash<auto> rv = tenant().callFunction("call", "single", ctx(tls), (App, "single", {"urls": urls}));
+        assertNothing(rv.err, sprintf("%y", rv));
+        assertEq(urls.size(), rv.result.events.lsize(), sprintf("%y", rv));
+        return rv.result.events ?? ();
+    }
+
+    singlePollTest() {
+        foreach hash<auto> i in (accepting().pairIterator()) {
+            # each request of the poll, also a later one and one after a redirect
+            assertEq(("end", "end", "end"), (map $1.text, poll(i.value, (own, own + "/2", redirect(own, own)))), i.key);
+            assertEq((own, own, own, own), TlsHandler::take(), i.key);
+            # no option at another address
+            list<hash<auto>> l = poll(i.value, (other_port, other_host, redirect(own, other_port), own));
+            assertEq((Refused, Refused, Refused, "end"),
+                (map $1.text ?? (regex($1.error ?? "", Refused) ? Refused : $1.error), l), i.key);
+            assertEq((own, own), TlsHandler::take(), i.key);
+        }
+        assertRegex(Refused, poll({}, (own,))[0].error ?? "no error");
+        assertEq((), TlsHandler::take());
     }
 
     otherTest() {
