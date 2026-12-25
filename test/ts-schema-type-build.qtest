@@ -125,8 +125,15 @@ class SchemaTypeBuildTest inherits QUnit::Test {
         return app;
     }
 
-    #! Returns the action's provider of the app, which every host caller shares
+    #! Returns the process-wide provider of the action: the provider of every caller is a copy of it
     private AbstractDataProvider sharedProvider(string app, string action = "purge") {
+        AbstractDataProvider prov = TypeScriptActionInterface::getAppDataProvider(app);
+        Class cls = Class::getClass(prov);
+        return cls.getNormalMember("childMap").getValue(cls.getNormalMember("parent").getValue(prov)){action};
+    }
+
+    #! Returns the action's provider of a host caller without a connection
+    private AbstractDataProvider hostProvider(string app, string action = "purge") {
         return TypeScriptActionInterface::getAppDataProvider(app).getChildProviderEx(action);
     }
 
@@ -209,9 +216,15 @@ class SchemaTypeBuildTest inherits QUnit::Test {
     }
 
     private cancelRequestTest() {
+        cancelRequest(\sharedProvider());
+        cancelRequest(\hostProvider());
+    }
+
+    private cancelRequest(code get_provider) {
+        # an app of its own: its type was never built
         string app = registerApp(Override);
         on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
-        AbstractDataProvider prov = sharedProvider(app);
+        AbstractDataProvider prov = get_provider(app);
         callCancelled(list<auto> sub () {
             return (
                 callError(\prov.getRequestType()),
@@ -268,7 +281,7 @@ class SchemaTypeBuildTest inherits QUnit::Test {
         AbstractDataProvider shared = sharedProvider(app);
         AbstractDataProvider prov = connectionProvider(app);
         foreach int round in ((1, 2)) {
-            foreach AbstractDataProvider p in ((shared, prov, connectionProvider(app))) {
+            foreach AbstractDataProvider p in ((shared, prov, connectionProvider(app), hostProvider(app))) {
                 assertThrows("FIELD-ERROR", "no_such_attribute", \p.getRequestType());
                 assertThrows("FIELD-ERROR", "no_such_attribute", \p.getRequestTypeWithOptions(), Request);
                 assertThrows("FIELD-ERROR", "no_such_attribute", \p.getRequestTypeWithData(), Request);
@@ -317,6 +330,12 @@ class SchemaTypeBuildTest inherits QUnit::Test {
         assertEq(before{names}, map {$1: member(copied, $1)}, names, "the copy has nothing of the build");
         assertNothing(cast<TypeScriptActionApiWithSchemaDataProvider>(copied).romap);
         assertNothing(member(copied, "before_request_type"));
+        AbstractDataProvider host = hostProvider(app);
+        assertEq(before{names}, map {$1: member(host, $1)}, names,
+            "the copy for a caller without a connection has nothing of the build");
+        # the build changes the provider of the schema's operation
+        assertTrue(member(prov, "prov") != before.prov);
+        assertTrue(member(host, "prov") == before.prov);
         assertEq("POST purge " + make_json(Request), send(copied));
 
         SandboxManager manager();
@@ -419,7 +438,8 @@ list<string> sub fields(string app) {
     private noArgumentsTest() {
         string app = registerApp(NOTHING, "ping");
         on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
-        foreach AbstractDataProvider p in ((sharedProvider(app, "ping"), connectionProvider(app, "ping"))) {
+        foreach AbstractDataProvider p in ((sharedProvider(app, "ping"), connectionProvider(app, "ping"),
+            hostProvider(app, "ping"))) {
             *AbstractDataProviderType type = p.getRequestType();
             assertNothing(type ? type.getFields() : NOTHING);
             type = p.getRequestTypeWithOptions({});
