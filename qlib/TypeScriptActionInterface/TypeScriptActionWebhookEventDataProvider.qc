@@ -145,8 +145,9 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
                     TypeScriptProxy::valueNames(event_opts), TypeScriptProxy::valueNames(reginfo));
                 getAsyncValue(webhook_deregister, getCallContextInfo(event_opts), wf_info.url, reginfo);
             } catch (hash<ExceptionInfo> ex) {
-                error("WEBHOOK-DEREGISTRATION-ERROR", "Error in data provider %y deregistering webhook %y: %s", name,
-                    wf_info.url, TSAI::getExceptionText(ex));
+                TSAI::errorWith(self, "WEBHOOK-DEREGISTRATION-ERROR",
+                    "Error in data provider %y deregistering webhook %y: %s", name, wf_info.url,
+                    TSAI::getExceptionText(ex));
             }
         }
         if (wf_info) {

@@ -6339,7 +6339,12 @@ class TSAI inherits TypeScriptActionInterface {
 
     #! Returns the text of an exception for a log, without the data of errors (see TypeScriptProxy::exceptionText())
     static string getExceptionText(hash<ExceptionInfo> ex) {
-        return TypeScriptProxy::exceptionText(TSAI::withoutChildData(ex));
+        try {
+            ex = TSAI::withoutChildData(ex);
+        } catch (hash<ExceptionInfo> reason) {
+            return TypeScriptProxy::errorCodeText(ex, reason);
+        }
+        return TypeScriptProxy::exceptionText(ex);
     }
 
     #! Returns the code and the text of an exception for a log, on one line and without the data of errors
@@ -6434,8 +6439,50 @@ class TSAI inherits TypeScriptActionInterface {
         Each string of the arguments, also in their lists and hashes, is cut at its first line before the message is
         formatted, as a format such as \c "%y" can write a line break of a string escaped, which keeps the text after
         it on the message's first line
+
+        In a thread that was stopped (see isStopped()) the message is not written if the logging raises an error, and
+        the code after the message runs; any other error of the logging is raised
     */
     static logIntern(Logger::LoggerLevel level, string fmt, *list<auto> args, File out) {
+        try {
+            TSAI::writeMessage(level, fmt, args, out);
+        } catch () {
+            if (!TSAI::isStopped()) {
+                rethrow;
+            }
+        }
+    }
+
+    #! Logs an error with the logger of an object, with the rule of logIntern() for a thread that was stopped
+    static errorWith(LoggerInterface logger, string fmt, ...) {
+        try {
+            logger.logArgs(LoggerLevel::LevelError, fmt, argv);
+        } catch () {
+            if (!TSAI::isStopped()) {
+                rethrow;
+            }
+        }
+    }
+
+    #! Returns True if the thread was stopped: cancelled, or its program was interrupted or has reached a limit
+    /** The error of the stop is not hidden by this: the next operation that checks for it raises it again.  The message
+        of a log is not written with defer_thread_cancel(), as a logger can wait without a limit, for example for a
+        reader of the standard output, and nothing could then end the thread
+    */
+    static bool isStopped() {
+        # taking a lock checks for each kind of stop; this one is made for the check, so no thread waits for another
+        Mutex m();
+        try {
+            m.lock();
+        } catch () {
+            return True;
+        }
+        m.unlock();
+        return False;
+    }
+
+    #! Writes a message with the module's logger; see logIntern()
+    private:internal static writeMessage(Logger::LoggerLevel level, string fmt, *list<auto> args, File out) {
         if (TSAI::forTenant()) {
             # the arguments are summarized first (see argsSummary()): the message is formatted whatever the level
             string msg = vsprintf(fmt, TSAI::firstLines(TSAI::argsSummary(args)));

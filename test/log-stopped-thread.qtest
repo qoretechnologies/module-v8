@@ -1,0 +1,385 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# The code after a log message runs in a thread that was stopped, whatever the logging does, and the stop is raised by
+# the next operation.  The log functions of the module are private: the test loads a copy of the module that has a
+# public class for them
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires DataProvider
+%requires QUnit
+%requires FsUtil
+%requires Logger
+%requires Util
+
+%exec-class LogStoppedThreadTest
+
+#! An appender that cannot write
+class FailingAppender inherits LoggerAppenderWithLayout {
+    constructor() : LoggerAppenderWithLayout("failing", new LoggerLayoutPattern("%m")) {
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG) {
+            throw "DISK-FULL", "no space left";
+        }
+    }
+}
+
+class LogStoppedThreadTest inherits QUnit::Test {
+    private {
+        #! Safety ceiling for each wait: no wait is expected to take it
+        const Guard = 1m;
+
+        const States = ("THREAD-CANCELLED", "PROGRAM-INTERRUPTED", "SANDBOX-TIMEOUT");
+
+        #! The public class of the copy
+        const Access = '
+#! Gives a test the private functions
+public class ModuleAccess {
+    static string text(hash<ExceptionInfo> ex) {
+        return TSAI::getExceptionText(ex);
+    }
+
+    static error(string text) {
+        TSAI::error("own: %s", text);
+    }
+
+    static errorWith(LoggerInterface logger, string text) {
+        TSAI::errorWith(logger, "own: %s", text);
+    }
+
+    static setChildError(*string desc, *string text) {
+        _ts_child_error = desc ? {"desc": desc, "text": text} : NOTHING;
+    }
+}
+';
+
+        #! An app with a webhook
+        const Script = '
+var exports = {};
+exports.actionsCatalogue = {
+    registerAppActions: function(api) {
+        const info = (name) => ({"display_name": name, "short_desc": name, "desc": name});
+        api.registerApp({...info("log-stopped"), "name": "log-stopped", "groups": ["Other"], "logo": "PHN2Zy8+",
+            "logo_file_name": "test.svg", "logo_mime_type": "image/svg+xml",
+            "rest": {"data": "json", "url": "tsrest-log-stopped://conn.example.com"},
+            "rest_modifiers": {"options": {"addr": {...info("addr"), "type": "string"}}}});
+        api.registerAction({...info("hook"), "app": "log-stopped", "action": "hook", "action_code": 1, "options": {},
+            "event_info": {"desc": "e", "type": {"type": "hash", "fields": {"n": {...info("n"), "type": "int"}}}},
+            "webhook_method": "POST",
+            "webhook_register": (ctx, url) => ({"id": 1}),
+            "webhook_deregister": (ctx, url, reginfo) => {}});
+    },
+};
+';
+
+        #! The code that uses it
+        const Code = '
+%requires v8
+%requires DataProvider
+%requires Logger
+%requires TypeScriptActionInterface
+
+hash<ExceptionInfo> sub get_error(string err, string desc) {
+    try {
+        throw err, desc;
+    } catch (hash<ExceptionInfo> ex) {
+        return ex;
+    }
+}
+
+string sub get_text(hash<ExceptionInfo> ex, *string child_desc, *string child_text) {
+    ModuleAccess::setChildError(child_desc, child_text);
+    on_exit ModuleAccess::setChildError();
+    return ModuleAccess::text(ex);
+}
+
+sub set_logger(LoggerInterface logger) {
+    DataProvider::setGlobalLogger(logger);
+    # the logger that the host used last is also that of the messages for a tenant
+    try {
+        ModuleAccess::error("the logger is set");
+    } catch () {
+        # a logger that fails
+    }
+}
+
+sub write(*LoggerInterface logger, string text) {
+    if (logger) {
+        ModuleAccess::errorWith(logger, text);
+    } else {
+        ModuleAccess::error(text);
+    }
+}
+
+# handles an error as the module does; the steps that ran are given in "steps"
+sub handle_error(*LoggerInterface logger, reference<list<string>> steps) {
+    try {
+        throw "TEST-ERROR", "the text";
+    } catch (hash<ExceptionInfo> ex) {
+        string text = ModuleAccess::text(ex);
+        steps += text;
+        write(logger, text);
+        steps += "next step";
+    }
+}
+
+class HookObserver inherits Observer {
+    update(string event_id, hash<auto> data_) {
+    }
+}
+
+# returns the data provider of the webhook, which is registered
+AbstractDataProvider sub get_hook(string script, string path, LoggerInterface logger, code destroy) {
+    JavaScriptProgramPool pool(script, path, sub (JavaScriptProgram pgm) {});
+    pool.getProgram().getGlobal().exports.actionsCatalogue.registerAppActions(
+        TypeScriptActionInterface::getInterface());
+    TypeScriptActionInterface::initApp("log-stopped", True);
+    TypeScriptActionInterface::registerWebhookCreateDestroyApis(hash<auto> sub (hash<auto> info) {
+        return {"url": "http://127.0.0.1/hook"};
+    }, destroy);
+    TypeScriptAppRestConnection conn({"name": "a", "url": "tsrest-log-stopped://conn.example.com",
+        "opts": {"addr": "a"}});
+    AbstractDataProvider rv = conn.getDataProvider().getChildProviderEx("hook");
+    rv.setLogger(logger);
+    cast<Observable>(rv).registerObserver(new HookObserver());
+    cast<DelayedObservable>(rv).observersReady();
+    return rv;
+}
+
+sub stop_hook(AbstractDataProvider hook) {
+    hook.stopEvents();
+}
+
+# handles each error of a loop and goes on, as the listener threads do
+int sub loop(*LoggerInterface logger, reference<int> rounds) {
+    while (True) {
+        try {
+            usleep(1ms);
+        } catch (hash<ExceptionInfo> ex) {
+            if (++rounds == 1000) {
+                return rounds;
+            }
+            write(logger, ModuleAccess::text(ex));
+            continue;
+        }
+    }
+}
+';
+
+        TmpDir dir();
+        Program pgm;
+        int files = 0;
+    }
+
+    constructor() : Test("log messages in a stopped thread", "1.0", \ARGV) {
+        addTestCase("a text that cannot be made", \textTest());
+        foreach string state in (States) {
+            # a program that is interrupted or has a time limit is sandboxed: the module logs for a tenant then
+            foreach string path in (state == "THREAD-CANCELLED" ? ("host", "tenant", "wrapper")
+                : ("tenant", "wrapper")) {
+                addTestCase(sprintf("the step after a message, %s, %s", state, path), \stepTest(), (state, path));
+            }
+        }
+        addTestCase("a logger that fails", \failingTest());
+        addTestCase("the removal of a webhook", \webhookTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string src = normalize_dir(get_script_dir() + "/../qlib/TypeScriptActionInterface");
+        string target = dir.path + "/TypeScriptActionInterface";
+        mkdir(target);
+        Dir d();
+        d.chdir(src);
+        foreach string file in (d.listFiles()) {
+            string text = ReadOnlyFile::readTextFile(src + "/" + file);
+            if (file == "TypeScriptActionInterface.qc") {
+                text += Access;
+            }
+            File f();
+            f.open2(target + "/" + file, O_CREAT | O_WRONLY | O_TRUNC);
+            f.write(text);
+        }
+        pgm = new Program(PO_NEW_STYLE);
+        pgm.parse(sprintf("%%modern\n%%prepend-module-path %y\n%s", dir.path, Code), "log-stopped-thread-code");
+        assertRegex("^" + dir.path, get_module_hash().TypeScriptActionInterface.filename, "the copy is loaded");
+    }
+
+    tearDown() {
+        # a logger without an appender: the module keeps the last one when there is none
+        setModuleLogger(new Logger("quiet", LoggerLevel::getLevelFatal()));
+    }
+
+    #! The error of making the text is not raised for the data of an error of a helper process either
+    textTest() {
+        string invalid = "made-up-token" + binary_to_string(<ff>, "UTF-8");
+        assertEq("TEST-ERROR (no text: INVALID-ENCODING)",
+            pgm.callFunction("get_text", getError("a " + invalid), invalid, "clean"), "the text of the helper");
+        assertEq("TEST-ERROR (no text: INVALID-ENCODING)",
+            pgm.callFunction("get_text", getError("from the child"), "child", invalid), "the text for the log");
+        string text = pgm.callFunction("get_text", getError("from the child"), "child", "clean");
+        assertRegex("TEST-ERROR: from the clean", text);
+
+        hash<ExceptionInfo> ex = getError("the text");
+        for (int i = 0; i < 20000; ++i) {
+            hash<ExceptionInfo> outer = getError("the text");
+            outer.next = remove ex;
+            ex = remove outer;
+        }
+        assertEq("TEST-ERROR (no text: STACK-LIMIT-EXCEEDED)", pgm.callFunction("get_text", ex));
+    }
+
+    #! With an appender that writes to a file
+    stepTest(string state, string path) {
+        string file = sprintf("%s/log-%d", dir.path, ++files);
+        Logger logger = getLogger(new LoggerAppenderFile("file", new LoggerLayoutPattern("%m%n"), file));
+        *LoggerInterface wrapper = path == "wrapper" ? new LoggerWrapper(logger) : NOTHING;
+        if (!wrapper) {
+            setModuleLogger(logger);
+        }
+        # before the stop the message is written, for a tenant with its mark
+        hash<auto> result = run(state, path == "tenant", sub (reference<hash<auto>> rv) {
+            list<string> steps = ();
+            pgm.callFunctionArgs("handle_error", (wrapper, \steps));
+            rv.before = steps[1];
+        }, sub (reference<hash<auto>> rv) {
+            list<string> steps = ();
+            on_exit rv.steps = steps;
+            pgm.callFunctionArgs("handle_error", (wrapper, \steps));
+        }, sub (reference<hash<auto>> rv) {
+            int rounds = 0;
+            on_exit rv.rounds = rounds;
+            pgm.callFunctionArgs("loop", (wrapper, \rounds));
+        });
+        assertEq("next step", result.before);
+        assertEq(state, result.stop);
+        assertEq((sprintf("TEST-ERROR (no text: %s)", state), "next step"), result.steps, "the next step runs");
+        assertEq(state, result.after, "the next operation raises the stop");
+        assertEq(state, result.loop, "a loop that handles its errors ends");
+        assertTrue(result.rounds < 1000, "the loop does not go on");
+        assertRegex(path == "tenant" ? "^tenant call: own: .*TEST-ERROR: the text" : "^own: .*TEST-ERROR: the text",
+            (select ReadOnlyFile::readTextFile(file).split("\n"), $1 =~ /TEST-ERROR/)[0]);
+    }
+
+    #! The caller gets the error of the logger in a thread that was not stopped, as in one without a tenant
+    failingTest() {
+        Logger logger = getLogger(new FailingAppender());
+        list<string> steps = ();
+        assertThrows("DISK-FULL", sub () {
+            pgm.callFunctionArgs("handle_error", (new LoggerWrapper(logger), \steps));
+        });
+        assertEq(1, steps.size(), "the wrapper");
+        setModuleLogger(logger);
+        steps = ();
+        assertThrows("DISK-FULL", sub () { pgm.callFunctionArgs("handle_error", (NOTHING, \steps)); });
+        assertEq(1, steps.size(), "the module's logger");
+        SandboxManager sm();
+        Program p(PO_NEW_STYLE);
+        p.setSandboxManager(sm);
+        steps = ();
+        assertThrows("DISK-FULL", sub () {
+            SandboxManager::callGoverned(sub () { pgm.callFunctionArgs("handle_error", (NOTHING, \steps)); }, p);
+        });
+        assertEq(1, steps.size(), "a tenant's call");
+    }
+
+    #! The URL of the host is deleted also when the message that the service did not remove its webhook is not written
+    webhookTest() {
+        string file = dir.path + "/log-webhook";
+        int deleted = 0;
+        AbstractDataProvider hook = pgm.callFunction("get_hook", Script, dir.path + "/app.js",
+            getLogger(new LoggerAppenderFile("file", new LoggerLayoutPattern("%m%n"), file)),
+            sub (hash<auto> info) { ++deleted; });
+        hash<auto> result = run("THREAD-CANCELLED", False, sub (reference<hash<auto>> rv) {},
+            sub (reference<hash<auto>> rv) { pgm.callFunction("stop_hook", hook); },
+            sub (reference<hash<auto>> rv) { usleep(1ms); });
+        assertEq({"stop": "THREAD-CANCELLED", "after": "THREAD-CANCELLED", "loop": "THREAD-CANCELLED"}, result);
+        assertEq(1, deleted);
+    }
+
+    #! Runs code in a thread before it is stopped, and then two pieces of code in the stopped thread
+    /** @return the error that stopped the thread (\c stop), the one that the next operation raised after \a c
+        (\c after), the one that ended \a loop (\c loop), and what the code wrote to the hash
+    */
+    private hash<auto> run(string state, bool tenant, code before, code c, code loop) {
+        Counter started(1);
+        code body = hash<auto> sub () {
+            hash<auto> rv;
+            before(\rv);
+            started.dec();
+            try {
+                while (True) {
+                    usleep(1ms);
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                rv.stop = ex.err;
+            }
+            try {
+                c(\rv);
+            } catch (hash<ExceptionInfo> ex) {
+                rv.raised = ex.err;
+            }
+            try {
+                usleep(1ms);
+            } catch (hash<ExceptionInfo> ex) {
+                rv.after = ex.err;
+            }
+            try {
+                loop(\rv);
+            } catch (hash<ExceptionInfo> ex) {
+                rv.loop = ex.err;
+            }
+            return rv;
+        };
+        Queue result();
+        int tid = background sub () {
+            try {
+                if (state == "THREAD-CANCELLED" && !tenant) {
+                    result.push(body());
+                    return;
+                }
+                Program p(PO_NEW_STYLE);
+                SandboxManager sm();
+                if (state == "SANDBOX-TIMEOUT") {
+                    sm.setWallTimeLimit(2000);
+                }
+                p.setSandboxManager(sm);
+                if (state == "PROGRAM-INTERRUPTED") {
+                    background sub () {
+                        started.waitForZero(Guard);
+                        sm.requestInterrupt();
+                    }();
+                }
+                result.push(SandboxManager::callGoverned(body, p));
+            } catch (hash<ExceptionInfo> ex) {
+                result.push({"error": sprintf("%s: %s", ex.err, ex.desc)});
+            }
+        }();
+        if (state == "THREAD-CANCELLED") {
+            assertEq(0, started.waitForZero(Guard));
+            cancel_thread(tid);
+        }
+        return result.get(Guard);
+    }
+
+    private hash<ExceptionInfo> getError(string desc) {
+        return pgm.callFunction("get_error", "TEST-ERROR", desc);
+    }
+
+    private static Logger getLogger(LoggerAppender appender) {
+        Logger logger("stopped", LoggerLevel::getLevelDebug());
+        appender.open();
+        logger.addAppender(appender);
+        return logger;
+    }
+
+    #! The module's logger is the global one
+    private setModuleLogger(LoggerInterface logger) {
+        pgm.callFunction("set_logger", logger);
+    }
+}
