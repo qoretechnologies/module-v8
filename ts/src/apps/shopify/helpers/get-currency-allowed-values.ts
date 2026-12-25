@@ -91,7 +91,6 @@ export const getShopifyCurrencyAllowedValues: TQoreGetAllowedValuesFunction<
         `ISO Currency Code: ${currency.code}\n\n` +
         `Name: ${currency.name}\n\n` +
         `Symbol: ${currency.symbol}${currency.enabled === false ? '\n\nNOTE: Not enabled in shop' : ''}`,
-      ...(currency.code === shopCurrency ? { preselected: true } : {}),
     }));
   } catch (error) {
     if (error instanceof ShopifyError) {
