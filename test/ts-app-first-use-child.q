@@ -35,6 +35,14 @@ auto sub names(AbstractConnection conn) {
         return ex.err;
     }
 }
+auto sub provider(AbstractConnection conn) {
+    try {
+        conn.getDataProvider();
+        return \"provider\";
+    } catch (hash<ExceptionInfo> ex) {
+        return ex.err;
+    }
+}
 # the uses of a connection, each with the error code if there is an error
 hash<auto> sub uses(AbstractConnection conn) {
     hash<auto> h = {};
@@ -76,10 +84,11 @@ auto sub summary(AbstractConnection conn) {
 
     constructor() {
         string scenario = shift ARGV;
-        # the only app of the process, if one is given
+        # the only apps of the process, if they are given
         *string app = shift ARGV;
+        *string other = shift ARGV;
         # the apps are in the data index before the module is loaded
-        list<string> apps = app ? (app,)
+        list<string> apps = app ? (app,) + (other ? (other,) : ())
             : ("FirstUse", "FirstUseIncomplete") + (map "FirstUse" + ($1 + 1), xrange(6));
         map ProviderIndexUtil::addAppToCache({
             "name": $1,
@@ -146,6 +155,7 @@ auto sub summary(AbstractConnection conn) {
             case "failed": rv += failed(); break;
             case "uncontrolled": rv += uncontrolled(app); break;
             case "replaced": rv += replaced(); break;
+            case "unstarted": rv += unstarted(app, other); break;
         }
         if (!rv.registered) {
             rv.registered = registered("FirstUse");
@@ -245,7 +255,25 @@ auto sub summary(AbstractConnection conn) {
         rv.not_declared = uses();
         call_static_method_args(cls, "deregisterDynamicApp", (app,));
         add(True);
+        # a connection of the app that was registered first; nothing else has used the app that is registered now
+        rv.first_provider = sandboxed.callFunction("provider", conns[0]);
         rv.declared_again = uses();
+        return rv;
+    }
+
+    #! a deserialized connection of an app that was not started; the names of both apps have the same length
+    private hash<auto> unstarted(string app, string other) {
+        string data = Serializable::serialize(connection(app)).toHex();
+        foreach hash<auto> i in ({app: other, app.lwr(): other.lwr()}.pairIterator()) {
+            data = replace(data, binary(i.key).toHex(), binary(i.value).toHex());
+        }
+        AbstractConnection conn = Serializable::deserialize(parse_hex_string(data));
+        # assigned member by member: a literal's inferred value type would refuse the later members
+        hash<auto> rv = {};
+        rv.other_before = registered(other);
+        rv.sandboxed = sandboxed.callFunction("provider", conn);
+        rv.trusted = trusted.callFunction("provider", conn);
+        rv.names = trusted.callFunction("names", conn);
         return rv;
     }
 

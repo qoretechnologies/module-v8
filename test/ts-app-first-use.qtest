@@ -61,6 +61,7 @@ exports.actionsCatalogue = {
         addTestCase("an action that cannot be registered leaves nothing behind", \failedActionTest());
         addTestCase("sandboxed code is refused an app with uncontrolled I/O", \uncontrolledTest());
         addTestCase("sandboxed code is refused by the declaration of the app that is registered now", \replacedTest());
+        addTestCase("sandboxed code is refused when its own use starts the app", \unstartedTest());
         set_return_value(main());
     }
 
@@ -68,7 +69,7 @@ exports.actionsCatalogue = {
         string cat = tmp.path + "/cat";
         map mkdir($1), (cat, cat + "/apps");
         writeFile(cat + "/index.js", Master);
-        list<string> apps = ("FirstUse", "FirstUseIncomplete", "FirstUseUncontrolled", "FirstUseAware")
+        list<string> apps = ("FirstUse", "FirstUseIncomplete", "FirstUseUncontrolled", "FirstUseSandboxAware")
             + (map "FirstUse" + ($1 + 1), xrange(6));
         map mkdir(cat + "/apps/" + $1), apps;
         writeFile(cat + "/ts-app-dirs.yaml", (map $1 + ": " + $1, apps).join("\n") + "\n");
@@ -174,7 +175,7 @@ exports.actionsCatalogue = {
         assertEq(allowed, rv.trusted, "trusted code is not refused");
         assertEq(ActionCount, rv.registered);
         assertEq(0, rv.failures);
-        rv = run("uncontrolled FirstUseAware");
+        rv = run("uncontrolled FirstUseSandboxAware");
         assertEq(allowed, rv.sandboxed, "an app that checks the I/O itself is not refused");
         assertEq(allowed, rv.trusted, "nor is it to trusted code");
     }
@@ -187,6 +188,23 @@ exports.actionsCatalogue = {
         assertEq((refused,), rv.declared, "the app declares uncontrolled I/O");
         assertEq(("APP-ERROR",), rv.removed, "the app is removed: its connection has no provider");
         assertEq((allowed, allowed), rv.not_declared, "registered again without the declaration");
+        # the first use of the app is the request for the provider: the app that was registered before allowed it
+        assertEq("APP-SANDBOX-ACCESS-DENIED", rv.first_provider, "the provider of the app with the declaration");
         assertEq((refused, refused, refused), rv.declared_again, "registered again with the declaration");
+    }
+
+    unstartedTest() {
+        # a deserialized connection does not start its app: the request for the provider does
+        hash<auto> rv = run("unstarted FirstUseSandboxAware FirstUseUncontrolled");
+        assertEq(0, rv.other_before, "the connection starts nothing");
+        assertEq("APP-SANDBOX-ACCESS-DENIED", rv.sandboxed, "the app declares uncontrolled I/O");
+        assertEq("provider", rv.trusted, "trusted code is not refused");
+        assertEq(ActionCount, rv.names);
+
+        rv = run("unstarted FirstUseUncontrolled FirstUseSandboxAware");
+        assertEq(0, rv.other_before, "the connection starts nothing");
+        assertEq("provider", rv.sandboxed, "an app that checks the I/O itself is not refused");
+        assertEq("provider", rv.trusted);
+        assertEq(ActionCount, rv.names);
     }
 }

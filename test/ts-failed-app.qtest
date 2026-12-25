@@ -514,6 +514,19 @@ exports.actionsCatalogue = {
                 : "^APP-SANDBOX-ACCESS-DENIED: .*Late.* that the sandbox does not control", rv[3].during ?? "", i.key);
         }
 
+        # restricted code asks a connection for the provider when the declarations of the app are not known yet, and
+        # waits for the start: the app that declares uncontrolled I/O is refused
+        foreach string user in ("sandboxed", "restricted", "host") {
+            rv = run(("init:GoodTwo", "awaited:" + user + ":Late"), ());
+            assertTrue(rv[1].started, user);
+            assertTrue(rv[1].waits, user + ": the caller waits for the start");
+            assertRegex(user == "host"
+                ? "^provider$"
+                : "^APP-SANDBOX-ACCESS-DENIED: .*Late.* that the sandbox does not control", rv[1].result ?? "", user);
+        }
+        rv = run(("init:GoodTwo", "awaited:restricted:GoodOne"), ());
+        assertEq({"waits": True, "started": True, "result": "provider"}, rv[1]);
+
         # an app that fails when its declarations are known, and allow its use, is refused
         rv = run(("conflict:GoodTwo", "init:GoodTwo", "connect:GoodOne", "connect:GoodTwo", "restricted:client:GoodTwo",
             "restricted:async:GoodTwo", "restricted:open:GoodTwo", "restricted:client:GoodOne", "host:client:GoodTwo"),

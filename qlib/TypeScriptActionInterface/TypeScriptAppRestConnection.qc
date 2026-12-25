@@ -2178,10 +2178,16 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         started
     */
     DataProvider::AbstractDataProvider getDataProvider(*hash<auto> constructor_options) {
-        if (SandboxManager::isRestricted()) {
+        bool restricted = SandboxManager::isRestricted();
+        if (restricted) {
             TsaiProcessState::Internal.checkAppAccess(app, True);
         }
-        return TypeScriptActionInterface::getDataProvider(app, self);
+        DataProvider::AbstractDataProvider rv = TypeScriptActionInterface::getDataProvider(app, self);
+        if (restricted) {
+            # this call can have started the app, or waited for its start: its declarations are known only now
+            TsaiProcessState::Internal.checkAppAccess(app);
+        }
+        return rv;
     }
 
     #! Return OAuth2 options

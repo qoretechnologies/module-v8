@@ -148,6 +148,14 @@ public auto sub open(AbstractConnection conn, string action) {
         return text(ex);
     }
 }
+public auto sub provider(AbstractConnection conn) {
+    try {
+        conn.getDataProvider();
+        return 'provider';
+    } catch (hash<ExceptionInfo> ex) {
+        return text(ex);
+    }
+}
 public auto sub client(AbstractConnection conn) {
     try {
         conn.get(False);
@@ -301,6 +309,7 @@ public auto sub catalogue(string app) {
                 Program p = programs{args[0]};
                 switch (args[1]) {
                     case "open": return p.callFunction("open", connection(app), "action1");
+                    case "provider":
                     case "client":
                     case "async":
                     case "ping": return p.callFunction(args[1], connection(app));
@@ -404,6 +413,9 @@ public auto sub catalogue(string app) {
                 rv.started = call_static_method(Interface, "initApp", app, True);
                 return rv;
             }
+            # the host starts the app; at the moment when its type is registered, another thread asks a new connection
+            # for the provider, and the start goes on when that thread waits for it
+            case "awaited": return awaited(args[1], args[2]);
             # the host starts the app; restricted code uses a connection of it as soon as the catalogue has the app
             case "registered": {
                 StaticMember lock = Class::forName("ConnectionProvider::ConnectionSchemeCache").getStaticMember("lck");
@@ -770,6 +782,44 @@ public string sub init(string app) {
         on_exit ended.push("ended");
         rv.host = result(("init", app));
         rv.after = result((user, "scheme", app));
+        return rv;
+    }
+
+    #! A caller asks a connection for the provider of an app while the host starts the app
+    /** "waits" is True if the caller waited for the start, and "result" is what it got.  The declarations of the app are
+        not known when the caller starts to wait.  A caller that neither waits nor returns has a lock that the start
+        needs, and this process could not end by itself: it is ended after a time limit
+    */
+    private hash<auto> awaited(string user, string app) {
+        const string Waits = "waits for the start";
+        hash<auto> rv = {};
+        rv.waits = False;
+        Queue used();
+        WaitingCondition cond(used, Waits);
+        Class::forName(Interface).getStaticMember("app_init_cond").setValue(cond);
+        StaticMember lock = Class::forName("ConnectionProvider::ConnectionSchemeCache").getStaticMember("lck");
+        auto old = lock.getValue();
+        on_exit lock.setValue(old);
+        lock.setValue(new HookMutex(sub () {
+            result(("make", app));
+            background sub () {
+                cond.tid = gettid();
+                used.push(result((user, "provider", app)));
+            }();
+            auto first = FailedAppChild::getResult(used, 30s);
+            if (first == "waits") {
+                FailedAppChild::endProcess("the caller and the catalogue's thread wait for each other");
+            }
+            if (first == Waits) {
+                rv.waits = True;
+            } else {
+                rv.result = first;
+            }
+        }));
+        rv.started = call_static_method(Interface, "initApp", app, True);
+        if (rv.waits) {
+            rv.result = FailedAppChild::getResult(used, 60s);
+        }
         return rv;
     }
 
