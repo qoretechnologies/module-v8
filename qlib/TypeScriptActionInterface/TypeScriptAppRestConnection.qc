@@ -2156,12 +2156,29 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return secret_url_path ? TypeScriptSecretUrlScrubber::maskSafeUrl(shown, secret_url_path) : shown;
     }
 
+    #! Checks if restricted code may use the connection
+    /** @param sandboxed the caller is restricted; determined from the calling code if not given
+
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app
+    */
+    checkSandboxAccess(*bool sandboxed) {
+        RestConnection::checkSandboxAccess(sandboxed);
+        if (sandboxed ?? SandboxManager::isRestricted()) {
+            TsaiProcessState::Internal.checkAppAccess(app);
+        }
+    }
+
     #! returns a data provider object for this connection
     /** @param constructor_options any additional constructor options for the data provider
 
         @return a data provider object for this connection
+
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app
     */
     DataProvider::AbstractDataProvider getDataProvider(*hash<auto> constructor_options) {
+        if (SandboxManager::isRestricted()) {
+            TsaiProcessState::Internal.checkAppAccess(app);
+        }
         return TypeScriptActionInterface::getDataProvider(app, self);
     }
 

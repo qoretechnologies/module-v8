@@ -32,6 +32,9 @@ exports.actionsCatalogue = {
         const app = path.split('/').pop();
         api.registerApp({'name': app, ...text(app), 'groups': ['Other'], 'logo': 'PHN2Zy8+',
             'logo_file_name': 'test.svg', 'logo_mime_type': 'image/svg+xml',
+            // an app that does I/O that a sandbox does not control, and one that checks this I/O itself
+            ...(/Uncontrolled|Aware/.test(app) ? {'external_io': true} : {}),
+            ...(/Aware/.test(app) ? {'sandbox_aware': true} : {}),
             'rest': {'data': 'json', 'url': 'tsrest-' + app.toLowerCase() + '://app.example.com'}});
         for (let i = 1; i <= 25; ++i) {
             api.registerAction(action(app, 'action' + i));
@@ -56,6 +59,8 @@ exports.actionsCatalogue = {
         addTestCase("trusted code uses the app first", \trustedTest());
         addTestCase("callers that use the app first at the same time", \concurrentTest());
         addTestCase("an action that cannot be registered leaves nothing behind", \failedActionTest());
+        addTestCase("sandboxed code is refused an app with uncontrolled I/O", \uncontrolledTest());
+        addTestCase("sandboxed code is refused by the declaration of the app that is registered now", \replacedTest());
         set_return_value(main());
     }
 
@@ -63,7 +68,8 @@ exports.actionsCatalogue = {
         string cat = tmp.path + "/cat";
         map mkdir($1), (cat, cat + "/apps");
         writeFile(cat + "/index.js", Master);
-        list<string> apps = ("FirstUse", "FirstUseIncomplete") + (map "FirstUse" + ($1 + 1), xrange(6));
+        list<string> apps = ("FirstUse", "FirstUseIncomplete", "FirstUseUncontrolled", "FirstUseAware")
+            + (map "FirstUse" + ($1 + 1), xrange(6));
         map mkdir(cat + "/apps/" + $1), apps;
         writeFile(cat + "/ts-app-dirs.yaml", (map $1 + ": " + $1, apps).join("\n") + "\n");
     }
@@ -157,5 +163,30 @@ exports.actionsCatalogue = {
         assertEq("incomplete", rv.trusted_corrected);
         assertEq("incomplete", rv.sandboxed_corrected);
         assertEq(ActionCount + 1, rv.registered);
+    }
+
+    uncontrolledTest() {
+        # the sandboxed caller's uses of the app's connection: each result is the error code, if there is an error
+        hash<auto> refused = map {$1: "APP-SANDBOX-ACCESS-DENIED"}, ("check", "client", "request", "own_check");
+        hash<auto> allowed = {"check": "ok", "client": "ok", "request": {"action": "action1"}, "own_check": "ok"};
+        hash<auto> rv = run("uncontrolled FirstUseUncontrolled");
+        assertEq(refused, rv.sandboxed, "sandboxed code is refused");
+        assertEq(allowed, rv.trusted, "trusted code is not refused");
+        assertEq(ActionCount, rv.registered);
+        assertEq(0, rv.failures);
+        rv = run("uncontrolled FirstUseAware");
+        assertEq(allowed, rv.sandboxed, "an app that checks the I/O itself is not refused");
+        assertEq(allowed, rv.trusted, "nor is it to trusted code");
+    }
+
+    replacedTest() {
+        # sandboxed uses of all connections, also of those that were created before the app was removed
+        hash<auto> refused = {"check": "APP-SANDBOX-ACCESS-DENIED", "client": "APP-SANDBOX-ACCESS-DENIED"};
+        hash<auto> allowed = {"check": "ok", "client": "ok"};
+        hash<auto> rv = run("replaced FirstUse");
+        assertEq((refused,), rv.declared, "the app declares uncontrolled I/O");
+        assertEq(("APP-ERROR",), rv.removed, "the app is removed: its connection has no provider");
+        assertEq((allowed, allowed), rv.not_declared, "registered again without the declaration");
+        assertEq((refused, refused, refused), rv.declared_again, "registered again with the declaration");
     }
 }

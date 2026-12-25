@@ -186,6 +186,7 @@ public class TypeScriptActionInterface {
             "initApp": \TypeScriptActionInterface::initAppUnchecked(),
             "getSharedAppDataProvider": \TypeScriptActionInterface::getSharedAppDataProvider(),
             "checkAppActions": \TypeScriptActionInterface::checkAppActionsUnchecked(),
+            "checkAppAccess": \TypeScriptActionInterface::checkAppAccess(),
             "getSchemaDataProvider": \TypeScriptActionInterface::getSchemaDataProviderUnchecked(),
             "deregisterFailedDynamicApp": \TypeScriptActionInterface::deregisterFailedDynamicAppUnchecked(),
             "restoreDynamicInventory": \TypeScriptActionInterface::restoreDynamicInventoryUnchecked(),
@@ -301,6 +302,9 @@ public class TypeScriptActionInterface {
 
         #! Apps whose identity and connection are registered, including those waiting for schemas
         static hash<string, bool> app_connection_registered = {};
+
+        #! If the app declares I/O that a sandbox does not control: app name -> True or False (see checkAppAccess())
+        static hash<string, bool> app_uncontrolled = {};
 
         #! Last schema availability error; individual map operations are atomic in the Qore runtime
         static hash<string, hash<ExceptionInfo>> app_schema_error_map = {};
@@ -2205,6 +2209,15 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         app_init_cond.broadcast();
     }
 
+    #! Refuses a restricted caller an app that does I/O that the sandbox does not control; used by its connections
+    private:internal static checkAppAccess(string app) {
+        app = appcasemap{app.lwr()} ?? app;
+        if (app_uncontrolled{app}) {
+            throw "APP-SANDBOX-ACCESS-DENIED", sprintf("app %y does network or filesystem I/O that the sandbox does "
+                "not control and is not declared sandbox-aware, so sandboxed code cannot use it", app);
+        }
+    }
+
     static hash<AppInfo> getInitializedRecordBasedAppInfo(string app) [dom=PROCESS_CONTROL] {
         # process-wide (qoretechnologies/qore#6749)
         TsaiProcessState::checkHostScope("get the registration of an app of the TypeScript action "
@@ -2811,7 +2824,10 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 "including Qorus's qlib directory.", app.name, keys unknown, CatalogueProtocolVersion);
         }
         TypeScriptActionInterface::convertDataTerms(\app0);
-        DataProviderActionCatalog::registerApp(cast<hash<DataProviderAppInfo>>(app0));
+        hash<DataProviderAppInfo> app_info = cast<hash<DataProviderAppInfo>>(app0);
+        # before the catalogue has the app: from then on, a connection that exists already can be used
+        app_uncontrolled{app.name} = !DataProviderActionCatalog::isSandboxAllowed(app_info);
+        DataProviderActionCatalog::registerApp(app_info);
 
         TypeScriptActionAppDataProvider prov(appname);
         TypeScriptActionInterface::checkRootUnchecked();

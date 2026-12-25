@@ -35,6 +35,30 @@ auto sub names(AbstractConnection conn) {
         return ex.err;
     }
 }
+# the uses of a connection, each with the error code if there is an error
+hash<auto> sub uses(AbstractConnection conn) {
+    hash<auto> h = {};
+    foreach string use in (\"check\", \"client\", \"request\", \"own_check\") {
+        try {
+            switch (use) {
+                # the check that a host makes for a sandboxed user
+                case \"check\": conn.checkSandboxAccess(is_sandboxed()); h{use} = \"ok\"; break;
+                case \"client\": h{use} = conn.get(False) ? \"ok\" : \"none\"; break;
+                case \"request\":
+                    h{use} = conn.getDataProvider().getChildProviderEx(\"action1\").doRequest({});
+                    break;
+                # the check that the connection makes for its caller
+                case \"own_check\": conn.checkSandboxAccess(); h{use} = \"ok\"; break;
+            }
+        } catch (hash<ExceptionInfo> ex) {
+            h{use} = ex.err;
+        }
+    }
+    return h;
+}
+bool sub is_sandboxed() {
+    return SandboxManager::isRestricted();
+}
 auto sub summary(AbstractConnection conn) {
     try {
         return (map 1, conn.getDataProvider().getChildProviderSummaryInfo(), $1.name =~ /^(action|incomplete)/).size();
@@ -52,8 +76,11 @@ auto sub summary(AbstractConnection conn) {
 
     constructor() {
         string scenario = shift ARGV;
+        # the only app of the process, if one is given
+        *string app = shift ARGV;
         # the apps are in the data index before the module is loaded
-        list<string> apps = ("FirstUse", "FirstUseIncomplete") + (map "FirstUse" + ($1 + 1), xrange(6));
+        list<string> apps = app ? (app,)
+            : ("FirstUse", "FirstUseIncomplete") + (map "FirstUse" + ($1 + 1), xrange(6));
         map ProviderIndexUtil::addAppToCache({
             "name": $1,
             "scheme": "tsrest-" + $1.lwr(),
@@ -117,6 +144,8 @@ auto sub summary(AbstractConnection conn) {
             case "concurrent-sandboxed": rv.rounds = concurrent(8); break;
             case "concurrent-trusted": rv.rounds = concurrent(0); break;
             case "failed": rv += failed(); break;
+            case "uncontrolled": rv += uncontrolled(app); break;
+            case "replaced": rv += replaced(); break;
         }
         if (!rv.registered) {
             rv.registered = registered("FirstUse");
@@ -170,6 +199,54 @@ auto sub summary(AbstractConnection conn) {
             };
         }
         return rounds;
+    }
+
+    #! an app that declares I/O that a sandbox does not control
+    private hash<auto> uncontrolled(string app) {
+        # the sandboxed calls run for this tenant, which has the isolation domain of the sandbox
+        call_static_method("TypeScriptActionInterface::TenantActionRunner", "setTenantContextResolver",
+            *hash<auto> sub (AbstractConnection conn) {
+                if (SandboxManager::isRestricted()) {
+                    return {"tenant": "first-use", "connection": conn.name, "conn_opts": conn.getRealOptions()};
+                }
+            });
+        AbstractConnection conn = connection(app);
+        return {
+            "sandboxed": sandboxed.callFunction("uses", conn),
+            "trusted": trusted.callFunction("uses", conn),
+            "registered": registered(app),
+        };
+    }
+
+    #! an app that is removed and registered again with another declaration
+    private hash<auto> replaced() {
+        string app = "FirstUseReplaced";
+        string cls = "TypeScriptActionInterface::TypeScriptActionInterface";
+        list<AbstractConnection> conns = ();
+        code add = sub (bool external_io) {
+            object pool = Class::forName("JavaScriptProgramPool").newObject("var exports = {};", app + ".js",
+                sub (V8::JavaScriptProgram pgm) {});
+            call_static_method_args(cls, "registerApp", ({
+                "name": app, "display_name": app, "short_desc": app, "desc": app, "groups": ("Other",),
+                "logo": make_base64_string("<svg/>"), "logo_file_name": "test.svg", "logo_mime_type": "image/svg+xml",
+                "dynamic": True, "rest": {"data": "json", "url": "tsrest-" + app.lwr() + "://app.example.com"},
+            } + (external_io ? {"external_io": True} : {}), pool));
+            conns += connection(app);
+        };
+        code uses = list<auto> sub () {
+            return map $1{"check", "client"}, (map sandboxed.callFunction("uses", $1), conns);
+        };
+        hash<auto> rv = {};
+        add(True);
+        rv.declared = uses();
+        call_static_method_args(cls, "deregisterDynamicApp", (app,));
+        rv.removed = map $1.request, (map sandboxed.callFunction("uses", $1), conns);
+        add(False);
+        rv.not_declared = uses();
+        call_static_method_args(cls, "deregisterDynamicApp", (app,));
+        add(True);
+        rv.declared_again = uses();
+        return rv;
     }
 
     #! an app with an action that the catalogue refuses
