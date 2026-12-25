@@ -798,6 +798,63 @@ public class TenantActionRunner {
         return TenantActionRunner::runTenantCall(conn, tctx, api, args, capture);
     }
 
+    #! Returns the next records of a search as a hash of columns with up to the given number of records
+    /** The records were read in blocks of another size.  A block with fewer records than asked for ends a search (see
+        AbstractDataProviderBulkRecordInterface), so only the last block has fewer.  This holds for the app's blocks as
+        well: one with fewer records than asked for, here and by the call that read it, is the end of the search.  The
+        caller stops at it, and no records read after it are joined to it.
+
+        @param blocks the blocks that were read, each a hash of columns; the blocks taken are removed
+        @param pos the number of records already taken from the first block
+        @param block_size the number of records asked for
+
+        @return the records; @ref nothing if there are no more
+    */
+    private:internal static *hash<auto> takeRecords(reference<list<auto>> blocks, reference<int> pos,
+            int block_size) {
+        *hash<auto> rv;
+        int count = 0;
+        while (blocks && count < block_size) {
+            hash<auto> block = blocks[0];
+            int size = block.firstValue().lsize();
+            int take = min(block_size - count, size - pos);
+            # the records were read in blocks of 1000; an app's block with fewer than asked for ends the search
+            bool last = size < min(block_size, 1000);
+            if (take == size && !count && (last || size == block_size || blocks.size() == 1)) {
+                # the whole block as it was read
+                shift blocks;
+                return block;
+            }
+            # a column is a list with a value for each record, or one value for all records of the block; the columns
+            # of a joined block are lists
+            hash<auto!> columns = rv ?? {};
+            foreach string key in (keys (columns + block)) {
+                list<auto!> column = columns{key} ?? ();
+                # a column that the blocks before did not have
+                for (int i = column.size(); i < count; ++i) {
+                    push column, NOTHING;
+                }
+                auto value = block{key};
+                bool is_list = value.typeCode() == NT_LIST;
+                for (int i = pos; i < pos + take; ++i) {
+                    push column, is_list ? value[i] : value;
+                }
+                columns{key} = column;
+            }
+            rv = columns;
+            count += take;
+            pos += take;
+            if (pos == size) {
+                shift blocks;
+                pos = 0;
+                if (last) {
+                    blocks = ();
+                }
+            }
+        }
+        return rv;
+    }
+
     #! Makes the call of a tenant in the tenant's own program
     private:internal static auto runTenantCall(AbstractConnection conn, hash<auto> ctx, hash<AsyncCallInfo> api,
             *softlist<auto> args, *V8::SandboxCapture capture) {
@@ -812,8 +869,9 @@ public class TenantActionRunner {
         if (search) {
             # the records were read in the call; the bulk interface reads them from this closure
             list<auto> blocks = rv ?? ();
+            int pos = 0;
             return auto sub (auto cctx, auto block_size) {
-                return shift blocks;
+                return TenantActionRunner::takeRecords(\blocks, \pos, block_size);
             };
         }
         if (rv.typeCode() == NT_HASH && rv.hasKey("connection_update")) {
