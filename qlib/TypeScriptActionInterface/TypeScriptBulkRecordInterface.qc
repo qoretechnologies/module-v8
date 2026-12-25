@@ -58,8 +58,6 @@ public class TypeScriptBulkRecordInterface inherits AbstractDataProviderBulkReco
                 "async_call": get_records_code,
                 "to": seconds(TypeScriptActionInterface::DefaultIoTimeoutSecs),
             };
-        } else {
-            valid = False;
         }
         self.cctx = cctx;
         # only provided when the provider does not support native search
@@ -82,14 +80,16 @@ public class TypeScriptBulkRecordInterface inherits AbstractDataProviderBulkReco
           return different results as long as data is available
         - The first hash key must be assigned to a list and cannot be assigned to a constant value
     */
-    hash<auto> getValueImpl() {
-        while (True) {
+    *hash<auto> getValueImpl() {
+        # without a function for its records, a search has none
+        while (get_records) {
             auto results = TypeScriptActionDataProviderBase::execAsyncValueArgs(
                 # in a tenant's call, the provider says that the call is the runner's
                 prov instanceof TenantRecordProvider ? prov : prov.getLogger(), get_records,
                 (cctx, block_size));
             if (!results || !results.firstValue().size()) {
-                return {};
+                # the end of the search; an empty hash would count as a record
+                return;
             }
             # apply generic filter if necessary
             if (!where_exp) {

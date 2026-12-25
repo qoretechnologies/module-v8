@@ -75,7 +75,9 @@ public class TypeScriptBulkRecordProxyInterface inherits AbstractDataProviderBul
     *hash<auto> getValueImpl() {
         if (have_first_block) {
             remove have_first_block;
-            return remove first_block;
+            *hash<auto> block = remove first_block;
+            # an empty hash would count as a record
+            return block.firstValue().lsize() ? block : NOTHING;
         }
         if (!proxy) {
             return;
@@ -84,6 +86,8 @@ public class TypeScriptBulkRecordProxyInterface inherits AbstractDataProviderBul
         if (!rv.firstValue().lsize()) {
             TSAI::info("Search %y complete", id);
             release();
+            # an empty hash would count as a record
+            return;
         }
         return rv;
     }
