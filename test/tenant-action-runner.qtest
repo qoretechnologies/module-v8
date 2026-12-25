@@ -10,6 +10,7 @@
 %requires QUnit
 %requires v8
 %requires TypeScriptActionInterface
+%requires FsUtil
 %requires HttpServer
 %requires ConnectionProvider
 %requires RestClient
@@ -123,6 +124,8 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
 
         HttpServer server;
         int port;
+        #! a directory of the test's own
+        TmpDir tmp("tar-");
     }
 
     constructor() : QUnit::Test("TenantActionRunner", "1.0", \ARGV) {
