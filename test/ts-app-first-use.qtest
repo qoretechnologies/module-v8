@@ -291,13 +291,15 @@ exports.actionsCatalogue = {
         hash<auto> allowed = {"names": ActionCount, "summary": ActionCount, "child": "action1",
             "function": {"action": "action1"}, "schema": "items", "values": ("one", "two"), "generic": "generic"};
         foreach string how in ("own", "rest") {
-            hash<auto> rv = run("handed FirstUseUncontrolledSchema " + how);
+            hash<auto> rv = run("handed FirstUseUncontrolledSchema " + how + " FirstUseSandboxAwareSchema");
             # DataProvider raises an exception of its own with the text of the first one
             assertEq(refused + {"values": "REFERENCE-DATA-ERROR"}, rv.sandboxed - "text",
                 sprintf("%s: %y", how, rv.sandboxed.text));
             assertRegex("APP-SANDBOX-ACCESS-DENIED", rv.sandboxed.text.values, how);
             assertEq(allowed, rv.trusted - "text", sprintf("%s: %y", how, rv.trusted.text));
+            assertEq("action1", rv.other, how + ": sandboxed code uses the app of the other name");
             assertEq("APP-SANDBOX-ACCESS-DENIED", rv.renamed, how + ": the public name of the app does not decide");
+            assertRegex("FirstUseUncontrolledSchema\" does network or filesystem I/O", rv.renamed_text, how);
             rv = run("handed FirstUseSandboxAwareSchema " + how);
             # the generic API call prepares the client of the connection, which is an object of the trusted code here
             assertEq(allowed + {"generic": "SANDBOX-OBJECT-ACCESS-ERROR"}, rv.sandboxed - "text",
@@ -311,7 +313,9 @@ exports.actionsCatalogue = {
         assertEq(0, rv.started_before);
         assertEq("firstuseuncontrolled", rv.trusted.child, sprintf("%y", rv.trusted));
         foreach string caller in ("sandboxed", "sandboxed_again") {
-            assertNeq("firstuseuncontrolled", rv{caller}.child, sprintf("%s: %y", caller, rv{caller}));
+            # the list has the app also when it is started: a summary has nothing of its actions
+            assertEq({"root": "firstuseuncontrolled", "child": "APP-SANDBOX-ACCESS-DENIED"}, rv{caller} - "text",
+                sprintf("%s: %y", caller, rv{caller}));
         }
         rv = run("listing FirstUseSandboxAware");
         foreach string caller in ("sandboxed", "trusted", "sandboxed_again") {

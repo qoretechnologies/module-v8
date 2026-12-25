@@ -239,8 +239,9 @@ auto sub summary(AbstractConnection conn) {
         # the only apps of the process, if they are given
         *string app = shift ARGV;
         *string other = shift ARGV;
+        *string another = shift ARGV;
         # the apps are in the data index before the module is loaded
-        list<string> apps = app ? (app,) + (other ? (other,) : ())
+        list<string> apps = app ? (app,) + (other ? (other,) : ()) + (another ? (another,) : ())
             : ("FirstUse", "FirstUseIncomplete") + (map "FirstUse" + ($1 + 1), xrange(6));
         map ProviderIndexUtil::addAppToCache({
             "name": $1,
@@ -313,7 +314,7 @@ auto sub summary(AbstractConnection conn) {
             case "replaced": rv += replaced(); break;
             case "unstarted": rv += unstarted(app, other); break;
             case "direct": rv += direct(app, other); break;
-            case "handed": rv += handed(app, other); break;
+            case "handed": rv += handed(app, other, another); break;
             case "listing":
             case "runner": {
                 setResolver();
@@ -445,8 +446,9 @@ auto sub summary(AbstractConnection conn) {
     /** @param app the app
         @param how the connection of the providers: "own": one of the app, "rest": a REST connection, which does not
         check the app itself
+        @param other another app, which sandboxed code may use
     */
-    private hash<auto> handed(string app, string how) {
+    private hash<auto> handed(string app, string how, *string other) {
         HttpServer server();
         on_exit server.stop();
         server.setDefaultHandler("path", new PathHandler());
@@ -475,9 +477,16 @@ auto sub summary(AbstractConnection conn) {
         hash<auto> rv = {};
         rv.sandboxed = sandboxed.callFunction("handed", prov, actions);
         rv.trusted = trusted.callFunction("handed", prov, actions);
-        # another name in the public member does not make it another app
-        actions.list.app = "FirstUseSandboxAwareSchema";
-        rv.renamed = sandboxed.callFunction("handed", prov, actions).schema;
+        if (!other) {
+            return rv;
+        }
+        # another name in the public member does not make it another app; the sandboxed code uses the other app before:
+        # one that is not started is refused, too
+        rv.other = sandboxed.callFunction("open", connection(other), "action1");
+        actions.list.app = other;
+        hash<auto> renamed = sandboxed.callFunction("handed", prov, actions);
+        rv.renamed = renamed.schema;
+        rv.renamed_text = renamed.text.schema;
         return rv;
     }
 
