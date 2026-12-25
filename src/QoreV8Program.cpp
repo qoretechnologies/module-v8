@@ -63,11 +63,37 @@ static void qore_promise_hook(v8::PromiseHookType type, v8::Local<v8::Promise> p
 }
 #endif
 
+//! the arguments of the environment of a program; their type selects the CreateEnvironment() function below
+struct QoreV8EnvironmentArgs {
+    const std::vector<std::string>& args;
+    const std::vector<std::string>& exec_args;
+    node::EnvironmentFlags::Flags flags;
+};
+
+//! Creates the environment of a program with the stack limit of the current thread
+/** Called by node::CommonEnvironmentSetup::Create() (found by the type of the last argument) with the isolate's lock
+    held, after it has created the isolate and the context and before Node runs its bootstrap code, the first
+    JavaScript code in the isolate.  V8 derives the limit of a thread that takes the lock from the start of the
+    thread's stack and a fixed size (V8's --stack-size), which fits neither a thread that has used more of its stack
+    nor a stack at a low address; no code may run with that limit.
+*/
+static node::Environment* CreateEnvironment(node::IsolateData* isolate_data, v8::Local<v8::Context> context,
+        const QoreV8EnvironmentArgs& env_args) {
+    QoreV8Program::setStackLimit(context->GetIsolate());
+    return node::CreateEnvironment(isolate_data, context, env_args.args, env_args.exec_args, env_args.flags);
+}
+
 QoreV8Program::QoreV8Program() : save_ref_callback(nullptr) {
     //printd(5, "QoreV8Program::QoreV8Program() this: %p\n", this);
     if (qore_v8_forked_child()) {
         // no environment can be created in a child process created with fork(); the platform's threads do not
         // exist in it; initProgram() raises the exception
+        valid = false;
+        return;
+    }
+    if (qore_v8_check_stack(nullptr, QORE_V8_CREATE_STACK_MARGIN)) {
+        // no environment is created with too little stack for Node's bootstrap code; initProgram() raises the
+        // exception
         valid = false;
         return;
     }
@@ -78,8 +104,9 @@ QoreV8Program::QoreV8Program() : save_ref_callback(nullptr) {
         // Node.js reads the environment while it creates the environment and runs its own bootstrap code, which
         // runs no code of the program
         QoreEnvironmentReadLock env_lock;
-        setup = qore_v8_setup_t(node::CommonEnvironmentSetup::Create(platform.get(), &errors, init_result->args(),
-            init_result->exec_args(), node::EnvironmentFlags::kNoCreateInspector).release());
+        setup = qore_v8_setup_t(node::CommonEnvironmentSetup::Create(platform.get(), &errors,
+            QoreV8EnvironmentArgs{init_result->args(), init_result->exec_args(),
+                node::EnvironmentFlags::kNoCreateInspector}).release());
     }
     if (!setup) {
         for (const std::string& err : errors) {
@@ -1102,8 +1129,8 @@ int QoreV8Program::initProgram(ExceptionSink* xsink) {
             "created with fork(): the V8 and Node.js threads of the parent process do not exist in the child");
         return -1;
     }
-    // the program's own code runs while it is created
-    if (qore_v8_check_stack(xsink)) {
+    // the constructor created no environment with less stack left; the program's own code runs here
+    if (qore_v8_check_stack(xsink, QORE_V8_CREATE_STACK_MARGIN)) {
         return -1;
     }
     if (!valid || !isolate) {
