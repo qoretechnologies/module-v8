@@ -69,7 +69,7 @@ export const createGoogleSheetsRecords: TQoreCreateRecordsFunction = async (
     const lastRowIndex = dataResponse.data.values?.length || 1;
 
     const valuesToAppend = data.map((row) => {
-      return headers.map((header) => row[header] || '');
+      return headers.map((header) => row[header] ?? '');
     });
 
     await sheetsClient.spreadsheets.values.append({

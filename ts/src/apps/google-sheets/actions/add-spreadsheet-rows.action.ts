@@ -112,7 +112,7 @@ const addSpreadsheetRows = QoreAppCreator.createLocalizedAction<
       const lastRowIndex = dataResponse.data.values?.length || 1;
 
       const valuesToAppend = rows.map((row) => {
-        return headers.map((header) => row[header] || '');
+        return headers.map((header) => row[header] ?? '');
       });
 
       let startRowIndex, endRowIndex, response;
