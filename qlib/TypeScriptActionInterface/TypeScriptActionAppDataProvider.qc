@@ -266,8 +266,9 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         *RestConnection conn_save = _thread_conn;
         _thread_conn = conn;
         on_exit _thread_conn = conn_save;
-        *list<hash<DataProviderSummaryInfo>> rv =
-            map cast<hash<DataProviderSummaryInfo>>($1.getInfo(){DataProviderSummaryInfoKeys}), childMap.iterator();
+        # the summary needs no types: getInfo() would have the app's functions called for the types of a trigger, and the
+        # children are the same for all callers and would keep the types of this connection
+        *list<hash<DataProviderSummaryInfo>> rv = map $1.getSummaryInfo(), childMap.iterator();
         if (google_api_provider && (*list<hash<DataProviderSummaryInfo>> l =
             google_api_provider.getChildProviderSummaryInfo())) {
             rv += l;
@@ -386,10 +387,9 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         TsaiProcessState::Internal.checkAppActions(self.name);
         *hash<string, DataProvider::AbstractDataProvider> childMap = self.childMap ?? parent.childMap;
         if (*TypeScriptActionDataProviderBase prov = childMap{name}) {
-            if (!self.childMap) {
-                # a copy for a caller that gave no connection (see copyForCaller()) has none
-                prov = prov.copyForConnection(conn);
-            }
+            # always a copy: the child itself is the same for all callers, and a provider keeps the connection that it is
+            # given and what it retrieves; a copy for a caller that gave no connection (see copyForCaller()) has none
+            prov = prov.copyForConnection(conn);
             # the host's logger is not given to sandboxed callers (qoretechnologies/qore#7185)
             if (!prov.getLogger() && logger && SandboxManager::isProcessWideRegistrationAllowed()) {
                 prov.setLogger(logger);
