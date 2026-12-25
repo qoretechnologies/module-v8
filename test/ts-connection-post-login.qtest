@@ -448,10 +448,16 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
             "app": "tenant-direct-required",
             "appname": "tenant-direct-required",
             "scheme": scheme,
-            "url": scheme + "://example.com",
+            "url": scheme + "://example.com/api",
         });
+        # the URL to show is in the data, too
+        string base = (select keys app_data._index{app_data._data._index}._class_data,
+            $1 =~ /::AbstractConnection$/)[0];
+        app_data._index{app_data._data._index}._class_data{base}.safe_url = scheme + "://example.com/api";
         TypeScriptAppRestConnection c = Serializable::deserialize(app_data);
         hash<ConnectionInfo> info = c.getInfo();
+        # nor the path of its URL, as only the app says if a part of it is not shown
+        assertEq(scheme + "://example.com/<masked>", info.url);
         assertEq("own", info.name);
         assertEq(("<masked>",), keys (map {$1: True}, info.opts.values()));
         assertTrue(info.opts.hasKey("token"));
@@ -500,6 +506,7 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
         c.get(False);
         assertTrue(started());
         info = c.getInfo();
+        assertEq(scheme + "://example.com/api", info.url);
         assertEq("https://host.example.com", info.opts.oauth2_redirect_url);
         assertFalse(info.opts.hasKey("token"));
     }

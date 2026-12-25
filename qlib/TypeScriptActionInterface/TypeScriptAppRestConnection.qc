@@ -2226,12 +2226,12 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
     #! Returns @ref True if this connection's app masks secret URL path segments
     bool hasSecretUrlPath() {
-        return boolean(secret_url_path);
+        return boolean(getSecretUrlPath());
     }
 
     #! Scrubs the connection's raw secret URL path segments from a diagnostic or error string (idempotent)
     string scrubSecretUrlText(string text) {
-        return TypeScriptSecretUrlScrubber::scrubText(text, urlh.path, secret_url_path);
+        return TypeScriptSecretUrlScrubber::scrubText(text, urlh.path, getSecretUrlPath());
     }
 
     #! Returns a request or response line for an error text: without the user information and the query of a URL
@@ -2251,12 +2251,12 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
     #! Recursively scrubs the connection's raw secret URL path from strings in a diagnostic value
     auto scrubSecretUrlValue(auto val) {
-        return TypeScriptSecretUrlScrubber::scrubValue(val, urlh.path, secret_url_path);
+        return TypeScriptSecretUrlScrubber::scrubValue(val, urlh.path, getSecretUrlPath());
     }
 
     #! Scrubs secret URL path segments from a PingInfo hash
     private:internal hash<PingInfo> scrubPingInfo(hash<PingInfo> rv) {
-        if (secret_url_path) {
+        if (getSecretUrlPath()) {
             if (rv.info.val()) {
                 rv.info = scrubSecretUrlText(rv.info);
             }
@@ -2282,7 +2282,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         try {
             return scrubPingInfo(RestConnection::ping(ping_flags));
         } catch (hash<ExceptionInfo> ex) {
-            if (secret_url_path) {
+            if (getSecretUrlPath()) {
                 rethrow ex.err, scrubSecretUrlText(ex.desc), scrubSecretUrlValue(ex.arg);
             }
             rethrow;
@@ -2292,8 +2292,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     #! Returns connection info with secret URL path segments masked unless \c with_passwords is @ref True
     hash<ConnectionInfo> getInfo(*hash<auto> opts) {
         hash<ConnectionInfo> h = RestConnection::getInfo(opts);
-        if (!opts.with_passwords && secret_url_path && h.url_hash && h.url_hash.path.val()) {
-            h.url_hash.path = TypeScriptSecretUrlScrubber::maskUrlPath(h.url_hash.path, secret_url_path);
+        if (!opts.with_passwords && h.url_hash && h.url_hash.path.val()) {
+            h.url_hash.path = TypeScriptSecretUrlScrubber::maskUrlPath(h.url_hash.path, getSecretUrlPath());
         }
         return h;
     }
@@ -2348,11 +2348,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         if (!info_known) {
             # the registered schemes only: getScheme() would start the app, or wait for its start
             *hash<ConnectionSchemeInfo> known = ConnectionSchemeCache::get(){scheme};
-            if (!known) {
-                return False;
-            }
-            info = known;
-            info_known = True;
+            return known ? setSchemeInfo(known) : False;
         }
         return True;
     }
@@ -2360,7 +2356,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     #! Returns the safe URL for display, connection info, and ping results
     private string getShownUrl() {
         string shown = RestConnection::getShownUrl();
-        return secret_url_path ? TypeScriptSecretUrlScrubber::maskSafeUrl(shown, secret_url_path) : shown;
+        return TypeScriptSecretUrlScrubber::maskSafeUrl(shown, getSecretUrlPath());
     }
 
     #! Checks if restricted code may use the connection
@@ -2397,7 +2393,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     */
     hash<auto> getOAuth2Options() {
         hash<auto> rv = RestConnection::getOAuth2Options();
-        if (url_template_options) {
+        if (getUrlTemplateOptions()) {
             hash<auto> opts = getConnectionOptions();
             map rv{$1} = opts{$1}, ("oauth2_auth_url", "oauth2_token_url"), rv{$1}.val() && opts{$1}.val();
         }
@@ -2406,8 +2402,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
     #! Returns the ping path from the \c ping_path option
     private *string getPingPath() {
-        return opts.ping_path.val() && url_template_options
-            ? TypeScriptActionInterface::processUrl(opts.ping_path, opts, url_template_options)
+        *hash<string, bool> names = getUrlTemplateOptions();
+        return opts.ping_path.val() && names
+            ? TypeScriptActionInterface::processUrl(opts.ping_path, opts, names)
             : opts.ping_path;
     }
 
@@ -2543,13 +2540,12 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     private setupTs(string app) {
         self.app = app;
         appname = TypeScriptActionInterface::getCamelCaseAppName(app);
-        url_template_options = TypeScriptActionInterface::getUrlTemplateOptions(app);
-        secret_url_path = TypeScriptActionInterface::getSecretUrlPathForApp(app);
+        if (!setSchemeInfo(ConnectionSchemeCache::getSchemeEx(scheme))) {
+            throw "APP-ERROR", sprintf("app %y is not registered any more", appname);
+        }
         if (secret_url_path && safe_url.val()) {
             safe_url = TypeScriptSecretUrlScrubber::maskSafeUrl(safe_url, secret_url_path);
         }
-        info = ConnectionSchemeCache::getSchemeEx(scheme);
-        info_known = True;
     }
 
     #! Returns the description of the app's connections
@@ -2562,10 +2558,57 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     private:internal hash<ConnectionSchemeInfo> getSchemeInfo() {
         if (!info_known) {
             register_app_functions(app);
-            info = ConnectionSchemeCache::getSchemeEx(scheme);
-            info_known = True;
+            if (!setSchemeInfo(ConnectionSchemeCache::getSchemeEx(scheme))) {
+                throw "APP-ERROR", sprintf("app %y is not registered any more", appname);
+            }
         }
         return info;
+    }
+
+    #! Sets the description of the app's connections with the app's rules for their URLs
+    /** The rules count only if the app is registered after they were read: an app that is being removed loses its name
+        first, then its rules, and its scheme at the end
+
+        @return @ref False if the app is being removed; nothing is set then, and a later call looks again
+    */
+    private:internal bool setSchemeInfo(hash<ConnectionSchemeInfo> info) {
+        *hash<string, bool> templates = TypeScriptActionInterface::getUrlTemplateOptions(app);
+        auto secret = TypeScriptActionInterface::getSecretUrlPathForApp(app);
+        try {
+            TypeScriptActionInterface::getCamelCaseAppName(app.lwr());
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err != "APP-ERROR") {
+                rethrow;
+            }
+            return False;
+        }
+        self.info = info;
+        url_template_options = templates;
+        secret_url_path = secret;
+        info_known = True;
+        return True;
+    }
+
+    #! Returns the app's rule for the parts of the connection's URL that are not shown
+    /** @return the rule of the app and not one in the data of a restored connection; @ref True, with which the whole
+        path is masked, if the app is not known in this process or has not been started here yet: no app is started
+    */
+    private:internal auto getSecretUrlPath() {
+        # the app is not set yet while the constructor of the base class checks the options
+        return !app.val() || hasSchemeInfo() ? secret_url_path : True;
+    }
+
+    #! Returns the options whose values the app's URLs have in templates
+    /** They are the app's and not those in the data of a restored connection
+
+        @throw APP-ERROR the app is not known in this process
+    */
+    private:internal *hash<string, bool> getUrlTemplateOptions() {
+        # the app is not set yet while the constructor of the base class checks the options
+        if (app.val()) {
+            getSchemeInfo();
+        }
+        return url_template_options;
     }
 
     #! returns a @ref TypeScriptAppRestClient object
@@ -2608,8 +2651,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     */
     *hash<auto> getConnectionOptions(*hash<auto> rtopts) {
         *hash<auto> opts = orig_opts + rtopts;
-        if (opts && url_template_options) {
-            map opts{$1} = TypeScriptActionInterface::processUrl(opts{$1}, opts, url_template_options),
+        *hash<string, bool> names = getUrlTemplateOptions();
+        if (opts && names) {
+            map opts{$1} = TypeScriptActionInterface::processUrl(opts{$1}, opts, names),
                 ("oauth2_auth_url", "oauth2_token_url"), opts{$1}.val();
         }
         hash<auto!> rv = {
@@ -2682,8 +2726,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     */
     private string getUrlOptionIntern(string url, *bool allow_relative) {
         url = RestConnection::getUrlOptionIntern(url, allow_relative);
-        if (url_template_options) {
-            url = TypeScriptActionInterface::processUrl(url, getConnectionOptions(), url_template_options);
+        if (*hash<string, bool> names = getUrlTemplateOptions()) {
+            url = TypeScriptActionInterface::processUrl(url, getConnectionOptions(), names);
         }
         return url;
     }

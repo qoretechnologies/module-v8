@@ -829,6 +829,9 @@ rest_modifiers: {
       from the app; until the app is started in the process, the information of the connection shows no option value
       and does not start the app
       (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
+    - a restored connection takes the app's rules for the templates and for the masked parts of its URLs from the app;
+      the path of its URL is masked in its information until the app is started in the process
+      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)

@@ -85,7 +85,7 @@ class TsPostAuthStateTest inherits QUnit::Test {
         };
         const Apps = ("state-two", "state-one", "state-code", "state-url", "state-template", "state-nothing",
             "state-first-nothing", "state-second-nothing", "state-fail", "state-none", "state-oauth", "state-fixed",
-            "state-server", "state-answer", "state-option");
+            "state-server", "state-answer", "state-option", "state-rules");
         const OAuth2Options = {
             "oauth2_client_id": "id",
             "oauth2_client_secret": "s",
@@ -126,6 +126,10 @@ class TsPostAuthStateTest inherits QUnit::Test {
         addTestCase("a copy", \copyTest());
         addTestCase("serialized data", \serializedTest());
         addTestCase("a restored connection uses the app's own description", \ownDescriptionTest());
+        addTestCase("a restored connection masks its URL as the app says", \maskTest());
+        addTestCase("a restored connection has the app's templates in its URLs", \urlTemplateTest());
+        addTestCase("a restored connection of an app that is being removed", \removedAppTest());
+        addTestCase("a connection created while its app is removed", \removedWhileCreatedTest());
         addTestCase("a mark of the caller", \callerMarkTest());
         addTestCase("a connection created inside another one's constructor", \nestedTest());
         addTestCase("connections created by several threads", \threadsTest());
@@ -199,6 +203,138 @@ class TsPostAuthStateTest inherits QUnit::Test {
         assertFalse(c.isPostAuthDone());
         # any other value than True: the functions are called
         assertTrue(make("state-two", NOTHING, {"post_auth_done": 1}).isPostAuthDone());
+    }
+
+    #! Returns a connection restored from the data of a connection without one of its members
+    private TypeScriptAppRestConnection restoreWithout(TypeScriptAppRestConnection c, string member) {
+        hash<SerializationInfo> data = c.serializeToData();
+        string key = data._data._index;
+        string cls = (select keys data._index{key}._class_data, $1 =~ /::TypeScriptAppRestConnection$/)[0];
+        # the member is in the data
+        assertTrue(exists data._index{key}._class_data{cls}{member}, member);
+        remove data._index{key}._class_data{cls}{member};
+        return Serializable::deserialize(data);
+    }
+
+    #! Returns a connection of the app with rules for its URLs
+    private static TypeScriptAppRestConnection makeWithRules() {
+        return make("state-rules", OAuth2Options + {"site": "invented-site"},
+            {"url": "tsrest-state-rules://conn.example.com/links/invented-part/api"});
+    }
+
+    maskTest() {
+        TypeScriptAppRestConnection c = TsPostAuthStateTest::makeWithRules();
+        # the part of the URL that is not shown
+        hash<ConnectionInfo> shown = c.getInfo();
+        assertEq("tsrest-state-rules://conn.example.com/links/<masked>/api", shown.url);
+        assertEq("/links/<masked>/api", shown.url_hash.path);
+        assertNRegex("invented-part", sprintf("%y", restoreWithout(c, "secret_url_path").getInfo()));
+        # each call is the first one of its connection: a later one would find the app's rules already
+        hash<string, code<auto(TypeScriptAppRestConnection)>> calls = {
+            "url": auto sub (TypeScriptAppRestConnection conn) { return conn.getInfo().url; },
+            "path": auto sub (TypeScriptAppRestConnection conn) { return conn.getInfo().url_hash.path; },
+            "has": auto sub (TypeScriptAppRestConnection conn) { return conn.hasSecretUrlPath(); },
+            "text": auto sub (TypeScriptAppRestConnection conn) {
+                return conn.scrubSecretUrlText("no answer from /links/invented-part/api");
+            },
+            "value": auto sub (TypeScriptAppRestConnection conn) {
+                return conn.scrubSecretUrlValue({"path": "/links/invented-part/api"});
+            },
+            "line": auto sub (TypeScriptAppRestConnection conn) {
+                return TypeScriptAppRestConnection::scrubRequestUri(conn, "GET /links/invented-part/api HTTP/1.1");
+            },
+        };
+        hash<string, auto> expected = {
+            "url": shown.url,
+            "path": shown.url_hash.path,
+            "has": True,
+            "text": "no answer from /links/<masked>/api",
+            "value": {"path": "/links/<masked>/api"},
+            "line": "GET /links/<masked>/api HTTP/1.1",
+        };
+        foreach hash<auto> i in (calls.pairIterator()) {
+            code<auto(TypeScriptAppRestConnection)> call = i.value;
+            assertEq(expected{i.key}, call(c), i.key);
+            assertEq(expected{i.key}, call(restoreWithout(c, "secret_url_path")), i.key + ", restored");
+        }
+    }
+
+    urlTemplateTest() {
+        TypeScriptAppRestConnection c = TsPostAuthStateTest::makeWithRules();
+        hash<auto> urls = {
+            "oauth2_auth_url": "https://invented-site.example.com/authorize",
+            "oauth2_token_url": "https://invented-site.example.com/token",
+        };
+        assertEq(urls, c.getOAuth2Options(){keys urls});
+        assertEq(urls, restoreWithout(c, "url_template_options").getOAuth2Options(){keys urls});
+        assertEq(urls, restoreWithout(c, "url_template_options").getConnectionOptions(){keys urls});
+    }
+
+    #! The state in the middle of the removal of an app: its name and its rules are gone, its scheme is not yet
+    removedAppTest() {
+        const string App = "state-rules";
+        TypeScriptAppRestConnection c = TsPostAuthStateTest::makeWithRules();
+        TypeScriptAppRestConnection restored = Serializable::deserialize(c.serialize());
+        Class cls = Class::forName("TypeScriptActionInterface::TypeScriptActionInterface");
+        hash<string, hash<auto>> saved = {};
+        foreach string name in ("appcasemap", "app_secret_url_path_map", "atmap") {
+            hash<auto> map0 = cls.getStaticMember(name).getValue();
+            assertTrue(exists map0{App}, name);
+            saved{name} = map0;
+        }
+        {
+            on_exit {
+                map cls.getStaticMember($1.key).setValue($1.value), saved.pairIterator();
+            }
+            map cls.getStaticMember($1.key).setValue($1.value - App), saved.pairIterator();
+            assertTrue(inlist("tsrest-" + App, ConnectionSchemeCache::listSchemes()));
+            # nothing of the path is shown, and nothing is an error
+            hash<ConnectionInfo> info = restored.getInfo();
+            assertEq("tsrest-state-rules://conn.example.com/<masked>", info.url);
+            assertEq("/<masked>", info.url_hash.path);
+            assertEq(("<masked>",), keys (map {$1: True}, info.opts.values()));
+            # a use of the connection needs the app
+            assertThrows("APP-ERROR", \restored.getOAuth2Options());
+        }
+        # the answer was not kept: the same connection has the rules of the app when it is there
+        assertEq("tsrest-state-rules://conn.example.com/links/<masked>/api", restored.getInfo().url);
+        assertEq("https://invented-site.example.com/token", restored.getOAuth2Options().oauth2_token_url);
+    }
+
+    #! No connection is created without the rules of its app if the app is removed at the same time
+    /** The lookup of the app's scheme runs the initialization of a pending scheme, which is the point here where the
+        name of the app goes after the constructor has found it.  The rules go at the same point or are gone already
+    */
+    removedWhileCreatedTest() {
+        const string App = "state-rules";
+        const string Scheme = "tsrest-state-rules";
+        const list<string> Rules = ("app_secret_url_path_map", "atmap");
+        Class cls = Class::forName("TypeScriptActionInterface::TypeScriptActionInterface");
+        hash<string, hash<auto>> saved = map {$1: cls.getStaticMember($1).getValue()}, ("appcasemap",) + Rules;
+        hash<ConnectionSchemeInfo> info = ConnectionSchemeCache::getSchemeEx(Scheme);
+        foreach list<string> before in (Rules, ()) {
+            int calls = 0;
+            {
+                on_exit {
+                    map cls.getStaticMember($1.key).setValue($1.value), saved.pairIterator();
+                    # the scheme is there again if the initialization did not run
+                    ConnectionSchemeCache::getSchemeEx(Scheme);
+                }
+                ConnectionSchemeCache::deregisterScheme(Scheme);
+                ConnectionSchemeCache::registerPendingScheme(Scheme, sub () {
+                    # the constructor has not looked up the name yet if it is gone already
+                    ++calls;
+                    map cls.getStaticMember($1).setValue(saved{$1} - App), keys saved;
+                    ConnectionSchemeCache::registerScheme(Scheme, info);
+                });
+                map cls.getStaticMember($1).setValue(saved{$1} - App), before;
+                assertThrows("APP-ERROR", "not registered any more", \TsPostAuthStateTest::makeWithRules());
+                assertEq(1, calls);
+            }
+            # with the app there, the same connection has its rules
+            assertEq("tsrest-state-rules://conn.example.com/links/<masked>/api",
+                TsPostAuthStateTest::makeWithRules().getInfo().url);
+        }
     }
 
     #! A connection from the URL and the options of another one has the same URL and the same client address
