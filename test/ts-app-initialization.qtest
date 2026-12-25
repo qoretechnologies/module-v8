@@ -439,7 +439,11 @@ class AppInitializationTest inherits QUnit::Test {
                 clear_thread_cancel();
                 cond.setValue(old);
             }
-            assertThrows("THREAD-CANCELLED", \TypeScriptActionInterface::initApp(), (app, True));
+            assertThrows("THREAD-CANCELLED", sub () {
+                # the thread stays cancelled, and each loop raises the error again, also those of QUnit
+                on_exit clear_thread_cancel();
+                TypeScriptActionInterface::initApp(app, True);
+            });
         }
         assertEq((), DataProviderActionCatalog::getInitializationFailures((app,)));
         Queue result();

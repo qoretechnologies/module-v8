@@ -137,15 +137,34 @@ class SchemaTypeBuildTest inherits QUnit::Test {
         return conn.getDataProvider().getChildProviderEx(action);
     }
 
-    #! Calls code in this thread while the thread is cancelled
+    #! Returns the error of a call
+    private static *string callError(code c) {
+        try {
+            c();
+        } catch (hash<ExceptionInfo> ex) {
+            return ex.err;
+        }
+    }
+
+    #! Calls code in this thread while the thread is cancelled, and checks that each of its calls raises the error
+    /** The thread stays cancelled until the code has ended, and each loop raises the error again, also those of QUnit:
+        the code returns the errors of its calls, which are checked when the cancellation has been cleared
+    */
     private callCancelled(code c) {
         Counter never(1);
         int tid = gettid();
-        background cancel_thread(tid);
-        # the wait ends with the cancellation, which stays set
-        assertThrows("THREAD-CANCELLED", \never.waitForZero());
-        on_exit clear_thread_cancel();
-        c();
+        *string wait;
+        list<auto> errors;
+        {
+            on_exit clear_thread_cancel();
+            background cancel_thread(tid);
+            # the wait ends with the cancellation, which stays set
+            wait = callError(\never.waitForZero());
+            errors = c();
+        }
+        assertEq("THREAD-CANCELLED", wait, "the thread is cancelled");
+        assertGt(0, errors.size());
+        map assertEq("THREAD-CANCELLED", $1, "call " + $#), errors;
     }
 
     #! Makes a request as a caller does that takes the fields of the request from the request type
@@ -193,9 +212,11 @@ class SchemaTypeBuildTest inherits QUnit::Test {
         string app = registerApp(Override);
         on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
         AbstractDataProvider prov = sharedProvider(app);
-        callCancelled(sub () {
-            assertThrows("THREAD-CANCELLED", \prov.getRequestType());
-            assertThrows("THREAD-CANCELLED", \prov.getRequestTypeWithOptions(), Request);
+        callCancelled(list<auto> sub () {
+            return (
+                callError(\prov.getRequestType()),
+                callError(sub () { prov.getRequestTypeWithOptions(Request); }),
+            );
         });
         checkRequests(app);
         assertEq(("customer", "extra", "older_than"), sort(keys prov.getRequestType().getFields()));
@@ -214,9 +235,8 @@ class SchemaTypeBuildTest inherits QUnit::Test {
         setMember(prov, "response_type_info", member(prov, "response_type_info") - "type");
         setMember(prov, "res_only_body", False);
         setMember(prov, "response_type_done", False);
-        callCancelled(sub () {
-            assertThrows("THREAD-CANCELLED", \prov.getResponseType());
-            assertThrows("THREAD-CANCELLED", \prov.getResponseType());
+        callCancelled(list<auto> sub () {
+            return (callError(\prov.getResponseType()), callError(\prov.getResponseType()));
         });
         assertEq(("id",), keys connectionProvider(app).getResponseType().getFields());
         assertEq(("id",), keys prov.getResponseType().getFields());
@@ -270,9 +290,7 @@ class SchemaTypeBuildTest inherits QUnit::Test {
         on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
         AbstractDataProvider prov = sharedProvider(app);
         AbstractDataProvider before = connectionProvider(app);
-        callCancelled(sub () {
-            assertThrows("THREAD-CANCELLED", \prov.getRequestType());
-        });
+        callCancelled(list<auto> sub () { return (callError(\prov.getRequestType()),); });
         AbstractDataProvider after = connectionProvider(app);
         AbstractDataProvider copied = after.copy();
         foreach AbstractDataProvider p in ((copied, after, before)) {
