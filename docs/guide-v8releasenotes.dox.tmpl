@@ -17,6 +17,8 @@
       when it is called; a wait for a promise could run them afterwards, without an end if they had none; a call that is
       stopped ends also when its code is run by the conversion of a value, such as a getter of an object given to %Qore,
       and the conversion of a value ends with it
+    - Claude: "list models" and the choice of the model in "send message" read every page of the list; before, they asked
+      for the first page again and again when the service had more models than fit on one page
     - deeply nested values are refused with an error: a value with more than 1,016 levels of lists, hashes, arrays
       or objects in a conversion between %Qore and JavaScript (the levels of conversions nested in one thread are
       counted together; a value of a tenant's call can have 1,000 levels) raises \c JAVASCRIPT-VALUE-ERROR, and a

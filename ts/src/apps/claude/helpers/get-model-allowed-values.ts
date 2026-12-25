@@ -2,7 +2,7 @@ import { IQoreAllowedValue, TQoreGetAllowedValuesFunction } from '@qoretechnolog
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ModelInfo } from '@anthropic-ai/sdk/resources/models';
 import { CLAUDE_CONN_OPTIONS } from '../constants';
-import { createClaudeClient } from './constants';
+import { listClaudeModels } from './list-models';
 
 const mapClaudeItemToAllowedValue = (item: ModelInfo): IQoreAllowedValue<string> => {
   return {
@@ -20,15 +20,5 @@ export const getClaudeModelAllowedValues: TQoreGetAllowedValuesFunction<
     connectionFields: ['token'],
   });
 
-  const client = createClaudeClient(token);
-  let hasMore = true;
-  let models: ModelInfo[] = [];
-
-  while (hasMore) {
-    const response = await client.models.list();
-    models = models.concat(response.data);
-    hasMore = response.has_more;
-  }
-
-  return models.map(mapClaudeItemToAllowedValue);
+  return (await listClaudeModels(token)).map(mapClaudeItemToAllowedValue);
 };

@@ -1,0 +1,246 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# The lists of Claude's models are read page by page: the action "list models" and the choice of the model in "send
+# message", for a tenant and for the host, the host's calls also in a process of the module's server.
+# Run with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT set to the built catalogue (ts/dist/index.js).
+
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires QUnit
+%requires FsUtil
+%requires HttpServer
+%requires Mime
+%requires json
+%requires v8
+%requires ConnectionProvider
+%requires DataProvider
+%requires TypeScriptActionInterface
+%exec-class ClaudeModelListTest
+
+#! Stands in for the service: keeps each request
+class ClaudeService inherits AbstractHttpRequestHandler {
+    public {
+        #! what the service lists: "two": two pages, "same": the first page again and again, "none":
+        #! more models without a position, "endless": always new models
+        string models = "two";
+    }
+
+    private {
+        Mutex m();
+        list<string> requests = ();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        AutoLock al(m);
+        requests += hdr.method + " " + cx.raw_path;
+        # a list that goes on after the limit of the action ends here, so that the test ends
+        if (requests.size() > 150) {
+            return makeResponse(400, make_json({"type": "error", "error": {"type": "made_up", "message": "too many"}}),
+                {"Content-Type": MimeTypeJson});
+        }
+        return makeResponse(200, make_json(getModels((cx.raw_path =~ x/after_id=m([0-9]+)/)[0])),
+            {"Content-Type": MimeTypeJson});
+    }
+
+    private hash<auto> getModel(int no) {
+        return {"type": "model", "id": "m" + no, "display_name": "Model " + no, "created_at": "2026-01-01T00:00:00Z"};
+    }
+
+    #! returns a page of two models; "after" is the number of the model that the last page ended with
+    private hash<auto> getModels(*string after) {
+        int first = models == "same" ? 1 : after.toInt() + 1;
+        return {
+            "data": (getModel(first), getModel(first + 1)),
+            "has_more": models != "two" || first == 1, "first_id": "m" + first,
+            "last_id": models == "none" ? NOTHING : "m" + (first + 1),
+        };
+    }
+
+    #! returns the requests that arrived since the last call
+    list<string> take() {
+        AutoLock al(m);
+        on_exit requests = ();
+        return requests;
+    }
+}
+
+class ClaudeModelListTest inherits QUnit::Test {
+    private {
+        #! the app under a name of its own, as the catalogue has it too; the test's server takes the place of the service
+        const Catalogue = "
+(() => {
+    const local = (url) => String(url).replace('https://api.anthropic.com/', '%s/');
+    const send = globalThis.fetch;
+    globalThis.fetch = (url, opts) => send(local(url), opts);
+    exports.actionsCatalogue = {
+        registerAppActions(api) {
+            require('%s/index.js').actionsCatalogue.loadAppFromPath(api, '%s/ClaudeListTest.js');
+        },
+    };
+})();
+";
+
+        const App = "
+const app_function = require('%s/apps/claude').default;
+exports.default = (locale) => {
+    const app = app_function(locale);
+    const name = 'ClaudeListTest';
+    return {...app, name, rest: {...app.rest, url: 'tsrest-claudelisttest://api.anthropic.com'},
+        actions: app.actions.map((action) => ({...action, app: name}))};
+};
+";
+
+        const Code = "%requires TypeScriptActionInterface
+auto sub run(object conn, string name, auto opts) {
+    return conn.getDataProvider().getChildProviderEx(name).doRequest(opts);
+}
+# the message is a part of the key of the module's cache
+auto sub values(object conn, string message) {
+    object prov = conn.getDataProvider().getChildProviderEx('send_message');
+    return prov.getReferenceData('model', {'message': message});
+}
+";
+
+        *string dist;
+        TmpDir tmp();
+        HttpServer server;
+        ClaudeService service();
+        JavaScriptProgramPool pool;
+        hash<string, TypeScriptAppRestConnection> conns;
+        hash<string, Program> programs;
+        list<string> names = ("tenant", "host");
+    }
+
+    constructor() : QUnit::Test("ClaudeModelList", "1.0", \ARGV) {
+        dist = ENV.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT ? dirname(ENV.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT) : NOTHING;
+        if (!dist || !is_dir(dist + "/apps/claude")) {
+            dist = NOTHING;
+        }
+        addTestCase("the list of models", \modelsTest());
+        addTestCase("the value list of the models", \valuesTest());
+        addTestCase("the models from the process server", \processTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        if (!dist) {
+            return;
+        }
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("service", service);
+        string url = sprintf("http://127.0.0.1:%d", server.addListener(<HttpListenerOptionInfo>{
+            "node": "127.0.0.1", "service": 0}).port);
+        string script = tmp.path + "/catalogue.js";
+        string source = sprintf(Catalogue, url, dist, tmp.path);
+        writeFile(script, source);
+        writeFile(tmp.path + "/ClaudeListTest.js", sprintf(App, dist));
+        # the host's calls need the timer of the time limit, as in the module's own code: it keeps the event loop running
+        pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { let t; try { "
+            "return await Promise.race([typeof p === 'function' ? p() : p, new Promise((r, j) => { "
+            "t = setTimeout(() => j(new Error('time limit')), d); })]); } finally { clearTimeout(t); } }\n" + source,
+            script, sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (tmp.path, dist, realpath(dirname(dist) + "/node_modules")), pool);
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            return conn.name == "host" ? NOTHING : {"tenant": "7", "connection": conn.name,
+                "conn_opts": {"url": conn.real_url} + conn.getRealOptions()};
+        });
+        # for the processes of the module's server: the app, and the module of this source tree
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("QORE_MODULE_DIR", get_script_dir() + "/../qlib"
+            + ((*string dirs = getenv("QORE_MODULE_DIR")).val() ? ":" + dirs : ""));
+        TypeScriptActionInterface::initApp("ClaudeListTest", True);
+        foreach string name in ("tenant", "host") {
+            conns{name} = new TypeScriptAppRestConnection({
+                "name": name,
+                "url": "tsrest-claudelisttest://api.anthropic.com",
+                "opts": {"token": "made-up"},
+            } + (name == "host" ? {"sandboxed": False} : {}));
+            Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+            p.parse(Code, name);
+            if (name == "tenant") {
+                SandboxManager sm();
+                sm.setNetworkDefaultPolicy(True);
+                if (V8::SandboxCapture::hasIsolationDomains()) {
+                    call_object_method(sm, "setIsolationDomain", "7");
+                }
+                p.setSandboxManager(sm);
+            }
+            programs{name} = p;
+        }
+    }
+
+    globalTearDown() {
+        delete server;
+    }
+
+    private static writeFile(string file, string content) {
+        File f();
+        f.open2(file, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        f.write(content);
+    }
+
+    private checkCatalogue() {
+        if (!dist) {
+            testSkip("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT is not set to a built catalogue");
+        }
+    }
+
+    #! lists the models for the tenant and for the host
+    private listModels(code get) {
+        on_exit service.models = "two";
+        foreach string name in (names) {
+            service.models = "two";
+            service.take();
+            assertEq(("m1", "m2", "m3", "m4"), get(name), name);
+            assertEq(("GET /v1/models", "GET /v1/models?after_id=m2"), service.take(), name);
+
+            # the service announces more models: the first page again, no position to go on from, always new ones
+            foreach hash<auto> i in (({"models": "same", "requests": 2}, {"models": "none", "requests": 1},
+                {"models": "endless", "requests": 100})) {
+                service.models = i.models;
+                string error = "none";
+                try {
+                    get(name);
+                } catch (hash<ExceptionInfo> ex) {
+                    error = ex.desc;
+                }
+                string label = name + " " + i.models;
+                assertRegex(i.models == "endless" ? "cut after 100 pages" : "not where they start", error, label);
+                assertEq(i.requests, service.take().size(), label);
+            }
+        }
+    }
+
+    modelsTest() {
+        checkCatalogue();
+        listModels(list<auto> sub (string name) {
+            return map $1.id, programs{name}.callFunction("run", conns{name}, "list_models", {});
+        });
+    }
+
+    valuesTest() {
+        checkCatalogue();
+        listModels(list<auto> sub (string name) {
+            return map $1.value, programs{name}.callFunction("values", conns{name}, get_random_string());
+        });
+    }
+
+    #! the calls of the host, made in a process of the module's server
+    processTest() {
+        checkCatalogue();
+        assertTrue(TypeScriptActionInterface::startServer());
+        on_exit TypeScriptActionInterface::shutdownServer();
+        list<string> all = names;
+        on_exit names = all;
+        names = ("host",);
+        modelsTest();
+        valuesTest();
+    }
+}
