@@ -29,7 +29,14 @@ exports.actionsCatalogue = {
         // the options and the type depend on the path, and have a field with the name of the connection
         api.registerAction({...base("typed"), "action_code": 2,
             "options": {"path": opt("path", {"get_dependent_options": async (ctx) => {
-                const name = (await get(ctx, "/" + ctx.opts.path)).replace(/[^A-Za-z0-9]/g, "_");
+                let path = ctx.opts.path;
+                // a child that is slow before it makes the request of the path: "/slow" is answered when the test
+                // wants it
+                if (path.startsWith("slow-")) {
+                    await get(ctx, "/slow");
+                    path = path.slice(5);
+                }
+                const name = (await get(ctx, "/" + path)).replace(/[^A-Za-z0-9]/g, "_");
                 return {[name]: opt(name)};
             }})},
             "api_function": async (obj, opts, ctx) => await get(ctx, "/quick")});

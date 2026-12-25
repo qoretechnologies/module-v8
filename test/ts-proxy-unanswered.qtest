@@ -29,7 +29,8 @@
 %exec-class TsProxyUnansweredTest
 
 %ifndef MISSING_EXTERNAL_MODULE
-#! answers with the path and the name in the request; "/hold" is answered when the test releases it
+#! answers with the path and the name in the request; "/hold" is answered when the test releases it, and so are
+#! "/wait" and "/slow", which are not reported as held
 class AnswerHandler inherits AbstractHttpRequestHandler {
     public {
         #! the names of the held requests, in the order of their arrival
@@ -57,6 +58,8 @@ class AnswerHandler inherits AbstractHttpRequestHandler {
         string what = regex_subst(hdr.path, "^/", "");
         if (what == "hold") {
             held.push(name);
+            getRelease(name).get(TsProxyUnansweredTest::Guard);
+        } else if (what == "wait" || what == "slow") {
             getRelease(name).get(TsProxyUnansweredTest::Guard);
         }
         if (what == "count") {
@@ -258,14 +261,19 @@ class TsProxyUnansweredTest inherits QUnit::Test {
                         {"path": p});
                 return select keys h, $1 != "path";
             };
-            setenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS", "1000");
-            string a = what + "-a";
-            assertThrows("SOCKET-TIMEOUT", get, (a, "hold"));
-            unsetenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS");
-            assertEq(a, AnswerHandler::held.get(Guard));
-            AnswerHandler::setReleased(a);
-            assertEq("quick b", call("b"), what + ": the same thread");
-            assertEq("quick c", start(auto sub () { return call("c"); }).q.get(Guard).rv, what + ": another thread");
+            # the child waits for the answer of the app's request, or is slow before it makes the request: the reply
+            # does not come within the limit in either case, and the test does not wait for the child to make the
+            # request, which it may not do before the limit has passed and the child has been ended
+            foreach string how in ("wait", "slow-wait") {
+                string a = what + "-" + how;
+                setenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS", "1000");
+                assertThrows("SOCKET-TIMEOUT", get, (a, how), a);
+                unsetenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS");
+                # the requests of the child that has been ended are answered, if it made them
+                map AnswerHandler::setReleased(a), xrange(1, 2);
+                assertEq("quick b", call("b"), a + ": the same thread");
+                assertEq("quick c", start(auto sub () { return call("c"); }).q.get(Guard).rv, a + ": another thread");
+            }
         }
     }
 
@@ -762,7 +770,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
             if (stage == "told") {
                 hash<auto> d = start(auto sub () { delete proxy; });
                 try {
-                    destroyed.push({"told": v} + d.q.get(15s));
+                    destroyed.push({"told": v} + d.q.get(Guard));
                 } catch (hash<ExceptionInfo> ex) {
                     destroyed.push({"err": ex.err});
                 }
