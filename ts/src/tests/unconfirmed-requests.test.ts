@@ -3,6 +3,7 @@
 
 import {
   getUnconfirmedError,
+  sendWriteOnce,
   stopIfUnconfirmed,
   UnconfirmedRequestError,
   wasNeverSent,
@@ -10,6 +11,7 @@ import {
 import { SendMessageCommand } from '@aws-sdk/client-sqs';
 import { createSQSClient } from '../apps/amazon-sqs/helpers/constants';
 import { inventedConnection } from './helpers/invented-values';
+import { writeOnce } from '../global/helpers/aws-write-once';
 import { answerOf } from './helpers/writing-calls';
 import { IScenario, StandInService, TOutcome } from './helpers/stand-in-service';
 
@@ -165,6 +167,35 @@ describe('a request that only reads is sent again', () => {
   });
 });
 
+it.each<TCall>([
+  ['outlook', 'list-contacts', {}],
+  ['active-directory', 'get_user', { user_id: 'u' }],
+  ['teams', 'new-chat-message', { chatId: 'c' }],
+])(
+  '%s %s, which only reads, never says that it may have been carried out',
+  async (app, action, opts) => {
+    const { reads, error, result } = await run(app, action, opts, { read: () => 503 });
+    expect(reads.length).toBeGreaterThan(1);
+    expect(`${error?.message} ${JSON.stringify(result)}`).not.toContain(TEXT);
+  }
+);
+
+it.each([
+  ['86400', 60000],
+  ['Fri, 31 Dec 2999 23:59:59 GMT', 60000],
+  ['7', 7000],
+])('waits at most a minute after 429 with "retry-after: %s"', async (retryAfter, expected) => {
+  const waits: (number | undefined)[] = [];
+  jest.spyOn(global, 'setTimeout').mockImplementation(((next: () => void, delay?: number) => {
+    waits.push(delay);
+    next();
+  }) as any);
+  const send = jest.fn().mockRejectedValueOnce(new Error('refused')).mockResolvedValue('sent');
+  await expect(sendWriteOnce(send, () => ({ status: 429, retryAfter }))).resolves.toBe('sent');
+  expect(waits).toEqual([expected]);
+  expect(send).toHaveBeenCalledTimes(2);
+});
+
 describe('Amazon', () => {
   const failure = (code: string) => () =>
     `<ErrorResponse><Error><Type>Sender</Type><Code>${code}</Code><Message>m</Message></Error></ErrorResponse>`;
@@ -292,6 +323,36 @@ describe('Amazon', () => {
     expect(error?.message).toContain(TEXT);
   });
 
+  it('has no such limit for a message that the service refused as one too many', async () => {
+    const start = Date.now();
+    const { writes } = await run('amazon-ses', 'send_email', mail, {
+      write: (count) => {
+        jest.spyOn(Date, 'now').mockReturnValue(start + count * 120000);
+        return 400;
+      },
+      answer: failure('Throttling'),
+    });
+    expect(writes).toHaveLength(3);
+  });
+
+  it.each<[string | undefined, boolean]>([
+    ['r', false],
+    [undefined, true],
+  ])(
+    'CloudFront invalidation with the reference %s: ends the action: %s',
+    async (reference, ends) => {
+      let add: any;
+      writeOnce({ middlewareStack: { addRelativeTo: (middleware: any) => (add = middleware) } });
+      const failed = { $metadata: { httpStatusCode: 503 }, message: 'the error of the library' };
+      const send = add(() => Promise.reject(failed), { commandName: 'CreateInvalidationCommand' });
+      const error = await send({
+        input: { InvalidationBatch: { CallerReference: reference } },
+      }).catch((e: any) => e);
+      expect(error.message.includes(TEXT)).toBe(ends);
+      expect(error === failed).toBe(!ends);
+    }
+  );
+
   it('counts the time of each request by itself', async () => {
     const start = Date.now();
     const client = createSQSClient({ access_key_id: 'k', secret_access_key: 's' });
@@ -396,6 +457,18 @@ describe('an action that writes several times', () => {
       expect(error?.message).toContain(
         'Done before this request: the channel was updated, members added: 1, members removed: 0'
       );
+    });
+
+    it('ends after an unconfirmed removal and says what was done', async () => {
+      const { writes, error } = await run(
+        'teams',
+        'update-channel',
+        { ...opts, removeMembers: ['3', '4'] },
+        { answer, write: (count) => (count === 4 ? 503 : 200) }
+      );
+      expect(writes).toHaveLength(4);
+      expect(error?.message).toContain(TEXT);
+      expect(error?.message).toContain('members added: 2, members removed: 0');
     });
 
     it('skips a member that the service refuses', async () => {
