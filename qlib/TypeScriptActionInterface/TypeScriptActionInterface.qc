@@ -2420,7 +2420,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         return initmap{app} || app_registered{app};
     }
 
-    #! Refuses a restricted caller an app; used by the app's connections
+    #! Refuses a restricted caller an app; used by the app's connections and data providers and by the tenant runner
     /** The connection scheme of an app is registered before the app, so a connection can exist of an app that could
         not start and whose declarations are not known.  The declarations of an app that has started are checked here,
         too
@@ -4703,8 +4703,16 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         action.path = "/" + action.action;
     }
 
+    #! Returns the data provider of an app
     /** The caller gets a copy of the provider: the provider itself is process-wide and serves every caller
         (qoretechnologies/qore#6749)
+
+        @param app the name of the app
+
+        @return the data provider of the app, without a connection
+
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app; see
+        @ref typescriptactioninterface_external_io
     */
     static TypeScriptActionAppDataProvider getAppDataProvider(string app) {
         if (appmap{app}) {
@@ -4719,15 +4727,37 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
 
     #! Returns the process-wide provider of an app, for the module's own code
     private:internal static TypeScriptActionAppDataProvider getSharedAppDataProvider(string app) {
-        return TsaiProcessState::Internal.appShared(TypeScriptActionInterface::getAppDataProvider(app));
+        if (appmap{app}) {
+            # see getAppDataProvider()
+            TypeScriptActionInterface::initAppUnchecked(app);
+        }
+        return TsaiProcessState::Internal.rootGetShared(app.lwr());
     }
 
+    #! Returns the data provider of an app with a connection of the app
+    /** @param app the name of the app in lower case
+        @param conn the connection
+
+        @return the data provider of the app
+
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app; see
+        @ref typescriptactioninterface_external_io
+    */
     static TypeScriptActionAppDataProvider getDataProvider(string app, TypeScriptAppRestConnection conn) {
         TypeScriptActionInterface::checkRootUnchecked();
         TypeScriptActionAppDataProvider parent = cast<TypeScriptActionAppDataProvider>(root.getChildProviderEx(app));
         return parent.copyWithParent(parent, conn);
     }
 
+    #! Returns the data provider of an app with a REST connection
+    /** @param app the name of the app in lower case
+        @param conn the connection
+
+        @return the data provider of the app
+
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app; see
+        @ref typescriptactioninterface_external_io
+    */
     static TypeScriptActionAppDataProvider getDataProvider(string app, RestConnection conn) {
         TypeScriptActionInterface::checkRootUnchecked();
         TypeScriptActionAppDataProvider parent = cast<TypeScriptActionAppDataProvider>(root.getChildProviderEx(app));

@@ -11,14 +11,30 @@
 %requires ProviderIndexUtil
 %requires ConnectionProvider
 %requires DataProvider
+%requires HttpServer
+%requires RestClient
 %requires json
 
 %exec-class AppFirstUseChild
+
+#! The service of the apps with a REST schema: answers each request with its path
+class PathHandler inherits AbstractHttpRequestHandler {
+    hash<HttpResponseInfo> handleRequest(HttpListenerInterface listener, Socket s, hash<auto> cx,
+            hash<auto> hdr, *data b) {
+        return <HttpResponseInfo>{
+            "code": 200,
+            "body": make_json({"id": cx.path ?? hdr.path, "values": ("one", "two")}),
+            "hdr": {"Content-Type": "application/json"},
+        };
+    }
+}
 
 class AppFirstUseChild {
     public {
         #! the code of the callers: each function returns the result, or the error code
         const Source = "%modern
+%requires RestClient
+%requires TypeScriptActionInterface
 %requires DataProvider
 %requires ConnectionProvider
 auto sub open(AbstractConnection conn, string action) {
@@ -66,6 +82,125 @@ hash<auto> sub uses(AbstractConnection conn) {
 }
 bool sub is_sandboxed() {
     return SandboxManager::isRestricted();
+}
+# the functions of the module that return a provider, called directly; the connection is the caller's own
+hash<auto> sub direct(string app, string how) {
+    hash<auto> h = {};
+    try {
+        AbstractDataProvider prov;
+        string scheme = \"tsrest-\" + app.lwr();
+        # only the request, without the list of the actions
+        bool request_only = how =~ /-request$/;
+        how =~ s/-request$//;
+        # the lookup starts the app: these functions and the class of the connection need it
+        if (how != \"app\") {
+            ConnectionSchemeCache::getSchemeEx(scheme);
+        }
+        switch (how) {
+            case \"app\":
+                prov = TypeScriptActionInterface::TypeScriptActionInterface::getAppDataProvider(app);
+                break;
+            case \"own\":
+                prov = TypeScriptActionInterface::TypeScriptActionInterface::getDataProvider(app.lwr(),
+                    new TypeScriptActionInterface::TypeScriptAppRestConnection({
+                        \"name\": \"own\",
+                        \"url\": scheme + \"://app.example.com\",
+                    }));
+                break;
+            case \"rest\":
+                prov = TypeScriptActionInterface::TypeScriptActionInterface::getDataProvider(app.lwr(),
+                    new RestClient::RestConnection({\"name\": \"own\", \"url\": \"rest://app.example.com\"}));
+                break;
+        }
+        h.provider = \"provider\";
+        if (!request_only) {
+            h.names = (map 1, prov.getChildProviderNames(), $1 =~ /^action/).size();
+        }
+        h.request = prov.getChildProviderEx(\"action1\").doRequest({});
+    } catch (hash<ExceptionInfo> ex) {
+        h{h.provider ? \"request\" : \"provider\"} = ex.err;
+        h.text = ex.desc;
+    }
+    return h;
+}
+# the uses of providers that the caller got from other code
+hash<auto> sub handed(AbstractDataProvider prov, hash<auto> actions) {
+    hash<string, code> todo = {
+        \"names\": auto sub () { return (map 1, prov.getChildProviderNames(), $1 =~ /^action/).size(); },
+        \"summary\": auto sub () {
+            return (map 1, prov.getChildProviderSummaryInfo(), $1.name =~ /^action/).size();
+        },
+        \"child\": auto sub () { return prov.getChildProviderEx(\"action1\").getName(); },
+        \"function\": auto sub () { return actions.action1.doRequest({}); },
+        \"schema\": auto sub () { return actions.list.doRequest({}).id; },
+        \"values\": auto sub () { return map $1.value, actions.pick.getReferenceData(\"opt\", {}); },
+        \"generic\": auto sub () {
+            AbstractDataProvider api = prov.getChildProviderEx(AbstractDataProvider::GenericApiCallChildName);
+            return api.doRequest({\"method\": \"GET\", \"path\": \"/generic\"}).body.id;
+        },
+    };
+    hash<auto> h = {};
+    foreach hash<auto> i in (todo.pairIterator()) {
+        try {
+            h{i.key} = i.value();
+        } catch (hash<ExceptionInfo> ex) {
+            h{i.key} = ex.err;
+            h.text{i.key} = ex.desc;
+        }
+    }
+    return h;
+}
+# the root provider's list of the apps, and an app's provider from it
+hash<auto> sub listing(string app, AbstractDataProvider root) {
+    hash<auto> h = {};
+    try {
+        h.root = (map $1.name, root.getChildProviderSummaryInfo(), $1.name == app.lwr())[0];
+        h.child = root.getChildProviderEx(app.lwr()).getName();
+    } catch (hash<ExceptionInfo> ex) {
+        h{h.root ? \"child\" : \"root\"} = ex.err;
+        h.text = ex.desc;
+    }
+    return h;
+}
+# the tenant runner's functions that take the name of an app
+hash<auto> sub runner(string app, string other) {
+    hash<TypeScriptActionInterface::TsTenantContext> ctx(<TypeScriptActionInterface::TsTenantContext>{
+        \"tenant\": \"first-use\",
+    });
+    hash<string, code> todo = {
+        \"info\": auto sub () {
+            return TypeScriptActionInterface::TenantActionRunner::getActionInfo(ctx, app, \"action1\").action;
+        },
+        \"exec\": auto sub () {
+            return TypeScriptActionInterface::TenantActionRunner::exec(ctx, app, \"action1\", {});
+        },
+        # an API action, so that nothing is started: the error of an app that the caller can use names the action
+        \"events\": auto sub () {
+            return TypeScriptActionInterface::TenantActionRunner::startEvents(ctx, app, \"action1\");
+        },
+        # a call that the caller makes itself, with the function of the app and the name of the other one
+        \"dispatch\": auto sub () {
+            return TypeScriptActionInterface::TenantActionRunner::dispatch(
+                new RestClient::RestConnection({\"name\": \"own\", \"url\": \"rest://app.example.com\"}),
+                <TypeScriptActionInterface::AsyncCallInfo>{
+                    \"key\": \"app-\" + app + \"-action1-api_function\",
+                    \"app\": other,
+                    \"type\": \"api_function\",
+                    \"label\": \"own call\",
+                    \"async_call\": auto sub () {},
+                });
+        },
+    };
+    hash<auto> h = {};
+    foreach hash<auto> i in (todo.pairIterator()) {
+        try {
+            h{i.key} = i.value();
+        } catch (hash<ExceptionInfo> ex) {
+            h{i.key} = ex.err;
+            h.text{i.key} = ex.desc;
+        }
+    }
+    return h;
 }
 auto sub summary(AbstractConnection conn) {
     try {
@@ -156,6 +291,27 @@ auto sub summary(AbstractConnection conn) {
             case "uncontrolled": rv += uncontrolled(app); break;
             case "replaced": rv += replaced(); break;
             case "unstarted": rv += unstarted(app, other); break;
+            case "direct": rv += direct(app, other); break;
+            case "handed": rv += handed(app, other); break;
+            case "listing":
+            case "runner": {
+                setResolver();
+                list<auto!> args = (app,);
+                if (scenario == "listing") {
+                    # the factory refuses sandboxed code the root provider: trusted code gives it to the callers
+                    args += DataProvider::getFactoryObjectFromString("ts-actions{}");
+                } else {
+                    # the lookup starts the other app
+                    connection(other);
+                    args += other;
+                }
+                # the sandboxed call starts the app
+                rv.started_before = registered(app);
+                rv.sandboxed = sandboxed.callFunctionArgs(scenario, args);
+                rv.trusted = trusted.callFunctionArgs(scenario, args);
+                rv.sandboxed_again = sandboxed.callFunctionArgs(scenario, args);
+                break;
+            }
         }
         if (!rv.registered) {
             rv.registered = registered("FirstUse");
@@ -166,12 +322,12 @@ auto sub summary(AbstractConnection conn) {
         printf("%s\n", make_json(rv));
     }
 
-    private AbstractConnection connection(string app) {
+    private AbstractConnection connection(string app, *hash<auto> opts) {
         string scheme = "tsrest-" + app.lwr();
         return ConnectionSchemeCache::getSchemeEx(scheme).cls.newObject({
             "name": "first-use",
             "url": scheme + "://app.example.com",
-        });
+        } + (opts ? {"opts": opts} : {}));
     }
 
     #! the number of actions of the app in the catalogue; initializes nothing
@@ -213,19 +369,77 @@ auto sub summary(AbstractConnection conn) {
 
     #! an app that declares I/O that a sandbox does not control
     private hash<auto> uncontrolled(string app) {
-        # the sandboxed calls run for this tenant, which has the isolation domain of the sandbox
-        call_static_method("TypeScriptActionInterface::TenantActionRunner", "setTenantContextResolver",
-            *hash<auto> sub (AbstractConnection conn) {
-                if (SandboxManager::isRestricted()) {
-                    return {"tenant": "first-use", "connection": conn.name, "conn_opts": conn.getRealOptions()};
-                }
-            });
+        setResolver();
         AbstractConnection conn = connection(app);
         return {
             "sandboxed": sandboxed.callFunction("uses", conn),
             "trusted": trusted.callFunction("uses", conn),
             "registered": registered(app),
         };
+    }
+
+    #! the sandboxed calls run for this tenant, which has the isolation domain of the sandbox
+    private setResolver() {
+        call_static_method("TypeScriptActionInterface::TenantActionRunner", "setTenantContextResolver",
+            *hash<auto> sub (AbstractConnection conn) {
+                if (SandboxManager::isRestricted()) {
+                    return {"tenant": "first-use", "connection": conn.name, "conn_opts": conn.getRealOptions()};
+                }
+            });
+    }
+
+    #! the functions of the module that return a provider, called directly by both callers
+    private hash<auto> direct(string app, string how) {
+        setResolver();
+        # assigned member by member: a literal's inferred value type would refuse the later members
+        hash<auto> rv = {};
+        # the sandboxed call starts the app
+        rv.started_before = registered(app);
+        rv.sandboxed = sandboxed.callFunction("direct", app, how);
+        rv.trusted = trusted.callFunction("direct", app, how);
+        # the app has started
+        rv.sandboxed_again = sandboxed.callFunction("direct", app, how);
+        return rv;
+    }
+
+    #! providers that trusted code gives to sandboxed code; the app has a REST schema and a service in this process
+    /** @param app the app
+        @param how the connection of the providers: "own": one of the app, "rest": a REST connection, which does not
+        check the app itself
+    */
+    private hash<auto> handed(string app, string how) {
+        HttpServer server();
+        on_exit server.stop();
+        server.setDefaultHandler("path", new PathHandler());
+        # the connections of the apps use HTTPS; the test has made the key and the certificate
+        string dir = dirname(getenv("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT"));
+        SSLPrivateKey key(ReadOnlyFile::readTextFile(dir + "/key.pem"));
+        SSLCertificate cert(ReadOnlyFile::readTextFile(dir + "/cert.pem"));
+        int port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0, "key": key,
+            "cert": cert, "enable_h3": False}).port;
+        # the catalogue reads it when it loads the app
+        setenv("FIRST_USE_URL", sprintf("https://127.0.0.1:%d", port));
+        setResolver();
+        SandboxManager sm = sandboxed.getSandboxManager();
+        sm.setNetworkDefaultPolicy(True);
+        AbstractConnection conn = connection(app, {"ssl_verify_cert": False});
+        AbstractDataProvider prov = how == "own"
+            ? conn.getDataProvider()
+            : call_static_method("TypeScriptActionInterface::TypeScriptActionInterface", "getDataProvider", app.lwr(),
+                new RestConnection({
+                    "name": "rest",
+                    "url": sprintf("rests://127.0.0.1:%d", port),
+                    "opts": {"ssl_verify_cert": False},
+                }));
+        hash<auto> actions = {};
+        map actions{$1} = prov.getChildProviderEx($1), ("action1", "list", "pick");
+        hash<auto> rv = {};
+        rv.sandboxed = sandboxed.callFunction("handed", prov, actions);
+        rv.trusted = trusted.callFunction("handed", prov, actions);
+        # another name in the public member does not make it another app
+        actions.list.app = "FirstUseSandboxAwareSchema";
+        rv.renamed = sandboxed.callFunction("handed", prov, actions).schema;
+        return rv;
     }
 
     #! an app that is removed and registered again with another declaration

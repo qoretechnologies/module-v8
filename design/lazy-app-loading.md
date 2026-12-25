@@ -157,10 +157,19 @@ paths of the host; the pending scheme is registered again, so the next lookup fi
 A start registers the app's connection scheme only when the options of its connections are in place, as users can look
 the scheme up while the module starts the app in the background.
 
-The app's connections check the app's own declarations, too (`checkAppAccess()`): restricted code is refused an app with
-`external_io` and without `sandbox_aware`. A connection can be used while another thread completes the start of its app:
-it is refused if the declarations are not known yet, or the app has failed. `getDataProvider()` can start the app
-itself, or wait for its start, so it checks the declarations again when the app has started.
+The module checks the app's own declarations, too (`checkAppAccess()`): restricted code
+(`SandboxManager::isRestricted()`) is refused an app with `external_io` and without `sandbox_aware`. The checks:
+- the app's connections. A connection can be used while another thread completes the start of its app: it is refused if
+  the declarations are not known yet, or the app has failed;
+- the root provider (`TypeScriptActionRootDataProvider::getChildProviderImpl()`), where every caller gets the provider
+  of an app: `getAppDataProvider()`, `getDataProvider()`, a connection and the factory. The call can start the app, or
+  wait for its start, so the check comes after it. The module's own code gets the shared provider without a check
+  (`getSharedAppDataProvider()`);
+- each use of a provider that the caller got from other code, or before the app was registered again: the list and the
+  children of the app's provider, `TenantActionRunner::dispatch()` for the app's functions, and the requests that the
+  module makes itself for REST schema actions, Google actions, reference data and generic API calls, which do not reach
+  `dispatch()`;
+- `TenantActionRunner::getAction()`, for the runner's functions that take the name of an app.
 
 Tests: `test/ts-failed-app.qtest`, `test/ts-app-first-use.qtest`.
 

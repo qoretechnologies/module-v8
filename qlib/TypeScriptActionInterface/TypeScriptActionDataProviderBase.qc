@@ -76,6 +76,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             "clearAppCache": \TypeScriptActionDataProviderBase::clearAppCacheUnchecked(),
             "getLogins": \TypeScriptActionDataProviderBase::getLogins(),
             "getCleanText": \TypeScriptActionDataProviderBase::getCleanText(),
+            "baseCheckCallerAccess": \TypeScriptActionDataProviderBase::checkCallerAccessInternal(),
         });
 
         #! The logins that are removed from the text of an error, in the order in which they are applied
@@ -140,20 +141,28 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         const MaxArgumentDepth = 8;
     }
 
+    private:internal {
+        #! The app that the callers of the provider must be allowed to use; unlike "app", no caller can change it
+        string access_app;
+    }
+
     #! Creates the object from the arguments
     constructor(string name, string app) : ActionFunctionContext(app) {
         self.name = name;
+        access_app = self.app;
     }
 
     #! Creates the object from the arguments
     constructor(RestConnection conn, string name) : ActionFunctionContext(conn.getAppName()) {
         self.name = name;
+        access_app = self.app;
         self.conn = conn;
     }
 
     #! Creates the object from the arguments
     constructor(string name, ActionFunctionContext fctx) : ActionFunctionContext(fctx) {
         self.name = name;
+        access_app = self.app;
     }
 
     #! Copies the object
@@ -314,6 +323,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         app-specific grant checks and signing as calls from the app root.
     */
     private *object getRestClientForGenericCallImpl() {
+        checkCallerAccess();
         return conn ? conn.get(False) : NOTHING;
     }
 
@@ -1260,6 +1270,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             on_error rethrow $1.err, sprintf("%s (l: %y)", $1.desc, TypeScriptProxy::valueNames(l));
             return map cast<hash<AllowedValueInfo>>($1), l;
         } else if (*hash<RestGetAllowedValuesInfo> ref_rest = romap{type}) {
+            checkCallerAccess();
             if (!rest) {
                 checkRestClient(action_opts);
             }
@@ -1519,8 +1530,26 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         return type;
     }
 
+    #! Refuses a restricted caller a request of an app that it may not use
+    /** For the requests that the module makes itself with the connection, without a function of the app; the calls of
+        the app's functions are checked in TenantActionRunner::dispatch()
+
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app
+    */
+    private:internal checkCallerAccess() {
+        if (SandboxManager::isRestricted()) {
+            TsaiProcessState::Internal.checkAppAccess(access_app);
+        }
+    }
+
+    #! See checkCallerAccess(); for the other data providers of the module
+    private:internal static checkCallerAccessInternal(TypeScriptActionDataProviderBase prov) {
+        prov.checkCallerAccess();
+    }
+
     #! Check and assign REST client
     private synchronized checkRestClient(*hash<auto> action_opts) {
+        checkCallerAccess();
         if (!rest) {
             rest = conn.get();
         }

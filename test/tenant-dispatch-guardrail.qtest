@@ -50,6 +50,9 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 "initialized = call_function(init_app_registration, app, do_actions);": "the registration of an app",
                 "return actionmap{app}{action} && call_function(init_action_registration, app, action);":
                     "the registration of an action",
+                # createRoot() takes no argument, and "create_root" is private to the class and set only where it is
+                # declared, so that no caller can give another code
+                "call_function(create_root);": "the creation of the root provider, as a trusted build",
             },
             "TypeScriptActionApiWithSchemaDataProvider.qc": {
                 # the module's own functions as trusted builds, with names only (qoretechnologies/qore#9872)

@@ -237,11 +237,11 @@ class TenantProcessWideStateTest inherits QUnit::Test {
                 "are qoretechnologies/qore#7185 item B",
             # providers and schemas of the caller's own
             "TypeScriptActionInterface::getAppDataProvider": "sandboxed code gets a copy of the app's provider "
-                "(qoretechnologies/qore#6749)",
+                "(qoretechnologies/qore#6749), or is refused the app (ts-app-first-use.qtest)",
             "TypeScriptActionInterface::getCamelCaseAppName": "the name of an app of the catalogue; the error lists "
                 "the apps only for trusted code (qoretechnologies/qore#6749)",
             "TypeScriptActionInterface::getDataProvider": "a copy of an app's provider with the caller's own "
-                "connection",
+                "connection, or the app is refused (ts-app-first-use.qtest)",
             "TypeScriptActionRecordBasedDataProvider::getDataProviderInfo": "builds the information from its "
                 "arguments, of a type that only the module can create",
             # the creation of types and fields from the arguments; a call that they register for sandboxed code stays

@@ -166,8 +166,9 @@ api.registerApp({ ...myApp, external_io: true });
 
     Sandboxed code is refused an app that sets \c external_io without \c sandbox_aware, with an
     \c APP-SANDBOX-ACCESS-DENIED exception that has the name of the app.  This applies to the app's actions in the
-    action catalog and to its connections, with their clients and data providers, no matter which code started the app
-    or when the connection was made.  Trusted code is never refused.
+    action catalog, to its connections with their clients, to its data providers and to its actions in the tenant
+    runner, no matter which code started the app, made the connection or got the data provider.  These rules do not
+    refuse trusted code; an app that cannot be started gives trusted code its error.
 
     @note %Qore checks a connection also by its module: when such an app has been started, sandboxed code is refused
     the connections of all apps of this module.
@@ -557,9 +558,9 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section TypeScriptActionInterface_v1_3 TypeScriptActionInterface v1.3
-    - the connections of an app that declares I/O that the sandbox does not control (\c external_io without
-      \c sandbox_aware) refuse sandboxed code with \c APP-SANDBOX-ACCESS-DENIED, however the app was started; see
-      @ref typescriptactioninterface_external_io
+    - an app that declares I/O that the sandbox does not control (\c external_io without \c sandbox_aware) refuses
+      sandboxed code its connections, data providers and actions with \c APP-SANDBOX-ACCESS-DENIED, however the app was
+      started; see @ref typescriptactioninterface_external_io
     - the module requires DataProvider 3.40.1, with which code in a sandbox without reflection can use the types of an
       app's data providers (<a href="https://github.com/qoretechnologies/qore/issues/9939">qore issue 9939</a>)
     - an app that cannot be started no longer makes the other apps unavailable to sandboxed code: only the app itself

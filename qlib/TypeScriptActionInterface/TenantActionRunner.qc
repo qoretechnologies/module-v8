@@ -728,6 +728,7 @@ public class TenantActionRunner {
         @throw TS-TENANT-ERROR the call has no connection or no tenant context, or \a args or the context that the
         host's resolver gives contains a value that is not plain data: an object, a closure, a call reference or a
         reference (at any depth; args: \c path and \c type)
+        @throw APP-SANDBOX-ACCESS-DENIED the calling code is restricted and may not use the app
     */
     static auto dispatch(*object src, hash<AsyncCallInfo> api, *softlist<auto> args) [dom=PROCESS_CONTROL] {
         # plain data only, copied once: the call runs as trusted code, and only the copy is used from here on; each
@@ -740,6 +741,15 @@ public class TenantActionRunner {
         # gives its arguments to no program; it is called with the copy too, as the function is the caller's to give
         if (api.type == "get_records") {
             return call_function_args(api.async_call, call_args);
+        }
+        # also for a provider that the caller got from other code, or before the app was registered again; the calls
+        # of host code that a sandbox governs, but does not restrict, are not refused
+        if (SandboxManager::isRestricted()) {
+            TsaiProcessState::Internal.checkAppAccess(api.app);
+            # the caller can have made the hash of the call itself: the app of the registered function counts, too
+            if ((*string app = TsaiProcessState::acmap{api.key}.app) && app != api.app) {
+                TsaiProcessState::Internal.checkAppAccess(app);
+            }
         }
         if (api.unlimited) {
             throw ErrorContext, sprintf("%s: events are not available to sandboxed code", api.label);
@@ -2459,6 +2469,11 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         }
         if (!info || !TenantActionRunner::getSource(info.app)) {
             throw ErrorContext, sprintf("app %y is not a TypeScript app that tenants can run", app);
+        }
+        if (SandboxManager::isRestricted()) {
+            # the action can come from the provider index: the declarations of the app are known when it has started
+            TsaiProcessState::Internal.initApp(info.app);
+            TsaiProcessState::Internal.checkAppAccess(info.app);
         }
         # plain data only
         return (map {$1.key: $1.value}, info.pairIterator(),

@@ -25,6 +25,7 @@ class AppFirstUseTest inherits QUnit::Test {
         const Master = "const text = (n) => ({'display_name': n, 'short_desc': n, 'desc': n});
 const action = (app, name) => ({'app': app, 'action': name, ...text(name), 'action_code': 2,
     'api_function': async (obj) => ({'action': name})});
+const schemaAction = (app, name, opts) => ({'app': app, 'action': name, ...text(name), 'action_code': 2, ...opts});
 exports.actionsCatalogue = {
     registerAppActions: function(api) {},
     getNewAppDirs: function() { return []; },
@@ -35,7 +36,15 @@ exports.actionsCatalogue = {
             // an app that does I/O that a sandbox does not control, and one that checks this I/O itself
             ...(/Uncontrolled|Aware/.test(app) ? {'external_io': true} : {}),
             ...(/Aware/.test(app) ? {'sandbox_aware': true} : {}),
-            'rest': {'data': 'json', 'url': 'tsrest-' + app.toLowerCase() + '://app.example.com'}});
+            ...(/Schema/.test(app) ? {'openapi': path + '/schema.json'} : {}),
+            'rest': {'data': 'json', 'url': /Schema/.test(app) ? process.env.FIRST_USE_URL
+                : 'tsrest-' + app.toLowerCase() + '://app.example.com'}});
+        if (/Schema/.test(app)) {
+            // actions without a function of the app: the module makes the requests itself
+            api.registerAction(schemaAction(app, 'list', {'openapi_path': '/items/GET'}));
+            api.registerAction({...action(app, 'pick'), 'options': {'opt': {'type': 'string', ...text('opt'),
+                'rest_get_allowed_values': {'method': 'GET', 'path': '/values', 'values': 'body.values'}}}});
+        }
         for (let i = 1; i <= 25; ++i) {
             api.registerAction(action(app, 'action' + i));
         }
@@ -62,6 +71,10 @@ exports.actionsCatalogue = {
         addTestCase("sandboxed code is refused an app with uncontrolled I/O", \uncontrolledTest());
         addTestCase("sandboxed code is refused by the declaration of the app that is registered now", \replacedTest());
         addTestCase("sandboxed code is refused when its own use starts the app", \unstartedTest());
+        addTestCase("sandboxed code is refused by the module's functions that return a provider", \directTest());
+        addTestCase("sandboxed code is refused the providers that other code gives it", \handedTest());
+        addTestCase("sandboxed code is refused the app by the root provider", \listingTest());
+        addTestCase("sandboxed code is refused the app by the tenant runner", \runnerTest());
         set_return_value(main());
     }
 
@@ -69,9 +82,20 @@ exports.actionsCatalogue = {
         string cat = tmp.path + "/cat";
         map mkdir($1), (cat, cat + "/apps");
         writeFile(cat + "/index.js", Master);
-        list<string> apps = ("FirstUse", "FirstUseIncomplete", "FirstUseUncontrolled", "FirstUseSandboxAware")
+        writeFile(cat + "/openssl.cnf", "[req]\ndistinguished_name = dn\n[dn]\n");
+        int rc;
+        string out = backquote(sprintf("openssl req -config %s/openssl.cnf -x509 -newkey rsa:2048 -keyout %s/key.pem "
+            "-out %s/cert.pem -days 1 -nodes -subj /CN=localhost 2>&1", cat, cat, cat), \rc);
+        assertEq(0, rc, out);
+        list<string> apps = ("FirstUse", "FirstUseIncomplete", "FirstUseUncontrolled", "FirstUseSandboxAware",
+            "FirstUseUncontrolledSchema", "FirstUseSandboxAwareSchema")
             + (map "FirstUse" + ($1 + 1), xrange(6));
         map mkdir(cat + "/apps/" + $1), apps;
+        string schema = make_json({"openapi": "3.0.3", "info": {"title": "First use", "version": "1"},
+            "servers": ({"url": "https://127.0.0.1"},), "paths": {"/items": {"get": {"responses": {"200": {
+                "description": "ok", "content": {"application/json": {"schema": {"type": "object",
+                "properties": {"id": {"type": "string"}}}}}}}}}}});
+        map writeFile(cat + "/apps/" + $1 + "/schema.json", schema), apps, $1 =~ /Schema/;
         writeFile(cat + "/ts-app-dirs.yaml", (map $1 + ": " + $1, apps).join("\n") + "\n");
     }
 
@@ -206,5 +230,85 @@ exports.actionsCatalogue = {
         assertEq("provider", rv.sandboxed, "an app that checks the I/O itself is not refused");
         assertEq("provider", rv.trusted);
         assertEq(ActionCount, rv.names);
+    }
+
+    directTest() {
+        # the app's provider without a connection, and with a connection of the sandboxed code's own
+        foreach string how in ("app", "own", "rest", "own-request", "rest-request") {
+            hash<auto> rv = run("direct FirstUseUncontrolled " + how);
+            assertEq(0, rv.started_before, how);
+            foreach string caller in ("sandboxed", "sandboxed_again") {
+                assertEq("APP-SANDBOX-ACCESS-DENIED", rv{caller}.provider, how + ": " + caller);
+                assertRegex("FirstUseUncontrolled\" does network or filesystem I/O", rv{caller}.text, how);
+            }
+            assertEq("provider", rv.trusted.provider, how + ": trusted code is not refused");
+            checkDirect(rv, "trusted", how);
+
+            rv = run("direct FirstUseSandboxAware " + how);
+            foreach string caller in ("sandboxed", "sandboxed_again", "trusted") {
+                assertEq("provider", rv{caller}.provider, how + ": " + caller);
+                checkDirect(rv, caller, how);
+            }
+        }
+    }
+
+    private checkDirect(hash<auto> rv, string caller, string how) {
+        if (how !~ /-request$/) {
+            assertEq(ActionCount, rv{caller}.names, how + ": " + caller);
+        }
+        # a call of sandboxed code needs a connection
+        assertEq(how == "app" && caller != "trusted" ? "TS-TENANT-ERROR" : {"action": "action1"}, rv{caller}.request,
+            how + ": " + caller);
+    }
+
+    handedTest() {
+        # the app's functions, and the requests that the module makes itself
+        hash<auto> refused = map {$1: "APP-SANDBOX-ACCESS-DENIED"},
+            ("names", "summary", "child", "function", "schema", "values", "generic");
+        hash<auto> allowed = {"names": ActionCount, "summary": ActionCount, "child": "action1",
+            "function": {"action": "action1"}, "schema": "items", "values": ("one", "two"), "generic": "generic"};
+        foreach string how in ("own", "rest") {
+            hash<auto> rv = run("handed FirstUseUncontrolledSchema " + how);
+            # DataProvider raises an exception of its own with the text of the first one
+            assertEq(refused + {"values": "REFERENCE-DATA-ERROR"}, rv.sandboxed - "text",
+                sprintf("%s: %y", how, rv.sandboxed.text));
+            assertRegex("APP-SANDBOX-ACCESS-DENIED", rv.sandboxed.text.values, how);
+            assertEq(allowed, rv.trusted - "text", sprintf("%s: %y", how, rv.trusted.text));
+            assertEq("APP-SANDBOX-ACCESS-DENIED", rv.renamed, how + ": the public name of the app does not decide");
+            rv = run("handed FirstUseSandboxAwareSchema " + how);
+            # the generic API call prepares the client of the connection, which is an object of the trusted code here
+            assertEq(allowed + {"generic": "SANDBOX-OBJECT-ACCESS-ERROR"}, rv.sandboxed - "text",
+                sprintf("%s: %y", how, rv.sandboxed.text));
+            assertEq(allowed, rv.trusted - "text", sprintf("%s: %y", how, rv.trusted.text));
+        }
+    }
+
+    listingTest() {
+        hash<auto> rv = run("listing FirstUseUncontrolled");
+        assertEq(0, rv.started_before);
+        assertEq("firstuseuncontrolled", rv.trusted.child, sprintf("%y", rv.trusted));
+        foreach string caller in ("sandboxed", "sandboxed_again") {
+            assertNeq("firstuseuncontrolled", rv{caller}.child, sprintf("%s: %y", caller, rv{caller}));
+        }
+        rv = run("listing FirstUseSandboxAware");
+        foreach string caller in ("sandboxed", "trusted", "sandboxed_again") {
+            assertEq({"root": "firstusesandboxaware", "child": "firstusesandboxaware"}, rv{caller}, caller);
+        }
+    }
+
+    runnerTest() {
+        hash<auto> rv = run("runner FirstUseUncontrolled FirstUseSandboxAware");
+        hash<auto> refused = map {$1: "APP-SANDBOX-ACCESS-DENIED"}, ("info", "exec", "events", "dispatch");
+        hash<auto> allowed = {"info": "action1", "exec": {"action": "action1"}, "events": "TS-TENANT-ERROR",
+            "dispatch": "TS-TENANT-ERROR"};
+        assertEq(0, rv.started_before);
+        assertEq(refused, rv.sandboxed - "text", sprintf("%y", rv.sandboxed.text));
+        assertEq(refused, rv.sandboxed_again - "text", sprintf("%y", rv.sandboxed_again.text));
+        assertEq(allowed, rv.trusted - "text", sprintf("%y", rv.trusted.text));
+        rv = run("runner FirstUseSandboxAware FirstUse");
+        foreach string caller in ("sandboxed", "trusted", "sandboxed_again") {
+            assertEq(allowed, rv{caller} - "text", sprintf("%s: %y", caller, rv{caller}.text));
+            assertRegex("is not an event action", rv{caller}.text.events, caller);
+        }
     }
 }

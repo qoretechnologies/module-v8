@@ -1036,6 +1036,7 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         @return the response to the request
     */
     private auto makeSchemaRequest(auto req, *hash<auto> request_options) {
+        TsaiProcessState::Internal.baseCheckCallerAccess(self);
         if (request_data_converter || response_data_converter) {
             # code that may not run the app's code is refused before the login of the connection is renewed and before
             # the service acts, not when its answer is converted
