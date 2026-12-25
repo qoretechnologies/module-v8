@@ -8,7 +8,6 @@ import {
   answerOf,
   LEFT_OUT,
   MAY_REPEAT,
-  NEVER_ENDS,
   NOT_REACHED,
   OTHERS_FOLLOW,
   FIELDS,
@@ -134,7 +133,7 @@ test.each(names)(
     const problems: string[] = [];
     const check = async ([title, ...variants]: (typeof calls)[number]) => {
       const id = `${name}/${title}`;
-      if (READS.test(title) || NEVER_ENDS.includes(id)) {
+      if (READS.test(title)) {
         return;
       }
       let call = variants[0];

@@ -445,9 +445,3 @@ export const NOT_REACHED: string[] = [
   // the records of the table that is used here cannot be deleted
   'quickbooks/(delete records)',
 ];
-
-/**
- * Not run: the request declares the length of the file, but its body is another one, so that the service waits for the
- * rest of it
- */
-export const NEVER_ENDS = ['firebase/upload_file'];
