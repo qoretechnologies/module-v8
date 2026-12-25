@@ -203,6 +203,23 @@ exports.t = {
         return Promise.race([new Promise((ok) => setTimeout(ok, 10000, 'not ended')),
             fetch(Url, {method: 'POST', body, signal: c.signal}).then(() => 'sent', (e) => e.name + ': ' + e.message)]);
     },
+    // an abort directly after fetch(), while the bytes of a form or a Blob are read
+    abortBytes: async (kind) => {
+        const c = new AbortController();
+        const body = kind === 'form' ? forms.file() : new Blob(['text']);
+        const promise = fetch(Url, {method: 'POST', body, signal: c.signal});
+        c.abort();
+        return promise.then(() => 'sent', (e) => e.name + ': ' + e.message);
+    },
+    // a web stream that is refused before its end is closed
+    refusedWeb: async (kind) => {
+        let closed;
+        const end = new Promise((ok) => { closed = ok; });
+        const chunk = kind === 'size' ? Buffer.alloc(33 * MiB) : {a: 1};
+        const body = new ReadableStream({pull(c) { c.enqueue(chunk); }, cancel() { closed('closed'); }});
+        const error = await failed(post(body));
+        return error + '|' + await Promise.race([new Promise((ok) => setTimeout(ok, 10000, 'not closed')), end]);
+    },
     // a signal that is not used does not keep the request from being sent
     unusedSignal: () => fetch(Url, {method: 'POST', body: Readable.from(['one']), signal: new AbortController().signal})
         .then(() => 'sent'),
