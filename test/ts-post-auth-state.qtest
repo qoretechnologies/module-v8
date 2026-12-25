@@ -45,6 +45,26 @@ class MarkingConnection inherits TypeScriptAppRestConnection {
     }
 }
 
+#! Runs code directly before a connection scheme is registered
+/** The registration asks for the owner of the lock of the registry then
+*/
+class RegistrationMutex inherits Mutex {
+    private {
+        *code hook;
+    }
+
+    constructor(code hook) {
+        self.hook = hook;
+    }
+
+    bool lockOwner() {
+        if (hook && (select get_thread_call_stack(), $1.function =~ /registerScheme$/)) {
+            call_function(remove hook);
+        }
+        return Mutex::lockOwner();
+    }
+}
+
 #! Keeps the lines of the log
 class LinesAppender inherits LoggerAppenderWithLayout {
     public {
@@ -146,6 +166,7 @@ class TsPostAuthStateTest inherits QUnit::Test {
         addTestCase("a restored connection has the app's templates in its URLs", \urlTemplateTest());
         addTestCase("a restored connection of an app that is being removed", \removedAppTest());
         addTestCase("a connection created while its app is removed", \removedWhileCreatedTest());
+        addTestCase("connections when the scheme of a starting app gets visible", \startOrderTest());
         addTestCase("a mark of the caller", \callerMarkTest());
         addTestCase("a connection created inside another one's constructor", \nestedTest());
         addTestCase("connections created by several threads", \threadsTest());
@@ -351,6 +372,69 @@ class TsPostAuthStateTest inherits QUnit::Test {
             assertEq("tsrest-state-rules://conn.example.com/links/<masked>/api",
                 TsPostAuthStateTest::makeWithRules().getInfo().url);
         }
+    }
+
+    #! Returns the value with the name of the app "state-rules" replaced
+    private static auto forStartingApp(auto value) {
+        switch (value.typeCode()) {
+            case NT_STRING:
+                return replace(value, "state-rules", "state-starting");
+            case NT_LIST:
+                return map TsPostAuthStateTest::forStartingApp($1), value;
+            case NT_HASH: {
+                hash<auto> rv = value;
+                map rv{$1.key} = TsPostAuthStateTest::forStartingApp($1.value), value.pairIterator();
+                return rv;
+            }
+        }
+        return value;
+    }
+
+    #! A starting app has all its rules when other threads can see its scheme
+    /** The scheme gets visible at a fixed point: directly before the start registers it, the test registers it itself
+        and uses it.  A connection keeps the rules that it finds then
+    */
+    startOrderTest() {
+        const string App = "state-starting";
+        const string Scheme = "tsrest-state-starting";
+        TypeScriptAppRestConnection c = TsPostAuthStateTest::makeWithRules();
+        hash<SerializationInfo> data = TsPostAuthStateTest::forStartingApp(c.serializeToData());
+        hash<ConnectionSchemeInfo> info = ConnectionSchemeCache::getSchemeEx("tsrest-state-rules");
+        info.schemes = {Scheme: True};
+        info.base_scheme_map = {"https": Scheme};
+        assertFalse(exists ConnectionSchemeCache::get(){Scheme});
+
+        hash<string, TypeScriptAppRestConnection> conns;
+        *hash<ExceptionInfo> error;
+        {
+            StaticMember lock = Class::forName("ConnectionProvider::ConnectionSchemeCache").getStaticMember("lck");
+            auto old = lock.getValue();
+            on_exit lock.setValue(old);
+            lock.setValue(new RegistrationMutex(sub () {
+                try {
+                    ConnectionSchemeCache::registerScheme(Scheme, info);
+                    TypeScriptAppRestConnection restored = Serializable::deserialize(data);
+                    # the restored connection looks the rules up now and keeps them
+                    restored.getInfo();
+                    conns.restored = restored;
+                    conns.created = make(App, OAuth2Options + {"site": "invented-site"},
+                        {"url": Scheme + "://conn.example.com/links/invented-part/api"});
+                } catch (hash<ExceptionInfo> ex) {
+                    error = ex;
+                }
+            }));
+            TypeScriptActionInterface::initApp(App, True);
+        }
+        assertEq(NOTHING, error ? get_exception_string(error) : NOTHING);
+        list<string> expected = (
+            Scheme + "://conn.example.com/links/<masked>/api",
+            # the URL to show is in the data of a restored connection, but the path is masked with the rule found
+            "/links/<masked>/api",
+            "https://invented-site.example.com/token",
+        );
+        assertEq({"created": expected, "restored": expected},
+            map {$1.key: ($1.value.getInfo().url, $1.value.getInfo().url_hash.path,
+                $1.value.getOAuth2Options().oauth2_token_url)}, conns.pairIterator());
     }
 
     #! The app's own URL is used if the URL of a configuration that has the options has no host

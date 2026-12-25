@@ -59,15 +59,21 @@ exports.actionsCatalogue = {
         template.rest_modifiers.options.site = opt("site", {});
         api.registerApp(template);
         // an app with rules for its URLs: a part that is not shown, and a template
-        const rules = app("state-rules", {}, {
-            "url": undefined,
-            "oauth2_grant_type": "authorization_code",
-            "oauth2_auth_url": "https://{{site}}.example.com/authorize",
-            "oauth2_token_url": "https://{{site}}.example.com/token",
-        });
-        Object.assign(rules.rest_modifiers, {"url_template_options": ["site"], "secret_url_path": "/links/([^/]+)"});
-        rules.rest_modifiers.options.site = opt("site", {});
-        api.registerApp(rules);
+        // (the test starts the second one itself)
+        for (const name of ["state-rules", "state-starting"]) {
+            const rules = app(name, {}, {
+                "url": undefined,
+                "oauth2_grant_type": "authorization_code",
+                "oauth2_auth_url": "https://{{site}}.example.com/authorize",
+                "oauth2_token_url": "https://{{site}}.example.com/token",
+            });
+            Object.assign(rules.rest_modifiers, {
+                "url_template_options": ["site"],
+                "secret_url_path": "/links/([^/]+)",
+            });
+            rules.rest_modifiers.options.site = opt("site", {});
+            api.registerApp(rules);
+        }
         // the description of the app's connections says which server is the user's, and names the app in an error
         const server = app("state-server", {}, {"url": "https://fixed.example.com"});
         server.display_name = "State Server";
