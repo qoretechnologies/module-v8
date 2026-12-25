@@ -728,6 +728,11 @@ rest_modifiers: {
       action that it names; before, it also registered the other pending actions of the app
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - @b Behaviour @b change: creating records in a table of an app raises \c CREATE-RECORD-ERROR if the app's result does
+      not have one value for each given record; before, records could get the IDs of other records.  An error of an app
+      that created only a part of the records has the places and IDs of the created records and the places of the
+      others in its args, as \c created and \c not_created
+      (<a href="https://github.com/qoretechnologies/qore/issues/10089">issue 10089</a>)
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)

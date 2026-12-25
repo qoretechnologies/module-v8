@@ -2776,7 +2776,8 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             throw "CONNECTION-OPTION-ERROR", message ?: "a connection option was refused",
                 ex.arg.option.typeCode() == NT_STRING ? {"option": ex.arg.option} : NOTHING;
         }
-        throw ErrorAction, message ?: "the action failed";
+        # which records a call created before its error: numbers and IDs only, all other args of the app are left out
+        throw ErrorAction, message ?: "the action failed", TypeScriptActionDataProviderBase::getCreationArg(ex.arg);
     }
 
     #! Returns a copy of a value of a tenant's call, or refuses it if it is not plain data (qoretechnologies/qore#9266)

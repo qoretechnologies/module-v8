@@ -295,6 +295,23 @@ const createRecords: TQoreCreateRecordsFunction = async (tableName, context, rec
 
 Use `mapColumnFormatToObject()` from `src/global/helpers/index.ts` to convert input.
 
+### When only a part of the records is created
+
+The result is joined to the given records by position. Each list that the function returns must have one value for
+each given record, in the order of the records; with a list of another length, the call ends with
+`CREATE-RECORD-ERROR`.
+
+If the service refuses some records, or a later request fails after an earlier one created records, throw an error;
+do not return the created records only. Give the error two properties, so that the caller can go on with the other
+records:
+
+- `created`: a list of `{ record, id }`; `record` is the place of the record in the given ones, from 1 (leave it out if
+  the service does not say which record the ID belongs to), and `id` is the ID as a string or an integer
+- `not_created`: a list of the places of the other records
+
+The caller gets them in the args of the error. They are given only if every value is of these types, with at most
+100,000 records in both lists together and IDs of up to 1,000 characters; any other property is left out.
+
 ---
 
 ## update_records
