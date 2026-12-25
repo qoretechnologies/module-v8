@@ -321,9 +321,10 @@ exports.actionsCatalogue = {
 
     runnerTest() {
         hash<auto> rv = run("runner FirstUseUncontrolled FirstUseSandboxAware");
-        hash<auto> refused = map {$1: "APP-SANDBOX-ACCESS-DENIED"}, ("info", "exec", "events", "dispatch");
+        hash<auto> refused = map {$1: "APP-SANDBOX-ACCESS-DENIED"}, ("info", "exec", "events", "supports", "poll",
+            "dispatch");
         hash<auto> allowed = {"info": "action1", "exec": {"action": "action1"}, "events": "TS-TENANT-ERROR",
-            "dispatch": "TS-TENANT-ERROR"};
+            "supports": False, "poll": "TS-TENANT-ERROR", "dispatch": "TS-TENANT-ERROR"};
         assertEq(0, rv.started_before);
         assertEq(refused, rv.sandboxed - "text", sprintf("%y", rv.sandboxed.text));
         assertEq(refused, rv.sandboxed_again - "text", sprintf("%y", rv.sandboxed_again.text));
@@ -332,6 +333,7 @@ exports.actionsCatalogue = {
         foreach string caller in ("sandboxed", "trusted", "sandboxed_again") {
             assertEq(allowed, rv{caller} - "text", sprintf("%s: %y", caller, rv{caller}.text));
             assertRegex("is not an event action", rv{caller}.text.events, caller);
+            assertRegex("is not an event action", rv{caller}.text.poll, caller);
         }
     }
 }

@@ -106,7 +106,8 @@ public hashdecl TsTenantLimits {
 */
 public hashdecl TsTenantPollOptions {
     #! the time limit of the poll, from startPoll() on; capped by the runner's maximum
-    /** It includes the time to build the tenant's program.  An integer is a number of milliseconds
+    /** It includes the time to build the tenant's program and, if the app was not used yet, the time to load it.  An
+        integer is a number of milliseconds
     */
     timeout timeout = 5m;
 
@@ -1517,6 +1518,7 @@ public class TenantActionRunner {
         that tenants cannot run, and for an action that is not an event action
 
         @throw TS-TENANT-ERROR the app or the action is unknown
+        @throw APP-SANDBOX-ACCESS-DENIED the calling code is restricted and may not use the app
 
         @par Example
         @code{.py}
@@ -1570,6 +1572,7 @@ public class TenantActionRunner {
         "the plain-data rule"), the action is unknown, it is not a trigger that can run for single polls, an option of
         the poll is out of range, or the calling code is sandboxed and its isolation domain is not the tenant (or the
         %Qore library has no isolation domains)
+        @throw APP-SANDBOX-ACCESS-DENIED the calling code is restricted and may not use the app
         @throw TS-TENANT-LIMIT the tenant runs its limit of concurrent calls, or has its limit of polls whose results
         were not fetched
         @throw TS-TENANT-CANCELLED the runner was shut down

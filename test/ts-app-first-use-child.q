@@ -187,6 +187,14 @@ hash<auto> sub runner(string app, string other) {
         \"events\": auto sub () {
             return TypeScriptActionInterface::TenantActionRunner::startEvents(ctx, app, \"action1\");
         },
+        # the same action: it is not a trigger, so that no poll is started
+        \"supports\": auto sub () {
+            return TypeScriptActionInterface::TenantActionRunner::supportsPoll(app, \"action1\");
+        },
+        \"poll\": auto sub () {
+            return TypeScriptActionInterface::TenantActionRunner::startPoll(ctx, app, \"action1\", NOTHING, NOTHING,
+                <TypeScriptActionInterface::TsTenantPollOptions>{});
+        },
         # a call that the caller makes itself, with the function of the app and the name of the other one
         \"dispatch\": auto sub () {
             return TypeScriptActionInterface::TenantActionRunner::dispatch(
