@@ -81,6 +81,7 @@ exports.actionsCatalogue = {
         addTestCase("one start for all users of the app", \oneRetryTest());
         addTestCase("a lookup while the module starts the app", \lookupTest());
         addTestCase("all connection types while an app cannot start", \walkTest());
+        addTestCase("all connection types after a lookup that made the first start", \walkAfterLookupTest());
         addTestCase("the thread that starts failed apps", \retryThreadTest());
         addTestCase("the time until the app is started again", \retryTimeTest());
         addTestCase("a restart with the cause gone", \restartTest());
@@ -89,6 +90,8 @@ exports.actionsCatalogue = {
         addTestCase("a cancelled start is not a failure", \cancelledTest());
         addTestCase("a start that is stopped or refused is not a failure", \stopErrorTest());
         addTestCase("a use while the app is taken out of the catalogue", \removalTest());
+        addTestCase("a lookup at the moment of the failure", \failingTest());
+        addTestCase("a lookup that a new start of the app overtakes", \overtakenTest());
         addTestCase("the host and restricted code at the same time", \raceTest());
         addTestCase("a name that no app of the module has", \unknownNameTest());
         addTestCase("nothing changes on disk", \directoryTest());
@@ -167,6 +170,10 @@ exports.actionsCatalogue = {
                 ended.get(1m).output));
         }
         output = child.output;
+        # the process ended itself, as its threads waited for each other
+        if (*list<*string> error = (output =~ x/^TEST-ERROR: (.+)$/m)) {
+            fail(error[0] + "; output: " + output);
+        }
         assertEq(0, child.rc, output);
         *list<auto> rv = parse_json((output =~ x/^(\[\{.*\}\])$/m)[0] ?? "null");
         assertEq(steps, (map $1.step, rv), output);
@@ -367,6 +374,19 @@ exports.actionsCatalogue = {
         assertEq("GoodOne", rv.app, "the app when the other thread has ended");
     }
 
+    walkAfterLookupTest() {
+        foreach string user in ("sandboxed", "host") {
+            list<auto> rv = run((user + ":scheme:Broken", "failures:1", "walk", "walk", "walk",
+                user + ":scheme:Broken", user + ":scheme:GoodTwo"), "Broken");
+            # the start failed for the planned reason, and the module's own new start failed, too
+            assertEq(FailedAppTest::refused("JAVASCRIPT-EXCEPTION", "Broken"), rv[0], user);
+            assertEq(("Broken JAVASCRIPT-EXCEPTION",), rv[1], user);
+            assertEq(("goodone,goodtwo,late", "goodone,goodtwo,late", "goodone,goodtwo,late"), rv[2..4], user);
+            assertEq(FailedAppTest::unknown("Broken"), rv[5], user);
+            assertEq("GoodTwo", rv[6], user + ": another app");
+        }
+    }
+
     walkTest() {
         list<auto> rv = run(("connect:GoodOne", "restricted:client:GoodOne", "walk", "walk", "repair:Broken",
             "recover:host:scheme:Broken", "walk", "restricted:scheme:Broken", "connect:Broken"), "Broken", "1");
@@ -514,6 +534,36 @@ exports.actionsCatalogue = {
         assertEq((), rv[5] ?? (), "the app that was started again is not taken out");
         assertEq("Late", rv[6]);
         assertEq("client", rv[7]);
+    }
+
+    failingTest() {
+        foreach string user in ("sandboxed", "restricted", "host") {
+            hash<auto> rv = run(("connect:GoodTwo", "failing:" + user + ":Broken"))[1];
+            # the start failed for the planned reason, and the app's type could still be looked up
+            assertRegex("^JAVASCRIPT-EXCEPTION: .*Cannot find module", rv.host, user);
+            assertEq(True, rv.pending, user);
+            assertEq("GoodTwo", rv.other, user + ": another app at the same moment");
+            # refused at once: the removal can need a lock that the caller has
+            assertEq(FailedAppTest::refused("APP-START-ERROR", "Broken"), rv.during, user);
+            assertEq(FailedAppTest::unknown("Broken"), rv.after, user);
+        }
+    }
+
+    overtakenTest() {
+        foreach string user in ("sandboxed", "restricted") {
+            # an app that did not fail: the caller waits for the start and gets the app
+            assertEq({"during": "waits", "running": True, "host": True, "end": "GoodOne"},
+                run(("overtaken:" + user + ":GoodOne",))[0], user);
+
+            list<auto> results = run(("overtaken:" + user + ":Broken:failed", user + ":scheme:Broken"));
+            hash<auto> rv = results[0];
+            assertRegex("^JAVASCRIPT-EXCEPTION: .*Cannot find module", rv.failed, user);
+            assertEq(True, rv.running, user);
+            # refused at once: the start can need a lock that the caller has
+            assertEq(FailedAppTest::refused("APP-START-ERROR", "Broken"), rv.during, user);
+            assertEq(True, rv.host, user);
+            assertEq("Broken", results[1], user + ": after the start");
+        }
     }
 
     raceTest() {

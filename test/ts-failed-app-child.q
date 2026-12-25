@@ -84,18 +84,55 @@ class WaitingCondition inherits Condition {
 
     private {
         Queue result;
+        string text;
     }
 
-    constructor(Queue result) {
+    constructor(Queue result, string text = "waits for the removal") {
         self.result = result;
+        self.text = text;
     }
 
     int wait(Mutex m) {
         if (tid && tid == gettid()) {
             remove tid;
-            result.push("waits for the removal");
+            result.push(text);
         }
         return Condition::wait(m);
+    }
+}
+
+#! Stops a thread before it takes the lock, until the gate is opened
+class GateMutex inherits Mutex {
+    private {
+        #! the thread
+        *int tid;
+        #! gets an entry when the thread is at the gate
+        Queue arrived();
+        #! gets an entry when the gate is opened
+        Queue opened();
+    }
+
+    #! The calling thread is the one that the gate stops
+    stopHere() {
+        tid = gettid();
+    }
+
+    #! Waits until the thread is at the gate
+    waitArrived() {
+        arrived.get(60s);
+    }
+
+    open() {
+        opened.push(True);
+    }
+
+    lock() {
+        if (tid && tid == gettid()) {
+            remove tid;
+            arrived.push(True);
+            opened.get();
+        }
+        Mutex::lock();
     }
 }
 
@@ -228,7 +265,7 @@ public auto sub catalogue(string app) {
     #! Ends the process with an error; it cannot end by itself when threads wait for each other
     private static endProcess(string reason) {
         on_exit kill(getpid(), SIGKILL);
-        printf("%s\n%Y\n", reason, get_all_thread_call_stacks());
+        printf("TEST-ERROR: %s\n%Y\n", reason, get_all_thread_call_stacks());
         flush();
     }
 
@@ -315,6 +352,8 @@ public auto sub catalogue(string app) {
             case "busy": return busy(app, args[2]);
             case "race": return race();
             case "removal": return removal(app);
+            case "failing": return failing(args[1], args[2]);
+            case "overtaken": return overtaken(args[1], args[2], args[3] == "failed");
             # the host starts the app; a connection is made at the moment when its type can be used
             case "published": {
                 StaticMember lock = Class::forName("ConnectionProvider::ConnectionSchemeCache").getStaticMember("lck");
@@ -658,6 +697,120 @@ public string sub init(string app) {
         }
         rv.host_after = FailedAppChild::getResult(started, 60s);
         return rv;
+    }
+
+    #! A caller looks up the connection type of an app at the moment when the host's start of the app has failed
+    /** The failure is known, and the app is not yet taken out of the registries: the type is still pending.  Another
+        app is looked up at the same moment.  A caller that waits for the removal can have the lock that the removal
+        needs, and this process could not end by itself: so it is ended when the caller waits, or after a time limit
+    */
+    private hash<auto> failing(string user, string app) {
+        hash<auto> rv = {};
+        Queue used();
+        WaitingCondition cond(used, "waits");
+        StaticMember init_cond = Class::forName(Interface).getStaticMember("app_init_cond");
+        init_cond.setValue(cond);
+        DataProvider::setGlobalLogger(new HookLogger(sub () {
+            rv.pending = exists Class::forName("ConnectionProvider::ConnectionSchemeCache").getStaticMember("initmap")
+                .getValue(){"tsrest-" + app.lwr()};
+            background sub () {
+                cond.tid = gettid();
+                used.push(result((user, "scheme", app)));
+            }();
+            rv.during = FailedAppChild::getResult(used, 60s);
+            if (rv.during == "waits") {
+                FailedAppChild::endProcess("the lookup of the failed app waits for its removal");
+            }
+            rv.other = result((user, "scheme", "GoodTwo"));
+        }));
+        Queue ended();
+        background sub () {
+            if (FailedAppChild::getResult(ended, 2m) == "waits") {
+                FailedAppChild::endProcess("the start, the removal and the lookups of the apps did not end");
+            }
+        }();
+        on_exit ended.push("ended");
+        rv.host = result(("init", app));
+        rv.after = result((user, "scheme", app));
+        return rv;
+    }
+
+    #! A caller's lookup of the connection type of an app is overtaken by the host's start of the app
+    /** The lookup has taken the pending type and is stopped before it asks for the state of the app.  With "failed", a
+        start of the host fails first, and the app is taken out of the registries.  Then the host starts the app, and
+        the lookup goes on while that start runs: "during" is its result, or "waits" if it waits for the start
+    */
+    private hash<auto> overtaken(string user, string app, bool failed) {
+        Class cls = Class::forName(Interface);
+        GateMutex gate();
+        cls.getStaticMember("app_init_lock").setValue(gate);
+        Queue used();
+        WaitingCondition cond(used, "waits");
+        cls.getStaticMember("app_init_cond").setValue(cond);
+        background sub () {
+            gate.stopHere();
+            cond.tid = gettid();
+            used.push(takenLookup(user, app));
+        }();
+        gate.waitArrived();
+
+        hash<auto> rv = {};
+        if (failed) {
+            rv.failed = result(("init", app));
+            step(("repair", app));
+        }
+        string hold = dirname(dir) + "/hold-" + app;
+        {
+            File f();
+            f.open2(hold, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+        }
+        Queue started();
+        {
+            on_exit unlink(hold);
+            int before = starts(app);
+            background sub () { started.push(result(("init", app))); }();
+            date end = now_us() + 60s;
+            while (starts(app) == before) {
+                if (now_us() > end) {
+                    throw "TEST-ERROR", sprintf("%y was not started", app);
+                }
+                usleep(1ms);
+            }
+            gate.open();
+            rv.during = FailedAppChild::getResult(used, 60s);
+            # the start still runs
+            rv.running = !started.size();
+        }
+        rv.host = FailedAppChild::getResult(started, 60s);
+        if (rv.during == "waits") {
+            rv.end = FailedAppChild::getResult(used, 60s);
+        }
+        return rv;
+    }
+
+    #! Looks up the connection type of an app; it stays taken while the app is taken out of the registries
+    /** A cache with one lock for all types does not let the app be taken out during a lookup: then this makes the call
+        that the lookup makes, without the lock, with the caller's restrictions in force
+    */
+    private auto takenLookup(string user, string app) {
+        if (!FailedAppChild::hasTypeLocks()) {
+            code init = FailedAppChild::getMember("app_scheme_inits"){app};
+            try {
+                SandboxManager::callGoverned(init, programs{user});
+            } catch (hash<ExceptionInfo> ex) {
+                return ex.err + ": " + ex.desc;
+            }
+        }
+        return result((user, "scheme", app));
+    }
+
+    #! Returns True if the cache of the connection types has a lock for each type
+    private static bool hasTypeLocks() {
+        try {
+            return exists Class::forName("ConnectionProvider::ConnectionSchemeCache").getStaticMember("running");
+        } catch (hash<ExceptionInfo> ex) {
+            return False;
+        }
     }
 
     #! Returns the result of a thread, or "waits" if there is none after the given time
