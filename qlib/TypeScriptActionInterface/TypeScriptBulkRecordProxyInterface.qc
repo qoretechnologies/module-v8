@@ -73,8 +73,9 @@ public class TypeScriptBulkRecordProxyInterface inherits AbstractDataProviderBul
         - This call moves the internal record pointer forward, therefore multiple calls of this methods will
           return different results as long as data is available
         - The first hash key must be assigned to a list and cannot be assigned to a constant value
-        - After an error, every further call raises an error with the same code without asking the helper process; see
-          TypeScriptBulkRecordInterface::getValueImpl()
+        - After an error in fetching or filtering a block, every further call raises an error with the same code
+          without asking the helper process; \c MAX-RECORDS-EXCEEDED and \c NO-DATA are not kept, and a search is for
+          one caller at a time; see TypeScriptBulkRecordInterface::getValueImpl()
     */
     *hash<auto> getValueImpl() {
         # before all other checks, so that an error is never followed by the end of the search

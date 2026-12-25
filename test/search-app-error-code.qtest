@@ -1,0 +1,188 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# The code of an error of an app's search is the module's, whatever code the app gives its error: the module's own code
+# for a search that its helper process does not have is not taken from an app
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires DataProvider
+%exec-class SearchAppErrorCodeTest
+
+class SearchAppErrorCodeTest inherits QUnit::Test {
+    public {
+        #! The time limit of a call, as in the module's own programs
+        const DefaultCode = "var exports = {};
+function promiseState(promise) {
+  const pendingState = { status: 'pending' };
+  return Promise.race([promise, pendingState]).then((value) => value, () => pendingState);
+}
+async function runWithTimeout(promise, delay) {
+  if (typeof promise === 'function') {
+    promise = promise();
+  }
+  if (!(promise instanceof Promise)) {
+    return promise;
+  }
+  // as in the module: the wait for a promise that is settled at once does not last until the timer ends
+  await promiseState(promise);
+  let timeout;
+  const top = new Promise((_, reject) => (timeout = setTimeout(() => reject(new Error('Request timed out')), delay)));
+  return Promise.race([promise, top]).finally(() => clearTimeout(timeout));
+}
+";
+
+        #! only a guard against a hang
+        const HangGuard = 2m;
+
+        #! the forms of the app's error, which all have the code "NO-ACTIVE-SEARCH"
+        const Forms = ("error", "hash", "sync");
+
+        #! where the app throws it, and the records that the caller has got by then
+        const Places = {
+            "start": (),
+            "1": (),
+            "2": (1, 2),
+        };
+
+        #! who searches, and the codes of the errors that it gets
+        const Callers = {
+            "the host": ("JAVASCRIPT-ASYNC-ERROR", "JAVASCRIPT-EXCEPTION"),
+            "the host on a workspace's connection": ("TS-TENANT-ACTION-ERROR",),
+            "a workspace": ("TS-TENANT-ACTION-ERROR",),
+        };
+    }
+
+    private {
+        JavaScriptProgramPool pool;
+        Program workspace;
+    }
+
+    constructor() : QUnit::Test("SearchAppErrorCode", "1.0", \ARGV) {
+        foreach string mode in ("direct", "server", "in-process") {
+            addTestCase(mode + ": start", \startModeTest(), mode);
+            map addTestCase(mode + ": " + $1, \codeTest(), $1), keys Callers;
+            addTestCase(mode + ": stop", \stopModeTest(), mode);
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/search-app-error-code-catalogue.js";
+        # the server's child processes load the apps from the script
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        pool = new JavaScriptProgramPool(DefaultCode + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), pool);
+        TypeScriptActionInterface::initApp("error-code", True);
+
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            if (!conn.internal_info.group_namespace) {
+                return NOTHING;
+            }
+            return {"tenant": string(conn.internal_info.group_namespace), "connection": conn.name,
+                "conn_opts": conn.getRealOptions() + {"url": conn.real_url}};
+        });
+        workspace = new Program(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        workspace.parse("auto sub run(code c) { return call_function(c); }", "workspace");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            call_object_method(sm, "setIsolationDomain", "7");
+        }
+        workspace.setSandboxManager(sm);
+        TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code call) {
+            return workspace.callFunction("run", call);
+        });
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+        TypeScriptActionInterface::shutdownInProcessServer();
+    }
+
+    startModeTest(string mode) {
+        switch (mode) {
+            case "server":
+                JavaScriptProgramProxy::setStartupTimeout(HangGuard);
+                assertTrue(TypeScriptActionInterface::startServer());
+                break;
+            case "in-process":
+                TypeScriptActionInterface::setInProcessServer(new JavaScriptInProcessPool(pool, 2));
+                break;
+        }
+        assertEq(mode == "server", TypeScriptActionInterface::checkServer());
+        assertEq(mode == "in-process", exists TypeScriptActionInterface::checkInProcessServer());
+    }
+
+    stopModeTest(string mode) {
+        switch (mode) {
+            case "server":
+                TypeScriptActionInterface::shutdownServer();
+                break;
+            case "in-process":
+                TypeScriptActionInterface::shutdownInProcessServer();
+                break;
+        }
+        assertFalse(TypeScriptActionInterface::checkServer());
+        assertNothing(TypeScriptActionInterface::checkInProcessServer());
+    }
+
+    #! Returns the error of a call, if it raises one
+    private static *hash<ExceptionInfo> getError(code call) {
+        try {
+            call();
+        } catch (hash<ExceptionInfo> ex) {
+            return ex;
+        }
+    }
+
+    #! Starts a search whose app throws an error of the given form at the given place
+    private AbstractDataProviderBulkRecordInterface search(string caller, string form, string place) {
+        bool group = caller != "the host";
+        hash<auto> config = {"name": "conn", "url": "tsrest-error-code://x.example.com",
+            "opts": {"token": "x", "form": form, "place": place}};
+        config += group ? {"sandboxed": True, "group_namespace": 7} : {"sandboxed": False};
+        TypeScriptAppRestConnection c(config);
+        if (group) {
+            # as a host marks the connection that it created
+            c.internal_info += {"sandboxed": True, "group_namespace": 7};
+        }
+        code start = AbstractDataProviderBulkRecordInterface sub () {
+            return c.getDataProvider().getChildProviderPath("tables/items").searchRecordsBulk(2);
+        };
+        return caller == "a workspace" ? workspace.callFunction("run", start) : start();
+    }
+
+    codeTest(string caller) {
+        foreach string form in (Forms) {
+            foreach hash<auto> i in (Places.pairIterator()) {
+                string label = sprintf("%s: %s: %s", caller, form, i.key);
+                *AbstractDataProviderBulkRecordInterface records;
+                list<auto> ids = ();
+                *hash<ExceptionInfo> ex = SearchAppErrorCodeTest::getError(sub () {
+                    records = search(caller, form, i.key);
+                    while (*hash<auto> h = records.getValue()) {
+                        ids += h.id;
+                    }
+                });
+                assertTrue(inlist(ex.err, Callers{caller}), sprintf("%s: %y", label, ex.err));
+                # a workspace's records are all read when its search is made
+                assertEq(caller == "the host" ? i.value : (), ids, label);
+                if (records) {
+                    # and the search ends with this code
+                    assertEq(ex.err, SearchAppErrorCodeTest::getError(\records.getValue()).err, label);
+                }
+            }
+        }
+    }
+}
