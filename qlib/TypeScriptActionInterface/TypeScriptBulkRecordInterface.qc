@@ -135,7 +135,8 @@ public class TypeScriptBulkRecordInterface inherits AbstractDataProviderBulkReco
                     if (!new_results) {
                         new_results = map {$1: ()}, keys record;
                     }
-                    map new_results{$1.key} += $1.value, record.pairIterator();
+                    # each value is one element: a list would be joined to the column, and an empty one would have no place
+                    map new_results{$1.key} += ($1.value,), record.pairIterator();
                 }
             }
             if (!new_results.firstValue()) {
