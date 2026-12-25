@@ -8,9 +8,20 @@ import { AddressInfo } from 'net';
 
 /**
  * What the stand-in does with a request: a status, no answer at all, a connection that is never opened, the error that a
- * tenant's program gets if its host refuses the request, or an answer 200 that breaks off or ends in the middle of JSON
+ * tenant's program gets if its host refuses the request, or an answer 200 that breaks off, that ends in the middle of
+ * JSON, or that is empty, without or with a length of 0; "bare" is a status without a body and without its type
  */
-export type TOutcome = number | 'close' | 'refuse' | 'deny' | 'break' | 'garble';
+export type TOutcome =
+  | number
+  | 'close'
+  | 'refuse'
+  | 'deny'
+  | 'break'
+  | 'garble'
+  | 'empty'
+  | 'length 0'
+  | 'bare 202'
+  | 'bare 204';
 
 export interface IRequest {
   /** method, path and body: the same for a repeated request */
@@ -34,6 +45,7 @@ interface IRun extends IScenario {
   requests: IRequest[];
 }
 
+export const CLOSED_PORT = 2;
 const READS = ['GET', 'HEAD', 'OPTIONS'];
 /** Services that take a search or a report as a POST request */
 const READING_PATH = /\/(search|query|suiteql|reports\/custom)([/?]|$)/;
@@ -167,13 +179,16 @@ export class StandInService {
     );
   }
 
-  /** The port of the service, or one where nothing listens if the next request of the run is to be refused */
+  /**
+   * The port of the service, or one where nothing listens if the next request of the run is to be refused; fetch() does
+   * not try some ports, such as 1
+   */
   private port() {
     const run = this.runs.get(runs.getStore() ?? '');
     if (this.next(run) === 'refuse') {
       // the attempt is counted here, as the service cannot see it
       run!.requests.push({ key: 'refused', write: true });
-      return 1;
+      return CLOSED_PORT;
     }
     return (this.server.address() as AddressInfo).port;
   }
@@ -198,6 +213,21 @@ export class StandInService {
         'Content-Length': outcome === 'break' ? 1000 : part.length,
       });
       response.end(part, outcome === 'break' ? () => request.socket.destroy() : undefined);
+      return;
+    }
+    if (outcome === 'empty' || outcome === 'length 0') {
+      response.writeHead(200, {
+        Connection: 'close',
+        ...run.headers,
+        'Content-Type': 'application/json',
+        ...(outcome === 'length 0' && { 'Content-Length': 0 }),
+      });
+      response.end();
+      return;
+    }
+    if (outcome === 'bare 202' || outcome === 'bare 204') {
+      response.writeHead(Number(outcome.slice(5)), { Connection: 'close', ...run.headers });
+      response.end();
       return;
     }
     if (typeof outcome === 'string') {

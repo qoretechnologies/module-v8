@@ -5,6 +5,7 @@ const contentful = (contentfulModule as unknown as { default?: typeof contentful
 import { getQoreContextRequiredValues } from '../../global/helpers';
 import { ContentfulError } from './constants';
 import {
+  checkRedirectedAnswer,
   getUnconfirmedError,
   isReadMethod,
   isUnconfirmedStatus,
@@ -14,22 +15,28 @@ import {
 /**
  * The library repeats every request after a server error and after a missing answer.  It gives every outcome to this
  * function before it decides on that: the error thrown here ends a request that writes and that the service did not
- * confirm.  The library still repeats such a request after the status 429, and if its connection was never opened.
+ * confirm.  The library still repeats such a request after the status 429, and if its connection was never opened;
+ * not if a redirect came before that, as the service then had the request.
  */
 const stopUnconfirmedWrite = (outcome: any) => {
   if (!(outcome instanceof Error)) {
     return;
   }
-  const { config, response } = outcome as any;
-  const status = response?.status;
-  if (
-    isReadMethod(config?.method) ||
-    (status && !isUnconfirmedStatus(status)) ||
-    wasNeverSent(outcome)
-  ) {
+  const { config, request, response } = outcome as any;
+  if (isReadMethod(config?.method)) {
     return;
   }
-  throw getUnconfirmedError(outcome, status);
+  const status = response?.status;
+  // the library follow-redirects sends the requests; the error has its request, or the last one that it sent
+  const sender = request?._redirectable ?? request;
+  const redirected = sender?._redirectCount > 0;
+  if (redirected) {
+    checkRedirectedAnswer(status, sender._options?.method);
+  }
+  if (status ? !isUnconfirmedStatus(status) : !redirected && wasNeverSent(outcome)) {
+    return;
+  }
+  throw getUnconfirmedError(outcome, status, redirected);
 };
 
 /**

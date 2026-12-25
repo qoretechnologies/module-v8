@@ -11,7 +11,7 @@ const CONNECT_CALLS = ['connect', 'getaddrinfo'];
 export const UNREADABLE = "the answer can't be read";
 
 /** An error whose text needs no name in front of it, as the apps add their errors to a text of their own */
-class WriteError extends Error {
+export class WriteError extends Error {
   constructor(
     message: string,
     readonly code?: string
@@ -88,12 +88,20 @@ const failedBeforeSending = (error: any, depth = 0): boolean => {
  *
  * @param error the error of the library, if there was no answer
  * @param status the status of the answer
+ * @param redirected the service answered with a redirect before the error: it got the request, so that the error
+ * cannot mean that nothing was sent, whatever its reason is
  */
-export const getUnconfirmedError = (error: any, status?: number): Error => {
-  if (!status && failedBeforeSending(error)) {
+export const getUnconfirmedError = (error: any, status?: number, redirected = false): Error => {
+  if (!status && !redirected && failedBeforeSending(error)) {
     return error;
   }
   const failure = status ? undefined : getLocalFailure(error);
+  if (redirected && !status) {
+    return new UnconfirmedRequestError(
+      undefined,
+      failure ? `redirect refused: ${failure}` : 'no answer after a redirect'
+    );
+  }
 
   return failure
     ? Object.assign(new WriteError(failure), { name: 'TS-TENANT-REFUSED' })
@@ -107,11 +115,50 @@ export const isUnconfirmedRequest = (error: any): boolean =>
 export const isReadMethod = (method: string | undefined): boolean =>
   READ_METHODS.includes((method || 'GET').toUpperCase());
 
-/** The service got the request, or a part of it, and its answer does not say what became of it */
-export const isUnconfirmedStatus = (status: number | undefined): boolean =>
-  status === 408 || (status !== undefined && status >= 500);
+const REDIRECTS = [301, 302, 303, 307, 308];
 
-/** True only if the error proves that no connection was opened, so that the service cannot have the request */
+export const isRedirect = (status: number | undefined): boolean =>
+  status !== undefined && REDIRECTS.includes(status);
+
+/**
+ * The service got the request, or a part of it, and its answer does not say what became of it; this is also so for a
+ * redirect that was not followed
+ */
+export const isUnconfirmedStatus = (status: number | undefined): boolean =>
+  status === 408 || isRedirect(status) || (status !== undefined && status >= 500);
+
+const TOO_MANY_REQUESTS = 429;
+
+/**
+ * Fails if the answer to a request that follows a redirect is an error that must not reach the library as it is.  What
+ * it says of the request that writes depends on the last request, not on the status: if that was still the one that
+ * writes, a refusal is one; if it was the GET request that asks for the outcome, nothing is known of the write.
+ *
+ * @param status the status of the answer
+ * @param method the method of the last request; none if it is not known
+ */
+export const checkRedirectedAnswer = (
+  status: number | undefined,
+  method: string | undefined
+): void => {
+  if (status === undefined || status < 400) {
+    return;
+  }
+  if (isUnconfirmedStatus(status) || isReadMethod(method)) {
+    throw new UnconfirmedRequestError(status);
+  }
+  // the libraries would send the request that writes once more
+  if (status === TOO_MANY_REQUESTS) {
+    throw new WriteError(
+      `The service refused the request after a redirect: too many requests (HTTP status ${status})`
+    );
+  }
+};
+
+/**
+ * True only if the error proves that no connection was opened, so that the service cannot have the request.  This says
+ * nothing about a request before it that was answered with a redirect.
+ */
 export const wasNeverSent = (error: any, depth = 0): boolean => {
   if (!error || depth > 5) {
     return false;
@@ -191,41 +238,29 @@ export const stopIfUnconfirmed = (error: any, done: string): void => {
   );
 };
 
-/** Fails if the answer to a request that writes does not say what became of it: libraries make a result of some */
+/** JSON as one value: not the types that have one value on each line */
+const JSON_TYPE = /[/+]json\s*(;|$)/i;
+const NO_CONTENT = 204;
+
+/**
+ * Fails if the answer to a request that writes does not say what became of it: libraries make a result of some.  JSON
+ * is never empty: no library reads such an answer, except one with the status 204.
+ */
 export const checkAnswer = async (response: Response): Promise<void> => {
   if (isUnconfirmedStatus(response.status)) {
     throw new UnconfirmedRequestError(response.status);
   }
-  if (response.ok && /json/i.test(response.headers.get('content-type') ?? '')) {
+  if (
+    response.ok &&
+    response.status !== NO_CONTENT &&
+    JSON_TYPE.test(response.headers.get('content-type') ?? '')
+  ) {
     try {
-      const text = await response.clone().text();
-      if (text) {
-        JSON.parse(text);
-      }
+      JSON.parse(await response.clone().text());
     } catch {
       throw new UnconfirmedRequestError(response.status, UNREADABLE);
     }
   }
-};
-
-/**
- * fetch() for a client library: a request that writes and that the service did not confirm ends with the error that
- * says so.  Only here it is known if a request was sent, and what the status of its answer is: an error of a library
- * can also come from its own checks, or from an answer that it cannot read.
- */
-export const fetchConfirmed: typeof fetch = async (url, init) => {
-  if (isReadMethod(init?.method)) {
-    return fetch(url, init);
-  }
-  let response: Response;
-  try {
-    response = await fetch(url, init);
-  } catch (error) {
-    throw wasNeverSent(error) ? error : getUnconfirmedError(error);
-  }
-  await checkAnswer(response);
-
-  return response;
 };
 
 /** Finds the error that this file puts in the place of another one, also if a library wrapped it */
@@ -267,7 +302,7 @@ export const sendWriteOnce = async <T>(
       return await send();
     } catch (error) {
       const { status, retryAfter } = inspect(error);
-      if (status === 429 && repeat < MAX_REPEATS) {
+      if (status === TOO_MANY_REQUESTS && repeat < MAX_REPEATS) {
         await new Promise((resolve) => setTimeout(resolve, getDelay(retryAfter, repeat)));
         continue;
       }

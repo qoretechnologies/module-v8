@@ -24,13 +24,17 @@ export const createWebflowClient = (token: string) => {
   });
 };
 
+/** The text of the host of a tenant's program that follows no further redirect; other errors do not tell of one */
+const FOLLOWED_REDIRECT = /the server redirected|too many redirects/;
+
 /**
  * Replaces the error of the library after a request that the service did not confirm.  The library has its own fetch(),
  * so that only its error tells what happened: it has the status, or it is about the answer, or about the connection.
  */
 const getWriteError = (error: any): unknown => {
   if (error?.statusCode) {
-    return isUnconfirmedStatus(error.statusCode)
+    // fetch() does not tell if it changed the request to a GET request when it followed a redirect
+    return error.rawResponse?.redirected || isUnconfirmedStatus(error.statusCode)
       ? new UnconfirmedRequestError(error.statusCode)
       : error;
   }
@@ -41,7 +45,7 @@ const getWriteError = (error: any): unknown => {
 
   // every other error is one of the library's own checks before it sends the request
   return error instanceof WebflowError || error instanceof WebflowTimeoutError
-    ? getUnconfirmedError(error)
+    ? getUnconfirmedError(error, undefined, FOLLOWED_REDIRECT.test(error.message))
     : error;
 };
 

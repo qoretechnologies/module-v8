@@ -1,5 +1,5 @@
 import { PatreonCreatorClient } from 'patreon-api.ts';
-import { fetchConfirmed } from '../../../global/helpers/unconfirmed-request';
+import { fetchConfirmed } from '../../../global/helpers/redirected-write';
 
 const TOKEN_EXPIRES_IN = 2678400;
 

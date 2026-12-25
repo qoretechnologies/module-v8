@@ -6,22 +6,58 @@ import {
   Context,
   Middleware,
   MiddlewareFactory,
+  RedirectHandler,
   RetryHandler,
   RetryHandlerOptions,
 } from '@microsoft/microsoft-graph-client';
 import {
   checkAnswer,
+  checkRedirectedAnswer,
   getUnconfirmedError,
   isReadMethod,
+  isRedirect,
   wasNeverSent,
+  WriteError,
 } from './unconfirmed-request';
 
 const getMethod = ({ request, options }: Pick<Context, 'request' | 'options'>) =>
   typeof request === 'string' ? options?.method : (request as Request).method;
 
+/**
+ * Sees each answer before the library follows a redirect.  The library's handler for repetitions is outside of that one
+ * for redirects, and would send a request again that was already redirected.
+ */
+class RedirectedWriteHandler implements Middleware {
+  private next?: Middleware;
+  private readonly redirected = new WeakSet<Context>();
+
+  setNext(next: Middleware) {
+    this.next = next;
+  }
+
+  /** if the service answered this request, which writes, with a redirect */
+  wasRedirected(context: Context) {
+    return this.redirected.has(context);
+  }
+
+  async execute(context: Context) {
+    await this.next!.execute(context);
+    const status = context.response?.status;
+    // the library changes the method to GET after 303 only
+    const method = getMethod(context);
+    if (this.redirected.has(context)) {
+      checkRedirectedAnswer(status, method);
+    } else if (isRedirect(status) && !isReadMethod(method)) {
+      this.redirected.add(context);
+    }
+  }
+}
+
 /** Replaces the outcome of a writing request that the service did not confirm with the error that says so */
 class UnconfirmedRequestHandler implements Middleware {
   private next?: Middleware;
+
+  constructor(private readonly redirects: RedirectedWriteHandler) {}
 
   setNext(next: Middleware) {
     this.next = next;
@@ -32,10 +68,11 @@ class UnconfirmedRequestHandler implements Middleware {
     try {
       await this.next!.execute(context);
     } catch (error) {
-      if (read || wasNeverSent(error)) {
+      const redirected = this.redirects.wasRedirected(context);
+      if (error instanceof WriteError || read || (!redirected && wasNeverSent(error))) {
         throw error;
       }
-      throw getUnconfirmedError(error);
+      throw getUnconfirmedError(error, undefined, redirected);
     }
     if (!read && context.response) {
       await checkAnswer(context.response);
@@ -58,10 +95,15 @@ export const createMicrosoftGraphClient = (token: string): Client => {
         response.status === 429 || isReadMethod(getMethod({ request, options }))
     )
   );
+  const redirects = new RedirectedWriteHandler();
   const middleware = MiddlewareFactory.getDefaultMiddlewareChain({
     getAccessToken: () => Promise.resolve(token),
   }).flatMap((handler) =>
-    handler instanceof RetryHandler ? [new UnconfirmedRequestHandler(), retry] : [handler]
+    handler instanceof RetryHandler
+      ? [new UnconfirmedRequestHandler(redirects), retry]
+      : handler instanceof RedirectHandler
+        ? [handler, redirects]
+        : [handler]
   );
 
   return Client.initWithMiddleware({ middleware });

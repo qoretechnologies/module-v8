@@ -16,6 +16,8 @@
       never opened, and requests that only read are repeated as before
       - Amazon: CloudFront invalidations and messages to SQS and SNS FIFO queues and topics that are sent with a
         deduplication ID are still repeated, for at most 60 seconds, as Amazon carries them out only once
+      - Claude, Google Sheets, Google Tasks, Patreon and YouTube: a redirect of such a request is followed only at the
+        same host; if it leads to another one, the action ends with the same error, and nothing is sent there
       - Contentful: the actions that delete an entry, an asset or a content type stop if the service didn't confirm that
         it was unpublished
       - Teams: "update channel" ends with an error if the service didn't confirm one of its changes, and the error

@@ -18,7 +18,7 @@ import {
   VALUES,
   WHERE,
 } from './helpers/writing-calls';
-import { IScenario, StandInService, TOutcome } from './helpers/stand-in-service';
+import { CLOSED_PORT, IScenario, StandInService, TOutcome } from './helpers/stand-in-service';
 
 /**
  * Every action, trigger registration and table operation that writes: when the service answers a writing request with
@@ -27,6 +27,7 @@ import { IScenario, StandInService, TOutcome } from './helpers/stand-in-service'
  *
  * The error says that the request may have been carried out only if this can be so: not after a request that the service
  * refused, whatever the body of its answer is, and not if nothing was sent, as with a login that no header can hold.
+ * An app that says so when no answer came also says so if a redirect came and the new address cannot be reached.
  *
  * Not covered: actions that Qore runs itself (they have no function here), and Google Ads, whose library uses gRPC.
  */
@@ -154,7 +155,10 @@ test.each(names)(
         const target = (one: string) => one.split(' ', 2).join(' ');
         return writes.filter((one) => target(one) === target(key)).length;
       };
+      const says = ({ error, result }: { error?: Error; result?: unknown }) =>
+        `${error?.message} ${JSON.stringify(result)}`.includes(MAY_BE_DONE);
       let ended = true;
+      let warns = false;
       for (let failed = 1; failed <= Math.min(good.writes.length, 4); ++failed) {
         for (const outcome of [503, 'close'] as TOutcome[]) {
           const what = `${id}, writing request ${failed}, ${outcome}`;
@@ -163,6 +167,7 @@ test.each(names)(
             call
           );
           ended = ended && !!error;
+          warns ||= failed === 1 && outcome === 'close' && says({ error });
           if (!error && !LEFT_OUT.includes(id)) {
             problems.push(`${what}: no error`);
           }
@@ -174,8 +179,20 @@ test.each(names)(
           }
         }
       }
-      const says = ({ error, result }: { error?: Error; result?: unknown }) =>
-        `${error?.message} ${JSON.stringify(result)}`.includes(MAY_BE_DONE);
+      const redirected = await run(
+        {
+          headers: {
+            'retry-after': '0',
+            etag: 'E1',
+            location: `http://127.0.0.1:${CLOSED_PORT}/x`,
+          },
+          write: (n) => (n === 1 ? 307 : 'refuse'),
+        },
+        call
+      );
+      if (warns && !says(redirected)) {
+        problems.push(`${id}, redirected: ${redirected.error?.message}`);
+      }
       for (const status of [401, 404, 422, 429]) {
         const refused = await run(
           {

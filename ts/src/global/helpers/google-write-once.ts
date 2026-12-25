@@ -1,19 +1,15 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 // SPDX-License-Identifier: MIT
 
-import {
-  getUnconfirmedError,
-  isReadMethod,
-  isUnconfirmedStatus,
-  UnconfirmedRequestError,
-  wasNeverSent,
-} from './unconfirmed-request';
+import { isReadMethod } from './unconfirmed-request';
+import { sendAndFollow } from './redirected-write';
 
 /**
  * Sends each request of the client.  Google's library repeats a PUT or DELETE request after a server error and after a
  * missing answer: here a request that writes is repeated only after the status 429, and one that the service did not
  * confirm ends with the error that says so.  A repeated deletion could be answered with "not found" although the first
- * one worked, and a repeated change could overwrite what somebody else changed in between.
+ * one worked, and a repeated change could overwrite what somebody else changed in between.  Redirects are
+ * followed here, as an error of the library does not tell if one came before it.
  */
 export const sendConfirmed = async (
   request: any,
@@ -23,15 +19,14 @@ export const sendConfirmed = async (
     return send(request);
   }
   request.retryConfig ??= { statusCodesToRetry: [[429, 429]], noResponseRetries: 0 };
-  let response: any;
-  try {
-    response = await send(request);
-  } catch (error) {
-    throw wasNeverSent(error) ? error : getUnconfirmedError(error);
-  }
-  if (isUnconfirmedStatus(response.status)) {
-    throw new UnconfirmedRequestError(response.status);
-  }
 
-  return response;
+  return sendAndFollow(
+    {
+      url: new URL(request.url),
+      method: request.method,
+      headers: new Headers(request.headers),
+      body: request.body,
+    },
+    (hop) => send({ ...request, ...hop, redirect: 'manual' })
+  );
 };

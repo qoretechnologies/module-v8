@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import {
+  checkAnswer,
   getUnconfirmedError,
   sendWriteOnce,
   stopIfUnconfirmed,
@@ -13,7 +14,7 @@ import { createSQSClient } from '../apps/amazon-sqs/helpers/constants';
 import { inventedConnection } from './helpers/invented-values';
 import { writeOnce } from '../global/helpers/aws-write-once';
 import { answerOf } from './helpers/writing-calls';
-import { IScenario, StandInService, TOutcome } from './helpers/stand-in-service';
+import { CLOSED_PORT, IScenario, StandInService, TOutcome } from './helpers/stand-in-service';
 
 const service = new StandInService();
 beforeAll(() => service.start());
@@ -49,7 +50,22 @@ const mail = {
   subject: 's',
   body_text: 't',
 };
+const MEETING = { meetingSource: 'personal', meetingId: 'm' };
+const MAIL_OF_GRAPH = {
+  subject: 's',
+  body: 'b',
+  bodyContentType: 'Text',
+  toRecipients: ['a@example.com'],
+};
 const entry = { space_id: 's', environment_id: 'master', entry_id: 'e' };
+
+const item = { sys: { id: 'e', version: 1, publishedVersion: 1 }, fields: {} };
+const contentful = (_method: string, url: string) =>
+  /locales/.test(url)
+    ? { items: [{ code: 'en-US', default: true }] }
+    : /content_types/.test(url)
+      ? { ...item, name: 'n', fields: [{ id: 'f', name: 'f', type: 'Symbol' }] }
+      : item;
 
 type TCall = [app: string, action: string, opts: Record<string, any>];
 
@@ -199,15 +215,160 @@ describe('an error of the library itself, before it sends anything, is kept', ()
   });
 });
 
-it('a request that the service redirects to an invalid address is unconfirmed', async () => {
-  const { writes, error } = await run(
-    'claude',
-    'send_message',
-    { model: 'm', message: 'm' },
-    { write: () => 302, headers: { location: 'http://[' } }
+/** A writing action for each client whose transport tells if a request was sent */
+const CLIENTS: TCall[] = [
+  ...WRITES.filter(([app]) =>
+    ['outlook', 'teams', 'active-directory', 'claude', 'contentful'].includes(app)
+  ),
+  ['google-tasks', 'delete_task', { taskList: '7', task: '7' }],
+];
+
+describe.each(CLIENTS)('%s %s, answered with a redirect', (app, action, opts) => {
+  /** if the redirect to another host is followed; the others end there */
+  const follows = !['claude', 'google-tasks'].includes(app);
+
+  it.each<[string, string]>([
+    ['a relative address', '/other'],
+    ['an invalid address', 'http://['],
+    ['an address of another protocol', 'ftp://127.0.0.1/x'],
+    ['an address where nothing listens', `http://127.0.0.1:${CLOSED_PORT}/x`],
+  ])('to %s: the service had the request', async (_, location) => {
+    for (const status of [301, 302, 303, 307, 308]) {
+      const { reads, writes, error } = await run(app, action, opts, {
+        headers: { ...NOW, location },
+        write: (count) => (count === 1 ? status : location === '/other' ? 200 : 'refuse'),
+      });
+      const arrived = [...reads, ...writes.filter((write) => write !== 'refused')];
+      // Microsoft's library does not resolve a relative address, and sends a GET request to the first one after 303
+      const confirmed =
+        location === '/other' &&
+        (!['outlook', 'teams', 'active-directory'].includes(app) || status === 303);
+      expect([status, arrived.length]).toEqual([status, confirmed ? 2 : 1]);
+      expect([status, !!error?.message.includes(TEXT)]).toEqual([status, !confirmed]);
+      if (!follows && !confirmed) {
+        expect(error?.message).toContain(`${TEXT} (HTTP status ${status})`);
+      }
+    }
+  });
+
+  it('and then refused by the host of the program: the error has both', async () => {
+    const { writes, error } = await run(app, action, opts, {
+      headers: { ...NOW, location: 'https://service.example.com/x' },
+      write: (count) => (count === 1 ? 307 : 'deny'),
+    });
+    expect(writes).toHaveLength(follows ? 2 : 1);
+    expect(error?.message).toContain(TEXT);
+    expect(error!.message.includes("the host's egress policy refused the request")).toBe(follows);
+  });
+
+  it('is not sent if nothing listens at the first address', async () => {
+    const { writes, error } = await run(app, action, opts, { write: () => 'refuse' });
+    expect(writes.every((write) => write === 'refused')).toBe(true);
+    expect(error).toBeDefined();
+    expect(error?.message).not.toContain(TEXT);
+  });
+
+  it('is not sent if the service refused it and cannot be reached for the next attempt', async () => {
+    const { writes, error } = await run(app, action, opts, {
+      write: (count) => (count === 1 ? 429 : 'refuse'),
+    });
+    expect(writes.length).toBeGreaterThan(1);
+    expect(error).toBeDefined();
+    expect(error?.message).not.toContain(TEXT);
+  });
+});
+
+it('a redirect that Webflow follows, and that the host then refuses, is unconfirmed', async () => {
+  const opts = { site: 's', order: 'o', status: 'refunded' };
+  const original = global.fetch;
+  try {
+    // the host follows redirects for fetch(), so that only its text tells of one
+    global.fetch = () =>
+      Promise.reject(
+        new Error('TS-TENANT-EGRESS-DENIED: the server redirected the request to another origin')
+      );
+    const { error } = await run('webflow', 'mark_order_status', opts, {});
+    expect(error?.message).toContain(`${TEXT} (redirect refused: TS-TENANT-EGRESS-DENIED`);
+  } finally {
+    global.fetch = original;
+  }
+});
+
+describe('an answer that is empty', () => {
+  const calls = WRITES.filter(([app]) =>
+    ['outlook', 'teams', 'active-directory', 'claude'].includes(app)
   );
-  expect(writes).toHaveLength(1);
-  expect(error?.message).toContain(TEXT);
+
+  it.each(calls)('%s %s: unconfirmed if it should be JSON', async (app, action, opts) => {
+    for (const outcome of ['empty', 'length 0', 205] as TOutcome[]) {
+      const { writes, error } = await run(app, action, opts, { write: () => outcome });
+      expect(writes).toHaveLength(1);
+      expect([outcome, error?.message]).toEqual([
+        outcome,
+        expect.stringContaining(`${TEXT} (the answer can't be read)`),
+      ]);
+    }
+  });
+
+  // the answers of the others have a value that the action needs
+  it.each(calls.filter(([app]) => ['outlook', 'active-directory'].includes(app)))(
+    '%s %s: a result with the status 204',
+    async (app, action, opts) => {
+      const { writes, error } = await run(app, action, opts, { write: () => 204 });
+      expect(writes).toHaveLength(1);
+      expect(error).toBeUndefined();
+    }
+  );
+
+  // Microsoft Graph answers a deletion with 204, and a message to send with 202
+  it.each<[...TCall, TOutcome]>([
+    ['teams', 'delete-meeting', MEETING, 204],
+    ['teams', 'delete-meeting', MEETING, 'bare 204'],
+    ['outlook', 'delete-event', { calendarId: 'c', eventId: 'e' }, 'bare 204'],
+    ['active-directory', 'delete_group', { group_id: 'g' }, 'bare 204'],
+    ['outlook', 'send-email', MAIL_OF_GRAPH, 'bare 202'],
+  ])('%s %s: %j is a success after %s', async (app, action, opts, outcome) => {
+    const { writes, error, result } = await run(app, action, opts, { write: () => outcome });
+    expect(writes).toHaveLength(1);
+    expect(error).toBeUndefined();
+    expect(result).toMatchObject({ success: true });
+    expect(JSON.stringify(result)).not.toContain(TEXT);
+  });
+});
+
+describe('checkAnswer()', () => {
+  const check = (body: string | null, type: string | undefined, status = 200) =>
+    checkAnswer(
+      new Response(body, { status, headers: type === undefined ? {} : { 'content-type': type } })
+    );
+
+  it.each<[string | null, string | undefined, number]>([
+    ['{"a":1}', 'application/json', 200],
+    ['{"a":1}', 'application/json; charset=utf-8', 201],
+    ['{"a":1}\n{"a":2}\n', 'application/x-ndjson', 200],
+    ['{"a":1}\n{"a":2}\n', 'application/jsonl', 200],
+    ['\u001e{"a":1}\n', 'application/json-seq', 200],
+    ['', 'text/plain', 200],
+    ['', undefined, 202],
+    [null, 'application/json', 204],
+    // a clear answer, whose error is made by the library
+    [null, 'application/json', 304],
+    ['', 'application/json', 404],
+  ])('takes %j with the type %s and the status %i', async (body, type, status) => {
+    await expect(check(body, type, status)).resolves.toBeUndefined();
+  });
+
+  it.each<[string | null, string, number]>([
+    ['', 'application/json', 200],
+    ['', 'application/json', 202],
+    [null, 'application/json', 205],
+    ['{"a":', 'application/json', 200],
+    ['{"a":', 'Application/JSON ; charset=utf-8', 200],
+    ['{"a":', 'application/problem+json', 200],
+    [null, 'text/html', 307],
+  ])('does not take %j with the type %s and the status %i', async (body, type, status) => {
+    await expect(check(body, type, status)).rejects.toThrow(TEXT);
+  });
 });
 
 describe('an answer that is not JSON', () => {
@@ -263,6 +424,143 @@ describe('an answer that is not JSON', () => {
       }
     }
   );
+});
+
+it.each<[...TCall, string]>([
+  ['outlook', 'list-contacts', {}, 'https://graph.microsoft.com/v1.0/other'],
+  ['contentful', 'get_content_type', { ...entry, content_type_id: 'c' }, '/other'],
+  ['claude', 'list_models', {}, '/other'],
+  ['patreon', 'list_campaigns', {}, '/other'],
+  ['webflow', 'get_order', { site: 's', order: 'o' }, '/other'],
+  ['google-sheets', 'search_worksheets', { spreadsheet_id: 's' }, '/other'],
+])('%s %s, which only reads, follows a redirect', async (app, action, opts, location) => {
+  const { reads, error } = await run(app, action, opts, {
+    headers: { ...NOW, location },
+    // what the actions take from the answer
+    answer: () => ({
+      ...(answerOf(app)('GET', '/other') as any),
+      ...item,
+      fields: [],
+      value: [],
+      data: [],
+    }),
+    read: (count) => (count === 1 ? 302 : 200),
+  });
+  expect(error).toBeUndefined();
+  expect(reads[1]).toMatch(/^GET .*\/other/);
+});
+
+/** if the last request after this redirect is still the one that writes; Microsoft's library keeps POST after 302 */
+const REFUSED_AFTER: Array<[...TCall, string, Array<[number, boolean]>]> = [
+  [
+    ...(['outlook', 'delete-event', { calendarId: 'c', eventId: 'e' }] as TCall),
+    'https://graph.microsoft.com/v1.0/other',
+    [
+      [302, true],
+      [303, false],
+      [307, true],
+    ],
+  ],
+  [
+    ...([
+      'teams',
+      'send-chat-message',
+      { chatId: 'c', message: 'm', contentType: 'text' },
+    ] as TCall),
+    'https://graph.microsoft.com/v1.0/other',
+    [
+      [302, true],
+      [303, false],
+      [307, true],
+    ],
+  ],
+  [
+    ...([
+      'contentful',
+      'create_entry',
+      { ...entry, content_type_id: 'c', fields: { a: 'x' } },
+    ] as TCall),
+    '/other',
+    [
+      [302, false],
+      [303, false],
+      [307, true],
+    ],
+  ],
+  [
+    ...(['claude', 'send_message', { model: 'm', message: 'm' }] as TCall),
+    '/other',
+    [
+      [302, false],
+      [303, false],
+      [307, true],
+    ],
+  ],
+];
+
+it.each(REFUSED_AFTER)(
+  '%s %s, redirected and then refused: the last request decides what that says of the write',
+  async (app, action, opts, location, redirects) => {
+    const answer = app === 'contentful' ? contentful : answerOf(app);
+    // the app of Contentful looks up the languages of a space once
+    await run(app, action, opts, { answer });
+    for (const [status, stillWrites] of redirects) {
+      for (const then of [400, 401, 403, 404, 429, 500, 503]) {
+        const { reads, writes, error } = await run(app, action, opts, {
+          headers: { ...NOW, location },
+          answer,
+          write: (count) => (count === 1 ? status : then),
+          read: () => then,
+        });
+        const confirmed = stillWrites && then < 500;
+        expect([status, then, writes.length, reads.length]).toEqual([
+          status,
+          then,
+          stillWrites ? 2 : 1,
+          stillWrites ? 0 : 1,
+        ]);
+        expect([status, then, !!error, !!error?.message.includes(TEXT)]).toEqual([
+          status,
+          then,
+          true,
+          !confirmed,
+        ]);
+      }
+    }
+  }
+);
+
+it('Contentful: a redirect with 303 and the answer 200 is a success', async () => {
+  const { reads, writes, error } = await run('contentful', 'archive_entry', entry, {
+    headers: { ...NOW, location: '/other' },
+    write: () => 303,
+  });
+  expect([reads.length, writes.length, error]).toEqual([1, 1, undefined]);
+});
+
+it('Webflow: a refusal after a redirect does not say which request was refused', async () => {
+  const opts = { site: 's', order: 'o', status: 'refunded' };
+  const original = global.fetch;
+  try {
+    for (const status of [400, 403, 404, 429]) {
+      let count = 0;
+      global.fetch = () => {
+        ++count;
+        const answer = new Response('{}', {
+          status,
+          headers: { 'Content-Type': 'application/json' },
+        });
+        Object.defineProperty(answer, 'redirected', { value: true });
+
+        return Promise.resolve(answer);
+      };
+      const { error } = await run('webflow', 'mark_order_status', opts, {});
+      expect(error?.message).toContain(`${TEXT} (HTTP status ${status})`);
+      expect(count).toBe(1);
+    }
+  } finally {
+    global.fetch = original;
+  }
 });
 
 describe('a request that only reads is sent again', () => {
@@ -519,14 +817,6 @@ describe('Amazon', () => {
 });
 
 describe('an action that writes several times', () => {
-  const item = { sys: { id: 'e', version: 1, publishedVersion: 1 }, fields: {} };
-  const contentful = (_method: string, url: string) =>
-    /locales/.test(url)
-      ? { items: [{ code: 'en-US', default: true }] }
-      : /content_types/.test(url)
-        ? { ...item, name: 'n', fields: [{ id: 'f', name: 'f', type: 'Symbol' }] }
-        : item;
-
   it('says that the entry exists if publishing it fails', async () => {
     const { writes, error } = await run(
       'contentful',
@@ -614,10 +904,9 @@ describe('an action that writes several times', () => {
   });
 
   it('Teams delete-meeting reports a refusal in its result, and an unconfirmed request as an error', async () => {
-    const opts = { meetingSource: 'personal', meetingId: 'm' };
-    const refused = await run('teams', 'delete-meeting', opts, { write: () => 403 });
+    const refused = await run('teams', 'delete-meeting', MEETING, { write: () => 403 });
     expect(refused.result).toMatchObject({ success: false });
-    const failed = await run('teams', 'delete-meeting', opts, { write: () => 503 });
+    const failed = await run('teams', 'delete-meeting', MEETING, { write: () => 503 });
     expect(failed.writes).toHaveLength(1);
     expect(failed.error?.message).toContain(TEXT);
   });
@@ -704,6 +993,24 @@ describe('the error that takes the place of one without an answer', () => {
     ],
   ])('%s', (_, error, text) => {
     expect(getUnconfirmedError(error).message).toBe(text);
+  });
+});
+
+describe('an error after a redirect is never one of a request that was not sent', () => {
+  it.each<[string, unknown, string]>([
+    [
+      'a connection that could not be opened',
+      Object.assign(new Error('e'), { syscall: 'connect' }),
+      'no answer after a redirect',
+    ],
+    ['a value that no request can have', new TypeError('e'), 'no answer after a redirect'],
+    [
+      'a refusal of the host',
+      new Error('TS-TENANT-EGRESS-DENIED: e'),
+      'redirect refused: TS-TENANT-EGRESS-DENIED: e',
+    ],
+  ])('%s', (_, error, detail) => {
+    expect(getUnconfirmedError(error, undefined, true).message).toBe(`${TEXT} (${detail})`);
   });
 });
 
