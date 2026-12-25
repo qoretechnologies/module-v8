@@ -1407,7 +1407,8 @@ public class TenantActionRunner {
         "the plain-data rule"), the poll is unknown for the tenant, the trigger ended without a position, or the calling
         code is sandboxed and its isolation domain is not the tenant (or the %Qore library has no isolation domains)
         @throw TS-TENANT-TIMEOUT the poll exceeded its time limit; the args are a hash with \c timeout_ms
-        @throw TS-TENANT-CANCELLED the poll was stopped with stopEvents()
+        @throw TS-TENANT-CANCELLED the poll was stopped: with stopEvents(), by a shutdown of the runner, or because
+        the code that started the poll or waited for it was stopped
         @throw TS-TENANT-LIMIT the tenant uses its limit of programs for the app already, or the function exceeded the
         tenant's memory limit
         @throw TS-TENANT-EGRESS-DENIED a request of the function was refused
