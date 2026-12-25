@@ -954,6 +954,10 @@ rest_modifiers: {
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
+    @section TypeScriptActionInterface_v1_7 TypeScriptActionInterface v1.7
+    - the choices of a Google Docs document and of a Facebook Pages post read every page of the list; the choices of a
+      Notion page and of a Shopify transaction end with an error if the service doesn't say where the next page starts
+
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
     - the module requires DataProvider 3.71
     - a required field whose list of choices has only the first entries of the service also takes a typed ID; its

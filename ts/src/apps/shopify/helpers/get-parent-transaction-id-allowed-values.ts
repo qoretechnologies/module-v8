@@ -1,4 +1,5 @@
 import { IQoreAllowedValue, TQoreGetAllowedValuesFunction } from '@qoretechnologies/ts-toolkit';
+import { nextListPosition } from '../../../global/helpers/list-position';
 import { SHOPIFY_CONN_OPTIONS, TShopifyContextWithConn } from '../constants';
 import { executeShopifyGraphQL, ShopifyError } from './constants';
 
@@ -21,6 +22,7 @@ export const getShopifyParentTransactionIdAllowedValues: TQoreGetAllowedValuesFu
     let hasNextPage = true;
     let afterCursor: string | null = null;
     const allTransactions: any[] = [];
+    const positions = new Set<string>();
 
     while (hasNextPage) {
       const query: string = `
@@ -62,7 +64,9 @@ export const getShopifyParentTransactionIdAllowedValues: TQoreGetAllowedValuesFu
       allTransactions.push(...transactions.edges.map((edge: any) => edge.node));
 
       hasNextPage = transactions.pageInfo?.hasNextPage || false;
-      afterCursor = transactions.pageInfo?.endCursor || null;
+      if (hasNextPage) {
+        afterCursor = nextListPosition(transactions.pageInfo.endCursor, positions);
+      }
     }
 
     let filteredTransactions = allTransactions;

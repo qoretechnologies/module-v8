@@ -8,6 +8,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { nextListPosition } from '../../../global/helpers/list-position';
 import { NotionError } from '../constants';
 import { createNotionClient } from './constants';
 
@@ -24,6 +25,7 @@ export const getNotionPageAllowedValues: TQoreGetAllowedValuesFunction<
   try {
     const notion = createNotionClient(token);
     const allPages: IQoreAllowedValue<string>[] = [];
+    const positions = new Set<string>();
     let nextCursor: string | undefined = undefined;
     let hasMore = true;
 
@@ -83,9 +85,9 @@ export const getNotionPageAllowedValues: TQoreGetAllowedValuesFunction<
       }
 
       hasMore = pagesResponse.has_more;
-      nextCursor = pagesResponse.next_cursor || undefined;
 
-      if (hasMore) {
+      if (hasMore && allPages.length < 1000) {
+        nextCursor = nextListPosition(pagesResponse.next_cursor, positions);
         await new Promise((resolve) => setTimeout(resolve, 100));
       }
     }

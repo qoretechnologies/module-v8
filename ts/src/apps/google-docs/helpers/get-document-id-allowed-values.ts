@@ -3,6 +3,7 @@ import {
   TCustomConnOptions,
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
+import { nextListPosition } from '../../../global/helpers/list-position';
 import { createGoogleDriveClient } from '../../google-drive/helpers/constants';
 import { GoogleDocsError } from '../constants';
 
@@ -53,7 +54,8 @@ export const getGoogleDocsDocumentIdAllowedValues: TQoreGetAllowedValuesFunction
 
   try {
     const allowedValues: IQoreAllowedValue<string>[] = [];
-    let pageToken: string | undefined | null;
+    const positions = new Set<string>();
+    let pageToken: string | undefined;
     const maxResults = 1000;
     let totalFetched = 0;
 
@@ -64,6 +66,7 @@ export const getGoogleDocsDocumentIdAllowedValues: TQoreGetAllowedValuesFunction
         q: "mimeType='application/vnd.google-apps.document' and trashed=false",
         fields: '*',
         pageSize: maxResults,
+        ...(pageToken && { pageToken }),
       });
 
       const responseData = response?.data;
@@ -78,12 +81,15 @@ export const getGoogleDocsDocumentIdAllowedValues: TQoreGetAllowedValuesFunction
 
       allowedValues.push(...docsFiles.map(mapGoogleDocsFileToAllowedValue));
 
-      pageToken = responseData.nextPageToken;
       totalFetched += docsFiles.length;
 
       if (totalFetched >= maxResults) {
         break;
       }
+
+      pageToken = responseData.nextPageToken
+        ? nextListPosition(responseData.nextPageToken, positions)
+        : undefined;
     } while (pageToken);
 
     return allowedValues;

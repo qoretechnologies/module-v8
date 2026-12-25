@@ -8,6 +8,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { Page } from 'facebook-nodejs-business-sdk';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { nextListPosition } from '../../../global/helpers/list-position';
 import { FacebookPagesError } from '../constants';
 import { createFacebookClient } from './constants';
 
@@ -34,7 +35,8 @@ export const getFacebookPostIdAllowedValues: TQoreGetAllowedValuesFunction<
 
     const posts: Record<string, any>[] = [];
     let hasMore = true;
-    let cursor = null;
+    const positions = new Set<string>();
+    let cursor: string | undefined;
 
     do {
       const pageCursor = await page.getPosts(['id', 'message', 'created_time', 'full_picture'], {
@@ -44,15 +46,10 @@ export const getFacebookPostIdAllowedValues: TQoreGetAllowedValuesFunction<
 
       posts.push(...pageCursor);
 
-      hasMore = pageCursor.hasNext();
+      hasMore = pageCursor.hasNext() && posts.length < 100;
 
       if (hasMore) {
-        const nextBatch = await pageCursor.next();
-        cursor = nextBatch.paging?.cursors?.after;
-      }
-
-      if (posts.length >= 100) {
-        hasMore = false;
+        cursor = nextListPosition(pageCursor.paging?.cursors?.after, positions);
       }
     } while (hasMore);
 
