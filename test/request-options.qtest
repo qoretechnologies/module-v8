@@ -23,6 +23,9 @@ class ValueHandler inherits AbstractHttpRequestHandler {
     public {
         #! a part of each value; it is changed for other values
         string version = "1";
+
+        #! the longest wait for a request: a guard against a hang only, as each wait ends with the request
+        const WaitLimit = 2m;
     }
 
     private {
@@ -49,10 +52,18 @@ class ValueHandler inherits AbstractHttpRequestHandler {
     }
 
     #! Returns when the request with the given value has been made
-    waitFor(string value) {
+    /** @throw REQUEST-MISSING the request was not made within the limit
+    */
+    waitFor(string value, date limit = WaitLimit) {
         AutoLock al(m);
+        date deadline = now_us() + limit;
         while (!inlist(value, requests)) {
-            added.wait(m);
+            date remaining = deadline - now_us();
+            # the list is checked again after a wait that timed out, as the request can come at the same time
+            if (remaining <= 0s || (added.wait(m, remaining) && !inlist(value, requests))) {
+                throw "REQUEST-MISSING", sprintf("no request for %y within %y; requests made: %y", value, limit,
+                    requests);
+            }
         }
     }
 }
