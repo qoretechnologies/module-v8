@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: MIT
 
 const next = jest.fn();
+const claudeLimits = jest.fn();
 
 jest.mock('../apps/claude/helpers/constants', () => ({
   createClaudeClient: () => ({
     models: {
-      list: async ({ after_id }: { after_id?: string } = {}) => {
+      list: async ({ after_id, limit }: { after_id?: string; limit?: number } = {}) => {
+        claudeLimits(limit);
         const { ids, more, position } = next(after_id);
         return { data: ids.map((id: string) => ({ id })), has_more: more, last_id: position };
       },
@@ -129,6 +131,13 @@ describe.each(lists)('%s', (name, list) => {
   }
 
   if (name.startsWith('Claude')) {
+    it('asks for the largest page every time', async () => {
+      claudeLimits.mockReset();
+      serve((position) => ({ ids: [position ?? 'a'], more: !position, position: 'p' }));
+      expect(await list()).toEqual(['a', 'p']);
+      expect(claudeLimits.mock.calls).toStrictEqual([[1000], [1000]]);
+    });
+
     it('ends with an error after 100 pages', async () => {
       let page = 0;
       serve(() => ({ ids: [`m${page}`], more: true, position: `p${page++}` }), 100);

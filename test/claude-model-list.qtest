@@ -200,7 +200,7 @@ auto sub values(object conn, string message) {
             service.models = "two";
             service.take();
             assertEq(("m1", "m2", "m3", "m4"), get(name), name);
-            assertEq(("GET /v1/models", "GET /v1/models?after_id=m2"), service.take(), name);
+            assertEq(("GET /v1/models?limit=1000", "GET /v1/models?limit=1000&after_id=m2"), service.take(), name);
 
             # the service announces more models: the first page again, no position to go on from, always new ones
             foreach hash<auto> i in (({"models": "same", "requests": 2}, {"models": "none", "requests": 1},
