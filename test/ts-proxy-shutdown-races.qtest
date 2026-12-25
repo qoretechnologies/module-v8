@@ -50,6 +50,9 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         const Action = "js-event-checkpoint-loop";
         const Key = sprintf("app-%s-%s-event_function", App, Action);
         const Guard = 15s;
+        #! bounds a wait that includes the start of a child process, which takes about 10s with all apps on an idle
+        #! machine and several times as long on a loaded one; the wait ends with its event, so this only detects a hang
+        const ChildStartGuard = 120s;
         #! bounds a complete child Qore run (start, module load, proxy start and teardown), not one race window: it
         #! takes 6-11s on an idle CI runner and over 2.5 times as long on a loaded one, so this only detects a hang
         const ChildRunGuard = 120s;
@@ -155,6 +158,43 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
     private skipIfNoHooks() {
         if (!JavaScriptProgramProxy::testHooksActive()) {
             testSkip("debug test hooks are not enabled");
+        }
+    }
+
+    #! Returns the next entry of a queue, for an event that comes only after a child process has been started
+    /** @param events the queue
+        @param what the event that is waited for; the error names it
+        @param deadline the time when the wait ends
+    */
+    private static auto getAfterChildStart(Queue events, string what, date deadline = now_us() + ChildStartGuard) {
+        date left = deadline - now_us();
+        # a timeout below 1ms would be 0 for the queue, which waits without a limit then
+        if (left >= 1ms) {
+            try {
+                return events.get(left);
+            } catch (hash<ExceptionInfo> ex) {
+                if (ex.err != "QUEUE-TIMEOUT") {
+                    rethrow;
+                }
+            }
+        }
+        throw "CHILD-START-TIMEOUT", sprintf("missing after %y, a time that includes the start of a child process: %s",
+            ChildStartGuard, what);
+    }
+
+    #! Waits until another child process has replaced the given one and returns its PID
+    /** @param proxy the proxy
+        @param pid the PID of the replaced child process
+        @param events the queue with the events of the proxy's child processes
+    */
+    private static int waitForReplacement(JavaScriptProgramProxy proxy, int pid, Queue events) {
+        date deadline = now_us() + ChildStartGuard;
+        while (True) {
+            int current = proxy.getInfo()."proxy-pid";
+            if (current != pid) {
+                return current;
+            }
+            getAfterChildStart(events, sprintf("an event of the child process that replaces PID %d", pid), deadline);
         }
     }
 
@@ -398,7 +438,7 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
             cmd_done.push(err);
         }();
 
-        int pid_b = before_pub.get(Guard);
+        int pid_b = getAfterChildStart(before_pub, "child B ready to be published");
         assertNeq(pid_a, pid_b, "replacement child B started before publish barrier");
 
         Queue shut_done();
@@ -431,7 +471,8 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         Queue release_install();
         JavaScriptProgramProxy::setTestBeforeInstallListenerHook(sub (int pid, int gid) {
             at_install.push(pid);
-            release_install.get(Guard);
+            # child B is started before the release
+            getAfterChildStart(release_install, "the release of the paused listener after the start of child B");
         });
 
         hash<auto> sp = makeSocketPair();
@@ -511,7 +552,8 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
 
         JavaScriptProgramProxy::setTestBeforeStopEventListenerForGenHook(sub (int gid) {
             hook_entered.push(gid);
-            auto tok = release_stop.get(Guard);
+            # child B is started before the release
+            auto tok = getAfterChildStart(release_stop, "the release of child A's stop after the start of child B");
             if (tok !== True) {
                 throw "BARRIER-TIMEOUT", "release_stop was not explicitly signaled";
             }
@@ -544,14 +586,7 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         assertFalse(Process::checkPid(pid_a), "child A already reaped before delayed listener stop");
 
         # Wait deterministically for automatic restart to child B
-        int pid_b = pid_a;
-        date deadline = now_us() + Guard;
-        while (pid_b == pid_a && now_us() < deadline) {
-            pid_b = proxy.getInfo()."proxy-pid";
-            if (pid_b == pid_a) {
-                obs.events.get(Guard);
-            }
-        }
+        int pid_b = waitForReplacement(proxy, pid_a, obs.events);
         assertNeq(pid_a, pid_b, "child B replaced child A");
 
         # Clear old backlog AFTER PID transition and require a B-specific fresh event BEFORE releasing A
@@ -591,14 +626,7 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
 
         # Force replacement with child B
         kill(pid_a, SIGKILL);
-        int pid_b = pid_a;
-        date deadline = now_us() + Guard;
-        while (pid_b == pid_a && now_us() < deadline) {
-            pid_b = proxy.getInfo()."proxy-pid";
-            if (pid_b == pid_a) {
-                obs.events.get(Guard);
-            }
-        }
+        int pid_b = waitForReplacement(proxy, pid_a, obs.events);
         assertNeq(pid_a, pid_b, "child B is active");
         assertTrue(exists obs.events.get(Guard), "child B listener is delivering events");
         int tid_b = proxy.getInfo()."event-listener-tid";
