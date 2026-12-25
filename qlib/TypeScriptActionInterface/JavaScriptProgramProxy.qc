@@ -3233,7 +3233,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 # a command whose answer has arrived is not sent again, also if the answer is an error, whatever its code
                 # or text is: only a command whose child has ended before it replied, or whose socket is closed, can be
                 if (answered || (pending && (reply_started || (ex.err != "SOCKET-NOT-OPEN" && !isChildEndError(ex))))) {
-                    error("Error running %y: %s", cmd, TSAI::getExceptionText(ex));
+                    error("Error running %y: %s", cmd, getChildErrorText(ex));
                     rethrow;
                 }
                 # a call that can have changed something is not sent again when the child may have run it.  The child
@@ -3863,10 +3863,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 if (child_logins_unknown && str.val()) {
                     return pfx + "<the output could not be checked for logins>";
                 }
-                # the longest first
-                logins = sort_descending((keys child_logins) ?? (), int sub (string l, string r) {
-                    return l.length() <=> r.length();
-                });
+                logins = getSortedLogins();
             }
             str = trim(JavaScriptProgramProxy::getValidLines(str));
             if (!str) {
@@ -3906,6 +3903,33 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         foreach string name in ("stdout", "stderr") {
             child_output_checked{sprintf("%d %s", child.id(), name)} = child_logins_forgotten;
         }
+    }
+
+    #! Returns the text of the error that the child answered with for the log, without the logins of connections
+    /** An app's error can have any text, such as the answer of a service that repeats the login
+    */
+    private:internal string getChildErrorText(hash<ExceptionInfo> ex) {
+        try {
+            list<string> logins;
+            {
+                AutoLock al(child_output_m);
+                if (child_logins_unknown) {
+                    return sprintf("%s: <the text could not be checked for logins>", ex.err);
+                }
+                logins = getSortedLogins();
+            }
+            return TsaiProcessState::Internal.getCleanText(TSAI::getExceptionText(ex), logins, ex.err + ": ");
+        } catch (hash<ExceptionInfo> ex1) {
+            # the text is not logged without the check; the caller gets the error itself
+            return sprintf("%s: <the text could not be checked for logins: %s>", ex.err, ex1.err);
+        }
+    }
+
+    #! Returns the logins that are removed from logged text, the longest first; a caller holds \c child_output_m
+    private:internal list<string> getSortedLogins() {
+        return sort_descending((keys child_logins) ?? (), int sub (string l, string r) {
+            return l.length() <=> r.length();
+        });
     }
 
     #! Returns the whole lines of the output of the child, and keeps the rest until the next output

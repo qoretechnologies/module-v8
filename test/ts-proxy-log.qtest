@@ -4,7 +4,8 @@
 #
 # What the two processes of a call write about a connection: the parent logs the output of the server process, which
 # runs with its messages for debugging.  The test's own child (ts-proxy-log-child.q) makes the calls with the ts-proxy
-# of this directory's repository; the output of the server process in the log of the parent is searched
+# of this directory's repository; what the parent wrote is searched: its log, with the output of the server process,
+# and its own output
 %modern
 %requires qore >= 3.0
 %requires QUnit
@@ -20,6 +21,7 @@ class TsProxyLogTest inherits QUnit::Test {
         addTestCase("two threads that log the output", \threadsTest());
         addTestCase("long texts and logins that start or end alike", \longTest());
         addTestCase("more logins than are kept", \manyTest());
+        addTestCase("the errors of calls without a server process", \directTest());
         set_return_value(main());
     }
 
@@ -51,7 +53,7 @@ class TsProxyLogTest inherits QUnit::Test {
             ("parent.log", "stdout", "stderr");
         Dir server();
         server.chdir(dir + "/server");
-        written.server = foldl $1 + $2, (map File::readTextFile(dir + "/server/" + $1), server.listFiles());
+        written.server = (foldl $1 + $2, (map File::readTextFile(dir + "/server/" + $1), server.listFiles())) ?? "";
         return written;
     }
 
@@ -60,7 +62,8 @@ class TsProxyLogTest inherits QUnit::Test {
         list<string> rv = ();
         foreach hash<auto> i in (written.pairIterator()) {
             foreach string line in (i.value.split("\n")) {
-                if (line =~ /^ > std(out|err): / && line.find(token) >= 0) {
+                # the log of the server process itself is not cleaned
+                if (i.key != "server" && line.find(token) >= 0) {
                     rv += i.key + ": " + (replace(line, token, "") =~ x/^([^"{]{0,150})/)[0];
                 }
             }
@@ -74,7 +77,47 @@ class TsProxyLogTest inherits QUnit::Test {
         assertGt(-1, written.stdout.find("RESULT: {\"output\":\"JAVASCRIPT-ASYNC-ERROR\"}"));
         assertGt(-1, written."parent.log".find("stdout: <the output could not be checked for logins>"));
         assertGt(-1, written."parent.log".find("stderr: <the output could not be checked for logins>"));
+        # the code of the error is there
+        assertGt(-1, written."parent.log".find(
+            "Error running \"CALL\": JAVASCRIPT-ASYNC-ERROR: <the text could not be checked for logins>"));
         assertEq((), found(written, token));
+    }
+
+    #! Checks that the lines with the errors of the app's functions have the code and the rest of the text
+    private checkErrors(string log, list<string> starts) {
+        foreach string start in (starts) {
+            foreach string text in ("Error: refused <masked>", "Error: refused: {\"error\":\"not valid: ") {
+                list<string> lines = select log.split("\n"), $1.find(start) >= 0 && $1.find(text) >= 0;
+                assertGt(0, lines.size(), start + text);
+                assertEq((), (select lines, $1.find("JAVASCRIPT-ASYNC-ERROR: ") < 0), start + text);
+            }
+        }
+    }
+
+    directTest() {
+        string token = "tk" + get_random_string(24);
+        hash<string, string> written = run(token, "direct");
+        # the caller gets the text of the app
+        assertEq({"failed": "JAVASCRIPT-ASYNC-ERROR",
+            "repeated": {"err": "JAVASCRIPT-ASYNC-ERROR", "answer": True, "login": True},
+            "throws": "JAVASCRIPT-EXCEPTION", "large": "JAVASCRIPT-EXCEPTION"},
+            parse_json((written.stdout =~ x/^RESULT: (\{.*\})$/m)[0]));
+        checkErrors(written."parent.log", ("ERROR JAVASCRIPT-ASYNC-ERROR: Async JavaScript request returned an error",
+            "ERROR User exception: "));
+        assertGt(-1, written."parent.log".find(
+            "ERROR JAVASCRIPT-ASYNC-ERROR: <the text could not be checked for logins"));
+        # a text that is too long is not there, but the code of its error is
+        assertEq(-1, written."parent.log".find("large "));
+        assertGt(-1, written."parent.log".find(
+            "JAVASCRIPT-EXCEPTION: <the text is too long to be checked for logins>"));
+        # the line of the call and that of the exception
+        foreach string start in ("error making async JavaScript request: ", "ERROR System exception: ") {
+            assertGt(0, (select written."parent.log".split("\n"), $1.find(start) >= 0
+                && $1.find("JAVASCRIPT-EXCEPTION: ") >= 0 && $1.find("thrown <masked>") >= 0).size(), start);
+        }
+        assertEq(-1, written."parent.log".find("output follows"));
+        # what the app prints itself goes to the output of this process
+        assertEq((), found({"parent.log": written."parent.log"}, token));
     }
 
     twoTest() {
@@ -158,7 +201,7 @@ class TsProxyLogTest inherits QUnit::Test {
         hash<auto> rv = parse_json((written.stdout =~ x/^RESULT: (\{.*\})$/m)[0]);
         assertEq({"good": token.length(), "returns": True, "failed": "JAVASCRIPT-ASYNC-ERROR",
             "output": "JAVASCRIPT-ASYNC-ERROR", "next": "JAVASCRIPT-ASYNC-ERROR",
-            "repeated": {"err": "JAVASCRIPT-ASYNC-ERROR", "answer": True},
+            "repeated": {"err": "JAVASCRIPT-ASYNC-ERROR", "answer": True, "login": True},
             "options": ("key", "dependent", "event_id"), "event": token.length(),
             "search": (True, True)},
             rv - ("killed", "restart", "restart_output", "crash"));
@@ -194,6 +237,9 @@ class TsProxyLogTest inherits QUnit::Test {
             assertEq((), found(written, part));
         }
         assertEq(-1, written."parent.log".find("could not be checked"));
+        assertGt(-1, written."parent.log".find(
+            "Error running \"CALL\": JAVASCRIPT-EXCEPTION: <the text is too long to be checked for logins>"));
+        checkErrors(written."parent.log", (": Error running \"CALL\": ", "ERROR User exception: "));
         # each line is whole, except for the last one of a stream when the process was killed
         list<string> lines = select written."parent.log".split("\n"), $1.find("app fill") >= 0;
         assertGt(100, lines.size());

@@ -95,7 +95,9 @@ logger.addAppender(appender);
 DataProvider::setGlobalLogger(logger);
 
 string token = ENV.TS_PROXY_LOG_TEST_LOGIN;
-TypeScriptActionInterface::startServer();
+if (ARGV[1] != "direct") {
+    TypeScriptActionInterface::startServer();
+}
 TypeScriptActionInterface::initApp("proxy-log", True);
 TypeScriptAppRestConnection conn({"name": "c1", "url": "tsrest-proxy-log://", "opts": {"token": token}});
 
@@ -116,6 +118,7 @@ hash<auto> sub repeated() {
         return {
             "err": ex.err,
             "answer": ex.desc.find("not valid: ") >= 0,
+            "login": ex.desc.find(token) >= 0,
         };
     }
 }
@@ -136,6 +139,21 @@ if (ARGV[1] == "unknown") {
     conn = new TypeScriptAppRestConnection({"name": "c3", "url": "tsrest-proxy-log://", "opts": {"token": token}});
     printf("RESULT: %s\n", make_json({"output": result(auto sub () { return provider("output").doRequest({}); })}));
     TypeScriptActionInterface::shutdownServer();
+    exit(0);
+}
+
+if (ARGV[1] == "direct") {
+    # the calls run in this process
+    hash<auto> rv = {
+        "failed": result(auto sub () { return provider("failed").doRequest({}); }),
+        "repeated": repeated(),
+        "throws": result(auto sub () { return provider("throws").doRequest({}); }),
+    };
+    rv.large = result(auto sub () { return provider("large").doRequest({}); });
+    conn = new TypeScriptAppRestConnection({"name": "c2", "url": "tsrest-proxy-log://",
+        "opts": {"token": token + "\xff"}});
+    result(auto sub () { return provider("failed").doRequest({}); });
+    printf("RESULT: %s\n", make_json(rv));
     exit(0);
 }
 
@@ -371,6 +389,7 @@ sub kill_children() {
 
 # the output is read in parts, one after each failed call, until its end is there
 result(auto sub () { return provider("long").doRequest({}); });
+result(auto sub () { return provider("large").doRequest({}); });
 for (int i = 0; i < 200 && File::readTextFile(ARGV[0]).find("app after") < 0; ++i) {
     result(auto sub () { return provider("failed").doRequest({}); });
 }

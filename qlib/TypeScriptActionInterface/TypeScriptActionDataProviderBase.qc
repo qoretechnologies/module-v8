@@ -484,7 +484,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         date start = now_us();
         on_exit TSAI::debug("perf: %y get async value: %y (args: %y)", api.label, now_us() - start,
             TypeScriptProxy::valueNames(args));
-        on_error TSAI::error("%s", TSAI::getExceptionText($1));
+        on_error TSAI::error("%s", TypeScriptActionDataProviderBase::getLoggedException($1, args, api.app));
 
         # sandboxed code: the call is made by TenantActionRunner, in the tenant's own program, or refused; this is the
         # module's single path into an app's code for sandboxed code (see TenantActionRunner::dispatch())
@@ -603,13 +603,14 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         date start = now_us();
         on_exit TSAI::debug("perf: %y direct async value: %y (args: %y)", api.label, now_us() - start,
             TypeScriptProxy::valueNames(args));
-        on_error TSAI::error("%s", TSAI::getExceptionText($1));
+        on_error TSAI::error("%s", TypeScriptActionDataProviderBase::getLoggedException($1, args, api.app));
 
         auto v;
         try {
             v = call_function_args(api.async_call, args);
         } catch (hash<ExceptionInfo> ex) {
-            TSAI::error("%y: error making async JavaScript request: %s", api.label, TSAI::getExceptionText(ex));
+            TSAI::error("%y: error making async JavaScript request: %s", api.label,
+                TypeScriptActionDataProviderBase::getLoggedException(ex, args, api.app));
             rethrow;
         }
         auto rv;
@@ -703,7 +704,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 TypeScriptActionDataProviderBase::processError(\desc, \arg, errloc, err);
                 # not the data of the error, which can have the request with its credentials
                 TSAI::error("JAVASCRIPT-ASYNC-ERROR: Async JavaScript request returned an error %y (%s): %s", api.label,
-                    errloc, TypeScriptProxy::errorText(err));
+                    errloc,
+                    TypeScriptActionDataProviderBase::getLoggedText(TypeScriptProxy::errorText(err), args, api.app));
                 throw "JAVASCRIPT-ASYNC-ERROR", desc, arg;
             }
         } else {
@@ -737,13 +739,14 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
 
         @param text the text, which can have several lines, such as a stack
         @param logins the logins of the call; see getLogins()
+        @param code the start of the returned text if the text cannot be checked
     */
-    private:internal static string getCleanText(*string text, *softlist<string> logins) {
+    private:internal static string getCleanText(*string text, *softlist<string> logins, string code = "") {
         if (!text.val()) {
             return text ?? "";
         }
         if (text.size() * (logins.lsize() + CleanPatterns.size()) > MaxCleanWork) {
-            return "<the text is too long to be checked for logins>";
+            return code + "<the text is too long to be checked for logins>";
         }
         try {
             foreach string login in (logins) {
@@ -758,7 +761,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             }
         } catch (hash<ExceptionInfo> ex) {
             # the text is not given without the check; the error itself still reaches the caller
-            return sprintf("<the text could not be checked for logins: %s>", ex.err);
+            return sprintf("%s<the text could not be checked for logins: %s>", code, ex.err);
         }
         return text;
     }
@@ -776,6 +779,28 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             }
         }
         return sort_descending(keys rv, int sub (string l, string r) { return l.length() <=> r.length(); });
+    }
+
+    #! Returns the text of the error of a call for the log, without the logins in the options of its connection
+    private:internal static string getLoggedException(hash<ExceptionInfo> ex, *softlist<auto> args, *string app) {
+        return TypeScriptActionDataProviderBase::getLoggedText(TSAI::getExceptionText(ex), args, app, ex.err + ": ");
+    }
+
+    #! Returns a text of a call for the log, without the logins in the options of its connection
+    /** @param text the text
+        @param args the arguments of the call
+        @param app the app
+        @param code the start of the returned text if the text cannot be checked
+    */
+    private:internal static string getLoggedText(string text, *softlist<auto> args, *string app,
+            string code = "") {
+        try {
+            return TypeScriptActionDataProviderBase::getCleanText(text,
+                TypeScriptActionDataProviderBase::getLogins(args, app), code);
+        } catch (hash<ExceptionInfo> ex) {
+            # the text is not logged without the check; the caller gets the error itself
+            return sprintf("%s<the text could not be checked for logins: %s>", code, ex.err);
+        }
     }
 
     #! Returns the string as it is written in a JSON document, without the quotes around it

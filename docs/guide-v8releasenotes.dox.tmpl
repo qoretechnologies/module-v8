@@ -47,7 +47,8 @@
       be enough to send events to it; the texts of the errors of a registration or a deregistration that fails
       are unchanged
     - the output of the helper process of the TypeScript action interface is written to the log without the logins of
-      the connections that the process got; output that cannot be checked is not logged
+      the connections that the process got; output that cannot be checked is not logged; the same applies to the text
+      of the error of an app's function in the log messages of its call; the error that the caller gets is unchanged
     - the Baserow "new row" trigger takes a row count that fails for a failed poll, not for an empty table, so that
       its first poll is tried again and a later one leaves its position as it was; the Twilio
       "new transcription" and Amazon Lambda "new layer version" triggers still skip a recording or a layer

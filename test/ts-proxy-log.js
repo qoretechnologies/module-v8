@@ -29,6 +29,14 @@ exports.actionsCatalogue = {
         action('failed', async (obj, options, context) => {
             throw new Error('refused ' + context.conn_opts.token);
         }, {});
+        // the error is thrown before there is a promise
+        action('throws', (obj, options, context) => {
+            throw new Error('thrown ' + context.conn_opts.token);
+        }, {});
+        // a text that takes too long to check
+        action('large', (obj, options, context) => {
+            throw new Error('large ' + context.conn_opts.token + 'x'.repeat(20 * 1024 * 1024));
+        }, {});
         // what an app can write itself: an error with the request, a value that is cut as in the log messages of the
         // server process, and a text around the size in which the output is read
         action('output', async (obj, options, context) => {
