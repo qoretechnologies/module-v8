@@ -8,6 +8,12 @@ import { BaserowError } from '../../constants';
 import { buildBaserowFilter } from './apply-where-condition';
 import { getBaserowTableIdByName } from './constants';
 
+/** The number of records that Baserow gives in a page at most */
+const MAX_PAGE_SIZE = 200;
+
+/** A page of a table: "count" is the number of all records that match */
+type TBaserowPage = { count?: unknown; results?: unknown };
+
 export const searchBaserowRecords: TQoreSearchRecordsFunction = async (ctx, where, opts) => {
   const { token, url } = getQoreContextRequiredValues({
     context: ctx,
@@ -15,9 +21,8 @@ export const searchBaserowRecords: TQoreSearchRecordsFunction = async (ctx, wher
     ErrorClass: BaserowError,
   });
 
-  const MAX_PAGE_SIZE = 200;
   const tableName = opts?.table;
-  const limit = (opts?.limit as number) || MAX_PAGE_SIZE;
+  const limit = (opts?.limit as number) || Infinity;
 
   if (!tableName) {
     throw new BaserowError('Table name is required in opts.table');
@@ -42,38 +47,55 @@ export const searchBaserowRecords: TQoreSearchRecordsFunction = async (ctx, wher
       filterParams.order_by = `${direction}${orderBy.column}`;
     }
 
+    // The place of a page is its number times its size, so the size is the same for the whole search.  Records that are
+    // read but not asked for yet wait in the buffer.
+    const pageSize = Math.min(MAX_PAGE_SIZE, limit);
     let page = 1;
     let hasMore = true;
+    let buffer: Record<string, any>[] = [];
+    let returned = 0;
 
-    const get_records: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
-      if (!hasMore) {
-        return null;
+    const readPage = async () => {
+      const response = await baserowClient.get<TBaserowPage>(`database/rows/table/${tableId}`, {
+        token,
+        connectionOptions: { url },
+        params: { ...filterParams, page: String(page), size: String(pageSize) },
+      });
+      const { count, results } = response || {};
+
+      if (!Number.isSafeInteger(count) || (count as number) < 0 || !Array.isArray(results)) {
+        throw new BaserowError(
+          `The answer for page ${page} has no valid record count or no records`
+        );
       }
 
-      try {
-        const records = await baserowClient.fetchPaginated<Record<string, any>>({
-          path: `database/rows/table/${tableId}`,
-          token,
-          connectionOptions: { url },
-          params: {
-            ...filterParams,
-            page: String(page),
-            size: String(Math.min(blockSize, MAX_PAGE_SIZE, limit)),
-          },
-          maxResults: blockSize,
-          itemsPath: 'results',
-        });
+      const more = page * pageSize < (count as number);
+      if (more && results.length < pageSize) {
+        throw new BaserowError(
+          `Page ${page} has ${results.length} records instead of ${pageSize}, but it is not the last one`
+        );
+      }
 
-        if (!records || records.length === 0) {
-          hasMore = false;
+      buffer = buffer.concat(results);
+      hasMore = more;
+      page += 1;
+    };
+
+    const get_records: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
+      try {
+        const wanted = Math.min(blockSize, limit - returned);
+
+        while (hasMore && buffer.length < wanted) {
+          await readPage();
+        }
+
+        const records = buffer.slice(0, wanted);
+        if (records.length === 0) {
           return null;
         }
 
-        page += 1;
-
-        if (records.length < blockSize) {
-          hasMore = false;
-        }
+        buffer = buffer.slice(records.length);
+        returned += records.length;
 
         return mapObjectToColumnFormat(records);
       } catch (error) {
