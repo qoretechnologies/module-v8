@@ -35,9 +35,7 @@ class ModuleInitOnceTest inherits QUnit::Test {
         const BadNodeOption = "--qore-test-no-such-node-option-9326";
 
         #! a child that loads the module repeatedly and in two Programs, and reports each result on a line of its own
-        const ChildScript = "%new-style
-%strict-args
-%require-types
+        const ChildScript = "%modern
 sub try_load(string label, string mod = \"v8\") {
     try {
         load_module(mod);
