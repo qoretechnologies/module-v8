@@ -2381,7 +2381,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
     #! Returns the error if the app itself could not start, or nothing
     /** Not a failure of the app: an error after the app was registered, such as that of an action, and the end of a
-        thread that was stopped, or refused, while the app started: the next use starts the app again
+        thread that was stopped while the app started: the next use starts the app again
     */
     private:internal static *hash<ExceptionInfo> getStartFailure(string app, hash<ExceptionInfo> ex) {
         if (TypeScriptActionInterface::hasStarted(app) || TypeScriptActionInterface::isStopError(ex)) {
@@ -2390,22 +2390,15 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         return ex;
     }
 
-    #! Returns True if an error, or one that it wraps, is that of a thread that was stopped or refused
+    #! Returns True if an error is that of a thread or a program that was stopped
+    /** The text of an error does not count: the app chooses it, and an app whose error looks like a stop would stay
+        pending in the catalogue, which then refuses restricted code every app of the module.  An app cannot choose the
+        code: an error out of JavaScript always has the code \c JAVASCRIPT-EXCEPTION.  A limit that was reached and an
+        access that was refused are failures of the app, as the app can cause them each time: only this app is closed,
+        and the module starts it again
+    */
     private:internal static bool isStopError(hash<ExceptionInfo> ex) {
-        if (thread_cancelled()) {
-            return True;
-        }
-        *hash<ExceptionInfo> e = ex;
-        while (e) {
-            # an error that passed through JavaScript has the original error in its text
-            string text = e.err + ": " + e.desc;
-            if (text =~ /\b(THREAD-CANCELLED|PROGRAM-INTERRUPTED|INVALID-FUNCTION-ACCESS)\b/
-                    || text =~ /\b(SANDBOX-[A-Z-]+|[A-Z-]+-LIMIT[A-Z-]*)\b/) {
-                return True;
-            }
-            e = e.next;
-        }
-        return False;
+        return thread_cancelled() || ex.err == "THREAD-CANCELLED" || ex.err == "PROGRAM-INTERRUPTED";
     }
 
     #! Returns True if the app was registered; an app without its action schemas is registered, too
@@ -2507,7 +2500,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 TypeScriptActionInterface::initAppUnchecked(app);
             } catch (hash<ExceptionInfo> ex) {
                 # the reason of a failure is in the log if it is a new one: see finishAppInit().  That is not the case if
-                # the start was stopped or refused, as when a limit of the process was reached
+                # the start was stopped
                 if (app_retry_start && TypeScriptActionInterface::isStopError(ex)) {
                     TSAI::error("app %y was not started: %s", app, TSAI::getErrorLine(ex));
                 }

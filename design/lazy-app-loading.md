@@ -124,7 +124,9 @@ marker while this thread waits for the catalogue. `app_removals` keeps a new sta
 Not a failure of the app:
 - a start that served restricted code: the restrictions of the caller can be the cause. A lookup of the connection
   scheme runs as deferred module initialization, where no query tells restricted code from the host, so it never counts;
-- the end of a thread that was cancelled, interrupted or refused, also when JavaScript wraps the error;
+- the end of a thread that was cancelled, or whose program was interrupted. Only `thread_cancelled()` and the code of
+  the error tell this, never its text, which the app chooses: an app whose error looks like a stop would stay pending
+  and close the module to restricted code. A limit that was reached or a refused access is a failure of the app;
 - an error after the app was registered, such as that of one of its actions;
 - an error for a name that no app of the module has: any caller can choose it, so nothing is kept or started for it, and
   an app that other code registered with the name stays.

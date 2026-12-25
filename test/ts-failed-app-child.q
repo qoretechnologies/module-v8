@@ -331,10 +331,36 @@ public auto sub catalogue(string app) {
                 "logo_mime_type": "image/svg+xml",
                 "dynamic": True,
             }); return "registered";
-            # a start on a thread that is cancelled before
+            # a start on a thread that is cancelled before, or with "running" while the code of the app runs
             case "cancelled": {
                 Queue result();
                 Counter ready(1);
+                if (args[2] == "running") {
+                    string hold = dirname(dir) + "/hold-" + app;
+                    File f();
+                    f.open2(hold, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+                    on_exit if (is_file(hold)) {
+                        unlink(hold);
+                    }
+                    int tid = background sub () {
+                        try {
+                            call_static_method(Interface, "initApp", app, True);
+                            result.push("started");
+                        } catch (hash<ExceptionInfo> ex) {
+                            defer_thread_cancel(sub () { result.push(ex.err); });
+                        }
+                    }();
+                    date end = now_us() + 60s;
+                    while (!starts(app)) {
+                        if (now_us() > end) {
+                            throw "TEST-ERROR", sprintf("%y: the app was not started", args);
+                        }
+                        usleep(5ms);
+                    }
+                    cancel_thread(tid);
+                    unlink(hold);
+                    return result.get(60s);
+                }
                 int tid = background sub () {
                     try {
                         ready.waitForZero();

@@ -26,6 +26,39 @@ class FailedAppTest inherits QUnit::Test {
 const text = (n) => ({'display_name': n, 'short_desc': n, 'desc': n});
 const action = (app, name) => ({'app': app, 'action': name, ...text(name), 'action_code': 2,
     'api_function': async (obj) => ({'action': name})});
+// the ways in which the start of an app can fail; each error has the code in its text and in its fields
+const fields = (code) => ({'err': code, 'desc': code + ': text', 'code': code, 'name': code, 'message': code + ': text',
+    'toString': () => code + ': text'});
+const error = (code) => Object.assign(new Error(code + ': text'), fields(code));
+const file = (path, source) => {
+    fs.writeFileSync(path + '/start.js', source);
+    delete require.cache[require.resolve(path + '/start.js')];
+    require(path + '/start.js');
+};
+const ways = {
+    'error': (code) => { throw error(code); },
+    'string': (code) => { throw code + ': text'; },
+    'object': (code) => { throw fields(code); },
+    'callback': (code) => { [1].forEach(() => { throw error(code); }); },
+    'top': (code, path) => file(path, `throw '${code}: text';`),
+    'syntax': (code, path) => file(path, `'${code}'; '${code}: text`),
+    // the start goes on, and registers no app
+    'rejected': (code) => Promise.reject(error(code)),
+    'async': async (code) => { throw code + ': text'; },
+    'timer': (code) => { setTimeout(() => { throw code + ': text'; }, 0); },
+    'tick': (code) => { process.nextTick(() => { throw error(code); }); },
+    // the error of a function of the module: passed on, and thrown again
+    'passed': (code, path, api) => { api.registerApp({'name': [code]}); },
+    'again': (code, path, api) => {
+        try {
+            api.registerApp({'name': [code]});
+        } catch (err) {
+            throw code + ': ' + err;
+        }
+    },
+    // the module's function reads a value of the app
+    'getter': (code, path, api) => { api.registerApp({get name() { throw code + ': text'; }}); },
+};
 exports.actionsCatalogue = {
     registerAppActions: function(api) {},
     getNewAppDirs: function() { return []; },
@@ -44,6 +77,10 @@ exports.actionsCatalogue = {
                 // only this start fails, and the next one lasts as long as the test wants
                 fs.unlinkSync(path + '/broken');
                 fs.writeFileSync(tmp + 'hold-' + app, '');
+            }
+            const [way, code] = cause.split(/[@:]/);
+            if (ways[way]) {
+                return ways[way](code, path, api);
             }
             throw new Error(cause);
         }
@@ -64,6 +101,16 @@ exports.actionsCatalogue = {
         string cat = tmp.path + "/cat";
         #! the output of the last child
         string output;
+
+        #! the ways in which the start of an app can fail (see Master); the host gets the app's own text in each
+        const Ways = ("error", "string", "object", "callback", "top", "syntax", "passed", "again", "getter");
+        #! the ways with an error that is raised after the start, and the error that the start has instead
+        const LateWays = {
+            "rejected": "RUNTIME-TYPE-ERROR",
+            "async": "RUNTIME-TYPE-ERROR",
+            "timer": "APP-ERROR",
+            "tick": "APP-ERROR",
+        };
 
         #! the longest time for a child, with its end; the child itself ends its steps after a shorter time
         const ChildTimeLimit = 6m;
@@ -88,7 +135,9 @@ exports.actionsCatalogue = {
         addTestCase("a connection made while the app starts", \publishedTest());
         addTestCase("a start that restricted code makes fail", \restrictedStartTest());
         addTestCase("a cancelled start is not a failure", \cancelledTest());
-        addTestCase("a start that is stopped or refused is not a failure", \stopErrorTest());
+        addTestCase("an error with the text of a stopped thread is a failure", \stopTextTest());
+        addTestCase("the app is started again after an error with such a text", \stopTextRetryTest());
+        addTestCase("no error of an app has the code of a stopped thread", \errorCodeTest());
         addTestCase("a use while the app is taken out of the catalogue", \removalTest());
         addTestCase("a lookup at the moment of the failure", \failingTest());
         addTestCase("a lookup that a new start of the app overtakes", \overtakenTest());
@@ -477,15 +526,16 @@ exports.actionsCatalogue = {
     }
 
     restrictedStartTest() {
-        # the restrictions of the caller make the start fail: the app is not closed for others, and stays available
-        list<auto> rv = run(("restricted:scheme:GoodOne", "restricted:scheme:GoodOne", "failures",
+        # the restrictions of the caller make the start fail: the app is not closed for others, and the module starts it
+        # itself at once
+        list<auto> rv = run(("restricted:scheme:GoodOne", "recover:restricted:scheme:GoodOne", "failures", "kept",
             "sandboxed:scheme:GoodOne", "connect:GoodOne", "restricted:client:GoodOne"));
-        foreach auto text in (rv[0..1]) {
-            assertRegex("^[A-Z-]+: app \"GoodOne\" could not be started$", text);
-        }
+        assertRegex("^[A-Z-]+: app \"GoodOne\" could not be started$", rv[0]);
+        assertEq("GoodOne", rv[1]);
         assertEq((), rv[2] ?? (), "no failure of the app");
-        assertEq("GoodOne", rv[3]);
-        assertEq("client", rv[5]);
+        assertEq((), rv[3].app_start_failures);
+        assertEq("GoodOne", rv[4]);
+        assertEq("client", rv[6]);
 
         # the first use of a broken app by a lookup: no path of the host
         foreach string user in ("sandboxed", "host") {
@@ -506,23 +556,68 @@ exports.actionsCatalogue = {
         assertEq("Broken", rv[2]);
         assertEq("client", rv[5]);
         assertNRegex("could not be started", output);
+
+        # the same while the code of the app runs, also if that code fails then
+        foreach softlist<string> broken in ((), ("Broken",)) {
+            rv = run(("cancelled:Broken:running", "failures", "kept", "repair:Broken", "restricted:catalogue:Broken",
+                "connect:Broken", "host:client:Broken"), broken);
+            string label = sprintf("%y", broken);
+            assertRegex("^(THREAD-CANCELLED|JAVASCRIPT-EXCEPTION)$", rv[0], label);
+            assertEq((), rv[2].app_start_failures, label);
+            assertEq((), rv[2].app_retry_times, label);
+            assertEq("Broken", rv[4], label);
+            assertEq("client", rv[6], label);
+            assertNRegex("could not be started", output, label);
+        }
     }
 
-    #! The error of a thread that was stopped or refused, in the text of a JavaScript error
-    stopErrorTest() {
-        list<string> codes = ("THREAD-CANCELLED", "PROGRAM-INTERRUPTED", "INVALID-FUNCTION-ACCESS",
-            "SANDBOX-RESOURCE-ERROR", "PROGRAM-MEMORY-LIMIT-EXCEEDED");
-        list<string> steps = ();
-        foreach string code in (codes) {
-            steps += ("cause:Broken:" + code, "init:Broken", "sandboxed:scheme:Broken");
+    #! An app chooses the text of its error: also one with the code of a stop, a limit or a refusal closes only the app
+    stopTextTest() {
+        # at the start of the text, in it, and as the name of a header; each in a process of its own, as one failure
+        # that is recorded would hide that another one is not
+        foreach string text in ("THREAD-CANCELLED", "reason=PROGRAM-INTERRUPTED", "INVALID-FUNCTION-ACCESS",
+            "reason=SANDBOX-RESOURCE-ERROR", "RATE-LIMIT-EXCEEDED", "headers.X-RATE-LIMIT-RESET",
+            "reason=PROGRAM-MEMORY-LIMIT-EXCEEDED") {
+            list<auto> rv = run(("cause:Broken:" + text, "init:Broken", "connect:GoodOne", "host:open:GoodOne",
+                "sandboxed:client:GoodOne", "sandboxed:open:GoodOne", "restricted:client:GoodOne",
+                "restricted:open:GoodOne", "flow:sandboxed:GoodOne", "sandboxed:scheme:Broken", "kept", "failures",
+                "repair:Broken", "init:Broken", "connect:Broken", "sandboxed:client:Broken"));
+            assertEq("JAVASCRIPT-EXCEPTION: Error: " + text + ": planned error", rv[1], text);
+            assertEq(("client", "action1", "client", "action1", {"action": "action1"}), rv[4..8], text);
+            assertEq(FailedAppTest::unknown("Broken"), rv[9], text);
+            assertTrue(inlist("Broken", rv[10].app_start_failures), text);
+            assertTrue(inlist("Broken", rv[10].app_retry_times), text);
+            assertTrue(inlist("Broken JAVASCRIPT-EXCEPTION", rv[11]), text);
+            assertEq((True, "connected", "client"), rv[13..15], text);
         }
-        list<auto> rv = run(steps + ("repair:Broken", "sandboxed:scheme:Broken"));
-        foreach string code in (codes) {
-            assertRegex(code, rv[$# * 3 + 1], "the host's start");
-            # the app is started again; an app that is closed gives APP-START-ERROR
-            assertEq(FailedAppTest::refused("JAVASCRIPT-EXCEPTION", "Broken"), rv[$# * 3 + 2], code);
+    }
+
+    #! The code of the error that the host gets is never one that the app chose, in whichever way its start fails
+    errorCodeTest() {
+        # an error that is raised later, in the program's event loop, could belong to the next start in the same process
+        list<list<string>> groups = (Ways,) + (map list($1), keys LateWays);
+        foreach list<string> group in (groups) {
+            foreach string code in ("THREAD-CANCELLED", "PROGRAM-INTERRUPTED") {
+                list<string> steps = ();
+                map steps += ("cause:Broken:" + $1 + "@" + code, "init:Broken"), group;
+                list<auto> rv = run(steps + ("kept", "connect:GoodOne", "sandboxed:client:GoodOne"));
+                foreach string way in (group) {
+                    assertRegex("^" + (LateWays{way} ?? "JAVASCRIPT-EXCEPTION: (.|\\n)*" + code),
+                        rv[$# * 2 + 1], way + " " + code);
+                }
+                int i = steps.size();
+                assertEq(("Broken",), rv[i].app_start_failures, group[0] + " " + code);
+                assertEq("client", rv[i + 2], group[0] + " " + code);
+            }
         }
-        assertEq("Broken", rv.last());
+    }
+
+    #! An error with such a text in the module's own start does not end the starts
+    stopTextRetryTest() {
+        list<auto> rv = run(("init:Broken", "cause:Broken:RATE-LIMIT-EXCEEDED", "until:4:sandboxed:scheme:Broken",
+            "repair:Broken", "recover:sandboxed:scheme:Broken"), NOTHING, "1");
+        assertEq((FailedAppTest::unknown("Broken"),), rv[2]);
+        assertEq("Broken", rv[4]);
     }
 
     removalTest() {
