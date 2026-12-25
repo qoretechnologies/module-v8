@@ -157,8 +157,14 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             "patreon": {"call": "post_trigger", "args": {"campaignId": "c", "trigger": "posts:publish"}},
         };
 
-        #! the apps whose redirects this module's code follows, at the same host only
-        const Redirected = ("claude", "patreon");
+        #! the apps whose redirects are followed at the same host only: the host, and an address there
+        const Redirected = {
+            "claude": {"host": "api.anthropic.com", "address": "/other?a=b"},
+            "patreon": {"host": "www.patreon.com", "address": "/other?a=b"},
+            # Microsoft's library takes no relative address, keeps the method after 302, and sends the request after 303
+            # to the first address: the request ends there
+            "teams": {"host": "graph.microsoft.com", "address": "https://graph.microsoft.com/other?a=b", "own": True},
+        };
 
         #! the library of Amazon reads configuration files of the machine, which a tenant's program cannot
         const MainSystemOnly = "amazon-ses";
@@ -183,7 +189,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         addTestCase("a request that the sandbox refuses", \refusedTest());
         addTestCase("a request that the service answers", \answeredTest());
         addTestCase("a request that the library refuses", \unsentTest());
-        foreach string app in (Redirected) {
+        foreach string app in (keys Redirected) {
             addTestCase(app + ": a redirected request", \redirectTest(), app);
         }
         set_return_value(main());
@@ -334,34 +340,40 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
     redirectTest(string app) {
         checkCatalogue();
         hash<auto> found = {"id": "1", "data": {"id": "1", "attributes": {"secret": "s"}}};
+        hash<auto> service = Redirected{app};
         foreach bool tenant in ((True, False)) {
             foreach int status in ((302, 303, 307, 308)) {
                 string label = sprintf("%s, status %d", tenant ? "tenant" : "main system", status);
-                bool still_writes = status >= 307;
+                bool still_writes = status >= 307 || (service.own && status == 302);
+                bool followed = !service.own || status != 303;
 
-                server.setRedirect(status, "/other?a=b", 200, found);
+                server.setRedirect(status, service.address, 200, found);
                 hash<auto> r = run(app, Calls{app}, tenant);
                 if (r.lacks) {
                     # as in onceTest()
                     assertEq((True, "FormData"), (tenant, r.lacks), label);
                     continue;
                 }
-                assertEq(NOTHING, r.error, label);
                 list<hash<auto>> requests = server.getRequests();
-                assertEq(2, requests.size(), label);
+                assertEq(followed ? 2 : 1, requests.size(), label);
                 assertEq("POST", requests[0].method, label);
                 assertEq(True, requests[0].body.val(), label);
                 assertRegex("made-up", requests[0].login, label);
-                assertEq({
-                    "method": still_writes ? "POST" : "GET",
-                    "path": "/other?a=b",
-                    "body": still_writes ? requests[0].body : NOTHING,
-                    "login": requests[0].login,
-                }, requests[1], label);
+                if (followed) {
+                    assertEq(NOTHING, r.error, label);
+                    assertEq({
+                        "method": still_writes ? "POST" : "GET",
+                        "path": "/other?a=b",
+                        "body": still_writes ? requests[0].body : NOTHING,
+                        "login": requests[0].login,
+                    }, requests[1], label);
+                } else {
+                    assertRegex(Text + " \\(HTTP status 303\\)", r.error ?? "no error", label);
+                }
 
                 # nothing is sent to another host, or to the same one with another port
                 foreach string location in ("https://other.example.com/x", "//other.example.com/x",
-                    "https://" + (app == "claude" ? "api.anthropic.com" : "patreon.com") + ":8443/x", "http://[") {
+                    "https://" + service.host + ":8443/x", "http://" + service.host + "/x", "http://[") {
                     server.setRedirect(status, location, 200, found);
                     r = run(app, Calls{app}, tenant);
                     assertEq(1, server.getRequests().size(), label + ": " + location);
@@ -369,9 +381,12 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
                     assertRegex(sprintf("\\(HTTP status %d\\)", status), r.error ?? "no error", label);
                 }
 
+                if (!followed) {
+                    continue;
+                }
                 # the last request decides what a refusal says of the one that writes
                 foreach int then in (403, 429) {
-                    server.setRedirect(status, "/other", then, {});
+                    server.setRedirect(status, service.address, then, {});
                     r = run(app, Calls{app}, tenant);
                     assertEq(2, server.getRequests().size(), sprintf("%s, then %d", label, then));
                     assertEq(True, exists r.error, label);

@@ -16,16 +16,24 @@ import {
   getUnconfirmedError,
   isReadMethod,
   isRedirect,
+  UnconfirmedRequestError,
   wasNeverSent,
   WriteError,
 } from './unconfirmed-request';
+import { getNextHop } from './redirected-write';
 
 const getMethod = ({ request, options }: Pick<Context, 'request' | 'options'>) =>
   typeof request === 'string' ? options?.method : (request as Request).method;
 
+const SEE_OTHER = 303;
+
 /**
  * Sees each answer before the library follows a redirect.  The library's handler for repetitions is outside of that one
  * for redirects, and would send a request again that was already redirected.
+ *
+ * The library follows a redirect to another host, too, without the login but with the body.  After 303 it sends a GET
+ * request to the first address and not to that of the redirect: its answer says nothing about the request that writes.
+ * Such redirects end here.
  */
 class RedirectedWriteHandler implements Middleware {
   private next?: Middleware;
@@ -42,12 +50,22 @@ class RedirectedWriteHandler implements Middleware {
 
   async execute(context: Context) {
     await this.next!.execute(context);
-    const status = context.response?.status;
-    // the library changes the method to GET after 303 only
+    const { request, response, options } = context;
+    const status = response?.status;
     const method = getMethod(context);
     if (this.redirected.has(context)) {
       checkRedirectedAnswer(status, method);
-    } else if (isRedirect(status) && !isReadMethod(method)) {
+    }
+    if (response && isRedirect(status) && !isReadMethod(method)) {
+      const last = {
+        url: new URL(typeof request === 'string' ? request : request.url),
+        method: method!,
+        headers: new Headers(),
+        body: options?.body,
+      };
+      if (status === SEE_OTHER || !getNextHop(response, last)) {
+        throw new UnconfirmedRequestError(status);
+      }
       this.redirected.add(context);
     }
   }

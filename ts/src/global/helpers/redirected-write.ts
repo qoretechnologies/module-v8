@@ -12,7 +12,7 @@ import {
   wasNeverSent,
 } from './unconfirmed-request';
 
-const MAX_REDIRECTS = 5;
+export const MAX_REDIRECTS = 5;
 
 /** What a request for the address of a redirect consists of; the rest of it is the same as in the first request */
 export interface IHop {

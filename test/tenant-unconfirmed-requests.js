@@ -32,7 +32,10 @@ globalThis.fetch = async (input, init) => {
         options.body = options.body
             || (typeof input.text === "function" && input.body ? await input.text() : input.body);
     }
-    return sendFetch(service + url.pathname + url.search, options);
+    const answer = await sendFetch(service + url.pathname + url.search, options);
+    // Microsoft's library compares it with the address of a redirect
+    Object.defineProperty(answer, "url", {value: url.href});
+    return answer;
 };
 
 const apps = {};

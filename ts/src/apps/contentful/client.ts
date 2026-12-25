@@ -9,11 +9,14 @@ import { encodePathId } from '../../global/helpers/path-id';
 import { ContentfulError } from './constants';
 import {
   checkRedirectedAnswer,
+  findWriteError,
   getUnconfirmedError,
   isReadMethod,
   isUnconfirmedStatus,
+  UnconfirmedRequestError,
   wasNeverSent,
 } from '../../global/helpers/unconfirmed-request';
+import { getNextHop, MAX_REDIRECTS } from '../../global/helpers/redirected-write';
 
 /**
  * The library repeats every request after a server error and after a missing answer.  It gives every outcome to this
@@ -24,6 +27,10 @@ import {
 const stopUnconfirmedWrite = (outcome: any) => {
   if (!(outcome instanceof Error)) {
     return;
+  }
+  const ended = findWriteError(outcome);
+  if (ended) {
+    throw ended;
   }
   const { config, request, response } = outcome as any;
   if (isReadMethod(config?.method)) {
@@ -43,6 +50,30 @@ const stopUnconfirmedWrite = (outcome: any) => {
 };
 
 /**
+ * The library follows a redirect to another host, too, without the login but with the body.  A request that writes ends
+ * there.
+ */
+const endAtOtherHost = <T extends { baseURL?: string; method?: string }>(config: T): T => {
+  const { baseURL, method = 'get' } = config;
+  if (isReadMethod(method)) {
+    return config;
+  }
+  // all requests before the redirect went to the host of the first one
+  const first = { url: new URL(baseURL!), method, headers: new Headers(), body: undefined };
+
+  return Object.assign(config, {
+    maxRedirects: MAX_REDIRECTS,
+    beforeRedirect: ({ href }: { href: string }, { statusCode }: { statusCode: number }) => {
+      if (!getNextHop({ status: statusCode, headers: new Headers({ location: href }) }, first)) {
+        throw new UnconfirmedRequestError(statusCode);
+      }
+    },
+  });
+};
+
+const REQUESTS = { responseLogger: stopUnconfirmedWrite, onBeforeRequest: endAtOtherHost };
+
+/**
  * Creates a plain Contentful Management client with just the access token.
  * Use for operations that don't need a specific space (e.g., listing spaces).
  */
@@ -54,7 +85,7 @@ export const getContentfulClient = (context: Record<string, unknown> | undefined
   });
 
   return contentful.createClient(
-    { accessToken: token, responseLogger: stopUnconfirmedWrite },
+    { accessToken: token, ...REQUESTS },
     { type: 'plain' }
   );
 };
@@ -75,7 +106,7 @@ export const getContentfulScopedClient = (
   });
 
   return contentful.createClient(
-    { accessToken: token, responseLogger: stopUnconfirmedWrite },
+    { accessToken: token, ...REQUESTS },
     {
       type: 'plain',
       defaults: {

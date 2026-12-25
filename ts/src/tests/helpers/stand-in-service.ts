@@ -33,7 +33,7 @@ export interface IRequest {
 
 export interface IScenario {
   /** gives the outcome of the writing request with this number, counted from 1; default: 200 */
-  write?: (count: number) => TOutcome;
+  write?: (count: number, host?: string) => TOutcome;
   /** gives the outcome of the reading request with this number, counted from 1; default: 200 */
   read?: (count: number) => TOutcome;
   headers?: Record<string, string>;
@@ -227,7 +227,7 @@ export class StandInService {
     const host = String(request.headers['x-host']);
     run.requests.push({ key: `${method} ${request.url} ${body}`, write, host });
     const count = run.requests.filter((entry) => entry.write === write).length;
-    const outcome = (write ? run.write : run.read)?.(count) ?? 200;
+    const outcome = (write ? run.write?.(count, host) : run.read?.(count)) ?? 200;
     if (outcome === 'break' || outcome === 'garble') {
       const part = '{"id": "1", "da';
       response.writeHead(200, {
