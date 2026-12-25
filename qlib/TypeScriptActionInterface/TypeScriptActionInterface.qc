@@ -6343,9 +6343,15 @@ class TSAI inherits TypeScriptActionInterface {
     }
 
     #! Returns the code and the text of an exception for a log, on one line and without the data of errors
+    /** Only the codes if the text cannot be made (see TypeScriptProxy::exceptionText())
+    */
     static string getErrorLine(hash<ExceptionInfo> ex) {
-        ex = TypeScriptProxy::withoutErrorData(TSAI::withoutChildData(ex));
-        return sprintf("%s: %s", ex.err, TSAI::firstLine(ex.desc));
+        try {
+            ex = TypeScriptProxy::withoutErrorData(TSAI::withoutChildData(ex));
+            return sprintf("%s: %s", ex.err, TSAI::firstLine(ex.desc));
+        } catch (hash<ExceptionInfo> reason) {
+            return TypeScriptProxy::errorCodeText(ex, reason);
+        }
     }
 
     #! The codes of errors whose text has names only, and is kept in the error of a type; see rethrowTypeError()

@@ -84,6 +84,10 @@ class LogValuesTest inherits QUnit::Test {
     constructor() : Test("log values test", "1.0", \ARGV) {
         addTestCase("the description of a value", \namesTest());
         addTestCase("the text of an exception", \textTest());
+        addTestCase("the text of an exception that cannot be made", \noTextTest());
+        foreach string error in ("THREAD-CANCELLED", "PROGRAM-INTERRUPTED", "SANDBOX-TIMEOUT") {
+            addTestCase("the text of an exception in a stopped thread, " + error, \stoppedTest(), error);
+        }
         addTestCase("the text of an invalid URL option", \urlOptionTest());
         addTestCase("the output of an action that fails with a test connection", \outputTest());
         addTestCase("the text of the error of a request", \requestErrorTest());
@@ -466,5 +470,89 @@ class LogValuesTest inherits QUnit::Test {
         assertEq("boom", TypeScriptProxy::errorText({"_err": {"message": "boom"}}));
         assertEq("an error without a message", TypeScriptProxy::errorText({"config": "made-up-token"}));
         assertEq("an error without a message", TypeScriptProxy::errorText(NOTHING));
+    }
+
+    #! If the text of an exception cannot be made, it has the code of the exception and that of the reason
+    private noTextTest() {
+        string invalid = "made-up-token" + binary_to_string(<ff>, "UTF-8");
+        foreach hash<auto> error in ((
+            {"desc": invalid},
+            {"desc": "the text", "arg": {invalid: 1}},
+        )) {
+            string text;
+            try {
+                throw "TEST-ERROR", error.desc, error.arg;
+            } catch (hash<ExceptionInfo> ex) {
+                text = TypeScriptProxy::exceptionText(ex);
+            }
+            assertEq("TEST-ERROR (no text: INVALID-ENCODING)", text);
+        }
+    }
+
+    #! In a thread that was stopped the text of an exception has only codes, and no exception is raised
+    /** A loop, for example, raises the error again in such a thread, and the code after the log message would not run
+    */
+    stoppedTest(string error) {
+        # returns the error that stopped the thread, the text of an exception that is caught there, and the error that
+        # the thread ends with
+        Counter started();
+        code run = list<string> sub () {
+            started.dec();
+            string stopped;
+            try {
+                date limit = now_us() + Guard;
+                while (now_us() < limit) {
+                    usleep(1ms);
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                stopped = ex.err;
+            }
+            string text;
+            try {
+                throw "TEST-ERROR", "the text", {"token": "made-up-token"};
+            } catch (hash<ExceptionInfo> ex) {
+                try {
+                    text = TypeScriptProxy::exceptionText(ex);
+                } catch (hash<ExceptionInfo> ex1) {
+                    text = "RAISED " + ex1.err;
+                }
+            }
+            # the text does not hide the stop
+            try {
+                usleep(1ms);
+            } catch (hash<ExceptionInfo> ex) {
+                return (stopped, text, ex.err);
+            }
+            return (stopped, text, "not stopped");
+        };
+        Queue result();
+        started.inc();
+        int tid = background sub () {
+            try {
+                if (error == "THREAD-CANCELLED") {
+                    result.push(run());
+                    return;
+                }
+                Program pgm(PO_NEW_STYLE);
+                SandboxManager sm();
+                if (error == "SANDBOX-TIMEOUT") {
+                    sm.setWallTimeLimit(100);
+                }
+                pgm.setSandboxManager(sm);
+                if (error == "PROGRAM-INTERRUPTED") {
+                    background sub () {
+                        started.waitForZero(Guard);
+                        sm.requestInterrupt();
+                    }();
+                }
+                result.push(SandboxManager::callGoverned(run, pgm));
+            } catch (hash<ExceptionInfo> ex) {
+                result.push((ex.err, ex.desc));
+            }
+        }();
+        if (error == "THREAD-CANCELLED") {
+            cancel_thread(tid);
+        }
+        assertEq((error, sprintf("TEST-ERROR (no text: %s)", error), error), result.get(Guard), error);
     }
 }

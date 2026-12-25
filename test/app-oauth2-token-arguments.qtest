@@ -15,6 +15,7 @@
 %requires v8
 %requires TypeScriptActionInterface
 %requires ConnectionProvider
+%requires DataProvider
 %requires RestClient
 %requires Mime
 %requires json
@@ -35,6 +36,51 @@ class CaptureAppender inherits LoggerAppenderWithLayout {
     processEventImpl(int type, auto params) {
         if (type == EVENT_LOG) {
             AutoLock al(m);
+            lines += params;
+        }
+    }
+}
+
+#! Keeps the errors logged to it, and holds a thread that calls an app's function until the thread is stopped
+/** Without a lock, which a thread that was stopped cannot take: one thread at a time uses it
+*/
+class StopAppender inherits LoggerAppenderWithLayout {
+    public {
+        list<string> lines = ();
+        #! the error that stopped the thread
+        *string stopped;
+        #! zero when the thread waits for the stop
+        Counter waiting();
+        #! if the next call is to wait
+        bool armed = False;
+    }
+
+    constructor() : LoggerAppenderWithLayout("stop", new LoggerLayoutPattern("%m")) {
+    }
+
+    #! The next call waits until its thread is stopped
+    arm() {
+        lines = ();
+        waiting.inc();
+        armed = True;
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type != EVENT_LOG) {
+            return;
+        }
+        if (params =~ /Executing; no cache/ && armed) {
+            armed = False;
+            date limit = now_us() + 1m;
+            waiting.dec();
+            try {
+                while (now_us() < limit) {
+                    usleep(1ms);
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                stopped = ex.err;
+            }
+        } else if (params =~ /^Error executing/) {
             lines += params;
         }
     }
@@ -107,6 +153,9 @@ class AppOAuth2TokenArgumentsTest inherits QUnit::Test {
         addTestCase("a refresh sends both, and takes an answer that names no token type", \refreshTest());
         addTestCase("an answer that names its token type keeps it", \typedAnswerTest());
         addTestCase("a token answer is logged by the names of its fields and of the options added", \answerLogTest());
+        foreach string error in ("THREAD-CANCELLED", "PROGRAM-INTERRUPTED", "SANDBOX-TIMEOUT") {
+            addTestCase("the error of an app's function in a stopped thread, " + error, \stoppedLogTest(), error);
+        }
         set_return_value(main());
     }
 
@@ -288,5 +337,64 @@ class AppOAuth2TokenArgumentsTest inherits QUnit::Test {
         # one message of each about the options that the function added, with their names
         assertEq(2, (select lines, $1 =~ /adding options: .*ping_headers/).size(), sprintf("%y", lines));
         assertEq((), (select lines, $1 =~ /(access|refresh)-from-code/), "no message has a token");
+    }
+
+    #! The message about the error of an app's function has only codes in a thread that was stopped
+    /** Making the text of an error raises the error of the stop in such a thread, and there was no message then
+    */
+    stoppedLogTest(string error) {
+        TypeScriptAppRestConnection conn = connection(HookApp);
+        StopAppender appender();
+        appender.open();
+        Logger logger("stopped-fixture", LoggerLevel::getLevelDebug());
+        logger.addAppender(appender);
+        conn.setLogger(logger);
+        # the module's logger is the global one; for sandboxed code it is the one that host code used last, here with
+        # the first answer
+        *LoggerInterface global_logger = DataProvider::getGlobalLogger();
+        DataProvider::setGlobalLogger(logger);
+        on_exit DataProvider::setGlobalLogger(global_logger);
+        conn.processOAuth2TokenResponse({"access_token": "first-access"});
+        appender.arm();
+        code run = string sub () {
+            try {
+                conn.processOAuth2TokenResponse({"access_token": "access-from-code"});
+            } catch (hash<ExceptionInfo> ex) {
+                return ex.err;
+            }
+            return "no error";
+        };
+        Queue result();
+        int tid = background sub () {
+            try {
+                if (error == "THREAD-CANCELLED") {
+                    result.push(run());
+                    return;
+                }
+                Program pgm(PO_NEW_STYLE);
+                SandboxManager sm();
+                if (error == "SANDBOX-TIMEOUT") {
+                    sm.setWallTimeLimit(5000);
+                }
+                pgm.setSandboxManager(sm);
+                if (error == "PROGRAM-INTERRUPTED") {
+                    background sub () {
+                        appender.waiting.waitForZero(1m);
+                        sm.requestInterrupt();
+                    }();
+                }
+                result.push(SandboxManager::callGoverned(run, pgm));
+            } catch (hash<ExceptionInfo> ex) {
+                result.push(ex.err + ": " + ex.desc);
+            }
+        }();
+        if (error == "THREAD-CANCELLED") {
+            assertEq(0, appender.waiting.waitForZero(1m));
+            cancel_thread(tid);
+        }
+        string raised = result.get(1m);
+        assertEq(error, appender.stopped, raised);
+        assertEq(1, appender.lines.size(), error);
+        assertRegex(sprintf("%s \\(no text: %s\\)", error, error), appender.lines[0]);
     }
 }

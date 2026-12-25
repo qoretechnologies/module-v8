@@ -204,6 +204,11 @@ public class TypeScriptProxy {
         names of the argument of another error: the request and the response that a client adds to its errors are not
         for a log, and the caller gets them with the exception.
 
+        If the text cannot be made, this function gives only the code of the error and that of the reason, so that a
+        caller that handles an exception always comes to its next step.  This is so in a thread that was stopped (that
+        is cancelled, or whose program was interrupted or has reached its time limit), as each loop raises the error of
+        the stop again, and for an error that has text with an invalid encoding, for example.
+
         @param ex the exception
 
         @return the text
@@ -211,7 +216,27 @@ public class TypeScriptProxy {
         @since %TypeScriptProxy 1.1
     */
     static string exceptionText(hash<ExceptionInfo> ex) {
-        return get_exception_string(TypeScriptProxy::withoutErrorData(ex));
+        try {
+            return get_exception_string(TypeScriptProxy::withoutErrorData(ex));
+        } catch (hash<ExceptionInfo> reason) {
+            # not with defer_thread_cancel(): the text can call code of the program that was stopped
+            return TypeScriptProxy::errorCodeText(ex, reason);
+        }
+    }
+
+    #! Returns the text of an exception whose text cannot be made: its code, and that of the reason
+    /** Without a loop, so it works in a thread that was stopped; the description of the reason can have data of the
+        error, and is not given
+
+        @param ex the exception
+        @param reason the exception that was raised when the text was made
+
+        @return the text
+
+        @since %TypeScriptProxy 1.1
+    */
+    static string errorCodeText(hash<ExceptionInfo> ex, hash<ExceptionInfo> reason) {
+        return sprintf("%s (no text: %s)", ex.err, reason.err);
     }
 
     #! Returns the name and the message of an error of an app
