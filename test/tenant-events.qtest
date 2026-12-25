@@ -41,6 +41,9 @@ class TenantEventsTest inherits QUnit::Test {
 
         const App = "tenant-test";
 
+        #! an app that declares external_io and sandbox_aware
+        const AwareApp = "tenant-aware";
+
         #! a sandboxed tenant's code
         const TenantSource = "%modern
 %requires TypeScriptActionInterface
@@ -90,6 +93,7 @@ string sub start(string tenant, string app, string action) {
 
     constructor() : QUnit::Test("TenantEvents", "1.0", \ARGV) {
         addTestCase("events are pulled with the function's checkpoint", \ticksTest());
+        addTestCase("an app that checks its own I/O against the sandbox gives its events", \sandboxAwareTest());
         addTestCase("a subscription belongs to its tenant", \ownerTest());
         addTestCase("a sandboxed caller cannot start another tenant's events", \startDomainTest());
         addTestCase("a sandboxed caller cannot poll, stop or inspect another tenant's source, even with its ID",
@@ -168,8 +172,8 @@ string sub start(string tenant, string app, string action) {
             args);
     }
 
-    private string start(string tenant, string action, *hash<auto> opts, auto checkpoint) {
-        hash<auto> rv = call("start", tenant, (App, action, opts, checkpoint));
+    private string start(string tenant, string action, *hash<auto> opts, auto checkpoint, string app = App) {
+        hash<auto> rv = call("start", tenant, (app, action, opts, checkpoint));
         if (rv.err) {
             throw rv.err, rv.desc, rv.arg;
         }
@@ -224,6 +228,25 @@ string sub start(string tenant, string app, string action) {
         assertEq((3, 4), (map $1.n, pollFor("a", id, 2).events));
         call("stop", "a", (id,));
         assertEq("TS-TENANT-ERROR", call("poll", "a", (id,)).err);
+    }
+
+    #! An app that declares external_io and sandbox_aware gives sandboxed code its events
+    sandboxAwareTest() {
+        # the first call starts the app, the second one finds it started
+        for (int i = 0; i < 2; ++i) {
+            string id = start("a", "ticks", {"count": 2}, NOTHING, AwareApp);
+            on_exit call("stop", "a", (id,));
+            hash<auto> rv = pollFor("a", id, 2);
+            assertEq(({"n": 0, "where": "restricted"}, {"n": 1, "where": "restricted"}), rv.events, sprintf("%y", rv));
+        }
+        hash<DataProviderAppInfo> info = DataProviderActionCatalog::getAppEx(AwareApp);
+        assertEq((True, True), (info.external_io, info.sandbox_aware));
+        # the requests of the app that the sandbox sees are checked all the same
+        string id = start("deny", "fetch-events", {"urls": ("http://10.1.2.3/",)}, NOTHING, AwareApp);
+        on_exit call("stop", "deny", (id,));
+        hash<auto> rv = pollFor("deny", id, 1);
+        assertEq((), rv.events, sprintf("%y", rv));
+        assertEq("TS-TENANT-EGRESS-DENIED", rv.err, sprintf("%y", rv));
     }
 
     #! every request of an event function is checked, also one after an await, which runs on another thread

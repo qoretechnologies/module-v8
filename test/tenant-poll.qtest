@@ -226,6 +226,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         # the first case: later, memory that the process has kept from other cases can hide what this one looks for
         addTestCase("a result that nobody fetches does not keep the program", \memoryTest());
         addTestCase("the first poll returns the position, the next one what is new", \feedTest());
+        addTestCase("an app that checks its own I/O against the sandbox is polled", \sandboxAwareTest());
         addTestCase("a poll returns at most its limit of events, and the next polls the rest", \maxEventsTest());
         addTestCase("the position reaches the function as it was returned, also after a storage", \positionTest());
         addTestCase("the function gets the options of the poll", \givenTest());
@@ -383,6 +384,31 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         rv = feed(5, rv.result.position);
         assertEq({"events": ({"n": 4}, {"n": 5}), "position": {"last": 5}, "more": False}, rv.result,
             sprintf("%y", rv));
+    }
+
+    #! An app that declares external_io is refused to sandboxed code, unless it declares sandbox_aware, too
+    sandboxAwareTest() {
+        string t = newTenant();
+        list<auto> args = ("steps", {"steps": (("emit", 1), ("set", {"last": 1}))}, NOTHING, {});
+        # the first call starts the app, the second one finds it started
+        for (int i = 0; i < 2; ++i) {
+            hash<auto> id = call("start", t, ("poll-aware",) + args);
+            assertNothing(id.err, sprintf("%y", id));
+            assertEq({"events": ({"n": 1},), "position": {"last": 1}, "more": False},
+                call("wait", t, (id.result,)).result);
+            assertEq({"result": True}, call("supports", t, ("poll-aware", "steps")));
+
+            assertEq("APP-SANDBOX-ACCESS-DENIED", call("start", t, ("poll-uncontrolled",) + args).err);
+            assertEq("APP-SANDBOX-ACCESS-DENIED", call("supports", t, ("poll-uncontrolled", "steps")).err);
+        }
+        # the requests of the app that the sandbox sees are checked all the same
+        string closed = newTenant();
+        tenantProgram(closed, False);
+        hash<auto> id = call("start", closed, ("poll-aware", "steps", {"steps": (("fetch", url + "aware"),)}, NOTHING,
+            {}));
+        assertNothing(id.err, sprintf("%y", id));
+        assertEq("TS-TENANT-EGRESS-DENIED", call("wait", closed, (id.result,)).err);
+        assertEq(0, handler.count("aware"));
     }
 
     maxEventsTest() {
