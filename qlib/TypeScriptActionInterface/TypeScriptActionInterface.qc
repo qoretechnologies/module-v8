@@ -6453,17 +6453,6 @@ class TSAI inherits TypeScriptActionInterface {
         }
     }
 
-    #! Logs an error with the logger of an object, with the rule of logIntern() for a thread that was stopped
-    static errorWith(LoggerInterface logger, string fmt, ...) {
-        try {
-            logger.logArgs(LoggerLevel::LevelError, fmt, argv);
-        } catch () {
-            if (!TSAI::isStopped()) {
-                rethrow;
-            }
-        }
-    }
-
     #! Returns True if the thread was stopped: cancelled, or its program was interrupted or has reached a limit
     /** The error of the stop is not hidden by this: the next operation that checks for it raises it again.  The message
         of a log is not written with defer_thread_cancel(), as a logger can wait without a limit, for example for a

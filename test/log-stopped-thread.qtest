@@ -48,10 +48,6 @@ public class ModuleAccess {
         TSAI::error("own: %s", text);
     }
 
-    static errorWith(LoggerInterface logger, string text) {
-        TSAI::errorWith(logger, "own: %s", text);
-    }
-
     static setChildError(*string desc, *string text) {
         _ts_child_error = desc ? {"desc": desc, "text": text} : NOTHING;
     }
@@ -72,7 +68,7 @@ exports.actionsCatalogue = {
             "event_info": {"desc": "e", "type": {"type": "hash", "fields": {"n": {...info("n"), "type": "int"}}}},
             "webhook_method": "POST",
             "webhook_register": (ctx, url) => ({"id": 1}),
-            "webhook_deregister": (ctx, url, reginfo) => {}});
+            "webhook_deregister": (ctx, url, reginfo) => { throw new Error("refused by the service"); }});
     },
 };
 ';
@@ -108,22 +104,14 @@ sub set_logger(LoggerInterface logger) {
     }
 }
 
-sub write(*LoggerInterface logger, string text) {
-    if (logger) {
-        ModuleAccess::errorWith(logger, text);
-    } else {
-        ModuleAccess::error(text);
-    }
-}
-
 # handles an error as the module does; the steps that ran are given in "steps"
-sub handle_error(*LoggerInterface logger, reference<list<string>> steps) {
+sub handle_error(reference<list<string>> steps) {
     try {
         throw "TEST-ERROR", "the text";
     } catch (hash<ExceptionInfo> ex) {
         string text = ModuleAccess::text(ex);
         steps += text;
-        write(logger, text);
+        ModuleAccess::error(text);
         steps += "next step";
     }
 }
@@ -134,18 +122,17 @@ class HookObserver inherits Observer {
 }
 
 # returns the data provider of the webhook, which is registered
-AbstractDataProvider sub get_hook(string script, string path, LoggerInterface logger, code destroy) {
+AbstractDataProvider sub get_hook(string script, string path) {
     JavaScriptProgramPool pool(script, path, sub (JavaScriptProgram pgm) {});
     pool.getProgram().getGlobal().exports.actionsCatalogue.registerAppActions(
         TypeScriptActionInterface::getInterface());
     TypeScriptActionInterface::initApp("log-stopped", True);
     TypeScriptActionInterface::registerWebhookCreateDestroyApis(hash<auto> sub (hash<auto> info) {
         return {"url": "http://127.0.0.1/hook"};
-    }, destroy);
+    }, sub (hash<auto> info) {});
     TypeScriptAppRestConnection conn({"name": "a", "url": "tsrest-log-stopped://conn.example.com",
         "opts": {"addr": "a"}});
     AbstractDataProvider rv = conn.getDataProvider().getChildProviderEx("hook");
-    rv.setLogger(logger);
     cast<Observable>(rv).registerObserver(new HookObserver());
     cast<DelayedObservable>(rv).observersReady();
     return rv;
@@ -156,7 +143,7 @@ sub stop_hook(AbstractDataProvider hook) {
 }
 
 # handles each error of a loop and goes on, as the listener threads do
-int sub loop(*LoggerInterface logger, reference<int> rounds) {
+int sub loop(reference<int> rounds) {
     while (True) {
         try {
             usleep(1ms);
@@ -164,7 +151,7 @@ int sub loop(*LoggerInterface logger, reference<int> rounds) {
             if (++rounds == 1000) {
                 return rounds;
             }
-            write(logger, ModuleAccess::text(ex));
+            ModuleAccess::error(ModuleAccess::text(ex));
             continue;
         }
     }
@@ -180,13 +167,12 @@ int sub loop(*LoggerInterface logger, reference<int> rounds) {
         addTestCase("a text that cannot be made", \textTest());
         foreach string state in (States) {
             # a program that is interrupted or has a time limit is sandboxed: the module logs for a tenant then
-            foreach string path in (state == "THREAD-CANCELLED" ? ("host", "tenant", "wrapper")
-                : ("tenant", "wrapper")) {
+            foreach string path in (state == "THREAD-CANCELLED" ? ("host", "tenant") : ("tenant",)) {
                 addTestCase(sprintf("the step after a message, %s, %s", state, path), \stepTest(), (state, path));
             }
         }
         addTestCase("a logger that fails", \failingTest());
-        addTestCase("the removal of a webhook", \webhookTest());
+        addTestCase("a service that does not remove its webhook", \webhookTest());
         set_return_value(main());
     }
 
@@ -238,23 +224,20 @@ int sub loop(*LoggerInterface logger, reference<int> rounds) {
     stepTest(string state, string path) {
         string file = sprintf("%s/log-%d", dir.path, ++files);
         Logger logger = getLogger(new LoggerAppenderFile("file", new LoggerLayoutPattern("%m%n"), file));
-        *LoggerInterface wrapper = path == "wrapper" ? new LoggerWrapper(logger) : NOTHING;
-        if (!wrapper) {
-            setModuleLogger(logger);
-        }
+        setModuleLogger(logger);
         # before the stop the message is written, for a tenant with its mark
         hash<auto> result = run(state, path == "tenant", sub (reference<hash<auto>> rv) {
             list<string> steps = ();
-            pgm.callFunctionArgs("handle_error", (wrapper, \steps));
+            pgm.callFunctionArgs("handle_error", (\steps,));
             rv.before = steps[1];
         }, sub (reference<hash<auto>> rv) {
             list<string> steps = ();
             on_exit rv.steps = steps;
-            pgm.callFunctionArgs("handle_error", (wrapper, \steps));
+            pgm.callFunctionArgs("handle_error", (\steps,));
         }, sub (reference<hash<auto>> rv) {
             int rounds = 0;
             on_exit rv.rounds = rounds;
-            pgm.callFunctionArgs("loop", (wrapper, \rounds));
+            pgm.callFunctionArgs("loop", (\rounds,));
         });
         assertEq("next step", result.before);
         assertEq(state, result.stop);
@@ -269,37 +252,31 @@ int sub loop(*LoggerInterface logger, reference<int> rounds) {
     #! The caller gets the error of the logger in a thread that was not stopped, as in one without a tenant
     failingTest() {
         Logger logger = getLogger(new FailingAppender());
-        list<string> steps = ();
-        assertThrows("DISK-FULL", sub () {
-            pgm.callFunctionArgs("handle_error", (new LoggerWrapper(logger), \steps));
-        });
-        assertEq(1, steps.size(), "the wrapper");
         setModuleLogger(logger);
-        steps = ();
-        assertThrows("DISK-FULL", sub () { pgm.callFunctionArgs("handle_error", (NOTHING, \steps)); });
+        list<string> steps = ();
+        assertThrows("DISK-FULL", sub () { pgm.callFunctionArgs("handle_error", (\steps,)); });
         assertEq(1, steps.size(), "the module's logger");
         SandboxManager sm();
         Program p(PO_NEW_STYLE);
         p.setSandboxManager(sm);
         steps = ();
         assertThrows("DISK-FULL", sub () {
-            SandboxManager::callGoverned(sub () { pgm.callFunctionArgs("handle_error", (NOTHING, \steps)); }, p);
+            SandboxManager::callGoverned(sub () { pgm.callFunctionArgs("handle_error", (\steps,)); }, p);
         });
         assertEq(1, steps.size(), "a tenant's call");
     }
 
-    #! The URL of the host is deleted also when the message that the service did not remove its webhook is not written
+    #! The caller of stop() gets the error of the service
     webhookTest() {
-        string file = dir.path + "/log-webhook";
-        int deleted = 0;
-        AbstractDataProvider hook = pgm.callFunction("get_hook", Script, dir.path + "/app.js",
-            getLogger(new LoggerAppenderFile("file", new LoggerLayoutPattern("%m%n"), file)),
-            sub (hash<auto> info) { ++deleted; });
-        hash<auto> result = run("THREAD-CANCELLED", False, sub (reference<hash<auto>> rv) {},
-            sub (reference<hash<auto>> rv) { pgm.callFunction("stop_hook", hook); },
-            sub (reference<hash<auto>> rv) { usleep(1ms); });
-        assertEq({"stop": "THREAD-CANCELLED", "after": "THREAD-CANCELLED", "loop": "THREAD-CANCELLED"}, result);
-        assertEq(1, deleted);
+        AbstractDataProvider hook = pgm.callFunction("get_hook", Script, dir.path + "/app.js");
+        *hash<ExceptionInfo> error;
+        try {
+            pgm.callFunction("stop_hook", hook);
+        } catch (hash<ExceptionInfo> ex) {
+            error = ex;
+        }
+        assertEq("WEBHOOK-DEREGISTRATION-ERROR", error.err);
+        assertRegex("refused by the service", error.desc ?? "");
     }
 
     #! Runs code in a thread before it is stopped, and then two pieces of code in the stopped thread
