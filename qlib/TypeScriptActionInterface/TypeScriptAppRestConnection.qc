@@ -1743,6 +1743,10 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             deserialization, whatever the data has
         */
         transient string post_auth_state = "";
+        #! @ref True if \c info was looked up in this process; see getSchemeInfo()
+        /** The initial value is also assigned after deserialization, whatever the data has
+        */
+        transient bool info_known = False;
         #! checks a restored connection
         /** The initial value is made after the other members have been restored; a connection that is being created has
             no names yet, and a copy has those of its original
@@ -1828,7 +1832,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
           as the options of a connection that was created before have them: the functions are not called again.  An
           app's function can also check the options, such as the address that a user has given: a host gives this key
           only for options that this module itself has produced for the connection and that nobody has changed since;
-          see @ref isPostAuthDone().
+          see @ref isPostAuthDone().  The connection has the URL in \c url then, also if the app has a fixed URL or
+          takes it from an option.
           Ignored if the calling code is restricted
         @param attr optional connection attributes
         - monitor (optional bool): should the connection be monitored? Default: True
@@ -2293,6 +2298,65 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return h;
     }
 
+    #! Returns the options of the connection without the values of its sensitive options
+    /** The app says which options are sensitive.  For a restored connection whose app is not known in this process, or
+        has not been started here yet, no value is shown: the information does not start an app, as a list asks all its
+        connections for it, and an error would stop the information of all of them.  After the first use of the
+        connection the values of the options that are not sensitive are shown
+
+        @param opts the options of the connection
+
+        @return the options to show
+    */
+    private *hash<auto> getSafeOptions(*hash<auto> opts) {
+        if (!hasSchemeInfo()) {
+            return opts ? (map {$1: "<masked>"}, keys opts) : opts;
+        }
+        return RestConnection::getSafeOptions(opts);
+    }
+
+    #! Returns @ref True if the connection requires OAuth2 authorization before it can be used
+    /** For a restored connection whose app is not known in this process, or has not been started here yet, the answer
+        does not start an app, as the information of the connection (@ref getInfo()) has it
+
+        @return @ref True if the connection requires OAuth2 authorization
+    */
+    bool needsAuth() {
+        if (hasSchemeInfo()) {
+            return RestConnection::needsAuth();
+        }
+        *string grant_type = getOAuth2GrantType();
+        return needs_auth || ((grant_type == "authorization_code" || grant_type == "implicit")
+            && (!opts.token.val() || (opts.oauth2_token_expiry && now_us() > opts.oauth2_token_expiry))
+            && (!opts.oauth2_refresh_token.val() || !opts.oauth2_auto_refresh));
+    }
+
+    #! Returns the OAuth2 grant type that the connection authenticates with, if any
+    /** The features of a connection say if it uses OAuth2 or another credential, such as a key: with them, the
+        extended information of a restored connection does not start an app
+    */
+    private *string getOAuth2GrantType() {
+        # the app is not set yet while the constructor of the base class checks the options
+        if (!app.val() || hasSchemeInfo()) {
+            return RestConnection::getOAuth2GrantType();
+        }
+        return features{RCF_OAUTH2} ? opts.oauth2_grant_type : NOTHING;
+    }
+
+    #! Returns @ref True if the description of the app's connections can be had without starting the app
+    private:internal bool hasSchemeInfo() {
+        if (!info_known) {
+            # the registered schemes only: getScheme() would start the app, or wait for its start
+            *hash<ConnectionSchemeInfo> known = ConnectionSchemeCache::get(){scheme};
+            if (!known) {
+                return False;
+            }
+            info = known;
+            info_known = True;
+        }
+        return True;
+    }
+
     #! Returns the safe URL for display, connection info, and ping results
     private string getShownUrl() {
         string shown = RestConnection::getShownUrl();
@@ -2364,7 +2428,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     /** An app with a post-auth function sets its \c url option itself, as the URL of its client only
     */
     private:internal *string getServerUrl() {
-        if (!info.options.url || !opts.url.val() || TsaiProcessState::getPostAuthCall(app)
+        if (!getSchemeInfo().options.url || !opts.url.val() || TsaiProcessState::getPostAuthCall(app)
             || TsaiProcessState::getPostAuthCodeCall(app)) {
             return;
         }
@@ -2429,7 +2493,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         try {
             *hash<auto> rv = TypeScriptActionDataProviderBase::getAsyncValueArgs(self, call, {
                 "conn_name": name,
-            } + get_post_auth_args(info, {
+            } + get_post_auth_args(getSchemeInfo(), {
                 "url": real_url,
             } + real_opts + new_opts, resp));
             rv = drop_tls_options(rv, call.label);
@@ -2485,6 +2549,23 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             safe_url = TypeScriptSecretUrlScrubber::maskSafeUrl(safe_url, secret_url_path);
         }
         info = ConnectionSchemeCache::getSchemeEx(scheme);
+        info_known = True;
+    }
+
+    #! Returns the description of the app's connections
+    /** It is looked up by the scheme: the description in the data of a restored connection is not used.  The app is
+        looked up when the description is used first, as an app that is not known here is no error for a connection
+        that is only restored
+
+        @throw APP-ERROR the app is not known in this process
+    */
+    private:internal hash<ConnectionSchemeInfo> getSchemeInfo() {
+        if (!info_known) {
+            register_app_functions(app);
+            info = ConnectionSchemeCache::getSchemeEx(scheme);
+            info_known = True;
+        }
+        return info;
     }
 
     #! returns a @ref TypeScriptAppRestClient object
@@ -2514,7 +2595,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
     #! Returns the ConnectionSchemeInfo hash for this object
     private hash<ConnectionSchemeInfo> getConnectionSchemeInfoImpl() {
-        return info;
+        return getSchemeInfo();
     }
 
     #! Returns options for creating a new connection
@@ -2582,7 +2663,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             if (opts{option}.typeCode() != NT_HASH) {
                 continue;
             }
-            auto defined = info.options{option}.default_value;
+            auto defined = getSchemeInfo().options{option}.default_value;
             foreach hash<auto> i in (opts{option}.pairIterator()) {
                 # a name that no request can have is left to the client
                 if (!MessageHeaders{i.key.lwr()} && i.key =~ /^[!-~]+$/
@@ -2713,7 +2794,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                     message += ": " + detail;
                 }
             }
-            throw "REST-PING-ERROR", sprintf("%s: %s", info.display_name ?? appname, message);
+            throw "REST-PING-ERROR", sprintf("%s: %s", getSchemeInfo().display_name ?? appname, message);
         }
     }
 
@@ -2899,6 +2980,10 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                     TypeScriptSecretUrlScrubber::maskSafeUrl(get_masked_url(val), True), scheme);
             }
             rv.url = val;
+        }
+        # the URL of a configuration that has the options of the app's functions can be one that a function gave
+        if (done) {
+            rv.url = url;
         }
 
         # For non-OAuth2 connections, call post-auth hooks during construction

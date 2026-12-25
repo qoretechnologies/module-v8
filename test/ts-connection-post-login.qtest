@@ -49,7 +49,9 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
         addTestCase("the state of the cache is not taken from the data", \cacheStateTest());
         addTestCase("the names in the data are those of one app", \namesTest());
         addTestCase("functions in the data", \functionsInDataTest());
+        addTestCase("the description of the app's connections in the data", \descriptionTest());
         addTestCase("an app that is not known", \unknownAppTest());
+        addTestCase("the information starts no app", \notStartedTest());
         addTestCase("a configuration that has the options of the functions", \doneTest());
         # the host sets its hooks once: these are the last ones
         addTestCase("a host with tenants", \tenantsTest());
@@ -378,6 +380,39 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
         assertEq("full", c.processOAuth2TokenResponse(Answer).code_marker);
     }
 
+    #! The description of the app's connections is only taken from the app
+    descriptionTest() {
+        TypeScriptAppRestConnection c = oauth();
+        hash<ConnectionSchemeInfo> info = c.getConnectionSchemeInfo();
+        hash<SerializationInfo> data = c.serializeToData();
+        string key = getClassData(data)."data".info._index;
+        assertEq(info.display_name, data._index{key}._members.display_name);
+        data._index{key}._members.display_name = "from the data";
+        remove data._index{key}._members.options;
+        c = Serializable::deserialize(data);
+        assertEq(info.display_name, c.getConnectionSchemeInfo().display_name);
+        assertEq(keys info.options, keys c.getConnectionSchemeInfo().options);
+        assertEq("full", c.processOAuth2TokenResponse(Answer).code_marker);
+        # it says which options are shown
+        c = new TypeScriptAppRestConnection(getConfig("tenant-direct-oauth", {"token": "invented-token",
+            "oauth2_client_id": "id", "oauth2_client_secret": "s",
+            "oauth2_redirect_url": "https://host.example.com"}) + {"sandboxed": False});
+        hash<auto> shown = c.getInfo();
+        assertNRegex("invented-token", sprintf("%y", shown));
+        hash<SerializationInfo> changed = c.serializeToData();
+        key = getClassData(changed)."data".info._index;
+        string options = changed._index{key}._members.options._index;
+        string token = changed._index{options}._members.token._index;
+        assertTrue(changed._index{token}._members.sensitive);
+        changed._index{token}._members.sensitive = False;
+        c = Serializable::deserialize(changed);
+        assertEq(sprintf("%y", shown.opts), sprintf("%y", c.getInfo().opts));
+        assertNRegex("invented-token", sprintf("%y", c.getInfo()));
+        # a copy, too
+        c = Serializable::deserialize(data);
+        assertEq(info.display_name, c.copy().getConnectionSchemeInfo().display_name);
+    }
+
     unknownAppTest() {
         hash<SerializationInfo> data = oauth().serializeToData();
         TypeScriptAppRestConnection c = Serializable::deserialize(withNames(data, {
@@ -387,6 +422,86 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
             "url": "tsrest-no-such-app://example.com",
         }));
         assertThrows("APP-ERROR", "no-such-app", \c.processOAuth2TokenResponse(), Answer);
+        assertThrows("APP-ERROR", "no-such-app", \c.getConnectionSchemeInfo());
+        # the information does not fail, as a list has that of all connections, and it shows no value of an option
+        hash<string, code<hash<auto>()>> calls = {
+            "getInfo": hash<auto> sub () { return c.getInfo(); },
+            "getInfoAsData": hash<auto> sub () { return c.getInfoAsData(); },
+            "getExtendedInfoAsData": hash<auto> sub () { return c.getExtendedInfoAsData(); },
+        };
+        foreach hash<auto> i in (calls.pairIterator()) {
+            code<hash<auto>()> call = i.value;
+            hash<auto> info = call();
+            assertEq(("own", "tsrest-no-such-app"), (info.name, info.type), i.key);
+            assertEq("https://host.example.com", c.opts.oauth2_redirect_url);
+            assertTrue(info.opts.hasKey("oauth2_redirect_url"), i.key);
+            assertEq(("<masked>",), keys (map {$1: True}, info.opts.values()), i.key);
+        }
+    }
+
+    #! The information of a restored connection of an app that is not started here shows no value and starts no app
+    notStartedTest() {
+        string scheme = "tsrest-tenant-direct-required";
+        code<bool()> started = bool sub () { return inlist(scheme, ConnectionSchemeCache::listSchemes()); };
+        assertFalse(started());
+        hash<SerializationInfo> app_data = withNames(oauth().serializeToData(), {
+            "app": "tenant-direct-required",
+            "appname": "tenant-direct-required",
+            "scheme": scheme,
+            "url": scheme + "://example.com",
+        });
+        TypeScriptAppRestConnection c = Serializable::deserialize(app_data);
+        hash<ConnectionInfo> info = c.getInfo();
+        assertEq("own", info.name);
+        assertEq(("<masked>",), keys (map {$1: True}, info.opts.values()));
+        assertTrue(info.opts.hasKey("token"));
+        assertFalse(started());
+        # whether a login is needed, and how it is made, is the answer that the connection had before
+        TypeScriptAppRestConnection old = oauth();
+        assertEq((old.needsAuth(), old.needsAuth()), (c.needsAuth(), info.needs_auth));
+        hash<auto> login = old.getExtendedInfoAsData();
+        login = login{(select keys login, $1 =~ /^oauth2/)};
+        assertTrue(login.oauth2);
+        assertEq(login, c.getExtendedInfoAsData(){keys login});
+        assertFalse(started());
+        # the same connection without a token needs one
+        hash<SerializationInfo> no_token = app_data;
+        string opts_key = (map $1.value.opts._index, no_token._index{no_token._data._index}._class_data.pairIterator(),
+            $1.key =~ /::AbstractConnection$/)[0];
+        assertEq("old", no_token._index{opts_key}._members.token);
+        remove no_token._index{opts_key}._members.token;
+        TypeScriptAppRestConnection unauthorized = Serializable::deserialize(no_token);
+        assertTrue(unauthorized.needsAuth());
+        assertTrue(unauthorized.getInfo().needs_auth);
+        assertFalse(started());
+        # a connection that uses a key and not its grant type needs no login: its features have no OAuth2
+        hash<SerializationInfo> data = withNames(new TypeScriptAppRestConnection(getConfig("tenant-direct-oauth", {
+            "token": "old",
+            "oauth2_grant_type": "none",
+        }) + {"sandboxed": False}).serializeToData(), {
+            "app": "tenant-direct-required",
+            "appname": "tenant-direct-required",
+            "scheme": scheme,
+            "url": scheme + "://example.com",
+        });
+        hash<auto> classes = data._index{data._data._index}._class_data;
+        string cls = (select keys classes, $1 =~ /::AbstractConnection$/)[0];
+        string key = classes{cls}.opts._index;
+        assertEq("none", data._index{key}._members.oauth2_grant_type);
+        data._index{key}._members.oauth2_grant_type = "authorization_code";
+        remove data._index{key}._members.token;
+        TypeScriptAppRestConnection key_conn = Serializable::deserialize(data);
+        assertEq("authorization_code", key_conn.opts.oauth2_grant_type);
+        assertFalse(key_conn.needsAuth());
+        assertEq((False, "none"), (key_conn.getExtendedInfoAsData().oauth2,
+            key_conn.getExtendedInfoAsData().oauth2_grant_type));
+        assertFalse(started());
+        # the first use starts the app, and the description says which options are shown
+        c.get(False);
+        assertTrue(started());
+        info = c.getInfo();
+        assertEq("https://host.example.com", info.opts.oauth2_redirect_url);
+        assertFalse(info.opts.hasKey("token"));
     }
 
     doneTest() {

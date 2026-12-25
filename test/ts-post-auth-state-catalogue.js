@@ -44,10 +44,34 @@ exports.actionsCatalogue = {
         const url = app("state-url", {"set_options_post_auth": async () => ({"url": "https://given.example.com"})});
         url.rest_modifiers.options.url = opt("url", {});
         api.registerApp(url);
+        // apps whose function gives another URL than the app's own, or than the one in the option "address"
+        const fixed = app("state-fixed", {"set_options_post_auth": async () => ({"url": "https://given.example.com"})},
+            {"url": "https://fixed.example.com"});
+        fixed.rest_modifiers.options.url = opt("url", {});
+        api.registerApp(fixed);
+        const option = app("state-option", {"set_options_post_auth": async (ctx) =>
+            ({"url": ctx.conn_opts.address + "/api"}), "url_from_option": "address"});
+        Object.assign(option.rest_modifiers.options, {"url": opt("url", {}), "address": opt("address", {})});
+        option.rest_modifiers.required_options = "address";
+        api.registerApp(option);
         const template = app("state-template", {"set_options_post_auth": first}, {"url": "https://{{site}}.example.com"});
         Object.assign(template.rest_modifiers, {"required_options": "site", "url_template_options": ["site"]});
         template.rest_modifiers.options.site = opt("site", {});
         api.registerApp(template);
+        // the description of the app's connections says which server is the user's, and names the app in an error
+        const server = app("state-server", {}, {"url": "https://fixed.example.com"});
+        server.display_name = "State Server";
+        server.rest_modifiers.options.url = opt("url", {});
+        server.rest_modifiers.ping_response_errors = [{"path": "error", "message": "refused"}];
+        api.registerApp(server);
+        // the function gives what it finds in the option "second"
+        api.registerApp(app("state-answer", {"set_options_post_auth": async (ctx) =>
+            ({"first": String(ctx.conn_opts.second)})}, {
+            "url": "https://rest.example.com",
+            "oauth2_grant_type": "authorization_code",
+            "oauth2_auth_url": "https://auth.example.com/authorize",
+            "oauth2_token_url": "https://auth.example.com/token",
+        }));
         api.registerApp(app("state-nothing", {"set_options_post_auth": nothing}));
         api.registerApp(app("state-first-nothing", {"set_options_post_auth": nothing,
             "set_options_post_auth_code": second}));

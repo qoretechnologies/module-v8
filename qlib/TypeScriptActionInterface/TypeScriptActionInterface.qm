@@ -824,6 +824,11 @@ rest_modifiers: {
       which says if a connection has the options of the app's post-auth functions, so that a host can give
       \c post_auth_done with them
       (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
+    - a connection that is created with \c post_auth_done keeps the URL of its configuration, also if its app has
+      a fixed URL or takes it from an option, and a restored connection takes the description of its app's connections
+      from the app; until the app is started in the process, the information of the connection shows no option value
+      and does not start the app
+      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)

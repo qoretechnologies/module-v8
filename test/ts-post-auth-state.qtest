@@ -84,7 +84,8 @@ class TsPostAuthStateTest inherits QUnit::Test {
             "post_auth_state": "x",
         };
         const Apps = ("state-two", "state-one", "state-code", "state-url", "state-template", "state-nothing",
-            "state-first-nothing", "state-second-nothing", "state-fail", "state-none", "state-oauth");
+            "state-first-nothing", "state-second-nothing", "state-fail", "state-none", "state-oauth", "state-fixed",
+            "state-server", "state-answer", "state-option");
         const OAuth2Options = {
             "oauth2_client_id": "id",
             "oauth2_client_secret": "s",
@@ -110,6 +111,7 @@ class TsPostAuthStateTest inherits QUnit::Test {
         addTestCase("a function gave no options", \nothingTest());
         addTestCase("a function failed", \failedTest());
         addTestCase("the constructor called no function", \notCalledTest());
+        addTestCase("the URL of a configuration that has the options", \keptUrlTest());
         addTestCase("the URL or an option changes", \changeTest());
         addTestCase("an option changes only in its type", \typeTest());
         addTestCase("an option that is an object or code", \objectTest());
@@ -123,6 +125,7 @@ class TsPostAuthStateTest inherits QUnit::Test {
         addTestCase("a login gives a new token", \loginTest());
         addTestCase("a copy", \copyTest());
         addTestCase("serialized data", \serializedTest());
+        addTestCase("a restored connection uses the app's own description", \ownDescriptionTest());
         addTestCase("a mark of the caller", \callerMarkTest());
         addTestCase("a connection created inside another one's constructor", \nestedTest());
         addTestCase("connections created by several threads", \threadsTest());
@@ -196,6 +199,31 @@ class TsPostAuthStateTest inherits QUnit::Test {
         assertFalse(c.isPostAuthDone());
         # any other value than True: the functions are called
         assertTrue(make("state-two", NOTHING, {"post_auth_done": 1}).isPostAuthDone());
+    }
+
+    #! A connection from the URL and the options of another one has the same URL and the same client address
+    keptUrlTest() {
+        hash<string, hash<auto>> apps = {
+            "state-url": {"url": "tsrest-state-url://given.example.com"},
+            "state-fixed": {"url": "tsrest-state-fixed://given.example.com"},
+            "state-option": {
+                "url": "tsrest-state-option://user.example.com/api",
+                "opts": {"address": "https://user.example.com"},
+            },
+        };
+        foreach hash<auto> i in (apps.pairIterator()) {
+            TypeScriptAppRestConnection c = make(i.key, i.value.opts);
+            assertEq(i.value.url, c.url, i.key);
+            assertTrue(c.isPostAuthDone(), i.key);
+            TypeScriptAppRestConnection same = make(i.key, c.opts, {"url": c.url, "post_auth_done": True});
+            assertEq((c.url, c.real_url, c.opts), (same.url, same.real_url, same.opts), i.key);
+            # without the key, the function gives the URL again
+            assertEq(c.url, make(i.key, i.value.opts, {"post_auth_done": 1}).url, i.key);
+        }
+        # the option is still required
+        assertThrows("TYPESCRIPT-REST-CONNECTION-ERROR", "address", auto sub () {
+            return make("state-option", NOTHING, {"post_auth_done": True});
+        });
     }
 
     changeTest() {
@@ -532,6 +560,38 @@ class TsPostAuthStateTest inherits QUnit::Test {
         assertEq((c.url, c.opts), (other.url, other.opts));
         assertEq("", getState(other));
         assertFalse(other.isPostAuthDone());
+    }
+
+    #! Returns a connection restored from data in which the description of the app's connections is changed
+    private TypeScriptAppRestConnection restoreChanged(TypeScriptAppRestConnection c) {
+        hash<SerializationInfo> data = c.serializeToData();
+        hash<auto> h = data._index{data._data._index}._class_data;
+        string cls = (select keys h, $1 =~ /::TypeScriptAppRestConnection$/)[0];
+        string info = h{cls}.info._index;
+        assertTrue(exists data._index{info}._members.options);
+        remove data._index{info}._members.options;
+        data._index{info}._members.display_name = "from the data";
+        return Serializable::deserialize(data);
+    }
+
+    ownDescriptionTest() {
+        # the server in the option of the app
+        TypeScriptAppRestConnection c = make("state-server", {"url": "https://user.example.com/base"});
+        assertTrue(c.pingInheritsConnectionPath());
+        assertTrue(restoreChanged(c).pingInheritsConnectionPath());
+        # the name of the app in the error of a connection test
+        foreach TypeScriptAppRestConnection conn in (c, restoreChanged(c)) {
+            assertThrows("REST-PING-ERROR", "^State Server: refused$", \conn.validatePingResponse(), {"error": "x"});
+        }
+        # a value in the answer to a login is not one of an option of the app
+        c = make("state-answer", OAuth2Options);
+        foreach TypeScriptAppRestConnection conn in (c, restoreChanged(c)) {
+            assertEq("undefined", conn.processOAuth2TokenResponse({
+                "access_token": "new",
+                "token_type": "bearer",
+                "second": "from the answer",
+            }).first);
+        }
     }
 
     private static string getState(TypeScriptAppRestConnection c) {
