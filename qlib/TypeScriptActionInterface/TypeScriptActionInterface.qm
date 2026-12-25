@@ -271,6 +271,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       update in a response goes to the host's handler
       (@ref TypeScriptActionInterface::TenantActionRunner::setConnectionUpdateHandler()
       "setConnectionUpdateHandler()")
+    - an action with a REST schema sends its request without the app's code, but the app can have functions that convert
+      the request or the answer.  If the parse options of the calling code do not allow process control, it may not run
+      them: such a call is refused with \c INVALID-FUNCTION-ACCESS before the login of the connection is renewed and
+      before anything is sent; an action without such a function is available to this code if the app needs no other
+      function for the call
     - the event actions of the apps run for tenants as event sources whose events the host pulls:
       @ref TypeScriptActionInterface::TenantActionRunner::startEvents() "startEvents()" runs the app's event function in
       a restricted program of the tenant's own until
@@ -712,6 +717,9 @@ rest_modifiers: {
       header this way instead of copying the token into \c ping_headers with a post-auth-code function: the ping
       replaces a token on a thread where such a function cannot be called, so the copy stayed that of the token
       before (qoretechnologies/qorus#1125).
+    - an action whose request or answer is converted by a function of the app is refused before anything is sent if the
+      calling code may not run the app's functions; before, the service had acted when the call failed with
+      \c INVALID-FUNCTION-ACCESS (see @ref typescriptactioninterface_tenants)
     - The messages about a token answer and about the options an app's post-auth call adds name the fields and the
       options and no longer print their values, the \c INFO messages of a call through the child process no
       longer print its arguments or its answer, and the error for a call that cannot be serialized names its

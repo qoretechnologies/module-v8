@@ -1020,6 +1020,11 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         @return the response to the request
     */
     private auto makeSchemaRequest(auto req, *hash<auto> request_options) {
+        if (request_data_converter || response_data_converter) {
+            # code that may not run the app's code is refused before the login of the connection is renewed and before
+            # the service acts, not when its answer is converted
+            TenantActionRunner::checkDispatchAccess();
+        }
         checkDataProviderIntern();
         # a new client of the connection for each call, as it can have outdated auth info; it is given to the
         # schema's request provider with the call, which is shared by every provider and connection of the API path

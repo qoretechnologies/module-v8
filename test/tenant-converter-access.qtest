@@ -1,0 +1,408 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# An action with a REST schema sends its request without JavaScript, and functions of the app can convert the request
+# and the answer.  Code that may not run the app's functions is refused before anything is sent, not when its answer is
+# converted
+%modern
+%no-child-restrictions
+
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%requires HttpServer
+%requires ConnectionProvider
+%requires DataProvider
+%requires v8
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+%exec-class ConverterAccessTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! Answers each request, and counts the requests of the service and those for a new token
+class CountingHandler inherits AbstractHttpRequestHandler {
+    public {
+        Sequence requests(0);
+        Sequence tokens(0);
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        if (hdr.path =~ /token/) {
+            tokens.next();
+            return makeResponse(200, make_json({"access_token": "new-token", "token_type": "bearer",
+                "expires_in": 3600, "refresh_token": "refresh-2"}), {"Content-Type": "application/json"});
+        }
+        requests.next();
+        return makeResponse(200, make_json({"v": "sent"}), {"Content-Type": "application/json"});
+    }
+}
+
+#! Counts the clients that the module makes for the requests of a connection
+class CountingConnection inherits TypeScriptAppRestConnection {
+    public {
+        Sequence clients(0);
+    }
+
+    constructor(hash<auto> config) : TypeScriptAppRestConnection(config) {
+    }
+
+    private TypeScriptAppRestClient getImpl(bool connect = True, *hash<auto> rtopts) {
+        clients.next();
+        return TypeScriptAppRestConnection::getImpl(connect, rtopts);
+    }
+}
+
+class ConverterAccessTest inherits QUnit::Test {
+    private {
+        #! the options of a server's services and jobs
+        const ServerOptions = PO_MODERN | PO_REQUIRE_OUR | PO_NO_TOP_LEVEL_STATEMENTS | PO_NO_THREAD_CONTROL
+            | PO_NO_PROCESS_CONTROL | PO_NO_INHERIT_USER_FUNC_VARIANTS | PO_NO_INHERIT_GLOBAL_VARS
+            | PO_NO_INHERIT_USER_CLASSES | PO_NO_INHERIT_USER_HASHDECLS | PO_ALLOW_WEAK_REFERENCES
+            | PO_NO_INHERIT_PROGRAM_DATA;
+
+        #! the options of the services and jobs of a workspace
+        const WorkspaceOptions = ServerOptions
+            | (PO_LOCKDOWN & ~(PO_NO_MODULES | PO_NO_THREAD_CLASSES | PO_NO_NETWORK | PO_NO_DATABASE))
+            | PO_NO_UNCONTROLLED_APIS | PO_NO_EMBEDDED_LOGIC;
+
+        const CallerCode = "
+hash<auto> sub call(DataProvider::AbstractDataProvider prov) {
+    try {
+        return {'v': prov.doRequest({}).v};
+    } catch (hash<ExceptionInfo> ex) {
+        return {'err': ex.err, 'desc': ex.desc};
+    }
+}
+hash<auto> sub search(DataProvider::AbstractDataProvider prov) {
+    try {
+        return {'v': map $1.id, prov.searchRecords()};
+    } catch (hash<ExceptionInfo> ex) {
+        return {'err': ex.err, 'desc': ex.desc};
+    }
+}
+hash<auto> sub update(DataProvider::AbstractDataProvider prov) {
+    try {
+        return {'v': prov.updateRecords({'id': 'two'}, {'id': 'one'})};
+    } catch (hash<ExceptionInfo> ex) {
+        return {'err': ex.err, 'desc': ex.desc};
+    }
+}";
+
+        const App = "converter-access";
+        const ConverterActions = ("answer", "request", "both");
+
+        HttpServer server;
+        CountingHandler handler();
+        TmpDir dir();
+        JavaScriptProgramPool pool;
+        #! the callers that may not run an app's functions, each with the name of its connection
+        hash<string, list<auto>> refused;
+    }
+
+    constructor() : Test("ConverterAccess", "1.0", \ARGV) {
+        foreach string mode in ("direct", "server", "in-process") {
+            addTestCase(mode + ": start", \startTest(), mode);
+            addTestCase(mode + ": an action with a converter is refused before anything is sent", \converterTest());
+            addTestCase(mode + ": a login that has run out is not renewed", \loginTest());
+            addTestCase(mode + ": an action without a converter is available", \plainTest());
+            addTestCase(mode + ": functions and tables of an app", \functionTest());
+            addTestCase(mode + ": two calls at the same time", \concurrentTest());
+            addTestCase(mode + ": code that may run the app's functions", \allowedTest());
+            addTestCase(mode + ": stop", \stopTest(), mode);
+        }
+        set_return_value(main());
+    }
+
+    private globalSetUp() {
+        string path = dir.path + DirSep;
+        writeFile(path + "openssl.cnf", "[req]\ndistinguished_name = dn\n[dn]\n");
+        assertEq(0, system(sprintf("openssl req -config %sopenssl.cnf -x509 -newkey rsa:2048 -keyout %skey.pem "
+            "-out %scert.pem -days 1 -nodes -subj /CN=localhost 2>/dev/null", path, path, path)),
+            "openssl creates the fixture's key and certificate");
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("count", handler);
+        int port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0,
+            "key": new SSLPrivateKey(ReadOnlyFile::readTextFile(path + "key.pem")),
+            "cert": new SSLCertificate(ReadOnlyFile::readTextFile(path + "cert.pem")), "enable_h3": False}).port;
+        int http_port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+
+        writeFile(path + "schema.json", make_json({"openapi": "3.0.3", "info": {"title": App, "version": "1"},
+            "paths": {"/items": {"post": {"operationId": "create", "responses": {"200": {"description": "ok",
+                "content": {"application/json": {"schema": {"type": "object",
+                    "properties": {"v": {"type": "string"}}}}}}}}}}}));
+        string source = sprintf("exports.actionsCatalogue = {registerAppActions: (api) => {
+    const app = %s;
+    const http = %s;
+    api.registerApp({name: app, display_name: 'A', short_desc: 'A', desc: 'A', groups: ['Other'], logo: 'PHN2Zy8+',
+        logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml', openapi: %s,
+        rest: {data: 'json', url: %s, oauth2_grant_type: 'authorization_code', oauth2_auth_url: http + '/authorize',
+            oauth2_token_url: http + '/token', oauth2_client_id: 'made-up-id', oauth2_client_secret: 'made-up-value'},
+        get_table_list: async () => { await fetch(http + '/tables'); return ['items']; },
+        get_record_type: async () => ({type: 'hash', fields: {id: {type: 'string', desc: 'id', short_desc: 'id',
+            display_name: 'id'}}}),
+        search_records: async () => { await fetch(http + '/search'); return async () => undefined; },
+        update_records: async () => { await fetch(http + '/update'); return 1; }});
+    const action = (name, more) => api.registerAction({app, action: name, display_name: name, short_desc: name,
+        desc: name, action_code: 2, ...more});
+    const openapi_path = '/items/POST';
+    const response_data_converter = () => ({body: {v: 'converted'}});
+    const request_data_converter = (req) => req;
+    action('plain', {openapi_path});
+    action('answer', {openapi_path, response_data_converter});
+    action('request', {openapi_path, request_data_converter});
+    action('both', {openapi_path, request_data_converter, response_data_converter});
+    action('function', {api_function: async () => { await fetch(http + '/function'); return {v: 'function'}; }});
+}};
+", make_json(App), make_json(sprintf("http://127.0.0.1:%d", http_port)), make_json(path + "schema.json"),
+            make_json(sprintf("https://127.0.0.1:%d", port)));
+        string script = path + "catalogue.js";
+        writeFile(script, source);
+        # the server's child processes load the app from the script
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + source, script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (dir.path,), pool);
+        TypeScriptActionInterface::initApp(App, True);
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            return conn.name == "own" ? {"tenant": "a", "connection": conn.name, "conn_opts": {}} : NOTHING;
+        });
+        # the host's sandbox for the tenant calls of trusted code
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        Program host_sandbox(PO_NEW_STYLE);
+        host_sandbox.parse("auto sub run(code c) { return call_function(c); }", "host-sandbox");
+        host_sandbox.setSandboxManager(sm);
+        TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code call) {
+            return host_sandbox.callFunction("run", call);
+        });
+
+        refused = {
+            "a workspace's service": (caller(WorkspaceOptions, "workspace"), "own"),
+            "a workspace's workflow": (caller(WorkspaceOptions | PO_NO_GLOBAL_VARS, "workspace"), "own"),
+            "sandboxed code without process control": (caller(PO_NO_PROCESS_CONTROL, "workspace"), "own"),
+            "the server's service": (caller(ServerOptions, "server"), "host"),
+            "code that no sandbox governs": (caller(ServerOptions), "host"),
+        };
+    }
+
+    private globalTearDown() {
+        delete server;
+    }
+
+    private writeFile(string path, string text) {
+        File f();
+        f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        f.write(text);
+    }
+
+    startTest(string mode) {
+        switch (mode) {
+            case "server":
+                # only a guard against a hang
+                JavaScriptProgramProxy::setStartupTimeout(2m);
+                assertTrue(TypeScriptActionInterface::startServer());
+                break;
+            case "in-process":
+                TypeScriptActionInterface::setInProcessServer(new JavaScriptInProcessPool(pool, 2));
+                break;
+        }
+        assertEq(mode == "server", TypeScriptActionInterface::checkServer());
+        assertEq(mode == "in-process", exists TypeScriptActionInterface::checkInProcessServer());
+    }
+
+    stopTest(string mode) {
+        switch (mode) {
+            case "server":
+                TypeScriptActionInterface::shutdownServer();
+                break;
+            case "in-process":
+                TypeScriptActionInterface::shutdownInProcessServer();
+                break;
+        }
+        assertFalse(TypeScriptActionInterface::checkServer());
+        assertNothing(TypeScriptActionInterface::checkInProcessServer());
+    }
+
+    #! Returns a Program with the code of a caller
+    /** @param options the parse options of the caller
+        @param sandbox the sandbox that governs it, if any: "workspace" for that of a tenant, "server" for the one that
+        a server gives its own interfaces, which restricts nothing and has no isolation domain
+    */
+    private Program caller(int options, *string sandbox) {
+        Program p(PO_MODERN | options | PO_NO_CHILD_PO_RESTRICTIONS);
+        if (sandbox) {
+            SandboxManager sm();
+            sm.setNetworkDefaultPolicy(True);
+            if (sandbox == "workspace") {
+                sm.setEnforcementLevel(QSEL_TENANT_ISOLATION);
+                sm.setRawDatasourcePolicy(False);
+                sm.setFilesystemDefaultPolicy(False);
+                sm.setIsolationDomain("a");
+            } else {
+                sm.setEnforcementLevel(QSEL_CODE_SAFETY);
+                sm.setFilesystemDefaultPolicy(True);
+                sm.setUncontrolledApiPolicy(True);
+            }
+            p.setSandboxManager(sm);
+        }
+        p.loadModule("DataProvider");
+        p.disableParseOptions(PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(CallerCode, "caller");
+        return p;
+    }
+
+    private CountingConnection connection(string name, bool expired = False) {
+        return new CountingConnection({"name": name, "url": "tsrest-" + App + "://", "opts": {
+            "ssl_verify_cert": False,
+            "token": "old-token",
+        } + (expired ? {
+            "oauth2_refresh_token": "refresh-1",
+            "oauth2_token_expiry": now_us() - 1h,
+        } : {})});
+    }
+
+    #! Makes a call and checks what was sent: the requests of the service, those for a token, and the clients made
+    private hash<auto> call(Program p, CountingConnection conn, string path, string func, int requests, int tokens,
+            int clients, string msg) {
+        AbstractDataProvider prov = conn.getDataProvider().getChildProviderPath(path);
+        int before = handler.requests.getCurrent();
+        int tokens_before = handler.tokens.getCurrent();
+        int clients_before = conn.clients.getCurrent();
+        hash<auto> rv = p.callFunction(func, prov);
+        assertEq({"requests": requests, "tokens": tokens, "clients": clients}, {
+            "requests": handler.requests.getCurrent() - before,
+            "tokens": handler.tokens.getCurrent() - tokens_before,
+            "clients": conn.clients.getCurrent() - clients_before,
+        }, sprintf("%s: %y", msg, rv));
+        return rv;
+    }
+
+    private checkRefused(hash<auto> rv, string msg) {
+        assertEq("INVALID-FUNCTION-ACCESS", rv.err, sprintf("%s: %y", msg, rv));
+        assertRegex("PROCESS_CONTROL", rv.desc, msg);
+    }
+
+    converterTest() {
+        foreach hash<auto> i in (refused.pairIterator()) {
+            foreach string action in (ConverterActions) {
+                string msg = i.key + ": " + action;
+                checkRefused(call(i.value[0], connection(i.value[1]), action, "call", 0, 0, 0, msg), msg);
+            }
+        }
+    }
+
+    loginTest() {
+        foreach hash<auto> i in (refused.pairIterator()) {
+            foreach string action in (ConverterActions) {
+                string msg = i.key + ": " + action;
+                checkRefused(call(i.value[0], connection(i.value[1], True), action, "call", 0, 0, 0, msg), msg);
+            }
+        }
+    }
+
+    plainTest() {
+        foreach hash<auto> i in (refused.pairIterator()) {
+            assertEq({"v": "sent"}, call(i.value[0], connection(i.value[1]), "plain", "call", 1, 0, 1, i.key), i.key);
+            assertEq({"v": "sent"}, call(i.value[0], connection(i.value[1], True), "plain", "call", 1, 1, 1, i.key),
+                i.key + ": the login is renewed");
+        }
+    }
+
+    functionTest() {
+        # the provider of a table is made by the host, whose code may run the app's functions
+        foreach hash<auto> i in (refused.pairIterator()) {
+            foreach bool expired in ((False, True)) {
+                checkRefused(call(i.value[0], connection(i.value[1], expired), "function", "call", 0, 0, 0, i.key),
+                    i.key);
+            }
+            checkRefused(tableCall(i.value[0], i.value[1], "search", i.key), i.key + ": search");
+            hash<auto> rv = tableCall(i.value[0], i.value[1], "update", i.key);
+            assertTrue(exists rv.err, sprintf("%s: update: %y", i.key, rv));
+        }
+    }
+
+    #! Makes a call for a table and checks that nothing was sent
+    private hash<auto> tableCall(Program p, string name, string func, string msg) {
+        AbstractDataProvider prov = connection(name).getDataProvider().getChildProviderPath("tables/items");
+        int before = handler.requests.getCurrent();
+        hash<auto> rv = p.callFunction(func, prov);
+        assertEq(0, handler.requests.getCurrent() - before, sprintf("%s: %s: %y", msg, func, rv));
+        return rv;
+    }
+
+    concurrentTest() {
+        foreach hash<auto> i in (refused.pairIterator()) {
+            Program p = i.value[0];
+            CountingConnection conn = connection(i.value[1], True);
+            list<AbstractDataProvider> provs = map conn.getDataProvider().getChildProviderEx($1), ("answer", "answer");
+            int requests = handler.requests.getCurrent();
+            int tokens = handler.tokens.getCurrent();
+            int clients = conn.clients.getCurrent();
+            Queue q();
+            Counter ready(2);
+            foreach AbstractDataProvider prov in (provs) {
+                background sub (AbstractDataProvider prov0) {
+                    ready.dec();
+                    ready.waitForZero();
+                    q.push(p.callFunction("call", prov0));
+                }(prov);
+            }
+            map checkRefused($1, i.key), (q.get(2m), q.get(2m));
+            assertEq({"requests": 0, "tokens": 0, "clients": 0}, {
+                "requests": handler.requests.getCurrent() - requests,
+                "tokens": handler.tokens.getCurrent() - tokens,
+                "clients": conn.clients.getCurrent() - clients,
+            }, i.key);
+        }
+    }
+
+    allowedTest() {
+        hash<auto> allowed = {
+            "trusted code": (caller(0), "host"),
+            "trusted code with a tenant's connection": (caller(0), "own"),
+            "sandboxed code with process control": (caller(0, "workspace"), "own"),
+        };
+        foreach hash<auto> i in (allowed.pairIterator()) {
+            foreach hash<auto> a in ({"answer": "converted", "request": "sent", "both": "converted", "plain": "sent"}
+                    .pairIterator()) {
+                string msg = i.key + ": " + a.key;
+                assertEq({"v": a.value}, call(i.value[0], connection(i.value[1]), a.key, "call", 1, 0, 1, msg), msg);
+            }
+            assertEq({"v": "converted"}, call(i.value[0], connection(i.value[1], True), "answer", "call", 1, 1, 1,
+                i.key), i.key + ": the login is renewed");
+        }
+        # a call that the server makes for a workspace is governed by its sandbox, and its options do not refuse it
+        foreach hash<auto> i in ((refused{"a workspace's service", "a workspace's workflow"}).pairIterator()) {
+            AbstractDataProvider prov = connection("own").getDataProvider().getChildProviderEx("answer");
+            int before = handler.requests.getCurrent();
+            assertEq("converted", SandboxManager::callGoverned(auto sub () { return prov.doRequest({}).v; },
+                i.value[0]), i.key);
+            assertEq(1, handler.requests.getCurrent() - before, i.key);
+        }
+    }
+}
+%else
+class ConverterAccessTest inherits QUnit::Test {
+    constructor() : Test("ConverterAccess", "1.0", \ARGV) {
+        addTestCase("skip", sub () { testSkip("the json, process or uuid module is not available"); });
+        set_return_value(main());
+    }
+}
+%endif

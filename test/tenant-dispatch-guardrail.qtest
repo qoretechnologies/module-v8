@@ -122,6 +122,8 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
     constructor() : QUnit::Test("TenantDispatchGuardrail", "1.0", \ARGV) {
         addTestCase("calls into an app's code are made only at the reviewed sites", \sitesTest());
         addTestCase("the pools and proxies of the full runtime refuse sandboxed code", \gatedTest());
+        addTestCase("an action with a converter asks first whether its caller may run the app's code",
+            \converterTest());
         addTestCase("the module's call path dispatches sandboxed code first", \dispatchTest());
         addTestCase("the full runtime's server branches are taken only for code that is not sandboxed",
             \serverBranchTest());
@@ -190,6 +192,27 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 }
                 assertTrue(found, sprintf("%s: %s has no gate", i.key, sig));
             }
+        }
+    }
+
+    #! The request of such an action is sent before the app's code runs
+    converterTest() {
+        string runner = ReadOnlyFile::readTextFile(dir + "/TenantActionRunner.qc");
+        # the same functional domain for the check and for the two methods that it stands for
+        foreach string sig in ("static checkDispatchAccess()", "static auto dispatch(",
+            "static auto dispatchTrusted(") {
+            int start = runner.find(sig);
+            assertGt(-1, start, sig);
+            assertRegex("\\[dom=PROCESS_CONTROL\\]$", trim(runner.substr(start, runner.find("{", start) - start)), sig);
+        }
+        string src = ReadOnlyFile::readTextFile(dir + "/TypeScriptActionApiWithSchemaDataProvider.qc");
+        int start = src.find("private auto makeSchemaRequest(");
+        assertGt(-1, start);
+        int check = src.find("TenantActionRunner::checkDispatchAccess();", start);
+        assertGt(-1, check);
+        # nothing of the request is prepared before it
+        foreach string step in ("checkDataProviderIntern();", "conn.get();", "getAsyncValue(", "prov.doRequest(") {
+            assertGt(check, src.find(step, start), step);
         }
     }
 

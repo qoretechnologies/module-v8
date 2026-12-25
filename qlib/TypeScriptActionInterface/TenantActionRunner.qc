@@ -880,6 +880,17 @@ public class TenantActionRunner {
         return rv;
     }
 
+    #! Raises an exception if the calling code may not call dispatch() or dispatchTrusted()
+    /** The functional domain of the three methods is the same, so that Qore makes the same decision for them.  An action
+        that sends its request before a function of the app runs calls this method before it sends anything.
+
+        The method does nothing else: the checks of the connection, its tenant and the limits are made with the call.
+
+        @throw INVALID-FUNCTION-ACCESS the parse options of the calling code do not allow process control
+    */
+    static checkDispatchAccess() [dom=PROCESS_CONTROL] {
+    }
+
     #! Returns @ref True if a call must be made on the direct path, which gives it to dispatch() or dispatchTrusted()
     /** The module asks before it uses the process server or a cache for a call: the calls of sandboxed code and the
         calls for a tenant's connection are always made in the tenant's context, and their results are not shared

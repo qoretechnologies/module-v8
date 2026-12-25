@@ -203,6 +203,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
         */
         const AllowedMethods = {
             # the tenant API of the tenant runner: it runs the tenant's calls in a program of the tenant's own
+            "TenantActionRunner::checkDispatchAccess": "does nothing: its functional domain refuses the callers that "
+                "dispatch() refuses",
             "TenantActionRunner::dispatch": "runs a call for the tenant whose context the host resolves",
             "TenantActionRunner::exec": "runs an action in the tenant's own program",
             "TenantActionRunner::getActionInfo": "the tenant's view of an action, from the tenant's own program",
