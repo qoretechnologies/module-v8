@@ -80,6 +80,15 @@ hash<auto> sub uses(AbstractConnection conn) {
     }
     return h;
 }
+# the action's name in the information that the tenant runner gives, or the error code
+auto sub info(string action_app, string action) {
+    try {
+        return call_static_method(\"TypeScriptActionInterface::TenantActionRunner\", \"getActionInfo\",
+            <TsTenantContext>{\"tenant\": \"first-use\"}, action_app, action).action;
+    } catch (hash<ExceptionInfo> ex) {
+        return ex.err;
+    }
+}
 bool sub is_sandboxed() {
     return SandboxManager::isRestricted();
 }
@@ -287,6 +296,10 @@ auto sub summary(AbstractConnection conn) {
             case "concurrent-mixed": rv.rounds = concurrent(4); break;
             case "concurrent-sandboxed": rv.rounds = concurrent(8); break;
             case "concurrent-trusted": rv.rounds = concurrent(0); break;
+            case =~ /^named-/:
+                rv += named(scenario =~ /^named-sandboxed/ ? sandboxed : trusted,
+                    scenario =~ /-sandboxed$/ ? sandboxed : trusted);
+                break;
             case "failed": rv += failed(); break;
             case "uncontrolled": rv += uncontrolled(app); break;
             case "replaced": rv += replaced(); break;
@@ -365,6 +378,24 @@ auto sub summary(AbstractConnection conn) {
             };
         }
         return rounds;
+    }
+
+    #! two actions of an app are named one after the other, and the app is used then
+    /** For one pair of callers in each process: see namedTest() in ts-app-first-use.qtest
+    */
+    private hash<auto> named(Program first, Program second) {
+        string app = "FirstUse1";
+        hash<auto> h = {};
+        h.before = registered(app);
+        h.first = first.callFunction("info", app, "action7");
+        h.count = registered(app);
+        h.second = second.callFunction("info", app, "action3");
+        h.unknown = second.callFunction("info", app, "action99");
+        AbstractConnection conn = connection(app);
+        h.opened = second.callFunction("open", conn, "action25");
+        h.names = first.callFunction("names", conn);
+        h.registered = registered(app);
+        return h;
     }
 
     #! an app that declares I/O that a sandbox does not control

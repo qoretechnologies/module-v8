@@ -67,6 +67,7 @@ exports.actionsCatalogue = {
         addTestCase("a sandboxed caller lists the actions first", \listTest());
         addTestCase("trusted code uses the app first", \trustedTest());
         addTestCase("callers that use the app first at the same time", \concurrentTest());
+        addTestCase("the tenant runner is asked for two actions of an app one after the other", \namedTest());
         addTestCase("an action that cannot be registered leaves nothing behind", \failedActionTest());
         addTestCase("sandboxed code is refused an app with uncontrolled I/O", \uncontrolledTest());
         addTestCase("sandboxed code is refused by the declaration of the app that is registered now", \replacedTest());
@@ -171,6 +172,28 @@ exports.actionsCatalogue = {
             }
             assertEq(6, rv.rounds.size());
             assertEq(0, rv.failures, scenario);
+        }
+    }
+
+    #! The first call names one action of an app that is not started; the others are there for the next caller
+    /** Each pair of callers needs a process of its own.  Qore's check of a connection knows only the module of the
+        connection, and it needs the declarations of every app of the module (see
+        DataProvider::DataProviderSandboxCheck): when restricted code uses a connection for the first time, all apps
+        that wait for their first use are started.  A second pair in the same process would find no such app.
+    */
+    namedTest() {
+        foreach string callers in ("trusted-trusted", "sandboxed-sandboxed", "trusted-sandboxed",
+            "sandboxed-trusted") {
+            # the child ends with this call; run() checks that nothing is registered before the first call
+            hash<auto> rv = run("named-" + callers);
+            assertEq("action7", rv.first, callers + ": the first action");
+            assertEq(1, rv.count, callers + ": only the named action is registered");
+            assertEq("action3", rv.second, callers + ": another action of the same app");
+            assertEq("TS-TENANT-ERROR", rv.unknown, callers + ": an action that the app does not have");
+            assertEq("action25", rv.opened, callers + ": an action that nobody has named");
+            assertEq(ActionCount, rv.names, callers + ": all actions are listed");
+            assertEq(ActionCount, rv.registered, callers + ": each action is registered once");
+            assertEq(0, rv.failures, callers);
         }
     }
 
