@@ -36,8 +36,10 @@
       call
     - the list of the providers of a TypeScript app is made without calling the app's functions, so that it needs no
       answer of the service and a trigger whose type function fails does not end it; every caller gets providers of
-      its own for the actions and triggers, and the type of a trigger is always the one for the connection of the
-      provider; code of a workspace that asks for such a type without a connection gets the error \c TS-TENANT-ERROR
+      its own for the app, its actions, triggers and tables, so that a connection or a logger that is set on one is not
+      given to other callers (the root provider's logger is used for all), and the type of a trigger is always the one
+      for the connection of the provider; code of a workspace that asks for such a type without a connection
+      gets the error \c TS-TENANT-ERROR
     - a polling trigger of a TypeScript app whose first poll fails tries it again after the usual interval before it
       delivers anything; before, its next poll delivered every listed item as new, so that old records started workflows
       again

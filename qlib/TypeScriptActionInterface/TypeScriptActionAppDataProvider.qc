@@ -111,7 +111,7 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         return rv;
     }
 
-    #! Returns a copy for a caller that must not change the process-wide provider (qoretechnologies/qore#6749)
+    #! Returns a copy for a caller, which does not change the process-wide provider (qoretechnologies/qore#6749)
     /** A copy for code that is sandboxed or acts for sandboxed code has no logger: the logger of the process-wide
         provider is the host's (qoretechnologies/qore#7185)
     */
@@ -180,7 +180,8 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
     registerChild(string pathname, DataProvider::AbstractDataProvider prov) {
         # process-wide (qoretechnologies/qore#6749)
         TsaiProcessState::checkHostScope("register a child of the provider of a TypeScript app");
-        registerChildIntern(pathname, prov);
+        # the children are only in the process-wide provider
+        (parent ?? self).registerChildIntern(pathname, prov);
     }
 
     #! Registers a child for the module's own code
@@ -256,7 +257,8 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
     *AbstractDataProvider deregisterChild(string child) {
         # process-wide (qoretechnologies/qore#6749)
         TsaiProcessState::checkHostScope("deregister a child of the provider of a TypeScript app");
-        return deregisterChildInternal(self, child);
+        # the children are only in the process-wide provider
+        return deregisterChildInternal(parent ?? self, child);
     }
 
     #! Return data provider summary info
@@ -283,7 +285,7 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
     registerGoogleAppActions(string app, hash<GoogleAppInfo> google_app) {
         # process-wide (qoretechnologies/qore#6749)
         TsaiProcessState::checkHostScope("register the actions of a TypeScript Google app");
-        registerGoogleAppActionsIntern(app, google_app);
+        (parent ?? self).registerGoogleAppActionsIntern(app, google_app);
     }
 
     #! Register actions for the given Google app

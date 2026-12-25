@@ -179,18 +179,15 @@ hash<auto> sub use(object conn, string kind, bool change) {
         TenantActionRunner::setCatalogue(script, (get_script_dir(),), catalogue_pool);
         TypeScriptActionInterface::initApp(CatalogueApp, True);
         TypeScriptActionInterface::initApp(EventApp, True);
-        # the host's provider logs with the host's logger, and so do its children
+        # the host's providers log with the host's logger, and so do their children
+        TypeScriptActionInterface::getRoot().setLogger(host_logger);
         AbstractDataProvider p = TypeScriptActionInterface::getAppDataProvider(CatalogueApp);
-        p.setLogger(host_logger);
         assertEq("host", SandboxedCopyLoggerTest::loggerName(p.getChildProviderEx("info")));
 
         GoogleDiscoveryFixture::seed();
         google_pool = new JavaScriptProgramPool(GoogleCatalogue, GoogleApp + ".js", sub (V8::JavaScriptProgram pgm) {});
         google_pool.getProgram().getGlobal().exports.actionsCatalogue
             .registerAppActions(TypeScriptActionInterface::getInterface());
-        p = TypeScriptActionInterface::getAppDataProvider(GoogleApp);
-        p.setLogger(host_logger);
-        TypeScriptActionInterface::getAppDataProvider(EventApp).setLogger(host_logger);
     }
 
     appProviderTest() {

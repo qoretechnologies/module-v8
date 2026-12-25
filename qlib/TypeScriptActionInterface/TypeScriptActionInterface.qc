@@ -4076,28 +4076,23 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         action.path = "/" + action.action;
     }
 
-    /** Code that is sandboxed or acts for sandboxed code gets a copy of the provider: the provider itself is
-        process-wide and serves every caller (qoretechnologies/qore#6749)
+    /** The caller gets a copy of the provider: the provider itself is process-wide and serves every caller
+        (qoretechnologies/qore#6749)
     */
     static TypeScriptActionAppDataProvider getAppDataProvider(string app) {
-        TypeScriptActionAppDataProvider prov = TypeScriptActionInterface::getSharedAppDataProvider(app);
-        if (!SandboxManager::isProcessWideRegistrationAllowed()) {
-            return prov.copyForCaller();
-        }
-        return prov;
-    }
-
-    #! Returns the process-wide provider of an app, for the module's own code
-    private:internal static TypeScriptActionAppDataProvider getSharedAppDataProvider(string app) {
         if (appmap{app}) {
             # route pending-app initialization through initApp() so it is serialized by the per-app
             # in-progress marker; calling initAppIntern() directly here would bypass the marker and
             # race a concurrent initApp() for the same app
             TypeScriptActionInterface::initAppUnchecked(app);
         }
-        string appname = app.lwr();
-        # the provider itself, also if the root provider gave a copy (to sandboxed code)
-        return TsaiProcessState::Internal.appShared(root.getChildProviderEx(appname));
+        # the root provider makes the copy and gives it its logger
+        return cast<TypeScriptActionAppDataProvider>(root.getChildProviderEx(app.lwr()));
+    }
+
+    #! Returns the process-wide provider of an app, for the module's own code
+    private:internal static TypeScriptActionAppDataProvider getSharedAppDataProvider(string app) {
+        return TsaiProcessState::Internal.appShared(TypeScriptActionInterface::getAppDataProvider(app));
     }
 
     static TypeScriptActionAppDataProvider getDataProvider(string app, TypeScriptAppRestConnection conn) {

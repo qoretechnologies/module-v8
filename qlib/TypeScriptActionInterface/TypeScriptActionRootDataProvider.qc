@@ -128,12 +128,9 @@ class TypeScriptActionRootDataProvider inherits AbstractDataProvider {
     private *TypeScriptActionAppDataProvider getChildProviderImpl(string name) {
         TsaiProcessState::Internal.initApp(name);
         *TypeScriptActionAppDataProvider rv = childMap{name};
-        # the provider of an app is process-wide: code that is sandboxed or acts for sandboxed code gets a copy
+        # the provider of an app is process-wide: every caller gets a copy, as the caller can set a connection
         # (qoretechnologies/qore#6749)
-        if (rv && !SandboxManager::isProcessWideRegistrationAllowed()) {
-            return rv.copyForCaller();
-        }
-        return rv;
+        return rv ? rv.copyForCaller() : NOTHING;
     }
 
     #! Returns data provider static info

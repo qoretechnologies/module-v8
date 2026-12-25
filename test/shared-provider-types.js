@@ -19,14 +19,34 @@ exports.actionsCatalogue = {
             preset_function: text('preset_function', {get_default_value: async (c) =>
                 'made-for-' + token(ctx) + '-asked-with-' + token(c)}),
         });
+        // tables: the names, the fields, the values of a search option and the records have the token
+        const tables = {
+            get_table_list: async (ctx) => ['table_' + token(ctx)],
+            get_record_type: async (ctx) => ({type: 'hash',
+                fields: {['column_' + token(ctx)]: text('column')}}),
+            search_options: {pick: text('pick', {get_allowed_values: async (ctx) => [value('pick-' + token(ctx))]})},
+            expressions: {'==': desc('equals', {type: 'operator', subtype: 'logic-operator', name: '==', symbol: '==',
+                roles: ['search', 'field'], return_type: 'bool',
+                args: [{type_code: 'any', type: 'any'}, {type_code: 'any', type: 'any'}]})},
+            search_records: async (ctx) => {
+                let done = false;
+                return async () => {
+                    const rv = done ? undefined : {owner: [token(ctx)]};
+                    done = true;
+                    return rv;
+                };
+            },
+        };
         const names = ['control', 'main', 'for-seven', 'in-seven', 'two', 'together', 'account', 'factory', 'child',
-            'broken', 'options'];
+            'broken', 'options', 'given', 'given-list', 'given-root', 'given-tables', 'given-table',
+            'given-control', 'given-two', 'registered', 'logger'];
         // the cases without and with the process server have apps of their own
         for (const app of names.flatMap((n) => ['types-' + n + '-direct', 'types-' + n + '-server'])) {
             api.registerApp(desc(app, {name: app, groups: ['Other'], logo: 'PHN2Zy8+', logo_file_name: 't.svg',
                 logo_mime_type: 'image/svg+xml',
                 rest: {url: 'https://127.0.0.1:1', data: 'json', oauth2_grant_type: 'none'},
-                rest_modifiers: {options: {token: text('token')}}}));
+                rest_modifiers: {options: {token: text('token')}},
+                ...(app.startsWith('types-given') ? tables : {})}));
             api.registerAction(desc('event', {app, action: 'event', action_code: 1, event_function: async () => {},
                 event_info: {desc: 'event', type: {type: 'hash', fields: {id: text('id')}}},
                 get_dynamic_type: async (ctx) =>
