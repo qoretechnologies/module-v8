@@ -136,7 +136,8 @@ export const formatNotionRowProperties = (options: {
   rowData: Record<string, any>;
 }) => {
   const { properties, rowData } = options;
-  const propertiesFormatted: Record<string, any> = {};
+  // without a prototype, every name makes a field, also "__proto__"
+  const propertiesFormatted: Record<string, any> = Object.create(null);
 
   Object.keys(rowData).forEach((key) => {
     if (rowData[key]) {
@@ -144,5 +145,5 @@ export const formatNotionRowProperties = (options: {
       propertiesFormatted[key] = NotionFieldMapping[fieldType].buildNotionType(rowData[key]);
     }
   });
-  return propertiesFormatted;
+  return { ...propertiesFormatted };
 };

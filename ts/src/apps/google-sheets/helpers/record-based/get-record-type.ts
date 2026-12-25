@@ -58,7 +58,8 @@ export const getGoogleSheetsRecordType: TQoreGetRecordTypeFunction = async (cont
       throw new GoogleSheetsError('No headers found in the first row of the sheet');
     }
 
-    const rowFields: TQoreOptions = {};
+    // without a prototype, every name makes a field, also "__proto__"
+    const rowFields: TQoreOptions = Object.create(null);
 
     for (let i = 0; i < headers.length; i++) {
       const header = headers[i];

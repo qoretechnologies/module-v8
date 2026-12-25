@@ -39,7 +39,8 @@ class ColumnService inherits AbstractHttpRequestHandler {
             "/v0/meta/bases/app1/tables": {"tables": ({"id": "tbl1", "name": "Table"},)},
             "/v0/app1/tbl1": {"records": (
                 {"id": "r1", "createdTime": "t", "fields": {"name": "a"}},
-                {"id": "r2", "createdTime": "t", "fields": {"name": "b", "amount": 5}},
+                {"id": "r2", "createdTime": "t", "fields": {"name": "b", "amount": 5, "constructor": "own",
+                    "toString": "own", "hasOwnProperty": "own", "__proto__": "own"}},
             )},
             "/1/members/me/boards": ({"id": "b1", "name": "Board"},),
             "/1/boards/b1/lists": ({"id": "l1", "name": "List", "idBoard": "b1"},),
@@ -76,6 +77,9 @@ class ColumnService inherits AbstractHttpRequestHandler {
 
 public class TsAppColumnsTest inherits QUnit::Test {
     public {
+        #! names of members that every JavaScript object inherits; Airtable's table has fields with them
+        const InheritedNames = ("constructor", "toString", "hasOwnProperty", "__proto__");
+
         #! by the directory of the app: a table, and the field that only its second record has
         const Apps = {
             "airtable": {"table": "Base/Table", "field": "amount", "value": 5},
@@ -91,7 +95,7 @@ exports.default = (locale) => {
     const rv = {...app, name: '%s', actions: [], rest: {...app.rest, url: 'http://127.0.0.1:%d'},
         rest_modifiers: {...app.rest_modifiers, set_options_post_auth: undefined, set_options_post_auth_code: undefined},
         get_table_list: async () => ['%s'],
-        get_record_type: async () => ({type: 'hash', fields: Object.fromEntries(['id', 'name', '%s'].map((n) => [n,
+        get_record_type: async () => ({type: 'hash', fields: Object.fromEntries(['id', 'name', '%s', ...%s].map((n) => [n,
             {type: 'any', display_name: n, short_desc: n, desc: n}]))}),
     };
     for (const key of ['initialization_error', 'schema_metadata', 'swagger', 'swagger_schema_map', 'openapi',
@@ -175,7 +179,7 @@ exports.default = (locale) => {
         string source = sprintf(Catalogue, port, port, dist, make_json(keys Apps), tmp.path);
         writeFile(script, source);
         map writeFile(sprintf("%s/%s.js", tmp.path, $1.key), sprintf(App, dist, $1.key, getName($1.key), port,
-            $1.value.table, $1.value.field)), Apps.pairIterator();
+            $1.value.table, $1.value.field, make_json(InheritedNames))), Apps.pairIterator();
         # the child process loads the same apps, and the module of this source tree
         setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
         setenv("QORE_MODULE_DIR", get_script_dir() + "/../qlib"
@@ -218,6 +222,9 @@ exports.default = (locale) => {
         string field = Apps{app}.field;
         # the first record has no value, and the second one has its own
         assertEq((NOTHING, Apps{app}.value), (map $1{field}, records), field);
+        foreach string name in (app == "airtable" ? InheritedNames : ()) {
+            assertEq((NOTHING, "own"), (map $1{name}, records), name);
+        }
     }
 
     #! A value that the service leaves out of its answer is the given one, whichever record has it
@@ -232,6 +239,13 @@ exports.default = (locale) => {
             assertEq(("new-a", "new-b"), created.id);
             assertEq(("a", "b"), created.name);
             assertEq(values, created{field});
+        }
+        # the server gives back what it got
+        foreach string name in (InheritedNames) {
+            hash<auto> created = prov.createRecordsBulk({"name": ("a", "b"), name: (NOTHING, "own")});
+            assertEq((NOTHING, "own"), created{name}, name);
+            created = prov.createRecordsBulk({"name": ("a", "b"), name: ("own", NOTHING)});
+            assertEq(("own", NOTHING), created{name}, name);
         }
     }
 

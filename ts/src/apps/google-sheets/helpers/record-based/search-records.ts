@@ -77,15 +77,13 @@ export const searchGoogleSheetsRecords: TQoreSearchRecordsFunction = async (
       const values = valueRange.values;
 
       if (values && values.length > 0) {
-        const rowData: Record<string, any> = {
-          _rowId: rowId,
-        };
-
-        headers.forEach((header, colIndex) => {
-          rowData[header] = values[0][colIndex] || '';
-        });
-
-        allRows.push(rowData);
+        // fromEntries() makes a field of every name, also of "__proto__"
+        allRows.push(
+          Object.fromEntries([
+            ['_rowId', rowId],
+            ...headers.map((header, colIndex) => [header, values[0][colIndex] || '']),
+          ])
+        );
       }
     });
 

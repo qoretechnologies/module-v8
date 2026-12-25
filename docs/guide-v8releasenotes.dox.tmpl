@@ -30,6 +30,9 @@
       the others too, without an error; this concerned services that leave out empty fields, such as Airtable, and own
       fields in Trello, Shopify and ActiveCampaign; where the answer to a creation lacks a value, the given one is
       returned, also if the answer has the field for another record
+    - a field of an app's table can have the name of a member that every JavaScript object has, such as "constructor" or
+      "__proto__": records without the field have no value for it, and it is read and written like any other, also in the
+      tables of Google Sheets and Notion
 
     @section v8_2_3 v8 Module Version 2.3
     - the entries of version 2.2 that came with version 1.3 of the TypeScriptActionInterface module were added without a new
