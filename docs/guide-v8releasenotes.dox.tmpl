@@ -11,6 +11,9 @@
     - a JavaScript program's memory clean-up is finished before its environment is freed
 
     @section v8_2_2 v8 Module Version 2.2
+    - Contentful: entries and assets are written and read in the default language of the chosen environment, which is
+      read from the service for each call, where the default language that was read first for a space was used for all
+      its environments
     - @b Behaviour @b change: a table of the Notion app is the data source that has exactly the title that is given; before,
       it was the first result of the title search of Notion, which also finds similar titles, so records could be read
       from or created in another data source; a title that no data source has, or that more than one has, is an error

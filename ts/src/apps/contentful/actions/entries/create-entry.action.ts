@@ -44,7 +44,7 @@ const CreateEntry = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const client = getContentfulScopedClient(context, space_id, environmentId);
-      const defaultLocale = await getDefaultLocale(client, space_id);
+      const defaultLocale = await getDefaultLocale(client);
       const wrappedFields = wrapFieldsWithLocale(fields as Record<string, unknown>, defaultLocale);
 
       let entry = await client.entry.create(

@@ -51,7 +51,7 @@ const GetEntryWithReplacement = QoreAppCreator.createLocalizedAction<typeof opti
 
     try {
       const client = getContentfulScopedClient(context, space_id, environmentId);
-      const defaultLocale = await getDefaultLocale(client, space_id);
+      const defaultLocale = await getDefaultLocale(client);
       const entry = await client.entry.get({ entryId: entry_id });
       const flattened = flattenEntry(entry, defaultLocale);
 

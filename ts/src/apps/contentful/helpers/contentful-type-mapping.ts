@@ -1,25 +1,23 @@
 import { ContentfulError } from '../constants';
 
-const localeCache = new Map<string, string>();
+type TLocaleClient = {
+  locale: {
+    getMany: (
+      params: Record<string, unknown>
+    ) => Promise<{ items: Array<{ default: boolean; code: string }> }>;
+  };
+};
 
 /**
- * Fetches and caches the default locale for a space.
+ * Fetches the default locale of the client's space and environment
+ *
+ * It is not kept: the default locale of a space can be changed, and another environment can have its own; values would
+ * be stored under a locale that is no longer the default.
  */
-export const getDefaultLocale = async (
-  client: { locale: { getMany: (params: Record<string, unknown>) => Promise<{ items: Array<{ default: boolean; code: string }> }> } },
-  spaceId: string
-): Promise<string> => {
-  const cached = localeCache.get(spaceId);
-  if (cached) {
-    return cached;
-  }
-
+export const getDefaultLocale = async (client: TLocaleClient): Promise<string> => {
   try {
     const locales = await client.locale.getMany({ query: { limit: 100 } });
-    const defaultLocale = locales.items.find((l) => l.default);
-    const code = defaultLocale?.code || 'en-US';
-    localeCache.set(spaceId, code);
-    return code;
+    return locales.items.find((locale) => locale.default)?.code || 'en-US';
   } catch (error) {
     throw new ContentfulError(`Failed to fetch locales: ${error}`);
   }

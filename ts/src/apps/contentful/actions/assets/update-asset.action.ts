@@ -45,7 +45,7 @@ const UpdateAsset = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const client = getContentfulScopedClient(context, space_id, environmentId);
-      const defaultLocale = await getDefaultLocale(client, space_id);
+      const defaultLocale = await getDefaultLocale(client);
 
       const currentAsset = await client.asset.get({ assetId: asset_id });
       const fields = { ...(currentAsset.fields as Record<string, Record<string, unknown>>) };

@@ -17,7 +17,7 @@ export const getContentfulAssetAllowedValues: TQoreGetAllowedValuesFunction<
   }
 
   const client = getContentfulScopedClient(context, spaceId, environmentId);
-  const defaultLocale = await getDefaultLocale(client, spaceId);
+  const defaultLocale = await getDefaultLocale(client);
 
   const assets = await client.asset.getMany({ query: { limit: 100 } });
 
