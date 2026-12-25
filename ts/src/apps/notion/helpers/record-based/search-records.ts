@@ -12,6 +12,9 @@ import {
 } from '../constants';
 import { buildNotionFilter } from './apply-where-condition';
 
+/** The number of records that a page has at most */
+const MAX_PAGE_SIZE = 100;
+
 export const searchNotionRecords: TQoreSearchRecordsFunction = async (ctx, where, opts) => {
   const { token } = getQoreContextRequiredValues({
     context: ctx,
@@ -58,82 +61,95 @@ export const searchNotionRecords: TQoreSearchRecordsFunction = async (ctx, where
       ];
     }
 
-    const maxLimit = opts.limit as number | undefined;
+    const limit = (opts.limit as number | undefined) ?? Infinity;
     let cursor: string | undefined;
     let hasMore = true;
+    // records that are read but not asked for yet
+    let buffer: Record<string, any>[] = [];
     let recordsReturned = 0;
+    let isReading = false;
+    let isGivenUp = false;
     // Notion gives a limited number of records for one query; after them it names no further page, but says so
     let incomplete = false;
-    const checkComplete = () => {
-      if (incomplete && (maxLimit === undefined || recordsReturned < maxLimit)) {
-        throw new NotionError(
-          'The search matches more records than Notion gives for one query (10,000 by default); ' +
-            'narrow the search with a condition, or set a limit'
-        );
+
+    const readPage = async (size: number) => {
+      const response = await notion.dataSources.query({
+        ...queryParams,
+        page_size: size,
+        ...(cursor && { start_cursor: cursor }),
+      });
+      const next = response.has_more ? response.next_cursor || undefined : undefined;
+
+      if (!Array.isArray(response.results)) {
+        throw new NotionError('The answer has no list of records');
       }
+
+      if (next && next === cursor) {
+        throw new NotionError('The service names the same page as the next one again');
+      }
+
+      buffer = buffer.concat(
+        response.results.map((page) => {
+          const pageObj = page as PageObjectResponse;
+          return mapNotionPropertiesToSimpleObject(
+            {
+              ...pageObj.properties,
+              id: { type: 'id', id: pageObj.id },
+              created_time: { type: 'date', date: { start: pageObj.created_time } },
+              last_edited_time: { type: 'date', date: { start: pageObj.last_edited_time } },
+            },
+            'id'
+          );
+        })
+      );
+      incomplete = response.request_status?.type === 'incomplete';
+      cursor = next;
+      hasMore = !!cursor;
     };
 
-    const get_records: TQoreSearchRecordsIterator = (_ctx, blockSize) => {
-      return (async () => {
-        if (maxLimit !== undefined && recordsReturned >= maxLimit) {
+    // The caller takes a block with fewer records than it asked for as the last one, so pages are read until the block
+    // is full or Notion has no more records
+    const get_records: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
+      // the caller has given up a block that is still being read, for example after its time limit: the records of
+      // that block would be missing in the next ones
+      isGivenUp ||= isReading;
+      if (isGivenUp) {
+        throw new NotionError('A block of records was not read in time; start the search again');
+      }
+      isReading = true;
+      try {
+        const remaining = limit - recordsReturned;
+        const wanted = Math.min(blockSize, remaining);
+
+        while (hasMore && buffer.length < wanted) {
+          await readPage(Math.min(blockSize, MAX_PAGE_SIZE, remaining - buffer.length));
+        }
+
+        if (incomplete && buffer.length < wanted) {
+          throw new NotionError(
+            'The search matches more records than Notion gives for one query (10,000 by default); ' +
+              'narrow the search with a condition, or set a limit'
+          );
+        }
+
+        const records = buffer.slice(0, wanted);
+
+        if (records.length === 0) {
           return null;
         }
-        if (!hasMore) {
-          checkComplete();
-          return null;
+
+        buffer = buffer.slice(records.length);
+        recordsReturned += records.length;
+
+        return mapObjectToColumnFormat(records);
+      } catch (error) {
+        if (error instanceof NotionError) {
+          throw error;
         }
-
-        try {
-          const effectiveBlockSize =
-            maxLimit !== undefined ? Math.min(blockSize, maxLimit - recordsReturned) : blockSize;
-
-          const pagedQueryParams = {
-            ...queryParams,
-            page_size: Math.min(effectiveBlockSize, 100),
-            ...(cursor && { start_cursor: cursor }),
-          };
-
-          const response = await notion.dataSources.query(pagedQueryParams);
-
-          incomplete = response.request_status?.type === 'incomplete';
-
-          if (!response.results || response.results.length === 0) {
-            hasMore = false;
-            checkComplete();
-            return null;
-          }
-
-          cursor = response.has_more ? response.next_cursor || undefined : undefined;
-          hasMore = !!cursor;
-
-          const mappedData = response.results.map((page) => {
-            const pageObj = page as PageObjectResponse;
-            return mapNotionPropertiesToSimpleObject(
-              {
-                ...pageObj.properties,
-                id: { type: 'id', id: pageObj.id },
-                created_time: { type: 'date', date: { start: pageObj.created_time } },
-                last_edited_time: { type: 'date', date: { start: pageObj.last_edited_time } },
-              },
-              'id'
-            );
-          });
-
-          recordsReturned += mappedData.length;
-
-          // a block with fewer records than asked for is the last one for the caller, so no further call is certain
-          if (mappedData.length < blockSize) {
-            checkComplete();
-          }
-
-          return mapObjectToColumnFormat(mappedData);
-        } catch (error) {
-          if (error instanceof NotionError) {
-            throw error;
-          }
-          throw new NotionError(`Failed to search records: ${error.message || error}`);
-        }
-      })();
+        throw new NotionError(`Failed to search records: ${error.message || error}`);
+      } finally {
+        isReading = false;
+      }
     };
 
     return get_records;

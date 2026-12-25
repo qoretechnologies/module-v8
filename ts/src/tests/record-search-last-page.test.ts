@@ -85,7 +85,7 @@ const apps = {
         .mockResolvedValue({ fields: {} } as any);
       jest.spyOn(QorusRequest, 'post').mockImplementation(async (request: any) => {
         places.push(request.data.after);
-        return { data: get(request.data.after, request.data.limit) } as any;
+        return { data: await get(request.data.after, request.data.limit) } as any;
       });
       return places;
     },
@@ -153,9 +153,89 @@ describe.each(Object.keys(apps) as (keyof typeof apps)[])('%s record search', (n
   });
 
   it('goes on after a page with fewer records than asked for', async () => {
-    const places = serve(pages([1], [2, 3], [4]));
-    expect(await read(await start(), 100, 5)).toEqual([[1], [2, 3], [4], null, null]);
-    expect(places).toEqual([undefined, '1', '2']);
+    const places = serve(pages([1], [], [2, 3], [4]));
+    expect(await read(await start(), 100, 3)).toEqual([[1, 2, 3, 4], null, null]);
+    expect(places).toEqual([undefined, '1', '2', '3']);
+  });
+
+  // a caller that takes a block with fewer records than asked for as the last one, as the module does
+  it.each(
+    [0, 1, 99, 100, 101, 250, 1000].flatMap((total) =>
+      [undefined, 30, 100, 150, 1000].flatMap((limit) =>
+        [7, 100, 101, 250, 1000].map((blockSize) => [total, limit, blockSize] as const)
+      )
+    )
+  )('of %p records, limit %p, in blocks of %p has full blocks before the last', async (total, limit, blockSize) => {
+    const sizes: number[] = [];
+    const places = connect((place, size) => {
+      sizes.push(size);
+      return answer(records(total)(place, size));
+    });
+    const next = await start(limit);
+    const expected = count(Math.min(total, limit ?? total));
+    const found: number[] = [];
+    for (let i = 0; i <= expected.length; ++i) {
+      const block = await next(context, blockSize);
+      const ids: number[] = block?.id.map(Number) ?? [];
+      found.push(...ids);
+      if (ids.length < blockSize) {
+        break;
+      }
+    }
+    expect(found).toEqual(expected);
+    // no request more than needed, and no record more than the limit
+    const size = Math.min(blockSize, 100);
+    expect(places).toHaveLength(Math.max(1, Math.ceil(expected.length / size)));
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(size);
+    if (limit) {
+      expect(sizes.reduce((sum, i) => sum + i, 0)).toBeLessThanOrEqual(Math.max(limit, size));
+    }
+    // the end stays the end
+    expect(await read(next, blockSize, 2)).toEqual([null, null]);
+    expect(places).toHaveLength(Math.max(1, Math.ceil(expected.length / size)));
+  });
+
+  it('gives an error if a later page of a block is refused, and then the whole block', async () => {
+    let fail = true;
+    const places = connect((place, size) => {
+      if (place === '100' && fail) {
+        fail = false;
+        throw new Error('try again');
+      }
+      return answer(records(1050)(place, size));
+    });
+    const next = await start();
+    await expect(next(context, 1000)).rejects.toThrow('try again');
+    expect(await read(next, 1000, 3)).toEqual([count(1000), count(1050).slice(1000), null]);
+    expect(places.filter((place) => place === '100')).toHaveLength(2);
+    expect(places).toHaveLength(12);
+  });
+
+  it('gives every record once if the block size changes', async () => {
+    const places = serve(records(1000));
+    const next = await start();
+    const found: (number[] | null)[] = [];
+    for (const size of [7, 250, 1, 100, 450, 30, 1000]) {
+      found.push(...(await read(next, size, 1)));
+    }
+    expect(found.map((block) => block?.length)).toEqual([7, 250, 1, 100, 450, 30, 162]);
+    expect(found.flat()).toEqual(count(1000));
+    expect(new Set(places).size).toBe(places.length);
+  });
+
+  it('gives an error for an answer without a list of records', async () => {
+    connect((place, size) =>
+      place ? { ...answer({ ids: [] }), results: undefined } : answer(records(150)(place, size))
+    );
+    await expect((await start())(context, 1000)).rejects.toThrow('The answer has no list of records');
+  });
+
+  it('gives an error if the next page is the same again', async () => {
+    const places = connect(() => answer({ ids: [], next: '1' }));
+    await expect((await start())(context, 1000)).rejects.toThrow(
+      'The service names the same page as the next one again'
+    );
+    expect(places).toEqual([undefined, '1']);
   });
 
   it('asks for the same page again after an error', async () => {
@@ -173,6 +253,30 @@ describe.each(Object.keys(apps) as (keyof typeof apps)[])('%s record search', (n
     const rest = await read(next, 100, 3);
     expect(rest).toEqual([count(150).slice(100), null, null]);
     expect(places).toEqual([undefined, '100', '100']);
+  });
+
+  it('ends with an error if a block is given up before it is read', async () => {
+    let release = () => {};
+    const places = connect(async (place, size) => {
+      if (place === '100') {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+      }
+      return answer(records(1000)(place, size));
+    });
+    const next = await start();
+    expect(await next(context, 100)).toMatchObject({ id: count(100).map(String) });
+    // the caller of this block does not wait for it, as after its time limit
+    const givenUp = next(context, 100);
+    await new Promise(setImmediate);
+    const message = 'A block of records was not read in time; start the search again';
+    await expect(next(context, 100)).rejects.toThrow(message);
+    release();
+    expect(await givenUp).toMatchObject({ id: count(200).slice(100).map(String) });
+    // its records are missing for the caller, so no further block may come
+    await expect(next(context, 100)).rejects.toThrow(message);
+    expect(places).toEqual([undefined, '100']);
   });
 
   it('keeps the places of two searches apart', async () => {
@@ -252,21 +356,20 @@ describe('a Notion query with more records than Notion gives for one query', () 
     [7, undefined, 28],
     [7, 201, 28],
     [101, undefined, 1],
-    [1000, undefined, 1],
-    [1000, 201, 1],
-    [1000, 2500, 1],
+    [1000, undefined, 0],
+    [1000, 201, 0],
+    [1000, 2500, 0],
   ])(
     'gives an error instead of a short last page, with blocks of %p and limit %p',
     async (blockSize, limit, blocks) => {
       const places = connect();
       const next = await start(limit);
-      const size = Math.min(blockSize, 100);
       expect(await read(next, blockSize, blocks)).toEqual(
-        Array.from({ length: blocks }, (_, i) => count(200).slice(i * size, (i + 1) * size))
+        Array.from({ length: blocks }, (_, i) => count(200).slice(i * blockSize, (i + 1) * blockSize))
       );
       await expect(next(context, blockSize)).rejects.toThrow(message);
       await expect(next(context, blockSize)).rejects.toThrow(message);
-      expect(places).toHaveLength(blocks + 1);
+      expect(places).toHaveLength(Math.ceil(200 / Math.min(blockSize, 100)));
     }
   );
 
@@ -301,12 +404,9 @@ describe('a Notion query with more records than Notion gives for one query', () 
       ...notionAnswer(records(150)(place, pageSize)),
       request_status: { type: 'complete' },
     }));
-    expect(await read(await start(), size, 4)).toEqual([
-      count(100),
-      count(150).slice(100),
-      null,
-      null,
-    ]);
+    expect(await read(await start(), size, 4)).toEqual(
+      size === 100 ? [count(100), count(150).slice(100), null, null] : [count(150), null, null, null]
+    );
     expect(places).toHaveLength(2);
   });
 });
