@@ -43,6 +43,26 @@ class ConnectingProxy inherits JavaScriptProgramProxy {
     }
 }
 
+#! Runs code in the thread that logs a message
+class HookAppender inherits LoggerAppenderWithLayout {
+    private {
+        string pattern;
+        *code hook;
+    }
+
+    constructor(string pattern, code hook) : LoggerAppenderWithLayout("hook", new LoggerLayoutPattern("%m")) {
+        self.pattern = pattern;
+        self.hook = hook;
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG && hook && params.regex(pattern)) {
+            code c = remove hook;
+            c();
+        }
+    }
+}
+
 class TsProxyRestartCancelTest inherits QUnit::Test {
     public {
         #! Safety ceiling for each wait: no wait is expected to take it
@@ -66,6 +86,7 @@ class TsProxyRestartCancelTest inherits QUnit::Test {
         addTestCase("several cancelled restarts in a row", \repeatedTest());
         addTestCase("a thread that waits for a restart that is cancelled", \waiterTest());
         addTestCase("a thread that is cancelled while it waits for a restart", \cancelledWaiterTest());
+        addTestCase("a restart that is cancelled before it ends the old child", \cancelledEndTest());
         addTestCase("the start message of a child that was started before", \lateStartTest());
         addTestCase("a restart that fails", \failedRestartTest());
         addTestCase("a child that still runs when its event socket is closed", \eventEndTest());
@@ -184,6 +205,63 @@ class TsProxyRestartCancelTest inherits QUnit::Test {
         hash<auto> r = wait(first);
         assertEq(proxy.getInfo()."proxy-pid", r.rv);
         check(proxy, "after the waiter");
+    }
+
+    #! The old child is ended, the cancelled thread starts no new one, and the thread that waits gets its answer
+    /** The old child runs, but its command socket is dead, and the restart has closed it, so no call can use the child
+    */
+    cancelledEndTest() {
+        JavaScriptProgramProxy proxy();
+        int pid = call(proxy);
+        *LoggerInterface global_logger = DataProvider::getGlobalLogger();
+        on_exit DataProvider::setGlobalLogger(global_logger);
+        Counter inside(1);
+        Counter waits(1);
+        bool running;
+        HookAppender appender("terminating child PID", sub () {
+            unsetenv("TS_PROXY_TEST_CHILD_END_TIMEOUT_MS");
+            running = Process::checkPid(pid);
+            inside.dec();
+            waits.waitForZero();
+            cancelSelf();
+        });
+        appender.open();
+        Logger logger("hook", LoggerLevel::getLevelInfo());
+        logger.addAppender(appender);
+        DataProvider::setGlobalLogger(logger);
+        # the threads that started a child
+        list<int> starts = ();
+        JavaScriptProgramProxy::setTestChildStartHook(sub (string stage, *int p) {
+            if (stage == "wait") {
+                waits.dec();
+            } else if (stage == "created") {
+                starts += gettid();
+            }
+        });
+        # the threads that ended a child
+        list<int> ends = ();
+        JavaScriptProgramProxy::setTestAfterTerminateHook(sub (Process p) { ends += gettid(); });
+        on_exit JavaScriptProgramProxy::setTestAfterTerminateHook();
+        setenv("TS_PROXY_TEST_FORCE_PARENT_SEND_ERROR", "1");
+        # the restart first waits for the end of the child, which goes on here
+        setenv("TS_PROXY_TEST_CHILD_END_TIMEOUT_MS", "1");
+        on_exit {
+            unsetenv("TS_PROXY_TEST_FORCE_PARENT_SEND_ERROR");
+            unsetenv("TS_PROXY_TEST_CHILD_END_TIMEOUT_MS");
+        }
+        hash<auto> first = start(auto sub () { return call(proxy); });
+        assertEq(0, inside.waitForZero(Guard));
+        hash<auto> second = start(auto sub () { return call(proxy); });
+        assertEq("THREAD-CANCELLED", wait(first).err);
+        assertTrue(running, "the old child ran when its end was decided");
+        assertEq(first.tid, ends[0], "the cancelled thread ends the old child");
+        hash<auto> r = wait(second);
+        assertEq(proxy.getInfo()."proxy-pid", r.rv, r.err + ": " + r.desc);
+        assertNeq(pid, r.rv);
+        assertTrue(hasEnded(pid), "the old child");
+        assertEq((second.tid,), starts, "the thread that started a child");
+        JavaScriptProgramProxy::setTestChildStartHook();
+        check(proxy, "after the restart");
     }
 
     #! A start message with another PID is not that of the child being started

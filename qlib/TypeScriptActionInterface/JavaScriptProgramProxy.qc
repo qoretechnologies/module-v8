@@ -2626,10 +2626,18 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     }
 
     #! Closes the command socket if it still belongs to the given child generation (strictly OUTSIDE @ref m)
-    private:internal invalidateChannelForProc(Process target) {
+    /** @param target the child process
+        @param no_wait if @ref True, nothing is done if another thread holds the lock
+    */
+    private:internal invalidateChannelForProc(Process target, *bool no_wait) {
         *Socket to_close;
         {
-            AutoLock al(m);
+            if (!no_wait) {
+                m.lock();
+            } else if (m.trylock()) {
+                return;
+            }
+            on_exit m.unlock();
             if (active_gen && active_gen.proc == target) {
                 active_gen.closed = True;
                 to_close = remove active_gen.sock;
@@ -2674,7 +2682,14 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         @a target is retained in @ref unreaped_procs for later reaping)
     */
     private:internal bool terminateAndWait(*Process target = proc) {
-        reapUnreapedProcs();
+        try {
+            reapUnreapedProcs();
+        } catch () {
+            # in a thread that was stopped they are kept, and the steps below run
+            if (!TSAI::isStopped()) {
+                rethrow;
+            }
+        }
         if (!target) {
             return True;
         }
@@ -2694,7 +2709,17 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         # invalidate this generation's command socket so a live child after failed termination (or a child
         # whose exit is not yet confirmed) cannot deliver late/stale replies to subsequent requests; preserves
         # any concurrently installed replacement child's socket
-        invalidateChannelForProc(target);
+        try {
+            invalidateChannelForProc(target);
+        } catch () {
+            if (!TSAI::isStopped()) {
+                rethrow;
+            }
+            # without waiting for the lock: a thread that writes a message with it held keeps it for as long as its
+            # logger waits.  Then the next command finds that the child has ended, and closes the socket; a child
+            # that could not be ended stays in use, and a reply that is not to the command is refused by its number
+            defer_thread_cancel(\invalidateChannelForProc(), target, True);
+        }
         @debug {
             # TEST: barrier between terminate() and wait() to verify that a concurrent restart installing a new
             # child does not cause this caller to wait on the replacement (module-v8#382)
@@ -2707,32 +2732,32 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         # without burning the wait guard on a live child we failed to signal
         date timeout = term_failed ? 0ms : getChildEndTimeout();
         bool reaped = False;
-        try {
-            reaped = target.wait(timeout);
-        } catch (hash<ExceptionInfo> ex) {
-            error("Error waiting for terminated child PID %d: %s", pid, TSAI::getExceptionText(ex));
-            retainUnreapedProc(target);
-            @debug {
-                *code pwh = test_post_wait_hook;
-                if (pwh) {
-                    pwh(target, False, sprintf("%s: %s", ex.err, ex.desc));
-                }
+        *string wait_err;
+        # Process::wait() with a timeout does not end when the thread is stopped: such a thread does not wait at all
+        if (!TSAI::isStopped()) {
+            try {
+                reaped = target.wait(timeout);
+            } catch (hash<ExceptionInfo> ex) {
+                error("Error waiting for terminated child PID %d: %s", pid, TSAI::getExceptionText(ex));
+                wait_err = sprintf("%s: %s", ex.err, ex.desc);
             }
-            return False;
         }
         if (!reaped) {
-            if (term_failed) {
-                error("Child PID %d is still running after failed terminate(); retaining handle for later reaping",
-                    pid);
-            } else {
-                error("Terminated child PID %d did not exit within %y; retaining handle for later reaping", pid,
-                    timeout);
+            if (!wait_err) {
+                if (term_failed) {
+                    error("Child PID %d is still running after failed terminate(); retaining handle for later reaping",
+                        pid);
+                } else {
+                    error("Terminated child PID %d did not exit within %y; retaining handle for later reaping", pid,
+                        timeout);
+                }
             }
-            retainUnreapedProc(target);
+            # also in a thread that was stopped; the lock is only held for short steps in memory
+            defer_thread_cancel(\retainUnreapedProc(), target);
             @debug {
                 *code pwh = test_post_wait_hook;
                 if (pwh) {
-                    pwh(target, False, NOTHING);
+                    pwh(target, False, wait_err);
                 }
             }
             return False;
@@ -3784,7 +3809,9 @@ class EventListenerControl {
     stop() {
         exit = True;
         try {
-            write.write(".");
+            # also in a thread that was stopped, or the listener thread would not end; the write does not wait, as
+            # the pipe is empty
+            defer_thread_cancel(sub () { write.write("."); });
         } catch (hash<ExceptionInfo> ex) {
             # not expected: both ends of the pipe are open while this object exists, and the pipe holds far more
             # than the bytes of the stops

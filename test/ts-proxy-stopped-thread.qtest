@@ -1,0 +1,330 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# A thread that is stopped while it ends a ts-proxy child process takes each step but the wait for the child, and a
+# stopped thread still wakes up an event listener thread.  The functions are private: the test loads a copy of the
+# module with public methods for them, so that they also run in a program that is interrupted or has a time limit
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%requires Logger
+%requires Util
+%requires process
+
+%exec-class TsProxyStoppedThreadTest
+
+class TsProxyStoppedThreadTest inherits QUnit::Test {
+    private {
+        #! Safety ceiling for each wait: no wait is expected to take it
+        const Guard = 1m;
+
+        const States = ("THREAD-CANCELLED", "PROGRAM-INTERRUPTED", "SANDBOX-TIMEOUT");
+
+        #! The methods that the copy of the proxy has in addition
+        const ProxyAccess = '
+    #! For the test: calls terminateAndWait()
+    bool testEnd() {
+        return terminateAndWait();
+    }
+
+    #! For the test: is the child process kept to be looked after later?
+    static bool testKept(Process p) {
+        return isUnreapedProc(p);
+    }
+
+    #! For the test: returns the child process
+    *Process testGetProcess() {
+        return proc;
+    }
+
+    #! For the test: holds the lock of the proxy
+    testHoldLock(Counter held, Counter release) {
+        AutoLock al(m);
+        held.dec();
+        release.waitForZero();
+    }
+
+    #! For the test: tells an event listener to stop and returns True if it wakes up
+    static bool testStopListener() {
+        EventListenerControl ctl();
+        ctl.stop();
+        return defer_thread_cancel(bool sub () { return ctl.read.isDataAvailable(0); });
+    }
+';
+
+        #! The code that uses it
+        const Code = '
+%requires v8
+%requires DataProvider
+%requires TypeScriptActionInterface
+
+object sub get_proxy() {
+    return new JavaScriptProgramProxy();
+}
+
+bool sub stop_listener() {
+    return JavaScriptProgramProxy::testStopListener();
+}
+
+bool sub is_kept(Process p) {
+    return JavaScriptProgramProxy::testKept(p);
+}
+
+int sub call(object proxy) {
+    return proxy.getAsyncValue(<AsyncCallInfo>{
+        "app": "a",
+        "action": "call",
+        "type": "api_function",
+        "label": "test",
+        "key": "app-a-call-api_function",
+    }, ({}, NOTHING, {"conn_name": "a", "conn_opts": {}})).answer[0];
+}
+
+sub init() {
+    DataProvider::setGlobalLogger(new Logger("quiet", LoggerLevel::getLevelFatal()));
+    JavaScriptProgramProxy::init(new Mutex());
+}
+
+sub shutdown() {
+    JavaScriptProgramProxy::shutdown();
+}
+';
+
+        TmpDir dir();
+        Program pgm;
+        string path = getenv("PATH");
+    }
+
+    constructor() : Test("the end of a child process in a stopped thread", "1.0", \ARGV) {
+        foreach string state in (States) {
+            addTestCase("a child that is ended, " + state, \endTest(), (state, False));
+            addTestCase("a child that cannot be ended, " + state, \endTest(), (state, True));
+            addTestCase("an event listener that is told to stop, " + state, \listenerTest(), state);
+        }
+        addTestCase("a child that is ended, not stopped", \endTest(), (NOTHING, False));
+        addTestCase("a child that cannot be ended, not stopped", \endTest(), (NOTHING, True));
+        addTestCase("an event listener that is told to stop, not stopped", \listenerTest());
+        addTestCase("a lock that is held by another thread", \lockTest(), False);
+        addTestCase("a lock that is held by another thread, and a child that cannot be ended", \lockTest(), True);
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string src = normalize_dir(get_script_dir() + "/../qlib/TypeScriptActionInterface");
+        string target = dir.path + "/TypeScriptActionInterface";
+        mkdir(target);
+        Dir d();
+        d.chdir(src);
+        foreach string file in (d.listFiles()) {
+            string text = ReadOnlyFile::readTextFile(src + "/" + file);
+            if (file == "JavaScriptProgramProxy.qc") {
+                string start = "    private:internal bool terminateAndWait(";
+                # the documentation comment before the method belongs to the added ones then
+                text = replace(text, start, regex_subst(ProxyAccess, "^\n", "") + "\n" + start);
+                assertRegex("testStopListener", text);
+            }
+            File f();
+            f.open2(target + "/" + file, O_CREAT | O_WRONLY | O_TRUNC);
+            f.write(text);
+        }
+        pgm = new Program(PO_NEW_STYLE);
+        pgm.parse(sprintf("%%modern\n%%prepend-module-path %y\n%%requires Logger\n%s", dir.path, Code),
+            "ts-proxy-stopped-thread-code");
+        assertRegex("^" + dir.path, get_module_hash().TypeScriptActionInterface.filename, "the copy is loaded");
+        # the children are the test's
+        mkdir(dir.path + "/bin");
+        symlink(realpath(get_script_dir()) + "/ts-proxy-unanswered-child", dir.path + "/bin/ts-proxy");
+        setenv("PATH", dir.path + "/bin:" + path);
+        setenv("TS_PROXY_UNANSWERED_MODE", "right");
+        pgm.callFunction("init");
+    }
+
+    globalTearDown() {
+        setenv("PATH", path);
+        unsetenv("TS_PROXY_UNANSWERED_MODE");
+        pgm.callFunction("shutdown");
+    }
+
+    #! The command socket is closed and the process is kept, also when the process cannot be ended
+    /** Each step is compared at once, so that a failure shows which ones were left out
+
+        @param state what stops the thread, or @ref nothing for a thread that is not stopped
+        @param fails if the process cannot be ended
+    */
+    endTest(*string state, bool fails) {
+        object proxy = pgm.callFunction("get_proxy");
+        Process child = proxy.testGetProcess();
+        int pid = child.id();
+        assertEq(pid, pgm.callFunction("call", proxy));
+        if (fails) {
+            if (!isDebug()) {
+                testSkip("the test needs the module with debugging enabled (--enable-debug)");
+            }
+            setenv("TS_PROXY_TEST_FORCE_TERMINATE_ERROR", "1");
+        }
+        on_exit unsetenv("TS_PROXY_TEST_FORCE_TERMINATE_ERROR");
+        hash<auto> result = state
+            ? run(state, False, sub (reference<hash<auto>> rv) {},
+                sub (reference<hash<auto>> rv) { rv.returned = proxy.testEnd(); },
+                sub (reference<hash<auto>> rv) { usleep(1ms); })
+            : {"returned": proxy.testEnd()};
+        result.kept = pgm.callFunction("is_kept", child);
+        result.child_ends = child.wait(fails ? 0s : Guard);
+        unsetenv("TS_PROXY_TEST_FORCE_TERMINATE_ERROR");
+        # the old child gets no command any more
+        int next = pgm.callFunction("call", proxy);
+        result.new_child = next != pid;
+        # a stopped thread does not wait for the child, which is kept
+        assertEq((state ? {"stop": state, "after": state, "loop": state} : {}) + {
+            "returned": !state && !fails,
+            "kept": state || fails ? True : False,
+            "child_ends": !fails,
+            "new_child": True,
+        }, result);
+        assertEq(next, proxy.testGetProcess().id());
+        if (fails) {
+            # ended by the restart
+            assertTrue(child.wait(Guard));
+        }
+        assertFalse(pgm.callFunction("is_kept", child), "the process has been looked after");
+        delete proxy;
+    }
+
+    listenerTest(*string state) {
+        if (!state) {
+            assertTrue(pgm.callFunction("stop_listener"));
+            return;
+        }
+        hash<auto> result = run(state, False, sub (reference<hash<auto>> rv) {},
+            sub (reference<hash<auto>> rv) { rv.wakes_up = pgm.callFunction("stop_listener"); },
+            sub (reference<hash<auto>> rv) { usleep(1ms); });
+        assertEq({"stop": state, "wakes_up": True, "after": state, "loop": state}, result);
+    }
+
+    #! The stopped thread does not wait for the lock, which another thread can hold while it writes a message
+    /** Nothing stays half done: the next call gets its answer from a new child, or from the old one if that could not
+        be ended, and the end of the proxy ends the last child
+    */
+    lockTest(bool fails) {
+        object proxy = pgm.callFunction("get_proxy");
+        Process child = proxy.testGetProcess();
+        int pid = child.id();
+        Counter held(1);
+        Counter release(1);
+        Counter done(1);
+        background sub () {
+            on_exit done.dec();
+            proxy.testHoldLock(held, release);
+        }();
+        if (fails) {
+            setenv("TS_PROXY_TEST_FORCE_TERMINATE_ERROR", "1");
+        }
+        on_exit unsetenv("TS_PROXY_TEST_FORCE_TERMINATE_ERROR");
+        hash<auto> result;
+        {
+            on_exit release.dec();
+            assertEq(0, held.waitForZero(Guard));
+            # the lock is held until the thread has ended its steps
+            result = run("THREAD-CANCELLED", False, sub (reference<hash<auto>> rv) {},
+                sub (reference<hash<auto>> rv) { rv.returned = proxy.testEnd(); },
+                sub (reference<hash<auto>> rv) { usleep(1ms); });
+            result.kept = pgm.callFunction("is_kept", child);
+        }
+        assertEq(0, done.waitForZero(Guard));
+        unsetenv("TS_PROXY_TEST_FORCE_TERMINATE_ERROR");
+        result.child_ends = child.wait(fails ? 0s : Guard);
+        int next = pgm.callFunction("call", proxy);
+        result.new_child = next != pid;
+        assertEq({
+            "stop": "THREAD-CANCELLED",
+            "after": "THREAD-CANCELLED",
+            "loop": "THREAD-CANCELLED",
+            "returned": False,
+            "kept": True,
+            "child_ends": !fails,
+            "new_child": !fails,
+        }, result);
+        Process last = proxy.testGetProcess();
+        assertEq(next, last.id());
+        assertEq(next, pgm.callFunction("call", proxy), "no other child");
+        delete proxy;
+        assertTrue(last.wait(Guard), "the end of the last child");
+    }
+
+    private static bool isDebug() {
+        bool rv = False;
+        @debug {
+            rv = True;
+        }
+        return rv;
+    }
+
+    #! Runs code in a thread before it is stopped, and then two pieces of code in the stopped thread
+    /** @return the error that stopped the thread (\c stop), the one that the next operation raised after \a c
+        (\c after), the one that ended \a loop (\c loop), and what the code wrote to the hash
+    */
+    private hash<auto> run(string state, bool tenant, code before, code c, code loop) {
+        Counter started(1);
+        code body = hash<auto> sub () {
+            hash<auto> rv;
+            before(\rv);
+            started.dec();
+            try {
+                while (True) {
+                    usleep(1ms);
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                rv.stop = ex.err;
+            }
+            try {
+                c(\rv);
+            } catch (hash<ExceptionInfo> ex) {
+                rv.raised = ex.err;
+            }
+            try {
+                usleep(1ms);
+            } catch (hash<ExceptionInfo> ex) {
+                rv.after = ex.err;
+            }
+            try {
+                loop(\rv);
+            } catch (hash<ExceptionInfo> ex) {
+                rv.loop = ex.err;
+            }
+            return rv;
+        };
+        Queue result();
+        int tid = background sub () {
+            try {
+                if (state == "THREAD-CANCELLED" && !tenant) {
+                    result.push(body());
+                    return;
+                }
+                Program p(PO_NEW_STYLE);
+                SandboxManager sm();
+                if (state == "SANDBOX-TIMEOUT") {
+                    sm.setWallTimeLimit(2000);
+                }
+                p.setSandboxManager(sm);
+                if (state == "PROGRAM-INTERRUPTED") {
+                    background sub () {
+                        started.waitForZero(Guard);
+                        sm.requestInterrupt();
+                    }();
+                }
+                result.push(SandboxManager::callGoverned(body, p));
+            } catch (hash<ExceptionInfo> ex) {
+                result.push({"error": sprintf("%s: %s", ex.err, ex.desc)});
+            }
+        }();
+        if (state == "THREAD-CANCELLED") {
+            assertEq(0, started.waitForZero(Guard));
+            cancel_thread(tid);
+        }
+        return result.get(Guard);
+    }
+}
