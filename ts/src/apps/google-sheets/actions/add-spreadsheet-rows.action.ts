@@ -3,7 +3,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
 import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-values';
-import { createGoogleSheetsClient, WRITE_CELLS_ONCE } from '../helpers/constants';
+import { createGoogleSheetsClient } from '../helpers/constants';
 import { getSheetRowsOptions } from '../helpers/get-sheet-rows-options';
 import { sheets_v4 } from '@googleapis/sheets';
 import { toColumnLetter } from './constants';
@@ -136,17 +136,14 @@ const addSpreadsheetRows = QoreAppCreator.createLocalizedAction<
           },
         });
 
-        response = await sheetsClient.spreadsheets.values.update(
-          {
-            spreadsheetId: spreadsheet_id,
-            range: `${sheetTitle}!A2:${toColumnLetter(headers.length)}${1 + rows.length}`,
-            valueInputOption: 'USER_ENTERED',
-            requestBody: {
-              values: valuesToAppend,
-            },
+        response = await sheetsClient.spreadsheets.values.update({
+          spreadsheetId: spreadsheet_id,
+          range: `${sheetTitle}!A2:${toColumnLetter(headers.length)}${1 + rows.length}`,
+          valueInputOption: 'USER_ENTERED',
+          requestBody: {
+            values: valuesToAppend,
           },
-          WRITE_CELLS_ONCE
-        );
+        });
 
         startRowIndex = 2;
         endRowIndex = 2 + rows.length - 1;

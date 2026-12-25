@@ -1,14 +1,10 @@
 import { sheets } from '@googleapis/sheets';
 import { OAuth2Client } from 'google-auth-library';
+import { sendConfirmed } from '../../../global/helpers/google-write-once';
 
 export const createGoogleSheetsClient = (token: string) => {
   const auth = new OAuth2Client();
   auth.setCredentials({ access_token: token });
 
-  return sheets({ version: 'v4', auth });
-};
-
-/** For a request that writes cells: Google's library would also repeat it when its outcome is unknown */
-export const WRITE_CELLS_ONCE = {
-  retryConfig: { statusCodesToRetry: [[429, 429]], noResponseRetries: 0 },
+  return sheets({ version: 'v4', auth, adapter: sendConfirmed });
 };

@@ -11,8 +11,9 @@
       administrator added to the server, and there is no way to allow it for such an app yet
     - @b Behaviour @b change: actions that create or change something in an app no longer repeat a request by themselves
       when the service didn't confirm it; the action ends with an error instead, so that nothing is done twice
-      (Active Directory, Amazon apps, Claude, Contentful, Google Sheets, Outlook, Patreon, Teams and Webflow); a request
-      is repeated after the service refused it with HTTP status 429, and requests that only read are repeated as before
+      (Active Directory, Amazon apps, Claude, Contentful, Google Sheets, Google Tasks, Outlook, Patreon, Teams, Webflow
+      and YouTube); a request is repeated after the service refused it with HTTP status 429, and requests that only read
+      are repeated as before
       - Contentful: the actions that delete an entry, an asset or a content type stop if the service didn't confirm that
         it was unpublished
       - Teams: "update channel" ends with an error if the service didn't confirm one of its changes, and the error

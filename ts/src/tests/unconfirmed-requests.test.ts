@@ -7,6 +7,8 @@ import {
   UnconfirmedRequestError,
   wasNeverSent,
 } from '../global/helpers/unconfirmed-request';
+import { SendMessageCommand } from '@aws-sdk/client-sqs';
+import { createSQSClient } from '../apps/amazon-sqs/helpers/constants';
 import { inventedConnection } from './helpers/invented-values';
 import { answerOf } from './helpers/writing-calls';
 import { IScenario, StandInService, TOutcome } from './helpers/stand-in-service';
@@ -23,15 +25,17 @@ afterEach(() => jest.restoreAllMocks());
 
 const TEXT =
   "The service didn't confirm the request. It may have been carried out: check before you send it again.";
-const NOW = { 'retry-after': '0' };
+const NOW = { 'retry-after': '0', etag: 'E1' };
 
 const run = (app: string, action: string, opts: Record<string, any>, scenario: IScenario) => {
   const found = require(`../apps/${app}`)
     .default('en')
     .actions.find((item: any) => item.action === action);
 
-  return service.run({ headers: NOW, ...scenario }, () =>
-    found.api_function(opts, {}, { conn_opts: inventedConnection, opts })
+  return service.run({ headers: NOW, answer: answerOf(app), ...scenario }, () =>
+    found.api_function
+      ? found.api_function(opts, {}, { conn_opts: inventedConnection, opts })
+      : found.get_example_event_data({ conn_opts: inventedConnection, opts })
   );
 };
 
@@ -57,6 +61,7 @@ const WRITES: TCall[] = [
   ['amazon-lambda', 'invoke_function', { function_name: 'f' }],
   ['amazon-ec2', 'reboot_instance', { instance_ids: ['i-1'] }],
   ['amazon-cloudwatch', 'enable_alarm_actions', { alarm_names: ['a'] }],
+  ['amazon-cloudfront', 'update_distribution_status', { distribution_id: 'd', enabled: false }],
   ['webflow', 'mark_order_status', { site: 's', order: 'o', status: 'refunded' }],
   ['contentful', 'archive_entry', entry],
   ['claude', 'send_message', { model: 'm', message: 'm' }],
@@ -134,6 +139,11 @@ describe('a request that only reads is sent again', () => {
     ['webflow', 'get_order', { site: 's', order: 'o' }],
     ['contentful', 'get_content_type', { ...entry, content_type_id: 'c' }],
     ['claude', 'list_models', {}],
+    ['teams', 'new-chat-message', { chatId: 'c' }],
+    ['amazon-lambda', 'list_functions', {}],
+    ['amazon-cloudfront', 'list_distributions', {}],
+    ['google-sheets', 'search_worksheets', { spreadsheet_id: 's' }],
+    ['patreon', 'list_campaigns', {}],
   ])('%s %s', async (app, action, opts) => {
     const { reads } = await run(app, action, opts, { read: (count) => (count === 1 ? 503 : 200) });
     expect(reads.length).toBeGreaterThan(1);
@@ -239,9 +249,80 @@ describe('Amazon', () => {
       ],
       1,
     ],
+    [
+      'another topic with an ID',
+      [
+        'amazon-sns',
+        'create_message',
+        { topic_arn: topic, message: 'm', message_deduplication_id: 'd' },
+      ],
+      1,
+    ],
   ])('sends a message to %s', async (_title, [app, action, opts], times) => {
-    const { writes } = await run(app, action, opts, { write: () => 503 });
-    expect(writes).toHaveLength(times);
+    for (const outcome of [503, 'close'] as TOutcome[]) {
+      const { writes, error } = await run(app, action, opts, { write: () => outcome });
+      expect(writes).toHaveLength(times);
+      // the service recognizes a repeated message by its ID
+      const ids = writes.map((write) => /MessageDeduplicationId\W+(\w+)/.exec(write)?.[1]);
+      expect(ids).toEqual(writes.map(() => opts.message_deduplication_id));
+      expect(error?.message.includes(TEXT)).toBe(times === 1);
+    }
+  });
+
+  it('repeats no message once the service could have forgotten its ID', async () => {
+    const start = Date.now();
+    const { writes, error } = await run(
+      'amazon-sqs',
+      'create_message',
+      {
+        queue_url: `${queue}.fifo`,
+        message_body: 'b',
+        message_group_id: 'g',
+        message_deduplication_id: 'd',
+      },
+      {
+        write: (count) => {
+          // the first repeat is sent 59 seconds after the first attempt, the next one would be after 61
+          jest.spyOn(Date, 'now').mockReturnValue(start + (count === 1 ? 59000 : 61500));
+          return count === 1 ? 'close' : 503;
+        },
+      }
+    );
+    expect(writes).toHaveLength(2);
+    expect(error?.message).toContain(TEXT);
+  });
+
+  it('counts the time of each request by itself', async () => {
+    const start = Date.now();
+    const client = createSQSClient({ access_key_id: 'k', secret_access_key: 's' });
+    const send = () =>
+      client.send(
+        new SendMessageCommand({
+          QueueUrl: `${queue}.fifo`,
+          MessageBody: 'b',
+          MessageGroupId: 'g',
+          MessageDeduplicationId: 'd',
+        })
+      );
+    const fails: IScenario = { headers: NOW, write: (count) => (count === 1 ? 503 : 400) };
+    expect((await service.run(fails, send)).writes).toHaveLength(2);
+    jest.spyOn(Date, 'now').mockReturnValue(start + 120000);
+    expect((await service.run(fails, send)).writes).toHaveLength(2);
+  });
+
+  it('repeats an invalidation of CloudFront with the same reference, by which the service recognizes it', async () => {
+    for (const outcome of [503, 'close'] as TOutcome[]) {
+      const { writes } = await run(
+        'amazon-cloudfront',
+        'invalidate_item',
+        { distribution_id: 'd', paths: ['/a'] },
+        { write: () => outcome }
+      );
+      const references = writes.map((write) => /<CallerReference>([^<]+)</.exec(write)?.[1]);
+      expect(references).toHaveLength(3);
+      expect(references[0]).toBeTruthy();
+      expect(new Set(references).size).toBe(1);
+    }
   });
 });
 
@@ -399,7 +480,9 @@ describe('a connection counts as never opened', () => {
     ['if the name has no address', { cause: failed('getaddrinfo') }, true],
     ['if no address of the host could be reached', { errors: [failed('connect')] }, true],
     ['not if one address was reached', { errors: [failed('connect'), failed('read')] }, false],
+    ['if an error of node-fetch says so', { cause: { erroredSysCall: 'connect' } }, true],
     ['not if it was closed later', failed('read'), false],
+    ['not if an error of node-fetch says so', { erroredSysCall: 'read' }, false],
     ['not if the error does not tell', new Error('connect ECONNREFUSED'), false],
   ])('%s', (_, error, expected) => {
     expect(wasNeverSent(error)).toBe(expected);
@@ -422,7 +505,68 @@ describe('writes that follow another one', () => {
       }
     );
     expect(writes.filter((write) => write === writes[1])).toHaveLength(times);
-    expect(!error).toBe(outcome === 429);
+    expect(error?.message.includes(TEXT)).toBe(outcome === 429 ? undefined : true);
+  });
+
+  it.each<[TOutcome, string | undefined]>([
+    [503, `${TEXT} (HTTP status 503)`],
+    ['close', `${TEXT} (no answer)`],
+    [400, 'status code 400'],
+    ['refuse', undefined],
+  ])('of Google Sheets, one that its library never repeats, after %s', async (outcome, text) => {
+    const { writes, error } = await run(
+      'google-sheets',
+      'delete_row',
+      { spreadsheet_id: 's', sheet_id: '7', row_index: 2 },
+      { write: () => outcome }
+    );
+    expect(writes).toHaveLength(1);
+    expect(error?.message).toContain(text ?? 'ECONNREFUSED');
+    expect(error!.message.includes(TEXT)).toBe(text?.startsWith(TEXT) ?? false);
+  });
+});
+
+describe('a request of Google Tasks and YouTube that writes', () => {
+  const found = {
+    items: [{ id: 'v', snippet: { title: 't', categoryId: '1' }, status: {} }],
+    id: '7',
+    title: 't',
+  };
+
+  it.each<[string, string, Record<string, any>]>([
+    ['google-tasks', 'delete_task', { taskList: '7', task: '7' }],
+    ['google-tasks', 'delete_task_list', { id: '7' }],
+    ['google-tasks', 'update_task', { taskList: '7', task: '7', title: 't' }],
+    ['google-tasks', 'update_task_list', { id: '7', title: 't' }],
+    ['youtube', 'update_video_details', { video: 'v', title: 't' }],
+  ])('%s %s is sent once, and again after 429 only', async (app, action, opts) => {
+    for (const [outcome, cause] of [
+      [503, 'HTTP status 503'],
+      ['close', 'no answer'],
+    ] as Array<[TOutcome, string]>) {
+      const { writes, error } = await run(app, action, opts, {
+        answer: () => found,
+        write: () => outcome,
+      });
+      expect(writes).toHaveLength(1);
+      expect(error?.message).toContain(`${TEXT} (${cause})`);
+    }
+    const { writes, error } = await run(app, action, opts, {
+      answer: () => found,
+      write: (count) => (count === 1 ? 429 : 200),
+    });
+    expect(writes).toHaveLength(2);
+    expect(error).toBeUndefined();
+  });
+
+  it('one that reads is repeated', async () => {
+    const { reads } = await run(
+      'google-tasks',
+      'list_tasks_lists',
+      {},
+      { answer: () => found, read: () => 503 }
+    );
+    expect(reads).toHaveLength(4);
   });
 });
 

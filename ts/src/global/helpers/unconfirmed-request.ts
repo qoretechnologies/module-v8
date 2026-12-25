@@ -94,6 +94,8 @@ export const wasNeverSent = (error: any, depth = 0): boolean => {
 
   return (
     CONNECT_CALLS.includes(error.syscall) ||
+    // the same in an error of node-fetch, which Google's library uses
+    CONNECT_CALLS.includes(error.erroredSysCall) ||
     NEVER_CONNECTED_CODES.includes(error.code) ||
     wasNeverSent(error.cause, depth + 1)
   );

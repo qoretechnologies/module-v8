@@ -386,15 +386,8 @@ export const WHERE: Record<string, any> = {
   'google-sheets': { exp: 'row-ids', args: [{ type_code: 'value', value: [2, 3] }] },
 };
 
-/** The library of the app repeats these: a second request leaves the same state as the first one */
-export const MAY_REPEAT = [
-  'amazon-cloudfront/invalidate_item',
-  'google-tasks/delete_task',
-  'google-tasks/delete_task_list',
-  'google-tasks/update_task',
-  'google-tasks/update_task_list',
-  'youtube/update_video_details',
-];
+/** The library of the app repeats these: the service recognizes a repeated request by its ID */
+export const MAY_REPEAT = ['amazon-cloudfront/invalidate_item'];
 
 /**
  * These send their writing requests at the same time, or go on with the other records and name those that failed: when

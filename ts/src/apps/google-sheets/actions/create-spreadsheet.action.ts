@@ -1,7 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
-import { createGoogleSheetsClient, WRITE_CELLS_ONCE } from '../helpers/constants';
+import { createGoogleSheetsClient } from '../helpers/constants';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
 import { createGoogleDriveClient } from '../../google-drive/helpers/constants';
 
@@ -91,17 +91,14 @@ const createSpreadsheet = QoreAppCreator.createLocalizedAction<typeof options>({
       const sheetId = createResponse.data.sheets?.[0]?.properties?.sheetId;
 
       if (headers && headers.length > 0 && spreadsheetId && sheetId) {
-        await sheetsClient.spreadsheets.values.update(
-          {
-            spreadsheetId,
-            range: 'Sheet1!A1',
-            valueInputOption: 'RAW',
-            requestBody: {
-              values: [headers],
-            },
+        await sheetsClient.spreadsheets.values.update({
+          spreadsheetId,
+          range: 'Sheet1!A1',
+          valueInputOption: 'RAW',
+          requestBody: {
+            values: [headers],
           },
-          WRITE_CELLS_ONCE
-        );
+        });
 
         await sheetsClient.spreadsheets.batchUpdate({
           spreadsheetId,
