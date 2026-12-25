@@ -83,4 +83,36 @@ describe('Outlook manage-email', () => {
     expect(method).toBe('POST');
     expect(url).toMatch(/\/me\/messages\/m1\/move$/);
   });
+
+  it('accepts an ID that is not in the list of messages', () => {
+    expect(manage.options?.messageId).toMatchObject({ allowed_values_creatable: true });
+  });
+
+  it.each([
+    ['delete', 'DELETE', ''],
+    ['move', 'POST', '/move'],
+  ])('%s keeps an ID with special characters in one part of the path', async (action, verb, end) => {
+    const context = { conn_opts: { token: 'fixture' }, opts: undefined };
+    const messageId = 'AAMk-_a/b+c=?x#y/../z';
+    await manage.api_function({ messageId, action, targetFolderId: 'f1' }, undefined, context);
+    const [method, url] = request();
+    expect(method).toBe(verb);
+    const path = new URL(url).pathname;
+    expect(path.endsWith(`/me/messages/${encodeURIComponent(messageId)}${end}`)).toBe(true);
+    expect(new URL(url).search).toBe('');
+  });
+
+  it.each(['delete', 'move'])('%s gives the error of the service for an unknown ID', async (action) => {
+    (fetch as jest.Mock).mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({ error: { code: 'ErrorItemNotFound', message: 'The object was not found.' } }),
+          { status: 404, headers: { 'Content-Type': 'application/json' } }
+        )
+    );
+    const context = { conn_opts: { token: 'fixture' }, opts: undefined };
+    await expect(
+      manage.api_function({ messageId: 'gone', action, targetFolderId: 'f1' }, undefined, context)
+    ).rejects.toThrow(`Failed to ${action} Outlook email: The object was not found.`);
+  });
 });

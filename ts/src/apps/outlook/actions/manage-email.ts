@@ -13,6 +13,8 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 const options = {
   messageId: {
     type: 'string',
+    // the list has only the newest messages; an ID often comes from an earlier step
+    allowed_values_creatable: true,
     get_allowed_values: getOutlookMessageIdAllowedValues,
     required: true,
   },
@@ -75,6 +77,9 @@ const ManageOutlookEmail = QoreAppCreator.createLocalizedAction<
       throw new Error('Missing required option targetFolderId for the action "move"');
     }
 
+    // the ID can be any text: it is one part of the path
+    const messagePath = `/me/messages/${encodeURIComponent(messageId)}`;
+
     const client = Client.initWithMiddleware({
       authProvider: {
         getAccessToken: () => Promise.resolve(token!),
@@ -83,14 +88,14 @@ const ManageOutlookEmail = QoreAppCreator.createLocalizedAction<
 
     try {
       if (action === 'delete') {
-        await client.api(`/me/messages/${messageId}`).delete();
+        await client.api(messagePath).delete();
 
         return {
           success: true,
           message: `Email with ID "${messageId}" has been deleted successfully`,
         };
       } else {
-        await client.api(`/me/messages/${messageId}/move`).post({
+        await client.api(`${messagePath}/move`).post({
           destinationId: targetFolderId,
         });
 
