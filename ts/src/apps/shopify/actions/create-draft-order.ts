@@ -656,7 +656,7 @@ const createDraftOrder = async (context: TShopifyContextWithConn, data: TCreateD
   if (data.sourceName) input.sourceName = data.sourceName;
   if (data.visibleToCustomer !== undefined) input.visibleToCustomer = data.visibleToCustomer;
   if (data.reserveInventoryUntil)
-    input.reserveInventoryUntil = data.reserveInventoryUntil.toISOString();
+    input.reserveInventoryUntil = new Date(data.reserveInventoryUntil).toISOString();
 
   if (data.shippingAddress) input.shippingAddress = data.shippingAddress;
   if (data.billingAddress) input.billingAddress = data.billingAddress;

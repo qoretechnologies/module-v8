@@ -156,14 +156,14 @@ const ListOutlookEvents = QoreAppCreator.createLocalizedAction<typeof options>({
         .orderby('start/dateTime');
 
       if (startDateTime && endDateTime) {
-        const start = startDateTime.toISOString();
-        const end = endDateTime.toISOString();
+        const start = new Date(startDateTime).toISOString();
+        const end = new Date(endDateTime).toISOString();
         request = request.filter(`start/dateTime ge '${start}' and end/dateTime le '${end}'`);
       } else if (startDateTime) {
-        const start = startDateTime.toISOString();
+        const start = new Date(startDateTime).toISOString();
         request = request.filter(`start/dateTime ge '${start}'`);
       } else if (endDateTime) {
-        const end = endDateTime.toISOString();
+        const end = new Date(endDateTime).toISOString();
         request = request.filter(`end/dateTime le '${end}'`);
       }
 

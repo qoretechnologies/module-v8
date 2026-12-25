@@ -151,8 +151,9 @@ const createGiftCard = async (context: TShopifyContextWithConn, data: TCreateGif
     if (data.recipientAttributes.preferredName)
       recipientAttributes.preferredName = data.recipientAttributes.preferredName;
     if (data.recipientAttributes.sendNotificationAt)
-      recipientAttributes.sendNotificationAt =
-        data.recipientAttributes.sendNotificationAt.toISOString();
+      recipientAttributes.sendNotificationAt = new Date(
+        data.recipientAttributes.sendNotificationAt
+      ).toISOString();
 
     if (Object.keys(recipientAttributes).length > 0) {
       input.recipientAttributes = recipientAttributes;
