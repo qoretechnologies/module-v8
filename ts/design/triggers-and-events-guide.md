@@ -39,6 +39,8 @@ against previously seen items using a unique field for deduplication.
 Both helpers first take the items that are already there as their position. If that first poll fails, it is
 tried again after the usual interval: nothing is delivered before the trigger knows which items were there already.
 An item that is created while the first polls fail is part of that position and is not delivered.
+This works only when the app's `getItems` raises its error: a `getItems` that answers an empty list when its request
+fails makes the trigger take an empty position, and its next poll reports the old items as new.
 
 ### Using pollCreatedItemsForTrigger
 

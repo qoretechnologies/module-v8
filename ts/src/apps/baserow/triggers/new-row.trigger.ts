@@ -199,24 +199,25 @@ const fetchLatestRows = async (
   }
 };
 
+/**
+ * Returns the number of rows of the table. An error is raised, not taken for an empty table: a
+ * look that counted no rows by mistake would let the trigger take an empty position, and its next
+ * look would report up to a page of old rows as new.
+ */
 const getBaserowRowCount = async (options: TFetchRowsOptions): Promise<number> => {
   const { token, table, url, filter, search } = options;
 
-  try {
-    const response = await baserowClient.get<{ count: number }>(
-      `database/rows/table/${table}/count`,
-      {
-        token,
-        connectionOptions: { url },
-        params: {
-          ...(filter && { filter: JSON.stringify(filter) }),
-          ...(search && { search }),
-        },
-      }
-    );
+  const response = await baserowClient.get<{ count: number }>(
+    `database/rows/table/${table}/count`,
+    {
+      token,
+      connectionOptions: { url },
+      params: {
+        ...(filter && { filter: JSON.stringify(filter) }),
+        ...(search && { search }),
+      },
+    }
+  );
 
-    return response.count || 0;
-  } catch (error) {
-    return 0;
-  }
+  return response.count || 0;
 };
