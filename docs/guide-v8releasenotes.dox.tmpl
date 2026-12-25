@@ -14,9 +14,7 @@
       such as the end of the call's own timer; an exception that such a callback throws and that nothing catches is
       raised by the wait
     - @ref V8::JavaScriptProgram::terminate() "JavaScriptProgram::terminate()" also ends the promise jobs that are queued
-      when it is called; a wait for a promise could run them afterwards, without an end if they had none; a call that is
-      stopped ends also when its code is run by the conversion of a value, such as a getter of an object given to %Qore,
-      and the conversion of a value ends with it
+      when it is called, and the conversion of a value between JavaScript and %Qore
     - Claude: "list models" and the choice of the model in "send message" read every page of the list; before, they asked
       for the first page again and again when the service had more models than fit on one page
     - deeply nested values are refused with an error: a value with more than 1,016 levels of lists, hashes, arrays
@@ -182,11 +180,11 @@
     - Supabase: \c delete_rows deletes only the rows that its filter names; a filter that the service would not apply,
       or would apply to other rows, is refused before a request is sent
       - @b behaviour @b change: these filters were sent until now and are refused:
-        - an empty value with \c neq (all rows whose field is not empty), and with \c gt, \c gte, \c lt, \c lte,
+        - an empty value with \c neq and with \c gt, \c gte, \c lt, \c lte,
           \c like, \c ilike and \c in; \c eq still takes one
         - a pattern of nothing but wildcards (\c %, \c * and \c _) and spaces with \c like and \c ilike
         - a list of values for \c in with an empty entry, such as \c "a,", or with a double quote or a backslash
-        - \c NaN as the value with \c neq, \c lt and \c lte (all rows whose field has a number)
+        - \c NaN as the value with \c neq, \c lt and \c lte
         - an operator that is not in the list, which was sent as \c eq
         - a key of the filter beside \c field, \c operator and \c value, which was ignored
       - a column with the name of an option of the service (\c select, \c columns, \c on_conflict, \c order, \c limit,

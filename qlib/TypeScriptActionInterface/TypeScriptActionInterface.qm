@@ -569,7 +569,8 @@ rest_modifiers: {
     - log messages have the names of the options, arguments and answers of a call and the types of their values, but not
       the values, and only the name and the message of an error that an app raises, also in the processes that the
       server starts; the caller gets the same exception as before, except that the texts that the module adds to an
-      error have the names only; what an app writes to its console is logged as it is
+      error have the names only; the output of a helper process, with what an app writes to its console there, is logged
+      without the logins of its connections
     - the server that the user gives in an app's \c url connection option is the URL of the connection for the
       connection test and for the app's actions alike, with its scheme, port and path; this applies to the Baserow,
       Craft, NocoDB and SeaTable apps and to any app that has this option and no post-auth function; without the
@@ -585,10 +586,9 @@ rest_modifiers: {
       tenant context and was not created with \c sandboxed @ref False; a later version will refuse the calls for such a
       connection (see @ref typescriptactioninterface_connection_owner)
     - record searches work with the in-process pool
-    - every request of a tenant's action uses its call's context, also one that the action's code makes after an
-      \c await or from a timer, and a request of a program that serves no call is refused; each call and each event
-      source of a tenant runs in a new program, which is terminated and discarded when it ends, so a tenant's
-      JavaScript globals no longer persist from one call to the next (see @ref typescriptactioninterface_tenants)
+    - every request of a tenant's action uses its call's context; each call and each event source of a tenant runs in a
+      new program, which is terminated and discarded when it ends, so a tenant's JavaScript globals no longer persist
+      from one call to the next (see @ref typescriptactioninterface_tenants)
     - an app's post-auth function is given the token answer in \c context.oauth2_answer, and \c context.conn_opts has
       the connection's own options also when the answer has a value of the same name; the Zoho CRM, NetSuite and
       QuickBooks apps check the form of the account values, and a Zoho CRM connection takes the data center by the
@@ -605,14 +605,13 @@ rest_modifiers: {
     - the request type of an action with a REST schema is built once for every caller also when code in a sandbox reads
       it first; before, each connection of such code built the type again until trusted code had read it
       (<a href="https://github.com/qoretechnologies/qore/issues/9872">issue 9872</a>)
-    - the first use of an action by code in a sandbox registers the action for every caller; before, it could be
-      refused, and the action was then missing for every caller.  An action that cannot be registered no longer
-      refuses such code the other actions of the app
-    - an app whose registration is cancelled can be used afterwards; before, every later use of the app waited for good
-    - @ref TypeScriptActionInterface::TypeScriptActionInterface::initApp() "initApp()" with the app's actions no longer
-      waits for good for another thread that uses the app for the first time at the same time; for an app that is
-      initialized already, it now registers the actions that are missing and raises the error of an action that cannot
-      be registered, before, it returned @ref False without looking at them
+    - the first use of an action registers the action for every caller, whoever uses it first; code in a sandbox can use
+      the other actions of an app when one of them cannot be registered
+    - an app whose registration is cancelled can be used afterwards
+    - @ref TypeScriptActionInterface::TypeScriptActionInterface::initApp() "initApp()" with the app's actions
+      can be called while another thread uses the app for the first time; for an app that is initialized already, it now
+      registers the actions that are missing and raises the error of an action that cannot be registered; before, it
+      returned @ref False without looking at them
     - a request or response type of an action with a REST schema that cannot be built (for example because the thread
       that reads it is cancelled) is an error for that reader, and the next reader builds it again; before, the action
       had no such type from then on, so that a request could be sent without its fields and without an error
@@ -623,7 +622,6 @@ rest_modifiers: {
       default ports, keeps them
     - a redirect that would repeat the body of a tenant's request at another origin is an error, except one from
       \c http:// to \c https:// at the same host, with the default ports (see @ref typescriptactioninterface_tenants)
-    - a request of a tenant's program to a UNIX domain socket is refused
     - a relative redirect of a tenant's request goes to the path relative to the one that was redirected, where it went to
       a path of the root; <tt>//host/path</tt> goes to that host, redirects of a server with an IPv6 address work, a
       redirect to a URL with user information or of another scheme than \c http or \c https is an error, and the fragment

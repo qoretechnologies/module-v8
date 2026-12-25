@@ -45,7 +45,7 @@ export const ZOHO_CRM_CONN_OPTIONS = {
 
 /**
  * The data centers of Zoho by the location that its OAuth2 answer names: the accounts server, which issues the tokens,
- * and the domain that follows "www.zohoapis." in the host name of the API, as of 2026-12-23
+ * and the domain that follows "www.zohoapis." in the host name of the API
  * (https://accounts.zoho.com/oauth/serverinfo, https://accounts.zoho.com.cn/oauth/serverinfo)
  */
 export const ZOHO_DATA_CENTERS: Record<string, { accounts: string; domain: string }> = {
