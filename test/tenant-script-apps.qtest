@@ -96,6 +96,8 @@ class TenantScriptAppsTest inherits QUnit::Test {
             "defaultfn": {"builtin": "fs", "package": "defaultfn-dep"},
             # an instance field named "static"
             "staticname": {"builtin": "fs", "package": "staticname-dep"},
+            # a trigger
+            "trigger": {"builtin": "fs", "package": "lazy-dep"},
         }, g.unavailable_actions, sprintf("%y", g));
         # the arrow function ends with its line: the require() of the next line is at the top of the module, as are
         # the require() in the other arm of a conditional expression, in an object literal, in a block, and in a static
@@ -126,6 +128,13 @@ class TenantScriptAppsTest inherits QUnit::Test {
         assertEq({"app": "tenant-graph", "action": "lazy", "builtin": "fs", "package": "lazy-dep"}, rv.graph_lazy.arg);
         assertEq({"tenant_available": False, "tenant_unsupported_builtin": "fs",
             "tenant_unsupported_package": "lazy-dep"}, rv.graph_lazy_info);
+        # a trigger that tenants cannot run is refused before its function runs, as a single poll and as a source
+        assertEq((True, False), (rv.trigger_supported_before, rv.trigger_supported));
+        foreach string k in ("trigger_poll", "trigger_events") {
+            assertEq("TS-TENANT-APP-UNSUPPORTED", rv{k}.err, sprintf("%s: %y", k, rv{k}));
+            assertEq({"app": "tenant-graph", "action": "trigger", "builtin": "fs", "package": "lazy-dep"}, rv{k}.arg,
+                k);
+        }
         assertEq({"tenant_available": True}, rv.graph_plain_info);
         assertEq({"tenant_available": False, "tenant_unsupported_builtin": "vm"}, rv.vm_info);
     }

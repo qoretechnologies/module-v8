@@ -85,6 +85,14 @@ const NewItem = QoreAppCreator.createLocalizedTrigger({
 - `getItems` — async function returning latest items
 - `update` — callback to fire for each new item
 - `should_stop` — function that returns `true` when trigger should stop
+- `orderKey` — optional; what the items are delivered in the order of
+- `createdDateField` — optional; the field with the item's creation time, see [Single Polls](#single-polls)
+- `keyVersion` — optional; raise it when `uniqueField` changes, so that stored keys are not compared with
+  the new ones
+- `updateLastPollTime` — optional; receives the time from which on `getItems` has to look
+
+If the first poll fails, it is tried again after the usual interval: nothing is delivered before the trigger
+knows which items were there already.
 
 See: `src/global/helpers/event-triggers.ts` for the full implementation.
 
@@ -104,6 +112,38 @@ await pollUpdatedItemsForTrigger<ItemType>({
 ```
 
 This tracks the last seen update timestamp per item and fires when it changes.
+
+### Single Polls
+
+A host can also run an event function for one poll instead of keeping it running. The checkpoint then has a
+`poll` member with `max_events` and, if the host knows it, `since`, the time at which the trigger was set up.
+Both helpers handle it, so a trigger that uses one of them needs no code of its own. A host runs only the
+triggers that are listed in `src/ActionsCatalogue/single-poll-triggers.ts`, so **add the trigger there** once the
+points below hold for it; without that it can only be kept running.
+
+In a single poll:
+
+- `getItems` runs once, what is new is delivered (at most `max_events` items), and the function returns
+  without waiting.
+- The position is stored once. `more` tells the host that something new was left, so that it can poll again
+  at once.
+- Every error is thrown. If items were delivered before it, their position is stored first.
+- The first poll delivers only items that were created (or, in `pollUpdatedItemsForTrigger`, edited) at or
+  after `since`.
+
+For a trigger with `pollCreatedItemsForTrigger`, three things make single polls complete:
+
+- **State `createdDateField` if the item has a creation time.** Without it the first poll delivers nothing.
+  It also keeps an old item from being reported when it is listed for the first time, for example because the
+  API lists only a period and the item moves into it. Leave it out if the event is something other than the
+  creation, such as the start of a meeting.
+- **Read all pages.** `getItems` can ask `getTriggerPoll()` whether it runs in a single poll. Keep the number
+  of pages of a trigger that keeps running as it is: it would report everything on the added pages as new.
+- **Use the time from `updateLastPollTime` for a time window.** Hours can pass between two single polls, so a
+  fixed window such as "the last hour" misses items.
+
+See `src/apps/zoom/helpers/list-for-trigger.ts` for an example. `PollHost` in `src/tests/utils/poll-host.ts`
+runs a trigger for single polls in a test.
 
 ### delayOrCancel
 

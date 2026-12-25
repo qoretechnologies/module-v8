@@ -17,18 +17,6 @@
       when it is called, and the conversion of a value between JavaScript and %Qore
     - Claude: "list models" and the choice of the model in "send message" read every page of the list; before, they asked
       for the first page again and again when the service had more models than fit on one page
-    - deeply nested values are refused with an error: a value with more than 1,016 levels of lists, hashes, arrays
-      or objects in a conversion between %Qore and JavaScript (the levels of conversions nested in one thread are
-      counted together; a value of a tenant's call can have 1,000 levels) raises \c JAVASCRIPT-VALUE-ERROR, and a
-      thread whose stack is nearly used up raises \c STACK-LIMIT-EXCEEDED instead of calling JavaScript or converting
-      a level;
-      JavaScript's stack limit is set at the end of each thread's stack, so that deep recursion of JavaScript code, or
-      between JavaScript and %Qore, raises an exception
-    - a JavaScript program is destroyed by exactly one thread: when the release of the program's last reference met
-      the thread that left the program last, both destroyed it, which crashed the process or hung it; the handles of
-      the program are reset with the isolate's lock held, the Qore values that the program releases are released
-      after its destruction, and the module's shutdown waits for a destruction in progress before it frees the
-      program's environment
     - an exception that an app's code throws after a call of its function has ended is logged and no longer raised
       instead of the result of the call; a program of the in-process pool that was terminated is replaced before the next
       call
@@ -38,9 +26,6 @@
       given to other callers (the root provider's logger is used for all), and the type of a trigger is always the one
       for the connection of the provider; code of a workspace that asks for such a type without a connection
       gets the error \c TS-TENANT-ERROR
-    - a polling trigger of a TypeScript app whose first poll fails tries it again after the usual interval before it
-      delivers anything; before, its next poll delivered every listed item as new, so that old records started workflows
-      again
     - the log of a webhook trigger has the name of its data provider in place of the webhook's address, which can
       be enough to send events to it; the texts of the errors of a registration or a deregistration that fails
       are unchanged
@@ -60,6 +45,21 @@
       module call, so a customer ID, SQL statement or task input given as an option was missing.  A test now finds
       every action that reads option values from the call context
       (<a href="https://github.com/qoretechnologies/qore/issues/9960">issue 9960</a>)
+    - deeply nested values are refused with an error: a value with more than 1,016 levels of lists, hashes, arrays
+      or objects in a conversion between %Qore and JavaScript (the levels of conversions nested in one thread are
+      counted together; a value of a tenant's call can have 1,000 levels) raises \c JAVASCRIPT-VALUE-ERROR, and a
+      thread whose stack is nearly used up raises \c STACK-LIMIT-EXCEEDED instead of calling JavaScript or converting
+      a level;
+      JavaScript's stack limit is set at the end of each thread's stack, so that deep recursion of JavaScript code, or
+      between JavaScript and %Qore, raises an exception.  A call into JavaScript needs a part of the
+      thread's stack: with too little left it ends with an error (\c STACK-LIMIT-EXCEEDED, or a \c RangeError in
+      JavaScript).  In a debug build of %Qore, a small call needed a thread with up to 105 KB of usable stack; threads
+      have 8 MB by default.  Creating a program and running its event loop need 128 KB
+    - a JavaScript program is destroyed by exactly one thread: when the release of the program's last reference met
+      the thread that left the program last, both destroyed it, which crashed the process or hung it; the handles of
+      the program are reset with the isolate's lock held, the Qore values that the program releases are released
+      after its destruction, and the module's shutdown waits for a destruction in progress before it frees the
+      program's environment
     - a plain JavaScript object passed to a %Qore function, constructor or method that takes a \c hash is now passed as a
       \c hash (see @ref v8javascript_javascript_objects_as_hashes); it was passed as a @ref V8::JavaScriptObject,
       which no such parameter accepts, so JavaScript code could not call these %Qore APIs
@@ -204,6 +204,21 @@
         on error or stop via \c finally), so a hard process crash mid-poll can redeliver up to one poll's batch
         (50 items for non-Odoo triggers; up to 500 items plus overlap-sweep rows for Odoo; delivery remains
         at-least-once)
+      - a stored position with whole numbers that do not fit into 32 bits, such as the ids of Zoom meetings and
+        webinars, is recognized after a restart; before, the trigger delivered every listed item again
+      - a first poll that fails is tried again after the usual interval; before, the next poll delivered every listed
+        item as new
+    - the tenant action runner can run a polling trigger for a single poll, so that a host can poll at the times that it
+      chooses and keep the trigger's position itself, without a running event source:
+      @ref TypeScriptActionInterface::TenantActionRunner::supportsPoll() "supportsPoll()",
+      @ref TypeScriptActionInterface::TenantActionRunner::startPoll() "startPoll()" and
+      @ref TypeScriptActionInterface::TenantActionRunner::waitPoll() "waitPoll()"; available for Zoom's triggers for new
+      meetings, webinars and meeting summaries. The catalogue protocol is version 3: the module and the TypeScript
+      catalogue must be installed together
+      (<a href="https://github.com/qoretechnologies/qore/issues/9877">issue 9877</a>)
+    - an event source of the tenant action runner that is stopped while it waits for the answer to a request gives back
+      its program and its place among the tenant's concurrent calls; before, both could stay in use until the process
+      ended
     - Odoo: incremental partner sync and shared list/filter improvements
       (<a href="https://github.com/qoretechnologies/qore/issues/8609">issue 8609</a>):
       - comparison and set operators (\c =, \c !=, \c <, \c <=, \c >, \c >=, \c like, \c ilike, \c in, \c not \c in)

@@ -84,7 +84,7 @@ module TypeScriptActionInterface {
     };
     # every tenant's event source is stopped and its program freed when the module is unloaded
     del = sub () {
-        TenantActionRunner::shutdown();
+        TenantActionRunner::close();
     };
     # THREAD_CONTROL: the module starts its own background tasks
     # PROCESS_CONTROL: its init registers data provider factory (process-wide registrations)
@@ -143,7 +143,7 @@ public sub ASSERT(*softbool b) {}
 
     @section typescriptactioninterfacecatalogs Schema-Backed Apps and Connections
 
-    Install matching versions of the Qore module and the JavaScript distribution. Catalogue protocol 2
+    Install matching versions of the Qore module and the JavaScript distribution. Catalogue protocol 3
     detects incompatible installations before registration. Apps without their required schemas report
     <tt>APP-SCHEMAS-UNAVAILABLE</tt>. Their identity and connection scheme remain available.
     The <tt>qore-app-schemas</tt> tool manages the schemas used by the installed distribution.
@@ -321,6 +321,16 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       its checkpoint; a subscription belongs to its tenant; a source that queues its limit of events is stopped and
       reported, never dropping events; every source stops when the process ends (an exit hook) or the module is
       unloaded; webhook events and the event data providers are not available to sandboxed code
+    - a trigger that asks its app for what is new can also run for single polls, with nothing kept in between:
+      @ref TypeScriptActionInterface::TenantActionRunner::startPoll() "startPoll()" runs the event function for one
+      pass, and @ref TypeScriptActionInterface::TenantActionRunner::waitPoll() "waitPoll()" returns its events with
+      the position after them. The host stores the position together with the events, and gives it to the next poll;
+      a poll that failed is repeated with the same position. The first poll returns the position, and only the
+      events since the time that the host gives in its options. A poll ends at its time limit, with
+      @ref TypeScriptActionInterface::TenantActionRunner::stopEvents() "stopEvents()", or when the program that
+      started it is interrupted.
+      @ref TypeScriptActionInterface::TenantActionRunner::supportsPoll() "supportsPoll()" tells which triggers can
+      run this way: an action declares it with <tt>single_poll: true</tt>
     - the host can learn up front which apps and actions tenants can run, when it builds its catalogue, with
       @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()": each app is loaded in a
       restricted program, and the module graph of the app and of the packages that it requires is scanned for the
@@ -588,9 +598,6 @@ rest_modifiers: {
       tenant context and was not created with \c sandboxed @ref False; a later version will refuse the calls for such a
       connection (see @ref typescriptactioninterface_connection_owner)
     - record searches work with the in-process pool
-    - every request of a tenant's action uses its call's context; each call and each event source of a tenant runs in a
-      new program, which is terminated and discarded when it ends, so a tenant's JavaScript globals no longer persist
-      from one call to the next (see @ref typescriptactioninterface_tenants)
     - an app's post-auth function is given the token answer in \c context.oauth2_answer, and \c context.conn_opts has
       the connection's own options also when the answer has a value of the same name; the Zoho CRM, NetSuite and
       QuickBooks apps check the form of the account values, and a Zoho CRM connection takes the data center by the
@@ -637,12 +644,6 @@ rest_modifiers: {
       @ref typescriptactioninterface_tenants)
     - a request of a tenant's program to a URL without \c http:// or \c https://, or with an invalid host, is refused;
       each option of \c http.request() sets only its own part of the URL, also of a URL that is given with the options
-    - @b behaviour @b change: a builtin of Node.js that tenants do not get, refused while an action or an event function
-      runs, raises \c TS-TENANT-APP-UNSUPPORTED for that call; the build of an app's program and
-      @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()" record an app as unavailable
-      (see @ref typescriptactioninterface_tenants)
-    - the error of an event function of a tenant reaches a caller whose %Program has the parse option
-      \c PO_NO_PROCESS_CONTROL, where the event source ended without one
     - @b behaviour @b change: a request of a tenant's program to a URL of more than 65536 characters is refused, and no
       redirect is followed after the time limit of the call (see @ref typescriptactioninterface_tenants)
     - @b behaviour @b change: a call of a tenant that needs the data context of the thread is refused with
@@ -696,6 +697,28 @@ rest_modifiers: {
     - Sandboxed code gets the dependent options of an action also while the in-process pool is enabled but not
       started; the call failed with \c SANDBOX-REGISTRATION-ERROR
       (<a href="https://github.com/qoretechnologies/module-v8/issues/396">issue 396</a>)
+
+    @section TypeScriptActionInterface_v1_2 TypeScriptActionInterface v1.2
+    - a host can run a polling trigger for a single poll and keep the trigger's position itself, with
+      @ref TypeScriptActionInterface::TenantActionRunner::supportsPoll() "supportsPoll()",
+      @ref TypeScriptActionInterface::TenantActionRunner::startPoll() "startPoll()" and
+      @ref TypeScriptActionInterface::TenantActionRunner::waitPoll() "waitPoll()"; available for Zoom's triggers for
+      new meetings, webinars and meeting summaries (see @ref typescriptactioninterface_tenants)
+      (<a href="https://github.com/qoretechnologies/qore/issues/9877">issue 9877</a>)
+    - the catalogue protocol is version 3: the module and its JavaScript distribution (<tt>ts/dist</tt>) must be
+      installed together (see @ref typescriptactioninterfacecatalogs)
+    - every request of a tenant's action uses its call's context, also one that the action's code makes after an
+      \c await or from a timer, and a request of a program that serves no call is refused; each call and each event
+      source of a tenant runs in a new program, which is terminated and discarded when it ends, so a tenant's
+      JavaScript globals no longer persist from one call to the next (see @ref typescriptactioninterface_tenants)
+    - @b behaviour @b change: a builtin of Node.js that tenants do not get, refused while an action or an event function
+      runs, raises \c TS-TENANT-APP-UNSUPPORTED for that call; the build of an app's program and
+      @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()" record an app as unavailable
+      (see @ref typescriptactioninterface_tenants)
+    - the error of an event function of a tenant reaches a caller whose %Program has the parse option
+      \c PO_NO_PROCESS_CONTROL, where the event source ended without one
+    - an event source of a tenant that is stopped while it waits for the answer to a request gives back its program and
+      its place among the tenant's concurrent calls
 
     @section typescriptactioninterfaceupcoming Upcoming release
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for

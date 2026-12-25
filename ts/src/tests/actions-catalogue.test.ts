@@ -70,11 +70,11 @@ describe('Qorus Apps Catalogue tests', () => {
       registerExistingApp: jest.fn(),
       registerAction: jest.fn(),
     };
-    for (const version of [undefined, 1, 3, null, '2']) {
+    for (const version of [undefined, 1, 2, 4, null, '3']) {
       const incompatible = { ...api, getCatalogueProtocolVersion: version === undefined
         ? undefined : () => version } as unknown as IQoreApi;
       expect(() => catalogue.registerAppActions(incompatible)).toThrow(
-        /TYPESCRIPT-CATALOGUE-PROTOCOL-ERROR: JS catalogue protocol 2, Qore module protocol/
+        /TYPESCRIPT-CATALOGUE-PROTOCOL-ERROR: JS catalogue protocol 3, Qore module protocol/
       );
       expect(() => catalogue.registerAppActions(incompatible)).toThrow(/same source revision/);
     }

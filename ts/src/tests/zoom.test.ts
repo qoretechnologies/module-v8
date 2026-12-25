@@ -3,13 +3,21 @@
 
 import { QorusRequest } from '@qoretechnologies/ts-toolkit';
 import { ZOOM_TRIGGER_KEY_VERSION, ZoomError } from '../apps/zoom/constants';
-import { fetchZoomRecords } from '../apps/zoom/helpers/constants';
+import {
+  fetchZoomRecords,
+  ZOOM_ALLOWED_VALUES_FETCH_DELAY,
+} from '../apps/zoom/helpers/constants';
 import { toZoomDate, toZoomDateTime } from '../apps/zoom/helpers/dates';
 import { getZoomMeetingTemplateIdAllowedValues } from '../apps/zoom/helpers/get-meeting-template-allowed-values';
 import { getZoomWebinarIdAllowedValues } from '../apps/zoom/helpers/get-webinar-id-allowed-values';
 import { getZoomWebinarTemplateIdAllowedValues } from '../apps/zoom/helpers/get-webinar-template-allowed-values';
-import { NewZoomMeetingSummary, NewZoomMeetingTrigger } from '../apps/zoom/triggers';
+import {
+  NewZoomMeetingSummary,
+  NewZoomMeetingTrigger,
+  NewZoomWebinarTrigger,
+} from '../apps/zoom/triggers';
 import { ITriggerCheckpoint, runWithTriggerCheckpoint } from '../global/helpers/trigger-checkpoint';
+import { PollHost } from './utils/poll-host';
 
 jest.mock('@qoretechnologies/ts-toolkit', () => ({
   ...jest.requireActual('@qoretechnologies/ts-toolkit'),
@@ -579,4 +587,361 @@ describe('fetchZoomRecords', () => {
     await expect(records({ maxResults: 2 })).resolves.toEqual([{ id: 1 }, { id: 2 }]);
     expect(get).toHaveBeenCalledTimes(1);
   });
+});
+
+describe('New Webinar trigger', () => {
+  const trigger: any = NewZoomWebinarTrigger;
+  const webinarsPage = (webinars: any[]) => ({ data: { webinars } });
+
+  it('reports a new webinar and names its kind', async () => {
+    const events = await runTrigger(
+      trigger,
+      context(),
+      pagesOf(webinarsPage, [
+        [{ id: 1, type: 5 }],
+        [
+          { id: 3, type: 7 },
+          { id: 2, type: 9 },
+          { id: 1, type: 5 },
+        ],
+      ]),
+      2
+    );
+
+    expect(events).toEqual([
+      { id: 2, type: 9, webinar_type_name: 'Recurring Webinar with fixed time' },
+      { id: 3, type: 7, webinar_type_name: 'Unknown Webinar Type' },
+    ]);
+    expect(requests()[0]).toEqual({
+      path: '/users/me/webinars',
+      params: { page_size: '50', type: 'upcoming' },
+      headers: { Authorization: `Bearer ${TOKEN}` },
+    });
+  });
+
+  it('shows the first upcoming webinar as the example', async () => {
+    get.mockResolvedValue(webinarsPage([{ id: 1, type: 5 }]));
+
+    await expect(trigger.get_example_event_data(context())).resolves.toEqual({
+      id: 1,
+      type: 5,
+      webinar_type_name: 'Webinar',
+    });
+  });
+
+  it('wraps a failed request', async () => {
+    get.mockRejectedValue(httpFailure(401, 'Invalid access token.'));
+
+    await expect(trigger.get_example_event_data(context())).rejects.toThrow(
+      'Failed to fetch latest webinars: Invalid access token.'
+    );
+  });
+});
+
+describe('single polls', () => {
+  const NOW = Date.parse('2026-12-23T12:00:00Z');
+  let now = NOW;
+
+  const at = (hours: number) => new Date(NOW + hours * HOUR_MS).toISOString().replace('.000', '');
+
+  beforeEach(() => {
+    now = NOW;
+    jest.spyOn(Date, 'now').mockImplementation(() => now);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  const poll = (
+    host: PollHost,
+    trigger: any,
+    opts: Record<string, unknown> = {},
+    request?: { max_events?: number; since?: any }
+  ) =>
+    host.poll(
+      (update, should_stop) => trigger.event_function(context(opts), update, should_stop),
+      request
+    );
+
+  /** The listings of the three triggers, with what each of them needs to know about an item. */
+  const listings = [
+    {
+      name: 'meetings',
+      trigger: NewZoomMeetingTrigger,
+      opts: { meeting_event_type: 'upcoming' },
+      object: 'meetings',
+      label: 'meetings',
+      key: 'id',
+      created: 'created_at',
+    },
+    {
+      name: 'webinars',
+      trigger: NewZoomWebinarTrigger,
+      opts: {},
+      object: 'webinars',
+      label: 'webinars',
+      key: 'id',
+      created: 'created_at',
+    },
+    {
+      name: 'meeting summaries',
+      trigger: NewZoomMeetingSummary,
+      opts: {},
+      object: 'summaries',
+      label: 'meeting summaries',
+      key: 'meeting_uuid',
+      created: 'summary_created_time',
+    },
+  ];
+
+  describe.each(listings)('of new $name', ({ trigger, opts, object, label, key, created }) => {
+    // Zoom's meeting and webinar numbers have up to 11 digits
+    const numberOf = (id: number) => (key === 'id' ? 85_746_065_000 + id : `uuid/${id}+=`);
+    const item = (id: number, hours: number) => ({ [key]: numberOf(id), [created]: at(hours) });
+    const keys = (events: any[]) => events.map((event) => event[key]);
+
+    /** Answers as Zoom does: at most `page_size` items, and a token for the next page if there is one. */
+    const zoomLists = (items: any[]) =>
+      get.mockImplementation(async ({ params }: TRequest) => {
+        const from = Number(params.next_page_token?.slice(1) ?? 0);
+        const to = from + Number(params.page_size);
+
+        return {
+          data: {
+            [object]: items.slice(from, to),
+            next_page_token: to < items.length ? `p${to}` : '',
+          },
+        };
+      });
+
+    it('finds a new one behind the first 50, and no old one that moves up', async () => {
+      const host = new PollHost();
+      const old = Array.from({ length: 54 }, (_, i) => item(i + 1, -2));
+
+      zoomLists(old);
+      expect((await poll(host, trigger, opts)).events).toEqual([]);
+
+      now += HOUR_MS;
+      zoomLists([...old.slice(0, 53), item(99, 0.5), old[53]]);
+      expect(keys((await poll(host, trigger, opts)).events)).toEqual([numberOf(99)]);
+
+      now += HOUR_MS;
+      zoomLists([...old.slice(4, 53), item(99, 0.5), old[53]]);
+      expect(await poll(host, trigger, opts)).toMatchObject({ events: [], more: false });
+    });
+
+    it('reads every page', async () => {
+      const host = new PollHost();
+      const items = Array.from({ length: 650 }, (_, i) => item(i + 1, 1));
+
+      zoomLists([]);
+      await poll(host, trigger, opts);
+      get.mockClear();
+      zoomLists(items);
+      const { events, more } = await poll(host, trigger, opts, { max_events: 1000 });
+
+      expect(more).toBe(false);
+      expect(new Set(keys(events)).size).toBe(650);
+
+      const params = requests().map((request) => request.params);
+      expect(params.map(({ page_size, next_page_token }) => [page_size, next_page_token])).toEqual([
+        ['300', undefined],
+        ['300', 'p300'],
+        ['300', 'p600'],
+      ]);
+      // the other parameters are the same for every page
+      const others = params.map(({ next_page_token: _, ...rest }) => rest);
+      expect(others[1]).toEqual(others[0]);
+      expect(others[2]).toEqual(others[0]);
+    });
+
+    it('delivers in the first poll what was created since the trigger was set up', async () => {
+      const host = new PollHost();
+      now += HOUR_MS;
+      zoomLists([item(3, 0.5), item(2, 0), item(1, -0.5)]);
+
+      const { events } = await poll(host, trigger, opts, { since: new Date(NOW) });
+
+      expect(keys(events)).toEqual([numberOf(2), numberOf(3)]);
+    });
+
+    it('does not report an old one that is listed later', async () => {
+      const host = new PollHost();
+
+      zoomLists([]);
+      await poll(host, trigger, opts);
+      now += HOUR_MS;
+      zoomLists([item(1, -24 * 200), item(2, 0.5)]);
+
+      expect(keys((await poll(host, trigger, opts)).events)).toEqual([numberOf(2)]);
+      expect(host.position.delivered).toEqual([numberOf(2)]);
+    });
+
+    it('stops at a page that Zoom lists twice', async () => {
+      get.mockResolvedValue({ data: { [object]: [item(1, 1)], next_page_token: 'same' } });
+      const host = new PollHost();
+
+      const { error, stores } = await poll(host, trigger, opts);
+
+      expect(error).toEqual(new ZoomError(`Zoom listed the same page of the ${label} twice`));
+      expect(stores).toBe(0);
+      expect(get).toHaveBeenCalledTimes(2);
+    });
+
+    it('reports a message in place of the list, on any page', async () => {
+      const message = { data: { code: 200, message: 'Only available for Paid account.' } };
+      const failure = new ZoomError(
+        `Zoom did not list the ${label}: Only available for Paid account.`
+      );
+
+      get.mockResolvedValueOnce(message);
+      expect(await poll(new PollHost(), trigger, opts)).toMatchObject({
+        error: failure,
+        stores: 0,
+      });
+
+      get
+        .mockResolvedValueOnce({ data: { [object]: [item(1, 1)], next_page_token: 'p1' } })
+        .mockResolvedValueOnce(message);
+      expect(await poll(new PollHost(), trigger, opts)).toMatchObject({
+        error: failure,
+        stores: 0,
+      });
+    });
+
+    it.each([
+      ['no body', undefined],
+      ['an empty body', {}],
+      ['null for the list', { [object]: null }],
+      ['an object for the list', { [object]: {} }],
+      ['an empty message', { message: '' }],
+    ])('does not take %s for an empty list, on any page', async (_, data) => {
+      const failure = new ZoomError(`Zoom did not list the ${label}: the answer has no "${object}"`);
+      const host = new PollHost();
+      const old = [item(1, -1), item(2, -2)];
+
+      zoomLists(old);
+      await poll(host, trigger, opts);
+      const before = host.position;
+
+      get.mockResolvedValueOnce({ data });
+      expect(await poll(host, trigger, opts)).toMatchObject({ error: failure, stores: 0 });
+      get
+        .mockResolvedValueOnce({ data: { [object]: old, next_page_token: 'p1' } })
+        .mockResolvedValueOnce({ data });
+      expect(await poll(host, trigger, opts)).toMatchObject({ error: failure, stores: 0 });
+
+      // the old ones are not new afterwards
+      expect(host.position).toBe(before);
+      expect((await poll(host, trigger, opts)).events).toEqual([]);
+    });
+
+    it('pauses before each further page', async () => {
+      jest.useFakeTimers({ doNotFake: ['Date'] });
+
+      try {
+        zoomLists(Array.from({ length: 650 }, (_, i) => item(i + 1, 1)));
+        const done = poll(new PollHost(), trigger, opts);
+
+        for (const pages of [1, 2]) {
+          await jest.advanceTimersByTimeAsync(0);
+          expect(get).toHaveBeenCalledTimes(pages);
+          await jest.advanceTimersByTimeAsync(ZOOM_ALLOWED_VALUES_FETCH_DELAY - 1);
+          expect(get).toHaveBeenCalledTimes(pages);
+          await jest.advanceTimersByTimeAsync(1);
+          expect(get).toHaveBeenCalledTimes(pages + 1);
+        }
+
+        // and not after the last one
+        expect(jest.getTimerCount()).toBe(0);
+        expect((await done).error).toBeUndefined();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('throws a failed request and keeps the position', async () => {
+      const host = new PollHost();
+      zoomLists([]);
+      await poll(host, trigger, opts);
+      const before = host.position;
+
+      get.mockRejectedValue(httpFailure(401, 'Invalid access token.'));
+      const { error, stores } = await poll(host, trigger, opts);
+
+      expect(error).toBeInstanceOf(ZoomError);
+      expect(String(error)).toContain(`Failed to fetch latest ${label}: Invalid access token.`);
+      expect(stores).toBe(0);
+      expect(host.position).toBe(before);
+    });
+
+    it('reads one page of 50 when the trigger keeps polling', async () => {
+      const items = Array.from({ length: 120 }, (_, i) => item(i + 1, 1));
+      let polls = 0;
+      zoomLists(items);
+
+      await (trigger as any).event_function(context(opts), jest.fn(), () => ++polls > 1);
+
+      expect(requests().length).toBeGreaterThan(0);
+      for (const { params } of requests()) {
+        expect(params.page_size).toBe('50');
+        expect(params).not.toHaveProperty('next_page_token');
+      }
+    });
+  });
+
+  it('finds a summary that was created during a pause of eight hours', async () => {
+    const host = new PollHost();
+    const summary = (id: string, hours: number) => ({
+      meeting_uuid: id,
+      summary_created_time: at(hours),
+    });
+    const all = [summary('3 h ago', 5), summary('30 min ago', 7.5), summary('old', -5)];
+    // Zoom lists only what was created from the time that the request names
+    get.mockImplementation(async ({ params }: TRequest) => ({
+      data: {
+        summaries: all.filter(
+          ({ summary_created_time }) =>
+            Date.parse(summary_created_time) >= Date.parse(params.from) &&
+            Date.parse(summary_created_time) <= now
+        ),
+      },
+    }));
+
+    await poll(host, NewZoomMeetingSummary);
+    now += 8 * HOUR_MS;
+    const { events } = await poll(host, NewZoomMeetingSummary);
+
+    expect(events.map(({ meeting_uuid }) => meeting_uuid)).toEqual(['3 h ago', '30 min ago']);
+    // an hour back of the last poll, as when the trigger keeps polling
+    expect(requests().at(-1)?.params.from).toBe('2026-12-23T11:00:00Z');
+  });
+
+  it.each(['live', 'previous_meetings'])(
+    'reports every instance for %s, and never by the creation of the meeting',
+    async (meeting_event_type) => {
+      const host = new PollHost();
+      const instance = (uuid: string) => ({ id: 42, uuid, type: 8, created_at: at(-24 * 300) });
+      const opts = { meeting_event_type };
+      const list = (...uuids: string[]) =>
+        get.mockResolvedValue({ data: { meetings: uuids.map(instance) } });
+
+      list('a');
+      const first = await poll(host, NewZoomMeetingTrigger, opts, { since: new Date(NOW - 1) });
+      expect(first.events).toEqual([]);
+
+      now += HOUR_MS;
+      list('c', 'b', 'a');
+      const { events } = await poll(host, NewZoomMeetingTrigger, opts);
+      expect(events.map(({ uuid }) => uuid)).toEqual(['b', 'c']);
+      expect(events[0].meeting_type_name).toBe('Recurring Meeting with fixed time');
+      expect(requests().at(-1)?.params).toEqual({
+        page_size: '300',
+        type: meeting_event_type,
+        from: '2026-12-22',
+        timezone: 'UTC',
+      });
+    }
+  );
 });

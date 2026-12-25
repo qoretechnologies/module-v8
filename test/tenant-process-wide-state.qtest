@@ -210,7 +210,10 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TenantActionRunner::getActionInfo": "the tenant's view of an action, from the tenant's own program",
             "TenantActionRunner::startEvents": "starts an event source of the tenant's own",
             "TenantActionRunner::pollEvents": "polls an event source of the tenant's own",
-            "TenantActionRunner::stopEvents": "stops an event source of the tenant's own",
+            "TenantActionRunner::stopEvents": "stops an event source or a single poll of the tenant's own",
+            "TenantActionRunner::startPoll": "starts a single poll of the tenant's own",
+            "TenantActionRunner::waitPoll": "gets the result of a single poll of the tenant's own",
+            "TenantActionRunner::supportsPoll": "a property of an action of the catalogue",
             "TenantActionRunner::mapError": "converts its argument",
             "TenantActionRunner::plainData": "converts its argument",
             # constants
@@ -1060,7 +1063,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             assertEq(i.value, trusted.callFunction("run", args()), i.key);
         }
         assertEq(5, TypeScriptActionInterface::getInterface().size());
-        assertEq(2, TypeScriptActionInterface::getInterface().getCatalogueProtocolVersion());
+        assertEq(3, TypeScriptActionInterface::getInterface().getCatalogueProtocolVersion());
         assertEq(2, TypeScriptActionInterface::getTestInterface().size());
         assertEq("host", TypeScriptActionInterface::getCall(HostCallKey).label);
         assertTrue(TypeScriptActionInterface::checkInProcessServer() == host_ip);

@@ -438,7 +438,11 @@ string sub start(string tenant, string app, string action) {
         # the function waits in the request: the server got it and does not answer
         assertTrue(handler.arrived.get(HangGuard));
         assertEq({}, call("stop", "f", (id,)));
-        assertEq({"req": NOTHING, "url": "https://api.example.com"}, call("exec", "f", (App, "echo", NOTHING)).result);
+        # the source has given back its call and its program: the tenant can use its only one
+        TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_concurrent": 1, "max_programs": 1});
+        on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
+        hash<auto> rv = call("exec", "f", (App, "echo", NOTHING));
+        assertEq({"req": NOTHING, "url": "https://api.example.com"}, rv.result, sprintf("%y", rv));
     }
 
     fairnessTest() {

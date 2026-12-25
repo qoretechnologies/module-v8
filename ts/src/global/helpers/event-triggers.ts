@@ -5,7 +5,15 @@ import {
   DEFAULT_TRIGGER_POLLING_INTERVAL,
   DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX,
 } from '../constants';
-import { loadTriggerCheckpoint, saveTriggerCheckpoint } from './trigger-checkpoint';
+import {
+  getTriggerPoll,
+  ITriggerPoll,
+  loadPollPosition,
+  loadTriggerCheckpoint,
+  saveTriggerCheckpoint,
+  storePollPosition,
+  toEpochMs,
+} from './trigger-checkpoint';
 
 /**
  * Waits for a specified amount of time or until a stopping condition is met, whichever comes first.
@@ -50,6 +58,95 @@ interface IUpdatedItemsCheckpoint {
   /** newest evicted `(id, time)` when `edits` hit `maxRetainedItems`, so overlap sweeps skip evicted rows */
   evicted?: [string | number, number];
 }
+
+/** The parts of a position that only a single poll stores. */
+interface ISinglePollTimes {
+  /**
+   * When the last complete poll began. A poll that did not deliver everything leaves it as it was, since the rest
+   * may be listed only when the next poll asks from the same time again.
+   */
+  lastPollTime: string;
+}
+
+/** The position that a single poll of {@link pollCreatedItemsForTrigger} stores. */
+interface ICreatedItemsPosition extends ICreatedItemsCheckpoint, ISinglePollTimes {
+  /** the start of the trigger: what was created before it is old, whenever it is listed */
+  since: string;
+}
+
+/** The position that a single poll of {@link pollUpdatedItemsForTrigger} stores. */
+interface IUpdatedItemsPosition extends IUpdatedItemsCheckpoint, ISinglePollTimes {}
+
+const isCreatedItemsPosition = (value: any): value is ICreatedItemsPosition =>
+  value.version === 1 &&
+  Array.isArray(value.delivered) &&
+  Number.isFinite(toEpochMs(value.lastPollTime)) &&
+  Number.isFinite(toEpochMs(value.since));
+
+/** Whether a stored value is an item's key with its edit time. */
+const isEdit = (value: any): value is [string | number, number] =>
+  Array.isArray(value) && value.length === 2 && Number.isFinite(value[1]);
+
+const isUpdatedItemsPosition = (value: any): value is IUpdatedItemsPosition =>
+  value.version === 1 &&
+  Array.isArray(value.edits) &&
+  value.edits.every(isEdit) &&
+  (value.evicted === undefined || value.evicted === null || isEdit(value.evicted)) &&
+  Number.isFinite(toEpochMs(value.lastPollTime));
+
+/**
+ * How long before the start of a trigger an item may have been created without counting as old in every poll.
+ *
+ * The start is the host's time and the creation time is the app's, so this leaves room for clocks that differ.
+ */
+const SINGLE_POLL_SINCE_TOLERANCE_MS = 60 * 60 * 1000;
+
+/** Whether a time is not before the start of a trigger, in whole seconds, as many apps state their times. */
+const isSince = (timeMs: number, sinceMs: number): boolean =>
+  Math.floor(timeMs / 1000) >= Math.floor(sinceMs / 1000);
+
+/**
+ * Delivers the new items of a single poll in order, up to its limit.
+ *
+ * @param items - the listed items in the order of delivery.
+ * @param isNew - whether an item is still to be delivered; asked directly before each delivery.
+ * @param deliver - delivers one item and records it as delivered.
+ * @returns whether something new was left, and the error that ended the poll. An error before the first delivery is
+ * thrown, since there is nothing for the host to store.
+ */
+const deliverSinglePoll = async <ItemType>(
+  items: ItemType[],
+  poll: ITriggerPoll,
+  should_stop: () => boolean,
+  isNew: (item: ItemType) => boolean,
+  deliver: (item: ItemType) => Promise<void>
+): Promise<{ more: boolean; failure?: { error: unknown } }> => {
+  let count = 0;
+
+  for (const item of items) {
+    if (!isNew(item)) {
+      continue;
+    }
+
+    if (count >= poll.maxEvents || should_stop()) {
+      return { more: true };
+    }
+
+    try {
+      await deliver(item);
+    } catch (error) {
+      if (!count) {
+        throw error;
+      }
+
+      return { more: true, failure: { error } };
+    }
+
+    ++count;
+  }
+
+  return { more: false };
+};
 
 /**
  * Establishes the initial position of a trigger that keeps polling, and tries again after the usual interval if that
@@ -110,6 +207,15 @@ const orderOldestFirst = <ItemType extends Record<string, any>>(
   });
 };
 
+/**
+ * Returns the value that identifies an item. A missing key is `null`, which comes back from the host's storage as it
+ * was stored; `undefined` does not, and the item would be new in every poll.
+ */
+const uniqueKeyOf = <ItemType extends Record<string, any>>(
+  item: ItemType,
+  uniqueField: keyof ItemType
+): string | number => (item[uniqueField] ?? null) as string | number;
+
 /** Drops the least recently added entries once the delivered set outgrows its bound. */
 const pruneDelivered = (delivered: Set<string | number>): Set<string | number> => {
   if (delivered.size <= DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX) {
@@ -149,6 +255,101 @@ const describeDiscardedCheckpoint = (
     ? `Not resuming trigger ${trigger_name} from its stored checkpoint: it was stored under unique key version ${restored.keyVersion ?? 'none'} and the trigger now uses ${keyVersion ?? 'none'}; taking a fresh baseline`
     : `Not resuming trigger ${trigger_name} from its stored checkpoint: the stored state is not recognized; taking a fresh baseline`;
 
+/** The options of {@link pollCreatedItemsForTrigger}. */
+interface IPollCreatedItemsOptions<ItemType extends Record<string, any>> {
+  trigger_name: string;
+  uniqueField: keyof ItemType;
+  getItems: () => Promise<ItemType[]>;
+  orderKey?: (item: ItemType) => number | string;
+  createdDateField?: keyof ItemType;
+  keyVersion?: number;
+  updateLastPollTime?: (lastPoll: Date) => void;
+  update: (data: ItemType) => void | Promise<void>;
+  should_stop: () => boolean;
+}
+
+/** Runs {@link pollCreatedItemsForTrigger} for one poll; see "Single polls" there. */
+const pollCreatedItemsOnce = async <ItemType extends Record<string, any>>(
+  opts: IPollCreatedItemsOptions<ItemType>,
+  poll: ITriggerPoll
+): Promise<void> => {
+  const { trigger_name, getItems, update, should_stop, uniqueField, orderKey, keyVersion } = opts;
+  const { createdDateField, updateLastPollTime } = opts;
+
+  // taken before the first request, so that the next poll lists what is created while this one runs
+  const startedMs = Date.now();
+  const stored = loadPollPosition(trigger_name, isCreatedItemsPosition);
+  const resumed = stored && checkpointKeyMatches(stored, keyVersion) ? stored : undefined;
+  // keys of another version match nothing: this is a first poll again, which starts where the last complete one began
+  const givenSinceMs = stored ? toEpochMs(stored.lastPollTime) : poll.sinceMs;
+  const sinceMs = resumed
+    ? toEpochMs(resumed.since)
+    : Math.min(givenSinceMs ?? startedMs, startedMs);
+  const lastPollMs = resumed ? toEpochMs(resumed.lastPollTime) : sinceMs;
+
+  if (updateLastPollTime && givenSinceMs !== undefined) {
+    updateLastPollTime(new Date(lastPollMs));
+  }
+
+  const keyOf = (item: ItemType) => uniqueKeyOf(item, uniqueField);
+  const createdMs = (item: ItemType): number =>
+    createdDateField ? toEpochMs(get(item, createdDateField)) : NaN;
+
+  // an old item can enter the listed period at any time; these are not stored, which keeps the position small
+  const items = (await getItems()).filter(
+    (item) => !(createdMs(item) < sinceMs - SINGLE_POLL_SINCE_TOLERANCE_MS)
+  );
+  const delivered = new Set<string | number>(resumed?.delivered);
+
+  if (!resumed) {
+    for (const item of items) {
+      if (givenSinceMs === undefined || !isSince(createdMs(item), sinceMs)) {
+        delivered.add(keyOf(item));
+      }
+    }
+  }
+
+  const ordered = orderOldestFirst(items);
+  const order =
+    orderKey ??
+    (createdDateField &&
+      ((item: ItemType) => {
+        const time = createdMs(item);
+        return Number.isNaN(time) ? Infinity : time;
+      }));
+
+  const { more, failure } = await deliverSinglePoll(
+    order ? orderOldestFirst(ordered, order) : ordered,
+    poll,
+    should_stop,
+    (item) => !delivered.has(keyOf(item)),
+    async (item) => {
+      await update(item);
+      delivered.add(keyOf(item));
+    }
+  );
+
+  // the key of an item that is still listed is never dropped: the item would be delivered again
+  const listed = new Set(items.map(keyOf));
+  const keys = Array.from(delivered);
+  const position: ICreatedItemsPosition = {
+    version: 1,
+    ...keyVersionOf(keyVersion),
+    delivered: [
+      ...keys.filter((key) => !listed.has(key)).slice(-DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX),
+      ...keys.filter((key) => listed.has(key)),
+    ],
+    lastPollTime: new Date(more ? lastPollMs : startedMs).toISOString(),
+    since: new Date(sinceMs).toISOString(),
+  };
+
+  await storePollPosition(position, more);
+
+  if (failure) {
+    throw failure.error;
+  }
+};
+
 /**
  * Polls for newly created items and triggers an update function for each new item.
  *
@@ -166,12 +367,27 @@ const describeDiscardedCheckpoint = (
  * - Nothing is delivered before that baseline exists: if the first poll fails, it is tried again after the
  *   usual interval.
  *
+ * ### Single polls
+ *
+ * When the host asks for a single poll (see `ITriggerCheckpoint.poll`), the function calls `getItems` once,
+ * delivers what is new, at most `max_events` items, stores its position once and returns.
+ *
+ * - Every error is thrown. If items were delivered before it, their position is stored first, so that the
+ *   host can keep them; the next poll goes on after them.
+ * - The first poll delivers only items that were created at or after the host's `since`, and nothing without a
+ *   `since` or a `createdDateField`. Items created more than an hour before the start are old in every poll.
+ * - The position also holds the time of the last complete poll, which `updateLastPollTime` receives before the
+ *   items are listed, so that a trigger that asks from that time on misses nothing after a long pause.
+ *
  * @param opts - The options for the polling function.
  * @param opts.trigger_name - The name of the trigger.
- * @param opts.uniqueField - The unique field of the item to identify new items.
+ * @param opts.uniqueField - The unique field of the item to identify new items. All items without a value in it
+ * count as the same item: once one was delivered, the others are not, also after a restart.
  * @param opts.getItems - A function that returns a promise resolving to an array of items.
  * @param opts.orderKey - Optional accessor returning an item's position in the feed; when given, items
  * are sorted ascending by it instead of the page simply being reversed.
+ * @param opts.createdDateField - Optional field of the item with its creation time, for single polls only; it
+ * also orders the items if there is no `orderKey`.
  * @param opts.keyVersion - The version of the unique key, for a trigger that has ever changed the field
  * it takes the key from; a checkpoint stored under another version is discarded and a fresh baseline
  * taken, so that the change does not replay every current item as new.
@@ -180,16 +396,15 @@ const describeDiscardedCheckpoint = (
  *
  * @returns A promise that resolves when the polling stops.
  */
-export const pollCreatedItemsForTrigger = async <ItemType extends Record<string, any>>(opts: {
-  trigger_name: string;
-  uniqueField: keyof ItemType;
-  getItems: () => Promise<ItemType[]>;
-  orderKey?: (item: ItemType) => number | string;
-  keyVersion?: number;
-  updateLastPollTime?: (lastPoll: Date) => void;
-  update: (data: ItemType) => void | Promise<void>;
-  should_stop: () => boolean;
-}) => {
+export const pollCreatedItemsForTrigger = async <ItemType extends Record<string, any>>(
+  opts: IPollCreatedItemsOptions<ItemType>
+) => {
+  const poll = getTriggerPoll();
+
+  if (poll) {
+    return pollCreatedItemsOnce(opts, poll);
+  }
+
   const {
     trigger_name,
     getItems,
@@ -209,8 +424,8 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
     delivered: Array.from(pruneDelivered(delivered)),
   });
 
-  const poll = createPollReporter();
-  const established = await establishPosition(poll, should_stop, async () => {
+  const reporter = createPollReporter();
+  const established = await establishPosition(reporter, should_stop, async () => {
     const restored = loadTriggerCheckpoint<ICreatedItemsCheckpoint>(trigger_name);
     const recognized = restored?.version === 1 && Array.isArray(restored.delivered);
 
@@ -227,7 +442,7 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
       // feed, and store it, so that a restart before the first delivery resumes from it (and so that a
       // checkpoint stored under an old key is replaced)
       const initialItems = await getItems();
-      delivered = new Set(initialItems.map((item) => item[uniqueField]));
+      delivered = new Set(initialItems.map((item) => uniqueKeyOf(item, uniqueField)));
       await saveTriggerCheckpoint(trigger_name, checkpointOf());
     }
   });
@@ -241,7 +456,7 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
           break;
         }
 
-        const id = item[uniqueField];
+        const id = uniqueKeyOf(item, uniqueField);
 
         if (delivered.has(id)) {
           continue;
@@ -259,11 +474,11 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
       if (updateLastPollTime) {
         updateLastPollTime(new Date());
       }
-      poll.recovered();
+      reporter.recovered();
     } catch (error) {
       // end this cycle, not the trigger: items that were not delivered are still not recorded as
       // delivered, so the next cycle retries them
-      poll.failed(error);
+      reporter.failed(error);
     }
 
     await delayOrCancel(DEFAULT_TRIGGER_POLLING_INTERVAL, should_stop);
@@ -308,9 +523,14 @@ export const DEFAULT_TRIGGER_RETAIN_WINDOW_LIMIT_MAX = 10_000;
  * overlap sweep (callers needing guaranteed completeness across bursts exceeding the cap should run
  * periodic watermark reconciliation against the upstream API).
  *
+ * A single poll works as described for {@link pollCreatedItemsForTrigger}, with the edit time in place of the
+ * creation time: with a `since` the first poll delivers the items edited at or after it.
+ *
  * @param opts - The options for the polling function.
  * @param opts.trigger_name - The name of the trigger.
- * @param opts.uniqueField - The unique field of the item used to identify it.
+ * @param opts.uniqueField - The unique field of the item used to identify it. All items without a value in it
+ * count as the same item: once one was delivered, another one is only delivered with a later edit time, also after
+ * a restart.
  * @param opts.updatedDateField - The field of the item that contains the date of update.
  * @param opts.getItems - A function that retrieves the items to be polled; receives `undefined` on
  * the baseline (first) poll and the latest `(sinceMs, lastId)` watermark cursor on subsequent polls.
@@ -361,6 +581,7 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
   let lastSeenEdits = new Map<string | number, number>();
   let lastEvicted: [string | number, number] | undefined;
 
+  const keyOf = (item: ItemType) => uniqueKeyOf(item, uniqueField);
   const getEditTime = (item: ItemType): number => new Date(get(item, updatedDateField)).getTime();
 
   const compareEntries = (a: [string | number, number], b: [string | number, number]): number => {
@@ -388,7 +609,8 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
         (time === maxTime && (maxId === undefined || id > maxId))
       ) {
         maxTime = time;
-        maxId = id;
+        // a cursor has no ID if the item has none
+        maxId = id ?? undefined;
       }
     }
     if (maxTime === undefined) {
@@ -406,7 +628,7 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
     }
     const evictedCursor =
       lastEvicted && Number.isFinite(lastEvicted[1]) && lastEvicted[1] >= cutoffMs
-        ? { sinceMs: lastEvicted[1], lastId: lastEvicted[0] }
+        ? { sinceMs: lastEvicted[1], lastId: lastEvicted[0] ?? undefined }
         : undefined;
     return {
       sinceMs: maxTime,
@@ -466,19 +688,97 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
     ...(lastEvicted ? { evicted: lastEvicted } : {}),
   });
 
-  const poll = createPollReporter();
-  const established = await establishPosition(poll, should_stop, async () => {
+  // oldest edit first (with uniqueField tie-breaker), so a failure part-way through leaves only newer edits undelivered
+  const orderByEdit = (items: ItemType[]): ItemType[] =>
+    [...items].sort((left, right) => {
+      const diff = getEditTime(left) - getEditTime(right);
+      if (diff !== 0) {
+        return diff;
+      }
+      const a = keyOf(left);
+      const b = keyOf(right);
+      return a < b ? -1 : a > b ? 1 : 0;
+    });
+
+  const poll = getTriggerPoll();
+
+  if (poll) {
+    // taken before the first request, as for created items
+    const startedMs = Date.now();
+    const stored = loadPollPosition(trigger_name, isUpdatedItemsPosition);
+    const resumed = stored && checkpointKeyMatches(stored, keyVersion) ? stored : undefined;
+    const givenSinceMs = stored ? toEpochMs(stored.lastPollTime) : poll.sinceMs;
+
+    // an item without a readable edit time is stored with 0, since `NaN` does not survive the host's storage
+    if (resumed) {
+      lastSeenEdits = new Map(resumed.edits.map(([id, time]) => [id, time || NaN]));
+      lastEvicted = resumed.evicted ?? undefined;
+    }
+
+    const items = await getItems(resumed ? getWatermarkCursor() : undefined);
+
+    if (!resumed) {
+      for (const item of items) {
+        if (givenSinceMs === undefined || !isSince(getEditTime(item), givenSinceMs)) {
+          lastSeenEdits.set(keyOf(item), getEditTime(item));
+        }
+      }
+    }
+
+    const { more, failure } = await deliverSinglePoll(
+      orderByEdit(items),
+      poll,
+      should_stop,
+      (item) => {
+        const previous = lastSeenEdits.get(keyOf(item));
+        const time = getEditTime(item);
+
+        return (
+          previous === undefined ||
+          (Number.isFinite(time) && (!Number.isFinite(previous) || time > previous))
+        );
+      },
+      async (item) => {
+        await update(item);
+        lastSeenEdits.set(keyOf(item), getEditTime(item));
+      }
+    );
+
+    // the entry of an item that is still listed is never dropped: the item would be delivered again
+    const pruned = new Map(pruneEdits(lastSeenEdits));
+    for (const item of items) {
+      const time = lastSeenEdits.get(keyOf(item));
+      if (time !== undefined) {
+        pruned.set(keyOf(item), time);
+      }
+    }
+
+    const checkpoint = checkpointOf(pruned);
+    const position: IUpdatedItemsPosition = {
+      ...checkpoint,
+      edits: checkpoint.edits.map(([id, time]) => [id, Number.isFinite(time) ? time : 0]),
+      lastPollTime: new Date(
+        more ? (stored ? toEpochMs(stored.lastPollTime) : (givenSinceMs ?? startedMs)) : startedMs
+      ).toISOString(),
+    };
+
+    await storePollPosition(position, more);
+
+    if (failure) {
+      throw failure.error;
+    }
+
+    return;
+  }
+
+  const reporter = createPollReporter();
+  const established = await establishPosition(reporter, should_stop, async () => {
     const restored = loadTriggerCheckpoint<IUpdatedItemsCheckpoint>(trigger_name);
     const recognized = restored?.version === 1 && Array.isArray(restored.edits);
 
     if (recognized && checkpointKeyMatches(restored, keyVersion)) {
       lastSeenEdits = new Map(restored.edits);
-      if (
-        Array.isArray(restored.evicted) &&
-        restored.evicted.length === 2 &&
-        (typeof restored.evicted[0] === 'string' || typeof restored.evicted[0] === 'number') &&
-        Number.isFinite(restored.evicted[1])
-      ) {
+      if (isEdit(restored.evicted)) {
         lastEvicted = restored.evicted;
       }
       lastSeenEdits = pruneEdits(lastSeenEdits);
@@ -490,7 +790,7 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
       const initialItems = await getItems();
 
       for (const item of initialItems) {
-        lastSeenEdits.set(item[uniqueField], getEditTime(item));
+        lastSeenEdits.set(keyOf(item), getEditTime(item));
       }
 
       lastSeenEdits = pruneEdits(lastSeenEdits);
@@ -503,25 +803,14 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
       const cursor = getWatermarkCursor();
       const latestItems = await getItems(cursor);
 
-      // oldest edit first (with uniqueField tie-breaker), so a failure part-way through leaves only newer edits undelivered
-      const ordered = [...latestItems].sort((left, right) => {
-        const diff = getEditTime(left) - getEditTime(right);
-        if (diff !== 0) {
-          return diff;
-        }
-        const a = left[uniqueField];
-        const b = right[uniqueField];
-        return a < b ? -1 : a > b ? 1 : 0;
-      });
-
       let dirty = false;
       try {
-        for (const item of ordered) {
+        for (const item of orderByEdit(latestItems)) {
           if (should_stop()) {
             break;
           }
 
-          const id = item[uniqueField];
+          const id = keyOf(item);
           const previousEditTime = lastSeenEdits.get(id);
           const newEditTime = getEditTime(item);
 
@@ -539,9 +828,9 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
           await saveTriggerCheckpoint(trigger_name, checkpointOf(lastSeenEdits));
         }
       }
-      poll.recovered();
+      reporter.recovered();
     } catch (error) {
-      poll.failed(error);
+      reporter.failed(error);
     }
 
     await delayOrCancel(DEFAULT_TRIGGER_POLLING_INTERVAL, should_stop);
