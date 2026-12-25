@@ -102,7 +102,7 @@ public hashdecl TsTenantLimits {
 }
 
 #! The options of a single poll of a trigger (see TenantActionRunner::startPoll())
-/** @since TypeScriptActionInterface 2.2
+/** @since TypeScriptActionInterface 1.2
 */
 public hashdecl TsTenantPollOptions {
     #! the time limit of the poll, from startPoll() on; capped by the runner's maximum
@@ -121,7 +121,7 @@ public hashdecl TsTenantPollOptions {
 }
 
 #! The result of a single poll of a trigger (see TenantActionRunner::waitPoll())
-/** @since TypeScriptActionInterface 2.2
+/** @since TypeScriptActionInterface 1.2
 */
 public hashdecl TsTenantPollResult {
     #! the events, oldest first, as plain data

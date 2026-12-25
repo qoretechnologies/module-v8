@@ -52,7 +52,7 @@
 %requires uuid
 
 module TypeScriptActionInterface {
-    version = "1.1";
+    version = "1.2";
     desc = "User module providing an API for Qore DataProvider app actions in TypeScript";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -376,6 +376,28 @@ rest_modifiers: {
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
+    @section TypeScriptActionInterface_v1_2 TypeScriptActionInterface v1.2
+    - a host can run a polling trigger for a single poll and keep the trigger's position itself, with
+      @ref TypeScriptActionInterface::TenantActionRunner::supportsPoll() "supportsPoll()",
+      @ref TypeScriptActionInterface::TenantActionRunner::startPoll() "startPoll()" and
+      @ref TypeScriptActionInterface::TenantActionRunner::waitPoll() "waitPoll()"; available for Zoom's triggers for
+      new meetings, webinars and meeting summaries (see @ref typescriptactioninterface_tenants)
+      (<a href="https://github.com/qoretechnologies/qore/issues/9877">issue 9877</a>)
+    - the catalogue protocol is version 3: the module and its JavaScript distribution (<tt>ts/dist</tt>) must be
+      installed together (see @ref typescriptactioninterfacecatalogs)
+    - every request of a tenant's action uses its call's context, also one that the action's code makes after an
+      \c await or from a timer, and a request of a program that serves no call is refused; each call and each event
+      source of a tenant runs in a new program, which is terminated and discarded when it ends, so a tenant's
+      JavaScript globals no longer persist from one call to the next (see @ref typescriptactioninterface_tenants)
+    - @b behaviour @b change: a builtin of Node.js that tenants do not get, refused while an action or an event function
+      runs, raises \c TS-TENANT-APP-UNSUPPORTED for that call; the build of an app's program and
+      @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()" record an app as unavailable
+      (see @ref typescriptactioninterface_tenants)
+    - the error of an event function of a tenant reaches a caller whose %Program has the parse option
+      \c PO_NO_PROCESS_CONTROL, where the event source ended without one
+    - an event source of a tenant that is stopped while it waits for the answer to a request gives back its program and
+      its place among the tenant's concurrent calls
+
     @section typescriptactioninterfaceupcoming Upcoming release
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
@@ -383,22 +405,12 @@ rest_modifiers: {
     - Mautic and ActiveCampaign connections use the instance URL directly, and the post-auth functions of Quickbooks
       and ZohoCRM leave the URL to the connection template
       (<a href="https://github.com/qoretechnologies/qore/issues/9852">issue 9852</a>)
-    - every request of a tenant's action uses its call's context, also one that the action's code makes after an
-      \c await or from a timer, and a request of a program that serves no call is refused; each call and each event
-      source of a tenant runs in a new program, which is terminated and discarded when it ends, so a tenant's
-      JavaScript globals no longer persist from one call to the next (see @ref typescriptactioninterface_tenants)
     - actions can override nested request fields and use JSON when an operation declares no media type, without
       changing the published REST schema or the request types of other actions
     - an answer that a library makes again from a stream of its body (<tt>new Response(stream)</tt>), as axios does if
       it has a limit for the size of a response, is read right in a tenant's program: 10 actions of the SendGrid app
       gave the text <tt>[object ReadableStream]</tt>, an empty list or nothing, 7 lists of values reported an error and
       the other 6 were empty (<a href="https://github.com/qoretechnologies/module-v8/issues/405">issue 405</a>)
-    - @b behaviour @b change: a builtin of Node.js that tenants do not get, refused while an action or an event function
-      runs, raises \c TS-TENANT-APP-UNSUPPORTED for that call; the build of an app's program and
-      @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()" record an app as unavailable
-      (see @ref typescriptactioninterface_tenants)
-    - the error of an event function of a tenant reaches a caller whose %Program has the parse option
-      \c PO_NO_PROCESS_CONTROL, where the event source ended without one
     - the error of an app's post-auth function (\c set_options_post_auth, \c set_options_post_auth_code) is raised
       as \c CONNECTION-OPTION-ERROR or \c TYPESCRIPT-POST-AUTH-ERROR with the app's display name and the function's
       own message, where it was only logged and the connection went on without the function's options, so that an
