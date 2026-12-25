@@ -7143,7 +7143,7 @@ class TSAI inherits TypeScriptActionInterface {
 
         Each string of the arguments, also in their lists and hashes, is cut at its first line before the message is
         formatted, as a format such as \c "%y" can write a line break of a string escaped, which keeps the text after
-        it on the message's first line
+        it on the message's first line; only as much of the arguments is copied as the message can have
 
         In a thread that was stopped (see isStopped()) the message is not written if the logging raises an error, and
         the code after the message runs; any other error of the logging is raised
@@ -7179,7 +7179,8 @@ class TSAI inherits TypeScriptActionInterface {
     private:internal static writeMessage(Logger::LoggerLevel level, string fmt, *list<auto> args, File out) {
         if (TSAI::forTenant()) {
             # the arguments are summarized first (see argsSummary()): the message is formatted whatever the level
-            string msg = vsprintf(fmt, TSAI::firstLines(TSAI::argsSummary(args)));
+            int left = MaxTenantMessage + 1;
+            string msg = vsprintf(fmt, TSAI::firstLines(TSAI::argsSummary(args), \left));
             msg = TSAI::firstLine(msg);
             if (msg.length() > MaxTenantMessage) {
                 msg = msg.substr(0, MaxTenantMessage) + "...";
@@ -7258,22 +7259,43 @@ class TSAI inherits TypeScriptActionInterface {
     }
 
     #! Returns the value with each string, also in its lists and hashes (keys included), cut at its first line
-    private:internal static auto firstLines(auto v) {
+    /** @param v the value
+        @param left the number of characters that the message still takes: each value has at least one; what comes
+        after them is left out
+    */
+    private:internal static auto firstLines(auto v, reference<int> left) {
         switch (v.typeCode()) {
             case NT_STRING: {
-                return TSAI::firstLine(v);
+                v = TSAI::firstLine(v.substr(0, MaxTenantMessage + 1));
+                left -= v.length() + 1;
+                return v;
             }
             case NT_LIST: {
-                return map TSAI::firstLines($1), v;
+                list<auto> rv = ();
+                foreach auto e in (v) {
+                    if (left <= 0) {
+                        break;
+                    }
+                    push rv, TSAI::firstLines(e, \left);
+                }
+                --left;
+                return rv;
             }
             case NT_HASH: {
                 hash<auto> rv = {};
                 foreach hash<auto> i in (v.pairIterator()) {
-                    rv{TSAI::firstLine(i.key)} = TSAI::firstLines(i.value);
+                    if (left <= 0) {
+                        break;
+                    }
+                    string key = TSAI::firstLine(i.key.substr(0, MaxTenantMessage + 1));
+                    left -= key.length();
+                    rv{key} = TSAI::firstLines(i.value, \left);
                 }
+                --left;
                 return rv;
             }
         }
+        --left;
         return v;
     }
 

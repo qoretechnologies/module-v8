@@ -33,10 +33,11 @@
 
 #include <sstream>
 
-QoreV8CallStack::QoreV8CallStack(v8::Isolate* isolate, const v8::TryCatch& tryCatch,
+QoreV8CallStack::QoreV8CallStack(QoreV8Program& pgm, ExceptionSink* pxsink, const v8::TryCatch& tryCatch,
         v8::Local<v8::Context> context, v8::Local<v8::Message> msg,
         QoreExternalProgramLocationWrapper& loc, std::string& code_line) {
     assert(!msg.IsEmpty());
+    v8::Isolate* isolate = pgm.getIsolate();
 
     v8::String::Utf8Value filename(isolate, msg->GetScriptOrigin().ResourceName());
     //const char* filename_string = ToCString(filename);
@@ -47,6 +48,10 @@ QoreV8CallStack::QoreV8CallStack(v8::Isolate* isolate, const v8::TryCatch& tryCa
     v8::Local<v8::Value> st_string;
     if (tryCatch.StackTrace(context).ToLocal(&st_string) &&
         st_string->IsString() && st_string.As<v8::String>()->Length() > 0) {
+        // the stack is copied as a whole, and its lines are copied again
+        if (!pgm.checkConversion(pxsink, 4 * qore_v8_utf8_length(isolate, st_string.As<v8::String>()))) {
+            return;
+        }
         v8::String::Utf8Value st(isolate, st_string);
         const char* str = strchr(*st, '\n');
         if (!str) {

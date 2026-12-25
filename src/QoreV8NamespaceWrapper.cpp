@@ -396,6 +396,7 @@ void QoreV8NamespaceWrapper::call_function(const v8::FunctionCallbackInfo<v8::Va
     int len = info.Length();
     if (len) {
         args = new QoreListNode(autoTypeInfo);
+        QoreV8Program::ConversionHelper ch(*func_data->pgm);
         for (int i = 0; i < len; ++i) {
             ValueHolder arg(func_data->pgm->getQoreValue(&xsink, info[i]), &xsink);
             if (xsink) {

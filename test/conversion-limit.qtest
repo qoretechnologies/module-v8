@@ -1,0 +1,306 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+
+%requires v8
+%requires json
+%requires QUnit
+
+%exec-class ConversionLimitTest
+
+#! The data that a restricted program returns to Qore is limited by its size in Qore
+/** The calls run in child processes with a limit of memory, so that a case without the limit fails and does not use the
+    memory of the machine.
+*/
+class ConversionLimitTest inherits QUnit::Test {
+    public {
+        #! values, errors and events over the limit of 256 MiB; see conversion-limit-catalogue.js
+        const Refused = (
+            "string-list", "string-hash", "record-list", "matrix", "nested-list", "nested-hash", "keys",
+            "empty-objects", "numbers", "dates", "functions", "holes", "holes-list", "typed-array",
+            "typed-arrays", "string-object", "getter", "sync",
+            "error-message", "error-data", "error-stack", "error-cause", "error-string", "error-to-string",
+            "error-sync",
+            "event-value", "event-queue", "event-checkpoint", "poll-value", "poll-queue", "poll-position",
+            "search-large", "create-large", "upsert-large",
+        );
+
+        #! data below the limit: the size of the data in Qore in bytes
+        const Allowed = {
+            # a file of 64 MiB in base64
+            "ok-file": 89 * 1000 * 1000,
+            "ok-list": 240 * 1024 * 1024,
+            "ok-records": 130 * 1000 * 1000,
+            "ok-map": 400,
+            "ok-buffer": 400,
+            "search-small": 190 * 1024 * 1024,
+            "create-small": 80 * 1024 * 1024,
+            "upsert-small": 80 * 1024 * 1024,
+        };
+
+        #! data below the default limit, which is refused with a smaller one
+        const TenantLimited = ("ok-list", "event-checkpoint-below", "poll-position-below");
+
+        #! the memory in MiB that a refused call can use: the limit, one copy of a large part, and the program
+        const MaxMemory = 700;
+
+        #! the limit of a child's data memory in KiB
+        const ChildMemory = 3000000;
+
+        const Src = "
+globalThis.list = (n, v) => new Array(n).fill(v);
+globalThis.text = (n) => 'x'.repeat(n);
+globalThis.call = (f, ...args) => { try { f(...args); return 'called'; } catch (err) { return String(err); } };
+globalThis.callText = (f, n, size) => call(f, ...list(n, text(size)));
+globalThis.object = (n) => ({toString() { return text(n); }});
+globalThis.fail = (n) => { throw new Error(text(n)); };
+globalThis.codes = () => ({'f': () => 1, 'l': [1, () => 1], 'n': {'g': class {}}});
+globalThis.sparse = (n) => { const l = []; l[n] = 1; return {l}; };
+globalThis.bigint = (n) => 1n << BigInt(n);
+globalThis.named = (n) => ({[text(n)]: 1});
+globalThis.types = () => ({'s': 'ab', 'i': 1, 'f': 1.5, 'b': true, 'n': null, 'd': new Date(0), 'l': [1, 'c'],
+    'h': {}});
+";
+    }
+
+    constructor() : QUnit::Test("ConversionLimit", "1.0", \ARGV) {
+        addTestCase("only a restricted program has a limit", \programTest());
+        addTestCase("the limit is that of one conversion", \boundaryTest());
+        addTestCase("the arguments of a call count together", \argumentsTest());
+        addTestCase("a string, a key and an exception count", \stringTest());
+        addTestCase("a list of JavaScript objects is converted together", \listTest());
+        addTestCase("the size of data", \sizeTest());
+        foreach string name in (Refused) {
+            addTestCase("over the limit: " + name, \refusedTest(), name);
+        }
+        foreach hash<auto> i in (Allowed.pairIterator()) {
+            addTestCase("below the limit: " + i.key, \allowedTest(), (i.key, i.value));
+        }
+        foreach string name in (TenantLimited) {
+            addTestCase("the tenants' own limit: " + name, \tenantLimitTest(), name);
+        }
+        addTestCase("events that are polled do not count any more", \eventsTest());
+        addTestCase("the message of an error below the limit", \errorTest());
+        set_return_value(main());
+    }
+
+    private JavaScriptProgram getProgram(*int limit) {
+        JavaScriptProgram p(Src, "conversion-limit.js", {"restricted": True, "roots": (get_script_dir(),)});
+        if (exists limit) {
+            p.setConversionLimit(limit);
+        }
+        return p;
+    }
+
+    #! checks that a program is refused as one over its heap cap is
+    private checkRefused(JavaScriptProgram p, string label) {
+        assertTrue(p.isTerminated(), label);
+        assertTrue(p.isOverHeap(), label);
+        assertGt(p.getConversionLimit(), p.getOverHeapSize(), label);
+        assertThrows("JAVASCRIPT-PROGRAM-ERROR", \p.getGlobal(), NOTHING, label);
+    }
+
+    programTest() {
+        JavaScriptProgram p(Src, "conversion-limit.js");
+        assertEq(0, p.getConversionLimit());
+        assertThrows("JAVASCRIPT-PROGRAM-ERROR", "only a restricted program", \p.setConversionLimit(), 1000);
+        assertEq(2000, p.getGlobal().list(2000, "x").size());
+        p = getProgram();
+        assertEq(256 * 1024 * 1024, p.getConversionLimit());
+        assertThrows("JAVASCRIPT-PROGRAM-ERROR", "greater than 0", \p.setConversionLimit(), 0);
+        assertThrows("JAVASCRIPT-PROGRAM-ERROR", "greater than 0", \p.setConversionLimit(), -1);
+        assertEq(256 * 1024 * 1024, p.getConversionLimit());
+        p.setConversionLimit(1000);
+        assertEq(1000, p.getConversionLimit());
+        # a copy has the same limit
+        assertEq(1000, p.copy().getConversionLimit());
+    }
+
+    boundaryTest() {
+        JavaScriptProgram p = getProgram();
+        list<auto> l = p.getGlobal().list(100, "abc");
+        int size = JavaScriptProgram::getDataSize(l);
+        # data of exactly the limit is converted, any number of times
+        p.setConversionLimit(size);
+        for (int i = 0; i < 10; ++i) {
+            assertEq(l, p.getGlobal().list(100, "abc"));
+        }
+        assertFalse(p.isTerminated());
+        p.setConversionLimit(size - 1);
+        assertThrows("JAVASCRIPT-VALUE-ERROR", "exceeds the program's limit of " + (size - 1),
+            sub () { p.getGlobal().list(100, "abc"); });
+        checkRefused(p, "list");
+        # the places before the only element of an array count too
+        p = getProgram(100000);
+        JavaScriptObject sparse = p.getGlobal().sparse(10000);
+        assertThrows("JAVASCRIPT-VALUE-ERROR", "exceeds the program's limit", \sparse.toData());
+        checkRefused(p, "sparse array");
+        # the same data as members of an object
+        p = getProgram(20000);
+        assertEq({"a": ("abc",)}, p.getGlobal().list(1, {"a": ("abc",)})[0].toData());
+        JavaScriptObject o = p.getGlobal().list(1, {"a": l})[0];
+        assertThrows("JAVASCRIPT-VALUE-ERROR", "exceeds the program's limit", \o.toData());
+        checkRefused(p, "object");
+    }
+
+    argumentsTest() {
+        JavaScriptProgram p = getProgram(20000);
+        int calls = 0;
+        code f = sub () { calls += argv.size(); };
+        assertEq("called", p.getGlobal().callText(f, 1, 9000));
+        assertEq("called", p.getGlobal().callText(f, 2, 9000));
+        assertEq(3, calls);
+        # the arguments of each call are below the limit, and the calls do not count together
+        try {
+            p.getGlobal().callText(f, 3, 9000);
+            fail("the call returned");
+        } catch (hash<ExceptionInfo> ex) {
+            assertRegex("^JAVASCRIPT-", ex.err);
+        }
+        # the Qore code was not called
+        assertEq(3, calls);
+        checkRefused(p, "arguments");
+    }
+
+    stringTest() {
+        hash<string, code> tests = {
+            "string": auto sub (JavaScriptObject g, int n) { return g.text(n); },
+            "toString()": auto sub (JavaScriptObject g, int n) { return g.object(n).toString(); },
+            "exception": auto sub (JavaScriptObject g, int n) { return g.fail(n); },
+            "key": auto sub (JavaScriptObject g, int n) { return g.named(n).toData(); },
+            "bigint": auto sub (JavaScriptObject g, int n) { return g.bigint(n * 5); },
+            "property list": auto sub (JavaScriptObject g, int n) { return g.named(n).getPropertyList(); },
+        };
+        foreach hash<auto> i in (tests.pairIterator()) {
+            JavaScriptProgram p = getProgram(100000);
+            try {
+                i.value(p.getGlobal(), 1000);
+                assertNeq("exception", i.key);
+            } catch (hash<ExceptionInfo> ex) {
+                assertEq("exception", i.key, sprintf("%s: %s", ex.err, ex.desc));
+                assertEq("JAVASCRIPT-EXCEPTION", ex.err);
+            }
+            assertFalse(p.isTerminated(), i.key);
+            assertThrows("JAVASCRIPT-VALUE-ERROR", "exceeds the program's limit", i.value, (p.getGlobal(), 200000));
+            checkRefused(p, i.key);
+        }
+    }
+
+    listTest() {
+        # an array is given as a list of JavaScript objects, each of which is below the limit
+        JavaScriptProgram p = getProgram(100000);
+        list<auto> l = p.getGlobal().list(20, {"a": strmul("x", 1000)});
+        assertTrue(l[0] instanceof JavaScriptObject);
+        list<auto> data = p.toData(l);
+        assertEq(20, data.size());
+        assertEq({"a": strmul("x", 1000)}, data[19]);
+        # the objects in hashes and lists, and values without objects
+        assertEq({"a": (data[0], 1), "b": "x"}, p.toData({"a": (l[0], 1), "b": "x"}));
+        assertEq((1, "a", NOTHING), p.toData((1, "a", NOTHING)));
+        assertEq(NOTHING, p.toData(NOTHING));
+        # an object of another program is not changed
+        JavaScriptObject other = getProgram().getGlobal().list(1, {"a": 1})[0];
+        assertTrue(p.toData((other,))[0] instanceof JavaScriptObject);
+        # plain data has no code and no other objects
+        auto mixed = (other, sub () {}, \getProgram(), new Mutex(), p.getGlobal().codes(), "a", now());
+        assertEq((NOTHING, NOTHING, NOTHING, NOTHING, {"f": NOTHING, "l": (1, NOTHING), "n": {"g": NOTHING}}, "a"),
+            p.toData(mixed, True)[0..5]);
+        assertEq(NT_DATE, p.toData(mixed, True)[6].typeCode());
+        assertTrue(p.toData(mixed)[4].f.callp());
+        l = p.getGlobal().list(60, {"a": strmul("x", 2000)});
+        assertThrows("JAVASCRIPT-VALUE-ERROR", "exceeds the program's limit", \p.toData(), (l,));
+        checkRefused(p, "list");
+    }
+
+    sizeTest() {
+        assertEq(0, JavaScriptProgram::getDataSize(NOTHING));
+        assertEq(0, JavaScriptProgram::getDataSize(1));
+        int empty = JavaScriptProgram::getDataSize("");
+        assertEq(empty + 100, JavaScriptProgram::getDataSize(strmul("x", 100)));
+        # the size is in bytes
+        assertEq(empty + 2, JavaScriptProgram::getDataSize("\xc3\xa4"));
+        assertEq(1000, JavaScriptProgram::getDataSize(binary(strmul("x", 1000)))
+            - JavaScriptProgram::getDataSize(binary()));
+        # a value in two places counts twice
+        list<auto> l = ("a", "b");
+        assertEq(2 * JavaScriptProgram::getDataSize(l), JavaScriptProgram::getDataSize((l, l))
+            - JavaScriptProgram::getDataSize((1, 2)));
+        # it is the size that the values of a tenant's call have, so that a call can take what another one returned
+        foreach auto v in (NOTHING, NULL, True, 1, 1.5, 1.5n, "", "abc", "\xc3\xa4", <0102>, now(), (), {}, l, (l, l),
+                {"a": 1, "key": (1, {"b": "x"}), "d": 1.5n}) {
+            assertEq(V8::SandboxCapture::copyPlainData(v).bytes, JavaScriptProgram::getDataSize(v), sprintf("%y", v));
+        }
+        # it is the size that a conversion counts
+        JavaScriptProgram p = getProgram();
+        JavaScriptObject o = p.getGlobal().types();
+        int size = JavaScriptProgram::getDataSize(o.toData());
+        p.setConversionLimit(size);
+        assertEq("ab", o.toData().s);
+        p.setConversionLimit(size - 1);
+        assertThrows("JAVASCRIPT-VALUE-ERROR", \o.toData());
+        # data nested too deeply
+        auto v = 1;
+        for (int i = 0; i < 1100; ++i) {
+            v = (v,);
+        }
+        assertThrows("JAVASCRIPT-VALUE-ERROR", "nested", \JavaScriptProgram::getDataSize(), (v,));
+        assertThrows("JAVASCRIPT-VALUE-ERROR", "nested", \getProgram().toData(), (v,));
+    }
+
+    #! runs a call in a child process
+    /** @param name the call
+        @param limit the memory limit of the tenants in MiB, if it is not the default
+    */
+    private hash<auto> run(string name, *int limit) {
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        # the limit exists only on some platforms
+        int rc;
+        string out = backquote(sprintf("(ulimit -d %d; exec %s %s/conversion-limit-child.q %s %s) 2>&1", ChildMemory,
+            qore, get_script_dir(), name, limit ?? ""), \rc);
+        *string json = (out =~ x/^(\{.*\})$/m)[0];
+        assertEq(0, rc, out.substr(0, 1000));
+        if (!json) {
+            fail(sprintf("%s: no result: %s", name, out.substr(0, 1000)));
+        }
+        return parse_json(json);
+    }
+
+    refusedTest(string name) {
+        hash<auto> rv = run(name);
+        assertEq("TS-TENANT-LIMIT", rv.err, sprintf("%y", rv));
+        assertEq("memory", rv.limit);
+        assertRegex("exceeded the tenant's memory limit$", rv.desc);
+        # the size is 0 where it is not known
+        assertGe(rv.mb, MaxMemory, sprintf("%y", rv));
+    }
+
+    allowedTest(string name, int size) {
+        hash<auto> rv = run(name);
+        assertNothing(rv.err, sprintf("%y", rv));
+        assertGe(size, rv.size);
+    }
+
+    #! the limit is that of the tenants, not the default of a restricted program, which has the same size
+    tenantLimitTest(string name) {
+        hash<auto> rv = run(name);
+        assertNothing(rv.err, sprintf("%y", rv));
+        rv = run(name, 64);
+        assertEq("TS-TENANT-LIMIT", rv.err, sprintf("%y", rv));
+        assertEq("memory", rv.limit);
+    }
+
+    eventsTest() {
+        assertEq(12, run("event-parts").count);
+    }
+
+    errorTest() {
+        hash<auto> rv = run("error-small");
+        assertEq("TS-TENANT-ACTION-ERROR", rv.err);
+        assertEq("x", rv.desc);
+    }
+}

@@ -152,6 +152,7 @@ QoreV8Program::QoreV8Program(const QoreString& source_code, const QoreString& so
     transpile_ts = opts.getKeyValue("typescript").getAsBool();
     restricted = opts.getKeyValue("restricted").getAsBool();
     if (restricted) {
+        conversion_limit.store(QORE_V8_DEFAULT_CONVERSION_LIMIT);
         if (transpile_ts) {
             xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "a restricted program cannot transpile TypeScript");
             valid = false;
@@ -394,6 +395,150 @@ int64 qore_v8_value_size(const QoreValue v) {
     return 0;
 }
 
+int64 qore_v8_data_size(const QoreValue v, ExceptionSink* xsink) {
+    switch (v.getType()) {
+        case NT_NOTHING:
+        case NT_NULL:
+        case NT_BOOLEAN:
+        case NT_INT:
+        case NT_FLOAT:
+        case NT_STRING:
+        case NT_BINARY:
+        case NT_DATE:
+        case NT_NUMBER:
+            return qore_v8_value_size(v);
+        case NT_LIST: {
+            QoreV8ValueDepthHelper depth_helper(xsink);
+            if (!depth_helper) {
+                return 0;
+            }
+            const QoreListNode* l = v.get<const QoreListNode>();
+            int64 rv = qore_v8_value_size(v) + static_cast<int64>(l->size()) * QORE_V8_ELEMENT_SIZE;
+            for (size_t i = 0, e = l->size(); i < e && !*xsink; ++i) {
+                rv += qore_v8_data_size(l->retrieveEntry(i), xsink);
+            }
+            return rv;
+        }
+        case NT_HASH: {
+            QoreV8ValueDepthHelper depth_helper(xsink);
+            if (!depth_helper) {
+                return 0;
+            }
+            int64 rv = qore_v8_value_size(v);
+            ConstHashIterator hi(v.get<const QoreHashNode>());
+            while (hi.next() && !*xsink) {
+                rv += QORE_V8_KEY_SIZE + static_cast<int64>(strlen(hi.getKey())) + qore_v8_data_size(hi.get(), xsink);
+            }
+            return rv;
+        }
+    }
+    return QORE_V8_OBJECT_SIZE;
+}
+
+QoreValue QoreV8Program::toData(QoreV8ProgramHelper& v8h, const QoreValue v, bool plain) {
+    ExceptionSink* xsink = v8h.getExceptionSink();
+    ConversionHelper ch(*this);
+    switch (v.getType()) {
+        case NT_OBJECT: {
+            const QoreObject* o = v.get<const QoreObject>();
+            ReferenceHolder<QoreV8Object> obj(o->validInstanceOf(CID_JAVASCRIPTOBJECT)
+                ? static_cast<QoreV8Object*>(o->getReferencedPrivateData(CID_JAVASCRIPTOBJECT, xsink))
+                : nullptr, xsink);
+            if (*xsink) {
+                return QoreValue();
+            }
+            if (obj && obj->getProgram() == this) {
+                return obj->toData(v8h, plain);
+            }
+            if (plain) {
+                return QoreValue();
+            }
+            break;
+        }
+        case NT_FUNCREF:
+        case NT_RUNTIME_CLOSURE:
+            if (plain) {
+                return QoreValue();
+            }
+            break;
+        case NT_LIST: {
+            QoreV8ValueDepthHelper depth_helper(xsink);
+            const QoreListNode* l = v.get<const QoreListNode>();
+            if (!depth_helper || !chargeConversion(xsink,
+                QORE_V8_CONTAINER_SIZE + static_cast<int64>(l->size()) * QORE_V8_ELEMENT_SIZE)) {
+                return QoreValue();
+            }
+            ReferenceHolder<QoreListNode> rv(new QoreListNode(autoTypeInfo), xsink);
+            for (size_t i = 0, e = l->size(); i < e; ++i) {
+                if (raiseTerminated(xsink)) {
+                    return QoreValue();
+                }
+                ValueHolder val(toData(v8h, l->retrieveEntry(i), plain), xsink);
+                if (*xsink) {
+                    return QoreValue();
+                }
+                rv->push(val.release(), xsink);
+            }
+            return rv.release();
+        }
+        case NT_HASH: {
+            QoreV8ValueDepthHelper depth_helper(xsink);
+            if (!depth_helper || !chargeConversion(xsink, QORE_V8_CONTAINER_SIZE)) {
+                return QoreValue();
+            }
+            ReferenceHolder<QoreHashNode> rv(new QoreHashNode(autoTypeInfo), xsink);
+            ConstHashIterator hi(v.get<const QoreHashNode>());
+            while (hi.next()) {
+                if (!chargeConversion(xsink, QORE_V8_KEY_SIZE + static_cast<int64>(strlen(hi.getKey())))) {
+                    return QoreValue();
+                }
+                ValueHolder val(toData(v8h, hi.get(), plain), xsink);
+                if (*xsink) {
+                    return QoreValue();
+                }
+                rv->setKeyValue(hi.getKey(), val.release(), xsink);
+            }
+            return rv.release();
+        }
+    }
+    return v.refSelf();
+}
+
+int QoreV8Program::setConversionLimit(ExceptionSink* xsink, int64 limit) {
+    if (!restricted) {
+        xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "only a restricted program has a conversion limit");
+        return -1;
+    }
+    if (limit <= 0) {
+        xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "the conversion limit must be greater than 0; got " QLLD,
+            limit);
+        return -1;
+    }
+    conversion_limit.store(limit);
+    return 0;
+}
+
+bool QoreV8Program::raiseConversionLimit(ExceptionSink* xsink) {
+    // the program is over its memory limit, and its code gets no chance to try again
+    setOverHeap(conversion_size);
+    terminate();
+    if (!*xsink) {
+        xsink->raiseException("JAVASCRIPT-VALUE-ERROR", "the converted data exceeds the program's limit of " QLLD
+            " bytes", conversion_limit.load());
+    }
+    return false;
+}
+
+QoreStringNode* QoreV8Program::getQoreString(ExceptionSink* xsink, v8::Local<v8::String> val, int64 overhead) {
+    // the length is that of the UTF-8 string: checked before the string is copied
+    if (conversion_limit
+        && !chargeConversion(xsink, overhead + qore_v8_utf8_length(isolate, val))) {
+        return nullptr;
+    }
+    v8::String::Utf8Value str(isolate, val);
+    return new QoreStringNode(*str, QCS_UTF8);
+}
+
 void QoreV8Program::raiseHeapCheckFailedError(ExceptionSink* xsink) {
     xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "the heap checks of the program cannot be run: the interrupts "
         "that run them did not run twice in a row (a function that does nothing could not be called), so the program "
@@ -591,6 +736,7 @@ QoreV8Program::QoreV8Program(ExceptionSink* xsink, const QoreV8Program& old, Qor
     transpile_ts = old.transpile_ts;
     // a copy of a restricted program is restricted as well (qoretechnologies/qore#6845)
     restricted = old.restricted;
+    conversion_limit.store(old.conversion_limit.load());
     restricted_roots = old.restricted_roots;
     {
         std::lock_guard<std::mutex> guard(old.values_m);
@@ -1048,6 +1194,15 @@ static void qore_v8_restricted_bridge(const v8::FunctionCallbackInfo<v8::Value>&
         xsink.raiseException("JAVASCRIPT-PROGRAM-ERROR", "the network bridge takes one string");
         QoreV8Program::raiseV8Exception(xsink, isolate);
         return;
+    }
+    {
+        // the request is counted before it is copied, as the data that the program returns
+        QoreV8Program::ConversionHelper ch(*pgm);
+        if (!pgm->chargeConversion(&xsink, QORE_V8_STRING_SIZE
+            + qore_v8_utf8_length(isolate, info[0].As<v8::String>()))) {
+            QoreV8Program::raiseV8Exception(xsink, isolate);
+            return;
+        }
     }
     v8::String::Utf8Value json(isolate, info[0]);
     if (!*json) {
@@ -1881,12 +2036,28 @@ int QoreV8Program::checkException(ExceptionSink* xsink, const v8::TryCatch& tryC
         }
 
         // convert to a string
-        v8::String::Utf8Value exception(isolate, ex);
+        v8::Local<v8::Context> context(isolate->GetCurrentContext());
+        QoreV8Program& self = const_cast<QoreV8Program&>(*this);
+        // all parts of the exception count together
+        ConversionHelper ch(self);
+        SimpleRefHolder<QoreStringNode> desc;
+        {
+            // the exception of toString() is ignored: the exception that is converted is the one to raise
+            v8::TryCatch string_catch(isolate);
+            v8::Local<v8::String> exstr;
+            if (ex->ToString(context).ToLocal(&exstr)) {
+                desc = self.getQoreString(xsink, exstr);
+                if (!desc) {
+                    return -1;
+                }
+            }
+        }
         if (runs_code && raiseTerminated(xsink)) {
             return -1;
         }
-
-        v8::Local<v8::Context> context(isolate->GetCurrentContext());
+        if (!desc) {
+            desc = new QoreStringNode(QCS_UTF8);
+        }
 
         // convert to a Qore value; the program's process.env object is left out (see isRedactedEnv())
         ValueHolder arg(xsink);
@@ -1909,16 +2080,17 @@ int QoreV8Program::checkException(ExceptionSink* xsink, const v8::TryCatch& tryC
 
         v8::Local<v8::Message> msg = tryCatch.Message();
         if (msg.IsEmpty()) {
-            xsink->raiseException("JAVASCRIPT-EXCEPTION", new QoreStringNode(*exception));
+            xsink->raiseException("JAVASCRIPT-EXCEPTION", desc.release());
             return -1;
         }
-
-        SimpleRefHolder<QoreStringNode> desc(new QoreStringNode(*exception));
 
         // add Java call stack to Qore call stack
         QoreExternalProgramLocationWrapper loc;
         std::string code_line;
-        QoreV8CallStack stack(isolate, tryCatch, context, msg, loc, code_line);
+        QoreV8CallStack stack(self, xsink, tryCatch, context, msg, loc, code_line);
+        if (*xsink) {
+            return -1;
+        }
 
         if (!code_line.empty()) {
             if (!desc->empty()) {
@@ -1935,6 +2107,7 @@ int QoreV8Program::checkException(ExceptionSink* xsink, const v8::TryCatch& tryC
 
 QoreValue QoreV8Program::getQoreValue(ExceptionSink* xsink, v8::Local<v8::Value> val) {
     v8::Local<v8::Context> context = ctx.Get(isolate);
+    ConversionHelper ch(*this);
 
     const v8::TryCatch tryCatch(isolate);
     if (val->IsInt32() || val->IsUint32()) {
@@ -1960,7 +2133,12 @@ QoreValue QoreV8Program::getQoreValue(ExceptionSink* xsink, v8::Local<v8::Value>
         if (lossless) {
             return v;
         }
-        // Convert the result to a UTF8 string; there is none if the conversion was stopped with the program
+        // Convert the result to a UTF8 string, with at most 20 digits for each 64-bit word; there is none if the
+        // conversion was stopped with the program
+        const int64 words = bi->WordCount();
+        if (!checkConversion(xsink, 20 * words) || !chargeConversion(xsink, QORE_V8_SCALAR_SIZE + 8 * words)) {
+            return QoreValue();
+        }
         v8::String::Utf8Value utf8(isolate, val);
         if (!*utf8) {
             if (!raiseTerminated(xsink)) {
@@ -1978,8 +2156,7 @@ QoreValue QoreV8Program::getQoreValue(ExceptionSink* xsink, v8::Local<v8::Value>
     }
 
     if (val->IsString()) {
-        v8::String::Utf8Value str(isolate, val);
-        return new QoreStringNode(*str, QCS_UTF8);
+        return getQoreString(xsink, val.As<v8::String>());
     }
 
     if (val->IsNumber()) {
@@ -2007,6 +2184,11 @@ QoreValue QoreV8Program::getQoreValue(ExceptionSink* xsink, v8::Local<v8::Value>
         if (!qore_v8_check_array_length(array->Length(), xsink)) {
             return QoreValue();
         }
+        // the length counts also for an array with holes
+        if (!chargeConversion(xsink,
+            QORE_V8_CONTAINER_SIZE + static_cast<int64>(array->Length()) * QORE_V8_ELEMENT_SIZE)) {
+            return QoreValue();
+        }
         ReferenceHolder<QoreListNode> rv(new QoreListNode(autoTypeInfo), xsink);
         for (uint32_t i = 0, e = array->Length(); i < e; ++i) {
             v8::MaybeLocal<v8::Value> val = array->Get(context, i);
@@ -2030,7 +2212,14 @@ QoreValue QoreV8Program::getQoreValue(ExceptionSink* xsink, v8::Local<v8::Value>
 
     // a Date is a point in time, not an object of properties (qoretechnologies/qore#8376)
     if (val->IsDate()) {
+        if (!chargeConversion(xsink, QORE_V8_SCALAR_SIZE)) {
+            return QoreValue();
+        }
         return getQoreDate(xsink, val.As<v8::Date>());
+    }
+
+    if (val->IsObject() && !chargeConversion(xsink, QORE_V8_OBJECT_SIZE)) {
+        return QoreValue();
     }
 
     if (val->IsPromise()) {
@@ -2545,6 +2734,8 @@ static void call_callref(const v8::FunctionCallbackInfo<v8::Value>& info) {
     int len = info.Length();
     if (len) {
         args = new QoreListNode(autoTypeInfo);
+        // the arguments of a call count together
+        QoreV8Program::ConversionHelper ch(*cbinfo->pgm);
         for (int i = 0; i < len; ++i) {
             ValueHolder arg(cbinfo->pgm->getQoreValue(&xsink, info[i]), &xsink);
             if (xsink) {
@@ -2982,6 +3173,14 @@ int QoreV8Program::convertObjectArgs(ExceptionSink* xsink, const std::vector<con
         return 0;
     }
 
+    // all arguments of the call count together, also those that were converted before (see ConversionHelper)
+    ConversionHelper ch(*this);
+    if (conversion_limit) {
+        int64 size = qore_v8_data_size(args, xsink);
+        if (*xsink || !chargeConversion(xsink, size)) {
+            return -1;
+        }
+    }
     for (size_t pos : convert) {
         v8::Local<v8::Value> v = info[static_cast<int>(pos)];
         ValueHolder data(xsink);

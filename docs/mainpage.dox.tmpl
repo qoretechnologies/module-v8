@@ -70,6 +70,8 @@
     - a call can be ended from another thread with @ref V8::JavaScriptProgram::terminate() "terminate()" (a time
       limit), or by a heap check with @ref V8::JavaScriptProgram::requestHeapCheck() "requestHeapCheck()" (a memory
       limit); the program cannot be used any more then
+    - the data that it returns to %Qore is limited by its size in %Qore
+      (@ref V8::JavaScriptProgram::setConversionLimit() "setConversionLimit()"); other programs have no such limit
 
     @section v8qlibmodules Qore User Modules
 

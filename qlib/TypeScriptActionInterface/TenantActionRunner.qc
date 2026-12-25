@@ -84,6 +84,10 @@ public hashdecl TsTenantLimits {
     #! the heap cap of a tenant's program, in bytes
     /** The values that a call gives the program have the same limit of their own; all the values of a call count
         together (see @ref tenant_plain_data "the plain-data rule")
+
+        The data that a call or an event source returns has the same limit of its own: that of one conversion, of the
+        records that a call collects, and of the events that wait for a poll (see
+        @ref V8::JavaScriptProgram::setConversionLimit() "JavaScriptProgram::setConversionLimit()")
     */
     int heap_limit = 256 * 1024 * 1024;
 
@@ -2836,6 +2840,8 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         # time limit, so that work that the call left (a timer, a request in flight on another thread) ends now, not
         # when the last reference of the program goes; declared first, so that it runs last
         on_exit js.terminate();
+        js.setConversionLimit(heap_limit);
+        work.max_size = heap_limit;
         Counter done(1);
         date deadline = now_us() + milliseconds(to_ms);
         background sub () {
@@ -2855,12 +2861,24 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             if (work.drain) {
                 rv = TenantActionRunner::drainRecords(work, rv);
             }
-            return {"result": TenantActionRunner::plainData(rv)};
+            # an array is a list of JavaScript objects: they are converted together, in the limit of one conversion; the
+            # conversion ends with the program
+            return {"result": js.toData(rv, True)};
         } catch (hash<ExceptionInfo> ex) {
             if (js.isTerminated()) {
                 return {"terminated": True, "over_heap": js.isOverHeap()};
             }
             return {"error": ex};
+        }
+    }
+
+    #! Adds the size of data that a call keeps from more than one conversion, and refuses it over the memory limit
+    /** The program checks the size of each conversion itself (see execCall())
+    */
+    private:internal static addDataSize(reference<int> size, auto data, int max) {
+        size += V8::JavaScriptProgram::getDataSize(data);
+        if (size > max) {
+            throw ErrorLimit, "the call exceeded the tenant's memory limit", {"limit": "memory", "max": max};
         }
     }
 
@@ -2884,13 +2902,16 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         switch (req.code) {
             case DPAT_FIND: {
                 list<hash<auto>> rv = ();
+                int size = 0;
                 AbstractDataProviderRecordIterator i = prov.tenantSearch(req.where, req.options);
                 while (i.next()) {
                     if (rv.size() == max) {
                         throw ErrorLimit, sprintf("the search returns more than %d records", max),
                             {"limit": "records", "max": max};
                     }
-                    rv += i.getValue();
+                    hash<auto> record = i.getValue();
+                    TenantActionRunner::addDataSize(\size, record, work.max_size);
+                    rv += record;
                 }
                 return rv;
             }
@@ -2900,11 +2921,25 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             }
             case DPAT_CREATE: {
                 TenantActionRunner::checkRecordCount(req.records, max);
-                return map prov.createRecord($1, req.options), req.records;
+                int size = 0;
+                list<auto> rv = ();
+                foreach hash<auto> record in (req.records) {
+                    auto result = prov.createRecord(record, req.options);
+                    TenantActionRunner::addDataSize(\size, result, work.max_size);
+                    push rv, result;
+                }
+                return rv;
             }
             case DPAT_UPSERT: {
                 TenantActionRunner::checkRecordCount(req.records, max);
-                return map prov.upsertRecord($1, req.options), req.records;
+                int size = 0;
+                list<auto> rv = ();
+                foreach hash<auto> record in (req.records) {
+                    auto result = prov.upsertRecord(record, req.options);
+                    TenantActionRunner::addDataSize(\size, result, work.max_size);
+                    push rv, result;
+                }
+                return rv;
             }
             case DPAT_UPDATE:
                 return prov.updateRecords(req.set, req.where, req.options);
@@ -2924,6 +2959,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         api.label += " (records)";
         api.async_call = get_records;
         int count = 0;
+        int size = 0;
         while (True) {
             auto block = TsaiProcessState::Internal.execAsyncValueDirect(NOTHING, api, (work.args[0], 1000));
             if (block.typeCode() != NT_HASH || !block.firstValue().lsize()) {
@@ -2934,6 +2970,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                 throw ErrorLimit, sprintf("the search returns more than %d records", work.max_records),
                     {"limit": "records", "max": work.max_records};
             }
+            TenantActionRunner::addDataSize(\size, block, work.max_size);
             blocks += block;
         }
         return blocks;
@@ -3917,6 +3954,9 @@ class TenantEventSource {
         Mutex m();
         Condition cond();
         list<hash<auto>> events = ();
+        #! the size of each queued event in bytes, and of all
+        list<int> event_sizes = ();
+        int queued_size = 0;
         bool running = False;
         bool stop_flag = False;
         bool in_request = False;
@@ -3955,6 +3995,7 @@ class TenantEventSource {
         # the watchdog ends as well if the function's thread cannot be started
         on_error done.dec();
         V8::JavaScriptProgram js = pgm.pgm;
+        js.setConversionLimit(heap_limit);
         # the heap cap: there is no time limit
         background sub () {
             while (done.waitForZero(100ms)) {
@@ -4082,12 +4123,11 @@ class TenantEventSource {
                         return checkpoint;
                     },
                     "set": sub (auto state) {
-                        if (state instanceof JavaScriptObject) {
-                            state = cast<JavaScriptObject>(state).toData();
-                        }
+                        # converted without the lock: the conversion can run code of the program
+                        state = pgm.pgm.toData(state, True);
                         m.lock();
                         on_exit m.unlock();
-                        checkpoint = TenantActionRunner::plainData(state);
+                        checkpoint = state;
                         checkpoint_new = True;
                         cond.broadcast();
                     },
@@ -4098,8 +4138,13 @@ class TenantEventSource {
 
     #! Returns the error of an event function that exceeded the tenant's memory limit, and logs it
     static hash<ExceptionInfo> heapError(string app, string tenant, int heap_limit, int used) {
-        TSAI::error("tenant %y: the event function of app %y used %d bytes of heap after a collection, over the cap "
-            "of %d bytes; it is stopped", tenant, app, used, heap_limit);
+        TSAI::error("tenant %y: the event function of app %y used %d bytes of memory, over the cap of %d bytes; it is "
+            "stopped", tenant, app, used, heap_limit);
+        return TenantEventSource::getHeapError(heap_limit);
+    }
+
+    #! Returns the error of an event function that exceeded the tenant's memory limit
+    static hash<ExceptionInfo> getHeapError(int heap_limit) {
         return <ExceptionInfo>{"err": TenantActionRunner::ErrorLimit,
             "desc": "the event function exceeded the tenant's memory limit",
             "arg": {"limit": "memory", "max": heap_limit}};
@@ -4107,9 +4152,10 @@ class TenantEventSource {
 
     #! Queues an event; on overflow, stops the source and records the error
     private:internal emit(auto o) {
-        if (o instanceof JavaScriptObject) {
-            o = cast<JavaScriptObject>(o).toData();
-        }
+        # converted without the lock: the conversion can run code of the program
+        V8::JavaScriptProgram js = pgm.pgm;
+        o = js.toData(o, True);
+        int size = V8::JavaScriptProgram::getDataSize(o);
         m.lock();
         on_exit m.unlock();
         if (stop_flag) {
@@ -4123,12 +4169,21 @@ class TenantEventSource {
                 "desc": sprintf("the event source queued %d events, its limit, and was stopped", max_queued),
                 "arg": {"limit": "events", "max": max_queued}};
             stop_flag = True;
-            V8::JavaScriptProgram js = pgm.pgm;
             js.terminate();
             cond.broadcast();
             return;
         }
-        events += TenantActionRunner::plainData(o);
+        # the queued events count together: the program checks the size of each one only
+        if (queued_size + size > heap_limit) {
+            error = TenantEventSource::heapError(app, tenant, heap_limit, queued_size + size);
+            stop_flag = True;
+            js.terminate();
+            cond.broadcast();
+            return;
+        }
+        events += o;
+        event_sizes += size;
+        queued_size += size;
         cond.broadcast();
     }
 
@@ -4139,6 +4194,7 @@ class TenantEventSource {
             cond.wait(m, wait);
         }
         list<hash<auto>> rv = extract events, 0, max;
+        map queued_size -= $1, (extract event_sizes, 0, max);
         # the error comes after the source's events: only when none is queued
         if (!rv && !events && error) {
             hash<ExceptionInfo> ex = remove error;
@@ -4275,6 +4331,7 @@ class TenantPoll inherits TenantEventSource {
         *hash<auto> old_call = _tenant_call;
         _tenant_call = call;
         on_exit _tenant_call = old_call;
+        cast<V8::JavaScriptProgram>(pgm.pgm).setConversionLimit(heap_limit);
         TsaiProcessState::Internal.execAsyncValueDirect(NOTHING, api, (dctx,
             sub (auto o) {
                 emit(o);
@@ -4498,13 +4555,29 @@ class TenantPoll inherits TenantEventSource {
 
     #! Takes an event of the function
     private:internal emit(auto o) {
-        if (o instanceof JavaScriptObject) {
-            o = cast<JavaScriptObject>(o).toData();
+        *V8::JavaScriptProgram js = pgm.pgm;
+        if (!js) {
+            # the poll has ended
+            return;
         }
+        # converted without the lock: the conversion can run code of the program
+        o = js.toData(o, True);
+        int size = V8::JavaScriptProgram::getDataSize(o);
+        int used = takeEvent(o, size);
+        if (used) {
+            # without the lock, as in end()
+            TenantEventSource::heapError(app, tenant, heap_limit, used);
+        }
+    }
+
+    #! Takes the data of an event
+    /** @return 0, or the size of the events if they are larger than the tenant's memory limit, which ends the poll
+    */
+    private:internal int takeEvent(auto o, int size) {
         m.lock();
         on_exit m.unlock();
         if (stop_flag || ended) {
-            return;
+            return 0;
         }
         if (o.typeCode() != NT_HASH) {
             throw "INVALID-EVENT-DATA", sprintf("an event must be an object; got %y", o.fullType());
@@ -4514,21 +4587,32 @@ class TenantPoll inherits TenantEventSource {
             cutLocked(<ExceptionInfo>{"err": TenantActionRunner::ErrorContext,
                 "desc": sprintf("the trigger of app %y delivered more than the %d events of the poll", app,
                     max_events)});
-            return;
+            return 0;
         }
-        events += TenantActionRunner::plainData(o);
+        # the events of the poll count together: the program checks the size of each one only
+        if (queued_size + size > heap_limit) {
+            cutLocked(TenantEventSource::getHeapError(heap_limit));
+            return queued_size + size;
+        }
+        events += o;
+        queued_size += size;
+        return 0;
     }
 
     #! Takes the position of the function, which covers the events delivered so far
     private:internal setPosition(auto state, auto more) {
-        if (state instanceof JavaScriptObject) {
-            state = cast<JavaScriptObject>(state).toData();
+        *V8::JavaScriptProgram js = pgm.pgm;
+        if (!js) {
+            # the poll has ended
+            return;
         }
+        # converted without the lock: the conversion can run code of the program
+        state = js.toData(state, True);
         if (state.typeCode() != NT_HASH) {
             throw "INVALID-POSITION", sprintf("a position must be an object; got %y", state.fullType());
         }
         # checked as in startPoll(), which gets it back
-        hash<auto> position = TsaiProcessState::Internal.runnerPositionCopy(TenantActionRunner::plainData(state));
+        hash<auto> position = TsaiProcessState::Internal.runnerPositionCopy(state);
         m.lock();
         on_exit m.unlock();
         if (stop_flag || ended) {

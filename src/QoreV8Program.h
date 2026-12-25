@@ -127,6 +127,12 @@ static inline int qore_v8_check_stack(ExceptionSink* xsink, size_t margin = QORE
 */
 DLLLOCAL int64 qore_v8_value_size(const QoreValue v);
 
+//! the memory that converted data can use in a restricted program, unless setConversionLimit() sets another limit
+#define QORE_V8_DEFAULT_CONVERSION_LIMIT (256ll * 1024 * 1024)
+
+//! an object or a call reference
+#define QORE_V8_OBJECT_SIZE 1400
+
 //! Counts the levels of the value being converted in the current thread, and checks the thread's stack
 /** A conversion of a list, a hash, an array or an object creates one for each level; a value nested more than
     QORE_V8_MAX_VALUE_DEPTH levels deep is refused with \c JAVASCRIPT-VALUE-ERROR, and a thread whose stack is nearly
@@ -197,6 +203,7 @@ struct QoreV8MethodData;
 struct QoreV8FunctionData;
 struct QoreV8MemberHandlerData;
 class QoreV8Program;
+class QoreV8ProgramHelper;
 
 //! The data of a JavaScript function made from Qore code, which the function owns with one owner on the Qore side
 /** A JavaScript function can outlive the %Qore object or the thread data that made it: the function, whose weak
@@ -502,6 +509,65 @@ public:
     DLLLOCAL bool isRedactedEnv(v8::Local<v8::Object> obj) const {
         return exception_conversions && !env_object.IsEmpty() && obj->StrictEquals(env_object.Get(isolate));
     }
+
+    //! Sets the memory that the data of one conversion can use in %Qore; only for a restricted program
+    DLLLOCAL int setConversionLimit(ExceptionSink* xsink, int64 limit);
+
+    //! Returns the memory that the data of one conversion can use in %Qore, or 0 for no limit
+    DLLLOCAL int64 getConversionLimit() const {
+        return conversion_limit.load();
+    }
+
+    //! Converts the JavaScript objects of this program in lists and hashes to data in one conversion
+    /** @param plain leave out what is not data: functions, and other objects than those of the program
+    */
+    DLLLOCAL QoreValue toData(QoreV8ProgramHelper& v8h, const QoreValue v, bool plain = false);
+
+    //! Adds memory to the size of the current conversion before it is allocated
+    /** Data over the limit terminates the program, as a heap check that finds the cap exceeded, and raises an exception
+
+        @return true if the data can be converted
+    */
+    DLLLOCAL bool chargeConversion(ExceptionSink* xsink, int64 bytes) {
+        if (!conversion_limit) {
+            return true;
+        }
+        assert(conversion_depth > 0);
+        conversion_size += bytes;
+        return conversion_size <= conversion_limit || raiseConversionLimit(xsink);
+    }
+
+    //! Checks memory that the current conversion will need, without adding it to its size
+    DLLLOCAL bool checkConversion(ExceptionSink* xsink, int64 bytes) {
+        return !conversion_limit || conversion_size + bytes <= conversion_limit || chargeConversion(xsink, bytes);
+    }
+
+    //! Converts a string to a %Qore string; \a overhead is the size of the string without its bytes
+    DLLLOCAL QoreStringNode* getQoreString(ExceptionSink* xsink, v8::Local<v8::String> str,
+            int64 overhead = QORE_V8_STRING_SIZE);
+
+    //! One conversion: the values converted in its lifetime, also in nested helpers, count together
+    /** Used by a thread that holds the program's isolate
+    */
+    class ConversionHelper {
+    public:
+        DLLLOCAL ConversionHelper(QoreV8Program& pgm) : pgm(pgm) {
+            if (!pgm.conversion_depth++) {
+                pgm.conversion_size = 0;
+            }
+        }
+
+        DLLLOCAL ~ConversionHelper() {
+            assert(pgm.conversion_depth > 0);
+            --pgm.conversion_depth;
+        }
+
+        ConversionHelper(const ConversionHelper&) = delete;
+        ConversionHelper& operator=(const ConversionHelper&) = delete;
+
+    private:
+        QoreV8Program& pgm;
+    };
 
     //! Marks the conversion of a JavaScript exception to a %Qore value for its lifetime; see isRedactedEnv()
     class ExceptionConversionHelper {
@@ -886,6 +952,14 @@ protected:
     v8::Global<v8::Value> uncaught_error;
     //! the number of JavaScript exceptions being converted to Qore values (all in the thread holding the isolate)
     mutable int exception_conversions = 0;
+    //! the memory that the data of one conversion can use, in bytes, or 0 for no limit
+    std::atomic<int64> conversion_limit{0};
+    //! the helpers of the current conversion, and the size of its data; used with the isolate held
+    int conversion_depth = 0;
+    int64 conversion_size = 0;
+
+    //! Terminates the program and raises an exception: the data of a conversion is over the limit; returns false
+    DLLLOCAL bool raiseConversionLimit(ExceptionSink* xsink);
 
     QoreObject* self = nullptr;
     QoreProgram* qpgm = getProgram();
@@ -1099,7 +1173,7 @@ protected:
 
 class QoreV8CallStack : public QoreCallStack {
 public:
-    DLLLOCAL QoreV8CallStack(v8::Isolate* isolate, const v8::TryCatch& tryCatch,
+    DLLLOCAL QoreV8CallStack(QoreV8Program& pgm, ExceptionSink* pxsink, const v8::TryCatch& tryCatch,
             v8::Local<v8::Context> context, v8::Local<v8::Message> msg,
             QoreExternalProgramLocationWrapper& loc, std::string& code_line);
 };
@@ -1451,5 +1525,17 @@ private:
     v8::Isolate* isolate;
     QoreV8Program* pgm;
 };
+
+//! Returns the length of a string in UTF-8 in bytes
+static inline int64 qore_v8_utf8_length(v8::Isolate* isolate, v8::Local<v8::String> str) {
+#if V8_MAJOR_VERSION > 13 || (V8_MAJOR_VERSION == 13 && V8_MINOR_VERSION >= 6)
+    return static_cast<int64>(str->Utf8LengthV2(isolate));
+#else
+    return str->Utf8Length(isolate);
+#endif
+}
+
+//! Returns the memory that data uses in %Qore, counted as the conversions of restricted programs count it
+DLLLOCAL int64 qore_v8_data_size(const QoreValue v, ExceptionSink* xsink);
 
 #endif

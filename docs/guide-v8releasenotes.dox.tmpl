@@ -69,6 +69,13 @@
       the program are reset with the isolate's lock held, the Qore values that the program releases are released
       after its destruction, and the module's shutdown waits for a destruction in progress before it frees the
       program's environment
+    - the data that a restricted program returns to %Qore has a limit, which is checked while the data is converted
+      (@ref V8::JavaScriptProgram::setConversionLimit() "JavaScriptProgram::setConversionLimit()", 256 MiB by default);
+      for the calls and the event sources of tenants it is their memory limit (\c heap_limit), also for the records
+      that a call collects and the events that wait for a poll
+    - added @ref V8::JavaScriptProgram::toData() "JavaScriptProgram::toData()",
+      @ref V8::JavaScriptProgram::getConversionLimit() "JavaScriptProgram::getConversionLimit()" and
+      @ref V8::JavaScriptProgram::getDataSize() "JavaScriptProgram::getDataSize()"
     - a plain JavaScript object passed to a %Qore function, constructor or method that takes a \c hash is now passed as a
       \c hash (see @ref v8javascript_javascript_objects_as_hashes); it was passed as a @ref V8::JavaScriptObject,
       which no such parameter accepts, so JavaScript code could not call these %Qore APIs
