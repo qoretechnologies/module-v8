@@ -1,0 +1,286 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+%modern
+%no-child-restrictions
+%requires qore >= 3.0
+%requires QUnit
+%requires json
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires DataProvider
+%exec-class TenantResponseLimitTest
+
+#! A server that answers each path with the bytes that are set for it
+class RawServer {
+    private {
+        Socket listener();
+        Counter running();
+        bool stopped;
+        hash<string, hash<auto>> answers;
+        Mutex lck();
+    }
+
+    public {
+        int port;
+    }
+
+    constructor() {
+        listener.bindINET("127.0.0.1", 0, True);
+        listener.listen();
+        port = listener.getSocketInfo().port;
+        running.inc();
+        background serve();
+    }
+
+    stop() {
+        stopped = True;
+        running.waitForZero();
+        listener.close();
+    }
+
+    #! sets the answer of a path and returns its URL
+    /** @param path the path without its slash
+        @param status the status
+        @param headers the headers
+        @param body the bytes after the headers
+        @param hold how long the connection stays open after the last byte, if the client does not close it
+    */
+    string set(string path, int status, hash<auto> headers, *binary body, *date hold) {
+        string head = sprintf("HTTP/1.1 %d Test\r\nConnection: close\r\n", status);
+        map head += sprintf("%s: %s\r\n", $1.key, $1.value), headers.pairIterator();
+        AutoLock al(lck);
+        answers{path} = {"bytes": binary(head + "\r\n") + (body ?? binary()), "hold": hold};
+        return sprintf("http://127.0.0.1:%d/%s", port, path);
+    }
+
+    private serve() {
+        on_exit running.dec();
+        while (!stopped) {
+            *Socket s = listener.accept(100ms);
+            if (!s) {
+                continue;
+            }
+            try {
+                hash<auto> h = s.readHTTPHeader(5s);
+                *hash<auto> answer;
+                {
+                    AutoLock al(lck);
+                    answer = answers{h.path.substr(1)};
+                }
+                s.send(answer.bytes ?? binary("HTTP/1.1 500 No Answer\r\nContent-Length: 0\r\n\r\n"));
+                if (answer.hold) {
+                    # returns when the client closes the connection
+                    s.recv(1, answer.hold);
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                # the client is gone
+            }
+            s.close();
+        }
+    }
+}
+
+#! The size limit of a response applies while the body is received and unpacked
+class TenantResponseLimitTest inherits QUnit::Test {
+    public {
+        const Source = "%modern
+%requires TypeScriptActionInterface
+auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
+    return conn.getDataProvider().getChildProviderEx('go').doRequest();
+}
+";
+        #! the limit, as the documentation gives it
+        const MaxBytes = 64 * 1024 * 1024;
+
+        #! the error that the program gets
+        const SizeError = "TS-TENANT-LIMIT: the response exceeds the size limit";
+
+        #! Qore's compression algorithms by the coding of the header
+        const Codings = {
+            "gzip": "gzip",
+            "deflate": "zlib",
+            "br": "br",
+            "zstd": "zstd",
+            "bzip2": "bzip2",
+        };
+
+        #! the ways that the end of a response without compression is given
+        const PlainEnds = ("length", "end of the connection", "chunks");
+    }
+
+    private {
+        # static: the host's code that the module keeps must not hold the test object
+        static JavaScriptProgramPool catalogue_pool;
+        RawServer server();
+    }
+
+    constructor() : QUnit::Test("TenantResponseLimit", "1.0", \ARGV) {
+        addTestCase("a response as large as the limit", \limitTest());
+        addTestCase("a response larger than the limit", \overLimitTest());
+        addTestCase("a response that goes on after the limit", \endlessTest());
+        addTestCase("a redirect with a body", \redirectTest());
+        addTestCase("the memory for a response much larger than the limit", \memoryTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/tenant-response-limit.js";
+        catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), catalogue_pool);
+        TypeScriptActionInterface::initApp("limit-test", True);
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            return {"tenant": "a", "connection": conn.name,
+                "conn_opts": conn.getRealOptions() + {"url": "https://conn.example.com"}};
+        });
+    }
+
+    globalTearDown() {
+        server.stop();
+    }
+
+    #! makes the request as a tenant's code
+    private hash<auto> run(string url, string method = "GET") {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(Source, "run");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            call_object_method(sm, "setIsolationDomain", "a");
+        }
+        p.setSandboxManager(sm);
+        TypeScriptAppRestConnection conn({"name": "a-one", "url": "tsrest-limit-test://conn.example.com",
+            "opts": {"request": make_json({"url": url, "method": method})}});
+        return p.callFunction("run", conn);
+    }
+
+    #! returns a body that unpacks to the given size
+    private static binary packedSize(string alg, int size) {
+        BinaryOutputStream bos();
+        TransformOutputStream tos(bos, get_compressor(alg));
+        binary part = binary(strmul(" ", 1024 * 1024));
+        for (int left = size; left > 0; left -= part.size()) {
+            tos.write(left < part.size() ? part.substr(0, left) : part);
+        }
+        tos.close();
+        return bos.getData();
+    }
+
+    #! returns the first chunk of a body with the given size, without the end of the body
+    private static binary chunk(int size) {
+        return binary(sprintf("%x\r\n", size)) + binary(strmul(" ", size)) + binary("\r\n");
+    }
+
+    #! returns the headers and the body of a response that is not compressed, by the way that its end is given
+    private static list<auto> plainForm(string end, int size) {
+        switch (end) {
+            case "length":
+                return ({"Content-Length": size}, binary(strmul(" ", size)));
+            case "end of the connection":
+                return ({}, binary(strmul(" ", size)));
+            case "chunks":
+                return ({"Transfer-Encoding": "chunked"},
+                    chunk(1000) + chunk(size - 1000) + binary("0\r\n\r\n"));
+        }
+        throw "ERROR", end;
+    }
+
+    limitTest() {
+        binary body = packedSize(Codings.gzip, MaxBytes);
+        string url = server.set("m", 200, {"Content-Encoding": "gzip", "Content-Length": body.size()}, body);
+        assertEq({"status": 200, "size": MaxBytes}, run(url));
+        # one body after the other: each is as large as the limit
+        foreach string end in (PlainEnds) {
+            list<auto> form = plainForm(end, MaxBytes);
+            assertEq({"status": 200, "size": MaxBytes}, run(server.set("m", 200, form[0], form[1])), end);
+        }
+        # the size of a file that is not sent
+        url = server.set("m", 200, {"Content-Length": MaxBytes * 10});
+        assertEq({"status": 200, "size": 0}, run(url, "HEAD"), "HEAD");
+        # the limit is the one that the host's code reads
+        assertEq(MaxBytes, TenantActionRunner::MaxResponseBytes);
+    }
+
+    overLimitTest() {
+        int size = MaxBytes + 1;
+        foreach hash<auto> i in (Codings.pairIterator()) {
+            binary body = packedSize(i.value, size);
+            foreach int status in (200, 500) {
+                string url = server.set("m", status, {"Content-Encoding": i.key, "Content-Length": body.size()}, body);
+                assertEq({"error": SizeError}, run(url), sprintf("%s, status %d", i.key, status));
+            }
+        }
+        foreach string end in (PlainEnds) {
+            list<auto> form = plainForm(end, size);
+            foreach int status in (200, 500) {
+                assertEq({"error": SizeError}, run(server.set("m", status, form[0], form[1])),
+                    sprintf("%s, status %d", end, status));
+            }
+        }
+        # the next request of the program's tenant is not affected
+        assertEq({"status": 200, "size": 2}, run(server.set("m", 200, {"Content-Length": 2}, binary("{}"))));
+    }
+
+    #! the request does not wait for the end of a body that is too large already
+    endlessTest() {
+        foreach string end in ("chunks", "end of the connection") {
+            string url = end == "chunks"
+                ? server.set("m", 200, {"Transfer-Encoding": "chunked"}, chunk(MaxBytes + 1), 1m)
+                : server.set("m", 200, {}, binary(strmul(" ", MaxBytes + 1)), 1m);
+            date start = now_us();
+            assertEq({"error": SizeError}, run(url), end);
+            assertTrue(now_us() - start < 45s, end + ": refused before the server ends the response");
+        }
+    }
+
+    #! the body of a redirect is not given to the program, and it is received
+    redirectTest() {
+        hash<auto> to = {"Location": server.set("end", 200, {"Content-Length": 2}, binary("{}"))};
+        binary body = binary("moved");
+        assertEq({"status": 200, "size": 2},
+            run(server.set("r", 302, to + {"Content-Length": body.size()}, body)), "a small body");
+        body = packedSize(Codings.gzip, MaxBytes + 1);
+        assertEq({"error": SizeError}, run(server.set("r", 302, to + {
+            "Content-Encoding": "gzip",
+            "Content-Length": body.size(),
+        }, body)), "a body larger than the limit");
+    }
+
+    #! the kernel forgets the highest memory use of this process, so that peak() starts with the use of now
+    private static bool resetPeak() {
+        int rc;
+        backquote(sprintf("echo 5 2>/dev/null > /proc/%d/clear_refs", getpid()), \rc);
+        return !rc;
+    }
+
+    #! returns the highest memory use of this process since resetPeak(), in bytes
+    private static int peak() {
+        # a file of the kernel, which has no size
+        string status = backquote(sprintf("cat /proc/%d/status", getpid()));
+        return ((status =~ x/^VmHWM:\s+([0-9]+) kB$/m)[0] ?? "0").toInt() * 1024;
+    }
+
+    #! a compressed response is refused while it is unpacked, and not when all of it is unpacked
+    memoryTest() {
+        if (!is_readable("/proc/self/status") || !resetPeak()) {
+            testSkip("the highest memory use of a process cannot be reset here");
+        }
+        foreach hash<auto> i in (Codings{"gzip", "br", "zstd"}.pairIterator()) {
+            binary body = packedSize(i.value, 6 * MaxBytes);
+            string url = server.set("m", 200, {"Content-Encoding": i.key, "Content-Length": body.size()}, body);
+            # packing the body took memory as well
+            resetPeak();
+            int before = peak();
+            assertGt(0, before);
+            assertEq({"error": SizeError}, run(url), i.key);
+            int used = peak() - before;
+            assertTrue(used < 4 * MaxBytes, sprintf("%s: %d MiB for a response of %d MiB", i.key, used / 1024 / 1024,
+                6 * MaxBytes / 1024 / 1024));
+        }
+    }
+}
