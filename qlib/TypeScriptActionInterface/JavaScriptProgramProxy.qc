@@ -1319,6 +1319,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             remove search_id;
             info("Search @%s: %y complete -> %y", app, id, TypeScriptProxy::valueNames(rv));
         } else {
+            # also when the command started a new child, which ended the search of the previous one: the first block
+            # is the answer of the child that runs now, which has the search
+            search_id = id;
             info("Search @%s: %y started -> %y", app, id, TypeScriptProxy::valueNames(rv));
         }
         return rv;
@@ -1351,9 +1354,18 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     *hash<auto> getRecords(string id) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
         if (search_id != id) {
-            throw "SEARCH-ERROR", sprintf("Search %y was interrupted due to a proxy restart", id);
+            throwInterrupted(id);
         }
-        auto rv = sendCommandArgs(NOTHING, PC_GET_RECORDS);
+        auto rv;
+        try {
+            rv = sendCommandArgs(NOTHING, PC_GET_RECORDS);
+        } catch (hash<ExceptionInfo> ex) {
+            # the search has ended with its child, and the new child, which got the command, does not have it
+            if (ex.err == "NO-ACTIVE-SEARCH") {
+                throwInterrupted(id);
+            }
+            rethrow;
+        }
         if (!rv.firstValue().lsize()) {
             info("Search %y complete -> %y", id, TypeScriptProxy::valueNames(rv));
             remove search_id;
@@ -1361,6 +1373,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             info("Search %y continuing -> %y", id, TypeScriptProxy::valueNames(rv));
         }
         return rv;
+    }
+
+    #! Raises the error of a search whose child process has ended between two blocks
+    static private:internal throwInterrupted(string id) {
+        throw "SEARCH-ERROR", sprintf("Search %y was interrupted due to a proxy restart", id);
     }
 
     #! Sets up the event source of the proxy and starts its event function in the child process
