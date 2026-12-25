@@ -527,6 +527,14 @@ exports.actionsCatalogue = {
         rv = run(("init:GoodTwo", "awaited:restricted:GoodOne"), ());
         assertEq({"waits": True, "started": True, "result": "provider"}, rv[1]);
 
+        # the same when nothing in the process has used a data provider before: the caller's use creates the root
+        # provider of the apps, and the catalogue's thread runs the static initializers for restricted code
+        foreach string user in ("sandboxed", "restricted", "host") {
+            rv = run(("awaited:" + user + ":GoodOne", "host:open:GoodOne"), ());
+            assertEq({"waits": True, "started": True, "result": "provider"}, rv[0], user);
+            assertEq("action1", rv[1], user);
+        }
+
         # an app that fails when its declarations are known, and allow its use, is refused
         rv = run(("conflict:GoodTwo", "init:GoodTwo", "connect:GoodOne", "connect:GoodTwo", "restricted:client:GoodTwo",
             "restricted:async:GoodTwo", "restricted:open:GoodTwo", "restricted:client:GoodOne", "host:client:GoodTwo"),

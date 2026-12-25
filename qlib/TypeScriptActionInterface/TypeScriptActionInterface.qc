@@ -500,6 +500,9 @@ public class TypeScriptActionInterface {
         static code init_action_registration
             = SandboxManager::createTrustedBuildCall(\TypeScriptActionInterface::initActionRegistration());
 
+        #! Creates the root provider as the module's own code, whoever needs it first; see createRoot()
+        static code create_root = SandboxManager::createTrustedBuildCall(\TypeScriptActionInterface::createRoot());
+
         #! Time limit for calls of app and action functions; see setCallTimeout()
         static date call_timeout = TypeScriptActionInterfacePriv::getEnvTimeout(CallTimeoutEnv, DefaultCallTimeout);
     }
@@ -4711,15 +4714,25 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         if (root) {
             return;
         }
-        TypeScriptActionInterface::checkRootIntern();
+        call_function(create_root);
     }
 
-    private:internal static synchronized checkRootIntern() {
-        if (root) {
-            return;
+    #! Creates the root provider, as the module's own code; run only through @ref create_root
+    /** The provider is created without a lock: the first data provider of the process runs the static initializers,
+        which need the root provider, too, and the catalogue's thread runs them for a sandboxed caller, which waits
+        for it.  All objects of the class have the same children, so it does not matter which thread's object is kept
+    */
+    private:internal static createRoot() {
+        TypeScriptActionRootDataProvider prov();
+        prov.setLogger(TypeScriptActionInterfacePriv::getLogger());
+        TypeScriptActionInterface::setRoot(prov);
+    }
+
+    #! Keeps the root provider that is created first
+    private:internal static synchronized setRoot(TypeScriptActionRootDataProvider prov) {
+        if (!root) {
+            root = prov;
         }
-        root = new TypeScriptActionRootDataProvider();
-        root.setLogger(TypeScriptActionInterfacePriv::getLogger());
     }
 
     static *bool getOptionAllowedValuesFunction(reference<hash<auto>> action, ActionFunctionContext fctx, string key,
