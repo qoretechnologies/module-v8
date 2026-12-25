@@ -29,8 +29,8 @@
 %allow-weak-references
 
 # 3.12: DataProvider::getModuleHostHooks(); 3.31: a published REST schema keeps no types that it builds for code in a
-# sandbox
-%requires(reexport) DataProvider >= 3.31
+# sandbox; 3.40.1: code in a sandbox without reflection can use data types (qore#9939)
+%requires(reexport) DataProvider >= 3.40.1
 %requires(reexport) TypeScriptProxy >= 1.1
 %requires ConnectionProvider
 %requires ProviderIndexUtil
@@ -550,6 +550,8 @@ rest_modifiers: {
     - the connections of an app that declares I/O that the sandbox does not control (\c external_io without
       \c sandbox_aware) refuse sandboxed code with \c APP-SANDBOX-ACCESS-DENIED, however the app was started; see
       @ref typescriptactioninterface_external_io
+    - the module requires DataProvider 3.40.1, with which code in a sandbox without reflection can use the types of an
+      app's data providers (<a href="https://github.com/qoretechnologies/qore/issues/9939">qore issue 9939</a>)
     - an app that cannot be started no longer makes the other apps unavailable to sandboxed code: only the app itself
       is refused, with an error that has its name; the reason is in the log and in
       @ref DataProvider::DataProviderActionCatalog::getInitializationFailures(), and trusted code can start the app
