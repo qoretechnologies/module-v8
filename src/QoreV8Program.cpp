@@ -1401,10 +1401,10 @@ bool QoreV8Program::shutdown() {
         // the reference is released after the call, also if it throws
         class WeakDerefHelper {
         public:
-            DLLLOCAL WeakDerefHelper(QoreV8Program* pgm) : pgm(pgm) {
+            WeakDerefHelper(QoreV8Program* pgm) : pgm(pgm) {
             }
 
-            DLLLOCAL ~WeakDerefHelper() {
+            ~WeakDerefHelper() {
                 pgm->weakDeref();
             }
 
@@ -1510,7 +1510,7 @@ bool QoreV8Program::deleteIntern(ExceptionSink* xsink, bool wait_done) {
     // claimed returns at once and can release the program's last reference (see weakDeref())
     class WeakRefHolder {
     public:
-        DLLLOCAL ~WeakRefHolder() {
+        ~WeakRefHolder() {
             if (pgm) {
                 pgm->weakDeref();
             }
@@ -1526,7 +1526,7 @@ bool QoreV8Program::deleteIntern(ExceptionSink* xsink, bool wait_done) {
     ReferenceHolder<ResolvedCallReferenceNode> bridge(xsink);
     class QoreObjectsHolder {
     public:
-        DLLLOCAL ~QoreObjectsHolder() {
+        ~QoreObjectsHolder() {
             for (QoreObject* qobj : qobjs) {
                 qobj->tDeref();
             }
@@ -1601,10 +1601,10 @@ bool QoreV8Program::deleteIntern(ExceptionSink* xsink, bool wait_done) {
         // the destruction is marked as done however this block is left, and the threads that wait for it are woken
         class DestroyDoneHelper {
         public:
-            DLLLOCAL DestroyDoneHelper(QoreV8Program* pgm) : pgm(pgm) {
+            DestroyDoneHelper(QoreV8Program* pgm) : pgm(pgm) {
             }
 
-            DLLLOCAL ~DestroyDoneHelper() {
+            ~DestroyDoneHelper() {
                 AutoLocker al(pgm->m);
                 pgm->destroy_state = DestroyState::DONE;
                 pgm->destroy_tid = 0;
