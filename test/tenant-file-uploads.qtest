@@ -1,0 +1,268 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# Actions of shipped apps that store a file, in a tenant's program and in the main system: the service gets the bytes
+# of the file.  More rows are in ts/src/tests/firebase-upload.test.ts.
+# Run with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT set to the built catalogue (ts/dist/index.js).
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires qore >= 3.0
+%requires QUnit
+%requires FsUtil
+%requires json
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires DataProvider
+%exec-class TenantFileUploadsTest
+
+#! A server that keeps each request with its body
+class UploadServer {
+    private {
+        Socket listener();
+        Counter running();
+        bool stopped;
+        Mutex lck();
+        list<hash<auto>> requests;
+        string path;
+        int status;
+    }
+
+    public {
+        int port;
+
+        #! The answers of the services, by the start of the path
+        const Answers = {
+            "/storage.googleapis.com/upload/": {"name": "stored", "bucket": "b", "size": "1"},
+        };
+    }
+
+    constructor() {
+        listener.bindINET("127.0.0.1", 0, True);
+        listener.listen(20);
+        port = listener.getSocketInfo().port;
+        running.inc();
+        background serve();
+    }
+
+    stop() {
+        stopped = True;
+        running.waitForZero();
+        listener.close();
+    }
+
+    #! forgets the requests
+    /** @param path the start of the path of a request that is not answered as usual
+        @param status the status of its answer; 0: the answer breaks off
+    */
+    set(string path = "-", int status = 200) {
+        AutoLock al(lck);
+        requests = ();
+        self.path = path;
+        self.status = status;
+    }
+
+    #! returns the requests since the last call of set()
+    list<hash<auto>> get() {
+        AutoLock al(lck);
+        return requests;
+    }
+
+    private serve() {
+        on_exit running.dec();
+        while (!stopped) {
+            *Socket s = listener.accept(100ms);
+            if (!s) {
+                continue;
+            }
+            try {
+                hash<auto> h = s.readHTTPHeader(30s);
+                int len = h."content-length".toInt();
+                binary body = len ? s.recvBinary(len, 30s) : binary();
+                string answer = make_json((map $1.value, Answers.pairIterator(), h.path.equalPartial($1.key))[0] ?? {});
+                int code = 200;
+                {
+                    AutoLock al(lck);
+                    requests += {"path": h.path, "declared": h."content-length", "type": h."content-type",
+                        "body": body};
+                    if (h.path.equalPartial(path)) {
+                        code = status;
+                    }
+                }
+                s.send(sprintf("HTTP/1.1 %d Test\r\nConnection: close\r\nContent-Type: application/json\r\n"
+                    "Content-Length: %d\r\n\r\n%s", code ?: 200, answer.size() + (code ? 0 : 10), answer));
+            } catch (hash<ExceptionInfo> ex) {
+                # the client is gone
+            }
+            s.close();
+        }
+    }
+}
+
+class TenantFileUploadsTest inherits QUnit::Test {
+    public {
+        const Source = "%modern
+%requires TypeScriptActionInterface
+auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, hash<auto> file) {
+    return conn.getDataProvider().getChildProviderEx('go').doRequest({'file': file});
+}
+";
+
+        #! the action of each app, and the path that gets the bytes of the file
+        const Calls = {
+            "firebase": {
+                "call": "upload_file",
+                "args": {"project_id": "p", "bucket": "b", "file_path": "dir/a.bin"},
+                "path": "/storage.googleapis.com/upload/storage/v1/b/b/o",
+                "empty": True,
+            },
+        };
+    }
+
+    private {
+        # static: the host's code that the module keeps must not hold the test object
+        static JavaScriptProgramPool catalogue_pool;
+        UploadServer server();
+        TmpDir tmp();
+        *string dist;
+    }
+
+    constructor() : QUnit::Test("TenantFileUploads", "1.0", \ARGV) {
+        dist = ENV.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT ? dirname(ENV.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT) : NOTHING;
+        if (!dist || !is_dir(dist + "/apps/firebase")) {
+            dist = NOTHING;
+        }
+        foreach string app in (keys Calls) {
+            addTestCase(app + ": the bytes of the file", \bytesTest(), app);
+            addTestCase(app + ": a file that is not stored", \refusedTest(), app);
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        if (!dist) {
+            return;
+        }
+        string script = tmp.path + "/catalogue.js";
+        string source = replace(ReadOnlyFile::readTextFile(get_script_dir() + "/tenant-file-uploads.js"),
+            "DIST", dist);
+        {
+            File f();
+            f.open2(script, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+            f.write(source);
+        }
+        # the host's calls need the timer of the time limit, as in the module's own code: it keeps the event loop
+        # running
+        catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { let t; "
+            "try { return await Promise.race([typeof p === 'function' ? p() : p, new Promise((r, j) => { "
+            "t = setTimeout(() => j(new Error('time limit')), d); })]); } finally { clearTimeout(t); } }\n" + source,
+            script, sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (tmp.path, dist, realpath(dirname(dist) + "/node_modules")),
+            catalogue_pool);
+        TypeScriptActionInterface::initApp("upload-test", True);
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            # a connection of the main system
+            if (conn.name =~ /^main-/) {
+                return;
+            }
+            return {"tenant": "a", "connection": conn.name,
+                "conn_opts": conn.getRealOptions() + {"url": "https://conn.example.com"}};
+        });
+    }
+
+    globalTearDown() {
+        server.stop();
+    }
+
+    #! uploads a file as a tenant's code or as the main system's
+    private hash<auto> run(string app, hash<auto> file, bool tenant) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(Source, "run");
+        if (tenant) {
+            SandboxManager sm();
+            sm.setNetworkDefaultPolicy(True);
+            if (V8::SandboxCapture::hasIsolationDomains()) {
+                call_object_method(sm, "setIsolationDomain", "a");
+            }
+            p.setSandboxManager(sm);
+        }
+        TypeScriptAppRestConnection conn({"name": tenant ? "a-one" : "main-one",
+            "url": "tsrest-upload-test://conn.example.com",
+            "opts": {"request": make_json(Calls{app}{"call", "args"} + {"app": app,
+                "url": sprintf("http://127.0.0.1:%d", server.port)})}});
+        return p.callFunction("run", conn, file);
+    }
+
+    private checkCatalogue() {
+        if (!dist) {
+            testSkip("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT is not set to a built catalogue");
+        }
+    }
+
+    private checkBytes(string app, hash<auto> file, binary expected, string label) {
+        foreach bool tenant in (True, False) {
+            string row = sprintf("%s, %s", label, tenant ? "tenant" : "main system");
+            server.set();
+            hash<auto> r = run(app, file, tenant);
+            assertEq(NOTHING, r.error, row);
+            list<hash<auto>> uploads = map $1, server.get(), $1.path.equalPartial(Calls{app}.path);
+            assertEq(1, uploads.size(), row + ": requests");
+            *hash<auto> upload = uploads[0];
+            assertEq(expected.size(), upload.body.size(), row + ": size");
+            # not with assertEq(), which would show the whole file
+            assertTrue(upload.body === expected, row + ": bytes");
+            assertEq(expected.size(), upload.declared.toInt(), row + ": declared length");
+            assertEq(file.mime_type, upload.type, row + ": type");
+        }
+    }
+
+    bytesTest(string app) {
+        checkCatalogue();
+        binary all = parse_hex_string(foldl $1 + $2, (map sprintf("%02x", $1), xrange(0, 255)));
+        binary large = all;
+        while (large.size() < 5000000) {
+            large += large;
+        }
+        large = large.substr(0, 5000003);
+
+        hash<auto> file = {"name": "a.bin", "mime_type": "image/png"};
+        hash<string, binary> contents = {
+            "a zero byte": all.substr(0, 1),
+            "four bytes": binary("test"),
+            "4,000 bytes": large.substr(0, 4000),
+            "text": binary("Grüße, Žluťoučký kůň, 日本\n"),
+            "each value of a byte": all,
+            "five million bytes": large,
+        };
+        if (Calls{app}.empty) {
+            contents."no bytes" = binary();
+        }
+        foreach hash<auto> i in (contents.pairIterator()) {
+            checkBytes(app, file + {"content": i.value}, i.value, i.key + " as binary");
+            checkBytes(app, file + {"content": make_base64_string(i.value)}, i.value, i.key + " as base64");
+        }
+        # text that is not base64
+        checkBytes(app, file + {"content": "Grüße, 日本\n"}, binary("Grüße, 日本\n"), "text as it is");
+    }
+
+    refusedTest(string app) {
+        checkCatalogue();
+        hash<auto> file = {"name": "a.bin", "mime_type": "image/png", "content": binary("test")};
+        foreach bool tenant in (True, False) {
+            foreach int status in (403, 500, 0) {
+                string row = sprintf("%s, status %d", tenant ? "tenant" : "main system", status);
+                server.set(Calls{app}.path, status);
+                hash<auto> r = run(app, file, tenant);
+                assertEq(NOTHING, r.result, row);
+                assertRegex(status ? sprintf("HTTP status %d", status) : "Failed to upload file: ",
+                    r.error ?? "no error", row);
+                assertEq(1, server.get().size() - (Calls{app}.before ?? 0), row + ": requests");
+            }
+        }
+    }
+}

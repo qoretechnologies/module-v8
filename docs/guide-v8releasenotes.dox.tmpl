@@ -11,6 +11,8 @@
     - a JavaScript program's memory clean-up is finished before its environment is freed
 
     @section v8_2_2 v8 Module Version 2.2
+    - @b Behaviour @b change: the Firebase action "upload file" stores the bytes of the file; before, it sent a short JSON
+      text in their place; with metadata, it uses an upload of the type \c multipart
     - a @ref v8restricted "restricted program" finds the files that the field \c exports of a package names, also for a
       name such as <tt>package/path</tt>; for a directory outside of the roots whose file is
       named only in its package.json, the error is now "Cannot find module" instead of the one that names the roots
