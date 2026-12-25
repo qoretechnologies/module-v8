@@ -113,6 +113,11 @@ hash<auto> sub client_options(object conn, bool async) {
     return (async ? conn.getAsync(False) : conn.get(False)).getConstructorOptions();
 }
 
+# gives the callback of the connection's client other options, as a login does
+nothing sub store(object conn, bool async, hash<auto> new_opts) {
+    client_options(conn, async).update_options(new_opts);
+}
+
 hash<auto> sub copy_options(object conn, bool of_client) {
     return (of_client ? conn.get(False).getAppConnection() : conn.copy()).getConnectionOptions();
 }
@@ -161,6 +166,7 @@ hash<auto> sub own(hash<auto> config, bool async) {
                 (caller, "app", True));
             addTestCase(caller + ": runtime options", \runtimeOptionsTest(), caller);
             addTestCase(caller + ": a connection of its own", \ownTest(), caller);
+            addTestCase(caller + ": what is stored for each of two connections", \storedTest(), caller);
             addTestCase(caller + ": a copy that the host made", \hostCopyTest(), caller);
         }
         set_return_value(main());
@@ -205,7 +211,7 @@ hash<auto> sub own(hash<auto> config, bool async) {
     }
 
     #! Returns the Program that uses the connection
-    private Program getProgram(string caller) {
+    private Program getProgram(string caller, string domain = "options-test") {
         if (caller == "host") {
             Program p(PO_NEW_STYLE);
             map p.loadModule($1), ("TypeScriptActionInterface", "Logger");
@@ -217,7 +223,7 @@ hash<auto> sub own(hash<auto> config, bool async) {
         sm.setEnforcementLevel(QSEL_TENANT_ISOLATION);
         sm.setFilesystemDefaultPolicy(False);
         sm.setNetworkDefaultPolicy(True);
-        sm.setIsolationDomain("options-test");
+        sm.setIsolationDomain(domain);
         p.setSandboxManager(sm);
         map p.loadModule($1), ("TypeScriptActionInterface", "Logger");
         p.setParseOptions(PO_NO_MODULES);
@@ -257,13 +263,20 @@ hash<auto> sub own(hash<auto> config, bool async) {
     }
 
     #! Checks the logger and the callback in options that the caller got
-    private checkOptions(string caller, hash<auto> h, code update, string label) {
+    /** The options of a client have the callback for every caller; those of the connection have it only for code that
+        may change the stored options of the connection
+    */
+    private checkOptions(string caller, hash<auto> h, code update, string label, bool client = False) {
         if (caller == "host") {
             assertTrue(h.logger == logger, label);
             assertTrue(h.update_options === update, label);
         } else {
             assertEq("RestrictedLogger", h.logger.className(), label);
-            assertFalse(h.hasKey("update_options"), label);
+            if (client) {
+                assertTrue(h.update_options === update, label);
+            } else {
+                assertFalse(h.hasKey("update_options"), label);
+            }
         }
     }
 
@@ -288,7 +301,7 @@ hash<auto> sub own(hash<auto> config, bool async) {
         code update = sub (hash<auto> h) {};
         TypeScriptAppRestConnection conn = getConnection(update);
         foreach bool other in (False, True) {
-            checkOptions(caller, p.callFunction("client_options", conn, other), update, "client " + other);
+            checkOptions(caller, p.callFunction("client_options", conn, other), update, "client " + other, True);
             checkOptions(caller, p.callFunction("copy_options", conn, other), update, "copy " + other);
         }
         # the options of the connection have neither
@@ -329,7 +342,6 @@ hash<auto> sub own(hash<auto> config, bool async) {
         assertGt(0, appender.take(""), "the client logs with the logger of the connection");
     }
 
-    #! The creator of a connection gets its own callback, and the renewals reach it
     #! A copy of the connection reports a renewed token to the host as the connection does
     hostCopyTest(string caller) {
         Program p = getProgram(caller);
@@ -348,6 +360,31 @@ hash<auto> sub own(hash<auto> config, bool async) {
         }
     }
 
+    #! What a caller stores with the callback of a client reaches only the connection of the client, as do its renewals
+    /** Each of the two callers has a connection of its own; both sandboxed callers are workspaces of their own
+    */
+    storedTest(string caller) {
+        foreach bool async in (False, True) {
+            hash<string, hash<auto>> stored = {"first": {}, "second": {}};
+            hash<string, TypeScriptAppRestConnection> conns = {
+                "first": getConnection(sub (hash<auto> h) { stored.first += h; }),
+                "second": getConnection(sub (hash<auto> h) { stored.second += h; }),
+            };
+            hash<string, Program> callers = map {$1: getProgram(caller, "options-" + $1)}, keys conns;
+            callers.first.callFunction("store", conns.first, async, {"token": "stored-by-first"});
+            assertEq({"first": {"token": "stored-by-first"}, "second": {}}, stored);
+            callers.second.callFunction("store", conns.second, async, {"token": "stored-by-second"});
+            assertEq({"first": {"token": "stored-by-first"}, "second": {"token": "stored-by-second"}}, stored);
+
+            # a request of the first caller renews the token of its connection
+            assertEq("Bearer access-1", callers.first.callFunction("request", conns.first, async).authorization);
+            assertEq({"token": "access-1", "oauth2_refresh_token": "refresh-1"},
+                stored.first{"token", "oauth2_refresh_token"});
+            assertEq({"token": "stored-by-second"}, stored.second);
+        }
+    }
+
+    #! The creator of a connection gets its own callback, and the renewals reach it
     ownTest(string caller) {
         Program p = getProgram(caller);
         foreach bool async in (False, True) {

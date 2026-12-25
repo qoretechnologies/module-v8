@@ -916,11 +916,10 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         # the search runs in a new program, whose table starts with record 1
         rv = p.callFunction("kind", c, "record");
         assertEq({"id": 1, "name": "a", "url": "https://conn.example.com"}, rv.result, sprintf("%y", rv));
-        # sandboxed code acts: from RestClient 2.20 on, the callback that stores a connection's options gets only the
-        # tokens of the login, not the options of the app's post-auth function (qore#9616)
+        # the callback that stores the options of the connection gets the token of the login and the options of the
+        # app's post-auth function, which ran for this tenant
         rv = p.callFunction("kind", c, "oauth");
-        bool tokens_only = compare_version(get_module_hash().RestClient.version, "2.20") >= 0;
-        assertEq({"token": "t"} + (tokens_only ? {} : {"marker": "restricted"}), rv.result, sprintf("%y", rv));
+        assertEq({"token": "t", "marker": "restricted"}, rv.result, sprintf("%y", rv));
         assertEq("t", rv.client_token, sprintf("%y", rv));
         AutoLock al(meter_lock);
         assertTrue(resolved.contains("k"));

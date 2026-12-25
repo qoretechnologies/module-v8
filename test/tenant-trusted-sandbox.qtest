@@ -111,7 +111,7 @@ class TenantTrustedSandboxTest inherits QUnit::Test {
     }
 
     #! the function runs in the tenant's program, and trusted code's callback gets its options as well as the token
-    /** sandboxed code's callback gets the token only from RestClient 2.20 on (see tenant-action-runner.qtest)
+    /** the same for sandboxed code: tenant-action-runner.qtest
     */
     loginTest() {
         TypeScriptAppRestConnection c({"name": "h", "url": "tsrest-tenant-conn://conn.example.com",
