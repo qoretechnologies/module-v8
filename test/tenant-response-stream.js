@@ -55,6 +55,10 @@ const cases = {
         const data = await new Response(stream()).bytes();
         return {"type": Object.prototype.toString.call(data), "size": data.length, "text": decode(data)};
     },
+    "blob": async () => {
+        const data = await new Response(stream(), {"headers": {"Content-Type": "text/x-made-up"}}).blob();
+        return {"is": data instanceof Blob, "type": data.type, "size": data.size, "text": await data.text()};
+    },
     "body": async () => {
         const body = stream();
         const r = new Response(body);
@@ -111,6 +115,10 @@ const cases = {
     "text of a text": async () => await new Response(Text).text(),
     "text of bytes": async () => await new Response(new TextEncoder().encode(Text)).text(),
     "text of nothing": async () => [await new Response().text(), await new Response(null, {"status": 204}).text()],
+    "blob of a text": async () => {
+        const data = await new Response(Text, {"headers": {"Content-Type": "text/x-made-up"}}).blob();
+        return {"is": data instanceof Blob, "type": data.type, "size": data.size, "text": await data.text()};
+    },
     "clone of a text": async () => {
         const r = new Response(Text, Init);
         const c = r.clone();
@@ -132,7 +140,7 @@ const cases = {
         const again = new Response(r.body, {"status": r.status, "statusText": r.statusText, "headers": r.headers});
         return {"status": again.status, "type": again.headers.get("content-type"), "data": await again.json()};
     },
-    // a stream as the body of a request: the program's fetch() refuses it, as before
+    // a stream as the body of a request
     "fetch with a stream body": async (url) => {
         const r = await error(() => fetch(url, {"method": "POST", "body": stream(), "duplex": "half"}));
         return r.error ? {"refused": true, "message": r.message} : {"status": r.value.status};
