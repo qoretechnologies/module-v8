@@ -8,6 +8,7 @@ import {
 import { markdownToBlocks } from '@tryfabric/martian';
 import { omit } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 import { NOTION_APP_NAME, NotionError } from '../constants';
 import { createNotionClient } from '../helpers/constants';
 import { getNotionPageAllowedValues } from '../helpers/get-page-allowed-values';
@@ -169,7 +170,7 @@ const appendToPage = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const client = createNotionClient(token);
       const response = await client.blocks.children.append({
-        block_id: page_id,
+        block_id: encodePathId(page_id, 'page_id', NotionError),
         children: markdownToBlocks(content) as BlockObjectRequest[],
       });
 

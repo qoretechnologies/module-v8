@@ -45,6 +45,8 @@ const options = {
   },
 } satisfies TQoreOptions;
 
+const STATUSES = ['ENABLED', 'PAUSED', 'REMOVED'];
+
 const updateKeyword = QoreAppCreator.createLocalizedAction<typeof options>({
   app: GOOGLE_ADS_APP_NAME,
   action,
@@ -61,6 +63,10 @@ const updateKeyword = QoreAppCreator.createLocalizedAction<typeof options>({
 
     if (!criterion_id) {
       throw new GoogleAdsError('Criterion ID is required');
+    }
+
+    if (status !== undefined && status !== null && !STATUSES.includes(status)) {
+      throw new GoogleAdsError(`The status must be one of ${STATUSES.join(', ')}; got "${status}"`);
     }
 
     if (!status && (cpc_bid === undefined || cpc_bid === null)) {

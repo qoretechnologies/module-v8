@@ -521,7 +521,8 @@ const ShopifyAppEn = {
         fulfillmentOrderLineItems: {
           displayName: 'Fulfillment order line items',
           shortDesc: 'Items in the fulfillment order',
-          longDesc: 'Specific line items within the fulfillment order',
+          longDesc:
+            'The line items to fulfill. If no list is given, all items of the fulfillment order are fulfilled; an empty list is an error.',
           type: {
             element_type: {
               fields: {

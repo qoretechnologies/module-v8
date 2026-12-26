@@ -6,11 +6,12 @@ import https from 'node:https';
 import { AddressInfo } from 'node:net';
 import { checkPathId, encodePathId } from '../global/helpers/path-id';
 
-// The address of every request that deletes, removes, archives, cancels, disables or unpublishes by an ID, and of all
-// changes of Contentful, as a server on the loopback interface gets it: an ID is one name in it, and an ID that would
-// lead to another address is refused before any request
+// The address of every request that deletes, removes, archives, cancels, disables or unpublishes by an ID, and of
+// changes through a client library that does not encode an ID, as a server on the loopback interface gets it: an ID is
+// one name in it, and an ID that would lead to another address is refused before any request
 
 let server: Server;
+let liked = false;
 let port: number;
 let requests: string[];
 
@@ -24,8 +25,11 @@ const answer = (method: string, target: string): any => {
   if (method === 'GET' && /\/channels\//.test(target)) {
     return { id: 'c', displayName: 'C', membershipType: 'private' };
   }
+  if (/^\/v1\/data_sources\//.test(target)) {
+    return { properties: { Name: { type: 'title' } } };
+  }
   if (/^\/v[\d.]+\/[^/]*\?/.test(target) && /access_token|user_likes/.test(target)) {
-    return { id: '1', name: 'P', access_token: 't', user_likes: false };
+    return { id: '1', name: 'P', access_token: 't', user_likes: liked };
   }
   if (/\/records\/query$/.test(target)) {
     return { data: [{ id: { record_id: 'r1' } }] };
@@ -633,8 +637,14 @@ const MESSAGE_ROWS: TRow[] = [
   ),
 ];
 
-// the actions of Contentful, whose client library does not encode an ID, and of Twilio
+// actions that change something through a client library that does not encode an ID; the ID of the last request
 const CLIENT_ROWS: TRow[] = [
+  row(
+    'airtable',
+    'create_record',
+    (id) => ({ base_id: id, table_id: 't', a: 'b' }),
+    (id) => `POST /v0/${id}/t/?`
+  ),
   row(
     'contentful',
     'publish_asset',
@@ -727,6 +737,12 @@ const CLIENT_ROWS: TRow[] = [
   ),
   row(
     'twilio',
+    'create_execution',
+    (id) => ({ flowSid: id, to: '+1', from: '+2' }),
+    (id) => `POST /v2/Flows/${id}/Executions`
+  ),
+  row(
+    'twilio',
     'update_execution',
     (id) => ({ flowSid: 'f', executionSid: id, status: 'ended' }),
     (id) => `POST /v2/Flows/f/Executions/${id}`
@@ -736,6 +752,22 @@ const CLIENT_ROWS: TRow[] = [
     'update_execution',
     (id) => ({ flowSid: id, executionSid: 'e', status: 'ended' }),
     (id) => `POST /v2/Flows/${id}/Executions/e`
+  ),
+];
+
+// the client refuses ".." in an address, also when it is encoded
+const NOTION_ROWS: TRow[] = [
+  row(
+    'notion',
+    'append_to_page',
+    (id) => ({ page_id: id, content: 'a' }),
+    (id) => `PATCH /v1/blocks/${id}/children`
+  ),
+  row(
+    'notion',
+    'update_database_item',
+    (id) => ({ data_source_id: 'd', item_id: id, properties: { Name: 'a' } }),
+    (id) => `PATCH /v1/pages/${id}`
   ),
 ];
 
@@ -889,6 +921,7 @@ describe('Azure DevOps: the project of a work item', () => {
 describe.each([
   ['an ID', ROWS, IDS],
   ['an ID that the client does not encode', CLIENT_ROWS, IDS],
+  ['an ID for Notion', NOTION_ROWS, IDS.filter(([id]) => !id.includes('..'))],
   ['a message ID', MESSAGE_ROWS, IDS.filter(([id]) => !id.includes('/'))],
   ['an ID that the client encodes', LITERAL_ROWS, LITERAL_IDS],
 ])('the address with %s', (_kind, rows, ids) => {
@@ -974,14 +1007,31 @@ describe('Contentful: the environment', () => {
   });
 });
 
-describe.each(['like', 'unlike'])('Facebook: the comment to %s', (action) => {
+describe.each([
+  ['like_comment', 'like'],
+  ['like_comment', 'unlike'],
+  ['reply_to_comment', undefined],
+])('Facebook: %s, %s', (name, action) => {
   const act = (comment_id: string, page_id = 'p') =>
-    run('facebook-pages', 'like_comment', { page_id, post_id: 'o', comment_id, action });
+    run('facebook-pages', name, {
+      page_id,
+      post_id: 'o',
+      comment_id,
+      ...(action ? { action } : { message: 'a' }),
+    });
   const paths = () => requests.map((r) => r.split(' ')[1].replace(/^\/v[\d.]+\/|\?.*$/g, ''));
 
+  afterEach(() => {
+    liked = false;
+  });
+
   it('the comment and the page are one name each', async () => {
+    // only a comment that is liked can be unliked
+    liked = action === 'unlike';
     await act('../c', 'p?').catch(() => undefined);
     expect(paths().slice(0, 2)).toEqual(['p%3F', '..%2Fc']);
+    // the client takes the ID for the change from the answer
+    expect(paths()[2]).toMatch(/^1\/(likes|comments)$/);
   });
 
   it.each(REFUSED)('refuses the comment %j before any request', async (comment) => {

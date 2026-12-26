@@ -1,6 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { ExecutionListInstanceCreateOptions } from 'twilio/lib/rest/studio/v2/flow/execution';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 import { TWILIO_APP_NAME, TwilioError } from '../constants';
 import { createTwilioClient } from '../helpers/constants';
 import { getTwilioFlowAllowedValues } from '../helpers/get-flow-allowed-values';
@@ -59,7 +60,9 @@ const createTwilioExecution = QoreAppCreator.createLocalizedAction<typeof option
         ...(parameters && { parameters }),
       };
 
-      const execution = await client.studio.v2.flows(flowSid).executions.create(executionData);
+      const execution = await client.studio.v2
+        .flows(encodePathId(flowSid, 'flowSid', TwilioError))
+        .executions.create(executionData);
 
       return execution;
     } catch (error) {

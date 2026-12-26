@@ -95,3 +95,56 @@ export const checkResourceName = (
     );
   }
 };
+
+/** A value of apiPath() that is written as it is. */
+class PathText {
+  constructor(readonly text: string) {}
+}
+
+/**
+ * Marks a value of apiPath() that is an address, or a part of one, and not an ID, such as the address of an API.
+ *
+ * Never use it for a value that a caller gives.
+ */
+export const rawPath = (text: string): PathText => new PathText(text);
+
+/**
+ * Marks a value of apiPath() that is made of names with "/" between them, such as "spaces/A/messages/B".
+ *
+ * Every name is encoded and checked as an ID.
+ */
+export const pathNames = (
+  names: unknown,
+  name = 'name',
+  ErrorClass: TPathIdErrorClass = Error
+): PathText => {
+  const text = checkPathId(names, name, ErrorClass).trim();
+  const parts = text.split('/');
+
+  // a whole address ("https://...") has an empty name too
+  if (parts.some((part) => !part.trim())) {
+    throw new ErrorClass(
+      `The option "${name}" needs names with one "/" between them and not a whole address; got ${JSON.stringify(text)}`
+    );
+  }
+
+  return new PathText(parts.map((part) => encodePathId(part, name, ErrorClass)).join('/'));
+};
+
+/**
+ * Makes the address of a request: apiPath`tasks/${taskId}/comments`.
+ *
+ * Every value is an ID and is sent as one name of the address, see encodePathId(); an empty value, "." and ".." are
+ * errors.  Use rawPath() and pathNames() for the values that are not one ID, and write a query outside of it.
+ * tests/api-path-guard.test.ts finds an address of an action that is made without it.
+ */
+export const apiPath = (fixed: TemplateStringsArray, ...values: unknown[]): string =>
+  fixed.reduce((path, text, index) => {
+    const value = values[index - 1];
+
+    if (value instanceof PathText) {
+      return `${path}${value.text}${text}`;
+    }
+
+    return `${path}${encodePathId(value, `${fixed[index - 1]}...`)}${text}`;
+  });

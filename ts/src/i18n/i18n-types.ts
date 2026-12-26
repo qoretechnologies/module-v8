@@ -94209,7 +94209,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​p​e​c​i​f​i​c​ ​l​i​n​e​ ​i​t​e​m​s​ ​w​i​t​h​i​n​ ​t​h​e​ ​f​u​l​f​i​l​l​m​e​n​t​ ​o​r​d​e​r
+							 * T​h​e​ ​l​i​n​e​ ​i​t​e​m​s​ ​t​o​ ​f​u​l​f​i​l​l​.​ ​I​f​ ​n​o​ ​l​i​s​t​ ​i​s​ ​g​i​v​e​n​,​ ​a​l​l​ ​i​t​e​m​s​ ​o​f​ ​t​h​e​ ​f​u​l​f​i​l​l​m​e​n​t​ ​o​r​d​e​r​ ​a​r​e​ ​f​u​l​f​i​l​l​e​d​;​ ​a​n​ ​e​m​p​t​y​ ​l​i​s​t​ ​i​s​ ​a​n​ ​e​r​r​o​r​.
 							 */
 							longDesc: string
 							type: {
@@ -213939,7 +213939,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Specific line items within the fulfillment order
+							 * The line items to fulfill. If no list is given, all items of the fulfillment order are fulfilled; an empty list is an error.
 							 */
 							longDesc: () => LocalizedString
 							type: {

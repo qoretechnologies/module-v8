@@ -1,6 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { omit } from 'lodash';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { checkPathId, encodePathId } from '../../../global/helpers/path-id';
 import { AIRTABLE_APP_NAME, AirtableError } from '../constants';
 import { createAirtableClient } from '../helpers/constants';
 import { getAirtableBaseIdAllowedValues } from '../helpers/get-base-id-allowed-values';
@@ -56,7 +57,10 @@ const createRecord = QoreAppCreator.createLocalizedAction<typeof options>({
 
     const otherOptions = omit(obj, ['base_id', 'table_id']);
 
-    const client = createAirtableClient(token).base(base_id).table(table_id);
+    // the client encodes the table, but not the base
+    const client = createAirtableClient(token)
+      .base(encodePathId(base_id, 'base_id', AirtableError))
+      .table(checkPathId(table_id, 'table_id', AirtableError));
 
     try {
       const record = await client.create(otherOptions);

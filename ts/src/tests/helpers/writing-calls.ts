@@ -144,6 +144,7 @@ const ANSWERS: Record<string, Array<[RegExp, unknown]>> = {
       },
     ],
   ],
+  helpscout: [[/conversations\/[^/]+$/, { tags: [] }]],
   hubspot: [
     [/integrations\/v1\/me/, { portalId: 7 }],
     [/schemas/, { results: [{ name: 'contacts', objectTypeId: '0-1' }] }],

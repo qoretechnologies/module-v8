@@ -4008,8 +4008,8 @@
           "message": "Przedmioty w zleceniu realizacji"
         },
         "app.U2hvcGlmeQ.action.Y3JlYXRlLWZ1bGZpbGxtZW50.option.ZnVsZmlsbG1lbnRPcmRlckxpbmVJdGVtcw.desc": {
-          "source": "Specific line items within the fulfillment order",
-          "message": "Konkretne pozycje w ramach zlecenia realizacji"
+          "source": "The line items to fulfill. If no list is given, all items of the fulfillment order are fulfilled; an empty list is an error.",
+          "message": "Pozycje do zrealizowania. Jeśli nie podano listy, realizowane są wszystkie pozycje zlecenia realizacji; pusta lista jest błędem."
         },
         "app.U2hvcGlmeQ.action.Y3JlYXRlLWZ1bGZpbGxtZW50.option.ZnVsZmlsbG1lbnRPcmRlckxpbmVJdGVtcw.field.aWQ.display_name": {
           "source": "Line item ID",

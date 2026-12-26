@@ -83,12 +83,14 @@ describe('the actions', () => {
     }
   );
 
-  it('run code of the app for a request only for the times of an event', () => {
+  it('run code of the app for a request only for the times and the occurrence of an event', () => {
     const converting = actions.filter((action) => action.request_data_converter);
     expect(converting.map((action) => action.action).sort()).toEqual([
       'meetingCreate',
+      'meetingDelete',
       'meetingUpdate',
       'webinarCreate',
+      'webinarDelete',
       'webinarUpdate',
     ]);
     // no UUID goes through this code

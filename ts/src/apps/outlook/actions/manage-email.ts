@@ -9,7 +9,7 @@ import { getOutlookMailFoldersAllowedValues } from '../helpers/get-email-folder-
 import { getOutlookMessageIdAllowedValues } from '../helpers/get-message-id-allowed-values';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
-import { encodePathId } from '../../../global/helpers/path-id';
+import { apiPath, encodePathId, rawPath } from '../../../global/helpers/path-id';
 
 const options = {
   messageId: {
@@ -92,7 +92,7 @@ const ManageOutlookEmail = QoreAppCreator.createLocalizedAction<
           message: `Email with ID "${messageId}" has been deleted successfully`,
         };
       } else {
-        await client.api(`${messagePath}/move`).post({
+        await client.api(apiPath`${rawPath(messagePath)}/move`).post({
           destinationId: targetFolderId,
         });
 
