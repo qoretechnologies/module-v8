@@ -1,6 +1,11 @@
 import { TAllowedPaths, TQoreAppActionOverrideOption } from '@qoretechnologies/ts-toolkit';
 import { buildHubspotActions } from '../helpers/schema-actions';
-import { HUBSPOT_APP_NAME, HubspotAssociationsType, hubspotSearchSortsOption } from '../constants';
+import {
+  convertHubspotSearchRequest,
+  HUBSPOT_APP_NAME,
+  HubspotAssociationsType,
+  hubspotSearchSortsOption,
+} from '../constants';
 import { getHubspotTicketAllowedValues } from '../helpers/get-ticket-allowed-value';
 import { getHubspotTicketPropertiesAllowedValues } from '../helpers/object-properties-allowed-values';
 import { getHubspotTicketIdPropertyAllowedValues } from '../helpers/get-id-property-allowed-values';
@@ -54,6 +59,7 @@ export const HUBSPOT_TICKETS_ALLOWED_PATHS = {
   },
   '/crm/v3/objects/tickets/search': {
     POST: {
+      request_data_converter: convertHubspotSearchRequest,
       override_options: {
         sorts: hubspotSearchSortsOption,
         limit: {

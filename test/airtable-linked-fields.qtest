@@ -1,0 +1,178 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# Airtable's "create record" and a table, both with two fields that link to another table.
+# Run with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT set to the built catalogue (ts/dist/index.js).
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%include ShippedAppTest.qc
+
+%exec-class AirtableLinkedFieldsTest
+
+#! A base with two tables: "Main" has two fields that link to "Other"; the records of "Other" in the base "appF" cannot be
+#! read
+class AirtableService inherits ShippedAppService {
+    private static hash<auto> getRecord(string id) {
+        return {"id": "rec" + id, "createdTime": "2026-12-01T00:00:00.000Z", "fields": {"fldTitle": "Title " + id}};
+    }
+
+    *hash<auto> getAnswer(string method, string path, auto data) {
+        path =~ s/\?.*//;
+        switch (path) {
+            case "/v0/meta/bases":
+                return {"bases": ({"id": "appB", "name": "Base", "permissionLevel": "create"},)};
+            case "/v0/meta/bases/appB/tables":
+            case "/v0/meta/bases/appF/tables":
+                return {"tables": (
+                    {"id": "tblMain", "name": "Main", "primaryFieldId": "fldName", "views": (), "fields": (
+                        {"id": "fldName", "name": "Name", "type": "singleLineText"},
+                        {"id": "fldFirst", "name": "First", "type": "multipleRecordLinks",
+                            "options": {"linkedTableId": "tblOther"}},
+                        {"id": "fldSecond", "name": "Second", "type": "multipleRecordLinks",
+                            "options": {"linkedTableId": "tblOther"}},
+                    )},
+                    {"id": "tblOther", "name": "Other", "primaryFieldId": "fldTitle", "views": (), "fields": (
+                        {"id": "fldTitle", "name": "Title", "type": "singleLineText"},
+                    )},
+                )};
+            case "/v0/appB/tblOther":
+            case "/v0/appB/tblOther/listRecords":
+                return {"records": map getRecord($1), ("1", "2")};
+            case "/v0/appB/tblMain":
+            case "/v0/appB/tblMain/":
+                if (method == "POST") {
+                    return {"id": "recNew", "createdTime": "2026-12-01T00:00:00.000Z", "fields": data.fields};
+                }
+                break;
+        }
+    }
+}
+
+public class AirtableLinkedFieldsTest inherits ShippedAppTest {
+    private {
+        const Table = {"base_id": "appB", "table_id": "tblMain"};
+    }
+
+    constructor() : ShippedAppTest("AirtableLinkedFields", "airtable", new AirtableService()) {
+        foreach string caller in (callers) {
+            addTestCase(caller + ": the options of a table with linked fields", \optionsTest(), caller);
+            # in a workspace, the options of an option have no functions
+            if (caller == "host") {
+                addTestCase(caller + ": the choices of a linked field", \choicesTest(), caller);
+                addTestCase(caller + ": the choices of a linked field cannot be read", \failedChoicesTest(), caller);
+            }
+            addTestCase(caller + ": a record with a link", \createTest(), caller);
+            addTestCase(caller + ": the record type of the table", \recordTypeTest(), caller);
+        }
+        set_return_value(main());
+    }
+
+    #! Airtable's library has its own requests, which the server gets in a workspace only this way
+    private string getSetupCode(int port) {
+        return sprintf("require('%s/node_modules/airtable').configure({endpointUrl: 'http://127.0.0.1:%d'});",
+            dirname(dist), port);
+    }
+
+    #! Returns the added options, and the choices of "First" if they are asked for
+    private static hash<auto> getOptions(string app, string caller, string base_id, *bool with_choices) {
+        hash<auto> opts = Table + {"base_id": base_id};
+        DataProviderDataContextHelper dch(opts);
+        TypeScriptActionDataProviderBase prov = cast<TypeScriptActionDataProviderBase>(
+            ShippedAppTest::getProvider(app, caller).getChildProviderEx("create_record"));
+        *hash<auto> added = prov.getActionOptionsWithOptions(opts);
+        return {
+            "options": (map {$1.key: getOption($1.value)}, added.pairIterator(),
+                $1.key =~ /^(Name|First|Second)$/),
+            "choices": with_choices
+                ? prov.getElementReferenceData(added.First.element_ref_data, opts)
+                : NOTHING,
+        };
+    }
+
+    private static hash<auto> getOption(hash<auto> option) {
+        return {
+            "required": option.required ?? False,
+            "has_choices": exists option.element_allowed_values,
+            "can_ask": exists option.element_ref_data,
+        };
+    }
+
+    # the calls are made in static methods: a closure holds nothing of the test
+    private static code getOptionsCall(string app, string caller, string base_id, *bool with_choices) {
+        return auto sub () {
+            return getOptions(app, caller, base_id, with_choices);
+        };
+    }
+
+    private static code getCreateCall(string app, string caller) {
+        return auto sub () {
+            return ShippedAppTest::getProvider(app, caller).getChildProviderEx("create_record")
+                .doRequest(Table + {"Name": "n", "First": ("rec1",)});
+        };
+    }
+
+    private static code getRecordTypeCall(string app, string caller) {
+        return auto sub () {
+            AbstractDataProvider prov = ShippedAppTest::getProvider(app, caller).getChildProviderEx("tables")
+                .getChildProviderEx("Base/Main");
+            return sort(keys prov.getRecordType());
+        };
+    }
+
+    #! Returns the requests for the records of the linked table
+    private list<string> getLinkedRequests(hash<auto> h) {
+        return map $1.path, h.requests, $1.path =~ /tblOther/;
+    }
+
+    optionsTest(string caller) {
+        checkCatalogue();
+        hash<auto> h = run(caller, getOptionsCall(app, caller, "appB"));
+        assertNothing(h.error, sprintf("%y", h.error));
+        hash<auto> link = {"required": False, "has_choices": False, "can_ask": caller == "host"};
+        assertEq({
+            "First": link,
+            "Name": {"required": True, "has_choices": False, "can_ask": False},
+            "Second": link,
+        }, h.result.options);
+        # nothing is read of the linked table before the choices are asked for
+        assertEq((), getLinkedRequests(h));
+    }
+
+    choicesTest(string caller) {
+        checkCatalogue();
+        hash<auto> h = run(caller, getOptionsCall(app, caller, "appB", True));
+        assertNothing(h.error, sprintf("%y", h.error));
+        assertEq((("rec1", "Title 1"), ("rec2", "Title 2")),
+            (map ($1.value, $1.display_name), h.result.choices));
+        assertEq(1, getLinkedRequests(h).size());
+    }
+
+    #! The caller that asks for the choices gets the error
+    failedChoicesTest(string caller) {
+        checkCatalogue();
+        hash<auto> h = run(caller, getOptionsCall(app, caller, "appF", True));
+        assertRegex("^ELEMENT-REFERENCE-DATA-ERROR: .*Failed to fetch table records", h.error ?? "no error");
+        assertEq(1, getLinkedRequests(h).size());
+    }
+
+    createTest(string caller) {
+        checkCatalogue();
+        hash<auto> h = run(caller, getCreateCall(app, caller));
+        assertNothing(h.error, sprintf("%y", h.error));
+        assertEq("recNew", h.result.id);
+        assertEq({"Name": "n", "First": ("rec1",)},
+            (map $1.body.fields, h.requests, $1.method == "POST" && $1.path =~ /tblMain/)[0]);
+    }
+
+    recordTypeTest(string caller) {
+        checkCatalogue();
+        hash<auto> h = run(caller, getRecordTypeCall(app, caller));
+        assertNothing(h.error, sprintf("%y", h.error));
+        assertEq(("First", "Name", "Second", "createdTime", "id"), h.result);
+        # a table's type has no choices, so the records of the linked table are not read
+        assertEq((), getLinkedRequests(h));
+    }
+}

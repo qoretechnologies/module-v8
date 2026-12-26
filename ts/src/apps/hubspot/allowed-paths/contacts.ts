@@ -1,7 +1,12 @@
 import { TAllowedPaths, TQoreAppActionOverrideOption } from '@qoretechnologies/ts-toolkit';
 import { getHubspotContactAllowedValues } from '../helpers/get-contact-allowed-values';
 import { buildHubspotActions } from '../helpers/schema-actions';
-import { HUBSPOT_APP_NAME, HubspotAssociationsType, hubspotSearchSortsOption } from '../constants';
+import {
+  convertHubspotSearchRequest,
+  HUBSPOT_APP_NAME,
+  HubspotAssociationsType,
+  hubspotSearchSortsOption,
+} from '../constants';
 import { getHubspotContactPropertiesAllowedValues } from '../helpers/object-properties-allowed-values';
 import {
   getHubspotContactPropertiesType,
@@ -38,6 +43,7 @@ export const HUBSPOT_CONTACTS_ALLOWED_PATHS = {
   },
   '/crm/v3/objects/contacts/search': {
     POST: {
+      request_data_converter: convertHubspotSearchRequest,
       override_options: {
         sorts: hubspotSearchSortsOption,
         limit: {

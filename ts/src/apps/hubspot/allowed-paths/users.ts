@@ -1,6 +1,10 @@
 import { TAllowedPaths, TQoreAppActionOverrideOption } from '@qoretechnologies/ts-toolkit';
 import { buildHubspotActions } from '../helpers/schema-actions';
-import { HUBSPOT_APP_NAME, hubspotSearchSortsOption } from '../constants';
+import {
+  convertHubspotSearchRequest,
+  HUBSPOT_APP_NAME,
+  hubspotSearchSortsOption,
+} from '../constants';
 import { getHubspotUserAllowedValues } from '../helpers/get-user-allowed-values';
 import { getHubspotUserPropertiesAllowedValues } from '../helpers/object-properties-allowed-values';
 import { getHubspotUserIdPropertyAllowedValues } from '../helpers/get-id-property-allowed-values';
@@ -42,6 +46,7 @@ export const HUBSPOT_USERS_ALLOWED_PATHS = {
   },
   '/crm/v3/objects/users/search': {
     POST: {
+      request_data_converter: convertHubspotSearchRequest,
       override_options: {
         sorts: hubspotSearchSortsOption,
         limit: {
