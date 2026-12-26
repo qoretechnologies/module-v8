@@ -463,11 +463,15 @@ v8::Local<v8::Value> QoreV8Object::get(ExceptionSink* xsink, const QoreV8Program
             "the result instead");
         return v8::Null(isolate);
     }
-    QoreV8ProgramHelper ph(xsink, pgm);
-    if (!ph) {
-        return v8::Null(isolate);
+    {
+        QoreV8ProgramHelper ph(xsink, pgm);
+        if (!ph) {
+            return v8::Null(isolate);
+        }
     }
-    return obj.Get(pgm->getIsolate());
+    // made in the caller's handle scope: the helper has a scope of its own, which ends with it; the caller holds the
+    // lock of the same program
+    return obj.Get(isolate);
 }
 
 v8::Local<v8::Value> QoreV8Object::getV8KeyValue(QoreV8ProgramHelper& v8h, const char* key) const {

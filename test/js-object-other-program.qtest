@@ -32,6 +32,7 @@ function kind(v) { return typeof v; }
 function get(f) { return f(); }
 function getError(f) { try { f(); } catch (e) { return String(e); } return 'no error'; }
 function first(l) { return l[0]; }
+function make() { return {b: 7}; }
 function Box(v) { this.v = v; }
 ";
     }
@@ -44,6 +45,7 @@ function Box(v) { this.v = v; }
         addTestCase("callback return values", \callbackTest());
         addTestCase("promises", \promiseTest());
         addTestCase("program copy", \copyTest());
+        addTestCase("two threads", \threadTest());
         addTestCase("converted data", \convertedTest());
         addTestCase("destroyed program", \destroyedTest());
         set_return_value(main());
@@ -137,6 +139,31 @@ function Box(v) { this.v = v; }
         assertUsable();
     }
 
+    # two threads that give each other's program an object at the same time: neither waits for the other program
+    threadTest() {
+        JavaScriptObject other_obj = other.getGlobal().data;
+        Counter inside(2);
+        Queue<string> results();
+        code run = nothing sub (JavaScriptObject g, JavaScriptObject o) {
+            try {
+                results.push(g.getError(auto sub () {
+                    # each thread is in its own program when it converts the object of the other one
+                    inside.dec();
+                    inside.waitForZero(20s);
+                    return o;
+                }));
+            } catch (hash<ExceptionInfo> ex) {
+                results.push(ex.err + ": " + ex.desc);
+            }
+        };
+        background run(owner.getGlobal(), other_obj);
+        background run(other.getGlobal(), obj);
+        for (int i = 0; i < 2; ++i) {
+            assertRegex("other than the one that it belongs to", results.get(60s));
+        }
+        assertUsable();
+    }
+
     convertedTest() {
         JavaScriptObject g = other.getGlobal();
         hash<auto> h = obj.toData();
@@ -145,6 +172,12 @@ function Box(v) { this.v = v; }
         # the function runs in its own program
         assertEq("function", g.kind(h.add));
         assertEq(3, g.id(h).add(1, 2));
+        # its result is given to the other program if it is plain data
+        assertEq("number", g.kind(h.add(1, 2)));
+        code make = owner.getGlobal().make.toData();
+        assertThrows(Error, Desc, sub () { g.id(make()); });
+        assertEq(7, g.id(make().toData()).b);
+        assertRegex("other than the one that it belongs to", g.getError(make));
         assertUsable();
     }
 
