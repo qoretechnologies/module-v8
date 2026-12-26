@@ -842,6 +842,44 @@ class TsaiProcessState {
         #! On-demand server flag
         static bool on_demand;
 
+        #! Set when the process ends (see exitHook()): the server is not started again
+        static bool process_ending;
+
+        #! Set when the process ends if the server was running then (see exitHook())
+        static bool server_at_end;
+
+        #! The number of servers that shutdownServer() is deleting, after it has released the server lock
+        /** No server is started while one is being deleted: the deletion ends every proxy of the process, also those
+            of a server started meanwhile (see startServerIntern())
+        */
+        static int server_closing = 0;
+
+        #! The process in which @ref server_closing was raised: a child process created with \c fork() during a
+        #! deletion does not delete that server (see closingCount())
+        static int closing_pid;
+
+        #! The child process created with \c fork() that started @ref server, or is starting it; set and read with
+        #! @ref child_lock held (see exitHook())
+        static int server_pid;
+
+        #! Orders the start of a server in a child process created with \c fork() and the end of that process
+        /** Taken only in a child process (never in the process that loaded the module), for two steps on each side:
+            a start notes its process and reads @ref process_ending, the exit hook sets @ref process_ending and reads
+            @ref server_pid; so either the start sees the end, or the hook sees the start
+        */
+        static Mutex child_lock();
+
+        #! Signalled with the server lock held when @ref server_closing becomes 0
+        static Condition closing_cond();
+
+        #! Test hook called in debug mode by shutdownServer() with the server lock held, each time before it waits for
+        #! the deletion of a server in another thread (see
+        #! TypeScriptActionInterface::TypeScriptActionInterface::setTestServerShutdownWaitHook())
+        static *code test_shutdown_wait_hook;
+
+        #! The process whose state this is: a child process created with \c fork() has another PID (see exitHook())
+        static int owner_pid = getpid();
+
         #! In-process pool for concurrent access without IPC overhead
         static JavaScriptInProcessPool in_process_server;
 
@@ -1073,11 +1111,18 @@ class TsaiProcessState {
     }
 
     #! Starts the process server if it has not been started and it starts on demand
+    /** @return True if the server runs; False if the calls of the process run in this process, as no server is used
+
+        @throw TS-SERVER-ERROR the process is ending (see exitHook()) and its calls went to the server: the server
+        started on demand, or it ran when the process began to end.  Such a call is refused, as the server is not
+        started again; it does not run in this process instead, where the code of the apps would run outside of their
+        own processes, and where an event that it starts would keep the process from ending
+    */
     static bool checkServer() {
         if (server) {
             return True;
         }
-        if (!on_demand) {
+        if (!on_demand && !process_ending) {
             return False;
         }
 
@@ -1086,6 +1131,13 @@ class TsaiProcessState {
         on_exit sm.unlock();
         if (server) {
             return True;
+        }
+        if (process_ending) {
+            if (on_demand || server_at_end) {
+                throw "TS-SERVER-ERROR", "the process is ending; the TypeScript action process server is shut down "
+                    "and is not started again";
+            }
+            return False;
         }
         if (on_demand) {
             TsaiProcessState::startServerIntern();
@@ -1096,29 +1148,165 @@ class TsaiProcessState {
     }
 
     #! Starts the process server; must be called with the server lock held
+    /** No signal handler is set: the signals of the process are the host's (see
+        @ref typescriptactioninterface_process_server).  A child process ends when its host ends, as it sees the end
+        of its command channel, and the server is shut down before the library waits for the threads of the process
+        when the program ends (see registerExitHook())
+    */
     static startServerIntern() {
+        bool ending;
+        int pid = getpid();
+        if (pid != owner_pid) {
+            # in a child process created with fork(): the exit hook sees this start, or the start sees the end
+            child_lock.lock();
+            on_exit child_lock.unlock();
+            server_pid = pid;
+            if (process_ending) {
+                ending = True;
+            }
+        } else if (process_ending) {
+            ending = True;
+        }
+        if (ending) {
+            throw "TS-SERVER-ERROR", "the process is ending; the TypeScript action process server cannot be started";
+        }
+        if (TsaiProcessState::closingCount()) {
+            throw "TS-SERVER-ERROR", "the TypeScript action process server is being shut down; it cannot be started "
+                "until its shutdown is complete";
+        }
         server = new JavaScriptThreadProcessPool();
-        # the handlers are the module's own, so that they also run when no trusted code is on the stack
-        set_signal_handler(SIGTERM, \TsaiProcessState::shutdownServer());
-        set_signal_handler(SIGINT, \TsaiProcessState::shutdownServer());
-        set_signal_handler(SIGHUP, \TsaiProcessState::shutdownServer());
-        set_signal_handler(SIGUSR2, \TsaiProcessState::shutdownServer());
-
         DataProvider::registerShutdownHandler(server.uniqueHash(), \TsaiProcessState::shutdownServer());
     }
 
-    #! Shuts the process server down if it's running
-    static shutdownServer(*int signal) {
-        sm.lock();
-        on_exit sm.unlock();
+    #! Registers the exit hook that shuts the process server down; called when the module is initialized
+    /** The server's master listener thread runs until the server is shut down, and the library waits for every
+        thread of the process before the process ends: without the hook, a program that started the server and did not
+        shut it down would never end.  The hook runs before the library waits for the threads
+        (see register_exit_hook())
+    */
+    static registerExitHook() {
+        register_exit_hook(\TsaiProcessState::exitHook());
+    }
 
-        *JavaScriptThreadProcessPool srv = remove server;
-        if (!srv) {
-            return;
+    #! Shuts the process server down when the process ends
+    /** The server is not started again afterwards: the exit hooks of the module's other threads, such as the thread
+        that starts failed apps again, can run after this one, and a server started then would keep the process from
+        ending.  A start that is under way when the hook runs holds the server lock, and the hook shuts down the server
+        that it started.  The library still waits for the program's threads after the hook: a call that they make then,
+        which would have gone to the server, is refused (see checkServer())
+
+        The hook runs with the cancellation of its thread deferred: the thread that runs the exit hooks can have a
+        pending cancellation (a program whose main thread was cancelled ends with it), and the hook's locks are
+        cancellation check points; without the deferral, the hook would end there, the server would not be shut down,
+        and the process would not end.  A pending cancellation is left to the thread
+
+        In a child process created with \c fork() that has not started a server of its own, the hook takes no server
+        lock (only @ref child_lock): a thread of the parent, which does not exist in the child, could have held the
+        server lock when the process was copied.  The child only marks its end: a server that it has is the parent's,
+        with the parent's proxies (see JavaScriptProgramProxy::shutdown()).  A child that started a server of its own,
+        or whose thread is starting one (it could take the lock then), shuts it down as the parent does: the hook marks
+        the end before it reads whether the child has started a server, and a start notes its process before it checks
+        for the end, each side with @ref child_lock held (see startServerIntern()), so a start under way when the child
+        ends either is refused or is waited for
+    */
+    private:internal static exitHook() {
+        defer_thread_cancel(\TsaiProcessState::exitHookIntern());
+    }
+
+    #! Shuts the process server down when the process ends; see exitHook()
+    private:internal static exitHookIntern() {
+        int pid = getpid();
+        if (pid != owner_pid) {
+            bool started;
+            {
+                child_lock.lock();
+                on_exit child_lock.unlock();
+                process_ending = True;
+                started = (server_pid == pid);
+            }
+            if (!started) {
+                return;
+            }
         }
+        {
+            sm.lock();
+            on_exit sm.unlock();
+            process_ending = True;
+            server_at_end = exists server;
+        }
+        TsaiProcessState::shutdownServer();
+    }
 
+    #! Shuts the process server down if it's running
+    /** The server is taken out of @ref server with the server lock held and deleted after the lock is released: its
+        deletion waits for the threads of its proxies, such as the thread that gives an event to its observers, and an
+        observer can make a call that takes the lock.  Such a call gets its answer meanwhile: a call that would start
+        the server is refused with \c TS-SERVER-ERROR until the deletion is complete (see startServerIntern()), and
+        other calls run as without the server.
+
+        A call made while another thread deletes the server, also the one of the exit hook, waits for that deletion
+        without the lock, so that the server's processes have ended when any call returns.  The deletion waits for the
+        observers of the server's events, so an observer must not call this method itself: it would wait for its own
+        return
+
+        The shutdown is not ended in the middle when the thread is cancelled (a cancellation is delivered afterwards):
+        the count of deletions is always lowered again, and a waiting call waits until the deletion is complete
+
+        @param signal ignored; kept for the callers of the public method
+        TypeScriptActionInterface::TypeScriptActionInterface::shutdownServer()
+    */
+    static shutdownServer(*int signal) {
+        defer_thread_cancel(\TsaiProcessState::shutdownServerIntern());
+    }
+
+    #! Returns the number of deletions of the server under way in this process; must be called with the server lock held
+    /** In a child process created with \c fork() during a deletion, the deletion's thread does not exist: the count
+        that it raised is cleared
+    */
+    static int closingCount() {
+        if (server_closing && closing_pid != getpid()) {
+            server_closing = 0;
+        }
+        return server_closing;
+    }
+
+    #! Shuts the process server down if it's running; see shutdownServer()
+    private:internal static shutdownServerIntern() {
+        JavaScriptThreadProcessPool srv;
+        {
+            sm.lock();
+            on_exit sm.unlock();
+
+            *JavaScriptThreadProcessPool s = remove server;
+            if (!s) {
+                # another thread deletes the server: wait for it, without the lock
+                while (TsaiProcessState::closingCount()) {
+                    @debug {
+                        if (*code hook = test_shutdown_wait_hook) {
+                            hook();
+                        }
+                    }
+                    closing_cond.wait(sm);
+                }
+                return;
+            }
+            srv = s;
+            if (!TsaiProcessState::closingCount()) {
+                closing_pid = getpid();
+            }
+            ++server_closing;
+        }
+        # also when the deletion raises an error: a server can be started again afterwards
+        on_exit {
+            sm.lock();
+            on_exit sm.unlock();
+            if (!--server_closing) {
+                closing_cond.broadcast();
+            }
+        }
+        # deleted also if the shutdown handler cannot be deregistered
+        on_exit delete srv;
         DataProvider::deregisterShutdownHandler(srv.uniqueHash());
-        delete srv;
     }
 
     #! Returns the in-process pool if active, starting it on demand if configured

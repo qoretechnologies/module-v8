@@ -40,6 +40,17 @@
     - Fixed a bug where a table with a field that links to another table could not be used in Airtable: the options of
       "create record", the creation of a record and the record type of the table ended with an error, and one request for
       each such field was sent whose answer nobody read
+    - a stop of a TypeScript event data provider whose event function runs in a \c ts-proxy child process returns
+      when the process server has been shut down, also when the provider is destroyed; before, it waited without end
+    - @b Behaviour @b change: a shutdown of the process server of the TypeScript action interface returns when an
+      observer of an event of the server makes a call meanwhile; before, the shutdown and the call waited for each
+      other without end; while the server is shut down, a call that would start the server on demand, and a start of
+      the server, are refused with \c TS-SERVER-ERROR, where they waited for the shutdown before
+    - @b Behaviour @b change: the process server of the TypeScript action interface no longer sets signal handlers,
+      which replaced those of the host, so that the process did not end on \c SIGTERM (without a handler of the
+      host, \c SIGHUP and \c SIGUSR2 now end the process too), and a program that started the server ends at its
+      end, after which a call that would have gone to the server is refused; see
+      @ref typescriptactioninterface_process_server
     - @b Behaviour @b change: an update or a delete of records through a table of a TypeScript app is refused with the
       error \c APP-TABLE-CONDITION-UNSUPPORTED before anything is changed, with and without a condition; use one of the
       app's single actions instead, if it has one; this applies to every TypeScript app, also to an app that an

@@ -67,6 +67,12 @@ module TypeScriptActionInterface {
         # (qoretechnologies/qore#6845)
         TenantActionRunner::applyHostHooks();
 
+        # the process server is shut down when the process ends: the exit hooks run in the reverse order of their
+        # registration, so this hook runs after the tenant runner's, which is registered below; the hook of the thread
+        # that starts failed apps again is registered before, when the module's static variables are initialized, and
+        # runs after it: the server is then not started again (see TsaiProcessState::exitHook())
+        TypeScriptActionInterfacePriv::TsaiProcessState::registerExitHook();
+
         # Publish a lightweight exact identity inventory for qualified index discovery.
         DataProviderActionCatalog::registerDiscoveryInventoryProvider(
             TypeScriptActionInterface::DiscoveryInventoryProviderName,
@@ -226,6 +232,33 @@ api.registerApp({ ...myApp, external_io: true });
 
     A connection that the application marked as invalid because its app could not be started stays invalid until the
     application loads it again.
+
+    @section typescriptactioninterface_process_server The Process Server and Signals
+
+    @ref TypeScriptActionInterface::TypeScriptActionInterface::startServer() "TypeScriptActionInterface::startServer()"
+    starts the server that runs JavaScript code in \c ts-proxy child processes.  The module sets no signal handlers:
+    the host is responsible for the signals of its process, and the handlers that it sets, before or after the start
+    of the server, are the ones that are called.  Without a handler, the default action of a signal applies, such as
+    the end of the process for \c SIGTERM.
+
+    The server is shut down when the program ends, also if it never called
+    @ref TypeScriptActionInterface::TypeScriptActionInterface::shutdownServer() "shutdownServer()", and the process
+    ends with its own exit status; afterwards the server cannot be started again, and a call that the program's
+    threads make then, which would have gone to the server, is refused with \c TS-SERVER-ERROR: the code of an app
+    never runs in the host's own process instead.  A program that does not start the server on demand, and whose
+    server did not run when it ended, runs such calls itself, as before its end.  An observer of an event of the
+    server can make calls while the server is being shut down, which waits for the observer: such a call gets its
+    answer, as described for
+    @ref TypeScriptActionInterface::TypeScriptActionInterface::shutdownServer() "shutdownServer()".  A child process
+    ends by itself when its host ends in any way, also by a signal, as it sees the end of its connection.  A host that
+    ends the process from its own signal handler can shut the server down first:
+
+    @code{.py}
+set_signal_handler(SIGTERM, sub (int sig) {
+    TypeScriptActionInterface::shutdownServer();
+    exit(128 + sig);
+});
+    @endcode
 
     @section typescriptactioninterface_time_limits Time Limits
 
@@ -1018,6 +1051,21 @@ rest_modifiers: {
       \c MAX-RECORDS-EXCEEDED after the last record.  The end of a search was counted as a record in both cases
     - the module ends its thread that starts failed apps again when the program exits, also when a cancellation of the
       main thread is pending and in a child process created with \c fork()
+    - a stop of an event data provider whose event function runs in a \c ts-proxy child process returns when the
+      process server has been shut down, also when the provider is destroyed; before, it waited without end; see
+      @ref TypeScriptActionInterface::TypeScriptActionEventDataProvider::stop() "TypeScriptActionEventDataProvider::stop()"
+    - @b Behaviour @b change: the process server no longer sets handlers for \c SIGTERM, \c SIGINT, \c SIGHUP and
+      \c SIGUSR2, which replaced those of the host and kept the process from ending on these signals; the host is
+      responsible for its signals (without a handler of the host, \c SIGHUP and \c SIGUSR2 now end the process as
+      \c SIGTERM and \c SIGINT do), and a program that started the server ends at its end, as the server is shut
+      down then; a call made after that, which would have gone to the server, is refused with
+      \c TS-SERVER-ERROR; see @ref typescriptactioninterface_process_server
+    - @b Behaviour @b change:
+      @ref TypeScriptActionInterface::TypeScriptActionInterface::shutdownServer() "shutdownServer()" returns when an
+      observer of an event of the server makes a call while the server is shut down; before, the shutdown and the
+      call waited for each other without end; while the server is shut down, a call that would start it on demand,
+      and @ref TypeScriptActionInterface::TypeScriptActionInterface::startServer() "startServer()", are refused with
+      \c TS-SERVER-ERROR, where they waited for the shutdown before
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)

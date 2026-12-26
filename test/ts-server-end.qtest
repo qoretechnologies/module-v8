@@ -1,0 +1,856 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+# test-platform: macos - signals and their default actions, the end of processes and of ts-proxy child processes
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+
+%exec-class TsServerEndTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! The children that a host's server starts: they are not children of the test, so their ends are seen through a FIFO
+/** Each child writes its PID to the FIFO and keeps it open until it ends (\c TS_PROXY_TEST_LIFETIME_FIFO): it never
+    closes it itself, so the data of the FIFO ends when the kernel has ended every child that opened it
+*/
+class Lifetime {
+    public {
+        #! the path of the FIFO
+        string path;
+    }
+
+    private {
+        #! the reader of the children's data; open from the start, so that the children can open the FIFO
+        File f();
+        #! a writer of the test's own, so that the data does not end before reading has started
+        File placeholder();
+        #! the PIDs of the children, once their data has ended
+        Queue ended();
+        #! set once reading has started
+        bool reading;
+        #! the PIDs, once the data has ended
+        *list<int> pids;
+    }
+
+    constructor(string dir, string name) {
+        path = sprintf("%s/%s.fifo", dir, name);
+        if (mkfifo(path)) {
+            throw "TEST-ERROR", sprintf("%s: %s", path, strerror());
+        }
+        # no open waits: the writer can be opened as a reader exists, and then the reader that blocks in its reads,
+        # as a writer exists
+        File first();
+        first.open2(path, O_RDONLY | O_NONBLOCK);
+        placeholder.open2(path, O_WRONLY | O_NONBLOCK);
+        f.open2(path, O_RDONLY);
+        first.close();
+    }
+
+    #! Reads the data of the children until every child that opened the FIFO has closed it
+    read() {
+        # from now on the data ends when the last child has ended
+        placeholder.close();
+        reading = True;
+        background sub () {
+            string data;
+            while (*string s = f.read(4096)) {
+                data += s;
+            }
+            ended.push(map $1.toInt(), data.split("\n"), $1.val());
+        }();
+    }
+
+    #! Returns the PIDs of the children once all of them have ended, or NOTHING if they still run after the guard; the
+    #! PIDs are kept for the next call
+    *list<int> waitEnd(timeout guard) {
+        if (!reading) {
+            read();
+        }
+        if (exists pids) {
+            return pids;
+        }
+        try {
+            return pids = ended.get(guard);
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err != "QUEUE-TIMEOUT") {
+                rethrow;
+            }
+        }
+    }
+}
+
+#! A host of the process server: ts-server-end-host.q with the steps given
+class Host {
+    public {
+        #! the host process
+        Process proc;
+    }
+
+    private {
+        #! the output that has not been returned as a line yet
+        string buf = "";
+        #! all output
+        string all = "";
+        #! the error output
+        string err = "";
+        #! the safety ceiling for each wait
+        date guard;
+    }
+
+    constructor(list<string> opts, list<string> steps, date guard) {
+        self.guard = guard;
+        hash<auto> env = Process::getEnvironment() + {
+            # ts-proxy of this source tree, which the host runs with --enable-debug, so that its test hooks are active
+            "PATH": get_script_dir() + "/../bin:" + ENV.PATH,
+            "QORE_MODULE_DIR": get_script_dir() + "/../qlib"
+                + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""),
+        };
+        # no hook or catalogue of the test's environment reaches the host
+        env -= (select keys env, $1.equalPartial("TS_PROXY_TEST_"));
+        remove env.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT;
+        remove env.QORE_TYPESCRIPT_ACTION_SCRIPTS;
+        remove env.QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS;
+        # the interpreter: this one, unless this test runs as an executable that qcc compiled
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        proc = new Process(qore, ("--enable-debug",) + opts + (get_script_dir() + "/ts-server-end-host.q",) + steps,
+            {"env": env, "close_fds": True});
+    }
+
+    #! Returns the next line that the host printed for the test, without its prefix; the module's log lines are skipped;
+    #! raises an error if it does not come in time or the output ends
+    string line() {
+        date limit = now_us() + guard;
+        while (True) {
+            if (*int i = buf.find("\n") + 1) {
+                string l = buf.substr(0, i - 1);
+                splice buf, 0, i;
+                if (l.equalPartial("host: ")) {
+                    return l.substr(6);
+                }
+                continue;
+            }
+            date left = limit - now_us();
+            *string s = left > 0s ? proc.readStdout(4096, left) : NOTHING;
+            if (!exists s) {
+                throw "TEST-ERROR", sprintf("no line from the host (running: %y); output: %y; error output: %y",
+                    proc.running(), all + buf, errors());
+            }
+            buf += s;
+            all += s;
+        }
+    }
+
+    #! Returns the next line of the output, which must be the line given
+    expect(string text) {
+        string l = line();
+        if (l != text) {
+            throw "TEST-ERROR", sprintf("expected %y from the host; got %y; output: %y; error output: %y", text, l,
+                all + buf, errors());
+        }
+    }
+
+    #! Returns the error output of the host that has arrived
+    string errors() {
+        while (*string s = proc.readStderr(4096, 1ms)) {
+            err += s;
+        }
+        return err;
+    }
+
+    #! Writes a line to the host's standard input
+    write(string text) {
+        proc.write(text + "\n");
+    }
+
+    #! Returns the output of the host after its end; NOTHING if it did not end in time
+    *string waitEnd() {
+        if (!proc.wait(guard)) {
+            return;
+        }
+        while (*string s = proc.readStdout(4096, 1ms)) {
+            buf += s;
+            all += s;
+        }
+        return all;
+    }
+
+    #! Ends the host if it still runs; the test ends every process that it starts
+    stop() {
+        if (proc.running()) {
+            proc.terminate();
+            proc.wait();
+        }
+    }
+}
+
+#! Tests that the process server leaves the signals of the process to the host, and that a host that started it ends
+/** The module set handlers for SIGTERM, SIGINT, SIGHUP and SIGUSR2 that replaced the host's, so that the process did
+    not end on these signals, and the thread of the server's master listener kept a program that ended from ending
+*/
+class TsServerEndTest inherits QUnit::Test {
+    public {
+        const Guard = 1m;
+        #! the time of the action that runs when the program ends, in milliseconds: much longer than the guard
+        const CallMs = 1200000;
+        #! the signals that the module set handlers for
+        const Signals = ("SIGTERM", "SIGINT", "SIGHUP", "SIGUSR2");
+        #! the kinds of calls that a thread of the program makes after its end: an action, a table search, an event
+        const LateKinds = ("call", "search", "event");
+        #! the options of each host: the default execution mode and ir
+        const Modes = {
+            "default": (),
+            "ir": ("--exec-mode=ir",),
+        };
+    }
+
+    private {
+        TmpDir dir("tsse-");
+        int seq;
+    }
+
+    constructor() : Test("TsServerEndTest", "1.0") {
+        addTestCase("a program that started the server ends at its end", \endTest());
+        addTestCase("a program ends with the exit status that it set", \statusTest());
+        addTestCase("a program that calls exit()", \exitTest());
+        addTestCase("the host shut the server down itself", \hostStopTest());
+        addTestCase("a second start after the host shut the server down", \secondStartTest());
+        addTestCase("the default action of a signal ends the host", \defaultActionTest());
+        addTestCase("a handler set before the start of the server", \handlerBeforeTest());
+        addTestCase("a handler set after the start of the server", \handlerAfterTest());
+        addTestCase("the program ends while an action runs", \runningCallTest());
+        addTestCase("the program ends while an event function runs", \runningEventTest());
+        addTestCase("the program ends while the server is being started", \startingTest());
+        # one case for each kind of call, so that each is checked also when another fails
+        foreach string kind in (LateKinds) {
+            addTestCase(sprintf("a late %s of a program that started the server", kind), \lateStartedTest(), kind);
+            addTestCase(sprintf("a late %s of a program with the server on demand", kind), \lateOnDemandTest(),
+                kind);
+        }
+        addTestCase("a late call of a program that used the server on demand", \lateUsedTest());
+        addTestCase("a late call of a program without the server", \lateNoServerTest(), "call");
+        addTestCase("a late search of a program without the server", \lateNoServerTest(), "search");
+        addTestCase("a stop of an event after the end of the program", \lateStopTest());
+        addTestCase("an observer's call at the end of a program that started the server", \observerEndTest(),
+            ("started", "call"));
+        addTestCase("an observer's call at the end of a program with the server on demand", \observerEndTest(),
+            ("on demand", "call"));
+        addTestCase("an observer's start of the server at the end of the program", \observerEndTest(),
+            ("started", "start"));
+        addTestCase("an observer's call while the host shuts the server down, on demand", \observerStopCallTest());
+        addTestCase("an observer's start of the server while the host shuts it down", \observerStopStartTest());
+        addTestCase("a child created with fork() while a start holds the server lock ends", \forkTest());
+        addTestCase("a second shutdown while the server is deleted waits for the deletion", \concurrentStopTest());
+        addTestCase("the end of the program while another thread deletes the server waits for it",
+            \endDuringStopTest());
+        addTestCase("a server starts again after its deletion raised an error", \deletionErrorTest());
+        addTestCase("a server starts again after the thread of its deletion was cancelled", \deletionCancelTest());
+        addTestCase("a child created with fork() that started a server of its own ends", \forkStartTest());
+        addTestCase("a child created with fork() ends while a thread of its own starts a server", \forkStartHeldTest());
+        addTestCase("a program whose main thread was cancelled ends at its end", \mainCancelledEndTest());
+        addTestCase("a child created with fork() whose main thread was cancelled ends", \forkCancelledEndTest());
+        set_return_value(main());
+    }
+
+    #! Runs a host with the steps given in each mode, and checks its end and the end of its children
+    /** @param what the description of the case
+        @param steps the host's steps; \c fifo stands for the step that sets the FIFO of the children of the next start
+        @param check checks the host's output while it runs, with the host and the FIFOs of its starts, in their
+        order; then the host ends
+        @param rc the expected exit status; -1: not checked
+        @param sig the signal that ends the host, if any
+    */
+    private run(string what, list<string> steps, code check, int rc = 0, *int sig) {
+        foreach hash<auto> m in (Modes.pairIterator()) {
+            string msg = sprintf("%s (%s)", what, m.key);
+            list<Lifetime> children = ();
+            list<string> args = map $1 == "fifo"
+                ? "fifo=" + (children += new Lifetime(dir.path, sprintf("children-%d", ++seq)))[-1].path
+                : $1, steps;
+            Host host(m.value, args, Guard);
+            on_exit host.stop();
+            check(host, children);
+            *string out = host.waitEnd();
+            assertTrue(exists out, msg + ": the host ends by itself");
+            if (!exists out) {
+                continue;
+            }
+            string ends = sprintf("exit status %y, signal %y; output: %y; error output: %y", host.proc.exitCode(),
+                host.proc.termSignal(), out, host.errors());
+            if (sig) {
+                # the default action: Qore ends a process on SIGTERM and SIGHUP that have no handler with the exit
+                # status 128 + the signal; other signals end it with the kernel's default action
+                if (sig == SIGTERM || sig == SIGHUP) {
+                    assertEq(NOTHING, host.proc.termSignal(), msg + ": not ended by the signal itself; " + ends);
+                    assertEq(128 + sig, host.proc.exitCode(), msg + ": the exit status; " + ends);
+                } else {
+                    assertEq(sig, host.proc.termSignal(), msg + ": the signal ended the host; " + ends);
+                }
+            } else if (rc >= 0) {
+                assertEq(rc, host.proc.exitCode(), msg + ": the exit status; " + ends);
+            }
+            assertNoChildren(msg, children);
+        }
+    }
+
+    #! Checks that every child of the host has ended
+    /** The end of the FIFO's data is the proof: a child closes its end only when the kernel ends the process (see
+        Lifetime); the state of the PIDs is not checked, as a child can still be seen as running a moment after it
+        has closed its files
+    */
+    private assertNoChildren(string msg, list<Lifetime> children) {
+        foreach Lifetime l in (children) {
+            *list<int> pids = l.waitEnd(Guard);
+            assertTrue(exists pids, msg + ": every child of the host has ended");
+            assertTrue(pids.size() > 0, msg + ": the children reported their PIDs");
+        }
+    }
+
+    #! The host has started the server: its children have opened the FIFO
+    private static started(Host host, Lifetime children) {
+        host.expect("started True");
+        children.read();
+    }
+
+    #! Returns the PID of the host, from its step "pid"
+    private int hostPid(Host host) {
+        *string pid = (host.line() =~ x/^host pid ([0-9]+)$/)[0];
+        if (!exists pid) {
+            throw "TEST-ERROR", "the host did not tell its PID";
+        }
+        return pid.toInt();
+    }
+
+    #! The program has ended: the exit hook of the module has shut the server down, and then the test's hook has run
+    private static ended(Host host) {
+        host.expect("handler calls 0");
+        host.expect("end");
+        host.expect("hook");
+    }
+
+    #! A thread of the program makes a call of each kind once the program has ended, and the server was used: the
+    #! call is refused, and the app's code does not run in the host
+    /** @param what the description of the server's use
+        @param steps the steps that start or use the server
+        @param check checks the output of these steps
+    */
+    private lateRefusedTest(string what, list<string> steps, code check, string kind) {
+        run(sprintf("%s: late %s", what, kind), ("app",) + steps + ("pid", "late=" + kind),
+            sub (Host host, list<Lifetime> children) {
+                check(host, children);
+                int pid = hostPid(host);
+                ended(host);
+                string l = host.line();
+                # the app's code gives the PID of the process that runs it
+                assertFalse(l == sprintf("late %s: pid %d", kind, pid), sprintf("late %s: not run in the host",
+                    kind));
+                assertRegex(sprintf("^late %s: TS-SERVER-ERROR: the process is ending", kind), l,
+                    sprintf("late %s: refused", kind));
+            });
+    }
+
+    #! The program started the server: a late call, search or event start (given) is refused
+    lateStartedTest(string kind) {
+        lateRefusedTest("started", ("fifo", "start"), sub (Host host, list<Lifetime> children) {
+            started(host, children[0]);
+        }, kind);
+    }
+
+    #! The server starts on demand and was never started: a late call, search or event start (given) is refused, as it
+    #! would have started the server
+    lateOnDemandTest(string kind) {
+        lateRefusedTest("on demand", ("on-demand",), sub (Host host, list<Lifetime> children) {
+            host.expect("on demand");
+        }, kind);
+    }
+
+    #! The server started on demand for a call of the program, which ran in a child; a late call is refused
+    lateUsedTest() {
+        lateRefusedTest("used on demand", ("fifo", "on-demand", "call"), sub (Host host, list<Lifetime> children) {
+            host.expect("on demand");
+            *string pid = (host.line() =~ x/^call pid ([0-9]+)$/)[0];
+            assertTrue(exists pid, "the call before the end gives a PID");
+            children[0].read();
+            assertTrue(exists children[0].waitEnd(Guard), "the children end when the program ends");
+            assertTrue(inlist(pid.toInt(), children[0].waitEnd(Guard)), "the call before the end ran in a child");
+        }, "call");
+    }
+
+    #! A program that never used the server runs its late calls and searches itself, as before its end
+    lateNoServerTest(string kind) {
+        run("no server: late " + kind, ("app", "pid", "late=" + kind), sub (Host host, list<Lifetime> children) {
+            int pid = hostPid(host);
+            ended(host);
+            # the app's code ran in the host's own process
+            host.expect(sprintf("late %s: pid %d", kind, pid));
+        });
+    }
+
+    #! An event that ran in a child when the program ended is stopped by a thread of the program afterwards: the stop
+    #! returns, and the program ends
+    lateStopTest() {
+        run("late stop", ("app", "fifo", "start", "event", "late=stop"), sub (Host host, list<Lifetime> children) {
+            started(host, children[0]);
+            assertRegex("^event from [0-9]+$", host.line());
+            ended(host);
+            host.expect("late stop: stopped");
+        });
+    }
+
+    #! An observer of an event acts in the thread that gives it the event while the server is deleted at the end of
+    #! the program, whose deletion waits for that thread: the observer gets its error, and the program ends
+    /** @param how "started" (the program started the server) or "on demand" (the event started it on demand)
+        @param what "call" (the observer calls an action) or "start" (it starts the server)
+    */
+    observerEndTest(string how, string what) {
+        list<string> steps = how == "started" ? ("fifo", "start") : ("fifo", "on-demand");
+        run(sprintf("%s: an observer's %s at the end", how, what), ("app",) + steps + ("observer=" + what,),
+            sub (Host host, list<Lifetime> children) {
+                if (how == "started") {
+                    started(host, children[0]);
+                } else {
+                    host.expect("on demand");
+                }
+                assertRegex("^observer event from [0-9]+$", host.line());
+                if (how != "started") {
+                    # the event started the server on demand: its children have opened the FIFO
+                    children[0].read();
+                }
+                host.expect("handler calls 0");
+                host.expect("end");
+                # the observer's answer comes while the server is being deleted, before the test's hook runs
+                assertRegex(sprintf("^observer %s: TS-SERVER-ERROR: the process is ending", what), host.line(),
+                    sprintf("observer %s: refused", what));
+                host.expect("hook");
+            });
+    }
+
+    #! The host shuts the server down while an observer of its event calls an action, and the server starts on demand:
+    #! the call is refused while the server is deleted, the shutdown returns, and a later call starts a new server
+    observerStopCallTest() {
+        run("on demand: an observer's call while the host shuts the server down",
+            ("app", "pid", "fifo", "on-demand", "observer=call", "stop", "fifo", "call"),
+            sub (Host host, list<Lifetime> children) {
+                int pid = hostPid(host);
+                host.expect("on demand");
+                assertRegex("^observer event from [0-9]+$", host.line());
+                # the event started the server on demand: its children have opened the FIFO
+                children[0].read();
+                assertRegex("^observer call: TS-SERVER-ERROR: the TypeScript action process server is being shut "
+                    "down", host.line(), "the observer's call is refused while the server is being deleted");
+                host.expect("stopped");
+                *string cpid = (host.line() =~ x/^call pid ([0-9]+)$/)[0];
+                assertTrue(exists cpid, "a call after the shutdown gives a PID");
+                assertTrue(cpid.toInt() != pid, "a call after the shutdown runs in a child of a new server");
+                assertTrue(exists children[0].waitEnd(Guard), "the children of the first server end");
+                children[1].read();
+                host.expect("handler calls 0");
+                host.expect("end");
+            });
+    }
+
+    #! The host shuts the server down while an observer of its event starts the server: the start is refused while the
+    #! server is deleted, the shutdown returns, and a later start starts a new server
+    observerStopStartTest() {
+        run("started: an observer's start while the host shuts the server down",
+            ("app", "fifo", "start", "observer=start", "stop", "fifo", "start"),
+            sub (Host host, list<Lifetime> children) {
+                started(host, children[0]);
+                assertRegex("^observer event from [0-9]+$", host.line());
+                assertRegex("^observer start: TS-SERVER-ERROR: the TypeScript action process server is being shut "
+                    "down", host.line(), "the observer's start is refused while the server is being deleted");
+                host.expect("stopped");
+                assertTrue(exists children[0].waitEnd(Guard), "the children of the first start end");
+                started(host, children[1]);
+                host.expect("handler calls 0");
+                host.expect("end");
+            });
+    }
+
+    #! Returns the next two lines of the host, which come from two threads in any order, sorted
+    private static list<string> twoLines(Host host) {
+        return sort((host.line(), host.line()));
+    }
+
+    #! A second shutdown while the first deletes the server, in another thread, waits for the deletion: both return
+    #! when it is complete, and the server's children have ended
+    concurrentStopTest() {
+        run("a second shutdown during the deletion", ("app", "fifo", "start", "observer=stop", "stop"),
+            sub (Host host, list<Lifetime> children) {
+                started(host, children[0]);
+                assertRegex("^observer event from [0-9]+$", host.line());
+                # the second shutdown waits for the deletion, which waits for the observer
+                host.expect("observer stop: waits");
+                # the second shutdown returns in its own thread, before or after the program's code has ended
+                list<string> lines = ();
+                while (!inlist("second stop: returned, observer returned True", lines) || !inlist("end", lines)) {
+                    lines += host.line();
+                }
+                assertEq(("stopped", "handler calls 0", "end"), (select lines,
+                    $1 != "second stop: returned, observer returned True" && $1 != "hook"),
+                    "the first shutdown returns, the second returns after the deletion, and the program ends");
+                assertTrue(exists children[0].waitEnd(Guard), "the children have ended");
+            });
+    }
+
+    #! The program ends while another thread of the program deletes the server: the module's exit hook waits for the
+    #! deletion, so the server's children have ended before the program goes on to end
+    endDuringStopTest() {
+        run("the end during a deletion in another thread", ("app", "fifo", "start", "observer=hold", "stop-bg"),
+            sub (Host host, list<Lifetime> children) {
+                started(host, children[0]);
+                assertRegex("^observer event from [0-9]+$", host.line());
+                host.expect("background stop: deleting");
+                host.expect("handler calls 0");
+                host.expect("end");
+                # the module's exit hook waits for the deletion, which waits for the observer
+                host.expect("observer hold: waits");
+                assertEq(("background stop: returned", "hook"), twoLines(host),
+                    "the shutdown and the exit hook return when the deletion is complete");
+            });
+    }
+
+    #! The deletion of the server raises an error: the shutdown raises it, and the server can be started again
+    deletionErrorTest() {
+        run("an error of the deletion", ("fifo", "start", "destructor-error", "stop", "fifo", "start"),
+            sub (Host host, list<Lifetime> children) {
+                started(host, children[0]);
+                host.expect("destructor error");
+                assertRegex("^stop: TEST-DESTRUCTOR-ERROR: ", host.line(), "the shutdown raises the error");
+                assertTrue(exists children[0].waitEnd(Guard), "the children of the first start end");
+                started(host, children[1]);
+                host.expect("handler calls 0");
+                host.expect("end");
+            });
+    }
+
+    #! The thread that deletes the server is cancelled during the deletion: the deletion is complete when the thread
+    #! ends, and the server can be started again
+    deletionCancelTest() {
+        run("a cancelled deletion", ("app", "fifo", "start", "observer=release", "stop-bg", "cancel-bg", "fifo",
+            "start"), sub (Host host, list<Lifetime> children) {
+                started(host, children[0]);
+                assertRegex("^observer event from [0-9]+$", host.line());
+                host.expect("background stop: deleting");
+                host.expect("background stop cancelled");
+                host.expect("observer release: released");
+                # the shutdown is not ended by the cancellation, which is delivered at the thread's first check point
+                # after the shutdown has returned
+                assertEq("background stop: returned; cancellation pending: True; next check point: THREAD-CANCELLED",
+                    host.line());
+                assertTrue(exists children[0].waitEnd(Guard), "the children of the first start end");
+                started(host, children[1]);
+                host.expect("handler calls 0");
+                host.expect("end");
+            });
+    }
+
+    #! A child process created with fork() starts a server of its own: the child's exit hook shuts it down, and the
+    #! child ends
+    forkStartTest() {
+        run("fork, the child starts a server", ("fifo", "fork-start=" + dir.path),
+            sub (Host host, list<Lifetime> children) {
+                *string cpid = (host.line() =~ x/^fork child ([0-9]+)$/)[0];
+                if (!exists cpid) {
+                    throw "TEST-ERROR", "the child of fork() did not tell its PID";
+                }
+                bool child_ended;
+                # the test ends every process that it starts: also the child, if it did not end
+                on_exit if (!child_ended && Process::checkPid(cpid.toInt())) {
+                    Process::terminate(cpid.toInt());
+                }
+                host.expect("fork child started True");
+                children[0].read();
+                host.expect("fork child end");
+                host.expect("hook");
+                host.expect("fork child ended");
+                child_ended = True;
+                assertTrue(exists children[0].waitEnd(Guard), "the children of the child's server have ended");
+                host.expect("handler calls 0");
+                host.expect("end");
+            });
+    }
+
+    #! The main thread of a program that started the server is cancelled and ends with the cancellation pending: the
+    #! module's exit hook, which runs in that thread, shuts the server down, and the program ends
+    /** The exit status is not checked: code outside this module that runs at the program's end in that thread (other
+        exit hooks, and the wait of the end of the program for its threads) raises THREAD-CANCELLED at its
+        cancellation check points, and an exception that is unhandled then makes the exit status 3; whether the wait
+        raises depends on whether a thread of the program still runs then
+    */
+    mainCancelledEndTest() {
+        run("the main thread cancelled", ("fifo", "start", "cancel-main"), sub (Host host, list<Lifetime> children) {
+            started(host, children[0]);
+            host.expect("main cancelled: THREAD-CANCELLED");
+            host.expect("main cancel pending True");
+            host.expect("handler calls 0");
+            host.expect("end");
+            # the module's exit hook has shut the server down and left the cancellation pending
+            host.expect("hook");
+            host.expect("hook: cancellation pending True");
+        }, -1);
+    }
+
+    #! The main thread of a child process created with fork(), which started a server of its own, is cancelled and
+    #! ends with the cancellation pending: the module's exit hook shuts the child's server down, and the child ends
+    forkCancelledEndTest() {
+        run("fork, the child's main thread cancelled", ("fifo", "fork-start-cancel=" + dir.path),
+            sub (Host host, list<Lifetime> children) {
+                *string cpid = (host.line() =~ x/^fork child ([0-9]+)$/)[0];
+                if (!exists cpid) {
+                    throw "TEST-ERROR", "the child of fork() did not tell its PID";
+                }
+                bool child_ended;
+                # the test ends every process that it starts: also the child, if it did not end
+                on_exit if (!child_ended && Process::checkPid(cpid.toInt())) {
+                    Process::terminate(cpid.toInt());
+                }
+                host.expect("fork child started True");
+                children[0].read();
+                host.expect("fork child cancelled: THREAD-CANCELLED");
+                host.expect("fork child cancel pending True");
+                host.expect("fork child end");
+                host.expect("hook");
+                host.expect("hook: cancellation pending True");
+                host.expect("fork child ended");
+                child_ended = True;
+                assertTrue(exists children[0].waitEnd(Guard), "the children of the child's server have ended");
+                host.expect("handler calls 0");
+                host.expect("end");
+            });
+    }
+
+    #! A thread of a child process created with fork() starts a server of the child's own, held, while the child's main
+    #! thread ends: the child's exit hook waits for the start and shuts the server down, and the child ends
+    forkStartHeldTest() {
+        string ready = dir.path + "/fork-start-ready.fifo";
+        string release = dir.path + "/fork-start-release.fifo";
+        foreach string fifo in (ready, release) {
+            if (mkfifo(fifo)) {
+                throw "TEST-ERROR", sprintf("%s: %s", fifo, strerror());
+            }
+        }
+        run("fork, the child ends while it starts a server", ("fifo",
+            "fork-start-held=" + dir.path + "," + ready + "," + release), sub (Host host, list<Lifetime> children) {
+                *string cpid = (host.line() =~ x/^fork child ([0-9]+)$/)[0];
+                if (!exists cpid) {
+                    throw "TEST-ERROR", "the child of fork() did not tell its PID";
+                }
+                bool child_ended;
+                # the test ends every process that it starts: also the child, if it did not end
+                on_exit if (!child_ended && Process::checkPid(cpid.toInt())) {
+                    Process::terminate(cpid.toInt());
+                }
+                host.expect("fork child start held");
+                host.expect("fork child end");
+                # the start goes on in the child, whose exit hook waits for it
+                File f();
+                f.open2(release, O_RDWR);
+                f.write("1");
+                # the start returns, and the child's exit hooks run: the module's shuts the server down, then the
+                # test's runs; the start's thread and the hook print in either order
+                assertEq(("fork child started True", "hook"), twoLines(host), "the start and the child's exit hooks");
+                host.expect("fork child ended");
+                child_ended = True;
+                assertTrue(exists children[0].waitEnd(Guard), "the children of the child's server have ended");
+                host.expect("handler calls 0");
+                host.expect("end");
+            });
+    }
+
+    #! A child process created with fork() while a start of the server holds the server lock ends normally: its exit
+    #! hooks do not wait for the lock, which the thread of the start holds in the parent only
+    forkTest() {
+        string ready = dir.path + "/fork-ready.fifo";
+        string release = dir.path + "/fork-release.fifo";
+        foreach string fifo in (ready, release) {
+            if (mkfifo(fifo)) {
+                throw "TEST-ERROR", sprintf("%s: %s", fifo, strerror());
+            }
+        }
+        run("fork while a start runs", ("fifo", "start-held=" + ready + "," + release, "fork=" + dir.path),
+            sub (Host host, list<Lifetime> children) {
+                host.expect("start held");
+                *string cpid = (host.line() =~ x/^fork child ([0-9]+)$/)[0];
+                if (!exists cpid) {
+                    throw "TEST-ERROR", "the child of fork() did not tell its PID";
+                }
+                bool child_ended;
+                # the test ends every process that it starts: also the child, if it did not end
+                on_exit if (!child_ended && Process::checkPid(cpid.toInt())) {
+                    Process::terminate(cpid.toInt());
+                }
+                host.expect("fork child end");
+                # the child's exit hooks: the module's returned, and then the test's ran
+                host.expect("hook");
+                host.expect("fork child ended");
+                child_ended = True;
+                host.expect("handler calls 0");
+                host.expect("end");
+                # the start goes on in the parent
+                File f();
+                f.open2(release, O_RDWR);
+                f.write("1");
+                # the parent's exit hooks run after the start: the start's thread and the test's hook print in either
+                # order
+                assertEq(("hook", "started True"), twoLines(host), "the start returns, and the exit hooks run");
+                children[0].read();
+            });
+    }
+
+    endTest() {
+        run("no step", ("fifo", "start"), sub (Host host, list<Lifetime> children) {
+            started(host, children[0]);
+            host.expect("handler calls 0");
+            host.expect("end");
+        });
+    }
+
+    statusTest() {
+        run("rc=7", ("fifo", "start", "rc=7"), sub (Host host, list<Lifetime> children) {
+            started(host, children[0]);
+            host.expect("handler calls 0");
+            host.expect("end");
+        }, 7);
+    }
+
+    exitTest() {
+        run("exit=5", ("fifo", "start", "exit=5"), sub (Host host, list<Lifetime> children) {
+            started(host, children[0]);
+            host.expect("handler calls 0");
+        }, 5);
+    }
+
+    hostStopTest() {
+        run("stop", ("fifo", "start", "stop"), sub (Host host, list<Lifetime> children) {
+            started(host, children[0]);
+            host.expect("stopped");
+            # the children end when the server is shut down, before the program ends
+            assertTrue(exists children[0].waitEnd(Guard), "the children end when the host shuts the server down");
+            # the module's own shutdown at the end of the program does nothing then, and raises no error
+            host.expect("handler calls 0");
+            host.expect("end");
+        });
+    }
+
+    secondStartTest() {
+        run("second start", ("fifo", "start", "stop", "fifo", "start"), sub (Host host, list<Lifetime> children) {
+            started(host, children[0]);
+            host.expect("stopped");
+            assertTrue(exists children[0].waitEnd(Guard), "the children of the first start end");
+            started(host, children[1]);
+            host.expect("handler calls 0");
+            host.expect("end");
+        });
+    }
+
+    defaultActionTest() {
+        foreach string sig in (Signals) {
+            run(sig + ", no handler", ("fifo", "start", "ready"), sub (Host host, list<Lifetime> children) {
+                started(host, children[0]);
+                host.expect("ready");
+                host.proc.sendSignal(NameToSignal{sig});
+            }, 0, NameToSignal{sig});
+        }
+    }
+
+    handlerBeforeTest() {
+        foreach string sig in (Signals) {
+            handlerTest(sig, ("handler=" + sig, "fifo", "start"), "before");
+        }
+    }
+
+    handlerAfterTest() {
+        foreach string sig in (Signals) {
+            handlerTest(sig, ("fifo", "start", "handler=" + sig), "after");
+        }
+    }
+
+    #! A handler of the host for the signal is called once, and the host goes on and ends at its end
+    private handlerTest(string sig, list<string> steps, string when) {
+        run(sprintf("%s, a handler set %s the start", sig, when), steps + ("ready", "signal"),
+            sub (Host host, list<Lifetime> children) {
+                started(host, children[0]);
+                host.expect("ready");
+                host.proc.sendSignal(NameToSignal{sig});
+                host.write("go");
+                host.expect(sprintf("signal %d", NameToSignal{sig}));
+                host.expect("handler calls 1");
+                host.expect("end");
+            });
+    }
+
+    #! The program ends while an action runs in a child, for longer than the test's guard
+    runningCallTest() {
+        string fifo = dir.path + "/running.fifo";
+        if (mkfifo(fifo)) {
+            throw "TEST-ERROR", sprintf("%s: %s", fifo, strerror());
+        }
+        run("an action runs", ("app", "fifo", "start", "run=" + CallMs + "," + fifo),
+            sub (Host host, list<Lifetime> children) {
+                started(host, children[0]);
+                assertRegex("^running [0-9]+$", host.line());
+                host.expect("handler calls 0");
+                host.expect("end");
+                # the call ends with an error when the server is shut down, in the call's thread, and the exit hooks
+                # return: the call's thread and the test's hook print in either order
+                list<string> lines = twoLines(host);
+                # a call that is sent only once, which the child has read: its end is CHILD-PROCESS-ENDED
+                assertRegex("^call: CHILD-PROCESS-ENDED: ", lines[0], "the call ends with its error");
+                assertEq("hook", lines[1], "the test's exit hook runs once");
+            });
+    }
+
+    #! The program ends while an event function runs in a child; it runs until it is stopped
+    runningEventTest() {
+        run("an event function runs", ("app", "fifo", "start", "event"), sub (Host host, list<Lifetime> children) {
+            started(host, children[0]);
+            assertRegex("^event from [0-9]+$", host.line());
+            host.expect("handler calls 0");
+            host.expect("end");
+        });
+    }
+
+    #! The program ends while a start of the server waits for its child, which the test holds
+    /** The module's shutdown at the end waits for the start, and then shuts down the server that it started
+    */
+    startingTest() {
+        string ready = dir.path + "/start-ready.fifo";
+        string release = dir.path + "/start-release.fifo";
+        foreach string fifo in (ready, release) {
+            if (mkfifo(fifo)) {
+                throw "TEST-ERROR", sprintf("%s: %s", fifo, strerror());
+            }
+        }
+        run("a start runs", ("fifo", "start-held=" + ready + "," + release), sub (Host host, list<Lifetime> children) {
+            host.expect("start held");
+            host.expect("handler calls 0");
+            host.expect("end");
+            # the child is released once the program's code has ended
+            File f();
+            f.open2(release, O_RDWR);
+            f.write("1");
+            # the module's exit hook waits for the start, and then the test's hook runs: the start's thread and the
+            # test's hook print in either order
+            assertEq(("hook", "started True"), twoLines(host), "the start returns, and the exit hooks run");
+            children[0].read();
+        });
+    }
+}
+%else
+class TsServerEndTest inherits QUnit::Test {
+    constructor() : Test("TsServerEndTest", "1.0") {
+        addTestCase("process module", sub () {
+            testSkip("the process module is unavailable");
+        });
+        set_return_value(main());
+    }
+}
+%endif

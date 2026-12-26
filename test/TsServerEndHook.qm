@@ -1,0 +1,58 @@
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# A helper of ts-server-end-host.q: registers an exit hook before the TypeScriptActionInterface module registers its
+# own, so that it runs after the module's hook (the hooks run in the reverse order of their registration); it releases
+# the threads that act once the process server has been shut down at the end of the program
+
+%modern
+%new-style
+%strict-args
+%require-types
+%enable-all-warnings
+
+module TsServerEndHook {
+    version = "1.0";
+    desc = "a test helper: an exit hook that runs after the TypeScriptActionInterface module's";
+    author = "Qore Technologies, s.r.o.";
+    url = "https://qore.org";
+    license = "MIT";
+    init = sub () {
+        register_exit_hook(\TsServerEndHook::exitHook());
+    };
+    # PROCESS_CONTROL: its init registers an exit hook
+    domains = "PROCESS_CONTROL";
+}
+
+public class TsServerEndHook {
+    public {
+        #! the number of threads that wait for the hook
+        static int waiting = 0;
+        #! released by the hook, once for each waiting thread
+        static Queue released();
+        #! if set, the hook gives its lines to this Queue instead of printing them, and then NOTHING: for a thread
+        #! with a pending cancellation, whose writes to its output are cancellation check points (no thread waits then)
+        static *Queue report;
+    }
+
+    #! Waits until the exit hook has run
+    static wait() {
+        TsServerEndHook::released.get();
+    }
+
+    #! Prints a line for the test and releases each thread that waits
+    static exitHook() {
+        if (*Queue q = TsServerEndHook::report) {
+            q.push("hook");
+            q.push(sprintf("hook: cancellation pending %y", thread_cancelled()));
+            q.push();
+            return;
+        }
+        stdout.printf("host: hook\n");
+        stdout.sync();
+        for (int i = 0; i < TsServerEndHook::waiting; ++i) {
+            TsServerEndHook::released.push(True);
+        }
+    }
+}
