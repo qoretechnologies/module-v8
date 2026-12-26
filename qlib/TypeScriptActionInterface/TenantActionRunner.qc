@@ -1219,7 +1219,7 @@ public class TenantActionRunner {
             }
             return;
         }
-        *hash<auto> ctx = TenantActionRunner::getTrustedContext(conn, api.label, \tenant);
+        *hash<auto> ctx = TenantActionRunner::getTrustedContext(conn, api.label, \tenant, tenant_provider);
         if (!ctx) {
             return;
         }
@@ -1303,7 +1303,7 @@ public class TenantActionRunner {
         @throw TS-TENANT-HOOK-MISSING a connection is marked as a sandboxed caller's, and no resolver is set
     */
     private:internal static *hash<auto> getTrustedContext(AbstractConnection conn, string label,
-            reference<bool> tenant) {
+            reference<bool> tenant, bool tenant_provider = False) {
         # a connection that its host marked as a sandboxed caller's: never run as trusted code
         *code resolver;
         {
