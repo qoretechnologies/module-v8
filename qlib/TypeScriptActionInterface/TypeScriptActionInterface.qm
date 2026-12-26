@@ -990,6 +990,11 @@ rest_modifiers: {
       \c get_element_allowed_values and \c get_default_value are called also in the fields of a hash or of a list of
       hashes, at each depth, so that the type has their values; only the functions of the type's own fields were called
       before.  If one of them fails, the type is not given, for the host as for tenants
+    - @b Behaviour @b change: one record that is created or upserted in a table reaches the app as one record, also if
+      a field of it has a list; before, each value of the first list made a record of its own, with the other values of
+      the record repeated, and an empty list none, while the caller only got the first one back.  Code that passed
+      several records in columns to \c createRecord() or \c upsertRecord() now gets one record;
+      \c createRecordsBulk() and \c upsertRecordsBulk() take several records, in a list or in columns, as before
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)

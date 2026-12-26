@@ -570,6 +570,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionRecordBasedDataProvider::searchRecordsCall": ROwnMethod,
             "TypeScriptActionRecordBasedDataProvider::searchRecordsImpl": RImpl,
             "TypeScriptActionRecordBasedDataProvider::searchSingleRecordImpl": RImpl,
+            "TypeScriptActionRecordBasedDataProvider::getColumns": RPure,
             "TypeScriptActionRecordBasedDataProvider::getDataProviderOption": RPure,
             "TypeScriptActionRecordBasedDataProvider::getExpression": RPure,
             "TypeScriptActionRecordBasedDataProvider::getRole": RPure,
