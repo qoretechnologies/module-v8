@@ -1685,7 +1685,9 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     #! Returns a new client of the connection with the address that the options of an action select
     private:internal RestClient getUpdatedRestClient(hash<auto> action_opts) {
         # code that may not run the app's code is refused before the login of the connection is renewed
-        TenantActionRunner::checkDispatchAccess();
+        if (!TsaiProcessState::Internal.runnerIsHostCaller()) {
+            TenantActionRunner::checkDispatchAccess();
+        }
         RestClient rv = newRestClient();
         checkUpdateRestOptions(rv, action_opts);
         return rv;
