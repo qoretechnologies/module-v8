@@ -2,7 +2,7 @@ import { IQoreAllowedValue, TQoreGetAllowedValuesFunction } from '@qoretechnolog
 import { CallInstance } from 'twilio/lib/rest/api/v2010/account/call';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { TWILIO_CONN_OPTIONS, TwilioError } from '../constants';
-import { createTwilioClient } from './constants';
+import { createTwilioClient, listTwilioItems } from './constants';
 
 export const TwilioCallStatusAllowedValues: IQoreAllowedValue<string>[] = [
   { display_name: 'Queued', value: 'queued' },
@@ -29,7 +29,8 @@ const mapTwilioItemToAllowedValue = (item: TTwilioItem): IQoreAllowedValue<strin
   return {
     value: item.sid,
     display_name: `To: ${item.to} | From: ${item.from} | Status: ${item.status}`,
-    desc: `Duration: ${item.duration}s\n` + `Price: ${item.price}\n` + `Start Time: ${item.startTime}`,
+    desc:
+      `Duration: ${item.duration}s\n` + `Price: ${item.price}\n` + `Start Time: ${item.startTime}`,
   };
 };
 
@@ -46,7 +47,7 @@ export const getTwilioCallAllowedValues: TQoreGetAllowedValuesFunction<
   const client = createTwilioClient(username, password);
 
   try {
-    const calls = await client.calls.list({ pageSize: 1000 });
+    const calls = await listTwilioItems(client.calls, 'calls', { pageSize: 1000 });
 
     return calls.map(mapTwilioItemToAllowedValue);
   } catch (error) {

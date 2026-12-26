@@ -2,7 +2,7 @@ import { IQoreAllowedValue, TQoreGetAllowedValuesFunction } from '@qoretechnolog
 import { ExecutionInstance } from 'twilio/lib/rest/studio/v2/flow/execution';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { TWILIO_CONN_OPTIONS, TwilioError } from '../constants';
-import { createTwilioClient } from './constants';
+import { createTwilioClient, listTwilioItems } from './constants';
 
 export const TwilioExecutionStatusAllowedValues: IQoreAllowedValue<string>[] = [
   { display_name: 'Active', value: 'active' },
@@ -33,7 +33,11 @@ export const getTwilioExecutionAllowedValues: TQoreGetAllowedValuesFunction<
   const client = createTwilioClient(username, password);
 
   try {
-    const executions = await client.studio.v2.flows(flowSid).executions.list({ pageSize: 100 });
+    const executions = await listTwilioItems(
+      client.studio.v2.flows(flowSid).executions,
+      'executions',
+      { pageSize: 100 }
+    );
 
     return executions.map(mapTwilioItemToAllowedValue);
   } catch (error) {

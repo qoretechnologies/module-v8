@@ -7,6 +7,7 @@ import { GOOGLE_MEET_APP_NAME, GoogleMeetError } from '../constants';
 import { createGoogleMeetClient, formatDate } from '../helpers/constants';
 import { getGoogleMeetConferenceIdAllowedValues } from '../helpers/get-conference-id-allowed-values';
 import { getGoogleMeetConferenceOption } from '../helpers/get-conference-id-by-meeting-code.helper';
+import { nextListPositionIfAny } from '../../../global/helpers/list-position';
 
 const options = {
   conference: {
@@ -37,6 +38,7 @@ const getConferenceRecordings = QoreAppCreator.createLocalizedAction<typeof opti
 
     try {
       let pageToken: string | undefined = undefined;
+      const seen = new Set<string>();
       let allRecordings: meet_v2.Schema$Recording[] = [];
 
       do {
@@ -50,7 +52,11 @@ const getConferenceRecordings = QoreAppCreator.createLocalizedAction<typeof opti
         const recordings = recordingsResponse.data.recordings || [];
         allRecordings = [...allRecordings, ...recordings];
 
-        pageToken = recordingsResponse.data.nextPageToken || undefined;
+        pageToken = nextListPositionIfAny(
+          recordingsResponse.data.nextPageToken,
+          seen,
+          'Google Meet, recordings'
+        );
       } while (pageToken);
 
       return await Promise.all(

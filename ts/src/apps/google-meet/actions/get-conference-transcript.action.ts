@@ -5,6 +5,7 @@ import { GOOGLE_MEET_APP_NAME, GoogleMeetError } from '../constants';
 import { createGoogleMeetClient, formatDate } from '../helpers/constants';
 import { getGoogleMeetConferenceIdAllowedValues } from '../helpers/get-conference-id-allowed-values';
 import { getGoogleMeetConferenceTranscriptIdAllowedValues } from '../helpers/get-transcript-id-allowed-values';
+import { nextListPositionIfAny } from '../../../global/helpers/list-position';
 
 type TranscriptEntry = {
   text: string;
@@ -85,6 +86,7 @@ const getConferenceTranscript = QoreAppCreator.createLocalizedAction<typeof opti
       };
 
       let pageToken: string | undefined = undefined;
+      const seen = new Set<string>();
       let allTranscriptEntries: meet_v2.Schema$TranscriptEntry[] = [];
       do {
         const entriesResponse: { data: meet_v2.Schema$ListTranscriptEntriesResponse } =
@@ -97,7 +99,11 @@ const getConferenceTranscript = QoreAppCreator.createLocalizedAction<typeof opti
         const transcriptEntries = entriesResponse.data.transcriptEntries || [];
         allTranscriptEntries = [...allTranscriptEntries, ...transcriptEntries];
 
-        pageToken = entriesResponse.data.nextPageToken || undefined;
+        pageToken = nextListPositionIfAny(
+          entriesResponse.data.nextPageToken,
+          seen,
+          'Google Meet, transcript'
+        );
       } while (pageToken);
 
       let lastSpeaker: string | null = null;

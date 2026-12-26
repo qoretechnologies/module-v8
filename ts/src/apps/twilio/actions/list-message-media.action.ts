@@ -7,7 +7,7 @@ import {
 import { MediaListInstanceEachOptions } from 'twilio/lib/rest/api/v2010/account/message/media';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { TWILIO_APP_NAME, TwilioError } from '../constants';
-import { createTwilioClient } from '../helpers/constants';
+import { createTwilioClient, listTwilioItems } from '../helpers/constants';
 import { getTwilioMessageAllowedValues } from '../helpers/get-message-allowed-values';
 
 const action = 'list_message_media';
@@ -72,7 +72,11 @@ const listTwilioMessageMedia = QoreAppCreator.createLocalizedAction<typeof optio
         pageSize,
       };
 
-      return await client.messages(messageSid).media.list(listOptions);
+      return await listTwilioItems(
+        client.messages(messageSid).media,
+        'media of a message',
+        listOptions
+      );
     } catch (error) {
       throw new TwilioError(`Failed to ${humanizeNameTitle(action)}: ${error.message || error}`);
     }

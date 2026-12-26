@@ -1,4 +1,5 @@
 import Twilio, { Twilio as TwilioType } from 'twilio';
+import { nextListPosition } from '../../../global/helpers/list-position';
 // The client loads the code of an API when it is first used.  A workspace's program loads no file once an action runs,
 // so the APIs that the app uses are loaded with the app
 import 'twilio/lib/rest/Api';
@@ -80,4 +81,47 @@ export const createTwilioClient = (accountSid: string, token: string): TwilioTyp
   };
 
   return createProxy(client) as TwilioType;
+};
+
+type TTwilioPage<Item> = {
+  instances: Item[];
+  nextPageUrl?: string;
+};
+
+/**
+ * Reads a list page by page as list() of the library does, but ends with an error when a page names a next page that an
+ * earlier page named already.  The client above gives a page without its methods, so the next one is read by its address.
+ */
+export const listTwilioItems = async <
+  Item,
+  Params extends { limit?: number; pageSize?: number } = { limit?: number; pageSize?: number },
+>(
+  resource: {
+    page(params?: any): Promise<TTwilioPage<Item>>;
+    getPage(url: string): Promise<TTwilioPage<Item>>;
+  },
+  list: string,
+  params: Params
+): Promise<Item[]> => {
+  const { limit, ...query } = params;
+  if (limit !== undefined && !(Number.isFinite(limit) && limit > 0)) {
+    throw new TypeError('Parameter limit must be a positive integer');
+  }
+
+  const items: Item[] = [];
+  const seen = new Set<string>();
+  const pageSize = query.pageSize ?? limit;
+  let page = await resource.page({
+    ...query,
+    ...(pageSize !== undefined && { pageSize }),
+  });
+
+  items.push(...page.instances);
+
+  while (page.nextPageUrl && (limit === undefined || items.length < limit)) {
+    page = await resource.getPage(nextListPosition(page.nextPageUrl, seen, `Twilio, ${list}`));
+    items.push(...page.instances);
+  }
+
+  return items.slice(0, limit);
 };

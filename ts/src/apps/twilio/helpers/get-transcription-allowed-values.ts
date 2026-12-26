@@ -2,7 +2,7 @@ import { IQoreAllowedValue, TQoreGetAllowedValuesFunction } from '@qoretechnolog
 import { TranscriptionInstance } from 'twilio/lib/rest/api/v2010/account/recording/transcription';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { TWILIO_CONN_OPTIONS, TwilioError } from '../constants';
-import { createTwilioClient } from './constants';
+import { createTwilioClient, listTwilioItems } from './constants';
 
 export const TwilioTranscriptionStatusAllowedValues: IQoreAllowedValue<string>[] = [
   { display_name: 'In Progress', value: 'in-progress' },
@@ -37,9 +37,11 @@ export const getTwilioTranscriptionAllowedValues: TQoreGetAllowedValuesFunction<
   const client = createTwilioClient(username, password);
 
   try {
-    const transcriptions = await client
-      .recordings(recordingSid)
-      .transcriptions.list({ pageSize: 1000 });
+    const transcriptions = await listTwilioItems(
+      client.recordings(recordingSid).transcriptions,
+      'transcriptions',
+      { pageSize: 1000 }
+    );
 
     return transcriptions.map(mapTwilioItemToAllowedValue);
   } catch (error) {

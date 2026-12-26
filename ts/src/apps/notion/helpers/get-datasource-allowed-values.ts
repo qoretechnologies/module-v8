@@ -11,6 +11,7 @@ import {
   getNotionRickTextFieldPlainText,
   NOTION_FETCH_DELAY,
 } from './constants';
+import { nextListPositionIfAny } from '../../../global/helpers/list-position';
 
 export const getNotionDataSourceAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -26,6 +27,7 @@ export const getNotionDataSourceAllowedValues: TQoreGetAllowedValuesFunction<
     const client = createNotionClient(token);
     const allDataSources: IQoreAllowedValue<string>[] = [];
     let nextCursor: string | undefined = undefined;
+    const seen = new Set<string>();
 
     do {
       const response = await client.search({
@@ -48,7 +50,7 @@ export const getNotionDataSourceAllowedValues: TQoreGetAllowedValuesFunction<
         }))
       );
 
-      nextCursor = response.next_cursor || undefined;
+      nextCursor = nextListPositionIfAny(response.next_cursor, seen, 'Notion, data sources');
 
       if (nextCursor) {
         await delay(NOTION_FETCH_DELAY);

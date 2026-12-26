@@ -9,6 +9,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GOOGLE_CONTACTS_APP_NAME, GoogleContactsError } from '../constants';
 import { createGooglePeopleClient } from '../helpers/constants';
 import { getGoogleContactsGroupAllowedValues } from '../helpers/get-group-allowed-values';
+import { nextListPositionIfAny } from '../../../global/helpers/list-position';
 
 const options = {
   search_field: {
@@ -80,7 +81,8 @@ const searchGoogleContacts = QoreAppCreator.createLocalizedAction<typeof options
       const client = createGooglePeopleClient(token);
 
       const allContacts: people_v1.Schema$Person[] = [];
-      let pageToken: string | undefined | null;
+      let pageToken: string | undefined;
+      const seen = new Set<string>();
 
       do {
         const response = await client.people.connections.list({
@@ -94,7 +96,11 @@ const searchGoogleContacts = QoreAppCreator.createLocalizedAction<typeof options
           allContacts.push(...response.data.connections);
         }
 
-        pageToken = response.data.nextPageToken;
+        pageToken = nextListPositionIfAny(
+          response.data.nextPageToken,
+          seen,
+          'Google Contacts, contacts'
+        );
       } while (pageToken);
 
       let filteredContacts = allContacts;

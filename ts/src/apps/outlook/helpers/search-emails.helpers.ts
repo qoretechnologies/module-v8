@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { Client, PageCollection } from '@microsoft/microsoft-graph-client';
+import { nextListPosition } from '../../../global/helpers/list-position';
 
 export const fetchOutlookEmails = async (
   client: Client,
@@ -34,8 +35,9 @@ export const fetchOutlookEmails = async (
   allEmails = allEmails.concat(response.value);
   nextLink = response['@odata.nextLink'];
 
+  const seen = new Set<string>();
   while (allEmails.length < options.limit && nextLink) {
-    response = await client.api(nextLink).get();
+    response = await client.api(nextListPosition(nextLink, seen, 'Outlook, messages')).get();
     allEmails = allEmails.concat(response.value);
     nextLink = response['@odata.nextLink'];
   }

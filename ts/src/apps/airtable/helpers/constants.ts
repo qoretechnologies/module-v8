@@ -1,5 +1,6 @@
 import { TQoreType } from '@qoretechnologies/ts-toolkit';
 import Airtable from 'airtable';
+import { nextListPositionIfAny } from '../../../global/helpers/list-position';
 import {
   isReadMethod,
   UnconfirmedRequestError,
@@ -82,6 +83,29 @@ export const createAirtableClient = (apiKey: string) => {
   });
 
   return { base: (baseId: string) => new CheckedAirtableBase(client, baseId) };
+};
+
+/**
+ * Makes a table end its read of records with an error when a page gives a position that an earlier page gave already.
+ * The library goes from page to page itself and does not hand out the position, so each answer is checked here.
+ */
+export const endRepeatedAirtablePages = <T extends { _base: any }>(table: T): T => {
+  const seen = new Set<string>();
+  const base = table._base;
+  const runAction = base.runAction;
+  base.runAction = (method: any, path: any, query: any, body: any, callback: any) =>
+    runAction.call(base, method, path, query, body, (error: any, response: any, result: any) => {
+      try {
+        if (!error) {
+          nextListPositionIfAny(result?.offset, seen, 'Airtable, records');
+        }
+      } catch (repeated) {
+        callback(repeated);
+        return;
+      }
+      callback(error, response, result);
+    });
+  return table;
 };
 
 export const AirtableReadTypeToQoreTypeMap: Record<string, TQoreType> = {

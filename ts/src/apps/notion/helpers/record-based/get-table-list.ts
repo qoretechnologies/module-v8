@@ -7,6 +7,7 @@ import {
   getNotionRickTextFieldPlainText,
   NOTION_FETCH_DELAY,
 } from '../constants';
+import { nextListPositionIfAny } from '../../../../global/helpers/list-position';
 
 export const getNotionTableList: TQoreGetTableListFunction = async (context) => {
   const { token } = getQoreContextRequiredValues({
@@ -16,7 +17,8 @@ export const getNotionTableList: TQoreGetTableListFunction = async (context) => 
   });
 
   const dataSources: DataSourceObjectResponse[] = [];
-  let cursor = undefined;
+  let cursor: string | undefined = undefined;
+  const seen = new Set<string>();
 
   try {
     const client = createNotionClient(token);
@@ -32,7 +34,7 @@ export const getNotionTableList: TQoreGetTableListFunction = async (context) => 
 
       dataSources.push(...(response.results as DataSourceObjectResponse[]));
 
-      cursor = response.next_cursor ? response.next_cursor : undefined;
+      cursor = nextListPositionIfAny(response.next_cursor, seen, 'Notion, data sources');
 
       if (cursor) {
         await delay(NOTION_FETCH_DELAY);

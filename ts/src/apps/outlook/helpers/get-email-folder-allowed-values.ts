@@ -9,6 +9,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { nextListPosition } from '../../../global/helpers/list-position';
 
 export const getOutlookMailFoldersAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -31,6 +32,7 @@ export const getOutlookMailFoldersAllowedValues: TQoreGetAllowedValuesFunction<
   const allowedValues: IQoreAllowedValue<string>[] = [];
 
   try {
+    const seen = new Set<string>();
     let response: PageCollection = await client
       .api('/me/mailFolders')
       .select('id,displayName,childFolderCount,totalItemCount,unreadItemCount')
@@ -70,7 +72,9 @@ export const getOutlookMailFoldersAllowedValues: TQoreGetAllowedValuesFunction<
       }
 
       if (response['@odata.nextLink']) {
-        response = await client.api(response['@odata.nextLink']).get();
+        response = await client
+          .api(nextListPosition(response['@odata.nextLink'], seen, 'Outlook, mail folders'))
+          .get();
       } else {
         break;
       }

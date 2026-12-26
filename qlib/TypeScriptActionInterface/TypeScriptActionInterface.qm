@@ -958,6 +958,9 @@ rest_modifiers: {
     - the choices of a Google Docs document and of a Facebook Pages post read every page of the list; the choices of a
       Notion page and of a Shopify transaction end with an error if the service doesn't say where the next page starts
     - Claude: the model in "send message" can also be a name that isn't in the list
+    - Airtable, Google Contacts, Google Meet, Google Tasks, Notion, Outlook, Shopify, Teams and Twilio: a list or
+      a choice ends with an error that says that it is incomplete if the service gives the position of an earlier page
+      again; before, it was read without an end
 
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
     - the module requires DataProvider 3.71

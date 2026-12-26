@@ -7,7 +7,7 @@ import {
 import { ExecutionListInstanceEachOptions } from 'twilio/lib/rest/studio/v2/flow/execution';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { TWILIO_APP_NAME, TwilioError } from '../constants';
-import { createTwilioClient } from '../helpers/constants';
+import { createTwilioClient, listTwilioItems } from '../helpers/constants';
 import { getTwilioFlowAllowedValues } from '../helpers/get-flow-allowed-values';
 import { TwilioExecutionResponseType } from '../response-types/execution';
 
@@ -72,7 +72,11 @@ const listTwilioExecutions = QoreAppCreator.createLocalizedAction<typeof options
         ...(pageSize !== undefined && { pageSize }),
       };
 
-      return await client.studio.v2.flows(flowSid).executions.list(listOptions);
+      return await listTwilioItems(
+        client.studio.v2.flows(flowSid).executions,
+        'executions',
+        listOptions
+      );
     } catch (error) {
       throw new TwilioError(`Failed to ${humanizeNameTitle(action)}: ${error.message || error}`);
     }

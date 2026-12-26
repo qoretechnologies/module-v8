@@ -7,7 +7,7 @@ import {
 import { RecordingListInstanceEachOptions } from 'twilio/lib/rest/api/v2010/account/recording';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { TWILIO_APP_NAME, TwilioError } from '../constants';
-import { createTwilioClient } from '../helpers/constants';
+import { createTwilioClient, listTwilioItems } from '../helpers/constants';
 import { TwilioRecordingResponseType } from '../response-types/recording';
 import { getTwilioCallAllowedValues } from '../helpers/get-call-allowed-values';
 
@@ -90,7 +90,7 @@ const listTwilioRecordings = QoreAppCreator.createLocalizedAction<typeof options
         ...(pageSize !== undefined && { pageSize }),
       };
 
-      return await client.recordings.list(listOptions);
+      return await listTwilioItems(client.recordings, 'recordings', listOptions);
     } catch (error) {
       throw new TwilioError(`Failed to ${humanizeNameTitle(action)}: ${error.message || error}`);
     }

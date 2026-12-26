@@ -6,6 +6,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { nextListPosition } from '../../../global/helpers/list-position';
 
 export const getOutlookContactIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -28,6 +29,7 @@ export const getOutlookContactIdAllowedValues: TQoreGetAllowedValuesFunction<
   const allowedValues: IQoreAllowedValue<string>[] = [];
 
   try {
+    const seen = new Set<string>();
     let response: PageCollection = await client
       .api('/me/contacts')
       .select('id,displayName,givenName,surname,emailAddresses,companyName,jobTitle')
@@ -55,7 +57,9 @@ export const getOutlookContactIdAllowedValues: TQoreGetAllowedValuesFunction<
       }
 
       if (response['@odata.nextLink']) {
-        response = await client.api(response['@odata.nextLink']).get();
+        response = await client
+          .api(nextListPosition(response['@odata.nextLink'], seen, 'Outlook, contacts'))
+          .get();
       } else {
         break;
       }

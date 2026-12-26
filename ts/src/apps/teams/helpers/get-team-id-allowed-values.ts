@@ -6,6 +6,7 @@ import {
   IQoreAllowedValue,
 } from '@qoretechnologies/ts-toolkit';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { nextListPosition } from '../../../global/helpers/list-position';
 
 export const getTeamsTeamIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -22,6 +23,7 @@ export const getTeamsTeamIdAllowedValues: TQoreGetAllowedValuesFunction<
   const allowedValues: IQoreAllowedValue<string>[] = [];
 
   try {
+    const seen = new Set<string>();
     let response: PageCollection = await client
       .api('/me/joinedTeams')
       .select('id,displayName,description,visibility')
@@ -39,7 +41,9 @@ export const getTeamsTeamIdAllowedValues: TQoreGetAllowedValuesFunction<
       }
 
       if (response['@odata.nextLink']) {
-        response = await client.api(response['@odata.nextLink']).get();
+        response = await client
+          .api(nextListPosition(response['@odata.nextLink'], seen, 'Teams, teams'))
+          .get();
       } else {
         break;
       }

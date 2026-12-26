@@ -6,6 +6,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { nextListPosition } from '../../../global/helpers/list-position';
 
 export const getOutlookMessageIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -32,6 +33,7 @@ export const getOutlookMessageIdAllowedValues: TQoreGetAllowedValuesFunction<
   try {
     const endpoint = folderId ? `/me/mailFolders/${folderId}/messages` : '/me/messages';
 
+    const seen = new Set<string>();
     let response: PageCollection = await client
       .api(endpoint)
       .select('id,subject,from,receivedDateTime,hasAttachments,importance,isRead')
@@ -66,7 +68,9 @@ export const getOutlookMessageIdAllowedValues: TQoreGetAllowedValuesFunction<
         break;
       }
 
-      response = await client.api(response['@odata.nextLink']).get();
+      response = await client
+        .api(nextListPosition(response['@odata.nextLink'], seen, 'Outlook, messages'))
+        .get();
     }
 
     return allowedValues;

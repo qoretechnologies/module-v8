@@ -2,7 +2,7 @@ import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnolog
 import { omit } from 'lodash';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { AIRTABLE_APP_NAME, AirtableError } from '../constants';
-import { createAirtableClient } from '../helpers/constants';
+import { createAirtableClient, endRepeatedAirtablePages } from '../helpers/constants';
 import { getAirtableBaseIdAllowedValues } from '../helpers/get-base-id-allowed-values';
 import { getAirtableRecordResponseType } from '../helpers/get-record-type';
 import { getAirtableTableFieldsAllowedValues } from '../helpers/get-table-fields-allowed-values';
@@ -151,7 +151,9 @@ const listRecords = QoreAppCreator.createLocalizedAction<typeof options>({
       }
     }
 
-    const client = createAirtableClient(token).base(base_id).table(table_id);
+    const client = endRepeatedAirtablePages(
+      createAirtableClient(token).base(base_id).table(table_id)
+    );
 
     const records: any[] = [];
 

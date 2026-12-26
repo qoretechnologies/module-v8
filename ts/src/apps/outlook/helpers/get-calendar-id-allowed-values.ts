@@ -6,6 +6,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { nextListPosition } from '../../../global/helpers/list-position';
 
 export const getOutlookCalendarIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -27,6 +28,7 @@ export const getOutlookCalendarIdAllowedValues: TQoreGetAllowedValuesFunction<
 
   const allowedValues: IQoreAllowedValue<string>[] = [];
 
+  const seen = new Set<string>();
   let response: PageCollection = await client
     .api('/me/calendars')
     .select('id,name,owner,canShare,canEdit')
@@ -44,7 +46,9 @@ export const getOutlookCalendarIdAllowedValues: TQoreGetAllowedValuesFunction<
       });
     }
     if (response['@odata.nextLink']) {
-      response = await client.api(response['@odata.nextLink']).get();
+      response = await client
+        .api(nextListPosition(response['@odata.nextLink'], seen, 'Outlook, calendars'))
+        .get();
     } else {
       break;
     }
