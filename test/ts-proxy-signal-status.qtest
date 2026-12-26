@@ -70,6 +70,8 @@ class ProxyChild {
             # only the test's catalogue: the child starts quickly
             "QORE_TYPESCRIPT_ACTION_SCRIPTS": catalogue,
             "TS_PROXY_PROCESS_KEY": name,
+            # the files that the SIGUSR1 handler of the child writes
+            "TMPDIR": dir,
             # the child loads the modules of this source tree
             "QORE_MODULE_DIR": get_script_dir() + "/../qlib"
                 + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""),
@@ -170,7 +172,6 @@ class ProxyChild {
     /** The test ends every process that it starts
     */
     stop() {
-        int pid = proc.id();
         if (proc.running()) {
             proc.terminate();
             proc.wait();
@@ -180,11 +181,6 @@ class ProxyChild {
             cmd.close();
         }
         listener.close();
-        # the SIGUSR1 handler of the child appends its stack dump to this file
-        string dump = sprintf("/tmp/ts-proxy-%d.log", pid);
-        if (is_file(dump)) {
-            unlink(dump);
-        }
     }
 }
 
@@ -235,6 +231,7 @@ class TsProxySignalStatusTest inherits QUnit::Test {
         # the children handle the signal: they run with signal handling, also when this process runs without it
         addTestCase("SIGUSR1 while a reply is being sent", \signalDuringReplyTest());
         addTestCase("SIGUSR1 while the child waits for a command", \signalIdleTest());
+        addTestCase("SIGUSR1 when the file for the stacks cannot be created", \noStackFileTest());
         addTestCase("SIGUSR1 before the child has started", \signalBeforeStartupTest());
 
         set_return_value(main());
@@ -324,14 +321,65 @@ class TsProxySignalStatusTest inherits QUnit::Test {
         child.send(PC_RELEASE_SEARCH);
         assertEq(CC_OK, child.recv().cmd, "a command is answered");
 
+        # a file with a name that can be known before is not used, nor is a link followed
+        string known = sprintf("%s/ts-proxy-%d.log", dir.path, child.proc.id());
+        symlink(dir.path + "/other", known);
+
         assertTrue(child.proc.sendSignal(SIGUSR1), "SIGUSR1 is sent");
         assertStatus(child.recv(), "idle", "commandLoop");
         child.waitFor(ready);
+        string first = assertStackFile(child, {}, "the first signal");
+        assertFalse(is_file(dir.path + "/other"), "the link is not followed");
+
+        # the file is gone, and a link to a file of the user is at its place
+        unlink(first);
+        string target = dir.path + "/target";
+        {
+            File f();
+            f.open2(target, O_CREAT | O_EXCL | O_WRONLY);
+            f.write("text");
+        }
+        symlink(target, first);
+        assertTrue(child.proc.sendSignal(SIGUSR1), "SIGUSR1 is sent again");
+        assertStatus(child.recv(), "idle, again", "commandLoop");
+        child.waitFor(ready);
+        assertStackFile(child, {(first): True}, "the second signal");
+        assertEq("text", ReadOnlyFile::readTextFile(target), "the target of the link is unchanged");
 
         # the child goes on: a command is answered
         child.send(PC_RELEASE_SEARCH);
         assertEq(CC_OK, child.recv().cmd, "a command after the status message is answered");
         assertExits(child, "idle");
+    }
+
+    #! Asserts that there is one more file with stacks, and returns its path
+    private string assertStackFile(ProxyChild child, hash<string, bool> known, string what) {
+        list<string> files = select glob(sprintf("%s/ts-proxy-%d-*.log", dir.path, child.proc.id())), !known{$1};
+        assertEq(1, files.size(), what + ": a file of its own");
+        assertEq("REGULAR", hlstat(files[0]).type, what + ": it is no link");
+        assertEq(0600, hstat(files[0]).mode & 0777, what + ": only its user can read it");
+        assertEq(1, (ReadOnlyFile::readTextFile(files[0]) =~ x/(commandLoop)/g).size(), what + ": its stacks");
+        return files[0];
+    }
+
+    #! The file for the stacks cannot be created: the parent gets the status message all the same
+    private noStackFileTest() {
+        string ready = makeFifo("nofile-ready");
+        string tmp = dir.path + "/missing";
+        ProxyChild child(dir.path, "nofile", catalogue, HangGuard, {
+            "TS_PROXY_TEST_SIGNAL_SEND_READY": ready,
+            "TMPDIR": tmp,
+        }, (ready,));
+        on_exit child.stop();
+        child.connect();
+        child.send(PC_RELEASE_SEARCH);
+        assertEq(CC_OK, child.recv().cmd, "a command is answered");
+        assertTrue(child.proc.sendSignal(SIGUSR1), "SIGUSR1 is sent");
+        assertStatus(child.recv(), "no file", "commandLoop");
+        child.waitFor(ready);
+        assertRegex("Cannot write the stacks of the threads", ReadOnlyFile::readTextFile(dir.path + "/nofile.log"));
+        assertNothing(hstat(tmp), "the directory is not made");
+        assertExits(child, "no file");
     }
 
     #! A signal arrives before the child has connected its command socket

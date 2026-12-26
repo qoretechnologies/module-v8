@@ -11,6 +11,7 @@
 %requires RestClient
 %requires Logger
 %requires yaml
+%requires uuid
 %requires v8
 
 %exec-class TsProxy
@@ -132,10 +133,7 @@ class TsProxy inherits TypeScriptProxy {
                 i.value;
         }
         # first add stack traces to log file
-        File f();
-        string fn = sprintf("/tmp/ts-proxy-%d.log", getpid());
-        f.open2(fn, O_CREAT | O_APPEND | O_WRONLY);
-        f.printf("%s: %Y\n", now_us().format("IF"), info);
+        writeStacks(sprintf("%s: %Y\n", now_us().format("IF"), info));
         # now send status message to parent, once the child has started: before the command socket is connected, the
         # send would fail and the parent would be taken as closed, and the parent reads the first message as the
         # startup message
@@ -158,6 +156,23 @@ class TsProxy inherits TypeScriptProxy {
             if ((*string ready_fifo = getenv("TS_PROXY_TEST_SIGNAL_SEND_READY")).val()) {
                 testNotify(ready_fifo, "s");
             }
+        }
+    }
+
+    #! Writes the stacks of the threads to a new file
+    /** Each signal has a file of its own, with a name that did not exist, also not as a link, and only its user can
+        read it, as the directory can be shared with other users.  An error here does not keep the status message from
+        the parent
+    */
+    private writeStacks(string text) {
+        try {
+            string path = sprintf("%s/ts-proxy-%d-%s.log", tmp_location(), getpid(), UUID::get());
+            File f();
+            f.open2(path, O_CREAT | O_EXCL | O_WRONLY, 0600);
+            f.write(text);
+            info("The stacks of the threads are in %y", path);
+        } catch (hash<ExceptionInfo> ex) {
+            error("Cannot write the stacks of the threads: %s", TypeScriptProxy::exceptionText(ex));
         }
     }
 

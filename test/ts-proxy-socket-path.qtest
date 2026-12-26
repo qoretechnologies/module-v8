@@ -1,0 +1,341 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires v8
+%requires process
+%requires TypeScriptActionInterface
+%requires FsUtil
+%requires QUnit
+%requires Util
+
+%exec-class TsProxySocketPathTest
+
+#! The socket files of the process servers: each process has one of its own
+/** Each server is a process of its own (see SocketPathPeer), as the directory for temporary files is taken from the
+    environment that a process is started with.
+*/
+class TsProxySocketPathTest inherits QUnit::Test {
+    constructor() : Test("ts-proxy socket path test", "1.0", \ARGV) {
+        if (*string dir = getenv("TS_PROXY_SOCKET_PATH_PEER")) {
+            new SocketPathPeer(dir).run();
+            return;
+        }
+        addTestCase("two processes with a long temporary directory", \twoProcessesTest());
+        addTestCase("two processes with the same host name and PID", \samePidTest());
+        addTestCase("the server of another process with the same host name and PID", \otherServerTest());
+        addTestCase("the mode of the file", \modeTest());
+        foreach string how in (("normal", "exit", "server")) {
+            addTestCase("a child created with fork(), " + how, \forkTest(), how);
+        }
+        addTestCase("the longest path in the temporary directory", \pathLengthTest());
+        set_return_value(main());
+    }
+
+    twoProcessesTest() {
+        TmpDir dir();
+        string tmp = dir.path + "/" + strmul("x", 104);
+        mkdir(tmp);
+        Peer first(dir.path + "/first", tmp);
+        on_exit first.end();
+        Peer second(dir.path + "/second", tmp);
+        on_exit second.end();
+        checkTwo(first, second);
+        list<string> paths = (first.ask("path"), second.ask("path"));
+        map assertEq("/tmp", dirname($1), "the directory of the file"), paths;
+        assertNeq(paths[0], paths[1], "each has a file of its own");
+        checkEnd(first, second);
+        assertEq((False, False), (map exists hstat($1), paths), "each has removed its file");
+    }
+
+    #! Two processes as in two containers that share the directory: each is the first one of its PID namespace
+    samePidTest() {
+        list<string> ns = ("unshare", "--user", "--map-root-user", "--pid", "--fork", "--kill-child", "--mount-proc");
+        if (PlatformOS != "Linux" || system((foldl $1 + " " + $2, ns) + " true > /dev/null 2>&1")) {
+            testSkip("no PID namespace can be made here");
+        }
+        TmpDir dir();
+        string tmp = dir.path + "/t";
+        mkdir(tmp);
+        Peer first(dir.path + "/first", tmp, {}, ns);
+        on_exit first.end();
+        Peer second(dir.path + "/second", tmp, {}, ns);
+        on_exit second.end();
+        assertEq(("1", "1"), (first.ask("pid"), second.ask("pid")), "the PIDs");
+        checkTwo(first, second);
+        assertEq(2, glob(tmp + "/ts-proxy-*.sock").size(), "each has a file in the directory");
+        checkEnd(first, second);
+        assertEq(0, glob(tmp + "/ts-proxy-*.sock").size(), "each has removed its file");
+    }
+
+    #! Each process starts child processes while the server of the other one runs
+    private checkTwo(Peer first, Peer second) {
+        assertEq("started", first.ask("start"), "the first process");
+        assertEq("started", second.ask("start"), "the second process");
+        assertEq("started", first.ask("start"), "the first process, while the second one runs");
+        assertEq("started", second.ask("start"), "the second process, while the first one runs");
+    }
+
+    #! The server of the second process goes on when that of the first one has ended
+    private checkEnd(Peer first, Peer second) {
+        assertEq(0, first.end(), "the first process ends");
+        assertEq("started", second.ask("start"), "the second process, after the end of the first one");
+        assertEq(0, second.end(), "the second process ends");
+    }
+
+    #! A server that listens at a name with only the host name and the PID keeps its file
+    otherServerTest() {
+        TmpDir dir();
+        string tmp = dir.path + "/t";
+        mkdir(tmp);
+        Peer peer(dir.path + "/peer", tmp);
+        on_exit peer.end();
+        string host = gethostname();
+        host =~ s/\..*//;
+        string path = sprintf("%s/ts-proxy-%s-%s.sock", tmp, host, peer.ask("pid"));
+        Socket other();
+        other.bindUNIX(path);
+        other.listen();
+        int inode = hstat(path).inode;
+
+        assertEq("started", peer.ask("start"));
+        assertEq(tmp, dirname(peer.ask("path")), "both files are in the same directory");
+        assertEq(inode, hstat(path).inode, "the file of the other server");
+        assertEq(0, peer.end());
+        assertEq(inode, hstat(path).inode, "the file of the other server, after the end of the process");
+        Socket client();
+        client.connectUNIX(path);
+        assertTrue(client.isOpen(), "the other server is reached");
+    }
+
+    #! Only processes of the same user can connect, also without a umask
+    modeTest() {
+        TmpDir dir();
+        Peer peer(dir.path + "/peer", dir.path);
+        on_exit peer.end();
+        assertEq("0", peer.ask("no-umask"), "the umask");
+        assertEq("started", peer.ask("start"));
+        string path = peer.ask("path");
+        assertEq("SOCKET", hstat(path).type);
+        assertEq(0600, hstat(path).mode & 0777, "the mode");
+        assertEq(0, peer.end());
+    }
+
+    #! A child of the process ends, and the process goes on with its server
+    /** @param how the child ends when its code ends (\c "normal") or with exit() (\c "exit"), or it has started a
+        server of its own and ends when its code ends (\c "server")
+    */
+    forkTest(string how) {
+        TmpDir dir();
+        Peer peer(dir.path + "/peer", dir.path);
+        on_exit peer.end();
+        assertEq("started", peer.ask("start"));
+        string path = peer.ask("path");
+        int inode = hstat(path).inode;
+        assertEq("0", peer.ask("fork-" + how), "the exit code of the child");
+        assertEq(inode, hstat(path).inode, "the file of the process");
+        assertEq((path,), glob(dir.path + "/ts-proxy-*.sock"), "the child has left no file");
+        assertEq("started", peer.ask("start"), "the process, after the end of its child");
+        assertEq(path, peer.ask("path"), "with the same server");
+        assertEq(0, peer.end());
+        assertNothing(hstat(path), "the process has removed its file");
+    }
+
+    #! A path of 103 bytes is in the directory for temporary files; a longer one is replaced with one in /tmp
+    pathLengthTest() {
+        TmpDir dir();
+        foreach int len in (103, 104) {
+            string base = sprintf("%s/%d", dir.path, len);
+            mkdir(base);
+            Peer peer(base + "/peer", base, {"TS_PROXY_SOCKET_PATH_LEN": len.toString()});
+            on_exit peer.end();
+            string tmp = peer.ask("tmp");
+            if (tmp == base) {
+                testSkip(sprintf("the path of the directory for temporary files is too long: %y", base));
+            }
+            assertEq("started", peer.ask("start"), sprintf("%d bytes", len));
+            string path = peer.ask("path");
+            assertEq("SOCKET", hstat(path).type);
+            assertEq(len, tmp.size() + 1 + basename(path).size(), "the size of the path in the directory");
+            assertEq(len == 103 ? tmp : "/tmp", dirname(path), sprintf("%d bytes", len));
+            assertEq(0, peer.end());
+            assertNothing(hstat(path), "the file is removed");
+        }
+    }
+}
+
+#! The process that a Peer runs: it does what it is asked, with one line for each request and for each answer
+class SocketPathPeer {
+    private {
+        string dir;
+        #! keeps the server running
+        list<JavaScriptProgramProxy> children = ();
+    }
+
+    constructor(string dir) {
+        self.dir = dir;
+        if (*string len = getenv("TS_PROXY_SOCKET_PATH_LEN")) {
+            setLength(len.toInt());
+        }
+    }
+
+    #! Starts this process again, with its PID, and with a directory that gives the path of its socket this size
+    private setLength(int len) {
+        unsetenv("TS_PROXY_SOCKET_PATH_LEN");
+        # "/", the filler, "/ts-proxy-<pid>-<UUID without dashes>.sock"
+        int fill = len - tmp_location().size() - 1 - sprintf("/ts-proxy-%d-.sock", getpid()).size() - 32;
+        if (fill > 0) {
+            string tmp = tmp_location() + "/" + strmul("x", fill);
+            mkdir(tmp);
+            setenv("TMPDIR", tmp);
+            exec(getenv("TS_PROXY_SOCKET_PATH_CMD"));
+        }
+    }
+
+    run() {
+        JavaScriptProgramProxy::init(new Mutex());
+        on_exit JavaScriptProgramProxy::shutdown();
+        File answers();
+        answers.open2(dir + "/answers", O_WRONLY);
+        File requests();
+        requests.open2(dir + "/requests", O_RDONLY);
+        while (True) {
+            string request = trim(requests.readLine());
+            if (request == "end") {
+                break;
+            }
+            if (request =~ /^fork-/) {
+                int pid = fork();
+                if (!pid) {
+                    runForked(request);
+                    # the child ends as its parent does
+                    break;
+                }
+                Process child(pid);
+                child.detach();
+                bool ended = child.wait(5m);
+                if (!ended) {
+                    kill(pid, SIGKILL);
+                }
+                answers.write(ended ? child.exitCode() + "\n" : "the child does not end\n");
+                continue;
+            }
+            answers.write(answer(request) + "\n");
+        }
+    }
+
+    #! Runs in the child of this process
+    private runForked(string request) {
+        if (request == "fork-exit") {
+            exit(0);
+        }
+        if (request == "fork-server" && answer("start") != "started") {
+            exit(1);
+        }
+    }
+
+    private string answer(string request) {
+        switch (request) {
+            case "no-umask": umask(0); return umask(0).toString();
+            case "pid": return getpid().toString();
+            case "tmp": return tmp_location();
+            case "path": return JavaScriptProgramProxy::testGetMasterPath() ?? "none";
+            case "start": {
+                try {
+                    children += new JavaScriptProgramProxy();
+                    return "started";
+                } catch (hash<ExceptionInfo> ex) {
+                    return sprintf("%s: %s", ex.err, ex.desc);
+                }
+            }
+        }
+        throw "REQUEST-ERROR", request;
+    }
+}
+
+#! Another process with a server of its own
+class Peer {
+    private {
+        #! Safety ceiling for each wait: no wait is expected to take it
+        const Guard = 5m;
+
+        string dir;
+        Process proc;
+        Counter ended(1);
+        hash<string, File> fifos;
+        bool end_sent = False;
+    }
+
+    #! Starts the process
+    /** @param dir a directory to make for the files of the peer
+        @param tmp its directory for temporary files
+        @param env more variables for its environment
+        @param prefix a command that runs it
+    */
+    constructor(string dir, string tmp, hash<string, string> env = {}, list<string> prefix = ()) {
+        self.dir = dir;
+        mkdir(dir);
+        foreach string name in (("answers", "requests")) {
+            mkfifo(dir + "/" + name);
+            # opened for reading as well: the open does not wait for the other process
+            File f();
+            f.open2(dir + "/" + name, O_RDWR);
+            fifos{name} = f;
+        }
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        # in the execution mode of this test
+        list<string> cmd = prefix + (qore, "-b", "--enable-debug") + (select QORE_ARGV, $1 =~ /^--exec-mode=/)
+            + (get_script_dir() + "/" + basename(get_script_name()),);
+        string cmd_line = foldl $1 + " " + $2, cmd;
+        File output();
+        output.open2(dir + "/log", O_CREAT | O_WRONLY | O_TRUNC);
+        proc = new Process(shift cmd, cmd, {
+            "env": Process::getEnvironment() + {
+                "PATH": get_script_dir() + "/../bin:" + getenv("PATH"),
+                "TMPDIR": tmp,
+                "TS_PROXY_SOCKET_PATH_PEER": dir,
+                "TS_PROXY_SOCKET_PATH_CMD": cmd_line,
+            } + env,
+            "stdout": output,
+            "stderr": output,
+            "close_fds": True,
+        });
+        # an answer is always read: a process that ends early gives this one
+        background sub () {
+            on_exit ended.dec();
+            proc.wait();
+            fifos.answers.write("ended: " + replace(ReadOnlyFile::readTextFile(dir + "/log") ?? "", "\n", " ") + "\n");
+        }();
+    }
+
+    #! Sends a request to the process; returns its answer
+    string ask(string request) {
+        fifos.requests.write(request + "\n");
+        string rv = "";
+        while (True) {
+            string c = fifos.answers.read(1, Guard);
+            if (c == "\n") {
+                return rv;
+            }
+            rv += c;
+        }
+    }
+
+    #! Ends the process, if it still runs, and returns its exit code
+    int end() {
+        if (!end_sent) {
+            end_sent = True;
+            fifos.requests.write("end\n");
+            if (ended.waitForZero(Guard)) {
+                proc.terminate();
+            }
+            ended.waitForZero();
+        }
+        return proc.exitCode();
+    }
+}

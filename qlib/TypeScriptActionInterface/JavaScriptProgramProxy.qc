@@ -3112,25 +3112,25 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             return;
         }
 
-        # must keep socket paths less than ~ 104 chars
-        string host = gethostname();
-        host =~ s/\..*//;
-        master_path = sprintf("%s/ts-proxy-%s-%d.sock", tmp_location(), host, getpid());
+        # the name is unique: the processes of several containers that share the directory can have the same host name and
+        # PID; a file that exists is therefore not removed, and binding to it fails
+        string name = sprintf("ts-proxy-%d-%s.sock", getpid(), replace(UUID::get(), "-", ""));
+        master_path = tmp_location() + "/" + name;
+        # the path of a socket can have 103 bytes on macOS and 107 on Linux
         if (master_path.size() >= 104) {
-            master_path = sprintf("/tmp/ts-proxy-%d.sock", tmp_location(), getpid());
+            master_path = "/tmp/" + name;
         }
         on_error remove master_path, remove master;
-
-        # delete the socket file if it exsts
-        if (hstat(master_path) && unlink(master_path)) {
-            throw "TS-PROXY-ERROR", sprintf("%s: %s; cannot bind master proxy listener", master_path, strerror());
-        }
 
         if (!master) {
             master = new Socket();
         }
         @assert(master);
         master.bindUNIX(master_path);
+        # only this user's processes can connect, whatever the umask is; no connection is accepted before listen()
+        if (chmod(master_path, 0600)) {
+            throw "TS-PROXY-ERROR", sprintf("cannot set the mode of the socket file %y: %s", master_path, strerror());
+        }
         master.listen();
         TSAI::info("Started master listener on %y", master_path);
 
