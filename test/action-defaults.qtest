@@ -212,10 +212,11 @@ class ActionDefaultsTest inherits QUnit::Test {
         #! The actions of QuickBooks that send lines of a sale, with the options and the request beside the lines
         const SalesActions = (
             {"action": "create_invoice", "opts": {"customer": "2"}, "request": "POST " + Company + "invoice",
-                "body": {"CustomerRef": {"value": "2"}}},
-            {"action": "update_invoice", "opts": {"invoice_id": "1"},
+                "body": {"CustomerRef": {"value": "2"}}, "date": "date"},
+            {"action": "update_invoice", "opts": {"invoice_id": "1"}, "date": "date",
                 "request": "POST " + Company + "invoice?operation=update", "body": {"SyncToken": "0", "Id": "1"}},
             {"action": "create_estimate", "opts": {"customer_id": "2"}, "request": "POST " + Company + "estimate",
+                "date": "string",
                 "body": {"CustomerRef": {"value": "2"}}},
             {"action": "create_refund_receipt", "opts": {"customer_id": "2"},
                 "request": "POST " + Company + "refundreceipt", "body": {"CustomerRef": {"value": "2"}}},
@@ -231,6 +232,26 @@ class ActionDefaultsTest inherits QUnit::Test {
             {"name": "a quantity and a unit price that have no value",
                 "given": {"quantity": NOTHING, "unit_price": NOTHING}, "sent": {}},
         );
+
+        #! The service date of a line of a sale by the type of the option, and the day that is sent
+        const ServiceDates = {
+            "date": (
+                {"name": "a service date", "given": 2026-12-28, "sent": {"ServiceDate": "2026-12-28"}},
+                {"name": "a service date with a time in another time zone", "given": 2026-12-28T23:30:00-11:00,
+                    "sent": {"ServiceDate": "2026-12-28"}},
+                {"name": "a service date early in the day in another time zone", "given": 2026-12-28T00:30:00+14:00,
+                    "sent": {"ServiceDate": "2026-12-28"}},
+                {"name": "a service date without a value", "given": NOTHING, "sent": {}},
+            ),
+            "string": (
+                {"name": "a service date", "given": "2026-12-28", "sent": {"ServiceDate": "2026-12-28"}},
+                {"name": "a service date with a time", "given": "2026-12-28T23:30:00.000000-11:00",
+                    "sent": {"ServiceDate": "2026-12-28"}},
+                {"name": "a service date in another form", "given": "28 December",
+                    "sent": {"ServiceDate": "28 December"}},
+                {"name": "a service date without a value", "given": NOTHING, "sent": {}},
+            ),
+        };
 
         #! The calls with the request that is expected, or with the option that the error names
         const Calls = (
@@ -604,7 +625,11 @@ auto sub action(object conn, string name, auto opts, bool with_context) {
                 addTestCase(sprintf("%s %s: %s", call.app, call.action, call.name), \callTest(), call);
             }
             foreach hash<auto> action in (SalesActions) {
-                foreach hash<auto> line in (SalesLines) {
+                list<hash<auto>> lines = SalesLines;
+                if (action.date) {
+                    lines += map $1 + {"given": {"service_date": $1.given}}, ServiceDates{action.date};
+                }
+                foreach hash<auto> line in (lines) {
                     hash<auto> call = action + {
                         "app": "Quickbooks",
                         "name": line.name,
