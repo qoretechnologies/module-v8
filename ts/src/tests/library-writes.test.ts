@@ -1,6 +1,7 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 // SPDX-License-Identifier: MIT
 
+import { sendWritesOnce } from '../apps/quickbooks/helpers/send-write';
 import { inventedConnection } from './helpers/invented-values';
 import { IScenario, StandInService, TOutcome } from './helpers/stand-in-service';
 
@@ -274,6 +275,23 @@ it.each<TCall>([
   const { error } = await run(...call, {});
   expect(send).toHaveBeenCalledTimes(1);
   expect(error?.message).toContain(`${TEXT} (the answer can't be read)`);
+});
+
+it('QuickBooks: the choice to allow a document number twice is sent in the address, as by the library', async () => {
+  const send = jest
+    .spyOn(global, 'fetch')
+    .mockImplementation(async () => new Response(JSON.stringify(answer()), { status: 200 }));
+  const client: any = sendWritesOnce({
+    request: () => Promise.reject(new Error('sent by the library')),
+    config: { useProduction: false },
+    realmID: '1',
+    getTokenWithRefresh: async () => ({ access_token: 'invented' }),
+  } as any);
+  await client.request('post', { url: '/invoice' }, { DocNumber: '5', allowDuplicateDocNum: true });
+  expect(send).toHaveBeenCalledTimes(1);
+  const [address, init] = send.mock.calls[0];
+  expect(new URL(String(address)).searchParams.get('include')).toBe('allowduplicatedocnum');
+  expect(JSON.parse(String(init?.body))).toEqual({ DocNumber: '5' });
 });
 
 it('Typeform: an answer without a body is a success', async () => {
