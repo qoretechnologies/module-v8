@@ -278,6 +278,10 @@ const FILE = { name: 'a.txt', mime_type: 'text/plain', content: 'YQ==' };
 /** Values that an action needs and that its declaration does not tell */
 export const VALUES: Record<string, Record<string, any>> = {
   'facebook-pages/create_page_post': { page_id: 'p', message: 'm' },
+  'google-contacts/add_contact_to_group': {
+    group_resource_name: 'contactGroups/g',
+    contact_resource_name: 'people/p',
+  },
   'quickbooks/create_bill': {
     vendor_id: '1',
     line_item_type: 'AccountBasedExpenseLineDetail',

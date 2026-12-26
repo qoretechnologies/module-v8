@@ -90,14 +90,15 @@ export class StandInService {
         Object.entries(options.headers ?? {}).filter(([name]) => name.toLowerCase() !== 'host')
       );
 
-      const denied = this.denied();
+      const method = String(options.method ?? 'GET').toUpperCase();
+      const denied = this.denied(method);
       const request = this.original.httpRequest(
         {
           method: options.method,
           path: url ? url.pathname + url.search : options.path,
           headers: { ...headers, 'x-run': runs.getStore() ?? '' } as http.OutgoingHttpHeaders,
           host: '127.0.0.1',
-          port: this.port(),
+          port: this.port(method),
           agent: false,
         },
         callback
@@ -114,7 +115,8 @@ export class StandInService {
     http.get = https.get = get as typeof http.get;
     global.fetch = (async (input: any, init: any = {}) => {
       const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
-      const denied = this.denied();
+      const method = String(init.method ?? input.method ?? 'GET').toUpperCase();
+      const denied = this.denied(method);
       if (denied) {
         throw denied;
       }
@@ -122,11 +124,9 @@ export class StandInService {
       const headers = new Headers(options.headers ?? input.headers ?? {});
       headers.set('x-run', runs.getStore() ?? '');
 
-      return this.original.fetch(`http://127.0.0.1:${this.port()}${url.pathname}${url.search}`, {
-        method: input.method,
-        ...options,
-        headers,
-      });
+      const target = `http://127.0.0.1:${this.port(method)}${url.pathname}${url.search}`;
+
+      return this.original.fetch(target, { method: input.method, ...options, headers });
     }) as typeof fetch;
   }
 
@@ -161,15 +161,20 @@ export class StandInService {
     };
   }
 
-  /** The outcome of the next writing request of the run */
-  private next(run: IRun | undefined) {
-    return run?.write?.(run.requests.filter(({ write }) => write).length + 1);
+  /**
+   * The outcome of the next writing request of the run; none for a request that reads before the first one that writes.
+   * A later one that reads can be a redirected write, which is sent on as GET.
+   */
+  private next(run: IRun | undefined, method: string) {
+    const writes = run?.requests.filter(({ write }) => write).length ?? 0;
+
+    return writes || !READS.includes(method) ? run?.write?.(writes + 1) : undefined;
   }
 
   /** The error of a request that the host of a tenant's program refuses */
-  private denied() {
+  private denied(method: string) {
     const run = this.runs.get(runs.getStore() ?? '');
-    if (this.next(run) !== 'deny') {
+    if (this.next(run, method) !== 'deny') {
       return undefined;
     }
     run!.requests.push({ key: 'denied', write: true });
@@ -183,9 +188,9 @@ export class StandInService {
    * The port of the service, or one where nothing listens if the next request of the run is to be refused; fetch() does
    * not try some ports, such as 1
    */
-  private port() {
+  private port(method: string) {
     const run = this.runs.get(runs.getStore() ?? '');
-    if (this.next(run) === 'refuse') {
+    if (this.next(run, method) === 'refuse') {
       // the attempt is counted here, as the service cannot see it
       run!.requests.push({ key: 'refused', write: true });
       return CLOSED_PORT;

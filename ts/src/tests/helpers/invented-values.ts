@@ -41,7 +41,7 @@ export const inventedConnection: Record<string, any> = {
   realm: 'r',
   realm_id: '1',
   realmId: '1',
-  instance_type: 'sandbox',
+  instance_type: 'sandbox-quickbooks',
   user: 'u',
   authed_user: { access_token: SECRET },
   database: 'd',
