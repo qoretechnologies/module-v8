@@ -12,6 +12,7 @@
 
 %include ts-app-stopped-start.qc
 %include ts-app-registry-entries.qc
+%include ts-app-own-start.qc
 
 #! The first use of an app after a start that was stopped or failed gives the same app as an undisturbed start
 /** Each kind of use comes first in turn.  Then everything that the host and a workspace can see of the app is compared
@@ -26,6 +27,16 @@ class AppNextUseTest inherits AppStoppedStartTestBase {
 
         #! where the load of an app fails: in the registration of the app, before an action, or after the last one
         const Faults = ("app", "0", "1", "1000");
+
+        #! what each use gets while the app is refused
+        const Refused = {
+            "host list": "APP-ERROR: application \"APP\" is not registered",
+            "host type": "SCHEME-ERROR: Connection provider scheme \"tsrest-app\" is not registered",
+            "host step": "ACTION-ERROR: application \"APP\" has no action \"action1\" (known actions: [])",
+            "workspace list": "APP-ERROR: application \"APP\" is not registered",
+            "workspace action": "ACTION-ERROR: application \"APP\" has no action \"action1\" (known actions: [])",
+            "workspace type": "SCHEME-ERROR: Connection provider scheme \"tsrest-app\" is not registered",
+        };
 
         #! more places than a start has
         const MaxPlaces = 95;
@@ -60,6 +71,8 @@ class AppNextUseTest inherits AppStoppedStartTestBase {
         hash<string, hash<string, hash<string, string>>> entries;
         #! the entries that are different for each app
         hash<string, hash<string, bool>> varying;
+        #! the starts of the module's own thread, for the starts that fail
+        *OwnStart own;
         #! the apps that were compared
         list<string> done = ();
     }
@@ -76,6 +89,7 @@ class AppNextUseTest inherits AppStoppedStartTestBase {
         }
         if (Parts[part - 1].failed) {
             addTestCase("the use of an app after a start that failed late", \failedTest());
+            addTestCase("the use of an app after a start that failed once", \retriedTest());
         } else {
             addTestCase(sprintf("%s app, used after a stop: %y", kinds[0], uses), \stoppedTest(), kinds[0]);
         }
@@ -87,13 +101,16 @@ class AppNextUseTest inherits AppStoppedStartTestBase {
     private static hash<string, int> getCounts(int part) {
         hash<auto> p = Parts[part - 1];
         # two undisturbed apps for each use and for the start by the host, and one for the result of a use
-        int n = 2 + 3 * p.uses.size() + p.uses.size() * (p.failed ? Faults.size() : MaxPlaces);
+        int n = 2 + 3 * p.uses.size() + p.uses.size() * (p.failed ? 2 * Faults.size() : MaxPlaces);
         return map {$1: n}, p.kinds;
     }
 
     globalSetUp() {
         AppStoppedStartTestBase::globalSetUp();
         workspace = AppNextUseTest::getWorkspace();
+        if (uses.size() == Uses.size()) {
+            own = new OwnStart(locks);
+        }
         foreach string kind in (kinds) {
             foreach string use in (inlist(Uses[0], uses) ? uses : (Uses[0],) + uses) {
                 string label = kind + ", " + use;
@@ -120,6 +137,13 @@ class AppNextUseTest inherits AppStoppedStartTestBase {
                 printf("%s: different for each app: %y\n", kind, keys varying{kind});
             }
         }
+    }
+
+    globalTearDown() {
+        if (own) {
+            own.restore();
+        }
+        AppStoppedStartTestBase::globalTearDown();
     }
 
     private static auto govern(Program p, string func, list<auto> args) {
@@ -253,42 +277,76 @@ class AppNextUseTest inherits AppStoppedStartTestBase {
         }
     }
 
-    #! An app whose load fails after the app was registered
-    /** The module does not start an app that failed for each use: a use can be refused until the host starts the app.
-        An app whose definition is wrong stays refused with the reason, also when its file is corrected
+    #! Lets the load of an app fail, or gives it a wrong definition; returns the path of the file that does it
+    private string setFault(string app, string fault) {
+        string file = tmp.path + "/cat/apps/" + app + (fault == "app" ? "/bad-app" : "/bad");
+        File f();
+        f.open2(file, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+        f.write(fault);
+        f.close();
+        return file;
+    }
+
+    #! An app whose start by the host fails after the app was registered is refused until the host starts it again
+    /** An app whose definition is wrong stays refused, also when its file is corrected: the process does not load it
+        again
     */
     failedTest() {
         foreach string kind in (kinds) {
             foreach string use in (uses) {
-                string result = getResult(use, kind);
                 foreach string fault in (Faults) {
                     string label = sprintf("%s, %s, fault %s", kind, use, fault);
                     string app = nextApp(kind);
-                    string file = tmp.path + "/cat/apps/" + app + (fault == "app" ? "/bad-app" : "/bad");
-                    File f();
-                    f.open2(file, O_CREAT | O_WRONLY | O_TRUNC, 0644);
-                    f.write(fault);
-                    f.close();
-                    string error = useApp("host start", app);
-                    assertRegex(fault == "app" ? "^HASHDECL-INIT-ERROR: " : "^JAVASCRIPT-EXCEPTION: .*made-up fault",
-                        error, label);
+                    string file = setFault(app, fault);
+                    string reason = fault == "app" ? "^HASHDECL-INIT-ERROR: "
+                        : "^JAVASCRIPT-EXCEPTION: .*made-up fault";
+                    assertRegex(reason, useApp("host start", app), label);
                     unlink(file);
-                    string text = useApp(use, app);
-                    if (text != result) {
-                        # a workspace does not get the reason; the connection type of an app that did not start is not
-                        # registered
-                        assertRegex(use =~ /^workspace/ ? "^[A-Z-]+: .*(APP|tsrest-app)" : "^[A-Z-]+: ", text, label);
-                        assertNRegex(use =~ /^workspace/ ? "made-up|HASHDECL" : "RUNTIME-TYPE-ERROR", text, label);
-                    }
-                    if (m_options.verbose > 2) {
-                        printf("%s: %s\n", label, text == result ? "ok" : text);
+                    if (use != "host start") {
+                        assertEq(Refused{use}, useApp(use, app), label);
                     }
                     if (fault == "app") {
-                        # the app was loaded, and its definition is wrong: the process does not load it again
-                        assertRegex("^HASHDECL-INIT-ERROR: ", useApp("host start", app), label);
+                        assertRegex(reason, useApp("host start", app), label);
                         continue;
                     }
                     assertEq("started", useApp("host start", app), label);
+                    assertEq("", compare(app, kind, use), label);
+                }
+            }
+        }
+    }
+
+    #! The first use fails, and the cause ends before the module could start the app again
+    /** After a lookup of the connection type the module starts the app again at once, and the app is complete.  After
+        another first use the app is refused until the host starts it, or the module after some time
+    */
+    retriedTest() {
+        foreach string kind in (kinds) {
+            foreach string use in (uses) {
+                string result = getResult(use, kind);
+                bool again = use =~ / type$/ ? True : False;
+                foreach string fault in (Faults) {
+                    if (fault == "app") {
+                        continue;
+                    }
+                    string label = sprintf("%s, %s, fault %s", kind, use, fault);
+                    string app = nextApp(kind);
+                    string file = setFault(app, fault);
+                    own.before(sub () { unlink(file); });
+                    string first = useApp(use, app);
+                    assertRegex(again ? "^JAVASCRIPT-EXCEPTION: app \"APP\" could not be started$"
+                        : use == "host start" ? "^JAVASCRIPT-EXCEPTION: .*made-up fault"
+                        : "^APP(-ACTION)?-ERROR: application \"APP\" is not registered$", first, label);
+                    assertEq(!again, exists OwnStart::getMember("app_start_failures"){app}, label);
+                    if (again) {
+                        own.ended.get(60s);
+                    } else {
+                        if (use != "host start") {
+                            assertEq(Refused{use}, useApp(use, app), label);
+                        }
+                        assertEq("started", useApp("host start", app), label);
+                    }
+                    assertEq(result, useApp(use, app), label);
                     assertEq("", compare(app, kind, use), label);
                 }
             }

@@ -218,6 +218,11 @@ string sub text(code c) {
 public string sub list_actions(string app) {
     return text(auto sub () { return sort(map $1.action, DataProviderActionCatalog::getActionsEx(app)); });
 }
+public string sub list_type_actions(string app) {
+    return text(auto sub () {
+        return sort(map $1.action, DataProviderActionCatalog::getActionsForScheme('tsrest-' + app.lwr()));
+    });
+}
 public string sub get_action(string app) {
     return text(auto sub () { return DataProviderActionCatalog::getAppActionEx(app, 'action1').action; });
 }
@@ -530,6 +535,11 @@ public hash<string, string> sub connection(object conn) {
             if (actions != Actions{kind}) {
                 errors += sprintf("actions: %y", actions);
             }
+            # the catalogue keeps the actions of a connection type in a list of its own
+            actions = sort(map $1.action, DataProviderActionCatalog::getActionsForScheme("tsrest-" + app.lwr()));
+            if (actions != Actions{kind}) {
+                errors += sprintf("actions of the scheme: %y", actions);
+            }
             if (list<auto> failures = DataProviderActionCatalog::getInitializationFailures((app,))) {
                 errors += sprintf("failures: %y", failures);
             }
@@ -552,9 +562,17 @@ public hash<string, string> sub connection(object conn) {
         if (host_only) {
             return errors.join("; ");
         }
-        string text = AppStoppedStartTestBase::lookup(AppStoppedStartTestBase::getWorkspace(), app);
+        # a workspace that has not used the app yet
+        Program p = AppStoppedStartTestBase::getWorkspace();
+        string text = AppStoppedStartTestBase::lookup(p, app);
         if (text != app) {
             errors += "workspace: " + text;
+        }
+        foreach string list_function in ("list_actions", "list_type_actions") {
+            text = SandboxManager::callGoverned(string sub () { return p.callFunction(list_function, app); }, p);
+            if (text != sprintf("%y", Actions{kind})) {
+                errors += sprintf("workspace: %s: %s", list_function, text);
+            }
         }
         return errors.join("; ");
     }

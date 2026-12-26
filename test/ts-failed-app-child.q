@@ -339,8 +339,8 @@ public auto sub catalogue(string app) {
             }
             case "tree": return FailedAppChild::getTree(dir);
             case "init": return call_static_method(Interface, "initApp", app, True);
-            # another app has the name in the catalogue: the start of the app fails after its connection scheme is
-            # registered; the app that has the name is taken out with the failed one
+            # another app has the name in the catalogue: the start of the app fails in its last step, and the other app
+            # stays, until the step "free" removes it
             case "conflict": DataProviderActionCatalog::registerApp(<DataProviderAppInfo>{
                 "name": app,
                 "display_name": app,
@@ -352,6 +352,21 @@ public auto sub catalogue(string app) {
                 "logo_mime_type": "image/svg+xml",
                 "dynamic": True,
             }); return "registered";
+            # a connection of an app that failed: it is made at the moment when the type is registered; then another app
+            # takes the name, so that the start fails
+            case "taken": {
+                StaticMember lock = Class::forName("ConnectionProvider::ConnectionSchemeCache").getStaticMember("lck");
+                auto old = lock.getValue();
+                on_exit lock.setValue(old);
+                hash<auto> rv;
+                lock.setValue(new HookMutex(sub () {
+                    rv.during = result(("make", app));
+                    step(("conflict", app));
+                }));
+                rv.started = result(("init", app));
+                return rv;
+            }
+            case "free": DataProviderActionCatalog::deregisterDynamicApp(app); return "free";
             # a start on a thread that is cancelled before, or with "running" while the code of the app runs
             case "cancelled": {
                 Queue result();
@@ -424,7 +439,8 @@ public auto sub catalogue(string app) {
                 lock.setValue(new HookMutex(sub () { result(("make", app)); }));
                 hash<auto> rv;
                 HookListener listener(sub () {
-                    if (!exists rv.during && conns{app}) {
+                    if (!exists rv.during && conns{app}
+                        && (select DataProviderActionCatalog::getAllAppsNoInit(), $1.name == app)) {
                         rv.during = result(("restricted", "client", app));
                     }
                 });
@@ -713,8 +729,8 @@ public string sub init(string app) {
 
     #! The app is used by restricted code, and started by the host, while the host's failed start takes it out
     /** The connection of the app must exist already, and another app must have its name in the catalogue (step
-        "conflict"): the removal ends the conflict, so the second start works.  The time limits end the step also if
-        one of the two does not behave as expected; the start is expected to wait, which its thread reports
+        "taken"): the other app is removed before the second start, so that start works.  The time limits end the step
+        also if one of the two does not behave as expected; the start is expected to wait, which its thread reports
     */
     private hash<auto> removal(string app) {
         AbstractConnection conn = connection(app);
@@ -729,6 +745,7 @@ public string sub init(string app) {
                 used.push(programs.sandboxed.callFunction("open", conn, "action1"));
             }();
             rv.restricted = FailedAppChild::getResult(used, 10s);
+            step(("free", app));
             background sub () {
                 try {
                     cond.tid = gettid();
@@ -786,9 +803,9 @@ public string sub init(string app) {
     }
 
     #! A caller asks a connection for the provider of an app while the host starts the app
-    /** "waits" is True if the caller waited for the start, and "result" is what it got.  The declarations of the app are
-        not known when the caller starts to wait.  A caller that neither waits nor returns has a lock that the start
-        needs, and this process could not end by itself: it is ended after a time limit
+    /** "waits" is True if the caller waited for the start, and "result" is what it got.  A caller that neither waits
+        nor returns has a lock that the start needs, and this process could not end by itself: it is ended after a time
+        limit
     */
     private hash<auto> awaited(string user, string app) {
         const string Waits = "waits for the start";

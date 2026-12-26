@@ -1,0 +1,141 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires ConnectionProvider
+%requires DataProvider
+%requires FsUtil
+%requires Logger
+%requires ProviderIndex
+%requires ProviderIndexUtil
+%requires QUnit
+%requires reflection
+
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+
+%exec-class AppFirstStartIndexTest
+
+%include ts-app-stopped-start.qc
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! A data index that is written after the first use of an app was stopped lists the app with all its actions
+/** The first use of each app by the host is stopped at another place while the catalogue registers its actions.  Then
+    code of the host writes the index in this process, which knows the apps as the stops left them.  A new process
+    with the same directories knows the apps only from the index: its workspaces read the actions from the index as
+    long as the module of the apps is not loaded, and from the catalogue afterwards
+*/
+class AppFirstStartIndexTest inherits AppStoppedStartTestBase {
+    public {
+        #! more places than the catalogue has while it registers the actions of an app
+        const MaxPlaces = 20;
+    }
+
+    constructor() : AppStoppedStartTestBase("App first start index", {"Plain": MaxPlaces}) {
+        addTestCase("an index that is written after stops", \indexTest());
+        set_return_value(main());
+    }
+
+    private indexTest() {
+        # the place of the stop, by the app
+        hash<string, int> stops = {};
+        int place = 0;
+        while (True) {
+            string app = nextApp("Plain");
+            int count = 0;
+            ++place;
+            StopPlace stop(NOTHING, \cancel(), bool sub () {
+                return AppFirstStartIndexTest::isRegistering() && ++count == place;
+            });
+            # the catalogue starts the app, so it knows the module of the app: the index lists no app without one, as
+            # an app that is started by a lookup of its connection type
+            hash<auto> rv = runStopped(stop, auto sub () { return DataProviderActionCatalog::getActionsEx(app); });
+            if (!stop.reached) {
+                break;
+            }
+            assertTrue(rv.error == "THREAD-CANCELLED" || rv.pending, "the thread was stopped");
+            stops{app} = place;
+        }
+        assertGt(4, place, "the places of the registration");
+        list<string> apps = keys stops;
+
+        string dir = tmp.path + "/index";
+        mkdir(dir);
+        hash<auto> info;
+        {
+            *string old = getenv("QORE_PROVIDER_INDEX_DIR");
+            on_exit {
+                if (old) {
+                    setenv("QORE_PROVIDER_INDEX_DIR", old);
+                } else {
+                    unsetenv("QORE_PROVIDER_INDEX_DIR");
+                }
+            }
+            info = ProviderIndex::createDataProviderIndex(NOTHING, dir, <ProviderIndexCreateOptions>{
+                "apps": apps,
+                "load_known_factories": False,
+                "load_environment": False,
+            });
+        }
+        if (m_options.verbose > 2) {
+            printf("index: %d apps of %d, unavailable: %y\n", info.summary.apps, apps.size(),
+                (map sprintf("%y %s %s", stops{$1.app}, $1.action, $1.error), info.summary.qualification.unavailable));
+        }
+
+        hash<string, string> env = cast<hash<string, string>>(map {$1.key: $1.value}, ENV.pairIterator(),
+            $1.key !~ /^QORE_(TYPESCRIPT|PROVIDER_INDEX)|^QORE_V8_CACHE_DIR$/);
+        env += {
+            "QORE_MODULE_DIR": get_script_dir() + "/../qlib:" + (ENV.QORE_MODULE_DIR ?? ""),
+            "QORE_PROVIDER_INDEX_DIR": dir,
+            "QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT": tmp.path + "/cat/index.js",
+        };
+        hash<auto> result = Process::run(Process::getExecutablePath(),
+            ("-b", get_script_dir() + "/ts-app-first-start-index-child.q") + apps, {"env": env});
+        string out = result.stdout + result.stderr;
+        assertEq(0, result.exit_code, out);
+        *string line = (result.stdout =~ x/^ANSWERS (.*)$/m)[0];
+        assertTrue(line.val(), out);
+        hash<auto> answers = parse_json(line);
+        string actions = sprintf("%y", Actions.Plain);
+        # the answers that are wrong, with the places of the stops
+        hash<string, list<int>> wrong = {};
+        foreach string app in (apps) {
+            foreach hash<auto> i in (answers.apps{app}.pairIterator()) {
+                if (i.value != actions) {
+                    string text = i.key + ": " + replace(i.value, app, "APP");
+                    wrong{text} = (wrong{text} ?? ()) + stops{app};
+                }
+            }
+        }
+        assertEq(apps.size(), info.summary.apps, "the apps in the index");
+        # what is wrong in the index and in the answers of the new process, with the places of the stops
+        assertEq({"failures in the index": (), "answers": {}}, {
+            "failures in the index": (map sprintf("%d %s: %s", stops{$1.app}, $1.action, $1.error),
+                info.summary.qualification.unavailable) ?? (),
+            "answers": wrong,
+        });
+        # the first answers are those of the index, and not of a module that was loaded
+        assertFalse(answers.loaded_first, "the module of the apps is loaded after the first answers");
+        assertEq(sort(map $1.lwr(), apps), sort(answers.pending), "the apps that the module knows from the index");
+    }
+
+    #! Returns True if the catalogue registers an action in this thread
+    private static bool isRegistering() {
+        try {
+            throw "TEST", "";
+        } catch (hash<ExceptionInfo> ex) {
+            return exists (map True, ex.callstack,
+                $1."function" =~ /(^|::)DataProviderActionCatalog::registerActions?$/)[0];
+        }
+    }
+}
+%endif

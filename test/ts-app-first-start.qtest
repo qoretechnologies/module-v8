@@ -1,0 +1,177 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires ConnectionProvider
+%requires DataProvider
+%requires FsUtil
+%requires Logger
+%requires ProviderIndexUtil
+%requires QUnit
+%requires reflection
+
+%exec-class AppFirstStartTest
+
+%include ts-app-stopped-start.qc
+
+#! The first use of an app is stopped while the catalogue registers one of its actions
+/** The app has not been used before, and nothing has failed.  After the stop the host starts the app with all its
+    actions: the start succeeds, and the app, its provider and its connection type have each action, for the host and
+    for another workspace.  The catalogue keeps the actions of a connection type in a list of its own
+*/
+class AppFirstStartTest inherits AppStoppedStartTestBase {
+    public {
+        #! the limits of the workspace that is stopped, more than its lookup needs: time in milliseconds, and bytes
+        const Limits = {
+            "time limit": 2000,
+            "CPU time limit": 1000,
+            "memory limit": 128 * 1024 * 1024,
+        };
+
+        #! the error of each limit
+        const LimitErrors = {
+            "time limit": "SANDBOX-TIMEOUT",
+            "CPU time limit": "SANDBOX-TIMEOUT",
+            "memory limit": "SANDBOX-MEMORY-LIMIT",
+        };
+
+        #! the code of the workspace: it holds data, which its memory limit counts
+        /** The data grows in steps: an operation that knows a large size in advance is refused and stores nothing
+        */
+        const Hold = "
+our string held = '';
+public sub hold(int bytes) {
+    string step = strmul('x', 1048576);
+    while (held.size() < bytes) {
+        held += step;
+    }
+}
+";
+
+        #! more places than the catalogue has while it registers the actions of an app
+        const MaxPlaces = 20;
+    }
+
+    constructor() : AppStoppedStartTestBase("App first start", {"Plain": 5 * MaxPlaces}) {
+        addTestCase("a start by the host is cancelled", \firstUseTest(), ("host", "cancel"));
+        addTestCase("a lookup of a workspace is cancelled", \firstUseTest(), ("workspace", "cancel"));
+        map addTestCase("a lookup of a workspace reaches the " + $1, \firstUseTest(), ("workspace", $1)),
+            keys Limits;
+        set_return_value(main());
+    }
+
+    firstUseTest(string who, string how) {
+        hash<string, list<int>> wrong = {};
+        int place = 0;
+        while (True) {
+            string app = nextApp("Plain");
+            assertFalse(AppStoppedStartTestBase::getMember("initmap"){app} ?? False, "the app is not started");
+            int count = 0;
+            ++place;
+            if (!stopFirstUse(app, who, how, bool sub () {
+                return AppFirstStartTest::isRegistering() && ++count == place;
+            })) {
+                break;
+            }
+            if (string text = checkApp(app)) {
+                text = replace(text, app, "APP");
+                wrong{text} = (wrong{text} ?? ()) + place;
+            }
+        }
+        assertEq({}, wrong, "the answers that are wrong, with their places");
+        assertGt(4, place, "the places of the registration");
+    }
+
+    #! Returns True if the catalogue registers an action in this thread
+    private static bool isRegistering() {
+        try {
+            throw "TEST", "";
+        } catch (hash<ExceptionInfo> ex) {
+            return exists (map True, ex.callstack,
+                $1."function" =~ /(^|::)DataProviderActionCatalog::registerActions?$/)[0];
+        }
+    }
+
+    #! The first use of an app: a forced start by the host, or a workspace that looks up its connection type
+    /** A stop can be held back while an app is registered, so that nothing is raised at the place itself.  So the
+        thread only uses up the limit there, and takes a lock after the use, which must fail
+
+        @return True if the thread was stopped
+    */
+    private bool stopFirstUse(string app, string who, string how, code<bool()> here) {
+        Program p = AppStoppedStartTestBase::getWorkspace(False, Hold);
+        date start;
+        int cpu;
+        StopPlace stop(NOTHING, sub (int tid) {
+            if (how == "cancel") {
+                cancel(tid);
+                return;
+            }
+            try {
+                switch (how) {
+                    case "time limit": {
+                        date left = start + milliseconds(Limits{how} + 50) - now_us();
+                        if (left > 0s) {
+                            usleep(left);
+                        }
+                        break;
+                    }
+                    case "CPU time limit":
+                        while (AppFirstStartTest::getCpuTime() - cpu < (Limits{how} + 50) * 1000000) {
+                        }
+                        break;
+                    case "memory limit":
+                        SandboxManager::callGoverned(sub () { p.callFunction("hold", Limits{how} + 1); }, p);
+                        break;
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                # the limit was reached
+            }
+        }, here);
+        hash<auto> rv = runStopped(stop, auto sub () {
+            if (who == "host") {
+                AppStoppedStartTestBase::start(app);
+                return AppFirstStartTest::takeLock();
+            }
+            SandboxManager sm = p.getSandboxManager();
+            switch (how) {
+                case "time limit":
+                    sm.setWallTimeLimit(Limits{how});
+                    break;
+                case "CPU time limit":
+                    sm.setCPUTimeLimit(Limits{how});
+                    break;
+                case "memory limit":
+                    sm.setMemoryLimit(Limits{how});
+                    break;
+            }
+            start = now_us();
+            cpu = AppFirstStartTest::getCpuTime();
+            return SandboxManager::callGoverned(auto sub () {
+                p.callFunction("scheme", app);
+                return AppFirstStartTest::takeLock();
+            }, p);
+        });
+        if (stop.reached) {
+            assertEq(LimitErrors{how} ?? "THREAD-CANCELLED", rv.error, "the thread was stopped");
+        }
+        return stop.reached;
+    }
+
+    private static bool takeLock() {
+        Mutex m();
+        m.lock();
+        m.unlock();
+        return True;
+    }
+
+    #! Returns the CPU time of the calling thread in nanoseconds
+    private static int getCpuTime() {
+        return ReadOnlyFile::readTextFile("/proc/thread-self/schedstat").toInt();
+    }
+}

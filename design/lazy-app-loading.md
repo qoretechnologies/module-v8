@@ -224,7 +224,8 @@ The type of a request or a response only describes an action and stays readable.
 Tests: `test/ts-failed-app.qtest`, `test/ts-app-first-use.qtest`, `test/ts-app-last-step.qtest`,
 `test/ts-app-stopped-start.qtest`, `test/ts-app-stopped-workspace.qtest`, `test/ts-app-stopped-twice-*.qtest`,
 `test/ts-app-next-use-*.qtest`, `test/ts-app-first-load.qtest`, `test/ts-app-module-load.qtest`,
-`test/ts-app-stored-action.qtest`.
+`test/ts-app-stored-action.qtest`, `test/ts-app-first-start.qtest`, `test/ts-app-first-start-index.qtest`,
+`test/ts-app-second-start.qtest`.
 
 ## Transparency acceptance test
 
