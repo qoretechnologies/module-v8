@@ -170,6 +170,80 @@ int JavaScriptProgram::getOverHeapSize() [flags=CONSTANT] {
     return jsp->getOverHeapSize();
 }
 
+//! Sets the memory that the data of one conversion can use in %Qore
+/** The data that a restricted program returns to %Qore is a copy: a string that is in many places of a JavaScript value
+    is copied for each of them, so that the data can be far larger in %Qore than in the program's heap.  The size of the
+    data is counted while it is converted, before each part is written out or copied; an array counts with its length,
+    also for its holes; data over the limit ends the conversion with
+    \c JAVASCRIPT-VALUE-ERROR and terminates the program as a heap check over its cap does (see isOverHeap()).
+
+    The names of an object's properties are counted before they are listed, with those of its prototypes, of which there
+    can be 10000; the prototype of a \c Proxy is that of its target.
+
+    One conversion is a value with everything in it, all arguments of a call of %Qore code, or an exception with its
+    arguments.  The limit of a restricted program is 256 MiB if it is not set; other programs have none.
+
+    @param limit the limit in bytes
+
+    @throw JAVASCRIPT-PROGRAM-ERROR the program is not restricted, or the limit is not greater than 0
+
+    @see getDataSize()
+
+    @since v8 2.2
+*/
+nothing JavaScriptProgram::setConversionLimit(int limit) {
+    jsp->setConversionLimit(xsink, limit);
+}
+
+//! Returns the memory that the data of one conversion can use in %Qore in bytes, or 0 if the program has no limit
+/** @see setConversionLimit()
+
+    @since v8 2.2
+*/
+int JavaScriptProgram::getConversionLimit() [flags=RET_VALUE_ONLY] {
+    return jsp->getConversionLimit();
+}
+
+//! Returns a value with each JavaScript object of the program in it converted to data, in one conversion
+/** An array that JavaScript code gives to %Qore is a list whose elements can be JavaScript objects; as
+    @ref JavaScriptObject::toData(), but for all objects in lists and hashes together, so that the limit of a restricted
+    program is that of all of them (see setConversionLimit()).
+
+    @param value the value
+    @param plain if @ref True, code and objects are left out: functions, call references, closures, and objects that
+    are not from this program have no value in the result; if @ref False, a function is a call reference, and objects
+    that are not from this program are not changed
+
+    @return the value with the data
+
+    @since v8 2.2
+*/
+auto JavaScriptProgram::toData(auto value, bool plain = False) {
+    QoreV8ProgramHelper v8h(xsink, jsp);
+    if (*xsink) {
+        return QoreValue();
+    }
+    return jsp->toData(v8h, value, plain);
+}
+
+//! Returns the memory that data uses in %Qore, as the conversion limit of a restricted program counts it
+/** Use it for data that is kept from more than one conversion.  A value that is in the data more than once is counted
+    each time.
+
+    @param data the data
+
+    @return the size of the data in bytes, an approximation
+
+    @throw JAVASCRIPT-VALUE-ERROR the data is nested too deeply
+
+    @see setConversionLimit()
+
+    @since v8 2.2
+*/
+static int JavaScriptProgram::getDataSize(auto data) [flags=RET_VALUE_ONLY] {
+    return qore_v8_data_size(data, xsink);
+}
+
 //! Returns @ref True if the program is restricted
 /** @since v8 2.2
 */

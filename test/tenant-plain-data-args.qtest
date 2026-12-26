@@ -472,6 +472,8 @@ hash<auto> sub type_in_context(auto data, object conn, string label) {
         addTestCase("the data context of the calling thread is plain data", \dataContextTest());
         addTestCase("the provider context of the calling thread is not used in a call", \providerContextTest());
         addTestCase("other code makes no call with values in a tenant's call", \callAgainTest());
+        addTestCase("a call that the host makes during a record action leaves the action in its program",
+            \nestedCallTest());
         addTestCase("the runner's own provider is not available to sandboxed code", \ownProviderTest());
         addTestCase("the tenant's own closures", \ownClosureTest());
         addTestCase("references and weak references of the caller are refused", \referencesTest());
@@ -479,8 +481,10 @@ hash<auto> sub type_in_context(auto data, object conn, string label) {
         addTestCase("the caller's change of a reference during the call does not reach it", \toctouTest());
         addTestCase("plain data round-trips unchanged", \plainDataTest());
         addTestCase("a value's size and depth are limited, and its copy is linear in its size", \limitsTest());
+        addTestCase("the size of a value is limited", \sizeTest());
         addTestCase("a value whose lists are shared is refused at once by every entry", \limitsSharedCallTest());
         addTestCase("the values of a call are counted together, however many arguments it has", \callTotalTest());
+        addTestCase("the values of a call are limited by their size, however often a value is held", \callSizeTest());
         addTestCase("the values given to the program are checked before it is taken, as the trusted call checks them",
             \callValuesConsistencyTest());
         addTestCase("the log summaries of a caller's values are bounded", \logSummaryTest());
@@ -963,6 +967,58 @@ hash<auto> sub type_in_context(auto data, object conn, string label) {
         return rv;
     }
 
+    #! the functions of a record action run in its own program also after another call on the same thread
+    nestedCallTest() {
+        const list<hash<auto>> Found = ({"typed": "found", "dflt": "found"},);
+        hash<auto> search = {"table": "items", "where": {"typed": "found"}};
+        Program p = tenant("x20");
+        on_exit egress_hook = NOTHING;
+        # the call made during the record action: a record action, one that fails, and an action
+        hash<string, code> inner_calls = {
+            "record action": auto sub (string tenant) {
+                return TenantActionRunner::exec(<TsTenantContext>{"tenant": tenant,
+                    "conn_opts": {"url": "https://inner.example.com"}}, "tenant-args-typed", "search", search);
+            },
+            "record action that fails": auto sub (string tenant) {
+                try {
+                    return TenantActionRunner::exec(<TsTenantContext>{"tenant": tenant}, "tenant-args-typed",
+                        "search", search + {"where": {"none": 1}});
+                } catch (hash<ExceptionInfo> ex) {
+                    return ex.err;
+                }
+            },
+            "action": auto sub (string tenant) {
+                return TenantActionRunner::exec(<TsTenantContext>{"tenant": tenant}, "tenant-args", "walk",
+                    {"data": {}});
+            },
+        };
+        foreach hash<auto> i in (inner_calls.pairIterator()) {
+            foreach bool host_call in ((False, True)) {
+                string label = sprintf("%s, call of the host: %y", i.key, host_call);
+                auto inner;
+                # once: the call that the hook makes asks the policy too
+                egress_hook = sub () {
+                    egress_hook = NOTHING;
+                    # the caller's sandbox governs the hook too: a call for another tenant is refused there
+                    inner = i.value(host_call ? "x20-inner" : "x20");
+                };
+                hash<auto> rv = host_call
+                    ? {"result": TenantActionRunner::exec(<TsTenantContext>{"tenant": "x20-host",
+                        "conn_opts": {"url": "https://api.example.com"}}, "tenant-args-typed", "search", search)}
+                    : p.callFunction("run", ctx("x20"), "tenant-args-typed", "search", search);
+                if (!ran(rv, label)) {
+                    return;
+                }
+                assertEq(Found, rv.result, sprintf("%s: %y", label, rv));
+                switch (i.key) {
+                    case "record action": assertEq(Found, inner, label); break;
+                    case "action": assertEq(NT_HASH, inner.typeCode(), label); break;
+                    default: assertEq(NT_STRING, inner.typeCode(), sprintf("%s: %y", label, inner)); break;
+                }
+            }
+        }
+    }
+
     #! a tenant's code can't create or inherit the class of the provider that makes the calls of a record request
     ownProviderTest() {
         const string Name = "TypeScriptActionInterface::TenantRecordProvider";
@@ -1055,21 +1111,26 @@ hash<auto> sub type_in_context(auto data, object conn, string label) {
 
         # the copy itself: every value is copied, and a reference anywhere is refused with its path; the values
         # walked are counted (one for each hash, list and value)
-        assertEq({"ok": False, "path": ".a[1].b", "type": "reference", "values": 5},
+        assertEq({"ok": False, "path": ".a[1].b", "type": "reference", "values": 5,
+            "bytes": 2 * (320 + 112 + 1) + 320 + 2 * 16},
             V8::SandboxCapture::copyPlainData({"a": (1, {"b": \h})}));
-        assertEq({"ok": True, "value": {"a": (1, {"b": {"x": 1}})}, "values": 6},
+        assertEq({"ok": True, "value": {"a": (1, {"b": {"x": 1}})}, "values": 6,
+            "bytes": 3 * (320 + 112 + 1) + 320 + 2 * 16},
             V8::SandboxCapture::copyPlainData({"a": (1, {"b": h})}));
         # opaque references, also to an object, are refused as themselves
         hash<auto!> oh = {"a": 1};
         oh.r @= h;
-        assertEq({"ok": False, "path": ".r", "type": "opaque reference", "values": 3},
+        assertEq({"ok": False, "path": ".r", "type": "opaque reference", "values": 3,
+            "bytes": 320 + 2 * (112 + 1)},
             V8::SandboxCapture::copyPlainData(oh));
         list<auto> ol = (1, 2);
         oh.r @= ol;
-        assertEq({"ok": False, "path": ".r", "type": "opaque reference", "values": 3},
+        assertEq({"ok": False, "path": ".r", "type": "opaque reference", "values": 3,
+            "bytes": 320 + 2 * (112 + 1)},
             V8::SandboxCapture::copyPlainData(oh));
         oh.r @= obj;
-        assertEq({"ok": False, "path": ".r", "type": "opaque reference", "values": 3},
+        assertEq({"ok": False, "path": ".r", "type": "opaque reference", "values": 3,
+            "bytes": 320 + 2 * (112 + 1)},
             V8::SandboxCapture::copyPlainData(oh));
         # a value nested deeper than the limit is refused, not walked with the C++ stack
         auto deep = 1;
@@ -1221,7 +1282,7 @@ hash<auto> sub type_in_context(auto data, object conn, string label) {
         l += 1000000;
         h = V8::SandboxCapture::copyPlainData(l);
         assertEq({"ok": False, "path": "[999999]", "type": "value past the limit of 1000000 values",
-            "limit": "values", "values": 1000001}, h);
+            "limit": "values", "values": 1000001, "bytes": 320 + 16 * 1000000}, h);
         remove l;
 
         # a value that holds its lists more than once: each is walked each time that it is held, as the copy holds
@@ -1243,14 +1304,27 @@ hash<auto> sub type_in_context(auto data, object conn, string label) {
         }
 
         # the values of a call are counted together: a copy counts from the values counted before it
-        assertEq({"ok": True, "value": 1, "values": 1000000}, V8::SandboxCapture::copyPlainData(1, 999999));
+        assertEq({"ok": True, "value": 1, "values": 1000000, "bytes": 0}, V8::SandboxCapture::copyPlainData(1, 999999));
         assertEq({"ok": False, "path": "", "type": "value past the limit of 1000000 values", "limit": "values",
-            "values": 1000001}, V8::SandboxCapture::copyPlainData(1, 1000000));
+            "values": 1000001, "bytes": 0}, V8::SandboxCapture::copyPlainData(1, 1000000));
         h = V8::SandboxCapture::copyPlainData((1, 2), 999998);
         assertEq("[1]", h.path);
         assertEq(1000001, h.values);
-        assertThrows("SANDBOX-CAPTURE-ERROR", "negative", \V8::SandboxCapture::copyPlainData(), (1, -1));
-        assertThrows("SANDBOX-CAPTURE-ERROR", "negative", \V8::SandboxCapture::copyPlainDataMembers(), ((1,), -1));
+        foreach int used in (-1, 1000001) {
+            assertThrows("SANDBOX-CAPTURE-ERROR", "is not between 0 and 1000000",
+                \V8::SandboxCapture::copyPlainData(), (1, used));
+            assertThrows("SANDBOX-CAPTURE-ERROR", "is not between 0 and 1000000",
+                \V8::SandboxCapture::copyPlainDataMembers(), ((1,), used));
+        }
+        # the size counted is never negative, whatever the limit is
+        int max = 9223372036854775807;
+        h = V8::SandboxCapture::copyPlainData("x", 0, max, max);
+        assertEq("size", h.limit);
+        assertEq(max, h.bytes);
+        h = V8::SandboxCapture::copyPlainData("x", 0, max);
+        assertTrue(h.ok);
+        assertEq(max, h.bytes);
+
         # the members of a list or a hash are counted together, not the list or the hash itself
         h = V8::SandboxCapture::copyPlainDataMembers((range(10), {"a": 1}));
         assertTrue(h.ok);
@@ -1261,6 +1335,69 @@ hash<auto> sub type_in_context(auto data, object conn, string label) {
         h = V8::SandboxCapture::copyPlainDataMembers({"a": 1, "b": (1, 2)}, 999996);
         assertTrue(h.ok);
         assertEq(1000000, h.values);
+    }
+
+    #! the size of the values, with the limit of the size
+    sizeTest() {
+        # each kind of value, alone and as a member; the size of a value in a hash or a list has its place there too
+        hash<string, int> sizes = {};
+        hash<string, auto> values = {
+            "nothing": NOTHING, "null": NULL, "bool": True, "int": 1, "float": 1.5,
+            "string": "abc", "utf8": "\xc3\xa4", "binary": <0102>, "date": 2026-01-01, "number": 1.5n,
+            "list": (), "hash": {},
+        };
+        map sizes{$1.key} = V8::SandboxCapture::copyPlainData($1.value).bytes, values.pairIterator();
+        assertEq({"nothing": 0, "null": 0, "bool": 0, "int": 0, "float": 0, "string": 208 + 3, "utf8": 208 + 2,
+            "binary": 136 + 2, "date": 136, "number": 136, "list": 320, "hash": 320}, sizes);
+        foreach hash<auto> i in (values.pairIterator()) {
+            hash<auto!> h = {"key": i.value};
+            assertEq(320 + 112 + 3 + sizes{i.key}, V8::SandboxCapture::copyPlainData(h).bytes, i.key);
+            list<auto!> l = (i.value, 1);
+            assertEq(320 + 2 * 16 + sizes{i.key}, V8::SandboxCapture::copyPlainData(l).bytes, i.key);
+            # the members alone: without the hash or the list
+            assertEq(112 + 3 + sizes{i.key}, V8::SandboxCapture::copyPlainDataMembers(h).bytes, i.key);
+            assertEq(2 * 16 + sizes{i.key}, V8::SandboxCapture::copyPlainDataMembers(l).bytes, i.key);
+        }
+
+        # the boundary, for a value whose last part is of each kind: a string, a key, an element and a list
+        foreach auto v in (({"a": "abc"},), {"a": {"key": 1}}, {"a": (1, 2, 3)}, {"a": ()}, {"a": <0102>}) {
+            hash<auto> h = V8::SandboxCapture::copyPlainData(v);
+            int size = h.bytes;
+            assertEq(h, V8::SandboxCapture::copyPlainData(v, 0, 0, size), sprintf("%y", v));
+            h = V8::SandboxCapture::copyPlainData(v, 0, 0, size - 1);
+            assertFalse(h.ok, sprintf("%y", v));
+            assertEq("size", h.limit);
+            assertEq(sprintf("value past the limit of %d bytes", size - 1), h.type);
+            assertEq(size, h.bytes);
+            assertFalse(h.hasKey("value"));
+            # counted from the size of the values before it
+            assertTrue(V8::SandboxCapture::copyPlainData(v, 0, 1000, size + 1000).ok);
+            assertEq("size", V8::SandboxCapture::copyPlainData(v, 0, 1001, size + 1000).limit);
+            size = V8::SandboxCapture::copyPlainDataMembers(v).bytes;
+            assertTrue(V8::SandboxCapture::copyPlainDataMembers(v, 0, 1000, size + 1000).ok);
+            assertEq("size", V8::SandboxCapture::copyPlainDataMembers(v, 0, 1001, size + 1000).limit);
+        }
+        # room for the containers and the places of the elements, but not for the string
+        assertEq(".b[1]", V8::SandboxCapture::copyPlainData({"b": (1, "text")}, 0, 0,
+            320 + 112 + 1 + 320 + 2 * 16).path);
+
+        # a value that is held more than once counts each time
+        list<string> l = ("text", "text");
+        int size = V8::SandboxCapture::copyPlainData(l).bytes;
+        assertEq(2 * size + 320 + 2 * 16, V8::SandboxCapture::copyPlainData((l, l)).bytes);
+
+        # arguments that are not valid
+        foreach list<int> args in ((0, -1, 0), (0, -1, 10), (0, 11, 10), (0, 0, -1)) {
+            assertThrows("SANDBOX-CAPTURE-ERROR", "negative", \V8::SandboxCapture::copyPlainData(), ((1,) + args));
+            assertThrows("SANDBOX-CAPTURE-ERROR", "negative", \V8::SandboxCapture::copyPlainDataMembers(),
+                (((1,),) + args));
+        }
+        # an opaque reference given for the value itself is refused by both functions
+        hash<auto> target = {"a": 1};
+        hash<auto!> holder = {};
+        holder.r @= target;
+        assertEq("opaque reference", V8::SandboxCapture::copyPlainData(holder).type);
+        assertEq(".r", V8::SandboxCapture::copyPlainDataMembers(holder).path);
     }
 
     limitsSharedCallTest() {
@@ -1530,16 +1667,22 @@ hash<auto> sub type_in_context(auto data, object conn, string label) {
         assertEq(15 * 65535, h.values);
 
         # through dispatch(): the records function of a search is given its arguments by the caller, as many as it
-        # likes; they are refused before the function is called
+        # likes; they are refused before the function is called.  They have a size limit of their own, 16 MiB, as the
+        # function does not count as a call of the tenant: one of these values has about 11 MiB
         Program p = tenant("x15");
-        hash<auto> rv = p.callFunction("records_n", v15, 32);
+        hash<auto> rv = p.callFunction("records_n", v15, 2);
         assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv.err ? rv - "arg" : rv));
-        assertEq("values", rv.arg.limit);
-        assertRegex("^args\\[15\\](\\[[01]\\])+$", rv.arg.path);
+        assertEq("size", rv.arg.limit);
+        assertRegex("^args\\[1\\](\\[[01]\\])+$", rv.arg.path);
         assertEq(-1, rv.got);
-        # 15 of them: taken
-        rv = p.callFunction("records_n", v15, 15);
-        assertEq(15, rv.result, sprintf("%y", rv.err ? rv - "arg" : rv));
+        # one of them, and as many small values as the limit of values allows: taken
+        rv = p.callFunction("records_n", v15, 1);
+        assertEq(1, rv.result, sprintf("%y", rv.err ? rv - "arg" : rv));
+        rv = p.callFunction("records_n", 1, 1000000);
+        assertEq(1000000, rv.result, sprintf("%y", rv.err ? rv - "arg" : rv));
+        rv = p.callFunction("records_n", 1, 1000001);
+        assertEq("values", rv.arg.limit, sprintf("%y", rv.err ? rv - "arg" : rv));
+        assertEq(-1, rv.got);
 
         # the values of exec(), startEvents() and of their contexts are counted together: two values of 524287
         # values each, which each entry takes alone, are refused together
@@ -1575,6 +1718,23 @@ hash<auto> sub type_in_context(auto data, object conn, string label) {
             assertEq(v18, rv.result.req);
         }
         assertEq((), Canary::take());
+    }
+
+    #! the values of a call have the memory limit of the tenant, as the data that a call returns
+    callSizeTest() {
+        hash<TsTenantLimits> old_limits = TenantActionRunner::getTenantLimits();
+        on_exit TenantActionRunner::setTenantLimits(old_limits);
+        TenantActionRunner::setTenantLimits(cast<hash<TsTenantLimits>>(old_limits + {
+            "heap_limit": 32 * 1024 * 1024,
+        }));
+        Program p = tenant("x21");
+        string text = strmul("x", 1024 * 1024);
+        # one text that the value holds several times counts each time
+        hash<auto> rv = p.callFunction("run", ctx("x21"), App, "walk", {"data": map text, xrange(8)});
+        assertNothing(rv.err, sprintf("%y", rv.err));
+        rv = p.callFunction("run", ctx("x21"), App, "walk", {"data": map text, xrange(33)});
+        assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y: %y", rv.err, (rv.desc ?? "").substr(0, 300)));
+        assertEq("size", rv.arg.limit);
     }
 
     callValuesConsistencyTest() {

@@ -69,6 +69,11 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 # its arguments are the plain-data copy of the caller's (qoretechnologies/qore#9266)
                 "return call_function_args(api.async_call, call_args);": "the runner's own closure over a search's "
                     "records",
+                "\"args\": call_function(get_args),": "the runner's own closure that copies the arguments of a call",
+                "hash<auto> v = call_function(get_values);": "the runner's own closure that copies the values of "
+                    "a call",
+                "hash<auto> work = call_function(get_work);": "the runner's own closure that copies the values of a "
+                    "call, or gives those that it copied",
                 "call_function(handler, conn, update);": "the host's connection update handler",
                 "*hash<auto> ctx = call_function(resolver, conn);": "the host's tenant context resolver",
                 "return call_function(resolver, conn);": "the host's tenant context resolver",
@@ -155,6 +160,7 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
         addTestCase("the full runtime's server branches are taken only for code that is not sandboxed",
             \serverBranchTest());
         addTestCase("the module reads the data context of the thread only at the reviewed sites", \dataContextTest());
+        addTestCase("a call restores the state of the thread that it sets", \restoreTest());
         set_return_value(main());
     }
 
@@ -171,9 +177,29 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 && trim($1) !~ /^(#|\*)/ && $1 !~ /DataProvider::DataProviderDataContextHelper\)/;
         }
         assertEq((
-            "TenantActionRunner.qc: : {\"args\": work.args}) + {\"data_context\": DataProviderDataContextHelper::get()});",
+            "TenantActionRunner.qc: : {\"args\": work.args}) + {\"data_context\": DataProviderDataContextHelper::get()}, "
+                "lim.heap_limit);",
             "TypeScriptActionInterface.qc: auto rv = DataProviderDataContextHelper::get();",
         ), sort(found), "use TSAI::getDataContext() or TSAI::getDataContextHash()");
+    }
+
+    #! a call can be made while the thread serves another one, whose state must be there again when the call ends
+    restoreTest() {
+        list<string> l = lines("TenantActionRunner.qc");
+        # the number of places that set each one for the time of a call
+        foreach hash<auto> i in ({"_tenant_call": 2, "_ts_tenant_calls": 1}.pairIterator()) {
+            string var = i.key;
+            int set = 0;
+            foreach string line in (l) {
+                if (line.find("on_exit remove " + var) >= 0) {
+                    fail(var + " is removed: " + line);
+                }
+                if (line.find("on_exit " + var + " = old_call") >= 0) {
+                    ++set;
+                }
+            }
+            assertEq(i.value, set, var);
+        }
     }
 
     sitesTest() {

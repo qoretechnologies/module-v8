@@ -98,6 +98,14 @@
       given, and also a quantity or a unit price of 0; before, a missing quantity was sent as 1, and 0 was left out
     - @b Behaviour @b change: Monday "delete record", "archive record" and "move record" end with an error if Monday's
       answer does not confirm the change; before, they gave an empty result
+    - the values of a tenant's call are limited by their size: all the values of a call together are at most as large as
+      the memory limit of the tenant's calls (\c heap_limit), and larger ones are refused with \c TS-TENANT-ERROR and
+      the \c limit \c "size".  A call takes its place among the tenant's concurrent calls before its values are copied,
+      so that a call without a place gets the error of that limit, whatever its values are; see
+      @ref tenant_plain_data "the plain-data rule"
+    - @ref V8::SandboxCapture::copyPlainData() "SandboxCapture::copyPlainData()" and
+      @ref V8::SandboxCapture::copyPlainDataMembers() "SandboxCapture::copyPlainDataMembers()" count the size of the
+      data and take a limit for it, and they end with an exception when the thread is cancelled
     - Claude: "list models" and the choice of the model in "send message" read every page of the list; before, they asked
       for the first page again and again when the service had more models than fit on one page
     - @b Behaviour @b change: Odoo "update lead" changes the state (active or archived), the type and the priority of a
@@ -166,6 +174,14 @@
       the program are reset with the isolate's lock held, the Qore values that the program releases are released
       after its destruction, and the module's shutdown waits for a destruction in progress before it frees the
       program's environment
+    - the data that a restricted program returns to %Qore has a limit, which is checked while the data is converted
+      (@ref V8::JavaScriptProgram::setConversionLimit() "JavaScriptProgram::setConversionLimit()", 256 MiB by default);
+      for the calls and the event sources of tenants it is their memory limit (\c heap_limit), also for the records
+      that a call collects and the events that wait for a poll.  If an object is a \c Proxy that gives another prototype
+      than that of its target, the names that it inherits from there are left out of its data
+    - added @ref V8::JavaScriptProgram::toData() "JavaScriptProgram::toData()",
+      @ref V8::JavaScriptProgram::getConversionLimit() "JavaScriptProgram::getConversionLimit()" and
+      @ref V8::JavaScriptProgram::getDataSize() "JavaScriptProgram::getDataSize()"
     - a plain JavaScript object passed to a %Qore function, constructor or method that takes a \c hash is now passed as a
       \c hash (see @ref v8javascript_javascript_objects_as_hashes); it was passed as a @ref V8::JavaScriptObject,
       which no such parameter accepts, so JavaScript code could not call these %Qore APIs

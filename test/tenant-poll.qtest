@@ -755,7 +755,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         string t = newTenant();
         TenantActionRunner::setTenantLimits(<TsTenantLimits>{"heap_limit": 64 * 1024 * 1024});
         on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
-        FailingAppender appender("bytes of heap");
+        FailingAppender appender("bytes of memory");
         Logger logger("test", LoggerLevel::getLevelError());
         logger.addAppender(appender);
         *LoggerInterface old = DataProvider::getGlobalLogger();
@@ -777,7 +777,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         string t = newTenant();
         TenantActionRunner::setTenantLimits(<TsTenantLimits>{"heap_limit": 64 * 1024 * 1024});
         on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
-        HoldingAppender appender("bytes of heap");
+        HoldingAppender appender("bytes of memory");
         Logger logger("test", LoggerLevel::getLevelError());
         logger.addAppender(appender);
         *LoggerInterface old = DataProvider::getGlobalLogger();

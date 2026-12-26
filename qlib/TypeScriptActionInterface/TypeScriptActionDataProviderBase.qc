@@ -682,6 +682,11 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             Queue q();
             code push_val = sub (string w, auto v) {
                 if (w == "rejected" || (v.name && v.message && v.stack)) {
+                    # the parts of an error are read one by one, can have the same text and are copied for the error
+                    # that is raised: together they are in the program's limit
+                    if (js.isRestricted()) {
+                        js.setConversionLimit(js.getConversionLimit() / 8 ?: 1);
+                    }
                     q.push({
                         "where": w,
                         "err": {
@@ -770,7 +775,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         if (rv instanceof JavaScriptObject) {
             rv = rv.toData();
         } else if (rv.typeCode() == NT_LIST && (rv[0] instanceof JavaScriptObject)) {
-            rv = map $1.toData(), rv;
+            rv = TypeScriptActionDataProviderBase::listToData(rv);
         }
 
         TSAI::debug("Async result: %y", TypeScriptProxy::valueNames(rv));
@@ -960,6 +965,14 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         return v.typeCode() == NT_INT && v > 0;
     }
 
+    #! Converts a list of JavaScript objects to data
+    /** Those of a restricted program are converted together, so that the program checks the size of all of them
+    */
+    private:internal static list<auto> listToData(list<auto> l) {
+        JavaScriptProgram js = l[0].getProgram();
+        return js.isRestricted() ? js.toData(l) : (map $1.toData(), l);
+    }
+
     static processError(reference<string> desc, reference<hash<auto>> arg, *string errloc, auto err) {
         *string name;
         *string message;
@@ -983,7 +996,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             errstr = err.toString();
             err = err.toData();
         } else if (err.typeCode() == NT_LIST && (err[0] instanceof JavaScriptObject)) {
-            err = map $1.toData(), err;
+            err = TypeScriptActionDataProviderBase::listToData(err);
         }
 
         if (exists stack) {
@@ -1343,7 +1356,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 return ();
             }
             if (l[0] instanceof JavaScriptObject) {
-                l = map $1.toData(), l;
+                l = TypeScriptActionDataProviderBase::listToData(l);
             }
             if (l[0].typeCode() != NT_HASH) {
                 return map <AllowedValueInfo>{
@@ -1452,7 +1465,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             debug("Reference data value for data provider %y type %y: %y", getName(), type,
                 TypeScriptProxy::valueNames(rv));
             if (rv.typeCode() == NT_LIST && (rv[0] instanceof JavaScriptObject)) {
-                rv = map $1.toData(), rv;
+                rv = TypeScriptActionDataProviderBase::listToData(rv);
             }
             return rv;
         }

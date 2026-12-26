@@ -396,6 +396,7 @@ void QoreV8ClassWrapper::constructor_callback(const v8::FunctionCallbackInfo<v8:
     int len = info.Length();
     if (len) {
         args = new QoreListNode(autoTypeInfo);
+        QoreV8Program::ConversionHelper ch(*pgm);
         for (int i = 0; i < len; ++i) {
             ValueHolder arg(pgm->getQoreValue(&xsink, info[i]), &xsink);
             if (xsink) {
@@ -491,6 +492,7 @@ void QoreV8ClassWrapper::method_callback(const v8::FunctionCallbackInfo<v8::Valu
     int len = info.Length();
     if (len) {
         args = new QoreListNode(autoTypeInfo);
+        QoreV8Program::ConversionHelper ch(*pgm);
         for (int i = 0; i < len; ++i) {
             ValueHolder arg(pgm->getQoreValue(&xsink, info[i]), &xsink);
             if (xsink) {
@@ -556,6 +558,7 @@ void QoreV8ClassWrapper::static_method_callback(const v8::FunctionCallbackInfo<v
     int len = info.Length();
     if (len) {
         args = new QoreListNode(autoTypeInfo);
+        QoreV8Program::ConversionHelper ch(*pgm);
         for (int i = 0; i < len; ++i) {
             ValueHolder arg(pgm->getQoreValue(&xsink, info[i]), &xsink);
             if (xsink) {
