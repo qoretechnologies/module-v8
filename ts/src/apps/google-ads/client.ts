@@ -3,7 +3,8 @@ import { GOOGLE_ADS_API_VERSION, GOOGLE_ADS_REQUEST_TIMEOUT, GoogleAdsError } fr
 
 interface GoogleAdsConnectionConfig {
   token: string;
-  developer_token: string;
+  /** Google does not use it anymore: it is sent only for a connection that has one */
+  developer_token?: string;
   login_customer_id?: string;
 }
 
@@ -240,7 +241,7 @@ const getHeaderToken = (value: unknown, label: string): string => {
   return token;
 };
 
-/** Returns the headers that name the connection and, if it has one, its manager account */
+/** Returns the headers with the values of the connection; the developer token and the manager account are optional */
 export const getGoogleAdsHeaders = ({
   token,
   developer_token,
@@ -250,13 +251,11 @@ export const getGoogleAdsHeaders = ({
     throw new GoogleAdsError('Access token is required');
   }
 
-  if (!developer_token) {
-    throw new GoogleAdsError('Developer token is required');
-  }
-
   return {
     Authorization: `Bearer ${getHeaderToken(token, 'Access token')}`,
-    'developer-token': getHeaderToken(developer_token, 'Developer token'),
+    ...(String(developer_token ?? '').trim() && {
+      'developer-token': getHeaderToken(developer_token, 'Developer token'),
+    }),
     ...(String(login_customer_id ?? '').trim() && {
       'login-customer-id': getAccountId(login_customer_id, 'Manager account ID'),
     }),

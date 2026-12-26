@@ -11,9 +11,8 @@ export const getGoogleAdsCustomerAllowedValues: TQoreGetAllowedValuesFunction<
   string
 > = async (context) => {
   const token = (context as any)?.conn_opts?.token;
-  const developerToken = (context as any)?.conn_opts?.developer_token;
 
-  if (!token || !developerToken) {
+  if (!token) {
     return [];
   }
 
@@ -21,7 +20,7 @@ export const getGoogleAdsCustomerAllowedValues: TQoreGetAllowedValuesFunction<
     method: 'GET',
     headers: getGoogleAdsHeaders({
       token,
-      developer_token: developerToken,
+      developer_token: (context as any)?.conn_opts?.developer_token,
       login_customer_id: (context as any)?.conn_opts?.login_customer_id,
     }),
   });

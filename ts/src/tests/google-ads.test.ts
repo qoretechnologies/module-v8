@@ -80,11 +80,10 @@ describe('Google Ads', () => {
     const developerToken = process.env.GOOGLE_ADS_DEVELOPER_TOKEN;
     const customerId = process.env.GOOGLE_ADS_CUSTOMER_ID;
 
-    if (!refreshToken || !clientId || !clientSecret || !developerToken || !customerId) {
+    if (!refreshToken || !clientId || !clientSecret || !customerId) {
       console.warn(
         'Skipping Google Ads tests: GOOGLE_ADS_REFRESH_TOKEN, GOOGLE_ADS_CLIENT_ID, ' +
-          'GOOGLE_ADS_CLIENT_SECRET, GOOGLE_ADS_DEVELOPER_TOKEN, and GOOGLE_ADS_CUSTOMER_ID ' +
-          'environment variables are required.'
+          'GOOGLE_ADS_CLIENT_SECRET, and GOOGLE_ADS_CUSTOMER_ID environment variables are required.'
       );
       return;
     }
@@ -254,7 +253,7 @@ describe('Google Ads', () => {
       const lookup = getGoogleAdsCampaignAllowedValues({});
       await expect(lookup).rejects.toBeInstanceOf(GoogleAdsError);
       await expect(lookup).rejects.toThrow(
-        /Missing required values:\s+Options: customer_id\s+Connection options: token, developer_token/
+        /Missing required values:\s+Options: customer_id\s+Connection options: token$/
       );
     });
   });

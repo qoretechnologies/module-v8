@@ -27,8 +27,8 @@ export const GOOGLE_ADS_APP_LOGO =
 export const GOOGLE_ADS_CONN_OPTIONS = {
   developer_token: {
     display_name: 'Developer token',
-    short_desc: 'Your Google Ads API developer token',
-    desc: 'A 22-character alphanumeric developer token obtained from your Google Ads Manager Account API Center.',
+    short_desc: 'No longer needed: Google ignores developer tokens',
+    desc: 'Not needed for a new connection: Google ended developer tokens in September 2026 and ignores them. A connection that has a token works as before.',
     type: 'string',
     sensitive: true,
   },

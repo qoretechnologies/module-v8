@@ -26,18 +26,18 @@ export const getGoogleAdsCustomerFromContext = (
 ) => {
   const values = getQoreContextRequiredValues<{
     token: string;
-    developer_token: string;
     customer_id: string;
   }>({
     context,
-    connectionFields: ['token', 'developer_token'],
+    connectionFields: ['token'],
     optionFields: ['customer_id', ...optionFields],
     ErrorClass: GoogleAdsError,
   });
 
   const customer = new GoogleAdsCustomer({
     ...values,
-    // optional, so it is not among the required values
+    // optional, so they are not among the required values
+    developer_token: context.conn_opts?.developer_token,
     login_customer_id: context.conn_opts?.login_customer_id,
   });
 

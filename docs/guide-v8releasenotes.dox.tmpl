@@ -62,6 +62,8 @@
       - the connection's "Manager account ID" is sent with the requests of all actions; before, it was used only for the
         list of accounts.  <b>Behaviour change:</b> Google refuses the requests of a connection with a wrong ID, and the
         app refuses an ID with other characters than digits, hyphens and blanks
+      - a connection does not need a developer token anymore: Google ended developer tokens in September 2026 and
+        ignores them.  A connection that has one works as before, and the token is still sent
       - statuses and types in the results are Google's names, such as \c ENABLED, and not numbers.  In the results of
         "Run custom report", IDs, counts and amounts in micros are strings, as Google sends them.
         <b>Behaviour change:</b> a saved condition that compares a status, a type, or the \c field_type of a lead form's

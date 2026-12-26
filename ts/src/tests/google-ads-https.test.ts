@@ -1215,6 +1215,33 @@ describe('Google Ads over HTTPS', () => {
     }
   });
 
+  // Google does not use developer tokens anymore: a new connection has none
+  it.each(everyAction)('%s runs without a developer token', async (name, options) => {
+    for (const developer_token of [undefined, null, '', ' ']) {
+      sent.length = 0;
+      answers = [anyAnswer(), anyAnswer(), anyAnswer()];
+      await call(name, options, { token: 'made-up-token', developer_token });
+
+      expect(sent.length).toBeGreaterThan(0);
+      for (const { headers } of sent) {
+        expect(headers).toEqual({
+          Authorization: 'Bearer made-up-token',
+          'Content-Type': 'application/json',
+        });
+      }
+    }
+  });
+
+  it('does not ask for a developer token in a new connection', () => {
+    const { rest_modifiers } = googleAds('en') as any;
+    expect(rest_modifiers.required_options).toBeUndefined();
+    expect(rest_modifiers.options.developer_token).toMatchObject({
+      display_name: 'Developer token',
+      short_desc: expect.stringMatching(/^No longer needed/),
+      sensitive: true,
+    });
+  });
+
   it.each(everyAction)('%s names no manager account if there is none', async (name, options) => {
     answers.push(anyAnswer(), anyAnswer(), anyAnswer());
     await call(name, options, { ...connection, login_customer_id: '' });
@@ -1278,9 +1305,7 @@ describe('Google Ads over HTTPS', () => {
         /customer_id|Customer ID must consist of digits/
       );
     }
-    for (const key of ['token', 'developer_token']) {
-      await expect(call(name, options, { ...connection, [key]: '' })).rejects.toThrow(key);
-    }
+    await expect(call(name, options, { ...connection, token: '' })).rejects.toThrow('token');
     expect(sent).toEqual([]);
   });
 
@@ -1630,21 +1655,50 @@ describe('Google Ads over HTTPS', () => {
       { value: '88', display_name: 'Buyers', desc: 'Once\nDisplay size: 120' },
     ],
   ])('lists the %s of the account', async (_what, getValues, row, choice) => {
-    answers.push(json({ results: [row] }));
+    for (const conn_opts of [connection, { token: 'made-up-token' }]) {
+      sent.length = 0;
+      answers.push(json({ results: [row] }));
 
-    const values = await (getValues as (context: unknown) => Promise<unknown[]>)({
-      conn_opts: { ...connection, login_customer_id: '9876543210' },
-      opts: { customer_id: '1234567890' },
-    });
+      const values = await (getValues as (context: unknown) => Promise<unknown[]>)({
+        conn_opts: { ...conn_opts, login_customer_id: '9876543210' },
+        opts: { customer_id: '1234567890' },
+      });
 
-    expect(values).toEqual([expect.objectContaining(choice)]);
-    expect(sent).toEqual([
-      expect.objectContaining({
-        method: 'POST',
-        url: `${API}${ACCOUNT}/googleAds:search`,
-        headers: expect.objectContaining({ 'login-customer-id': '9876543210' }),
-      }),
-    ]);
+      expect(values).toEqual([expect.objectContaining(choice)]);
+      expect(sent).toEqual([
+        expect.objectContaining({
+          method: 'POST',
+          url: `${API}${ACCOUNT}/googleAds:search`,
+          headers: expect.objectContaining({ 'login-customer-id': '9876543210' }),
+        }),
+      ]);
+      expect(sent[0].headers['developer-token']).toBe((conn_opts as TBody).developer_token);
+    }
+  });
+
+  it('lists the accounts of the connection', async () => {
+    for (const conn_opts of [connection, { token: 'made-up-token' }]) {
+      sent.length = 0;
+      answers.push(json({ resourceNames: [ACCOUNT, 'customers/22'] }));
+
+      const values = await (getGoogleAdsCustomerAllowedValues as any)({ conn_opts });
+
+      expect(values).toEqual([
+        { value: '1234567890', display_name: '1234567890' },
+        { value: '22', display_name: '22' },
+      ]);
+      expect(sent).toEqual([
+        expect.objectContaining({
+          method: 'GET',
+          url: `${API}customers:listAccessibleCustomers`,
+        }),
+      ]);
+      expect(sent[0].headers['developer-token']).toBe((conn_opts as TBody).developer_token);
+    }
+    // before the connection is authorized, there is nothing to ask with
+    await expect((getGoogleAdsCustomerAllowedValues as any)({ conn_opts: {} })).resolves.toEqual(
+      []
+    );
   });
 
   it('reads the submissions of lead forms', async () => {
@@ -1667,7 +1721,7 @@ describe('Google Ads over HTTPS', () => {
     );
 
     const event = await (NewLeadFormSubmission as any).get_example_event_data({
-      conn_opts: connection,
+      conn_opts: { token: 'made-up-token' },
       opts: { customer_id: '1234567890', campaign_id: '11' },
     });
 

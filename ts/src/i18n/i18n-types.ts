@@ -163592,14 +163592,10 @@ export type TranslationFunctions = {
 				 */
 				title: () => LocalizedString
 				/**
-				 * To connect to Google Ads, you need a **Google OAuth2 connection** and a following additional options:
+				 * To connect to Google Ads, you need a **Google OAuth2 connection**.
 		
 			## Developer Token
-			A developer token is required to access the Google Ads API. To obtain one:
-			1. Sign in to your **Google Ads Manager Account**
-			2. Navigate to **Tools & Settings** > **API Center**
-			3. Apply for a developer token if you don't have one
-			4. Copy the 22-character alphanumeric token
+			A developer token is no longer needed: Google ended developer tokens in September 2026 and ignores them. Leave the option empty.
 		
 			## Manager Account ID (Optional)
 			If you're using a Manager Account (MCC) to access client accounts, enter the Manager Account ID (10 digits, without hyphens).

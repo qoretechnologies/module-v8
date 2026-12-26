@@ -179,6 +179,9 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string
         TmpDir dir;
         TypeScriptAppRestConnection system;
         TypeScriptAppRestConnection tenant;
+        #! connections as new ones are: without a developer token
+        TypeScriptAppRestConnection new_system;
+        TypeScriptAppRestConnection new_tenant;
         #! the tenant's code; it is kept, because the first call of a program loads the app
         Program tenant_program;
         #! the requests that each action made for the system
@@ -190,6 +193,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string
             addTestCase("the test has all actions", \actionsTest());
             addTestCase("each action as the system", \systemTest());
             addTestCase("each action in a tenant's program", \tenantTest());
+            addTestCase("each action without a developer token", \noDeveloperTokenTest());
             addTestCase("an error of the API in a tenant's program", \errorTest());
             addTestCase("a report for a custom range of dates", \customRangeTest());
             # the last one: it stops the server
@@ -240,9 +244,9 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string
         }
         TenantActionRunner::setCatalogue(script, roots, catalogue_pool);
         TypeScriptActionInterface::initApp(App, True);
-        # the connection "system" is no tenant's: its calls run in an ordinary program
+        # the connections "system" and "system-new" are no tenant's: their calls run in an ordinary program
         TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
-            if (conn.name == "system") {
+            if (conn.name =~ /^system/) {
                 return;
             }
             return {"tenant": "a", "connection": conn.name,
@@ -251,6 +255,8 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string
 
         system = GoogleAdsTest::connection("system");
         tenant = GoogleAdsTest::connection("a-one");
+        new_system = GoogleAdsTest::connection("system-new", False);
+        new_tenant = GoogleAdsTest::connection("a-new", False);
         tenant_program = new Program(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
         tenant_program.parse(Source, "run");
         SandboxManager sm();
@@ -267,7 +273,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string
         }
     }
 
-    private static TypeScriptAppRestConnection connection(string name) {
+    private static TypeScriptAppRestConnection connection(string name, bool developer = True) {
         return new TypeScriptAppRestConnection({
             "name": name,
             "url": "tsrest-google-ads-test://www.googleapis.com",
@@ -277,19 +283,18 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string
                 "oauth2_grant_type": "authorization_code",
                 "token": "made-up-token",
                 "token_type": "Bearer",
-                "developer_token": "made-up-developer",
                 "login_customer_id": "987-654-3210",
-            },
+            } + (developer ? {"developer_token": "made-up-developer"} : {}),
         });
     }
 
     #! Runs an action as a tenant's code
-    private auto runAsTenant(string action, hash<auto> options) {
-        return tenant_program.callFunction("run", tenant, action, options);
+    private auto runAsTenant(string action, hash<auto> options, *TypeScriptAppRestConnection conn) {
+        return tenant_program.callFunction("run", conn ?? tenant, action, options);
     }
 
-    private auto runAsSystem(string action, hash<auto> options) {
-        return system.getDataProvider().getChildProviderEx(action).doRequest(options);
+    private auto runAsSystem(string action, hash<auto> options, *TypeScriptAppRestConnection conn) {
+        return (conn ?? system).getDataProvider().getChildProviderEx(action).doRequest(options);
     }
 
     #! Checks that an action fails with the text as the system and in a tenant's program
@@ -325,6 +330,22 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string
             list<hash<auto>> requests = handler.takeRequests();
             checkRequests(i.key, requests);
             assertEq(system_requests{i.key}, requests, i.key + ": the requests are those of the system");
+        }
+    }
+
+    #! A new connection has no developer token: its requests are the same without the header
+    noDeveloperTokenTest() {
+        assertNothing(ConnectionSchemeCache::getSchemeEx("tsrest-google-ads-test").required_options);
+        foreach hash<auto> i in (Actions.pairIterator()) {
+            list<hash<auto>> requests = map $1 - "developer", system_requests{i.key};
+            assertTrue(exists runAsSystem(i.key, Customer + i.value[0], new_system), i.key);
+            list<hash<auto>> sent = handler.takeRequests();
+            assertEq((), (select sent, exists $1.developer), i.key + ": no developer token as the system");
+            assertEq(requests, (map $1 - "developer", sent), i.key + ": the system's requests");
+            assertTrue(exists runAsTenant(i.key, Customer + i.value[0], new_tenant), i.key);
+            sent = handler.takeRequests();
+            assertEq((), (select sent, exists $1.developer), i.key + ": no developer token in a tenant's program");
+            assertEq(requests, (map $1 - "developer", sent), i.key + ": the tenant's requests");
         }
     }
 
