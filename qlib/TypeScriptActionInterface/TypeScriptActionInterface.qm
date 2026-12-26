@@ -258,11 +258,14 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
 
     @section typescriptactioninterface_redirects Redirects
 
-    When a service redirects a request of an app to another server, the login of the connection does not go there.  In
-    the main system, this applies to \c fetch() and to clients that load the package \c follow-redirects, such as
-    \c axios, in each action script: the scripts of the catalogue, of \c QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT and of
-    \c QORE_TYPESCRIPT_ACTION_SCRIPTS, also in helper processes.  The requests of a tenant have the same rule (see
-    @ref typescriptactioninterface_tenants).
+    When a service redirects a request that an app's functions make to another server, the login of the connection does
+    not go there.  In the main system, this applies to \c fetch() and to clients that load the package
+    \c follow-redirects, such as \c axios, in each action script: the scripts of the catalogue, of
+    \c QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT and of \c QORE_TYPESCRIPT_ACTION_SCRIPTS, also in helper processes.  The
+    requests of an app's functions for a tenant have the same rule (see @ref typescriptactioninterface_tenants).
+    Requests that the module makes itself, such as those of an action that a schema describes, a generic API call or a
+    list of values, have the rules of the connection's clients: see
+    @ref typescriptactioninterface_connection_headers.
     - another server is another scheme, host or port; <tt>http</tt> with the port 80 to <tt>https</tt> with the port 443
       at the same host is the same server, but not the other way round
     - the headers that @ref Qore::HTTPClient::isOriginBoundHeader() "HTTPClient::isOriginBoundHeader()" names and
@@ -270,7 +273,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       login of the \c auth option of \c axios
     - a request that would repeat its body there (the status 307 or 308, or 301 or 302 for another method than
       \c POST) fails with the message "The service redirected the request to another server. Enter the final address
-      of the service in the connection."
+      of the service in the connection."; with \c fetch(), an empty text is a body too
     - a redirect at the same server is followed with the login and the body.  An answer such as 308 without a
       \c Location is no redirect: the app gets it
     - an app that handles redirects itself, with <tt>redirect: "manual"</tt> or <tt>maxRedirects: 0</tt>, gets each
@@ -882,6 +885,10 @@ rest_modifiers: {
       connection, so the app can report that the login was refused (401), and a request that writes data is refused with
       an error that asks for the final address: in both cases, enter the final address in the connection; see
       @ref typescriptactioninterface_redirects
+    - if a server redirects a request that an app's functions make to another server, the request is sent there without
+      the login of the connection, so the app can report that the login was refused (401), and a request whose body
+      would be sent again there is refused with an error that asks for the final address: in both cases, enter the final
+      address in the connection; see @ref typescriptactioninterface_redirects
     - a connection of an app with post-auth functions can be serialized: the functions are looked up by the app's name
       in the process that uses the connection, and values that the app caches for the connection are not serialized, nor
       taken from the data of an earlier version, nor is the state of the cache

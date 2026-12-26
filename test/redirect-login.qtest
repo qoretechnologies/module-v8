@@ -127,6 +127,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         }
         addTestCase("the answer of fetch()", \answerTest());
         addTestCase("the forms of a body", \bodyTest());
+        addTestCase("the forms of the headers", \headerFormTest());
         addTestCase("the login of axios' option \"auth\"", \axiosAuthTest());
         addTestCase("which servers are the same", \addressTest());
         addTestCase("which headers carry a login", \headerTest());
@@ -399,6 +400,41 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
                 assertEq((), RedirectLoginHandler::take(), info);
             }
         }
+    }
+
+    #! Headers that can be read once arrive with each request
+    headerFormTest() {
+        foreach string client in (("fetch", "early fetch", "Request", "Request and init")) {
+            foreach string form in (("an object", "entries of a Map", "entries of a Headers object")) {
+                foreach hash<auto> i in ({
+                    "no redirect": own + "/end",
+                    "the same server": hop(own, 307, "/end"),
+                    "another server": hop(own, 307, other_port + "/end"),
+                    "the same server, then another": hop(own, 302, hop(own, 302, other_port + "/end")),
+                }.pairIterator()) {
+                    foreach *string body in ((NOTHING, "made-up body")) {
+                        # a body is not sent to another server
+                        if (body && i.key =~ /another/) {
+                            continue;
+                        }
+                        string info = sprintf("%s, %s, %s, %y", client, form, i.key, body);
+                        hash<auto> rv = go({"via": client, "form": form, "method": body ? "POST" : "GET",
+                            "url": i.value, "headers": Login + {"X-Plain": "p"}} + (body ? {"body": body} : {}));
+                        assertEq(200, rv.status, info + sprintf(": %y", rv));
+                        list<hash<auto>> l = RedirectLoginHandler::take();
+                        assertEq((body,), (map $1.body, l), info);
+                        assertEq("p", l[0].hdr."x-plain", info);
+                        assertEq(i.key =~ /another/ ? () : keys Login, loginOf(l[0]), info);
+                        assertNothing(l[0].hdr."x-replaced", info);
+                    }
+                }
+            }
+        }
+        # an empty text is a body
+        hash<auto> rv = go({"via": "fetch", "method": "POST", "url": hop(own, 307, other_port + "/end"),
+            "headers": Login, "body": ""});
+        assertEq(Advice, rv.error, sprintf("%y", rv));
+        assertEq((), RedirectLoginHandler::take());
     }
 
     axiosAuthTest() {
