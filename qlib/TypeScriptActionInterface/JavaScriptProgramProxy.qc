@@ -2151,7 +2151,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             # the proxy meanwhile (see JavaScriptThreadProcessPool::releaseEventSource())
             global_lock.unlock();
             # also when the thread is cancelled: the caller releases the lock
-            on_exit defer_thread_cancel(\global_lock.lock());
+            # in code of the module: a call reference to builtin code is refused if the caller may not control threads
+            on_exit defer_thread_cancel(sub () { global_lock.lock(); });
             *Process target = proc;
             # when the release does not reach the child process, as when the thread is cancelled, the event function
             # would run on there, and the process refuses to start the event again: the next command starts a new one

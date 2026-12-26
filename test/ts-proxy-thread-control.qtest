@@ -1,0 +1,188 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+# test-platform: macos - ts-proxy child processes, named pipes and the locks of the process pool
+
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%requires ConnectionProvider
+%requires DataProvider
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+%requires v8
+
+%exec-class TsProxyThreadControlTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! Calls of sandboxed code that may not control threads, when a further child process is started for them
+/** The pool releases its lock while it makes the child process, and takes it again also in a cancelled thread
+*/
+public class TsProxyThreadControlTest inherits QUnit::Test {
+    private {
+        const App = "thread-control";
+
+        const CallerCode = "
+%requires TypeScriptActionInterface
+hash<auto> sub create(string url) {
+    try {
+        TypeScriptAppRestConnection c({'name': 'made', 'url': url, 'sandboxed': False, 'opts': {'token': 'made-up'}});
+        return {'v': c.getRealOptions().pid};
+    } catch (hash<ExceptionInfo> ex) {
+        return {'err': ex.err, 'desc': ex.desc};
+    }
+}
+";
+
+        TmpDir dir();
+        JavaScriptProgramPool pool;
+        #! code of the main system that a sandbox governs, as a service
+        Program caller(PO_MODERN | PO_NO_THREAD_CONTROL | PO_NO_PROCESS_CONTROL);
+        #! for writing as well, so that opening it does not wait
+        File pipe();
+    }
+
+    constructor() : Test("TsProxyThreadControlTest", "1.0", \ARGV) {
+        DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+        addTestCase("the post-auth function of a connection with an idle child process", \idleTest());
+        addTestCase("the post-auth function of a connection that needs a further child process", \furtherTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        map mkfifo(dir.path + "/" + $1), ("in", "out");
+        pipe.open2(dir.path + "/in", O_RDWR);
+        string source = "exports.actionsCatalogue = {registerAppActions: (api) => {
+    const fs = require('fs');
+    const app = '" + App + "';
+    api.registerApp({name: app, display_name: 'A', short_desc: 'A', desc: 'A', groups: ['Other'], logo: 'PHN2Zy8+',
+        logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml', rest: {data: 'json', url: 'http://127.0.0.1:1'},
+        rest_modifiers: {options: {pid: {type: 'string', display_name: 'p', short_desc: 'p', desc: 'p'}},
+            set_options_post_auth: async () => ({pid: String(process.pid)})}});
+    const action = (name, more) => api.registerAction({app, action: name, display_name: name, short_desc: name,
+        desc: name, action_code: 2, ...more});
+    action('quick', {api_function: async () => ({pid: process.pid})});
+    action('held', {api_function: async () => {
+        fs.writeFileSync('" + dir.path + "/in', 'x');
+        fs.readFileSync('" + dir.path + "/out');
+        return {pid: process.pid};
+    }});
+}};
+";
+        string script = dir.path + "/catalogue.js";
+        File f();
+        f.open2(script, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        f.write(source);
+        f.close();
+        # the child processes load the app from the script, with the ts-proxy program of this tree
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        pool = new JavaScriptProgramPool("var exports = {};\n" + source, script, sub (JavaScriptProgram pgm) {
+            pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+        });
+        TenantActionRunner::setCatalogue(script, (dir.path,), pool);
+        TypeScriptActionInterface::initApp(App, True);
+        # the connections are the main system's own
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) { return NOTHING; });
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setFilesystemDefaultPolicy(True);
+        sm.setUncontrolledApiPolicy(True);
+        caller.parse(CallerCode, "caller");
+        caller.setSandboxManager(sm);
+    }
+
+    setUp() {
+        # no child process is left from the case before
+        TypeScriptActionInterface::startServer();
+    }
+
+    tearDown() {
+        TypeScriptActionInterface::shutdownServer();
+    }
+
+    private auto provider(string path) {
+        TypeScriptAppRestConnection conn({"name": "test", "url": "tsrest-" + App + "://127.0.0.1:1",
+            "sandboxed": False, "opts": {"token": "made-up"}});
+        return conn.getDataProvider().getChildProviderPath(path);
+    }
+
+    #! Runs code while every child process of the server has a call
+    private int whileBusy(code c) {
+        Queue held();
+        AbstractDataProvider prov = provider("held");
+        background sub () {
+            try {
+                held.push(prov.doRequest({}));
+            } catch (hash<ExceptionInfo> ex) {
+                pipe.write("e");
+                held.push(ex);
+            }
+        }();
+        assertEq("x", pipe.read(1, 1m), "the held call has ended early");
+        on_exit {
+            File out();
+            out.open2(dir.path + "/out", O_WRONLY);
+            out.write("x");
+            out.close();
+            assertEq(Type::Int, held.get(1m).pid.type());
+        }
+        return c();
+    }
+
+    #! Creates a connection, whose post-auth function runs in a child process
+    private int create() {
+        hash<auto> h = caller.callFunction("create", "tsrest-" + App + "://127.0.0.1:1");
+        assertEq(Type::String, h.v.type(), h.err + ": " + h.desc);
+        assertNeq(getpid(), h.v.toInt());
+        return h.v.toInt();
+    }
+
+    #! The server answers the main system's other code, and gives the lock back in every case
+    private int call() {
+        return provider("quick").doRequest({}).pid;
+    }
+
+    idleTest() {
+        int pid = call();
+        assertEq(pid, create());
+        assertEq(pid, call());
+    }
+
+    furtherTest() {
+        int pid = call();
+        int further = whileBusy(int sub () {
+            int rv = create();
+            # the further child process is given back: the next calls get it
+            assertEq(rv, call());
+            assertEq(rv, create());
+            return rv;
+        });
+        assertNeq(pid, further);
+        assertTrue(inlist(create(), (pid, further)));
+    }
+}
+%else
+class TsProxyThreadControlTest inherits QUnit::Test {
+    constructor() : Test("External module dependencies", "1.0", \ARGV) {
+        addTestCase("json/process/uuid dependencies", sub () {
+            testSkip("json, process or uuid module is unavailable");
+        });
+        set_return_value(main());
+    }
+}
+%endif
