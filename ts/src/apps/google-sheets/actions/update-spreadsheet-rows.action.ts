@@ -1,12 +1,12 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
+import { checkGoogleSheetsColumns } from '../helpers/check-columns';
 import { createGoogleSheetsClient } from '../helpers/constants';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
 import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-values';
 import { getSheetRowsOptions } from '../helpers/get-sheet-rows-options';
 import { toColumnLetter } from './constants';
-import { Debugger } from '../../../utils/Debugger';
 
 const options = {
   spreadsheet_id: {
@@ -123,6 +123,8 @@ const updateSpreadsheetRows = QoreAppCreator.createLocalizedAction<
         throw new GoogleSheetsError('No headers found in the first row of the sheet');
       }
 
+      checkGoogleSheetsColumns(rows, headers, sheetTitle, ['row_index']);
+
       const dataResponse = await sheetsClient.spreadsheets.values.get({
         spreadsheetId: spreadsheet_id,
         range: sheetTitle,
@@ -148,7 +150,7 @@ const updateSpreadsheetRows = QoreAppCreator.createLocalizedAction<
           const headerIndex = headers.indexOf(key);
 
           if (headerIndex === -1) {
-            Debugger.log(`Header "${key}" not found in spreadsheet, skipping this update`);
+            // only a key without a value is left here
             continue;
           }
 

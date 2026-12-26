@@ -2,6 +2,7 @@ import { TQoreCreateRecordsFunction } from '@qoretechnologies/ts-toolkit';
 import { mapColumnFormatToObject } from '../../../../global/helpers';
 import { GoogleSheetsError } from '../../constants';
 import { getGoogleSheetsRecordCallValues, getGoogleSheetsTableIdByName } from './constants';
+import { checkGoogleSheetsColumns } from '../check-columns';
 import { createGoogleSheetsClient } from '../constants';
 
 export const createGoogleSheetsRecords: TQoreCreateRecordsFunction = async (
@@ -55,6 +56,9 @@ export const createGoogleSheetsRecords: TQoreCreateRecordsFunction = async (
     if (headers.length === 0) {
       throw new GoogleSheetsError('No headers found in the first row of the sheet');
     }
+
+    // a record that was found with a search has its row number as well
+    checkGoogleSheetsColumns(data, headers, sheetTitle, ['_rowId']);
 
     const dataResponse = await sheetsClient.spreadsheets.values.get({
       spreadsheetId,

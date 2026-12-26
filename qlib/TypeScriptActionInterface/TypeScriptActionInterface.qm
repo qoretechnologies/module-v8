@@ -767,6 +767,9 @@ rest_modifiers: {
       the sheet that the caller gave was not found.  The function of an app that gives the fields of a table gets the
       options of the record operation, and the fields are retrieved again when a call has another value for a required
       option, such as another sheet; before, the fields of the first sheet were used for every sheet
+    - a record with a value for a column that the sheet does not have is refused in the tables of the Google Sheets app
+      before anything is written; before, the value was lost.  The actions that add and update rows check the columns of
+      the sheet as well
     - a redirect of an app's server to another origin does not get the headers that the connection's options
       \c headers and \c ping_headers have, and errors and logs do not show their values (see
       @ref typescriptactioninterface_connection_headers)

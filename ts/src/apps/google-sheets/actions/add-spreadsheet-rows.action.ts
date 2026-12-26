@@ -1,6 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
+import { checkGoogleSheetsColumns } from '../helpers/check-columns';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
 import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-values';
 import { createGoogleSheetsClient } from '../helpers/constants';
@@ -100,6 +101,8 @@ const addSpreadsheetRows = QoreAppCreator.createLocalizedAction<
       if (headers.length === 0) {
         throw new GoogleSheetsError('No headers found in the first row of the sheet');
       }
+
+      checkGoogleSheetsColumns(rows, headers, sheetTitle);
 
       const dataResponse = await sheetsClient.spreadsheets.values.get({
         spreadsheetId: spreadsheet_id,
