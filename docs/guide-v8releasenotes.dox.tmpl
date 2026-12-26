@@ -26,6 +26,11 @@
     - a @ref v8restricted "restricted program" finds the files that the field \c exports of a package names, also for a
       name such as <tt>package/path</tt>; for a directory outside of the roots whose file is
       named only in its package.json, the error is now "Cannot find module" instead of the one that names the roots
+    - @b Behaviour @b change: creating or upserting records in a HubSpot table ends with an error if HubSpot refuses a
+      batch of records or does not answer with a result for each record; the error gives HubSpot's reason and says which
+      records were written before and which were not sent; before, the reason was lost, the other batches were still sent,
+      and the records of a refused upsert were given as "unchanged"; an upserted record is given as "verified" if the
+      answer does not say whether it is new
     - HubSpot's tables can be used in a tenant's program; before, the list of the tables and every read or
       write of records there ended with an error, as HubSpot's client loaded a part of its files only at the first request
     - Fixed a bug where the actions that search contacts, companies, deals, tickets, products, leads, users and custom

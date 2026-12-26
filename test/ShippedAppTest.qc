@@ -33,11 +33,12 @@ public class ShippedAppService inherits AbstractHttpRequestHandler {
         }
         *hash<auto> rv = getAnswer(hdr.method, path, data);
         # a client that takes a connection again while the server closes it would get an error
-        return makeResponse(rv ? 200 : 404, make_json(rv ?? {"error": "NOT_FOUND"}),
+        int status = rv ? (remove rv.http_status) ?? 200 : 404;
+        return makeResponse(status, make_json(rv ?? {"error": "NOT_FOUND"}),
             {"Content-Type": MimeTypeJson, "Connection": "close"});
     }
 
-    #! Returns the answer to a request, or nothing for an unknown path
+    #! Returns the answer to a request, or nothing for an unknown path; "http_status" gives another status than 200
     abstract *hash<auto> getAnswer(string method, string path, auto data);
 
     #! Returns the requests that arrived since the last call
