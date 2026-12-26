@@ -1,21 +1,20 @@
 import { AnalyticsAdminServiceClient } from '@google-analytics/admin';
 import { BetaAnalyticsDataClient } from '@google-analytics/data';
-import { OAuth2Client } from 'google-auth-library';
+import { createGoogleClient, isRestrictedProgram } from '../../../global/google-client';
 
-export const createGoogleAnalyticsDataClient = (token: string) => {
-  const auth = new OAuth2Client();
-  auth.setCredentials({ access_token: token });
+/**
+ * The options of a client of Google Analytics.
+ *
+ * Its libraries use gRPC, which makes connections of its own.  A restricted program refuses them, so the client makes
+ * the same calls over HTTP there, with the program's own fetch().
+ */
+const getClientOptions = (token: string) => ({
+  authClient: createGoogleClient(token),
+  ...(isRestrictedProgram() && { fallback: true }),
+});
 
-  return new BetaAnalyticsDataClient({
-    authClient: auth,
-  });
-};
+export const createGoogleAnalyticsDataClient = (token: string) =>
+  new BetaAnalyticsDataClient(getClientOptions(token));
 
-export const createGoogleAnalyticsAdminClient = (token: string) => {
-  const auth = new OAuth2Client();
-  auth.setCredentials({ access_token: token });
-
-  return new AnalyticsAdminServiceClient({
-    authClient: auth,
-  });
-};
+export const createGoogleAnalyticsAdminClient = (token: string) =>
+  new AnalyticsAdminServiceClient(getClientOptions(token));

@@ -779,6 +779,8 @@ rest_modifiers: {
       \c bold, \c italic, \c strikethrough and \c underline still has no effect
     - the actions, value lists and triggers of Google Contacts, Google Docs, Google Forms, Google Meet, Google Sheets,
       Google Tasks and YouTube run for tenants; before, each request failed with \c TS-TENANT-APP-UNSUPPORTED
+    - the actions of Google Analytics run for tenants, where they make their requests over HTTP; the host uses gRPC as
+      before
     - the Google Sheets action to delete a row requires the row number, which has no default value any more; the actions
       to delete, clear, format and update rows and the tables accept only whole row numbers from 1, and before any
       request: one wrong number in a list is an error, where the tables left it out before

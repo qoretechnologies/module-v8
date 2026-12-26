@@ -178,11 +178,16 @@ exports.definition = {app: '%s', action: '%s', display_name: 'run', short_desc: 
     sourceTest() {
         string apps = get_script_dir() + "/../ts/src/apps";
         int users;
+        int analytics;
         foreach string file in (listFiles(apps)) {
             string text = ReadOnlyFile::readTextFile(file);
-            if (text =~ /from '(google-auth-library|gaxios|googleapis-common)'/) {
-                # its libraries have clients of another kind, with connections of their own: not for tenants
-                assertRegex("/google-analytics/", file);
+            assertFalse(text =~ /from '(google-auth-library|gaxios|googleapis-common|google-gax)'/, file);
+            # these libraries use gRPC, with connections of their own, unless they are told to use HTTP
+            if (text =~ /new (BetaAnalyticsDataClient|AnalyticsAdminServiceClient)\(/) {
+                assertRegex("from '(\\.\\./)+global/google-client'", text, file);
+                assertRegex("authClient: createGoogleClient\\(token\\)", text, file);
+                assertRegex("isRestrictedProgram\\(\\) && \\{ fallback: true \\}", text, file);
+                ++analytics;
             }
             if (text =~ /^import \{ [a-z]+ \} from '@googleapis\//m) {
                 assertRegex("from '(\\.\\./)+global/google-client'", text, file);
@@ -191,6 +196,7 @@ exports.definition = {app: '%s', action: '%s', display_name: 'run', short_desc: 
             }
         }
         assertEq(8, users);
+        assertEq(1, analytics);
     }
 
     private static list<string> listFiles(string dir) {
