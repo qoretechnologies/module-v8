@@ -41,6 +41,8 @@ tree-already-tested:
 
 test-ubuntu:
   stage: test
+  # The job runs every test file one after another, which can take longer than the project's limit of one hour
+  timeout: 150 minutes
   rules:
     - if: $MODULE_PARENT_SOURCE != "schedule"
   needs:
@@ -58,6 +60,8 @@ test-ubuntu:
 
 test-alpine:
   stage: test
+  # As for test-ubuntu
+  timeout: 150 minutes
   rules:
     - if: $MODULE_PARENT_SOURCE != "schedule"
   needs:
