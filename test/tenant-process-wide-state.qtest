@@ -289,6 +289,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TenantActionRunner::isTenantCall": "returns True for sandboxed code, before the host is asked",
             "TenantActionRunner::canUseKeptAnswer": "returns False for restricted code, before the host is asked",
             "TenantActionRunner::checkGivenConnection": "only raises an exception for restricted code",
+            "TenantActionRunner::getConnectionClient": "a client of the given connection, which the caller's own sandbox "
+                "governs, as AbstractConnection::get() makes it",
             # calls of sandboxed code are made by TenantActionRunner in the tenant's own program, without the shared
             # cache
             "TypeScriptActionDataProviderBase::getAsyncValueArgs": "dispatches sandboxed code to the tenant runner",
@@ -517,6 +519,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionRecordBasedDataProvider::resetConnectionData": ROwnMethod,
             "TypeScriptActionDataProviderBase::callDynamicType": ROwnMethod,
             "TypeScriptActionDataProviderBase::checkUpdateRestOptions": ROwnMethod,
+            "TypeScriptActionDataProviderBase::hasConnectionUpdate": ROwnMethod,
             "TypeScriptActionDataProviderBase::getActionOptionsWithOptionsCached": ROwnMethod,
             "TypeScriptActionDataProviderBase::getActionOptionsWithOptionsIntern": ROwnMethod,
             "TypeScriptActionDataProviderBase::getAttributeIntern": ROwnMethod,

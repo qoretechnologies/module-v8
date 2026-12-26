@@ -114,6 +114,13 @@ exports.actionsCatalogue = {
                   path options; the key is the request option name, the value is the action option name; the value of
                   the connection option will be used as the value of the given action option in each call where the
                   option is present
+                - connection_update_option?: object -> gives the requests of actions that are described by a schema, and
+                  of "rest_get_allowed_values" lists, another address according to an action option:
+                  - option: string -> the name of the action option
+                  - code: function (ctx: object): string? -> returns the URL for a request that has a value for the
+                    option; if nothing is returned, the request goes to the URL of the connection; 'ctx' has the keys
+                    conn_name and conn_opts and:
+                    - opts: object -> the action options, ex: ctx.opts.account_id
                 - io_timeout_secs?: int -> the time limit in seconds for calls of the REST modifier functions (default: 30)
                 - messages?: UiMessageInfo[] -> an optional list of UI message info hashes that will be shown in the
                   UI when a new connection is created
@@ -170,7 +177,7 @@ exports.actionsCatalogue = {
                 "connection_update_option": {
                     "option": "account_id",
                     "code": async function (ctx) {
-                        return {"account_id": ctx.opt_value};
+                        return `https://www.example.com/api/${ctx.opts.account_id}`;
                     },
                 },
                 "url_template_options": [

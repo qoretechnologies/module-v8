@@ -717,9 +717,14 @@ public class TenantActionRunner {
     #! Sets the host's sandbox for the tenant calls that trusted code makes
     /** A host makes calls for a tenant's connection from its own trusted threads (dispatchTrusted()); the requests
         of such a call are made under the sandbox that the host gives here, as a sandboxed caller's are made under its
-        own.  The hook is called as <tt>run(hash<TsTenantContext> ctx, code call)</tt> on the calling thread, and calls
-        \a call under the host's sandbox for the tenant, returning what it returns.  Without it, a tenant's call of
-        trusted code is refused (\c TS-TENANT-HOOK-MISSING): it never makes requests that no sandbox governs.
+        own.  The clients that the module makes for a tenant's connection in trusted code are created under it too
+        (getConnectionClient()).  The hook is called as <tt>run(hash<TsTenantContext> ctx, code call)</tt> on the
+        calling thread, and calls \a call under the host's sandbox for the tenant, returning what it returns.  Without
+        it, a tenant's call of trusted code is refused (\c TS-TENANT-HOOK-MISSING): it never makes requests that no
+        sandbox governs.
+
+        A host that has tenants sets both this hook and setTenantContextResolver() before the first use of a tenant's
+        connection.
 
         @throw TS-TENANT-ERROR the hook is set already, or the calling code is sandboxed
     */
@@ -908,6 +913,89 @@ public class TenantActionRunner {
         if (!conn) {
             return;
         }
+        *hash<auto> ctx = TenantActionRunner::getTrustedContext(conn, api.label, \tenant);
+        if (!ctx) {
+            return;
+        }
+        if (api.unlimited) {
+            throw ErrorContext, sprintf("%s: events are not available for a tenant's connection %y", api.label,
+                conn.name);
+        }
+        # plain data only, copied once: a tenant's call runs as trusted code, and only the copies are used from here
+        # on (qoretechnologies/qore#9266)
+        int used;
+        hash<TsTenantContext> tctx = TenantActionRunner::tenantContext(ctx, \used);
+        *list<auto> args = TenantActionRunner::plainCopyMembers(args_arg, "args", \used);
+        # the requests of the call are made under the host's sandbox for the tenant
+        V8::SandboxCapture capture = TenantActionRunner::runInTrustedSandbox(conn, tctx, api.label,
+            V8::SandboxCapture sub () { return new V8::SandboxCapture(); });
+        return TenantActionRunner::runTenantCall(conn, tctx, api, args, capture);
+    }
+
+    #! Returns a new client of a connection for requests that the module makes itself
+    /** An action that is described by a schema, a generic API call and a REST value list are sent by the module and not
+        by a function of the app.  The rules of the connection's tenant hold for them too: for trusted code, the client
+        of a tenant's connection is created under the host's sandbox for the tenant (setTrustedCallSandbox()), which
+        governs the client as long as it exists: its requests, the redirects and logins that it makes, and its new
+        connections.  The host's resolver decides whose the connection is, as for dispatchTrusted(), and the call fails
+        closed in the same cases.
+
+        The client of the host's own connection is created by the connection alone, and so is that of restricted code,
+        which its own sandbox governs.  If the host has set neither the resolver nor the sandbox, this is also the case
+        for a connection that restricted code made: the sandbox of that code governs the connection and its client.
+
+        @param conn the connection
+        @param async if @ref True, the client for asynchronous I/O is returned
+        @param connect if @ref False, the client is not connected; not used if \a async is set
+
+        @return the client
+
+        @throw TS-TENANT-ERROR the resolver gives a connection marked as a sandboxed caller's no context, or the host's
+        sandbox governs nothing
+        @throw TS-TENANT-HOOK-MISSING the connection is a tenant's, but the host has not set the resolver or the sandbox
+        @throw APP-SANDBOX-ACCESS-DENIED the connection is a tenant's, and its app cannot be used in a sandbox
+    */
+    static object getConnectionClient(AbstractConnection conn, bool async = False, bool connect = True) {
+        code create = object sub () {
+            return async ? conn.getAsync() : conn.get(connect);
+        };
+        if (SandboxManager::isRestricted() || TenantActionRunner::hasOwnRules(conn)) {
+            return create();
+        }
+        bool tenant = False;
+        string label = "requests of the connection";
+        *hash<auto> ctx = TenantActionRunner::getTrustedContext(conn, label, \tenant);
+        if (!ctx) {
+            return create();
+        }
+        int used;
+        return TenantActionRunner::runInTrustedSandbox(conn, TenantActionRunner::tenantContext(ctx, \used), label,
+            create);
+    }
+
+    #! Returns @ref True if a connection has the rules of the restricted code that made it, and the host gives no others
+    private:internal static bool hasOwnRules(AbstractConnection conn) {
+        {
+            AutoLock al(lock);
+            if (context_resolver || trusted_call_sandbox) {
+                return False;
+            }
+        }
+        return TsaiProcessState::Internal.isMadeByRestrictedCode(conn);
+    }
+
+    #! Returns the context that the host's resolver gives trusted code for a connection
+    /** @param conn the connection
+        @param label the description of the call for errors
+        @param tenant set to @ref True if the connection is a tenant's, also if an exception is raised
+
+        @return the context as the resolver gives it, or @ref nothing for the host's own connection
+
+        @throw TS-TENANT-ERROR the resolver gives a connection marked as a sandboxed caller's no context
+        @throw TS-TENANT-HOOK-MISSING a connection is marked as a sandboxed caller's, and no resolver is set
+    */
+    private:internal static *hash<auto> getTrustedContext(AbstractConnection conn, string label,
+            reference<bool> tenant) {
         # a connection that its host marked as a sandboxed caller's: never run as trusted code
         *code resolver;
         {
@@ -920,7 +1008,7 @@ public class TenantActionRunner {
                 tenant = True;
                 throw ErrorHookMissing, sprintf("%s: connection %y belongs to a sandboxed caller, but the host has set "
                     "no tenant context resolver (TenantActionRunner::setTenantContextResolver()); the call is refused",
-                    api.label, conn.name), {"hook": "tenant_context_resolver"};
+                    label, conn.name), {"hook": "tenant_context_resolver"};
             }
             return;
         }
@@ -930,25 +1018,31 @@ public class TenantActionRunner {
                 tenant = True;
                 if (TsaiProcessState::Internal.hasGroupKey(conn)) {
                     throw ErrorContext, sprintf("%s: connection %y is not used: its configuration has the key "
-                        "\"group_namespace\", but the host gives it no tenant context", api.label, conn.name);
+                        "\"group_namespace\", but the host gives it no tenant context", label, conn.name);
                 }
                 throw ErrorContext, sprintf("%s: connection %y belongs to a sandboxed caller, but the host's resolver "
-                    "gives it no tenant context; the call is refused", api.label, conn.name);
+                    "gives it no tenant context; the call is refused", label, conn.name);
             }
             TsaiProcessState::Internal.warnMissingOwner(conn);
             return;
         }
         tenant = True;
-        if (api.unlimited) {
-            throw ErrorContext, sprintf("%s: events are not available for a tenant's connection %y", api.label,
-                conn.name);
-        }
-        # plain data only, copied once: a tenant's call runs as trusted code, and only the copies are used from here
-        # on (qoretechnologies/qore#9266)
-        int used;
-        hash<TsTenantContext> tctx = TenantActionRunner::tenantContext(ctx, \used);
-        *list<auto> args = TenantActionRunner::plainCopyMembers(args_arg, "args", \used);
-        # the requests of the call are made under the host's sandbox for the tenant
+        return ctx;
+    }
+
+    #! Runs code of the module under the host's sandbox for a tenant
+    /** @param conn the tenant's connection
+        @param ctx the context of the tenant
+        @param label the description of the call for errors
+        @param run the code
+
+        @return the return value of the code
+
+        @throw TS-TENANT-ERROR the host's sandbox governs nothing; the code is not run
+        @throw TS-TENANT-HOOK-MISSING the host has not set the sandbox
+    */
+    private:internal static auto runInTrustedSandbox(AbstractConnection conn, hash<TsTenantContext> ctx, string label,
+            code run) {
         *code host_sandbox;
         {
             AutoLock al(lock);
@@ -957,15 +1051,15 @@ public class TenantActionRunner {
         if (!host_sandbox) {
             throw ErrorHookMissing, sprintf("%s: connection %y is a tenant's, but the host has set no sandbox for the "
                 "tenant calls of trusted code (TenantActionRunner::setTrustedCallSandbox()); the call is refused",
-                api.label, conn.name), {"hook": "trusted_call_sandbox"};
+                label, conn.name), {"hook": "trusted_call_sandbox"};
         }
-        V8::SandboxCapture capture = call_function(host_sandbox, tctx,
-            V8::SandboxCapture sub () { return new V8::SandboxCapture(); });
-        if (!capture.isSandboxed()) {
-            throw ErrorContext, sprintf("%s: the host's sandbox for the tenant calls of trusted code governs "
-                "nothing", api.label);
-        }
-        return TenantActionRunner::runTenantCall(conn, tctx, api, args, capture);
+        return call_function(host_sandbox, ctx, auto sub () {
+            if (!(new V8::SandboxCapture()).isSandboxed()) {
+                throw ErrorContext, sprintf("%s: the host's sandbox for the tenant calls of trusted code governs "
+                    "nothing", label);
+            }
+            return run();
+        });
     }
 
     #! Returns the next records of a search as a hash of columns with up to the given number of records

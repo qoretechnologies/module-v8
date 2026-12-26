@@ -427,6 +427,15 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     resolver raises an exception, the call is not made and the exception is raised to the caller.  A tenant's event
     actions are refused (see @ref typescriptactioninterface_tenants).
 
+    The requests that the module makes itself for a tenant's connection (actions described by a schema, generic API
+    calls, REST value lists and Google actions) are made under the host's sandbox for the tenant.  A host that has
+    tenants therefore sets both hooks before the first use of a tenant's connection:
+    @ref TypeScriptActionInterface::TenantActionRunner::setTenantContextResolver() "setTenantContextResolver()" and
+    @ref TypeScriptActionInterface::TenantActionRunner::setTrustedCallSandbox() "setTrustedCallSandbox()".  If one is
+    missing, a call of trusted code for a tenant's connection is refused with \c TS-TENANT-HOOK-MISSING; the error names
+    the function that sets the hook.  A host that has set neither can use a connection that restricted code made for
+    these requests: they are made under the sandbox of the code that made it.
+
     An app without OAuth2 can have a post-auth function, which is called while the connection is created.  A host with
     a resolver tells the owner of such a connection with two keys of the configuration hash of
     @ref TypeScriptActionInterface::TypeScriptAppRestConnection::constructor() "TypeScriptAppRestConnection", next to
@@ -906,6 +915,18 @@ rest_modifiers: {
       there; before, a refresh token that the service had replaced was lost, and the user had to log in again.
       @b Behaviour @b change: after a refresh, the callback gets the login before the app's
       \c set_options_post_auth_code function is called, and the options that the function returns in a call of its own
+    - @b behaviour @b change: the REST modifier \c connection_update_option, which had no effect, gives a request the
+      address that the app's function returns for the value of the action's option; it is used for the actions that are
+      described by a schema and for the value lists that are read with a REST request.  With the DocuSign eSignature
+      app, such a request for another account than the default one now goes to the server of that account, where it
+      went to the server of the default account, and it is refused if the address that the connection has stored for
+      the account is not valid; the app's triggers and its lists of documents and recipients use the server of the
+      default account as before
+    - @b behaviour @b change: the requests that the module makes itself for a tenant's connection when trusted code
+      uses it (actions described by a schema, generic API calls, REST value lists and Google actions) are governed by
+      the host's sandbox for the tenant, as the calls of an app's functions are; they are refused if the host has not
+      set it or if the app cannot be used in a sandbox (see @ref typescriptactioninterface_connection_owner); REST value
+      lists of such a connection are not kept for later calls
     - a redirect of an app's server to another origin does not get the headers that the connection's options
       \c headers and \c ping_headers have, and errors and logs do not show their values (see
       @ref typescriptactioninterface_connection_headers)
