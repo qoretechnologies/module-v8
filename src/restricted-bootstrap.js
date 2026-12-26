@@ -68,9 +68,10 @@ const _qoreR = (() => {
     const { isBuiltin } = require('module');
     const vm = require('vm');
     const { compileFunction } = vm;
-    const { readFileSync, realpathSync: { native: realpathSync }, Stats, statSync } = require('fs');
+    const fs = require('fs');
+    const { readFileSync, realpathSync: { native: realpathSync }, Stats } = fs;
     const path = require('path');
-    const { basename, dirname, join, resolve, sep } = path;
+    const { basename, dirname } = path;
 
     const boot = _qoreBoot;
     // the directories whose files the program may load (the module's distribution and its node_modules)
@@ -226,110 +227,13 @@ const _qoreR = (() => {
     // the modules that the loader has loaded, by file name
     const cache = create(null);
 
-    const insideRoots = (file) => {
-        let real;
-        try {
-            real = realpathSync(file);
-        } catch (e) {
-            return null;
-        }
-        for (let i = 0; i < roots.length; ++i) {
-            if (real === roots[i] || startsWith(real, roots[i] + sep)) {
-                return real;
-            }
-        }
-        return null;
-    };
-
-    // S_IFMT, S_IFREG and S_IFDIR
-    const hasType = (f, type) => { try { return (statSync(f).mode & 0o170000) === type; } catch (e) { return false; } };
-    const isFile = (f) => hasType(f, 0o100000);
-    const isDir = (f) => hasType(f, 0o040000);
-
-    const tryFile = (f) => {
-        const files = [f, f + '.js', f + '.cjs', f + '.json'];
-        for (let i = 0; i < files.length; ++i) {
-            if (isFile(files[i])) {
-                return files[i];
-            }
-        }
-        if (isDir(f)) {
-            const pkgFile = join(f, 'package.json');
-            if (isFile(pkgFile)) {
-                let pkg;
-                try { pkg = parseJson(readFileSync(pkgFile, 'utf8')); } catch (e) { pkg = {}; }
-                let entry = pkg.main;
-                const ex = pkg.exports;
-                if (typeof ex === 'string') {
-                    entry = ex;
-                } else if (ex && typeof ex === 'object') {
-                    const dot = ex['.'] !== undefined ? ex['.'] : ex;
-                    const pick = (v) => {
-                        if (typeof v === 'string') return v;
-                        if (v && typeof v === 'object') {
-                            const keys = ['require', 'node', 'default'];
-                            for (let i = 0; i < keys.length; ++i) {
-                                if (v[keys[i]] !== undefined) {
-                                    const r = pick(v[keys[i]]);
-                                    if (r) return r;
-                                }
-                            }
-                        }
-                        return undefined;
-                    };
-                    entry = pick(dot) || entry;
-                }
-                if (entry) {
-                    const r = tryFile(resolve(f, entry));
-                    if (r) return r;
-                }
-            }
-            const names = ['index.js', 'index.cjs', 'index.json'];
-            for (let i = 0; i < names.length; ++i) {
-                const c = join(f, names[i]);
-                if (isFile(c)) return c;
-            }
-        }
-        return null;
-    };
-
-    const resolveFile = (id, dir) => {
-        let found = null;
-        if (startsWith(id, './') || startsWith(id, '../') || startsWith(id, '/') || id === '.' || id === '..') {
-            found = tryFile(resolve(dir, id));
-        } else {
-            // node_modules, walking up from the requiring directory, but only within the roots
-            let d = dir;
-            for (;;) {
-                if (basename(d) !== 'node_modules') {
-                    const c = tryFile(join(d, 'node_modules', id));
-                    if (c) { found = c; break; }
-                }
-                const up = dirname(d);
-                if (up === d) break;
-                d = up;
-            }
-            // a root that is a node_modules directory serves bare names, as NODE_PATH does
-            if (!found) {
-                for (let i = 0; i < roots.length; ++i) {
-                    if (basename(roots[i]) === 'node_modules') {
-                        const c = tryFile(join(roots[i], id));
-                        if (c) { found = c; break; }
-                    }
-                }
-            }
-        }
-        if (!found) {
-            const err = new Error(`Cannot find module '${id}'`);
-            err.code = 'MODULE_NOT_FOUND';
-            throw err;
-        }
-        const real = insideRoots(found);
-        if (!real) {
-            throw denied(`loading a file outside of the module's roots (${id})`);
-        }
-        return real;
-    };
+    // finds the file of a name: the build puts the text of the file in place of the mark, as the scan of
+    // TenantActionRunner::probeApps() uses the same file
+    const { resolveFile } = (() => {
+        const module = {};
+        /*%EMBED qlib/TypeScriptActionInterface/js/resolve-modules.cjs%*/
+        return module.exports;
+    })()(fs, path, roots, denied);
 
     const builtinName = (id) => startsWith(id, 'node:') ? sliceString(id, 5) : id;
 
