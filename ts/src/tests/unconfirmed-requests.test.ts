@@ -30,10 +30,17 @@ const TEXT =
   "The service didn't confirm the request. It may have been carried out: check before you send it again.";
 const NOW = { 'retry-after': '0', etag: 'E1' };
 
+/** Actions whose app does not offer them, by the file that has them */
+const NOT_OFFERED: Record<string, string> = {
+  update_form_publish_settings: 'update-form-publish-settings.action',
+};
+
 const run = (app: string, action: string, opts: Record<string, any>, scenario: IScenario) => {
-  const found = require(`../apps/${app}`)
-    .default('en')
-    .actions.find((item: any) => item.action === action);
+  const found = NOT_OFFERED[action]
+    ? require(`../apps/${app}/actions/${NOT_OFFERED[action]}`).default
+    : require(`../apps/${app}`)
+        .default('en')
+        .actions.find((item: any) => item.action === action);
 
   return service.run({ headers: NOW, answer: answerOf(app), ...scenario }, () =>
     found.api_function
@@ -1254,8 +1261,11 @@ describe('a request of Google Tasks and YouTube that writes', () => {
   });
 });
 
-/** Each writing request of the Google apps that share these clients, with its number in the action and its host */
-const GOOGLE_WRITES: Array<[...TCall, request: number, host: string]> = [
+/**
+ * Each writing request of the Google apps that share these clients, with its number in the action and its host;
+ * "logged" if the action goes on after the error of this request and only logs it
+ */
+const GOOGLE_WRITES: Array<[...TCall, request: number, host: string, error?: 'logged']> = [
   ['google-contacts', 'create_contact', { first_name: 'n' }, 1, 'people.googleapis.com'],
   ['google-contacts', 'create_group', { name: 'n' }, 1, 'people.googleapis.com'],
   [
@@ -1282,8 +1292,38 @@ const GOOGLE_WRITES: Array<[...TCall, request: number, host: string]> = [
   ],
   ['google-docs', 'create_document_from_template', FROM_TEMPLATE, 1, 'www.googleapis.com'],
   ['google-docs', 'create_document_from_template', FROM_TEMPLATE, 2, 'docs.googleapis.com'],
+  [
+    'google-docs',
+    'create_document_from_template',
+    { ...FROM_TEMPLATE, share_with_template_collaborators: true },
+    3,
+    'www.googleapis.com',
+    'logged',
+  ],
+  [
+    'google-docs',
+    'create_document_from_text',
+    { document_name: 'n', document_content: 'c', export_format: 'pdf' },
+    2,
+    'www.googleapis.com',
+    'logged',
+  ],
   ['google-forms', 'create_form', { title: 't' }, 1, 'forms.googleapis.com'],
   ['google-forms', 'create_form', { title: 't' }, 2, 'forms.googleapis.com'],
+  [
+    'google-forms',
+    'create_form',
+    { title: 't', questions: [{ title: 'q', type: 'TEXT' }] },
+    3,
+    'forms.googleapis.com',
+  ],
+  [
+    'google-forms',
+    'update_form_publish_settings',
+    { form_id: 'f', is_published: true },
+    1,
+    'forms.googleapis.com',
+  ],
   [
     'google-sheets',
     'create_spreadsheet',
@@ -1293,19 +1333,31 @@ const GOOGLE_WRITES: Array<[...TCall, request: number, host: string]> = [
   ],
 ];
 
-describe.each(GOOGLE_WRITES)('%s %s %j, writing request %i', (app, action, opts, request, host) => {
+describe.each(GOOGLE_WRITES)('%s %s %j, writing request %i', (...row) => {
+  const [app, action, opts, request, host, logged] = row;
   const answer = (method: string, url: string) =>
     app === 'google-forms'
       ? { formId: 'f' }
       : app === 'google-sheets'
         ? { id: 's' }
-        : answerOf(app)?.(method, url);
-  const start = (outcome: TOutcome, location: string, after: TOutcome = 200) =>
-    run(app, action, opts, {
+        : /\/permissions/.test(url)
+          ? { permissions: [{ type: 'user', role: 'writer', emailAddress: 'a@example.com' }] }
+          : answerOf(app)?.(method, url);
+  const start = async (outcome: TOutcome, location: string, after: TOutcome = 200) => {
+    const log = jest.spyOn(console, 'error').mockClear();
+    const { error, ...rest } = await run(app, action, opts, {
       answer,
       headers: { ...NOW, location },
       write: (count) => (count === request ? outcome : count < request ? 200 : after),
     });
+    if (!logged) {
+      return { ...rest, error };
+    }
+    expect(error).toBeUndefined();
+    const errors = log.mock.calls.flat().filter((one) => one instanceof Error);
+
+    return { ...rest, error: errors[0] as Error | undefined };
+  };
 
   it('is sent to the host of the service', async () => {
     const { writes, hosts, error } = await start(200, '/other');
