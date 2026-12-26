@@ -4,7 +4,7 @@
 import { AsyncLocalStorage } from 'async_hooks';
 import http from 'http';
 import https from 'https';
-import { AddressInfo } from 'net';
+import { AddressInfo, Socket } from 'net';
 
 /**
  * What the stand-in does with a request: a status, no answer at all, a connection that is never opened, the error that a
@@ -27,6 +27,8 @@ export interface IRequest {
   /** method, path and body: the same for a repeated request */
   key: string;
   write: boolean;
+  /** the host that the request named; not given if the service did not get the request */
+  host?: string;
 }
 
 export interface IScenario {
@@ -96,15 +98,29 @@ export class StandInService {
         {
           method: options.method,
           path: url ? url.pathname + url.search : options.path,
-          headers: { ...headers, 'x-run': runs.getStore() ?? '' } as http.OutgoingHttpHeaders,
+          headers: {
+            ...headers,
+            'x-run': runs.getStore() ?? '',
+            'x-host': url?.host ?? options.hostname ?? options.host ?? '',
+          } as http.OutgoingHttpHeaders,
           host: '127.0.0.1',
           port: this.port(method),
           agent: false,
+          // the refusal comes from the connection, when the library already sends the body
+          ...(denied && {
+            agent: undefined,
+            createConnection: () =>
+              Object.assign(new Socket(), {
+                _write: (_chunk: unknown, _encoding: unknown, done: (error: Error) => void) =>
+                  done(denied),
+                _writev: null,
+              }),
+          }),
         },
         callback
       );
 
-      return denied ? request.destroy(denied) : request;
+      return request;
     };
     const get = (...args: [any, any?, any?]) => {
       const request = send(...args);
@@ -123,6 +139,7 @@ export class StandInService {
       const { agent: _agent, dispatcher: _dispatcher, ...options } = init;
       const headers = new Headers(options.headers ?? input.headers ?? {});
       headers.set('x-run', runs.getStore() ?? '');
+      headers.set('x-host', url.host);
 
       const target = `http://127.0.0.1:${this.port(method)}${url.pathname}${url.search}`;
 
@@ -158,6 +175,7 @@ export class StandInService {
       ...(outcome as { result?: any; error?: Error }),
       reads: run.requests.filter(({ write }) => !write).map(({ key }) => key),
       writes: writes.map(({ key }) => key),
+      hosts: run.requests.map(({ host }) => host),
     };
   }
 
@@ -206,7 +224,8 @@ export class StandInService {
       request.socket.destroy();
       return;
     }
-    run.requests.push({ key: `${method} ${request.url} ${body}`, write });
+    const host = String(request.headers['x-host']);
+    run.requests.push({ key: `${method} ${request.url} ${body}`, write, host });
     const count = run.requests.filter((entry) => entry.write === write).length;
     const outcome = (write ? run.write : run.read)?.(count) ?? 200;
     if (outcome === 'break' || outcome === 'garble') {

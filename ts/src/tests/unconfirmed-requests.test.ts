@@ -57,6 +57,13 @@ const MAIL_OF_GRAPH = {
   bodyContentType: 'Text',
   toRecipients: ['a@example.com'],
 };
+const FILE = { name: 'n.txt', content: 'Yg==', mime_type: 'text/plain' };
+const FROM_TEMPLATE = {
+  template_id: 'd',
+  new_document_name: 'n',
+  replacements: [{ placeholder: 'p', replacement_text: 'r' }],
+  remove_unused_fields: true,
+};
 const entry = { space_id: 's', environment_id: 'master', entry_id: 'e' };
 
 const item = { sys: { id: 'e', version: 1, publishedVersion: 1 }, fields: {} };
@@ -221,11 +228,12 @@ const CLIENTS: TCall[] = [
     ['outlook', 'teams', 'active-directory', 'claude', 'contentful'].includes(app)
   ),
   ['google-tasks', 'delete_task', { taskList: '7', task: '7' }],
+  ['google-contacts', 'create_group', { name: 'n' }],
 ];
 
 describe.each(CLIENTS)('%s %s, answered with a redirect', (app, action, opts) => {
   /** if the redirect to another host is followed; the others end there */
-  const follows = !['claude', 'google-tasks'].includes(app);
+  const follows = !['claude', 'google-tasks', 'google-contacts'].includes(app);
 
   it.each<[string, string]>([
     ['a relative address', '/other'],
@@ -272,7 +280,8 @@ describe.each(CLIENTS)('%s %s, answered with a redirect', (app, action, opts) =>
     const { writes, error } = await run(app, action, opts, {
       write: (count) => (count === 1 ? 429 : 'refuse'),
     });
-    expect(writes.length).toBeGreaterThan(1);
+    // Google's library does not repeat a POST request
+    expect(writes.length > 1).toBe(app !== 'google-contacts');
     expect(error).toBeDefined();
     expect(error?.message).not.toContain(TEXT);
   });
@@ -1111,6 +1120,118 @@ describe('a request of Google Tasks and YouTube that writes', () => {
     expect(reads).toHaveLength(4);
   });
 });
+
+/** Each writing request of the Google apps that share these clients, with its number in the action and its host */
+const GOOGLE_WRITES: Array<[...TCall, request: number, host: string]> = [
+  ['google-contacts', 'create_contact', { first_name: 'n' }, 1, 'people.googleapis.com'],
+  ['google-contacts', 'create_group', { name: 'n' }, 1, 'people.googleapis.com'],
+  [
+    'google-contacts',
+    'add_contact_to_group',
+    { group_resource_name: 'contactGroups/g', contact_resource_name: 'people/p' },
+    1,
+    'people.googleapis.com',
+  ],
+  [
+    'google-docs',
+    'append_text_to_document',
+    { document_id: 'd', text: 't' },
+    1,
+    'docs.googleapis.com',
+  ],
+  ['google-docs', 'upload_document', { file: FILE }, 1, 'www.googleapis.com'],
+  [
+    'google-docs',
+    'create_document_from_text',
+    { document_name: 'n', document_content: 'c' },
+    1,
+    'www.googleapis.com',
+  ],
+  ['google-docs', 'create_document_from_template', FROM_TEMPLATE, 1, 'www.googleapis.com'],
+  ['google-docs', 'create_document_from_template', FROM_TEMPLATE, 2, 'docs.googleapis.com'],
+  ['google-forms', 'create_form', { title: 't' }, 1, 'forms.googleapis.com'],
+  ['google-forms', 'create_form', { title: 't' }, 2, 'forms.googleapis.com'],
+  [
+    'google-sheets',
+    'create_spreadsheet',
+    { title: 't', source_spreadsheet_id: 's' },
+    1,
+    'www.googleapis.com',
+  ],
+];
+
+describe.each(GOOGLE_WRITES)('%s %s %j, writing request %i', (app, action, opts, request, host) => {
+  const answer = (method: string, url: string) =>
+    app === 'google-forms'
+      ? { formId: 'f' }
+      : app === 'google-sheets'
+        ? { id: 's' }
+        : answerOf(app)?.(method, url);
+  const start = (outcome: TOutcome, location: string, after: TOutcome = 200) =>
+    run(app, action, opts, {
+      answer,
+      headers: { ...NOW, location },
+      write: (count) => (count === request ? outcome : count < request ? 200 : after),
+    });
+
+  it('is sent to the host of the service', async () => {
+    const { writes, hosts, error } = await start(200, '/other');
+    expect(error).toBeUndefined();
+    expect(writes.length).toBeGreaterThanOrEqual(request);
+    expect(hosts.map((one) => one?.replace(':443', ''))).toContain(host);
+  });
+
+  it.each([301, 302, 303, 307, 308])(
+    'answered with %i to another host: nothing is sent there',
+    async (status) => {
+      for (const location of ['https://service.example.com/x', `https://${host}:8443/x`]) {
+        const { writes, hosts, error } = await start(status, location);
+        const sent = hosts.map((one) => one?.replace(':443', ''));
+        expect(sent.filter((one) => !one?.endsWith('.googleapis.com'))).toEqual([]);
+        expect(sent[sent.length - 1]).toBe(host);
+        expect(writes).toHaveLength(request);
+        expect(error?.message).toContain(`${TEXT} (HTTP status ${status})`);
+        expect(error?.message).not.toContain('example.com');
+      }
+    }
+  );
+
+  it('is sent once after a server error and after a missing answer', async () => {
+    for (const [outcome, cause] of [
+      [503, 'HTTP status 503'],
+      ['close', 'no answer'],
+    ] as Array<[TOutcome, string]>) {
+      const { writes, error } = await start(outcome, '/other');
+      expect(writes).toHaveLength(request);
+      expect(error?.message).toContain(`${TEXT} (${cause})`);
+    }
+  });
+
+  it('that the service refuses keeps its error', async () => {
+    const { writes, error } = await start(403, '/other');
+    expect(writes).toHaveLength(request);
+    expect(error).toBeDefined();
+    expect(error?.message).not.toContain(TEXT);
+  });
+});
+
+it.each<TCall>([
+  ['google-contacts', 'list_groups', {}],
+  ['google-docs', 'get_document_by_id', { document_id: 'd' }],
+  ['google-docs', 'search_documents', {}],
+  ['google-forms', 'get_form', { form_id: 'f' }],
+])(
+  '%s %s, which only reads, follows a redirect to another host as before',
+  async (app, action, opts) => {
+    for (const status of [302, 303, 307, 308]) {
+      const { hosts } = await run(app, action, opts, {
+        headers: { ...NOW, location: 'https://service.example.com/x' },
+        read: (count) => (count === 1 ? status : 200),
+      });
+      expect([status, hosts.includes('service.example.com')]).toEqual([status, true]);
+    }
+  }
+);
 
 describe('a registration at Patreon', () => {
   it.each<TOutcome>([429, 503, 'close'])('is sent once also after %s', async (outcome) => {
