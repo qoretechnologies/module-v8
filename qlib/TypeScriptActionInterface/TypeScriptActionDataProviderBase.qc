@@ -43,6 +43,14 @@ public hashdecl DataContextInfo {
 
 #! Base class for TypeScript action data provider classes
 public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, ActionFunctionContext {
+    public {
+        #! The most records in the args of an error of a call for creating records; see getCreationArg()
+        const MaxCreationRecords = 100000;
+
+        #! The most characters of an ID there
+        const MaxCreationIdSize = 1000;
+    }
+
     private {
         #! The name of the data provider
         string name;
@@ -872,6 +880,53 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         }
     }
 
+    #! Returns the two properties of an app's error that say what a call for creating records did, if it has them
+    /** An app that created only a part of the records gives them with its error.  They come from the code of the app:
+        they are copied value by value, only the two names below and only plain numbers and strings, and all of them are
+        left out if one value is not as described.
+
+        The values are the app's own statement.  Only their types and sizes are checked: the number of the given records
+        is not known here, so a place can be greater than it, and a record can be in a list twice, in both lists or in
+        none.  A record that is in none of them may exist.
+
+        @param err the properties of the error
+
+        @return a hash with these keys, or @ref nothing "NOTHING"
+        - \c created: a list of hashes with \c record (the place of the record in the given ones, from 1; missing if
+          the service did not say it) and \c id (the ID as a string or an integer) for each created record
+        - \c not_created: a list of the places of the records known not to have been created
+    */
+    static *hash<auto> getCreationArg(auto err) {
+        # a member that a hashdecl does not have cannot be read, so the keys are checked first
+        if (err.typeCode() != NT_HASH || !err.hasKey("created") || !err.hasKey("not_created")
+            || err.created.typeCode() != NT_LIST || err.not_created.typeCode() != NT_LIST
+            || err.created.size() + err.not_created.size() > MaxCreationRecords) {
+            return;
+        }
+        list<hash<auto>> created = ();
+        foreach auto record in (err.created) {
+            if (record.typeCode() != NT_HASH
+                || (exists record.record && !TypeScriptActionDataProviderBase::isRecordPlace(record.record))
+                || !(record.id.typeCode() == NT_INT
+                    || (record.id.typeCode() == NT_STRING && record.id.length() <= MaxCreationIdSize))) {
+                return;
+            }
+            push created, (exists record.record ? {"record": record.record} : {}) + {"id": record.id};
+        }
+        list<int> not_created = ();
+        foreach auto place in (err.not_created) {
+            if (!TypeScriptActionDataProviderBase::isRecordPlace(place)) {
+                return;
+            }
+            push not_created, place;
+        }
+        return {"created": created, "not_created": not_created};
+    }
+
+    private:internal static bool isRecordPlace(auto v) {
+        return v.typeCode() == NT_INT && v > 0;
+    }
+
     static processError(reference<string> desc, reference<hash<auto>> arg, *string errloc, auto err) {
         *string name;
         *string message;
@@ -943,7 +998,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         # the error's own message, for callers that report it to the user (qoretechnologies/qore#8493); its other
         # properties are not given, as they can hold a request with its credentials
         if (message.val()) {
-            arg = {"name": name, "message": message};
+            arg = {"name": name, "message": message} + TypeScriptActionDataProviderBase::getCreationArg(err);
             if (err.typeCode() == NT_HASH && err.err.typeCode() == NT_STRING) {
                 arg.err = err.err;
             }

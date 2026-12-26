@@ -270,6 +270,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionInterface::processUrl": "works on its arguments",
             "TypeScriptActionDataProviderBase::getKeyValue": "works on its arguments",
             "TypeScriptActionDataProviderBase::processError": "works on its arguments",
+            "TypeScriptActionDataProviderBase::getCreationArg": "works on its arguments",
             "TypeScriptActionDataProviderBase::stripNonSerializableData": "works on its arguments",
             "TypeScriptHubspotRestClient::getCmsScope": "works on its arguments",
             "TypeScriptAppRestConnection::scrubRequestUri": "works on its arguments: scrubs secret URL path segments "

@@ -946,6 +946,12 @@ rest_modifiers: {
     - a helper process of the server writes the stacks of its threads on each \c SIGUSR1 to a new file in the directory
       for temporary files (\c ts-proxy-<pid>-<UUID>.log), which only its user can read; these files are never removed.
       If other users can write to the directory, it must have the sticky bit
+    - @b Behaviour @b change: creating records in a table of an app raises \c CREATE-RECORD-ERROR if the app's result does
+      not have one value for each given record; before, records could get the IDs of other records.  Some of the records
+      may exist then, so they must be looked up before any of them is created again.  An error of an app that created
+      only a part of the records has the app's own statement in its args: the places and IDs of the created records as
+      \c created, and the places of the records known not to have been created as \c not_created
+      (<a href="https://github.com/qoretechnologies/qore/issues/10089">issue 10089</a>)
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)

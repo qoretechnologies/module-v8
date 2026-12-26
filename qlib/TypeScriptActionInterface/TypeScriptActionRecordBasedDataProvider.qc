@@ -43,6 +43,9 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
             "rest_get_allowed_values",
             "rest_get_element_allowed_values",
         );
+
+        #! The most IDs of created records in the text of an error; its args have all of them
+        const MaxErrorIds = 50;
     }
 
     # the calls of the app hold its functions and the pool of its catalogue, which are process-wide: they are not
@@ -437,6 +440,7 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         create_options.table = name;
         rec = makeBulk(rec);
         *hash<auto> rv = getAsyncValue(create_records, getCallContextInfo(), rec, create_options);
+        checkCreateResult(1, rv);
         foreach hash<auto> h in ((rec + rv).contextIterator()) {
             # return the first record + any output data
             return h;
@@ -457,7 +461,42 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         create_options.table = name;
         recs = makeBulk(recs);
         *hash<auto> rv = getAsyncValue(create_records, getCallContextInfo(), recs, create_options);
+        # a hash without any column is one record without values, as the base class counts it
+        checkCreateResult(recs ? recs.firstValue().size() : 1, rv);
         return recs + rv;
+    }
+
+    #! Refuses a result of a record creation that cannot be joined to the given records
+    /** The result is joined to the given records by position: with a column of another length, a record would get the
+        ID of another one.  A function that gives no columns gives nothing to join, and is accepted.
+
+        @param size the number of the given records
+        @param rv the result of the function
+
+        @throw CREATE-RECORD-ERROR a column of the result does not have one value for each given record; the error
+        gives the first IDs that came back, as the records that they belong to exist, and its args have the whole
+        result as \c result
+    */
+    private:internal checkCreateResult(int size, *hash<auto> rv) {
+        *hash<auto> columns = map {$1.key: $1.value}, rv.pairIterator(), $1.value.typeCode() == NT_LIST;
+        *string wrong = (map $1.key, columns.pairIterator(), $1.value.size() != size)[0];
+        if (!exists wrong) {
+            return;
+        }
+        # the names that the services use for an ID
+        *string id = (map $1, keys columns, $1 =~ /^(_?id|gid|key)$/i)[0];
+        string created = "no ID came back";
+        if (exists id && columns{id}) {
+            list<auto> ids = columns{id};
+            created = "the IDs that came back: " + (map $1.toString(), ids[0..MaxErrorIds - 1]).join(", ");
+            if (ids.size() > MaxErrorIds) {
+                created += sprintf(", and %d more", ids.size() - MaxErrorIds);
+            }
+        }
+        throw "CREATE-RECORD-ERROR", sprintf("the function for creating records in table %y returned %d value%s in "
+            "column %y for %d given record%s: the result cannot be assigned to the records; some of them may exist, "
+            "so check that before you create any of them again; %s", name, columns{wrong}.size(),
+            columns{wrong}.size() == 1 ? "" : "s", wrong, size, size == 1 ? "" : "s", created), {"result": rv};
     }
 
     private int updateRecordsImpl(hash<auto> set, *hash<auto> where_cond, *hash<auto> search_options) {
