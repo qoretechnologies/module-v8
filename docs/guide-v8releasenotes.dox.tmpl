@@ -52,6 +52,9 @@
       given, and also a quantity or a unit price of 0; before, a missing quantity was sent as 1, and 0 was left out
     - Claude: "list models" and the choice of the model in "send message" read every page of the list; before, they asked
       for the first page again and again when the service had more models than fit on one page
+    - @b Behaviour @b change: Odoo "update lead" changes the state (active or archived), the type and the priority of a
+      lead only if they are given, and refuses a call without a field to change; before, it made the lead active, of the
+      type "lead" and, if other sales details were given, of the priority "1"
     - an exception that an app's code throws after a call of its function has ended is logged and no longer raised
       instead of the result of the call; a stop of the program during the last pass of its event loop is raised, and a
       call whose program was stopped before that pass keeps its result, unless the program must still convert it; a

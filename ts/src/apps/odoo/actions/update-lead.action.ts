@@ -121,7 +121,6 @@ const options = {
             { value: '2', display_name: 'High' },
             { value: '3', display_name: 'Very High' },
           ],
-          default_value: '1',
         },
         probability: {
           type: 'float',
@@ -177,7 +176,6 @@ const options = {
   active: {
     type: 'bool',
     required: false,
-    default_value: true,
   },
 
   description: {
@@ -214,7 +212,6 @@ const options = {
   type: {
     type: 'string',
     required: false,
-    default_value: 'lead',
     allowed_values: [
       { value: 'lead', display_name: 'Lead' },
       { value: 'opportunity', display_name: 'Opportunity' },
@@ -254,11 +251,10 @@ const updateLead = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const client = await createOdooClient(connection);
 
-      const leadData: Record<string, any> = {
-        active: obj?.active ?? true,
-      };
+      const leadData: Record<string, any> = {};
 
       if (obj?.name) leadData.name = obj.name;
+      if (typeof obj?.active === 'boolean') leadData.active = obj.active;
       if (obj?.type) leadData.type = obj.type;
       if (obj?.contact_name) leadData.contact_name = obj.contact_name;
       if (obj?.partner_name) leadData.partner_name = obj.partner_name;
@@ -312,6 +308,10 @@ const updateLead = QoreAppCreator.createLocalizedAction<typeof options>({
         const { activity_summary, activity_type_id } = obj.activity_info;
         if (activity_summary) leadData.activity_summary = activity_summary;
         if (activity_type_id) leadData.activity_type_id = activity_type_id;
+      }
+
+      if (!Object.keys(leadData).length) {
+        throw new OdooError('at least one field to update must be provided');
       }
 
       // Odoo 20 removed "email_cc" of a lead
