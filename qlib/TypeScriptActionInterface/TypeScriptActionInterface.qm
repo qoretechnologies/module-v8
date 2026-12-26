@@ -728,6 +728,11 @@ rest_modifiers: {
       action that it names; before, it also registered the other pending actions of the app
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - @b Behaviour @b change: one record that is created or upserted in a table reaches the app as one record, also if
+      a field of it has a list; before, each value of the first list made a record of its own, with the other values of
+      the record repeated, and an empty list none, while the caller only got the first one back.  Code that passed
+      several records in columns to \c createRecord() or \c upsertRecord() now gets one record;
+      \c createRecordsBulk() and \c upsertRecordsBulk() take several records, in a list or in columns, as before
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)

@@ -428,7 +428,7 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
             throw "INVALID-OPERATION", sprintf("Data provider %y does not support record creation", getName());
         }
         create_options.table = name;
-        rec = makeBulk(rec);
+        rec = getColumns(rec);
         *hash<auto> rv = getAsyncValue(create_records, getCallContextInfo(), rec, create_options);
         foreach hash<auto> h in ((rec + rv).contextIterator()) {
             # return the first record + any output data
@@ -468,7 +468,7 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
             throw "INVALID-OPERATION", sprintf("Data provider %y does not support record upserting", getName());
         }
         upsert_options.table = name;
-        rec = makeBulk(rec);
+        rec = getColumns(rec);
         *list<auto> rv = getAsyncValue(upsert_records, getCallContextInfo(), rec, upsert_options);
         return rv[0] ?? UpsertResultVerified;
     }
@@ -492,6 +492,12 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         return getAsyncValue(delete_records, getCallContextInfo(), getSearchExpression(where_cond), search_options);
     }
 
+    #! Returns one record as columns with one value each; a list is the value of its field like any other
+    private static hash<auto> getColumns(hash<auto> rec) {
+        return map {$1.key: ($1.value,)}, rec.pairIterator();
+    }
+
+    #! Returns several records as columns; a value that is no list is the value of each record
     private static hash<auto> makeBulk(hash<auto> rec) {
         hash<auto> rv;
         # get list size

@@ -1,0 +1,201 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires ConnectionProvider
+%requires DataProvider
+%requires FsUtil
+%requires Logger
+%requires QUnit
+%requires TypeScriptActionInterface
+%requires json
+%requires v8
+
+%exec-class TableSingleRecordTest
+
+#! One record that is created or upserted reaches the app as one record, also if fields of it have lists
+class TableSingleRecordTest inherits QUnit::Test {
+    private {
+        const App = "single-record";
+
+        #! the code of a caller: a sandboxed one for a tenant
+        const Source = "%modern
+%requires DataProvider
+%requires TypeScriptActionInterface
+
+object sub conn(hash<auto> config) {
+    return new TypeScriptActionInterface::TypeScriptAppRestConnection(config);
+}
+
+auto sub call(object conn, string op, auto data) {
+    AbstractDataProvider prov = conn.getDataProvider().getChildProviderEx('tables').getChildProviderEx('items');
+    switch (op) {
+        case 'create': return prov.createRecord(data);
+        case 'upsert': return prov.upsertRecord(data);
+        case 'create bulk': return prov.createRecordsBulk(data);
+        case 'upsert bulk': return prov.upsertRecordsBulk(data);
+    }
+}
+
+auto sub run(auto ctx, string app, string action, auto records) {
+    return TypeScriptActionInterface::TenantActionRunner::exec(ctx, app, action,
+        {'table': 'items', 'records': records});
+}
+";
+
+        #! single records by their description
+        const Records = {
+            "no list": {"name": "n"},
+            "a list with two values": {"name": "n", "tags": ("x", "y")},
+            "a list with one value": {"name": "n", "tags": ("x",)},
+            "an empty list": {"name": "n", "tags": ()},
+            "only an empty list": {"tags": ()},
+            "the list first": {"tags": ("x", "y"), "name": "n"},
+            "lists of different sizes": {"tags": ("x", "y"), "links": ("a", "b", "c")},
+            "a list of hashes": {"name": "n", "lines": ({"a": 1}, {"a": 2})},
+            # one value each, as a record in columns has, but every list is a value
+            "only lists with one value": {"name": ("n",), "tags": ("x",)},
+            "a list in a list with one value": {"name": ("n",), "lines": (("x", "y"),)},
+        };
+
+        #! the programs of the app
+        JavaScriptProgramPool pool;
+    }
+
+    constructor() : Test("one record with lists in a table", "1.0", \ARGV) {
+        addTestCase("in this process", \hostTest());
+        addTestCase("for a tenant", \tenantTest());
+        addTestCase("in a pool of programs in this process", \poolTest());
+        addTestCase("in a helper process", \processTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/table-single-record-catalogue.js";
+        # the helper process loads the app, and the module of this source tree
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("QORE_MODULE_DIR", get_script_dir() + "/../qlib"
+            + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""));
+        DataProvider::setGlobalLogger(new Logger("table-single-record", LoggerLevel::getLevelFatal()));
+
+        pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), pool);
+        TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_records": 2});
+        TypeScriptActionInterface::initApp(App, True);
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            return conn.name == "host" ? NOTHING : TableSingleRecordTest::getContext(conn);
+        });
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+    }
+
+    private static hash<auto> getContext(AbstractConnection conn) {
+        return {
+            "tenant": conn.name,
+            "connection": conn.name,
+            "conn_opts": conn.getRealOptions() + {"url": "https://tenant.example.com"},
+        };
+    }
+
+    #! Calls each record function for a caller; a failure lists every call with a wrong result
+    private recordTests(string caller) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(Source, "caller");
+        if (caller != "host") {
+            SandboxManager sm();
+            sm.setIsolationDomain(caller);
+            p.setSandboxManager(sm);
+        }
+        object conn = p.callFunction("conn", {
+            "name": caller,
+            "url": "tsrest-" + App + "://x",
+            "opts": {"token": caller},
+            "sandboxed": False,
+        });
+        hash<string, string> wrong = {};
+        code<auto(string, string, auto, auto, auto)> check = auto sub (string label, string function, auto arg0,
+                auto arg1, auto expected) {
+            auto actual;
+            try {
+                actual = function == "call"
+                    ? p.callFunction("call", conn, arg0, arg1)
+                    : p.callFunction("run", cast<hash<TsTenantContext>>(TableSingleRecordTest::getContext(conn)), App,
+                        arg0, arg1);
+            } catch (hash<ExceptionInfo> ex) {
+                actual = ex.err + ": " + ex.desc;
+            }
+            if (actual !== expected) {
+                wrong{label} = sprintf("%y instead of %y", actual, expected);
+            }
+        };
+
+        foreach hash<auto> i in (Records.pairIterator()) {
+            # what the app gets: a column for each field, each with the value of the one record
+            string received = make_json(map {$1.key: ($1.value,)}, i.value.pairIterator());
+            hash<auto> created = i.value + {"received": received};
+            check("create: " + i.key, "call", "create", i.value, created);
+            check("upsert: " + i.key, "call", "upsert", i.value, received);
+            # a list with one record gives the app the same
+            check("create a list with one record: " + i.key, "call", "create bulk", (i.value,),
+                map {$1.key: ($1.value,)}, created.pairIterator());
+            check("upsert a list with one record: " + i.key, "call", "upsert bulk", (i.value,), (received,));
+            if (caller != "host") {
+                check("create action: " + i.key, "run", "create", i.value, (created,));
+                check("upsert action: " + i.key, "run", "upsert", i.value, (received,));
+                # the action creates each record of a list with a call of its own
+                check("create action with two records: " + i.key, "run", "create", (i.value, {"name": "m"}),
+                    (created, {"name": "m", "received": "{\"name\":[\"m\"]}"}));
+            }
+        }
+
+        if (caller != "host") {
+            # the limit counts records, not the values of their lists
+            hash<auto> rec = {"name": "n", "tags": ("x", "y", "z")};
+            hash<auto> created = rec + {"received": "{\"name\":[\"n\"],\"tags\":[[\"x\",\"y\",\"z\"]]}"};
+            check("as many records as the limit", "run", "create", (rec, rec), (created, created));
+            map check($1 + " more records than the limit", "run", $1, (rec, rec, rec),
+                "TS-TENANT-LIMIT: the request has 3 records; the limit is 2"), ("create", "upsert");
+        }
+
+        # several records in columns stay several records; a value that is no list is the value of each of them
+        hash<auto> columns = {"name": ("n", "m"), "links": "a"};
+        string received = "{\"name\":[\"n\",\"m\"],\"links\":[\"a\",\"a\"]}";
+        check("create columns", "call", "create bulk", columns,
+            {"name": ("n", "m"), "links": ("a", "a"), "received": (received,)});
+        check("upsert columns", "call", "upsert bulk", columns, (received,));
+
+        assertEq({}, wrong, "the records for the caller: " + caller);
+    }
+
+    hostTest() {
+        recordTests("host");
+    }
+
+    tenantTest() {
+        recordTests("tenant");
+    }
+
+    poolTest() {
+        TypeScriptActionInterface::setInProcessServer(new JavaScriptInProcessPool(pool));
+        on_exit TypeScriptActionInterface::shutdownInProcessServer();
+        recordTests("host");
+        recordTests("tenant");
+    }
+
+    processTest() {
+        assertTrue(TypeScriptActionInterface::startServer());
+        recordTests("host");
+        recordTests("tenant");
+    }
+}
