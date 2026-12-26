@@ -46,6 +46,10 @@
     - @b Behaviour @b change: Baserow "update row", Supabase "upsert row" and Azure DevOps "update work item" send
       only the columns or fields that are given; before, a workflow also wrote the default values that the service has
       for the others over the stored values; a new row in Supabase gets the default values from the database
+    - QuickBooks "update bill": a line for an item names the item; before, the ID of the item was sent as the ID of an
+      account
+    - @b Behaviour @b change: QuickBooks "create bill" and "update bill" send the quantity of a line only if it is
+      given, and also a quantity or a unit price of 0; before, a missing quantity was sent as 1, and 0 was left out
     - Claude: "list models" and the choice of the model in "send message" read every page of the list; before, they asked
       for the first page again and again when the service had more models than fit on one page
     - an exception that an app's code throws after a call of its function has ended is logged and no longer raised
