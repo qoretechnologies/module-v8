@@ -728,9 +728,10 @@ rest_modifiers: {
       action that it names; before, it also registered the other pending actions of the app
 
     @section typescriptactioninterfaceupcoming Upcoming release
-    - fixed the functions of fields in a dynamic type: \c get_allowed_values, \c get_element_allowed_values and
-      \c get_default_value are called also in the fields of a hash or of a list of hashes, at each depth, so that the
-      type has their values; only the functions of the type's own fields were called before
+    - fixed the functions of fields in a type that \c get_dynamic_type returns: \c get_allowed_values,
+      \c get_element_allowed_values and \c get_default_value are called also in the fields of a hash or of a list of
+      hashes, at each depth, so that the type has their values; only the functions of the type's own fields were called
+      before.  If one of them fails, the type is not given, for the host as for tenants
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)
