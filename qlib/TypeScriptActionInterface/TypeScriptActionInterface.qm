@@ -861,8 +861,24 @@ rest_modifiers: {
     - a block search in an app's table takes search options that all have the same value type, such as a limit alone;
       before, it was refused with \c RUNTIME-TYPE-ERROR
     - the module requires ConnectionProvider 3.10, RestClient 2.32 and Logger 1.5
+    - the YouTube action \c update_video_details keeps the values that are not given, for the host and for tenants;
+      before, a new title or category cleared the description and the tags, and a new privacy setting or \c forKids
+      reset the license, the embedding and the public statistics.  The action reads the video first, so a change that
+      somebody else makes between the two requests is overwritten.  An empty list of tags still means that no tags are
+      given
+    - @b Behaviour @b change: the option \c forKids of the YouTube actions \c update_video_details and \c upload_video
+      has an effect now; before, it was sent in a property that only YouTube sets.  An upload without the option sends
+      no declaration: the option has no default value \c False any more
+    - the Google Tasks action \c update_task keeps the values that are not given; before, a new title cleared the
+      notes and the due date
+    - the Google Sheets action \c format_spreadsheet_rows keeps the text formats that are not given; before, setting
+      one of them, such as bold text, reset the others, such as the font size and the color.  Its options have no
+      default value \c False any more, as \c wrap_text switched the wrapping off if it was not given; \c False for
+      \c bold, \c italic, \c strikethrough and \c underline still has no effect
     - the actions, value lists and triggers of Google Contacts, Google Docs, Google Forms, Google Meet, Google Sheets,
       Google Tasks and YouTube run for tenants; before, each request failed with \c TS-TENANT-APP-UNSUPPORTED
+    - the actions of Google Analytics run for tenants, where they make their requests over HTTP; the host uses gRPC as
+      before
     - the Google Sheets action to delete a row requires the row number, which has no default value any more; the actions
       to delete, clear, format and update rows and the tables accept only whole row numbers from 1, and before any
       request: one wrong number in a list is an error, where the tables left it out before

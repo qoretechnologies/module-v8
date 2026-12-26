@@ -3,8 +3,8 @@
 # Copyright (C) 2026 Qore Technologies, s.r.o.
 # SPDX-License-Identifier: MIT
 #
-# The shipped Google apps for a tenant and for the host: actions, value lists and triggers; and the upload of Baserow,
-# which sends a FormData object.
+# The shipped Google apps for a tenant and for the host: actions, value lists and triggers; Google Analytics only for a
+# tenant, as its libraries use gRPC for the host; and the upload of Baserow, which sends a FormData object.
 # Run with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT set to the built catalogue (ts/dist/index.js).
 
 %modern
@@ -30,6 +30,25 @@ class GoogleService inherits AbstractHttpRequestHandler {
         int status = 200;
         #! the export of a document is refused
         bool refuse_export = False;
+
+        #! the values of a video that can be set
+        const Video = {
+            "snippet": {
+                "title": "t",
+                "description": "Popis ž",
+                "tags": ("a", "b"),
+                "categoryId": "22",
+                "defaultLanguage": "cs",
+                "defaultAudioLanguage": "cs",
+            },
+            "status": {
+                "privacyStatus": "unlisted",
+                "license": "creativeCommon",
+                "embeddable": False,
+                "publicStatsViewable": False,
+                "selfDeclaredMadeForKids": False,
+            },
+        };
     }
 
     private {
@@ -94,6 +113,12 @@ class GoogleService inherits AbstractHttpRequestHandler {
     }
 
     private hash<auto> answer(string path, string authorization) {
+        if (path =~ /^\/youtube\/v3\/videos\?.*id=keep/) {
+            return {"items": ({"id": "keep"} + Video,)};
+        }
+        if (path =~ /^\/v1(alpha|beta)\/(properties\/|accountSummaries)/) {
+            return analyticsAnswer(path);
+        }
         # xrange() leaves out the end
         list<hash<auto>> l = map entry($1), xrange(1, entries + 1);
         if (path =~ /^\/youtube\/v3\/search/) {
@@ -114,6 +139,31 @@ class GoogleService inherits AbstractHttpRequestHandler {
         }
         rv.results = map {"person": $1}, l;
         return rv;
+    }
+
+    #! the answers of Google Analytics
+    private static hash<auto> analyticsAnswer(string path) {
+        hash<auto> field = {"apiName": "country", "uiName": "Country", "description": "d", "category": "c"};
+        hash<auto> report = {
+            "dimensionHeaders": ({"name": "country"},),
+            "metricHeaders": ({"name": "activeUsers", "type": "TYPE_INTEGER"},),
+            "rows": ({"dimensionValues": ({"value": "Žatec"},), "metricValues": ({"value": "12"},)},),
+            "rowCount": 1,
+            "metadata": {"currencyCode": "CZK", "timeZone": "Europe/Prague"},
+        };
+        switch (path) {
+            case =~ /accountSummaries/:
+                return {"accountSummaries": ({"displayName": "a", "propertySummaries": (
+                    {"property": "properties/1", "displayName": "p"},)},)};
+            case =~ /:batchRunReports/:
+                return {"reports": (report, report)};
+            case =~ /:checkCompatibility/:
+                return {"dimensionCompatibilities": ({"dimensionMetadata": field, "compatibility": "COMPATIBLE"},),
+                    "metricCompatibilities": ({"metricMetadata": field, "compatibility": "INCOMPATIBLE"},)};
+            case =~ /metadata/:
+                return {"name": "properties/1/metadata", "dimensions": (field,), "metrics": (field,)};
+        }
+        return report;
     }
 
     private static hash<auto> sheet(int i) {
@@ -159,6 +209,51 @@ class TenantGoogleAppsTest inherits QUnit::Test {
             "GoogleMeet": "google-meet",
             "GoogleTasks": "google-tasks",
             "YouTube": "youtube",
+        };
+
+        #! an app whose libraries use gRPC for the host: only the calls of tenants reach the test's server
+        const AnalyticsApp = {"GoogleAnalytics": "google-analytics"};
+
+        const Report = {
+            "metrics": ({"name": "activeUsers"},),
+            "dimensions": ({"name": "country"},),
+        };
+
+        #! the actions of that app: the options, the request, and a part of the result
+        const AnalyticsActions = {
+            "get_metadata": {
+                "opts": {},
+                "request": "GET /v1beta/properties/1/metadata",
+                "result": {"name": "properties/1/metadata", "dimension_count": 1, "metric_count": 1},
+            },
+            "run_report": {
+                "opts": Report + {"date_ranges": ({"start_date": "7daysAgo", "end_date": "today"},)},
+                "request": "POST /v1beta/properties/1:runReport",
+                "result": {"row_count": 1, "rows": ({"country": "Žatec", "activeUsers": 12},)},
+            },
+            "run_realtime_report": {
+                "opts": Report,
+                "request": "POST /v1beta/properties/1:runRealtimeReport",
+                "result": {"row_count": 1, "rows": ({"country": "Žatec", "activeUsers": 12},)},
+            },
+            "batch_run_reports": {
+                "opts": {"requests": (Report + {"date_ranges": ({"start_date": "7daysAgo", "end_date": "today"},)},)},
+                "request": "POST /v1beta/properties/1:batchRunReports",
+                "result": {"report_count": 2},
+            },
+            "check_compatibility": {
+                "opts": Report,
+                "request": "POST /v1beta/properties/1:checkCompatibility",
+                "result": {"summary": {
+                    "total_dimensions": 1,
+                    "compatible_dimensions": 1,
+                    "incompatible_dimensions": 0,
+                    "total_metrics": 1,
+                    "compatible_metrics": 0,
+                    "incompatible_metrics": 1,
+                    "all_compatible": False,
+                }},
+            },
         };
 
         #! an app that sends a form with its own HTTP client
@@ -304,6 +399,10 @@ string sub start(auto ctx, string app, string name, auto opts, auto checkpoint) 
             addTestCase(app + ": value lists", \valuesTest(), app);
             addTestCase(app + ": triggers", \triggersTest(), app);
         }
+        addTestCase("an update keeps the values that are not given", \keepTest());
+        addTestCase("the actions of Google Analytics", \analyticsTest());
+        addTestCase("the properties of Google Analytics", \analyticsValuesTest());
+        addTestCase("a refused token of Google Analytics", \analyticsRefusedTest());
         addTestCase("a file arrives whole", \fileTest());
         addTestCase("the service's reason of a refused export", \exportTest());
         addTestCase("a form of an app with another HTTP client", \formTest());
@@ -332,11 +431,12 @@ string sub start(auto ctx, string app, string name, auto opts, auto checkpoint) 
     #! the scan of the apps: which can be built for tenants
     availableTest() {
         checkCatalogue();
-        # these have connections of their own as well, which tenants do not get
-        list<string> others = ("GoogleAnalytics", "GoogleAds");
-        map TypeScriptActionInterface::initApp($1, True), keys Apps + others;
-        hash<string, hash<auto>> r = TenantActionRunner::probeApps(keys Apps + others);
-        foreach string app in (keys Apps) {
+        # this one has connections of its own as well, which tenants do not get
+        list<string> others = ("GoogleAds",);
+        list<string> available = keys Apps + keys AnalyticsApp;
+        map TypeScriptActionInterface::initApp($1, True), available + others;
+        hash<string, hash<auto>> r = TenantActionRunner::probeApps(available + others);
+        foreach string app in (available) {
             assertEq({"available": True}, r{app}{"available", "builtin", "package", "error"} - (select
                 ("builtin", "package", "error"), !exists r{app}{$1}), app);
             assertEq((), keys (r{app}.unavailable_actions ?? {}), app);
@@ -373,9 +473,10 @@ string sub start(auto ctx, string app, string name, auto opts, auto checkpoint) 
         string url = sprintf("http://127.0.0.1:%d", server.addListener(<HttpListenerOptionInfo>{
             "node": "127.0.0.1", "service": 0}).port);
         string script = tmp.path + "/catalogue.js";
-        string source = sprintf(Catalogue, url, dist, make_json(keys Apps + keys FormApp), tmp.path);
+        string source = sprintf(Catalogue, url, dist, make_json(keys Apps + keys AnalyticsApp + keys FormApp),
+            tmp.path);
         writeFile(script, source);
-        foreach hash<auto> i in ((Apps + FormApp).pairIterator()) {
+        foreach hash<auto> i in ((Apps + AnalyticsApp + FormApp).pairIterator()) {
             string code_text = sprintf(App, dist, i.value, i.key, i.key.lwr());
             if (i.key == "GoogleDocs") {
                 code_text = sprintf(ExportError, dist, dist) + replace(code_text, "actions: app.actions.map",
@@ -395,7 +496,7 @@ string sub start(auto ctx, string app, string name, auto opts, auto checkpoint) 
         TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
             return conn.name == "host" ? NOTHING : TenantGoogleAppsTest::getContext(conn);
         });
-        foreach string app in (keys Apps) {
+        foreach string app in (keys Apps + keys AnalyticsApp) {
             TypeScriptActionInterface::initApp(app + "Test", True);
             foreach string name in ("host", "7-a", "7-b", "8-a") {
                 conns{app}{name} = new TypeScriptAppRestConnection({
@@ -555,6 +656,80 @@ string sub start(auto ctx, string app, string name, auto opts, auto checkpoint) 
                 throw "NO-STATE", sprintf("%s %s: %y", app, action, h);
             }
         }
+    }
+
+    #! an update keeps the values that are not given; YouTube replaces a part of a video as a whole, so they are sent too
+    keepTest() {
+        checkCatalogue();
+        foreach hash<auto> i in ((
+            {"opts": {"title": "New"}, "part": "snippet", "values": {"title": "New"}},
+            {"opts": {"privacy": "private"}, "part": "status", "values": {"privacyStatus": "private"}},
+            {"opts": {"forKids": True}, "part": "status", "values": {"selfDeclaredMadeForKids": True}},
+        )) {
+            string label = (keys i.opts)[0];
+            # the same requests for a tenant and for the host
+            list<hash<auto>> l = compare("action", "YouTube", "update_video_details", i.opts + {"video": "keep"})
+                .requests;
+            assertEq(("GET", "PUT"), (map $1.request.split(" ")[0], l), label);
+            assertEq({"id": "keep", i.part: GoogleService::Video{i.part} + i.values}, parse_json(l[1].body), label);
+        }
+        # only the given values are sent, without a default value of another option
+        list<hash<auto>> l = compare("action", "GoogleTasks", "update_task",
+            {"taskList": "l1", "task": "t1", "title": "New"}).requests;
+        assertEq(("PATCH",), (map $1.request.split(" ")[0], l));
+        assertEq({"id": "t1", "title": "New"}, parse_json(l[0].body));
+        # an option that is not there, and one that is passed without a value
+        foreach hash<auto> opts in (({}, {"wrap_text": NOTHING})) {
+            l = compare("action", "GoogleSheets", "format_spreadsheet_rows",
+                {"spreadsheet_id": "s1", "sheet_id": "1", "rows": (2,), "font_size": 12} + opts).requests;
+            hash<auto> cell = parse_json(l.last().body).requests[0].repeatCell;
+            assertEq("userEnteredFormat.textFormat.fontSize", cell.fields, sprintf("%y", opts));
+            assertEq({"userEnteredFormat": {"textFormat": {"fontSize": 12}}}, cell.cell, sprintf("%y", opts));
+        }
+    }
+
+    #! each action of Google Analytics makes its request with the program's own fetch()
+    analyticsTest() {
+        checkCatalogue();
+        object prov = conns.GoogleAnalytics.host.getDataProvider();
+        # without the provider for calls of the API
+        assertEq(sort(keys AnalyticsActions), sort((select prov.getChildProviderNames(), $1 != "__call__")));
+        foreach hash<auto> i in (AnalyticsActions.pairIterator()) {
+            service.take();
+            hash<auto> rv = run("action", "GoogleAnalytics", "7-a", i.key,
+                i.value.opts + {"property_id": "properties/1"});
+            list<hash<auto>> l = service.take();
+            assertEq(1, l.size(), i.key);
+            assertEq(i.value.request, l[0].request.split("?")[0], i.key);
+            assertEq("Bearer made-up-7-a", l[0].authorization, i.key);
+            if (i.value.opts) {
+                hash<auto> body = parse_json(l[0].body);
+                hash<auto> report = body.requests[0] ?? body;
+                assertEq(Report, report{keys Report}, i.key);
+            }
+            assertEq(i.value.result, rv{keys i.value.result}, i.key);
+        }
+    }
+
+    analyticsValuesTest() {
+        checkCatalogue();
+        service.take();
+        hash<auto> h = run("values", "GoogleAnalytics", "7-a", "run_report", {});
+        list<hash<auto>> l = service.take();
+        assertEq(("GET /v1alpha/accountSummaries",), (map $1.request.split("?")[0], l));
+        assertEq("Bearer made-up-7-a", l[0].authorization);
+        assertEq(("properties/1",), (map $1.value, h.property_id));
+    }
+
+    #! the reason of the service arrives, and nothing asks for another token
+    analyticsRefusedTest() {
+        checkCatalogue();
+        service.status = 401;
+        on_exit service.status = 200;
+        service.take();
+        assertThrows("TS-TENANT-ACTION-ERROR", "refused by the service", \run(), ("action", "GoogleAnalytics", "7-a",
+            "run_realtime_report", Report + {"property_id": "properties/1"}));
+        assertEq(("Bearer made-up-7-a",), (map $1.authorization, service.take()));
     }
 
     fileTest() {

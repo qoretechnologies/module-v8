@@ -6,7 +6,8 @@ import { OAuth2Client } from 'google-auth-library';
 /**
  * The control object of a restricted program (src/restricted-bootstrap.js), which runs an app for a workspace.
  */
-const isRestrictedProgram = (): boolean => Symbol.for('qore.restricted.control') in globalThis;
+export const isRestrictedProgram = (): boolean =>
+  Symbol.for('qore.restricted.control') in globalThis;
 
 /**
  * Creates the client that makes the requests of one of Google's API libraries with an access token.

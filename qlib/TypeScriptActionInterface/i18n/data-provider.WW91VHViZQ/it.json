@@ -1220,8 +1220,8 @@
           "message": "Aggiorna i dettagli di un video di YouTube"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.desc": {
-          "source": "Update the metadata of an existing YouTube video including title, description, privacy settings, and other properties",
-          "message": "Aggiorna i metadati di un video di YouTube esistente, inclusi titolo, descrizione, impostazioni di privacy e altre proprietà"
+          "source": "Update the metadata of an existing YouTube video including title, description, privacy settings, and other properties. Values that are not set are kept",
+          "message": "Aggiorna i metadati di un video di YouTube esistente, inclusi titolo, descrizione, impostazioni di privacy e altre proprietà. I valori non impostati vengono mantenuti"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -1232,8 +1232,8 @@
           "message": "Nuovo titolo per il video"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.dGl0bGU.desc": {
-          "source": "Optional new title for the video (leave empty to keep current title)",
-          "message": "Nuovo titolo facoltativo per il video (lasciare vuoto per mantenere il titolo attuale)"
+          "source": "Optional new title for the video",
+          "message": "Nuovo titolo facoltativo per il video"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.dmlkZW8.display_name": {
           "source": "Video",
@@ -1292,8 +1292,8 @@
           "message": "Nuova descrizione per il video"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.ZGVzY3JpcHRpb24.desc": {
-          "source": "Optional new description for the video (leave empty to keep current description)",
-          "message": "Nuova descrizione facoltativa per il video (lasciare vuoto per mantenere la descrizione attuale)"
+          "source": "Optional new description for the video (if it is not set, the current description is kept; an empty text removes it)",
+          "message": "Nuova descrizione facoltativa per il video (se non è impostata, la descrizione attuale viene mantenuta; un testo vuoto la rimuove)"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.Zm9yS2lkcw.display_name": {
           "source": "Made for kids",
@@ -1532,8 +1532,8 @@
           "message": "Indica se il video è destinato ai bambini"
         },
         "app.WW91VHViZQ.action.dXBsb2FkX3ZpZGVv.option.Zm9yS2lkcw.desc": {
-          "source": "Optional setting to indicate if the video is specifically made for children (default is false)",
-          "message": "Impostazione facoltativa per indicare se il video è destinato specificamente ai bambini (il valore predefinito è false)"
+          "source": "Optional declaration of whether the video is made specifically for children (if it is not set, no declaration is sent)",
+          "message": "Dichiarazione facoltativa che indica se il video è destinato specificamente ai bambini (se non è impostata, non viene inviata alcuna dichiarazione)"
         },
         "app.WW91VHViZQ.action.dXBsb2FkX3ZpZGVv.option.dGFncw.display_name": {
           "source": "Tags",
