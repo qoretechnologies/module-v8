@@ -97,7 +97,7 @@ const createWorksheet = QoreAppCreator.createLocalizedAction<typeof options>({
       const newSheetId = addSheetResponse.data.replies?.find((reply) => reply.addSheet)?.addSheet
         ?.properties?.sheetId;
 
-      if (!newSheetId) {
+      if (typeof newSheetId !== 'number') {
         throw new GoogleSheetsError('Failed to get new sheet ID after creation');
       }
 

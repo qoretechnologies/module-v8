@@ -27,9 +27,11 @@ const actions: [string, (sheet_id: string) => Promise<any>][] = [
 
 describe('The ID of the sheet in the requests of the Google Sheets actions', () => {
   let ids: any[];
+  let copyId: number | undefined;
 
   beforeEach(() => {
     ids = [];
+    copyId = 9;
     const titles = { 0: 'First', 7: 'Second', 9: 'Copy' };
     const sheets = Object.entries(titles).map(([id, title]) => ({ properties: { sheetId: Number(id), title } }));
     jest.spyOn(sheetsClient, 'createGoogleSheetsClient').mockReturnValue({
@@ -42,7 +44,7 @@ describe('The ID of the sheet in the requests of the Google Sheets actions', () 
         sheets: {
           copyTo: async ({ sheetId }: any) => {
             ids.push(sheetId);
-            return { data: { sheetId: 9 } };
+            return { data: { sheetId: copyId } };
           },
         },
       },
@@ -64,5 +66,17 @@ describe('The ID of the sheet in the requests of the Google Sheets actions', () 
       await expect(run(id)).rejects.toThrow(`Sheet with ID ${id} not found`);
       expect(ids).toEqual([]);
     });
+  });
+
+  const copy = actions[1][1];
+
+  it('takes the ID 0 of the copy', async () => {
+    copyId = 0;
+    await expect(copy('7')).resolves.toMatchObject({ success: true });
+  });
+
+  it('reports an answer without the ID of the copy', async () => {
+    copyId = undefined;
+    await expect(copy('7')).rejects.toThrow('Failed to get new sheet ID');
   });
 });

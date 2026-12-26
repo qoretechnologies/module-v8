@@ -9,9 +9,9 @@ const context = { conn_name: 'test', conn_opts: { token: 'fixture' } } as any;
 type TSheet = { sheetId: number; title: string };
 
 /** A fake spreadsheet; as the service does, it applies all parts of an update in their order, or none of them */
-const createFakeClient = (refuseNewSheet: boolean) => {
+const createFakeClient = (refuseNewSheet: boolean, newId: number | null, firstId: number) => {
   let sheets: TSheet[] = [
-    { sheetId: 0, title: 'First' },
+    { sheetId: firstId, title: 'First' },
     { sheetId: 7, title: 'Report' },
   ];
   const updates: string[][] = [];
@@ -35,7 +35,7 @@ const createFakeClient = (refuseNewSheet: boolean) => {
             if (refuseNewSheet || next.some((sheet) => sheet.title === title)) {
               throw new Error('Invalid requests: addSheet');
             }
-            const properties = { sheetId: 8, title };
+            const properties = { sheetId: newId as number, title };
             next.push(properties);
             return { addSheet: { properties } };
           });
@@ -48,8 +48,8 @@ const createFakeClient = (refuseNewSheet: boolean) => {
 };
 
 describe('Creating a worksheet in Google Sheets', () => {
-  const start = (refuseNewSheet = false) => {
-    const fake = createFakeClient(refuseNewSheet);
+  const start = (refuseNewSheet = false, newId: number | null = 8, firstId = 0) => {
+    const fake = createFakeClient(refuseNewSheet, newId, firstId);
     jest.spyOn(sheetsClient, 'createGoogleSheetsClient').mockReturnValue(fake.client as any);
     return fake;
   };
@@ -72,6 +72,18 @@ describe('Creating a worksheet in Google Sheets', () => {
     expect(result).toMatchObject({ success: true, sheet_id: '8', title: 'Report', overwritten: true });
     expect(fake.updates).toEqual([['deleteSheet', 'addSheet']]);
     expect(fake.titles()).toEqual(['0 First', '8 Report']);
+  });
+
+  it('takes the ID 0 of the new worksheet', async () => {
+    const fake = start(false, 0, 5);
+    const result = await create({ title: 'Report', overwrite_existing: true });
+    expect(result).toMatchObject({ success: true, sheet_id: '0', title: 'Report', overwritten: true });
+    expect(fake.titles()).toEqual(['5 First', '0 Report']);
+  });
+
+  it('reports an answer without the ID of the new worksheet', async () => {
+    start(false, null);
+    await expect(create({ title: 'New' })).rejects.toThrow('Failed to get new sheet ID');
   });
 
   it('refuses a title that exists without the option, and changes nothing', async () => {

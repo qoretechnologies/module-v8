@@ -98,7 +98,7 @@ const copyWorksheet = QoreAppCreator.createLocalizedAction<typeof options>({
 
       const newSheetId = copyResponse.data.sheetId;
 
-      if (!newSheetId) {
+      if (typeof newSheetId !== 'number') {
         throw new GoogleSheetsError('Failed to get new sheet ID after copy operation');
       }
 
