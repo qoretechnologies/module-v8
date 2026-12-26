@@ -73,7 +73,11 @@ class ServiceHandler inherits AbstractHttpRequestHandler {
     private auto answer(string method, string path, *data body) {
         *string text = body ? binary_to_string(binary(body), "UTF-8") : NOTHING;
         if (path =~ /fields_get/) {
-            return map {$1: {"type": "char", "string": $1}}, ("name", "active", "type", "priority", "team_id");
+            return map {$1: {"type": "char", "string": $1}},
+                ("name", "active", "type", "priority", "team_id", "color", "probability", "email_bounce");
+        }
+        if (path =~ /crm\.lead\/read/) {
+            return ({"id": 7, "name": "n"},);
         }
         if (method !~ /^(GET|OPTIONS)$/) {
             AutoLock al(m);
@@ -89,6 +93,8 @@ class ServiceHandler inherits AbstractHttpRequestHandler {
             )};
         }
         switch (path) {
+            case =~ /crm\.lead\/create/:
+                return (7,);
             case =~ /odoo/:
                 return True;
             case =~ /database\/fields/:
@@ -178,7 +184,7 @@ class ActionDefaultsTest inherits QUnit::Test {
             },
             "Odoo": {
                 "dir": "odoo",
-                "actions": ("update_lead",),
+                "actions": ("update_lead", "create_lead"),
                 "opts": {"base_url": "https://made-up.odoo.com", "database": "d", "api_key": "made-up"},
             },
             "AzureDevOps": {
@@ -196,6 +202,7 @@ class ActionDefaultsTest inherits QUnit::Test {
         const Empty = {"version": 1, "type": "doc", "content": ()};
 
         const Lead = "POST /made-up.odoo.com/json/2/crm.lead/write";
+        const NewLead = "POST /made-up.odoo.com/json/2/crm.lead/create";
         const Account = "AccountBasedExpenseLineDetail";
         const Item = "ItemBasedExpenseLineDetail";
         const Bills = "/sandbox-quickbooks.api.intuit.com/v3/company/1/bill";
@@ -205,10 +212,11 @@ class ActionDefaultsTest inherits QUnit::Test {
         #! The actions of QuickBooks that send lines of a sale, with the options and the request beside the lines
         const SalesActions = (
             {"action": "create_invoice", "opts": {"customer": "2"}, "request": "POST " + Company + "invoice",
-                "body": {"CustomerRef": {"value": "2"}}},
-            {"action": "update_invoice", "opts": {"invoice_id": "1"},
+                "body": {"CustomerRef": {"value": "2"}}, "date": "date"},
+            {"action": "update_invoice", "opts": {"invoice_id": "1"}, "date": "date",
                 "request": "POST " + Company + "invoice?operation=update", "body": {"SyncToken": "0", "Id": "1"}},
             {"action": "create_estimate", "opts": {"customer_id": "2"}, "request": "POST " + Company + "estimate",
+                "date": "string",
                 "body": {"CustomerRef": {"value": "2"}}},
             {"action": "create_refund_receipt", "opts": {"customer_id": "2"},
                 "request": "POST " + Company + "refundreceipt", "body": {"CustomerRef": {"value": "2"}}},
@@ -224,6 +232,26 @@ class ActionDefaultsTest inherits QUnit::Test {
             {"name": "a quantity and a unit price that have no value",
                 "given": {"quantity": NOTHING, "unit_price": NOTHING}, "sent": {}},
         );
+
+        #! The service date of a line of a sale by the type of the option, and the day that is sent
+        const ServiceDates = {
+            "date": (
+                {"name": "a service date", "given": 2026-12-28, "sent": {"ServiceDate": "2026-12-28"}},
+                {"name": "a service date with a time in another time zone", "given": 2026-12-28T23:30:00-11:00,
+                    "sent": {"ServiceDate": "2026-12-28"}},
+                {"name": "a service date early in the day in another time zone", "given": 2026-12-28T00:30:00+14:00,
+                    "sent": {"ServiceDate": "2026-12-28"}},
+                {"name": "a service date without a value", "given": NOTHING, "sent": {}},
+            ),
+            "string": (
+                {"name": "a service date", "given": "2026-12-28", "sent": {"ServiceDate": "2026-12-28"}},
+                {"name": "a service date with a time", "given": "2026-12-28T23:30:00.000000-11:00",
+                    "sent": {"ServiceDate": "2026-12-28"}},
+                {"name": "a service date in another form", "given": "28 December",
+                    "sent": {"ServiceDate": "28 December"}},
+                {"name": "a service date without a value", "given": NOTHING, "sent": {}},
+            ),
+        };
 
         #! The calls with the request that is expected, or with the option that the error names
         const Calls = (
@@ -411,6 +439,46 @@ class ActionDefaultsTest inherits QUnit::Test {
                 "body": {"ids": (7,), "vals": {"name": "n"}}},
             {"app": "Odoo", "action": "update_lead", "name": "nothing to change",
                 "opts": {"lead_id": 7}, "missing": "at least one field to update"},
+            {"app": "Odoo", "action": "update_lead", "name": "only the probability 0",
+                "opts": {"lead_id": 7, "sales_info": {"probability": 0.0}}, "request": Lead,
+                "body": {"ids": (7,), "vals": {"probability": 0}}},
+            {"app": "Odoo", "action": "update_lead", "name": "only the color 0",
+                "opts": {"lead_id": 7, "color": 0}, "request": Lead,
+                "body": {"ids": (7,), "vals": {"color": 0}}},
+            {"app": "Odoo", "action": "update_lead", "name": "only the number 0 of returned emails",
+                "opts": {"lead_id": 7, "email_bounce": 0}, "request": Lead,
+                "body": {"ids": (7,), "vals": {"email_bounce": 0}}},
+            {"app": "Odoo", "action": "update_lead", "name": "numbers that are not 0",
+                "opts": {"lead_id": 7, "color": 4, "email_bounce": 2, "sales_info": {"probability": 12.5}},
+                "request": Lead, "body": {"ids": (7,), "vals": {"color": 4, "email_bounce": 2, "probability": 12.5}}},
+            {"app": "Odoo", "action": "update_lead", "name": "numbers without a value",
+                "opts": {"lead_id": 7, "name": "n", "color": NOTHING, "email_bounce": NOTHING,
+                    "sales_info": {"probability": NOTHING}},
+                "request": Lead, "body": {"ids": (7,), "vals": {"name": "n"}}},
+            {"app": "Odoo", "action": "update_lead", "name": "an empty text beside a color",
+                "opts": {"lead_id": 7, "color": 1, "contact_info": {"phone": ""}}, "request": Lead,
+                "body": {"ids": (7,), "vals": {"color": 1}}},
+            {"app": "Odoo", "action": "update_lead", "name": "only empty texts",
+                "opts": {"lead_id": 7, "description": "", "contact_info": {"phone": ""}},
+                "missing": "at least one field to update"},
+            {"app": "Odoo", "action": "create_lead", "name": "the probability 0",
+                "opts": {"name": "n", "active": True, "type": "lead",
+                    "sales_info": {"priority": "1", "probability": 0.0}},
+                "request": NewLead, "body": {"vals_list": (
+                    {"name": "n", "active": True, "type": "lead", "priority": "1", "probability": 0},)}},
+            {"app": "Odoo", "action": "create_lead", "name": "the color 0",
+                "opts": {"name": "n", "active": True, "type": "lead", "color": 0},
+                "request": NewLead, "body": {"vals_list": (
+                    {"name": "n", "active": True, "type": "lead", "color": 0},)}},
+            {"app": "Odoo", "action": "create_lead", "name": "the number 0 of returned emails",
+                "opts": {"name": "n", "active": True, "type": "lead", "email_bounce": 0},
+                "request": NewLead, "body": {"vals_list": (
+                    {"name": "n", "active": True, "type": "lead", "email_bounce": 0},)}},
+            {"app": "Odoo", "action": "create_lead", "name": "numbers without a value",
+                "opts": {"name": "n", "active": True, "type": "lead", "color": NOTHING, "email_bounce": NOTHING,
+                    "sales_info": {"priority": "1", "probability": NOTHING}},
+                "request": NewLead, "body": {"vals_list": (
+                    {"name": "n", "active": True, "type": "lead", "priority": "1"},)}},
         );
 
         #! An app of the catalogue under a name and with a server of its own, and only the actions of the test
@@ -557,7 +625,11 @@ auto sub action(object conn, string name, auto opts, bool with_context) {
                 addTestCase(sprintf("%s %s: %s", call.app, call.action, call.name), \callTest(), call);
             }
             foreach hash<auto> action in (SalesActions) {
-                foreach hash<auto> line in (SalesLines) {
+                list<hash<auto>> lines = SalesLines;
+                if (action.date) {
+                    lines += map $1 + {"given": {"service_date": $1.given}}, ServiceDates{action.date};
+                }
+                foreach hash<auto> line in (lines) {
                     hash<auto> call = action + {
                         "app": "Quickbooks",
                         "name": line.name,

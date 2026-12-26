@@ -66,6 +66,8 @@
     - @b Behaviour @b change: Odoo "update lead" changes the state (active or archived), the type and the priority of a
       lead only if they are given, and refuses a call without a field to change; before, it made the lead active, of the
       type "lead" and, if other sales details were given, of the priority "1"
+    - @b Behaviour @b change: Odoo "update lead" and "create lead" send a color, a probability and a number of returned
+      emails of 0; before, they left them out
     - an exception that an app's code throws after a call of its function has ended is logged and no longer raised
       instead of the result of the call; a stop of the program during the last pass of its event loop is raised, and a
       call whose program was stopped before that pass keeps its result, unless the program must still convert it; a
@@ -73,6 +75,8 @@
     - @b Behaviour @b change: QuickBooks "create invoice", "update invoice", "create estimate" and "create refund
       receipt" send the quantity and the unit price of a line, also 0, in the details of the line, where QuickBooks
       expects them; QuickBooks can refuse a line whose amount is not the quantity times the unit price
+    - @b Behaviour @b change: QuickBooks "create invoice", "update invoice" and "create estimate" send the service date of
+      a line as a day in the details of the line; before, only "create estimate" sent it, and on the line itself
     - the list of the providers of a TypeScript app is made without calling the app's functions, so that it needs no
       answer of the service and a trigger whose type function fails does not end it; every caller gets providers of
       its own for the app, its actions, triggers and tables, so that a connection or a logger that is set on one is not
