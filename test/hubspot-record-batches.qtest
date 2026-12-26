@@ -1,0 +1,212 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# The creation and the upsert of many records in a table of HubSpot, which are sent in batches of 100: what the caller
+# gets if a batch is refused or its answer has fewer results than records.
+# Run with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT set to the built catalogue (ts/dist/index.js) and
+# QORE_HUBSPOT_SCHEMA_SNAPSHOT set to a schema snapshot.
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%include ShippedAppTest.qc
+
+%exec-class HubspotRecordBatchesTest
+
+#! Refuses a batch with the record "refused", fails with "broken", and gives no result for the record "lost"
+/** Records "merged" with the same address have one result
+*/
+class HubspotService inherits ShippedAppService {
+    *hash<auto> getAnswer(string method, string path, auto data) {
+        if (path =~ /\/properties\//) {
+            return {"results": (map getProperty($1), ("email", "firstname"))};
+        }
+        if (path =~ /\/schemas/) {
+            return {"results": ()};
+        }
+        if (path =~ /\/contacts\/batch\/(create|upsert)$/) {
+            if (select data.inputs, $1.properties.firstname == "refused") {
+                return {
+                    "http_status": 400,
+                    "status": "error",
+                    "message": "Property values were not valid",
+                    "category": "VALIDATION_ERROR",
+                };
+            }
+            if (select data.inputs, $1.properties.firstname == "broken") {
+                return {
+                    "http_status": 502,
+                    "status": "error",
+                    "message": "no answer in time",
+                    "category": "BAD_GATEWAY",
+                };
+            }
+            hash<auto> seen;
+            return {
+                "status": "COMPLETE",
+                "results": (map getResult($1.properties), data.inputs, $1.properties.firstname != "lost"
+                    && !($1.properties.firstname == "merged" && seen{$1.properties.email}++)),
+            };
+        }
+        return NOTHING;
+    }
+
+    private static hash<auto> getProperty(string name) {
+        return {
+            "name": name,
+            "label": name,
+            "type": "string",
+            "fieldType": "text",
+            "groupName": "g",
+            "description": name,
+            "formField": True,
+            "options": (),
+            "modificationMetadata": {"readOnlyValue": False, "archivable": True, "readOnlyDefinition": False},
+        };
+    }
+
+    private static hash<auto> getResult(hash<auto> properties) {
+        hash<auto> rv = {"id": "id-" + properties.email, "properties": properties};
+        # HubSpot documents "new" only for an upsert; it says whether the record is new
+        if (properties.firstname != "unknown") {
+            rv.new = properties.firstname == "new";
+        }
+        return rv;
+    }
+}
+
+public class HubspotRecordBatchesTest inherits ShippedAppTest {
+    constructor() : ShippedAppTest("HubspotRecordBatches", "hubspot", new HubspotService(),
+            "QORE_HUBSPOT_SCHEMA_SNAPSHOT") {
+        foreach string caller in (callers) {
+            addTestCase(caller + ": all records are created", \createTest(), caller);
+            addTestCase(caller + ": all records are upserted", \upsertTest(), caller);
+            addTestCase(caller + ": upsert: two records with the same address", \duplicatesTest(), caller);
+            foreach string method in ("create", "upsert") {
+                addTestCase(sprintf("%s: %s: a refused batch", caller, method), \refusedTest(), (caller, method));
+                addTestCase(sprintf("%s: %s: the second batch is refused", caller, method), \secondRefusedTest(),
+                    (caller, method));
+                addTestCase(sprintf("%s: %s: a batch that fails in the server", caller, method), \brokenTest(),
+                    (caller, method));
+                addTestCase(sprintf("%s: %s: a record without a result", caller, method), \lostTest(),
+                    (caller, method));
+            }
+        }
+        set_return_value(main());
+    }
+
+    #! HubSpot's client has its own requests, which the server gets in a workspace only this way
+    /** This loads no other file of the client: the files that it needs for a request must come with the app
+    */
+    private string getSetupCode(int port) {
+        return sprintf("
+const {Client} = require('%s/node_modules/@hubspot/api-client');
+const init = Client.prototype.init;
+Client.prototype.init = function () {
+    this.config = {...this.config, basePath: 'http://127.0.0.1:%d'};
+    init.call(this);
+};
+", dirname(dist), port);
+    }
+
+    # the call is made in a static method: a closure holds nothing of the test
+    private static code getWriteCall(string app, string caller, string method, hash<auto> recs) {
+        return auto sub () {
+            AbstractDataProvider prov = ShippedAppTest::getProvider(app, caller).getChildProviderEx("tables")
+                .getChildProviderEx("contacts");
+            return method == "create"
+                ? prov.createRecordsBulk(recs)
+                : prov.upsertRecordsBulk(recs, {"idProperty": "email"});
+        };
+    }
+
+    #! Returns the given number of records; the ones at the given positions have another first name
+    private static hash<auto> getRecords(int count, *hash<string, string> names) {
+        return {
+            "email": (map sprintf("r%d@example.com", $1 + 1), xrange(count)),
+            "firstname": (map names{($1 + 1).toString()} ?? "new", xrange(count)),
+        };
+    }
+
+    #! Makes the call and returns its result with the sizes of the batches that the service got
+    private hash<auto> write(string caller, string method, hash<auto> recs) {
+        checkCatalogue();
+        hash<auto> h = run(caller, getWriteCall(app, caller, method, recs));
+        h.batches = map $1.body.inputs.size(), h.requests, $1.path =~ /\/batch\//;
+        return h;
+    }
+
+    createTest(string caller) {
+        hash<auto> recs = getRecords(101);
+        hash<auto> h = write(caller, "create", recs);
+        assertNothing(h.error, sprintf("%y", h.error));
+        assertEq(101, h.result.id.size());
+        assertEq((map "id-" + $1, recs.email), h.result.id);
+        assertEq(recs.email, h.result.email);
+        assertEq((100, 1), h.batches);
+    }
+
+    upsertTest(string caller) {
+        hash<auto> recs = getRecords(103, {"2": "old", "102": "old", "103": "unknown"});
+        # the first record again, in the second batch: each of the two keeps its own result
+        recs.email[101] = recs.email[0];
+        hash<auto> h = write(caller, "upsert", recs);
+        assertNothing(h.error, sprintf("%y", h.error));
+        assertEq((map $1 == 1 ? "updated" : "inserted", xrange(101)) + ("updated", "verified"), h.result);
+        assertEq((100, 3), h.batches);
+    }
+
+    #! One result is enough for two records with the same address, and both get it
+    duplicatesTest(string caller) {
+        hash<auto> recs = getRecords(4, {"1": "merged", "2": "merged"});
+        recs.email[1] = recs.email[0];
+        hash<auto> h = write(caller, "upsert", recs);
+        assertNothing(h.error, sprintf("%y", h.error));
+        assertEq(("updated", "updated", "inserted", "inserted"), h.result);
+        assertEq((4,), h.batches);
+
+        # one of the other records has no result
+        recs.firstname[3] = "lost";
+        h = write(caller, "upsert", recs);
+        # the module adds the call stack (main system) or the function's name after the app's text
+        assertRegex("Not all records were written in table contacts: records 1-4 of 4: the answer does not have a "
+            "result for each value; 2 of 3 different values of email confirmed as written(\\n    at | \\(context: )",
+            h.error ?? "no error");
+    }
+
+    refusedTest(string caller, string method) {
+        hash<auto> h = write(caller, method, getRecords(2, {"2": "refused"}));
+        assertRegex("records 1-2 of 2: Property values were not valid \\(VALIDATION_ERROR\\); none of them was "
+            + getAction(method), h.error ?? "no error");
+        assertEq((2,), h.batches);
+    }
+
+    secondRefusedTest(string caller, string method) {
+        hash<auto> h = write(caller, method, getRecords(250, {"150": "refused"}));
+        string action = getAction(method);
+        assertRegex(sprintf("records 101-200 of 250: Property values were not valid \\(VALIDATION_ERROR\\); none of "
+            "them was %s; records 1-100: %s before; records 201-250: not sent", action, action),
+            h.error ?? "no error");
+        assertEq((100, 100), h.batches);
+    }
+
+    #! Nobody knows whether the batch was written
+    brokenTest(string caller, string method) {
+        hash<auto> h = write(caller, method, getRecords(102, {"1": "broken"}));
+        assertRegex(sprintf("records 1-100 of 102: no answer in time \\(BAD_GATEWAY\\); none of them was confirmed "
+            "as %s; records 101-102: not sent", getAction(method)), h.error ?? "no error");
+        assertEq((100,), h.batches);
+    }
+
+    lostTest(string caller, string method) {
+        hash<auto> h = write(caller, method, getRecords(103, {"2": "lost"}));
+        assertRegex(sprintf("records 1-100 of 103: .*; 99 of 100 confirmed as %s; records 101-103: not sent",
+            getAction(method)), h.error ?? "no error");
+        assertEq((100,), h.batches);
+    }
+
+    private static string getAction(string method) {
+        return method == "create" ? "created" : "written";
+    }
+}
