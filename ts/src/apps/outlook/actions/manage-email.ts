@@ -13,6 +13,8 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 const options = {
   messageId: {
     type: 'string',
+    // the list has only the newest messages; an ID often comes from an earlier step
+    allowed_values_creatable: true,
     get_allowed_values: getOutlookMessageIdAllowedValues,
     required: true,
   },
@@ -62,10 +64,21 @@ const ManageOutlookEmail = QoreAppCreator.createLocalizedAction<
     const targetFolderId = data?.targetFolderId;
 
     const { action, messageId, token } = getQoreContextRequiredValues({
-      context: { opts: data, ...context },
+      context: { ...context, opts: data },
       connectionFields: ['token'],
       optionFields: ['messageId', 'action'],
     });
+
+    // refused before any request: only the two known actions exist, and a message is moved to a folder
+    if (action !== 'delete' && action !== 'move') {
+      throw new Error(`Invalid action: ${action}`);
+    }
+    if (action === 'move' && !targetFolderId) {
+      throw new Error('Missing required option targetFolderId for the action "move"');
+    }
+
+    // the ID can be any text: it is one part of the path
+    const messagePath = `/me/messages/${encodeURIComponent(messageId)}`;
 
     const client = Client.initWithMiddleware({
       authProvider: {
@@ -75,14 +88,14 @@ const ManageOutlookEmail = QoreAppCreator.createLocalizedAction<
 
     try {
       if (action === 'delete') {
-        await client.api(`/me/messages/${messageId}`).delete();
+        await client.api(messagePath).delete();
 
         return {
           success: true,
           message: `Email with ID "${messageId}" has been deleted successfully`,
         };
-      } else if (action === 'move') {
-        await client.api(`/me/messages/${messageId}/move`).post({
+      } else {
+        await client.api(`${messagePath}/move`).post({
           destinationId: targetFolderId,
         });
 
@@ -90,8 +103,6 @@ const ManageOutlookEmail = QoreAppCreator.createLocalizedAction<
           success: true,
           message: `Email with ID "${messageId}" has been moved successfully to the specified folder`,
         };
-      } else {
-        throw new Error(`Invalid action: ${action}`);
       }
     } catch (error) {
       throw new Error(`Failed to ${action} Outlook email: ${error.message}`);
