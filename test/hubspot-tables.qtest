@@ -1,0 +1,154 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# HubSpot's tables in the main system and in a workspace: the list of the tables, the record type, a creation, an upsert
+# and searches, for a table that HubSpot has for everybody and for a table that the customer has added.
+# Run with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT set to the built catalogue (ts/dist/index.js) and
+# QORE_HUBSPOT_SCHEMA_SNAPSHOT set to a schema snapshot.
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%include ShippedAppTest.qc
+
+%exec-class HubspotTablesTest
+
+class HubspotService inherits ShippedAppService {
+    *hash<auto> getAnswer(string method, string path, auto data) {
+        if (path =~ /\/properties\//) {
+            return {"results": (map getProperty($1), ("email", "firstname"))};
+        }
+        if (path =~ /\/schemas/) {
+            return {"results": ({"id": "1", "name": "machines", "objectTypeId": "2-7", "labels": {},
+                "requiredProperties": (), "properties": (), "associations": (), "fullyQualifiedName": "p1_machines"},)};
+        }
+        if (path =~ /\/batch\/(create|upsert)$/) {
+            return {"status": "COMPLETE", "results": (map getResult($1.properties), data.inputs)};
+        }
+        if (path =~ /\/search$/) {
+            return {"total": 1, "results": ({"id": "7", "properties": {"email": "a@example.com", "firstname": "n"},
+                "createdAt": "2026-12-01T00:00:00Z", "updatedAt": "2026-12-01T00:00:00Z", "archived": False},)};
+        }
+        return NOTHING;
+    }
+
+    private static hash<auto> getResult(hash<auto> properties) {
+        return {"id": "7", "new": True, "properties": properties};
+    }
+
+    private static hash<auto> getProperty(string name) {
+        return {
+            "name": name,
+            "label": name,
+            "type": "string",
+            "fieldType": "text",
+            "groupName": "g",
+            "description": name,
+            "formField": True,
+            "options": (),
+            "modificationMetadata": {"readOnlyValue": False, "archivable": True, "readOnlyDefinition": False},
+        };
+    }
+}
+
+public class HubspotTablesTest inherits ShippedAppTest {
+    private {
+        const Record = {"email": "a@example.com", "firstname": "n"};
+
+        #! the tables: the name -> the name in the path of a request
+        const Tables = {
+            "contacts": "contacts",
+            "machines": "2-7",
+        };
+    }
+
+    constructor() : ShippedAppTest("HubspotTables", "hubspot", new HubspotService(), "QORE_HUBSPOT_SCHEMA_SNAPSHOT") {
+        foreach string caller in (callers) {
+            addTestCase(caller + ": the list of the tables", \listTest(), caller);
+            foreach string table in (keys Tables) {
+                foreach string op in ("type", "create", "upsert", "search", "search with a condition") {
+                    addTestCase(sprintf("%s: %s: %s", caller, table, op), \tableTest(), (caller, table, op));
+                }
+            }
+        }
+        set_return_value(main());
+    }
+
+    #! HubSpot's client has its own requests, which the server gets in a workspace only this way
+    /** This loads no other file of the client: the files that it needs for a request must come with the app
+    */
+    private string getSetupCode(int port) {
+        return sprintf("
+const {Client} = require('%s/node_modules/@hubspot/api-client');
+const init = Client.prototype.init;
+Client.prototype.init = function () {
+    this.config = {...this.config, basePath: 'http://127.0.0.1:%d'};
+    init.call(this);
+};
+", dirname(dist), port);
+    }
+
+    private static AbstractDataProvider getTables(string app, string caller) {
+        return ShippedAppTest::getProvider(app, caller).getChildProviderEx("tables");
+    }
+
+    # the calls are made in static methods: a closure holds nothing of the test
+    private static code getListCall(string app, string caller) {
+        return auto sub () {
+            return getTables(app, caller).getChildProviderNames();
+        };
+    }
+
+    private static code getTableCall(string app, string caller, string table, string op) {
+        return auto sub () {
+            AbstractDataProvider prov = getTables(app, caller).getChildProviderEx(table);
+            switch (op) {
+                case "type":
+                    return sort(keys prov.getRecordType());
+                case "create":
+                    return prov.createRecord(Record);
+                case "upsert":
+                    return prov.upsertRecord(Record, {"idProperty": "email"});
+                case "search":
+                    return map $1, prov.searchRecords(NOTHING, {"limit": 5});
+                default:
+                    return map $1, prov.searchRecords({"email": "a@example.com"}, {"limit": 5});
+            }
+        };
+    }
+
+    listTest(string caller) {
+        checkCatalogue();
+        hash<auto> h = run(caller, getListCall(app, caller));
+        assertNothing(h.error, sprintf("%y", h.error));
+        foreach string table in (keys Tables) {
+            assertTrue(inlist(table, h.result), table);
+        }
+    }
+
+    tableTest(string caller, string table, string op) {
+        checkCatalogue();
+        hash<auto> h = run(caller, getTableCall(app, caller, table, op));
+        assertNothing(h.error, sprintf("%y", h.error));
+        list<string> paths = map $1.path, h.requests;
+        string objects = "/crm/v3/objects/" + Tables{table};
+        switch (op) {
+            case "type":
+                assertTrue(inlist("email", h.result), sprintf("%y", h.result));
+                break;
+            case "create":
+                assertEq(Record, h.result{"email", "firstname"});
+                assertEq("7", h.result.id);
+                assertTrue(inlist(objects + "/batch/create", paths), sprintf("%y", paths));
+                break;
+            case "upsert":
+                assertEq("inserted", h.result);
+                assertTrue(inlist(objects + "/batch/upsert", paths), sprintf("%y", paths));
+                break;
+            default:
+                assertEq(("a@example.com",), (map $1.email, h.result));
+                assertTrue(inlist(objects + "/search", paths), sprintf("%y", paths));
+        }
+    }
+}
