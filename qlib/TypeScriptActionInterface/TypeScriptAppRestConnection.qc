@@ -1873,8 +1873,8 @@ public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
     */
     constructor(hash<auto> opts, *HttpClientIo::HttpClientConnectionManager shared_mgr, *string app_name,
             *TypeScriptAppRestConnection conn)
-            : RestClientIo(TypeScriptAppRestClientIo::getMaskSource(conn, opts)
-                + (TypeScriptAppRestClient::isOAuth1Enabled(opts, app_name)
+            : RestClientIo(TypeScriptAppRestClientIo::getMaskedOptions(conn,
+                TypeScriptAppRestClient::isOAuth1Enabled(opts, app_name)
                     ? opts - TypeScriptAppRestClient::OAuth1OptionKeys
                     : opts - TypeScriptAppRestClient::ExplicitOAuth1OptionKeys), shared_mgr) {
         oauth1_opts = TypeScriptAppRestClient::extractOAuth1Options(opts, app_name);
@@ -1882,7 +1882,7 @@ public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
         self.conn = conn;
         app_name_saved = app_name;
         if (conn && conn.hasSecretUrlPath() && self.hasCallableMethod("setUrlPathMask")) {
-            # set already for sandboxed code; see getMaskSource()
+            # set already for sandboxed code; see getMaskedOptions()
             if (!hasUrlPathMask()) {
                 call_object_method(self, "setUrlPathMask", string sub (string p) {
                     return conn.scrubSecretUrlText(p);
@@ -1911,18 +1911,31 @@ public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
         }
     }
 
-    #! Returns the option that gives a client that the module creates for sandboxed code its URL path mask
-    /** Such a client belongs to the module, so its constructor cannot set the mask with setUrlPathMask(); it gets the
-        mask of a synchronous client of the connection, which sandboxed code can neither change nor remove.  A copy
-        has the mask of the client that it is made from; see copySelf()
+    #! Returns the client's options with the URL path mask of its connection
+    /** The mask of a connection with a secret part in its URL path is always the client's: a mask source in the
+        options is used only if it is a client of the same connection, as for a copy; see copySelf().
+
+        A client that the module creates for sandboxed code belongs to the module, so its constructor cannot set the
+        mask with setUrlPathMask(); it gets the mask of a synchronous client of the connection, which sandboxed code
+        can neither change nor remove
     */
-    private:internal static hash<auto> getMaskSource(*TypeScriptAppRestConnection conn, hash<auto> opts) {
-        if (!conn || !conn.hasSecretUrlPath() || opts.url_path_mask_source || !SandboxManager::isSandboxed()) {
-            return {};
+    private:internal static hash<auto> getMaskedOptions(*TypeScriptAppRestConnection conn, hash<auto> opts) {
+        if (!conn || !conn.hasSecretUrlPath()) {
+            return opts;
+        }
+        auto given = remove opts.url_path_mask_source;
+        if (given instanceof TypeScriptAppRestClientIo) {
+            TypeScriptAppRestClientIo client = cast<TypeScriptAppRestClientIo>(given);
+            if (client.conn == conn && client.hasUrlPathMask()) {
+                return opts + {"url_path_mask_source": client};
+            }
+        }
+        if (!SandboxManager::isSandboxed()) {
+            return opts;
         }
         TypeScriptAppRestClient source(conn,
             conn.getConnectionOptions() + {TsaiProcessState::FinishClient: True}, True);
-        return {"url_path_mask_source": TsaiProcessState::Internal.clientFinish(source)};
+        return opts + {"url_path_mask_source": TsaiProcessState::Internal.clientFinish(source)};
     }
 
     #! Preserves app_name and conn on copies created by copyWithUrl()

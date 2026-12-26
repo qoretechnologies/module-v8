@@ -253,10 +253,11 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
     /** @param conn the new AbstractConnection object
         @param connobj the new connection object itself (ex: RestClient for a "rest" connection)
 
-        @throw TS-TENANT-ERROR the calling code is restricted; the host updates the connection
+        @throw TS-TENANT-ERROR the calling code is a tenant's (TenantActionRunner::isTenantCode()); the host updates the
+        connection
     */
     updateConnectionObjects(object conn, object connobj) {
-        if (SandboxManager::isRestricted()) {
+        if (TenantActionRunner::isTenantCode()) {
             throw "TS-TENANT-ERROR", "sandboxed code cannot update the connection of an event data provider";
         }
         if (!(connobj instanceof RestClient)) {

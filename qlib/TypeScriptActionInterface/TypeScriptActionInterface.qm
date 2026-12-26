@@ -987,6 +987,10 @@ rest_modifiers: {
       lists of such a connection are not kept for later calls.  When trusted code uses a data provider that a tenant's
       code has created, they are made only for a tenant's connection, whoever used the provider before.  The client
       that a data provider keeps for its REST value lists is used only for the caller for whom it was made
+    - when a data provider creates the client for its REST value lists, only calls of the same caller wait for its
+      login, and code whose sandbox has an isolation domain cannot update the connection of an event data provider
+    - the client of a connection with a secret part in its URL path always has the mask of the connection, whatever its
+      options contain
     - a redirect of an app's server to another origin does not get the headers that the connection's options
       \c headers and \c ping_headers have, and errors and logs do not show their values (see
       @ref typescriptactioninterface_connection_headers)

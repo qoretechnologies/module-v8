@@ -41,6 +41,32 @@ public hashdecl DataContextInfo {
     *string dynamic_path;
 }
 
+#! The creation of a client that several calls of the same code wait for (module-internal)
+/** The thread that creates the client holds the lock \c m.  The locks are released when the call ends, however it ends,
+    so a call that fails or is stopped leaves nothing that another one waits for
+
+    Not public: only the module's own code makes such an object
+*/
+class KeptClientCreation {
+    public {
+        #! Held while the client is created
+        Mutex m();
+
+        #! Read-locked by each call that uses the object, from the time when it gets it; never write-locked
+        RWLock users();
+
+        #! The number of the provider's connection that the client is for
+        int conn_no;
+
+        #! The client, when it has been created
+        *RestClient client;
+    }
+
+    constructor(int conn_no) {
+        self.conn_no = conn_no;
+    }
+}
+
 #! Base class for TypeScript action data provider classes
 public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, ActionFunctionContext {
     public {
@@ -164,6 +190,15 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         #! The client that a tenant's code uses for reference data, and the isolation domain of this code
         transient *RestClient tenant_rest;
         transient *string tenant_rest_domain;
+
+        #! Protects the kept clients, \c creations and \c conn_no; never held for I/O
+        transient Mutex client_lock();
+
+        #! Counts the connections of the provider
+        transient int conn_no = 0;
+
+        #! The clients that are being created; the caller's key -> creation; see getKeptRestClient()
+        transient *hash<string, KeptClientCreation> creations;
     }
 
     #! Creates the object from the arguments
@@ -191,6 +226,9 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         are its own (qoretechnologies/qore#7185)
     */
     copy() {
+        # the copy does not wait for the clients that the original creates
+        client_lock = new Mutex();
+        remove creations;
         if (!SandboxManager::isProcessWideRegistrationAllowed()) {
             sanitizeForCaller();
         }
@@ -305,9 +343,18 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
 
     #! Removes what was retrieved with another connection; subclasses that keep more of it override it
     private resetConnectionData() {
-        remove rest;
-        remove tenant_rest;
-        remove tenant_rest_domain;
+        {
+            # released after the lock, as this can close their connections
+            *RestClient former;
+            *RestClient former_tenant;
+            AutoLock al(client_lock);
+            former = remove rest;
+            former_tenant = remove tenant_rest;
+            remove tenant_rest_domain;
+            # a client that is being created for the other connection is not kept; see getKeptRestClient()
+            remove creations;
+            ++conn_no;
+        }
         remove dtcache;
         remove docache;
         # the functions of the answers of the other connection
@@ -1681,7 +1728,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     /** @param action_opts the options of the action; not used here: the client is shared by the calls of the provider
         (see getKeptRestClient()), and always has the address of the connection (see getUpdatedRestClient())
     */
-    private synchronized checkRestClient(*hash<auto> action_opts) {
+    private checkRestClient(*hash<auto> action_opts) {
         checkCallerAccess();
         # no client is kept for the main system's code in a provider that a tenant's code made
         if (!tenant_provider) {
@@ -1693,27 +1740,99 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     /** A client has the rules under which it was made, so it is kept only for the code that made it: for the main
         system's code, or for the tenant whose code calls.  If the main system's code uses a provider that a tenant's
         code made, each request asks whose the connection is
+
+        The client can log in when it is created.  Only calls of the same code wait for it and share it; if it cannot
+        be created, each of them tries itself.  Calls of different code create their clients at the same time, so each
+        of them can log in.  If the provider gets another connection meanwhile, the client is not used, and one for the
+        new connection is created
     */
-    private:internal synchronized RestClient getKeptRestClient() {
+    private:internal RestClient getKeptRestClient() {
+        *string domain;
         if (TenantActionRunner::isTenantCode()) {
-            string domain = (new V8::SandboxCapture()).getIsolationDomain() ?? "";
-            if (!tenant_rest || tenant_rest_domain != domain) {
-                tenant_rest = newRestClient();
-                tenant_rest_domain = domain;
+            domain = (new V8::SandboxCapture()).getIsolationDomain() ?? "";
+        }
+        string key = exists domain ? "tenant:" + domain : "host";
+        while (True) {
+            *RestConnection conn;
+            *KeptClientCreation creation;
+            *AutoReadLock user;
+            {
+                AutoLock al(client_lock);
+                conn = self.conn;
+                if (!exists domain) {
+                    if (rest && !tenant_provider) {
+                        return rest;
+                    }
+                } else if (tenant_rest && tenant_rest_domain == domain) {
+                    return tenant_rest;
+                }
+                if (exists domain || !tenant_provider) {
+                    creation = getCreation(key);
+                    user = new AutoReadLock(creation.users);
+                }
             }
-            return tenant_rest;
+            # also if the creation of a client in this thread leads to another call of the provider
+            if (!creation || creation.m.lockOwner()) {
+                return newRestClient(conn);
+            }
+            AutoLock al(creation.m);
+            if (!creation.client) {
+                RestClient client = newRestClient(conn);
+                if (!keepRestClient(creation, key, domain, client)) {
+                    continue;
+                }
+            } else if (!isCurrent(creation)) {
+                continue;
+            }
+            return creation.client;
         }
-        if (tenant_provider) {
-            return newRestClient();
-        }
-        if (!rest) {
-            rest = newRestClient();
-        }
-        return rest;
     }
 
-    #! Returns a new client of the connection for requests that the module makes itself
-    private:internal RestClient newRestClient() {
+    #! Returns the creation of a caller's client; the calling thread holds \c client_lock
+    /** The ones that no call uses any more are removed first: their calls failed or were stopped.  So their
+        number does not grow with the callers.  The caller marks its use with \c users before it releases \c client_lock
+    */
+    private:internal KeptClientCreation getCreation(string key) {
+        if (!creations{key}) {
+            creations = map {$1.key: $1.value}, creations.pairIterator(), $1.value.users.numReaders() > 0;
+            creations{key} = new KeptClientCreation(conn_no);
+        }
+        return creations{key};
+    }
+
+    #! Returns @ref True if the provider still has the connection that a client was created for
+    private:internal bool isCurrent(KeptClientCreation creation) {
+        AutoLock al(client_lock);
+        return creation.conn_no == conn_no;
+    }
+
+    #! Keeps a new client, unless the provider has another connection now
+    /** @return @ref False if the client is for a former connection
+    */
+    private:internal bool keepRestClient(KeptClientCreation creation, string key, *string domain, RestClient client) {
+        # released after the lock, as this can close its connection
+        *RestClient former;
+        AutoLock al(client_lock);
+        if (creation.conn_no != conn_no) {
+            return False;
+        }
+        creation.client = client;
+        if (exists domain) {
+            former = tenant_rest;
+            tenant_rest = client;
+            tenant_rest_domain = domain;
+        } else {
+            former = rest;
+            rest = client;
+        }
+        if (creations{key} == creation) {
+            remove creations{key};
+        }
+        return True;
+    }
+
+    #! Returns a new client of a connection for requests that the module makes itself
+    private:internal RestClient newRestClient(*RestConnection conn) {
         return cast<RestClient>(TenantActionRunner::getConnectionClient(conn, False, True, self));
     }
 
@@ -1732,7 +1851,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         if (!TsaiProcessState::Internal.runnerIsHostCaller()) {
             TenantActionRunner::checkDispatchAccess();
         }
-        RestClient rv = newRestClient();
+        RestClient rv = newRestClient(conn);
         checkUpdateRestOptions(rv, action_opts);
         return rv;
     }

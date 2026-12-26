@@ -1,0 +1,560 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# The client that a data provider keeps for its REST value lists can log in when it is created.  Only the calls of the
+# same code wait for it (TypeScriptActionDataProviderBase::getKeptRestClient())
+%modern
+%no-child-restrictions
+
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires HttpServer
+%requires ConnectionProvider
+%requires RestClient
+%requires DataProvider
+%requires reflection
+%requires v8
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+%exec-class KeptClientLoginTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! The service: it gives each login a token of its own, and can hold a login until the test releases it
+class LoginHandler inherits AbstractHttpRequestHandler {
+    public {
+        #! the logins that are held: the client's ID, and a queue that gets \c True if the login succeeds
+        Queue held();
+    }
+
+    private {
+        Mutex m();
+        #! the client's ID -> the number of logins to hold or refuse
+        hash<string, int> hold;
+        hash<string, int> refuse;
+        int serial = 0;
+        list<string> logins = ();
+        list<string> requests = ();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        hash<auto> json = {"Content-Type": "application/json"};
+        if (hdr.path !~ /token/) {
+            AutoLock al(m);
+            push requests, (hdr.authorization =~ x/^Bearer (.*)-\d+$/)[0] ?? "none";
+            return makeResponse(200, make_json({"items": ("one", "two")}), json);
+        }
+        string id = (body.toString() =~ x/client_id=([^&]+)/)[0] ?? "none";
+        string token;
+        bool wait;
+        bool ok = True;
+        {
+            AutoLock al(m);
+            push logins, id;
+            token = sprintf("%s-%d", id, ++serial);
+            if (refuse{id} > 0) {
+                --refuse{id};
+                ok = False;
+            } else if (hold{id} > 0) {
+                --hold{id};
+                wait = True;
+            }
+        }
+        if (wait) {
+            Queue release();
+            held.push({"id": id, "release": release});
+            ok = release.get(60s);
+        }
+        if (!ok) {
+            return makeResponse(400, make_json({"error": "invalid_client"}), json);
+        }
+        return makeResponse(200, make_json({"access_token": token, "token_type": "Bearer", "expires_in": 3600}), json);
+    }
+
+    #! Holds the next logins of a connection
+    holdNext(string id, int n = 1) {
+        AutoLock al(m);
+        hold{id} = n;
+    }
+
+    #! Refuses the next login of a connection
+    refuseNext(string id) {
+        AutoLock al(m);
+        refuse{id} = 1;
+    }
+
+    #! Returns the IDs of the logins and of the other requests of some connections since the last call
+    hash<auto> take(softlist<string> ids) {
+        AutoLock al(m);
+        hash<string, bool> wanted = map {$1: True}, ids;
+        on_exit {
+            logins = select logins, !wanted{$1};
+            requests = select requests, !wanted{$1};
+        }
+        return {"logins": (select logins, wanted{$1}), "requests": (select requests, wanted{$1})};
+    }
+}
+
+#! A call in a thread of its own
+class Call {
+    public {
+        Queue result();
+        int tid;
+
+        #! ends the login that the service holds for the call: True if it succeeds
+        *Queue release;
+    }
+
+    constructor(code c) {
+        tid = background run(c);
+    }
+
+    private run(code c) {
+        try {
+            result.push(c());
+        } catch (hash<ExceptionInfo> ex) {
+            result.push(ex.err + ": " + ex.desc);
+        }
+    }
+
+    #! The answer; an exception if there is none, as the call waits for something
+    auto get() {
+        return result.get(20s);
+    }
+}
+
+#! The lock of a client's creation; it holds the first call that has got the creation before it takes the lock
+class HoldingMutex inherits Mutex {
+    public {
+        Queue held();
+        Queue release();
+    }
+
+    private {
+        Mutex m();
+        bool hold = True;
+    }
+
+    bool lockOwner() {
+        bool wait;
+        {
+            AutoLock al(m);
+            wait = hold;
+            hold = False;
+        }
+        if (wait) {
+            held.push(True);
+            release.get(60s);
+        }
+        return Mutex::lockOwner();
+    }
+}
+
+class KeptClientLoginTest inherits QUnit::Test {
+    private {
+        const App = "kept-client-login";
+        const Values = ("one", "two");
+
+        const Code = "%requires TypeScriptActionInterface\n"
+            "auto sub read(object prov, string option) { return map $1.value, prov.getReferenceData(option); }\n"
+            "bool sub restricted() { return SandboxManager::isRestricted(); }\n"
+            "sub update(object prov, object conn, object client) { prov.updateConnectionObjects(conn, client); }\n";
+
+        HttpServer server;
+        LoginHandler handler();
+        string token_url;
+        string rest_url;
+        int serial = 0;
+
+        #! a call that the host's resolver makes
+        *code hook;
+
+        #! the callers: the main system, and tenants
+        hash<string, code> readers;
+    }
+
+    constructor() : Test("KeptClientLogin", "1.0", \ARGV) {
+        addTestCase("one caller logs in, another one reads", \otherCallerTest());
+        addTestCase("calls of the same caller", \sameCallerTest());
+        addTestCase("another caller starts before the login", \beforeLoginTest(), False);
+        addTestCase("another caller starts before the login, after a refused one", \beforeLoginTest(), True);
+        foreach string how in ("login fails", "cancelled", "refused by the rules") {
+            addTestCase("a call that ends without a client: " + how, \endedTest(), how);
+        }
+        addTestCase("another connection during the login", \setConnectionTest());
+        addTestCase("a copy during the login", \copyTest());
+        addTestCase("a login that fails", \failedTest());
+        addTestCase("a login that is cancelled", \cancelledTest());
+        addTestCase("a call within the creation of the client", \nestedTest());
+        addTestCase("many tenants", \manyTest());
+        addTestCase("the connection of an event data provider", \eventTest());
+        set_return_value(main());
+    }
+
+    private globalSetUp() {
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("login", handler);
+        token_url = sprintf("http://127.0.0.1:%d/token",
+            server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port);
+        string pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+            "-out /dev/stdout -days 1 -nodes -subj /CN=localhost 2>/dev/null");
+        SSLPrivateKey key((pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0]);
+        SSLCertificate cert((pem =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0]);
+        rest_url = sprintf("https://127.0.0.1:%d", server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1",
+            "service": 0, "key": key, "cert": cert, "enable_h3": False}).port);
+
+        JavaScriptProgramPool pool("var exports = {};", App + ".js", sub (JavaScriptProgram pgm) {});
+        hash<auto> text = {"display_name": App, "short_desc": App, "desc": App};
+        hash<auto> values = text + {"type": "string",
+            "rest_get_allowed_values": {"method": "GET", "path": "values", "values": "body.items"}};
+        TypeScriptActionInterface::registerApp({"name": App, "groups": ("Other",), "logo": make_base64_string(<00>),
+            "logo_file_name": "test.svg", "logo_mime_type": "image/svg+xml", "dynamic": True,
+            "rest": {"url": rest_url, "data": "json", "oauth2_grant_type": "client_credentials",
+                "oauth2_token_url": token_url}} + text, pool);
+        TypeScriptActionInterface::registerAction({"app": App, "action": "choose", "action_code": DPAT_API,
+            "api_function": hash<auto> sub (auto obj, *hash<auto> opts) { return {}; },
+            "options": {"first": values, "second": values, "third": values}} + text, pool);
+        TypeScriptActionInterface::registerAction({"app": App, "action": "events", "action_code": DPAT_EVENT,
+            "event_info": {"desc": App, "type": {"type": "hash", "fields": {"n": text + {"type": "int"}}}},
+            "event_function": sub (auto ctx) {}} + text, pool);
+        TypeScriptActionInterface::initApp(App, True);
+        # each connection that the main system uses is its own
+        TenantActionRunner::setTenantContextResolver(*hash<TsTenantContext> sub (AbstractConnection conn) {
+            if (*code c = remove hook) {
+                c();
+            }
+            return NOTHING;
+        });
+        readers = {"host": \read(), "tenant a": reader("a"), "tenant b": reader("b")};
+    }
+
+    private globalTearDown() {
+        if (server) {
+            server.stop();
+        }
+    }
+
+    private static auto read(object prov, string option) {
+        return map $1.value, cast<AbstractDataProvider>(prov).getReferenceData(option);
+    }
+
+    #! Returns a program with a tenant's code
+    private static Program program(string domain, bool uncontrolled = False) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(Code, "tenant " + domain);
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setFilesystemDefaultPolicy(True);
+        sm.setUncontrolledApiPolicy(uncontrolled);
+        sm.setIsolationDomain(domain);
+        p.setSandboxManager(sm);
+        return p;
+    }
+
+    private static code reader(string domain) {
+        Program p = program(domain);
+        return auto sub (object prov, string option) { return p.callFunction("read", prov, option); };
+    }
+
+    #! Returns a connection without a token; its ID is in its logins and in its requests
+    private TypeScriptAppRestConnection connection(string id) {
+        return new TypeScriptAppRestConnection({"name": id, "url": "tsrest-" + App + "://", "sandboxed": False,
+            "opts": {"oauth2_client_id": id, "oauth2_client_secret": "made-up", "ssl_verify_cert": False}});
+    }
+
+    private AbstractDataProvider provider(string id) {
+        return connection(id).getDataProvider().getChildProviderEx("choose");
+    }
+
+    private string newId() {
+        return "id" + ++serial;
+    }
+
+    #! The clients that a provider creates now
+    private static *hash<auto> creations(AbstractDataProvider prov) {
+        return Class::forName("TypeScriptActionInterface::TypeScriptActionDataProviderBase")
+            .getNormalMember("creations").getValue(prov);
+    }
+
+    #! Returns the error of a call
+    private static string errorOf(code c, AbstractDataProvider prov, string option) {
+        try {
+            return sprintf("no error: %y", c(prov, option));
+        } catch (hash<ExceptionInfo> ex) {
+            return ex.err + ": " + ex.desc;
+        }
+    }
+
+    #! Waits until the service holds a login of a connection, and returns the queue that ends it
+    private Queue heldLogin(string id) {
+        while (True) {
+            hash<auto> login = handler.held.get(20s);
+            # not one that remains of a failed case
+            if (login.id == id) {
+                return login.release;
+            }
+        }
+    }
+
+    #! Starts a call and returns when the service holds its login
+    private Call startHeld(string caller, AbstractDataProvider prov, string id, string option = "first") {
+        handler.holdNext(id);
+        code c = readers{caller};
+        Call rv(auto sub () { return c(prov, option); });
+        rv.release = heldLogin(id);
+        return rv;
+    }
+
+    otherCallerTest() {
+        foreach list<string> i in (("tenant a", "host"), ("host", "tenant a"), ("tenant a", "tenant b")) {
+            string label = i[0] + " logs in, " + i[1] + " reads";
+            string id = newId();
+            AbstractDataProvider prov = provider(id);
+            Call first = startHeld(i[0], prov, id);
+            {
+                on_exit first.release.push(True);
+                code c = readers{i[1]};
+                Call second(auto sub () { return c(prov, "second"); });
+                assertEq(Values, second.get(), label);
+            }
+            assertEq(Values, first.get(), label);
+            assertEq({"logins": (id, id), "requests": (id, id)}, handler.take(id), label);
+        }
+    }
+
+    sameCallerTest() {
+        foreach string caller in (keys readers) {
+            string id = newId();
+            AbstractDataProvider prov = provider(id);
+            Call first = startHeld(caller, prov, id);
+            code c = readers{caller};
+            # a login of another call would be held as well
+            handler.holdNext(id, 2);
+            list<Call> others = (new Call(auto sub () { return c(prov, "second"); }),
+                new Call(auto sub () { return c(prov, "third"); }));
+            *hash<auto> more;
+            try {
+                more = handler.held.get(1s);
+            } catch (hash<ExceptionInfo> ex) {
+                assertEq("QUEUE-TIMEOUT", ex.err, caller);
+            }
+            assertNothing(more.id, caller + ": no other call logs in");
+            handler.holdNext(id, 0);
+            first.release.push(True);
+            if (more) {
+                more.release.push(True);
+            }
+            assertEq(Values, first.get(), caller);
+            map assertEq(Values, $1.get(), caller), others;
+            hash<auto> got = handler.take(id);
+            assertEq((id,), got.logins, caller);
+            assertEq((id, id, id), got.requests, caller);
+        }
+    }
+
+    #! A call has got the creation of its client, and has not started its login; other calls come first
+    /** @param refused the login of the next call of the same caller is refused
+    */
+    beforeLoginTest(bool refused) {
+        # the caller, its key, and another caller
+        foreach list<string> i in (("host", "host", "tenant b"), ("tenant a", "tenant:a", "host")) {
+            string caller = i[0];
+            string id = newId();
+            AbstractDataProvider prov = provider(id);
+            code c = readers{caller};
+            code other = readers{i[2]};
+            # a login that is refused leaves the entry until the next caller comes: it gets the lock of this test
+            handler.refuseNext(id);
+            assertRegex("HTTP status code 400", errorOf(c, prov, "first"), caller);
+            object entry = creations(prov){i[1]};
+            HoldingMutex m();
+            entry.m = m;
+            assertEq(0, entry.users.numReaders(), caller);
+
+            Call first(auto sub () { return c(prov, "first"); });
+            {
+                on_exit m.release.push(True);
+                assertTrue(m.held.get(20s), caller);
+                assertEq(1, entry.users.numReaders(), caller);
+                if (refused) {
+                    handler.refuseNext(id);
+                    assertRegex("HTTP status code 400", errorOf(c, prov, "second"), caller);
+                    # the first call still uses the entry
+                    assertEq(1, entry.users.numReaders(), caller);
+                }
+                assertEq(Values, other(prov, "second"), caller + ": " + i[2]);
+                assertEq(Values, c(prov, "third"), caller + ": the next call");
+            }
+            assertEq(Values, first.get(), caller + ": the first call");
+            assertEq({"logins": refused ? (id, id, id, id) : (id, id, id), "requests": (id, id, id)},
+                handler.take(id), caller);
+            assertEq(0, entry.users.numReaders(), caller);
+            assertEq(0, creations(prov).size(), caller);
+        }
+    }
+
+    #! A call that ends without a client no longer uses the entry, whatever ended it
+    endedTest(string how) {
+        string id = newId();
+        AbstractDataProvider prov = provider(id);
+        Program p = program("ended");
+        code c = auto sub (object prov, string option) { return p.callFunction("read", prov, option); };
+        if (how == "refused by the rules") {
+            p.getSandboxManager().addNetworkDeniedIPRange("127.0.0.0/8");
+            assertRegex("NETWORK-ACCESS-DENIED", errorOf(c, prov, "first"));
+        } else if (how == "cancelled") {
+            handler.holdNext(id);
+            Call call(auto sub () { return c(prov, "first"); });
+            Queue release = heldLogin(id);
+            on_exit release.push(True);
+            assertEq(1, creations(prov)."tenant:ended".users.numReaders());
+            cancel_thread(call.tid);
+            assertRegex("CANCEL", call.get());
+        } else {
+            handler.refuseNext(id);
+            assertRegex("HTTP status code 400", errorOf(c, prov, "first"));
+        }
+        assertEq(0, creations(prov)."tenant:ended".users.numReaders());
+        # the next caller removes it
+        assertEq(Values, read(prov, "second"));
+        assertEq(0, creations(prov).size());
+    }
+
+    setConnectionTest() {
+        foreach string caller in (keys readers) {
+            string id = newId();
+            AbstractDataProvider prov = provider(id);
+            Call first = startHeld(caller, prov, id);
+            string id2 = newId();
+            {
+                on_exit first.release.push(True);
+                TypeScriptAppRestConnection conn = connection(id2);
+                Call set(sub () { cast<TypeScriptActionDataProviderBase>(prov).setConnection(conn); });
+                assertNothing(set.get(), caller);
+            }
+            assertEq(Values, first.get(), caller);
+            assertEq({"logins": (id, id2), "requests": (id2,)}, handler.take((id, id2)), caller + ": the call");
+            code c = readers{caller};
+            assertEq(Values, c(prov, "second"), caller);
+            assertEq({"logins": (), "requests": (id2,)}, handler.take((id, id2)), caller + ": the next call");
+        }
+    }
+
+    copyTest() {
+        foreach string caller in (keys readers) {
+            string id = newId();
+            AbstractDataProvider prov = provider(id);
+            Call first = startHeld(caller, prov, id);
+            {
+                on_exit first.release.push(True);
+                code c = readers{caller};
+                Call second(auto sub () { return c(prov.copy(), "second"); });
+                assertEq(Values, second.get(), caller);
+            }
+            assertEq(Values, first.get(), caller);
+            assertEq({"logins": (id, id), "requests": (id, id)}, handler.take(id), caller);
+        }
+    }
+
+    failedTest() {
+        foreach string caller in (keys readers) {
+            string id = newId();
+            AbstractDataProvider prov = provider(id);
+            Call first = startHeld(caller, prov, id);
+            code c = readers{caller};
+            Call second(auto sub () { return c(prov, "second"); });
+            first.release.push(False);
+            assertRegex("HTTP status code 400", first.get(), caller);
+            assertEq(Values, second.get(), caller + ": the call that waited");
+            assertEq(Values, c(prov, "third"), caller + ": the next call");
+            assertEq({"logins": (id, id), "requests": (id, id)}, handler.take(id), caller);
+        }
+    }
+
+    cancelledTest() {
+        foreach string caller in (keys readers) {
+            string id = newId();
+            AbstractDataProvider prov = provider(id);
+            Call first = startHeld(caller, prov, id);
+            on_exit first.release.push(True);
+            cancel_thread(first.tid);
+            assertRegex("CANCEL", first.get(), caller);
+            code c = readers{caller};
+            Call second(auto sub () { return c(prov, "second"); });
+            assertEq(Values, second.get(), caller);
+            assertEq({"logins": (id, id), "requests": (id,)}, handler.take(id), caller);
+        }
+    }
+
+    #! The host's resolver, which the module asks when it creates a client, reads a value list of the same provider
+    nestedTest() {
+        string id = newId();
+        AbstractDataProvider prov = provider(id);
+        auto inner;
+        on_exit remove hook;
+        hook = sub () { inner = read(prov, "second"); };
+        assertEq(Values, read(prov, "first"));
+        assertEq(Values, inner);
+        assertEq(Values, read(prov, "third"));
+        hash<auto> got = handler.take(id);
+        assertEq((id, id, id), got.requests);
+        # the inner call has a client of its own, which is not kept
+        assertEq((id, id), got.logins);
+    }
+
+    #! Nothing remains of the calls of tenants whose logins failed
+    manyTest() {
+        string id = newId();
+        AbstractDataProvider prov = provider(id);
+        NormalMember creations = Class::forName(
+            "TypeScriptActionInterface::TypeScriptActionDataProviderBase").getNormalMember("creations");
+        const int Count = 12;
+        for (int i = 0; i < Count; ++i) {
+            code c = reader("many-" + i);
+            handler.refuseNext(id);
+            string err;
+            try {
+                c(prov, "first");
+            } catch (hash<ExceptionInfo> ex) {
+                err = ex.err + ": " + ex.desc;
+            }
+            assertRegex("HTTP status code 400", err);
+            assertEq(1, creations.getValue(prov).size(), "after " + (i + 1));
+        }
+        assertEq(Values, read(prov, "first"));
+        assertEq(0, creations.getValue(prov).size());
+    }
+
+    #! Only the main system updates the connection of an event data provider
+    eventTest() {
+        foreach bool uncontrolled in (False, True) {
+            Program p = program("a", uncontrolled);
+            assertEq(!uncontrolled, p.callFunction("restricted"));
+            TypeScriptAppRestConnection conn = connection(newId());
+            AbstractDataProvider prov = conn.getDataProvider().getChildProviderEx("events");
+            RestClient::RestClient client({"url": rest_url}, True);
+            assertThrows("TS-TENANT-ERROR", "cannot update the connection", \p.callFunction(),
+                ("update", prov, conn, client));
+        }
+    }
+}
+%else
+class KeptClientLoginTest inherits QUnit::Test {
+    constructor() : Test("KeptClientLogin", "1.0", \ARGV) {
+        addTestCase("skipped", sub () { testSkip("a required module is not available"); });
+        set_return_value(main());
+    }
+}
+%endif
