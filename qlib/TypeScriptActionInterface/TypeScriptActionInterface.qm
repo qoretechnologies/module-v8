@@ -53,7 +53,7 @@
 %requires uuid
 
 module TypeScriptActionInterface {
-    version = "1.3";
+    version = "1.4";
     desc = "User module providing an API for Qore DataProvider app actions in TypeScript";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -569,6 +569,13 @@ rest_modifiers: {
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
+    @section TypeScriptActionInterface_v1_4 TypeScriptActionInterface v1.4
+    - an app is registered in one step at the end of its start: a start that is stopped or fails no longer leaves a part
+      of the app registered, a removed or replaced app is no longer registered by a start that began before, and an app
+      of other code with the same name stays registered; see @ref typescriptactioninterface_failed_apps
+    - a caller that is stopped while an action is registered no longer makes the action unavailable, or the next start of
+      the app fail
+
     @section TypeScriptActionInterface_v1_3 TypeScriptActionInterface v1.3
     - an app that declares I/O that the sandbox does not control (\c external_io without \c sandbox_aware) refuses
       sandboxed code its connections, data providers and actions with \c APP-SANDBOX-ACCESS-DENIED, however the app was
@@ -739,11 +746,6 @@ rest_modifiers: {
       action that it names; before, it also registered the other pending actions of the app
 
     @section typescriptactioninterfaceupcoming Upcoming release
-    - an app is registered in one step at the end of its start: a start that is stopped or fails no longer leaves a part
-      of the app registered, a removed or replaced app is no longer registered by a start that began before, and an app
-      of other code with the same name stays registered; see @ref typescriptactioninterface_failed_apps
-    - a caller that is stopped while an action is registered no longer makes the action unavailable, or the next start of
-      the app fail
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)

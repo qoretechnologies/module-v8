@@ -214,7 +214,7 @@ public hashdecl TsTenantPollResult {
     call that does not need it is made without it.  The provider context of the calling thread
     (DataProvider::DataProviderContextHelper) is not used in a call.
 
-    @since TypeScriptActionInterface 2.2
+    @since TypeScriptActionInterface 1.1.1
 */
 public class TenantActionRunner {
     public {
