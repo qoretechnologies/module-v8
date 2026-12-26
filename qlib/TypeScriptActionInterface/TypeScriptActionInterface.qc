@@ -1340,7 +1340,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the server is
         process-wide and runs the calls of every caller
         @throw TS-SERVER-ERROR the program has ended and the server was used: it started on demand, or it ran then;
-        the server is not started again (see @ref typescriptactioninterface_process_server)
+        the server is not started again (see @ref typescriptactioninterface_process_server); or the server starts on
+        demand and is being shut down (see shutdownServer())
     */
     static bool checkServer() [dom=PROCESS_CONTROL] {
         # the server is process-wide (qoretechnologies/qore#7185)
@@ -1356,7 +1357,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
         @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the server is
         process-wide and runs the calls of every caller
-        @throw TS-SERVER-ERROR the process is ending: the server was shut down when the program ended
+        @throw TS-SERVER-ERROR the process is ending: the server was shut down when the program ended; or the server is
+        being shut down (see shutdownServer())
     */
     static bool startServer() [dom=PROCESS_CONTROL] {
         # the server is process-wide (qoretechnologies/qore#6749)
@@ -1379,6 +1381,14 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         the server down itself when the program ends; a host that ends the process on a signal can call this method
         from its own signal handler first (see @ref typescriptactioninterface_process_server)
 
+        The method returns when the server's processes have ended, also when another thread is shutting the server down
+        (it waits for that shutdown then).  Meanwhile, as an observer of an event of the server can make calls, a call
+        of the host's code that would start the server on demand, and startServer(), are refused with
+        \c TS-SERVER-ERROR, and, in an explicit shutdown, the other calls of the host's code run in the host's own
+        process (at the end of the program, they are refused when the server ran then; see checkServer()).  An
+        observer of an event of the server must not call this method, as the shutdown waits for the observer to
+        return
+
         @param signal ignored; earlier versions of the module set the method up as their signal handler
 
         @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the server is
@@ -1388,6 +1398,19 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         # the server is process-wide (qoretechnologies/qore#6749)
         TsaiProcessState::checkHostScope("shut down the TypeScript action process server");
         TsaiProcessState::shutdownServer(signal);
+    }
+
+    #! Sets the code that shutdownServer() calls in debug mode each time before it waits for the deletion of the server
+    #! in another thread (for tests)
+    /** The hook is called with the server lock held; it must not use the server
+
+        @param hook the code to call, or @ref nothing to remove it
+
+        @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code
+    */
+    static setTestServerShutdownWaitHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action process server");
+        TsaiProcessState::test_shutdown_wait_hook = hook;
     }
 
     #! Returns the first registered JavaScriptProgramPool, if any

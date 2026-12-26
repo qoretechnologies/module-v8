@@ -209,9 +209,12 @@ api.registerApp({ ...myApp, external_io: true });
     ends with its own exit status; afterwards the server cannot be started again, and a call that the program's
     threads make then, which would have gone to the server, is refused with \c TS-SERVER-ERROR: the code of an app
     never runs in the host's own process instead.  A program that does not start the server on demand, and whose
-    server did not run when it ended, runs such calls itself, as before its end.  A child process ends by itself when
-    its host ends in any way, also by a signal, as it sees the end of its connection.  A host that ends the process
-    from its own signal handler can shut the server down first:
+    server did not run when it ended, runs such calls itself, as before its end.  An observer of an event of the
+    server can make calls while the server is being shut down, which waits for the observer: such a call gets its
+    answer, as described for
+    @ref TypeScriptActionInterface::TypeScriptActionInterface::shutdownServer() "shutdownServer()".  A child process
+    ends by itself when its host ends in any way, also by a signal, as it sees the end of its connection.  A host that
+    ends the process from its own signal handler can shut the server down first:
 
     @code{.py}
 set_signal_handler(SIGTERM, sub (int sig) {
@@ -767,6 +770,12 @@ rest_modifiers: {
       \c SIGTERM and \c SIGINT do), and a program that started the server ends at its end, as the server is shut
       down then; a call made after that, which would have gone to the server, is refused with
       \c TS-SERVER-ERROR; see @ref typescriptactioninterface_process_server
+    - @b Behaviour @b change:
+      @ref TypeScriptActionInterface::TypeScriptActionInterface::shutdownServer() "shutdownServer()" returns when an
+      observer of an event of the server makes a call while the server is shut down; before, the shutdown and the
+      call waited for each other without end; while the server is shut down, a call that would start it on demand,
+      and @ref TypeScriptActionInterface::TypeScriptActionInterface::startServer() "startServer()", are refused with
+      \c TS-SERVER-ERROR, where they waited for the shutdown before
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)

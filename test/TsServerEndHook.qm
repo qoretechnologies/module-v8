@@ -31,6 +31,9 @@ public class TsServerEndHook {
         static int waiting = 0;
         #! released by the hook, once for each waiting thread
         static Queue released();
+        #! if set, the hook gives its lines to this Queue instead of printing them, and then NOTHING: for a thread
+        #! with a pending cancellation, whose writes to its output are cancellation check points (no thread waits then)
+        static *Queue report;
     }
 
     #! Waits until the exit hook has run
@@ -40,6 +43,12 @@ public class TsServerEndHook {
 
     #! Prints a line for the test and releases each thread that waits
     static exitHook() {
+        if (*Queue q = TsServerEndHook::report) {
+            q.push("hook");
+            q.push(sprintf("hook: cancellation pending %y", thread_cancelled()));
+            q.push();
+            return;
+        }
         stdout.printf("host: hook\n");
         stdout.sync();
         for (int i = 0; i < TsServerEndHook::waiting; ++i) {
