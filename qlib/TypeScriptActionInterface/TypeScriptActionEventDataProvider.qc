@@ -253,8 +253,12 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
     /** @param conn the new AbstractConnection object
         @param connobj the new connection object itself (ex: RestClient for a "rest" connection)
 
-        @throw TS-TENANT-ERROR the calling code is a tenant's (TenantActionRunner::isTenantCode()); the host updates the
-        connection
+        The event function is started again with the new connection, which sandboxed code cannot do.  So a tenant's
+        code is refused before anything changes, whatever connection it gives: the provider keeps its connection, and
+        its events go on.  Such code gives a provider that generates no events its own connection with setConnection()
+
+        @throw TS-TENANT-ERROR the calling code is a tenant's (it is restricted, or its sandbox has an isolation
+        domain); the host updates the connection
     */
     updateConnectionObjects(object conn, object connobj) {
         if (TenantActionRunner::isTenantCode()) {

@@ -11,6 +11,22 @@
 
 %prepend-module-path "${SCRIPT_DIR}/../qlib"
 
+#! Keeps the events of a provider
+class EventObserver inherits DataProvider::Observer {
+    public {
+        Queue q();
+    }
+
+    update(string event_id, hash<auto> data_) {
+        q.push(data_);
+    }
+
+    #! Returns the next event
+    hash<auto> next() {
+        return q.get(1m);
+    }
+}
+
 %requires QUnit
 %requires FsUtil
 %requires HttpServer
@@ -113,6 +129,9 @@ hash<auto> sub attempt(code c) {
     } catch (hash<ExceptionInfo> ex) {
         return {'err': ex.err, 'desc': ex.desc, 'arg': ex.arg};
     }
+}
+sub updateEvents(DataProvider::AbstractDataProvider prov, object conn) {
+    prov.updateConnectionObjects(conn, conn.get(False));
 }
 hash<auto> sub call(DataProvider::AbstractDataProvider prov, auto req) {
     return attempt(auto sub () { return prov.doRequest(req); });
@@ -230,6 +249,11 @@ sub giveHost(DataProvider::AbstractDataProvider prov, object conn) {
 # gives a provider a connection of another class, which has no owner
 sub giveOther(DataProvider::AbstractDataProvider prov, string url) {
     prov.setConnection(new RestClient::RestConnection({'name': 'host', 'url': url}));
+}
+# gives a running event provider a connection of another class and its client
+sub updateOther(DataProvider::AbstractDataProvider prov, string url) {
+    object conn = new RestClient::RestConnection({'name': 'host', 'url': url});
+    prov.updateConnectionObjects(conn, conn.get(False));
 }
 object sub copyOther(DataProvider::AbstractDataProvider prov, string url) {
     return cast<TypeScriptActionInterface::TypeScriptActionDataProviderBase>(prov).copyForConnection(
@@ -349,6 +373,8 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
                         \hostFunctionTest(), (i.value, form, i.key != "a workspace's code" && Forms{form}[2]));
                 }
                 addTestCase(sprintf("%s: a thread of %s", mode, i.key), \workspaceThreadTest(), i.value);
+                addTestCase(sprintf("%s: %s gives an event provider of the main system a connection", mode, i.key),
+                    \eventConnectionTest(), i.value);
                 foreach string cls in (keys OwnProviders) {
                     addTestCase(sprintf("%s: a provider of a class of %s that inherits %s, used by the main system's "
                         "code", mode, i.key, cls), \ownProviderTest(), (i.value, cls));
@@ -452,8 +478,14 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
     action('converted', convert);
     api.registerAction({app, action: 'events', display_name: 'e', short_desc: 'e', desc: 'e', action_code: 1,
         event_info: {desc: 'e', type: {type: 'hash', fields: {n: {type: 'int', display_name: 'n', short_desc: 'n',
-            desc: 'n'}}}},
-        event_function: async () => {}});
+            desc: 'n'}, conn: {type: 'string', display_name: 'c', short_desc: 'c', desc: 'c'}}}},
+        event_function: async (ctx, update, should_stop) => {
+            // the event tells for which connection the function runs
+            for (let n = 1; !should_stop(); ++n) {
+                update({n, conn: ctx.conn_name});
+                await new Promise((ok) => setTimeout(ok, 10));
+            }
+        }});
     // an app whose I/O a sandbox does not control
     const open_app = app + '-open';
     api.registerApp({name: open_app, display_name: 'O', short_desc: 'O', desc: 'O', groups: ['Other'],
@@ -869,6 +901,59 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
         hash<auto> h = main_system.callFunction("callEntry", prov);
         assertEq("full", h.v.where, sprintf("%y", h));
         assertEq(before + 1, requests());
+    }
+
+    #! A workspace changes neither the connection of an event provider that it was lent nor the running events
+    eventConnectionTest(code sandbox) {
+        Program workspace(ServerOptions);
+        map workspace.loadModule($1), ("DataProvider", "ConnectionProvider", "RestClient",
+            "TypeScriptActionInterface");
+        workspace.parse(OwnProviderCode + CallerCode, "workspace");
+        workspace.setSandboxManager(sandbox("a"));
+
+        object events = provider("events");
+        EventObserver observer();
+        events.registerObserver(observer);
+        events.observersReady();
+        on_exit events.stopEvents();
+        assertEq("host", observer.next().conn);
+        hash<auto> h = workspace.callFunction("makeProvider", {"name": "own", "url": "tsrest-" + App + "://"
+            + url.substr(8), "opts": {"token": "made-up", "ssl_verify_cert": False}});
+        assertNothing(h.err, h.desc);
+        object own = h.v.getConnection();
+        foreach hash<auto> i in ({
+            "another connection of the main system": ("updateEvents", provider("function", "other").getConnection()),
+            "a connection of another class": ("updateOther", "rest" + url.substr(5)),
+            "the workspace's own connection": ("updateEvents", own),
+        }.pairIterator()) {
+            *hash<ExceptionInfo> error;
+            try {
+                workspace.callFunction(i.value[0], events, i.value[1]);
+            } catch (hash<ExceptionInfo> ex) {
+                error = ex;
+            }
+            assertEq({"err": "TS-TENANT-ERROR", "conn": "host", "active": True},
+                {"err": error.err, "conn": events.getConnection().name, "active": events.isActive()},
+                i.key + ": " + error.desc);
+            # the same run goes on: the numbers of its events have no gap
+            int n = observer.next().n;
+            assertEq(n + 1, observer.next().n, i.key);
+        }
+
+        # the host gives the provider another connection: the events of the new run come with it
+        object conn = provider("function", "other").getConnection();
+        events.updateConnectionObjects(conn, conn.get(False));
+        assertEq("other", events.getConnection().name);
+        assertTrue(events.isActive());
+        while (observer.next().conn != "other") {
+            # the queue still has events of the first run, which has ended
+        }
+
+        # a workspace gives a provider of its connection another connection of its own
+        object given = own.getDataProvider().getChildProviderEx("events");
+        workspace.callFunction("giveHost", given, own.copy());
+        assertEq("own", given.getConnection().name);
+        assertFalse(given.isActive());
     }
 
     #! Code of a module of a workspace's own, which the main system's code calls

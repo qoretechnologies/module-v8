@@ -240,6 +240,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         which refuses code that is sandboxed or acts for sandboxed code an object that its sandbox did not create, as
         a copy keeps the provenance of the object that it copies (qoretechnologies/qore#6842)
 
+        Unlike setConnection(), this takes any connection that the calling code holds, as each connection of an app
+        gives such providers itself (TypeScriptAppRestConnection::getDataProvider()).  The provider that is copied does
+        not change; the owner of the connection decides how the calls of the copy are made
+
         @param conn the connection for the copy, if any
 
         @return the copy
