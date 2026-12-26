@@ -5,6 +5,10 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - Fixed a bug where the actions that search contacts, companies, deals, tickets, products, leads, users and custom
+      objects in HubSpot were refused with every sort order and without the option \c sorts; HubSpot applies only one sort
+      order to a search, so more than one is refused before the request is sent, and the direction is ascending if none is
+      given (<a href="https://github.com/qoretechnologies/qore/issues/10090">issue 10090</a>)
     - @b Behaviour @b change: an update or a delete of records through a table of a TypeScript app is refused with the
       error \c APP-TABLE-CONDITION-UNSUPPORTED before anything is changed, with and without a condition; use one of the
       app's single actions instead, if it has one; this applies to every TypeScript app, also to an app that an

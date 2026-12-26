@@ -1,0 +1,176 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# The search actions of HubSpot's eight objects with a sort order, without the option and with an empty list: what arrives
+# at the service.
+# Run with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT set to the built catalogue (ts/dist/index.js) and
+# QORE_HUBSPOT_SCHEMA_SNAPSHOT set to a schema snapshot.
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%include ShippedAppTest.qc
+
+%exec-class HubspotSearchSortsTest
+
+class HubspotService inherits ShippedAppService {
+    *hash<auto> getAnswer(string method, string path, auto data) {
+        if (path =~ /\/search$/) {
+            return {"total": 1, "results": ({"id": "1", "properties": {"email": "n"},
+                "createdAt": "2026-12-01T00:00:00Z", "updatedAt": "2026-12-01T00:00:00Z", "archived": False},)};
+        }
+        return {"results": ()};
+    }
+}
+
+public class HubspotSearchSortsTest inherits ShippedAppTest {
+    private {
+        #! the objects: the name in the action -> the name in the path of the search
+        const Objects = {
+            "companies": "companies",
+            "contacts": "contacts",
+            "deals": "0-3",
+            "leads": "leads",
+            "products": "products",
+            "tickets": "tickets",
+            "users": "users",
+            "objectType": "contacts",
+        };
+
+        #! the values of the option and what the service gets
+        const Sorts = (
+            {
+                "name": "an ascending order",
+                "sorts": ({"propertyName": "email", "direction": "ASCENDING"},),
+                "sent": ("email",),
+            },
+            {
+                "name": "a descending order",
+                "sorts": ({"propertyName": "createdate", "direction": "DESCENDING"},),
+                "sent": ("-createdate",),
+            },
+            {
+                "name": "an order without a direction",
+                "sorts": ({"propertyName": "email"},),
+                "sent": ("email",),
+            },
+            {
+                "name": "an empty list",
+                "sorts": (),
+                "sent": (),
+            },
+            {
+                "name": "a search without the option",
+                "sent": (),
+            },
+        );
+
+        #! values that are refused, with a part of the error's text
+        const WrongSorts = (
+            {
+                "sorts": ({"propertyName": "email"}, {"propertyName": "createdate"}),
+                "text": "\"sorts\".*only one",
+            },
+            {
+                "sorts": ({"propertyName": "email", "direction": "UP"},),
+                "text": "sorts",
+            },
+            {
+                "sorts": ({"propertyName": " ", "direction": "ASCENDING"},),
+                "text": "\"sorts\".*propertyName",
+            },
+            {
+                "sorts": ({"propertyName": "-email", "direction": "ASCENDING"},),
+                "text": "\"sorts\".*propertyName",
+            },
+            {
+                "sorts": ({"direction": "ASCENDING"},),
+                "text": "sorts",
+            },
+            {
+                "sorts": ("email",),
+                "text": "sorts",
+            },
+        );
+    }
+
+    constructor() : ShippedAppTest("HubspotSearchSorts", "hubspot", new HubspotService(),
+            "QORE_HUBSPOT_SCHEMA_SNAPSHOT") {
+        addTestCase("the search actions", \actionsTest());
+        foreach string caller in (callers) {
+            foreach hash<auto> s in (Sorts) {
+                addTestCase(sprintf("%s: what the service gets for %s", caller, s.name), \sortTest(), (caller, s));
+            }
+            addTestCase(caller + ": a wrong sort order", \wrongSortTest(), caller);
+        }
+        set_return_value(main());
+    }
+
+    #! Returns the names of the search actions by object
+    private hash<string, string> getSearchActions() {
+        return {} + map {($1.action =~ x/^post-crm-v3-objects-(.+)-search(?:_|$)/)[0]: $1.action},
+            DataProviderActionCatalog::getActions(app), $1.action =~ /^post-crm-v3-objects-.+-search(_|$)/;
+    }
+
+    # the call is made in a static method: a closure holds nothing of the test
+    private static code getSearchCall(string app, string caller, string action, hash<auto> req) {
+        return auto sub () {
+            return ShippedAppTest::getProvider(app, caller).getChildProviderEx(action).doRequest(req);
+        };
+    }
+
+    private hash<auto> search(string caller, string object_name, string action, hash<auto> opts) {
+        hash<auto> req = {
+            "filterGroups": ({"filters": ({"propertyName": "email", "operator": "EQ", "value": "n"},)},),
+            "properties": ("email",),
+            "limit": 10,
+            "after": "0",
+        } + opts;
+        if (object_name == "objectType") {
+            req.objectType = "contacts";
+        }
+        return run(caller, getSearchCall(app, caller, action, req));
+    }
+
+    actionsTest() {
+        checkCatalogue();
+        hash<string, string> actions = getSearchActions();
+        assertEq(sort(keys Objects), sort(keys actions));
+        foreach string action in (actions.iterator()) {
+            hash<auto> option = DataProviderActionCatalog::checkAppActionOptions(app, action).options.sorts;
+            assertFalse(option.required ?? False, action);
+            assertRegex("only one", option.desc ?? "", action);
+        }
+    }
+
+    sortTest(string caller, hash<auto> s) {
+        checkCatalogue();
+        foreach hash<auto> i in (getSearchActions().pairIterator()) {
+            hash<auto> h = search(caller, i.key, i.value, s{"sorts",});
+            string text = sprintf("%s %y: %y", i.value, s.sorts, h.error);
+            assertNothing(h.error, text);
+            assertEq((sprintf("/crm/v3/objects/%s/search", Objects{i.key}),), (map $1.path, h.requests), text);
+            assertEq({
+                "filterGroups": ({"filters": ({"propertyName": "email", "operator": "EQ", "value": "n"},)},),
+                "properties": ("email",),
+                "limit": 10,
+                "after": "0",
+                "sorts": s.sent,
+            }, h.requests[0].body, text);
+        }
+    }
+
+    #! other values are refused before a request is sent
+    wrongSortTest(string caller) {
+        checkCatalogue();
+        foreach hash<auto> i in (getSearchActions().pairIterator()) {
+            foreach hash<auto> s in (WrongSorts) {
+                hash<auto> h = search(caller, i.key, i.value, s{"sorts",});
+                string text = sprintf("%s %y", i.value, s.sorts);
+                assertRegex(s.text, h.error ?? "no error", text);
+                assertEq((), h.requests, text);
+            }
+        }
+    }
+}
