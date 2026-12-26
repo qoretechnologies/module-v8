@@ -7,7 +7,7 @@ import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-v
 import { createGoogleSheetsClient } from '../helpers/constants';
 import { getSheetRowsOptions } from '../helpers/get-sheet-rows-options';
 import { sheets_v4 } from '@googleapis/sheets';
-import { toColumnLetter } from './constants';
+import { quoteSheetTitle, toColumnLetter } from './constants';
 
 const options = {
   spreadsheet_id: {
@@ -93,7 +93,7 @@ const addSpreadsheetRows = QoreAppCreator.createLocalizedAction<
 
       const headerResponse = await sheetsClient.spreadsheets.values.get({
         spreadsheetId: spreadsheet_id,
-        range: `${sheetTitle}!1:1`,
+        range: `${quoteSheetTitle(sheetTitle)}!1:1`,
       });
 
       const headers = headerResponse.data.values?.[0] || [];
@@ -106,7 +106,7 @@ const addSpreadsheetRows = QoreAppCreator.createLocalizedAction<
 
       const dataResponse = await sheetsClient.spreadsheets.values.get({
         spreadsheetId: spreadsheet_id,
-        range: sheetTitle,
+        range: quoteSheetTitle(sheetTitle),
       });
 
       const lastRowIndex = dataResponse.data.values?.length || 1;
@@ -141,7 +141,7 @@ const addSpreadsheetRows = QoreAppCreator.createLocalizedAction<
 
         response = await sheetsClient.spreadsheets.values.update({
           spreadsheetId: spreadsheet_id,
-          range: `${sheetTitle}!A2:${toColumnLetter(headers.length)}${1 + rows.length}`,
+          range: `${quoteSheetTitle(sheetTitle)}!A2:${toColumnLetter(headers.length)}${1 + rows.length}`,
           valueInputOption: 'USER_ENTERED',
           requestBody: {
             values: valuesToAppend,
@@ -153,7 +153,7 @@ const addSpreadsheetRows = QoreAppCreator.createLocalizedAction<
       } else {
         response = await sheetsClient.spreadsheets.values.append({
           spreadsheetId: spreadsheet_id,
-          range: `${sheetTitle}!A${lastRowIndex + 1}`,
+          range: `${quoteSheetTitle(sheetTitle)}!A${lastRowIndex + 1}`,
           valueInputOption: 'USER_ENTERED',
           insertDataOption: 'INSERT_ROWS',
           requestBody: {

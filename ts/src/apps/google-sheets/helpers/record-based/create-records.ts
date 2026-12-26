@@ -1,6 +1,7 @@
 import { TQoreCreateRecordsFunction } from '@qoretechnologies/ts-toolkit';
 import { mapColumnFormatToObject } from '../../../../global/helpers';
 import { GoogleSheetsError } from '../../constants';
+import { quoteSheetTitle } from '../../actions/constants';
 import { getGoogleSheetsRecordCallValues, getGoogleSheetsTableIdByName } from './constants';
 import { checkGoogleSheetsColumns } from '../check-columns';
 import { createGoogleSheetsClient } from '../constants';
@@ -48,7 +49,7 @@ export const createGoogleSheetsRecords: TQoreCreateRecordsFunction = async (
 
     const headerResponse = await sheetsClient.spreadsheets.values.get({
       spreadsheetId,
-      range: `${sheetTitle}!1:1`,
+      range: `${quoteSheetTitle(sheetTitle)}!1:1`,
     });
 
     const headers = headerResponse.data.values?.[0] || [];
@@ -62,7 +63,7 @@ export const createGoogleSheetsRecords: TQoreCreateRecordsFunction = async (
 
     const dataResponse = await sheetsClient.spreadsheets.values.get({
       spreadsheetId,
-      range: sheetTitle,
+      range: quoteSheetTitle(sheetTitle),
     });
 
     const lastRowIndex = dataResponse.data.values?.length || 1;
@@ -73,7 +74,7 @@ export const createGoogleSheetsRecords: TQoreCreateRecordsFunction = async (
 
     await sheetsClient.spreadsheets.values.append({
       spreadsheetId,
-      range: `${sheetTitle}!A${lastRowIndex + 1}`,
+      range: `${quoteSheetTitle(sheetTitle)}!A${lastRowIndex + 1}`,
       valueInputOption: 'USER_ENTERED',
       insertDataOption: 'INSERT_ROWS',
       requestBody: {

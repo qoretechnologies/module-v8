@@ -1,6 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
+import { quoteSheetTitle, toColumnLetter } from './constants';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
 import { createGoogleSheetsClient } from '../helpers/constants';
 import { sheets_v4 } from '@googleapis/sheets';
@@ -110,7 +111,7 @@ const createWorksheet = QoreAppCreator.createLocalizedAction<typeof options>({
       if (headers.length > 0) {
         await sheetsClient.spreadsheets.values.update({
           spreadsheetId: spreadsheet_id,
-          range: `${title}!A1:${String.fromCharCode(65 + headers.length - 1)}1`,
+          range: `${quoteSheetTitle(title)}!A1:${toColumnLetter(headers.length)}1`,
           valueInputOption: 'RAW',
           requestBody: {
             values: [headers],

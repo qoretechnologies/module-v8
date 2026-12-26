@@ -6,7 +6,7 @@ import { createGoogleSheetsClient } from '../helpers/constants';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
 import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-values';
 import { getSheetRowsOptions } from '../helpers/get-sheet-rows-options';
-import { toColumnLetter } from './constants';
+import { quoteSheetTitle, toColumnLetter } from './constants';
 
 const options = {
   spreadsheet_id: {
@@ -114,7 +114,7 @@ const updateSpreadsheetRows = QoreAppCreator.createLocalizedAction<
 
       const headerResponse = await sheetsClient.spreadsheets.values.get({
         spreadsheetId: spreadsheet_id,
-        range: `${sheetTitle}!1:1`,
+        range: `${quoteSheetTitle(sheetTitle)}!1:1`,
       });
 
       const headers = headerResponse.data.values?.[0] || [];
@@ -127,7 +127,7 @@ const updateSpreadsheetRows = QoreAppCreator.createLocalizedAction<
 
       const dataResponse = await sheetsClient.spreadsheets.values.get({
         spreadsheetId: spreadsheet_id,
-        range: sheetTitle,
+        range: quoteSheetTitle(sheetTitle),
       });
 
       const allRows = dataResponse.data.values || [];
@@ -157,7 +157,7 @@ const updateSpreadsheetRows = QoreAppCreator.createLocalizedAction<
           const columnLetter = toColumnLetter(headerIndex + 1);
 
           batchUpdateRequests.push({
-            range: `${sheetTitle}!${columnLetter}${rowIndex}`,
+            range: `${quoteSheetTitle(sheetTitle)}!${columnLetter}${rowIndex}`,
             values: [[rowData[key]]],
           });
         }

@@ -4,6 +4,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { GoogleSheetsError } from '../constants';
+import { quoteSheetTitle } from '../actions/constants';
 import { createGoogleSheetsClient } from './constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 
@@ -40,7 +41,7 @@ export const getGoogleSheetHeadersAllowedValues: TQoreGetAllowedValuesFunction<
 
     const headersResponse = await sheetsClient.spreadsheets.values.get({
       spreadsheetId: spreadsheet_id,
-      range: `${sheetTitle}!1:1`,
+      range: `${quoteSheetTitle(sheetTitle)}!1:1`,
     });
 
     const headers = headersResponse.data.values?.[0] || [];

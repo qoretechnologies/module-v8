@@ -1,5 +1,6 @@
 import { TQoreUpdateRecordsFunction } from '@qoretechnologies/ts-toolkit';
 import { GoogleSheetsError } from '../../constants';
+import { quoteSheetTitle } from '../../actions/constants';
 import { createGoogleSheetsClient } from '../constants';
 import {
   columnIndexToLetter,
@@ -52,7 +53,7 @@ export const updateGoogleSheetsRecords: TQoreUpdateRecordsFunction = async (
 
     const headerResponse = await sheetsClient.spreadsheets.values.get({
       spreadsheetId,
-      range: `${sheetTitle}!1:1`,
+      range: `${quoteSheetTitle(sheetTitle)}!1:1`,
     });
 
     const headers = headerResponse.data.values?.[0] || [];
@@ -88,7 +89,7 @@ export const updateGoogleSheetsRecords: TQoreUpdateRecordsFunction = async (
     for (const rowId of rowIds) {
       for (const column of columnsToUpdate) {
         updateData.push({
-          range: `${sheetTitle}!${column.columnLetter}${rowId}`,
+          range: `${quoteSheetTitle(sheetTitle)}!${column.columnLetter}${rowId}`,
           values: [[column.value]],
         });
       }

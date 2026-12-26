@@ -6,6 +6,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
+import { quoteSheetTitle } from './constants';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
 import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-values';
 import { createGoogleSheetsClient } from '../helpers/constants';
@@ -131,7 +132,7 @@ const formatSpreadsheetRows = QoreAppCreator.createLocalizedAction<typeof option
 
       const dataResponse = await sheetsClient.spreadsheets.values.get({
         spreadsheetId: spreadsheet_id,
-        range: sheetTitle,
+        range: quoteSheetTitle(sheetTitle),
       });
 
       const sheetData = dataResponse.data.values || [];

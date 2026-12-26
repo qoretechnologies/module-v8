@@ -770,6 +770,8 @@ rest_modifiers: {
     - a record with a value for a column that the sheet does not have is refused in the tables of the Google Sheets app
       before anything is written; before, the value was lost.  The actions that add and update rows check the columns of
       the sheet as well
+    - the tables and the actions of the Google Sheets app work with a sheet whose title has spaces or punctuation or is
+      like the name of a cell, such as \c Q1, and a worksheet can be created with more than 26 columns
     - a redirect of an app's server to another origin does not get the headers that the connection's options
       \c headers and \c ping_headers have, and errors and logs do not show their values (see
       @ref typescriptactioninterface_connection_headers)

@@ -82,12 +82,12 @@ describe('The sheet option of the Google Sheets tables', () => {
     [
       'create',
       (ctx, opts) => createGoogleSheetsRecords(ctx, { Name: ['a'], Stock: ['5'] }, opts),
-      (title) => `append ${title}!A3 [["a","5"]]`,
+      (title) => `append '${title}'!A3 [["a","5"]]`,
     ],
     [
       'update',
       (ctx, opts) => updateGoogleSheetsRecords(ctx, { Stock: '5' }, rows, opts),
-      (title) => `update ${title}!B2 [["5"]]`,
+      (title) => `update '${title}'!B2 [["5"]]`,
     ],
     ['delete', (ctx, opts) => deleteGoogleSheetsRecords(ctx, rows, opts), (_title, id) => `delete ${id}`],
   ];
@@ -123,7 +123,7 @@ describe('The sheet option of the Google Sheets tables', () => {
     const found = await next(context, 100);
     expect(found).toMatchObject({ _rowId: [2], Name: ['n'], Stock: ['1'] });
     expect(requests.length).toBeGreaterThan(0);
-    expect(requests.every((r) => r.startsWith('get Second!'))).toBe(true);
+    expect(requests.every((r) => r.startsWith("get 'Second'!"))).toBe(true);
   });
 
   it('search without a sheet is refused before any request', async () => {
