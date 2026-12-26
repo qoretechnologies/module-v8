@@ -181,6 +181,11 @@ is still the one that the step registered, and it is pending again if it was pen
 app that is not a dynamic one when it refuses an action of it; the app counts as failed, and the next start registers
 the rest.
 
+An action that is registered after the step, when it is first used, is stored by the catalogue without a stop in between
+(`registerActions()`), and an error that ends its registration because the caller was stopped keeps its code: the
+catalogue tries such a registration again with the next use, and takes another error for a lasting failure of the
+action.
+
 `AppChangeHelper` keeps other threads from a step or a removal of the same app meanwhile. The step takes the lock of the
 connection schemes and that of the catalogue one after the other and never holds both; the writer of the provider index
 takes the first and then the second. A change of the catalogue calls its listeners on the thread of the step, so a stop
@@ -218,7 +223,8 @@ The type of a request or a response only describes an action and stays readable.
 
 Tests: `test/ts-failed-app.qtest`, `test/ts-app-first-use.qtest`, `test/ts-app-last-step.qtest`,
 `test/ts-app-stopped-start.qtest`, `test/ts-app-stopped-workspace.qtest`, `test/ts-app-stopped-twice-*.qtest`,
-`test/ts-app-first-load.qtest`, `test/ts-app-module-load.qtest`.
+`test/ts-app-next-use-*.qtest`, `test/ts-app-first-load.qtest`, `test/ts-app-module-load.qtest`,
+`test/ts-app-stored-action.qtest`.
 
 ## Transparency acceptance test
 

@@ -4059,7 +4059,9 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         # the action is registered with its provider or not at all: a provider that stayed without its action would
         # refuse each later registration of the action
         on_error defer_thread_cancel(\TypeScriptActionInterface::removeActionProvider(), action.app, action.action);
-        DataProviderActionCatalog::registerAction(cast<hash<DataProviderActionInfo>>(action));
+        # registered as a list, whose actions the catalogue stores without a stop in between: a stop in the store of a
+        # single action would leave the action out of the list of its connection scheme
+        DataProviderActionCatalog::registerActions((cast<hash<DataProviderActionInfo>>(action),));
     }
 
     #! Reports that an action could not be registered
@@ -4080,7 +4082,16 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
     }
 
     #! Registers an action as waiting again after its registration failed
+    /** An action that a stop met after it was stored is registered, and does not wait: the next use would register it
+        again, which its provider refuses
+    */
     private:internal static restoreWaitingAction(string app, string action, hash<ActionInfo> info) {
+        if (TypeScriptActionInterface::isActionRegistered(app, action)) {
+            if (!actionmap{app}) {
+                remove actionmap{app};
+            }
+            return;
+        }
         actionmap{app}{action} = info;
     }
 
@@ -4194,8 +4205,10 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
 
         hash<DataProviderAppInfo> app;
         {
-            on_error rethrow "TYPESCRIPT-ACTION-ERROR", sprintf("Error registering action %y: %s: %s", action.action,
-                $1.err, $1.desc);
+            on_error if (!TypeScriptActionInterface::isStopOrLimitError($1)) {
+                rethrow "TYPESCRIPT-ACTION-ERROR", sprintf("Error registering action %y: %s: %s", action.action,
+                    $1.err, $1.desc);
+            }
             app = TypeScriptActionInterface::getAppForRegistration(action.app);
         }
         string appname = action.app.lwr();
@@ -4266,8 +4279,10 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                     "\"event_info.desc\" attribute; got type %y; expecting \"string\"", action.app,
                     action.action, event.desc.fullType());
             }
-            on_error rethrow "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y has an invalid \"event_info\" "
-                "attribute: %s: %s", action.app, action.action, $1.err, $1.desc);
+            on_error if (!TypeScriptActionInterface::isStopOrLimitError($1)) {
+                rethrow "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y has an invalid \"event_info\" "
+                    "attribute: %s: %s", action.app, action.action, $1.err, $1.desc);
+            }
 
             event_info = <DataProviderMessageInfo>{
                 "desc": event.desc,
@@ -5327,8 +5342,11 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             }
             hash<RestGetAllowedValuesInfo> info;
             {
-                on_error rethrow "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y option %y has an invalid "
-                    "\"rest_get_allowed_values\" attribute: %s: %s", action.app, action.action, key, $1.err, $1.desc);
+                on_error if (!TypeScriptActionInterface::isStopOrLimitError($1)) {
+                    rethrow "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y option %y has an invalid "
+                        "\"rest_get_allowed_values\" attribute: %s: %s", action.app, action.action, key, $1.err,
+                        $1.desc);
+                }
                 info = cast<hash<RestGetAllowedValuesInfo>>(rest_get_allowed_values);
             }
             if (*hash<auto> missing = (RestGetAllowedValuesRequiredKeys - keys info)) {
@@ -5356,9 +5374,11 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             }
             hash<RestGetAllowedValuesInfo> info;
             {
-                on_error rethrow "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y option %y has an invalid "
-                    "\"rest_get_element_allowed_values\" attribute: %s: %s", action.app, action.action, key, $1.err,
-                    $1.desc);
+                on_error if (!TypeScriptActionInterface::isStopOrLimitError($1)) {
+                    rethrow "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y option %y has an invalid "
+                        "\"rest_get_element_allowed_values\" attribute: %s: %s", action.app, action.action, key, $1.err,
+                        $1.desc);
+                }
                 info = cast<hash<RestGetAllowedValuesInfo>>(rest_get_element_allowed_values);
             }
             if (*hash<auto> missing = (RestGetAllowedValuesRequiredKeys - keys info)) {
