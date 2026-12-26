@@ -1061,9 +1061,15 @@ public class TypeScriptAppRestClient inherits RestClient {
         token endpoint authentication options. A separate client isolates both paths from token
         refresh, persistence callbacks and logging. There is no fallback between the two paths.
 
+        The request has the token in it, and a direct one has the client secret as well, so it is sent only to an
+        address that starts with \c "https://". With \c oauth2_alt_token_url configured, this applies to both
+        addresses, as the alternate service sends the token on to \a introspection_url. A server on this host is
+        accepted without encryption, as for a token request of @ref RestClient::RestClient "RestClient".
+
         @return provider metadata; the caller must validate activity and provider-specific scopes
         @throw OAUTH2-INTROSPECTION-ERROR configuration, signing, transport, or response failure;
-            the exception contains no request or response data
+            the exception contains no request or response data; if an address is not encrypted, nothing is sent, and
+            the description names the option or argument with the address
         @note Configure endpoints and signing before using or copying clients. A signer shared by
             concurrently used clients must be thread safe. Activity and scope formats are provider-specific.
         @par Example
@@ -1084,6 +1090,7 @@ hash<auto> metadata = client.introspectOAuth2Token(
             throw "OAUTH2-INTROSPECTION-ERROR", "Token introspection requires an endpoint, token and client ID, "
                 "and either client credentials or an alternate endpoint with a configured request signer.";
         }
+        *string refusal;
         try {
             hash<auto> request = {
                 "client_id": oauth.oauth2_client_id,
@@ -1108,6 +1115,13 @@ hash<auto> metadata = client.introspectOAuth2Token(
             } else {
                 request.client_secret = oauth.oauth2_client_secret;
             }
+            refusal = delegated
+                ? getUnencryptedIntrospectionError(oauth.oauth2_alt_token_url, "oauth2_alt_token_url", request)
+                : getUnencryptedIntrospectionError(introspection_url, "introspection_url");
+            if (refusal) {
+                throw "OAUTH2-INTROSPECTION-ERROR";
+            }
+            # this client uses no proxy
             RestClient inspector({
                 "url": delegated ? oauth.oauth2_alt_token_url : introspection_url,
                 "data": "url",
@@ -1125,8 +1139,44 @@ hash<auto> metadata = client.introspectOAuth2Token(
             }
             return metadata;
         } catch () {
-            throw "OAUTH2-INTROSPECTION-ERROR", "Cannot retrieve token metadata. Check the introspection "
+            throw "OAUTH2-INTROSPECTION-ERROR", refusal ?? "Cannot retrieve token metadata. Check the introspection "
                 "endpoint, credentials or request signer, service support, and connectivity.";
+        }
+    }
+
+    #! Returns why an introspection request is not sent, if a server would get the token without encryption
+    /** @param url the address that the request is sent to
+        @param name the name of the option or argument with \a url, for the description
+        @param request the request to an alternate service, which sends the token on to its \c oauth2_token_url; the
+        parts of this address are filled in from the request
+
+        @return the description of the error, which names the option or argument but not the address; @ref nothing if the
+        request can be sent
+    */
+    private:internal *string getUnencryptedIntrospectionError(string url, string name, *hash<auto> request) {
+        list<hash<auto>> addresses = ({"url": url, "name": name},);
+        if (request) {
+            foreach string target in (RestClient::getAlternateTokenTargets(request)) {
+                push addresses, {"url": target, "name": "introspection_url"};
+            }
+        }
+        foreach hash<auto> address in (addresses) {
+            # RestClient takes an address without a scheme for a path, but here each one is complete: the server that
+            # gets the token would be reached without encryption, or is not known
+            if (address.url !~ /^https?:\/\//i) {
+                return sprintf("The token introspection request was not sent, because the address in %y does not start "
+                    "with \"https://\"%s.", address.name,
+                    address.url =~ /^{{/ ? " or with a part that has a value in the request" : "");
+            }
+            try {
+                RestClient::checkTokenRequestEncryption(address.url, address.url, address.name);
+            } catch (hash<ExceptionInfo> ex) {
+                if (ex.err != "OAUTH2-TOKEN-URL-NOT-ENCRYPTED") {
+                    rethrow;
+                }
+                return sprintf("The token introspection request was not sent, because the server in %y would get the "
+                    "token without encryption. Use an address that starts with \"https://\".", address.name);
+            }
         }
     }
 
