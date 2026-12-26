@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { withoutDefaultValues } from '../../../global/helpers/without-default-values';
 import { SUPABASE_APP_NAME, SupabaseError } from '../constants';
 import { createSupabaseClient } from '../helpers/constants';
 import { getSupabaseTableAllowedValues } from '../helpers/get-table-allowed-values';
@@ -21,7 +22,7 @@ const options = {
   values: {
     type: 'hash',
     required: true,
-    get_dynamic_type: getSupabaseTableColumnOptions,
+    get_dynamic_type: withoutDefaultValues(getSupabaseTableColumnOptions),
   },
   onConflict: {
     type: 'string',

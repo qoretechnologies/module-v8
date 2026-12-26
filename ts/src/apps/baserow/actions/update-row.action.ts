@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { withoutDefaultValues } from '../../../global/helpers/without-default-values';
 import { baserowClient } from '../client';
 import { BASEROW_APP_NAME, BaserowError } from '../constants';
 import { getBaserowTableAllowedValues } from '../helpers/get-table-allowed-values';
@@ -27,7 +28,7 @@ const options = {
   data: {
     type: 'hash',
     required: true,
-    get_dynamic_type: getBaserowTableColumnOptions,
+    get_dynamic_type: withoutDefaultValues(getBaserowTableColumnOptions),
     depends_on: ['table'],
   },
 } satisfies TQoreOptions;

@@ -33,12 +33,25 @@
         says what was changed before;
         "delete meeting" ends with an error if the service didn't confirm the deletion; for a deletion that it refused,
         \c success is still \c false
+    - @b Behaviour @b change: an amount or a text that is missing is no longer replaced by an example value; a saved flow
+      that relied on the value ends with an error that names the option, and a value that was saved with the flow is
+      sent as before
+      - QuickBooks "create bill" and "update bill", and NetSuite "create sales order (simplified)": a line without an
+        amount is refused; before, it was sent with the amount 1
+      - Jira "add comment" and "update comment": a call without a text is refused, and "add worklog" sends no comment if
+        none is given; before, each sent the text "Hello world"
+      - Jira "edit issue": the description is sent only if it is given; before, an edit without it replaced the
+        description of the issue by the text "Hello world", so issues that were edited with an older version may have
+        lost their description
     - @ref V8::JavaScriptPromise::wait() "JavaScriptPromise::wait()" runs the promise jobs and \c process.nextTick()
       callbacks that are queued before it waits for an event; before, they could run only after an unrelated event,
       such as the end of the call's own timer; an exception that such a callback throws and that nothing catches is
       raised by the wait
     - @ref V8::JavaScriptProgram::terminate() "JavaScriptProgram::terminate()" also ends the promise jobs that are queued
       when it is called, and the conversion of a value between JavaScript and %Qore
+    - @b Behaviour @b change: Baserow "update row", Supabase "upsert row" and Azure DevOps "update work item" send
+      only the columns or fields that are given; before, a workflow also wrote the default values that the service has
+      for the others over the stored values; a new row in Supabase gets the default values from the database
     - Claude: "list models" and the choice of the model in "send message" read every page of the list; before, they asked
       for the first page again and again when the service had more models than fit on one page
     - an exception that an app's code throws after a call of its function has ended is logged and no longer raised

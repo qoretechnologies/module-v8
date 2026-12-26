@@ -124,7 +124,6 @@ const fixtures: Array<[string, string]> = [
   ['hubspot/helpers/get-object-properties', 'getHubspotUserPropertiesTypeOptional'],
   ['hubspot/helpers/get-object-properties', 'getHubspotCustomObjectPropertiesType'],
   ['jira/helpers/get-comment-id-allowed-values', 'getJiraCommentIdAllowedValues'],
-  ['jira/helpers/get-default-description-value', 'getJiraIssueDescriptionDefaultValue'],
   ['jira/helpers/get-issue-id-allowed-values', 'getJiraIssueIdAllowedValues'],
   ['jira/helpers/get-worklog-id-allowed-values', 'getJiraWorklogIdAllowedValues'],
   ['netsuite/helpers/get-record-type-allowed-values', 'getNetsuiteRecordTypesAllowedValues'],

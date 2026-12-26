@@ -1,0 +1,556 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+/*  action-defaults.qtest Copyright (C) 2026 Qore Technologies, s.r.o.
+    SPDX-License-Identifier: MIT
+*/
+
+#! What actions of the catalogue send if an amount, a text or a column is not given
+/** Each action is called as a workflow calls it, by the host and by a tenant's program: the type of the request is read
+    with the options as the context, then the request is made, and the server on the loopback interface records it.
+    Set QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT to the built catalogue (ts/dist/index.js) to run the test.
+*/
+
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%requires HttpServer
+%requires Mime
+%try-module json
+%define NoJson
+%endtry
+%requires v8
+%requires ConnectionProvider
+%requires DataProvider
+%requires TypeScriptActionInterface
+
+%exec-class ActionDefaultsTest
+
+%ifndef NoJson
+#! Records the requests
+class ServiceHandler inherits AbstractHttpRequestHandler {
+    private {
+        Mutex m();
+        list<hash<auto>> requests = ();
+        #! The row of the database behind the Supabase requests
+        hash<auto> row = SavedRow;
+    }
+
+    public {
+        #! A row whose columns no longer have their default values
+        const SavedRow = {"id": 1, "name": "old", "status": "done", "amount": 7};
+        #! The values that the database gives the columns of a new row
+        const RowDefaults = {"status": "new", "amount": 5};
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        # QuickBooks requests have an ID of their own
+        string path = regex_subst(cx.raw_path, "[?&]requestid=[^&]+", "");
+        if (path =~ /baserow|supabase|azure/) {
+            return makeResponse(200, make_json(answer(hdr.method, path, body)), {"Content-Type": MimeTypeJson});
+        }
+        if (hdr.method == "GET") {
+            return makeResponse(200, make_json(path =~ /issue/ ? {"id": "1", "fields": {"description":
+                path =~ /A-2/ ? Document : NOTHING}} : {"Bill": {"Id": "1", "SyncToken": "0"}}),
+                {"Content-Type": MimeTypeJson});
+        }
+        {
+            AutoLock al(m);
+            requests += {"request": hdr.method + " " + path,
+                "body": body ? parse_json(binary_to_string(binary(body), "UTF-8")) : NOTHING};
+        }
+        return path =~ /salesOrder/
+            ? makeResponse(204)
+            : makeResponse(path =~ /comment$|worklog/ ? 201 : 200, make_json({"id": "1", "Bill": {"Id": "1"}}),
+                {"Content-Type": MimeTypeJson});
+    }
+
+    #! Answers the requests of the apps whose columns come from the service
+    private auto answer(string method, string path, *data body) {
+        *string text = body ? binary_to_string(binary(body), "UTF-8") : NOTHING;
+        if (method !~ /^(GET|OPTIONS)$/) {
+            AutoLock al(m);
+            requests += {"request": method + " " + regex_subst(path, "[?].*", ""), "body": parse_json(text)};
+        }
+        if (method == "OPTIONS") {
+            return {"count": 4, "value": (
+                location("e81700f7-3be2-46de-8624-2eb35882fcaa", "ResourceAreas", "") + {"area": "Location",
+                    "routeTemplate": "_apis/{resource}/{areaId}"},
+                location("72c7ddf8-2cdc-4f60-90cd-ab71c14a399b", "workItems", "{id}"),
+                location("b51fd764-e5c2-4b9b-aaf7-3395cf4bdd94", "fields", "{fieldNameOrRefName}"),
+                location("7c8d7a76-4a09-43e8-b5df-bd792f4ac6aa", "workItemTypes", "{type}"),
+            )};
+        }
+        switch (path) {
+            case =~ /database\/fields/:
+                return ({"id": 1, "name": "Name", "type": "text", "primary": True, "text_default": ""},
+                    {"id": 2, "name": "Status", "type": "text", "text_default": "new"},
+                    {"id": 3, "name": "Amount", "type": "number", "number_default": "0"},
+                    {"id": 4, "name": "Paid", "type": "boolean", "boolean_default": False});
+            case =~ /supabase.*rest\/v1\/([?]|$)/:
+                # "amount" has a default value and must not be null
+                return {"definitions": {"t": {"required": ("id", "amount"), "properties": {
+                    "id": {"type": "integer"}, "name": {"type": "string"},
+                    "status": {"type": "string", "default": "new"}, "amount": {"type": "integer", "default": 5}}}}};
+            case =~ /supabase/: {
+                # as the database does it: the columns that are sent are written; a new row has the default values of
+                # the others, and a row that exists keeps its values
+                AutoLock al(m);
+                hash<auto> sent = parse_json(text)[0];
+                row = (sent.id == row.id ? row : RowDefaults) + sent;
+                return row;
+            }
+            case =~ /ResourceAreas/i:
+                return {"count": 0, "value": ()};
+            case =~ /wit\/fields/i:
+                return {"count": 2, "value": (field("Title"), field("State"))};
+            case =~ /wit\/workItemTypes/i:
+                return {"name": "Task", "fields": ({"name": "Title", "referenceName": "System.Title"},
+                    {"name": "State", "referenceName": "System.State", "defaultValue": "New"})};
+        }
+        return {"id": 1, "fields": {"System.WorkItemType": "Task", "System.Title": "t", "System.State": "Closed"}};
+    }
+
+    private static hash<auto> field(string name) {
+        return {"name": name, "referenceName": "System." + name, "type": 0, "readOnly": False};
+    }
+
+    private static hash<auto> location(string id, string name, string last) {
+        return {"id": id, "area": "wit", "resourceName": name, "routeTemplate": "{project}/_apis/{area}/" + name + "/"
+            + last, "resourceVersion": 3, "minVersion": "1.0", "maxVersion": "7.2", "releasedVersion": "7.1"};
+    }
+
+    #! Returns the row of the database and sets it back
+    hash<auto> takeRow() {
+        AutoLock al(m);
+        on_exit row = SavedRow;
+        return row;
+    }
+
+    list<hash<auto>> take() {
+        AutoLock al(m);
+        on_exit requests = ();
+        return requests;
+    }
+
+    const Document = {"version": 1, "type": "doc", "content": ({"type": "paragraph",
+        "content": ({"type": "text", "text": "given"},)},)};
+}
+
+class ActionDefaultsTest inherits QUnit::Test {
+    private {
+        #! The apps with their options and the paths of their schema that the actions need
+        const Apps = {
+            "Quickbooks": {
+                "dir": "quickbooks",
+                "actions": ("create_bill", "update_bill"),
+                "opts": {"token": "made-up", "realm_id": "1", "instance_type": "sandbox-quickbooks"},
+            },
+            "NetSuite": {
+                "dir": "netsuite",
+                "actions": ("salesOrder_post_simplified",),
+                "opts": {"token": "made-up", "account_id": "1", "ssl_verify_cert": False},
+            },
+            "Jira": {
+                "dir": "jira",
+                "actions": ("addComment", "updateComment", "addWorklog", "editIssue"),
+                "opts": {"token": "made-up", "cloud_id": "c", "ssl_verify_cert": False},
+            },
+            "Baserow": {
+                "dir": "baserow",
+                "actions": ("create_row", "update_row"),
+                "opts": {"token": "made-up", "url": "https://api.baserow.io"},
+            },
+            "Supabase": {
+                "dir": "supabase",
+                "actions": ("upsert_row",),
+                "opts": {"token": "made-up", "projectId": "madeup"},
+            },
+            "AzureDevOps": {
+                "dir": "azure-devops",
+                "actions": ("update_work_item",),
+                "opts": {"token": "made-up", "organization": "o"},
+                # its library needs the file system, which a tenant's program does not have
+                "host": True,
+            },
+        };
+
+        const Document = ServiceHandler::Document;
+
+        #! A text without content, given on purpose
+        const Empty = {"version": 1, "type": "doc", "content": ()};
+
+        const Account = "AccountBasedExpenseLineDetail";
+        const Item = "ItemBasedExpenseLineDetail";
+        const Bills = "/sandbox-quickbooks.api.intuit.com/v3/company/1/bill";
+
+        #! The calls with the request that is expected, or with the option that the error names
+        const Calls = (
+            {"app": "Quickbooks", "action": "create_bill", "name": "a line without an amount",
+                "opts": {"vendor_id": "2", "line_item_type": Account, "line_items": ({"account_id": "3"},)},
+                "missing": "amount"},
+            {"app": "Quickbooks", "action": "create_bill", "name": "a line whose amount has no value",
+                "opts": {"vendor_id": "2", "line_item_type": Account,
+                    "line_items": ({"account_id": "3", "amount": NOTHING},)},
+                "missing": "amount"},
+            {"app": "Quickbooks", "action": "create_bill", "name": "a second line without an amount",
+                "opts": {"vendor_id": "2", "line_item_type": Item,
+                    "line_items": ({"item_id": "3", "amount": 50}, {"item_id": "4"})},
+                "missing": "amount"},
+            {"app": "Quickbooks", "action": "create_bill", "name": "a line with an amount",
+                "opts": {"vendor_id": "2", "line_item_type": Account,
+                    "line_items": ({"account_id": "3", "amount": 50, "billable_status": "Billable"},)},
+                "request": "POST " + Bills,
+                "body": {"VendorRef": {"value": "2"}, "Line": ({"Amount": 50, "DetailType": Account,
+                    Account: {"AccountRef": {"value": "3"}, "BillableStatus": "Billable"}},)}},
+            {"app": "Quickbooks", "action": "create_bill", "name": "a line with the amount 0",
+                "opts": {"vendor_id": "2", "line_item_type": Account,
+                    "line_items": ({"account_id": "3", "amount": 0, "billable_status": "Billable"},)},
+                "request": "POST " + Bills,
+                "body": {"VendorRef": {"value": "2"}, "Line": ({"Amount": 0, "DetailType": Account,
+                    Account: {"AccountRef": {"value": "3"}, "BillableStatus": "Billable"}},)}},
+            {"app": "Quickbooks", "action": "update_bill", "name": "a line without an amount",
+                "opts": {"bill_id": "1", "line_item_type": Account, "line_items": ({"account_id": "3"},)},
+                "missing": "amount"},
+            {"app": "Quickbooks", "action": "update_bill", "name": "an item without an amount",
+                "opts": {"bill_id": "1", "line_item_type": Item, "line_items": ({"item_id": "3"},)},
+                "missing": "amount"},
+            {"app": "Quickbooks", "action": "update_bill", "name": "no line",
+                "opts": {"bill_id": "1", "vendor_id": "2"},
+                "request": "POST " + Bills + "?operation=update",
+                "body": {"SyncToken": "0", "Id": "1", "VendorRef": {"value": "2"}}},
+            {"app": "Quickbooks", "action": "update_bill", "name": "a line with an amount",
+                "opts": {"bill_id": "1", "line_item_type": Account,
+                    "line_items": ({"account_id": "3", "amount": 50, "billable_status": "Billable"},)},
+                "request": "POST " + Bills + "?operation=update",
+                "body": {"SyncToken": "0", "Id": "1", "Line": ({"Amount": 50, "DetailType": Account,
+                    Account: {"AccountRef": {"value": "3"}, "BillableStatus": "Billable"}},)}},
+
+            {"app": "NetSuite", "action": "salesOrder_post_simplified", "name": "an item without an amount",
+                "opts": {"entity": "1", "orderStatus": "A", "item": ({"id": "3"},)},
+                "missing": "amount"},
+            {"app": "NetSuite", "action": "salesOrder_post_simplified", "name": "an item with an amount",
+                "opts": {"entity": "1", "orderStatus": "A", "item": ({"id": "3", "amount": 50},)},
+                "request": "POST /services/rest/record/v1/salesOrder",
+                "body": {"entity": {"id": "1"}, "item": {"items": ({"item": {"id": "3"}, "amount": 50},)},
+                    "orderStatus": {"id": "A"}}},
+
+            {"app": "Jira", "action": "addComment", "name": "no text",
+                "opts": {"issueIdOrKey": "A-1"}, "missing": "body"},
+            {"app": "Jira", "action": "addComment", "name": "a text without a value",
+                "opts": {"issueIdOrKey": "A-1", "body": NOTHING}, "missing": "body"},
+            {"app": "Jira", "action": "addComment", "name": "a text",
+                "opts": {"issueIdOrKey": "A-1", "body": Document},
+                "request": "POST /rest/api/3/issue/A-1/comment", "body": {"body": Document}},
+            {"app": "Jira", "action": "updateComment", "name": "no text",
+                "opts": {"issueIdOrKey": "A-1", "id": "5"}, "missing": "body"},
+            {"app": "Jira", "action": "updateComment", "name": "a text",
+                "opts": {"issueIdOrKey": "A-1", "id": "5", "body": Document},
+                "request": "PUT /rest/api/3/issue/A-1/comment/5", "body": {"body": Document}},
+            {"app": "Jira", "action": "updateComment", "name": "an empty text that is given",
+                "opts": {"issueIdOrKey": "A-1", "id": "5", "body": Empty},
+                "request": "PUT /rest/api/3/issue/A-1/comment/5", "body": {"body": Empty}},
+            {"app": "Jira", "action": "addWorklog", "name": "no comment",
+                "opts": {"issueIdOrKey": "A-1", "timeSpentSeconds": 60},
+                "request": "POST /rest/api/3/issue/A-1/worklog", "body": {"timeSpentSeconds": 60}},
+            {"app": "Jira", "action": "addWorklog", "name": "a comment",
+                "opts": {"issueIdOrKey": "A-1", "timeSpentSeconds": 60, "comment": Document},
+                "request": "POST /rest/api/3/issue/A-1/worklog",
+                "body": {"timeSpentSeconds": 60, "comment": Document}},
+            {"app": "Jira", "action": "editIssue", "name": "only the summary of an issue without a description",
+                "opts": {"issueIdOrKey": "A-1", "fields": {"summary": "n"}},
+                "request": "PUT /rest/api/3/issue/A-1", "body": {"fields": {"summary": "n"}}},
+            {"app": "Jira", "action": "editIssue", "name": "only the summary of an issue with a description",
+                "opts": {"issueIdOrKey": "A-2", "fields": {"summary": "n"}},
+                "request": "PUT /rest/api/3/issue/A-2", "body": {"fields": {"summary": "n"}}},
+            {"app": "Jira", "action": "editIssue", "name": "a description without a value",
+                "opts": {"issueIdOrKey": "A-1", "fields": {"summary": "n", "description": NOTHING}},
+                "request": "PUT /rest/api/3/issue/A-1", "body": {"fields": {"summary": "n"}}},
+            {"app": "Jira", "action": "editIssue", "name": "a description",
+                "opts": {"issueIdOrKey": "A-1", "fields": {"description": Document}},
+                "request": "PUT /rest/api/3/issue/A-1", "body": {"fields": {"description": Document}}},
+            {"app": "Jira", "action": "editIssue", "name": "an empty description that is given",
+                "opts": {"issueIdOrKey": "A-2", "fields": {"description": Empty}},
+                "request": "PUT /rest/api/3/issue/A-2", "body": {"fields": {"description": Empty}}},
+
+            {"app": "Baserow", "action": "update_row", "name": "one column",
+                "opts": {"table": 7, "row": 1, "data": {"Name": "n"}},
+                "request": "PATCH /api.baserow.io/api/database/rows/table/7/1/", "body": {"Name": "n"}},
+            {"app": "Baserow", "action": "update_row", "name": "a column with its default value",
+                "opts": {"table": 7, "row": 1, "data": {"Status": "new", "Paid": False}},
+                "request": "PATCH /api.baserow.io/api/database/rows/table/7/1/",
+                "body": {"Status": "new", "Paid": False}},
+            {"app": "Supabase", "action": "upsert_row", "name": "one column of a row that exists",
+                "opts": {"tableName": "t", "values": {"id": 1, "name": "n"}},
+                "request": "POST /madeup.supabase.co/rest/v1/t", "body": ({"id": 1, "name": "n"},),
+                "row": {"id": 1, "name": "n", "status": "done", "amount": 7}},
+            {"app": "Supabase", "action": "upsert_row", "name": "one column of a new row",
+                "opts": {"tableName": "t", "values": {"id": 2, "name": "n"}},
+                "request": "POST /madeup.supabase.co/rest/v1/t", "body": ({"id": 2, "name": "n"},),
+                "row": {"id": 2, "name": "n", "status": "new", "amount": 5}},
+            {"app": "Supabase", "action": "upsert_row", "name": "a column with its default value",
+                "opts": {"tableName": "t", "values": {"id": 1, "status": "new"}},
+                "request": "POST /madeup.supabase.co/rest/v1/t", "body": ({"id": 1, "status": "new"},),
+                "row": {"id": 1, "name": "old", "status": "new", "amount": 7}},
+            {"app": "AzureDevOps", "action": "update_work_item", "name": "only the title",
+                "opts": {"project": "p", "itemId": 1, "properties": {"System.Title": "t"}},
+                "request": "PATCH /dev.azure.com/o/p/_apis/wit/workItems/1",
+                "body": ({"op": "add", "path": "/fields/System.Title", "value": "t"},)},
+            {"app": "AzureDevOps", "action": "update_work_item", "name": "a field with its default value",
+                "opts": {"project": "p", "itemId": 1, "properties": {"System.Title": "t", "System.State": "New"}},
+                "missing_without": "unsupported fields in value: \\[\"System.State\"\\]",
+                "request": "PATCH /dev.azure.com/o/p/_apis/wit/workItems/1",
+                "body": ({"op": "add", "path": "/fields/System.Title", "value": "t"},
+                    {"op": "add", "path": "/fields/System.State", "value": "New"})},
+        );
+
+        #! An app of the catalogue under a name and with a server of its own, and only the actions of the test
+        const App = "
+const fs = require('fs');
+const [dist, dir, name, server, schemaFile, actions, options] = %s;
+const optionNames = Object.keys(options);
+exports.default = (locale) => {
+    const app = require(dist + '/apps/' + dir).default(locale);
+    const own = app.actions.filter((action) => actions.includes(action.action));
+    const source = dist + '/../src/schemas/' + dir + '.swagger.json';
+    const schema = {};
+    if (fs.existsSync(source)) {
+        // only the paths of these actions, as the whole schemas are large
+        const text = JSON.parse(fs.readFileSync(source, 'utf8'));
+        const used = own.map((action) => action.swagger_path.replace(/\\/[A-Z]+$/, ''));
+        text.paths = Object.fromEntries(Object.entries(text.paths).filter(([path]) => used.includes(path)));
+        // and no types of the answers, which the test does not read
+        for (const operations of Object.values(text.paths)) {
+            for (const operation of Object.values(operations).filter((o) => o.responses)) {
+                operation.responses = {default: {description: 'any'}};
+            }
+        }
+        fs.writeFileSync(schemaFile, JSON.stringify(text));
+        schema.swagger = schemaFile;
+        if (app.swagger_options) {
+            schema.swagger_options = app.swagger_options;
+        }
+    }
+    return {name, display_name: name, short_desc: name, desc: name, logo: app.logo, logo_file_name: app.logo_file_name,
+        logo_mime_type: app.logo_mime_type, ...schema, rest: {data: 'json', url: server},
+        rest_modifiers: {options: Object.fromEntries(optionNames.filter((o) => o !== 'ssl_verify_cert')
+            .map((o) => [o, {type: 'string', display_name: o, short_desc: o, desc: o}]))},
+        actions: own.map((action) => ({...action, app: name}))};
+};
+";
+
+        #! The catalogue with the requests of the actions' code sent to the test's server
+        const Catalogue = "
+(() => {
+    const [service, files, index] = %s;
+    const http = require('http');
+    const https = require('https');
+    const aim = (url) => url.hostname === '127.0.0.1' ? url.href : service + '/' + url.hostname + url.pathname + url.search;
+    const send = http.request;
+    const request = (first, second, third) => {
+        const named = typeof first === 'string' || first instanceof URL;
+        const options = named ? (typeof second === 'object' ? second : {}) : first;
+        const url = named ? new URL(first) : new URL((options.protocol || 'https:') + '//'
+            + (options.hostname || options.host) + (options.port ? ':' + options.port : '') + options.path);
+        const headers = Object.fromEntries(
+            Object.entries(options.headers || {}).filter(([n]) => !/^(host|expect)$/i.test(n)));
+        return send(aim(url), {method: options.method, headers},
+            [first, second, third].find((v) => typeof v === 'function'));
+    };
+    if (Object.isFrozen(http)) {
+        for (const C of new Set([http.ClientRequest, https.ClientRequest])) {
+            const end = C.prototype.end;
+            C.prototype.end = function(...args) {
+                this.url = aim(new URL(this.url));
+                return end.apply(this, args);
+            };
+        }
+    } else {
+        http.request = https.request = request;
+    }
+    const sendFetch = globalThis.fetch;
+    globalThis.fetch = async (input, init) => {
+        const named = typeof input === 'string' || input instanceof URL;
+        const {agent, dispatcher, signal, ...options} = init || {};
+        if (!named) {
+            options.method = options.method || input.method;
+            options.headers = options.headers || input.headers;
+            options.body = options.body
+                || (typeof input.text === 'function' && input.body ? await input.text() : input.body);
+        }
+        return sendFetch(aim(new URL(named ? input : input.url)), options);
+    };
+    const catalogue = require(index).actionsCatalogue;
+    exports.actionsCatalogue = {
+        registerAppActions(api) {
+            for (const file of files) {
+                catalogue.loadAppFromPath(api, file);
+            }
+        },
+    };
+})();
+";
+
+        #! What the program of the catalogue has before it
+        const TimeLimit = "
+var exports = {};
+async function runWithTimeout(promise, ms) {
+    let timer;
+    try {
+        return await Promise.race([typeof promise === 'function' ? promise() : promise,
+            new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error('time limit')), ms); })]);
+    } finally {
+        clearTimeout(timer);
+    }
+}
+";
+
+        #! Calls an action in the order of a workflow
+        /** The provider, its request type and the type's fields are read with the options as the context, and the request
+            is made after that, without the context.  The other callers make the request without reading the type.
+        */
+        const Code = "
+%requires DataProvider
+%requires TypeScriptActionInterface
+auto sub action(object conn, string name, auto opts, bool with_context) {
+    AbstractDataProvider prov;
+    {
+        *DataProviderDataContextHelper dch;
+        if (with_context) {
+            dch = new DataProviderDataContextHelper(opts);
+        }
+        prov = conn.getDataProvider().getChildProviderEx(name);
+        if (with_context) {
+            *AbstractDataProviderType type = prov.getRequestTypeWithOptions(opts);
+            type.getFields();
+        }
+    }
+    return prov.doRequest(opts);
+}
+";
+
+        TmpDir tmp();
+        HttpServer server;
+        ServiceHandler service();
+        JavaScriptProgramPool pool;
+        hash<auto> conns;
+        hash<string, Program> programs;
+    }
+
+    constructor() : QUnit::Test("ActionDefaults", "1.0", \ARGV) {
+        if (!ENV.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT.val()) {
+            addTestCase("the catalogue", sub () {
+                testSkip("set QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT to the built catalogue");
+            });
+        } else {
+            addTestCase("set up", \setUpTest());
+            foreach hash<auto> call in (Calls) {
+                addTestCase(sprintf("%s %s: %s", call.app, call.action, call.name), \callTest(), call);
+            }
+        }
+        set_return_value(main());
+    }
+
+    globalTearDown() {
+        delete server;
+    }
+
+    private static writeFile(string file, string content) {
+        File f();
+        f.open2(file, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        f.write(content);
+    }
+
+    private setUpTest() {
+        string dist = realpath(dirname(ENV.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT));
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("service", service);
+        string url = sprintf("http://127.0.0.1:%d", server.addListener(<HttpListenerOptionInfo>{
+            "node": "127.0.0.1", "service": 0}).port);
+        # Qore sends the requests of the apps with a schema, with TLS: a certificate for this run only
+        string pem = tmp.path + "/server.pem";
+        int rc;
+        string text = backquote("openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=127.0.0.1 -keyout "
+            + pem + " 2>/dev/null", \rc);
+        assertEq(0, rc, "the certificate");
+        string tls = sprintf("https://127.0.0.1:%d", server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1",
+            "service": 0, "key": new SSLPrivateKey(ReadOnlyFile::readTextFile(pem)), "cert": new SSLCertificate(text),
+            "enable_h3": False}).port);
+
+        list<string> files;
+        foreach hash<auto> i in (Apps.pairIterator()) {
+            string file = sprintf("%s/%s.js", tmp.path, i.key);
+            writeFile(file, sprintf(App, make_json((dist, i.value.dir, i.key + "Test", tls,
+                sprintf("%s/%s.json", tmp.path, i.key), i.value.actions, i.value.opts))));
+            files += file;
+        }
+        string script = tmp.path + "/catalogue.js";
+        string source = sprintf(Catalogue, make_json((url, files, dist + "/index.js")));
+        writeFile(script, source);
+        pool = new JavaScriptProgramPool(TimeLimit + source, script, sub (JavaScriptProgram pgm) {
+            pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+        });
+        TenantActionRunner::setCatalogue(script, (tmp.path, dist, realpath(dirname(dist) + "/node_modules")), pool);
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            return conn.name == "host" ? NOTHING : {"tenant": "7", "connection": conn.name,
+                "conn_opts": {"url": conn.real_url} + conn.getRealOptions()};
+        });
+        foreach hash<auto> i in (Apps.pairIterator()) {
+            TypeScriptActionInterface::initApp(i.key + "Test", True);
+            foreach string name in ("host", "7-a") {
+                conns{i.key}{name} = new TypeScriptAppRestConnection({
+                    "name": name,
+                    "url": sprintf("tsrest-%stest://", i.key.lwr()),
+                    "opts": i.value.opts,
+                } + (name == "host" ? {"sandboxed": False} : {}));
+            }
+        }
+        foreach string name in ("host", "7-a") {
+            programs{name} = new Program(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+            programs{name}.parse(Code, name);
+        }
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setIsolationDomain("7");
+        programs."7-a".setSandboxManager(sm);
+    }
+
+    private callTest(hash<auto> call) {
+        foreach string name in (Apps{call.app}.host ? ("host",) : ("host", "7-a")) {
+            foreach bool with_context in (True, False) {
+                string label = sprintf("%s, %s the options' context", name == "host" ? "the host" : "a tenant",
+                    with_context ? "with" : "without");
+                service.take();
+                *hash<ExceptionInfo> error;
+                try {
+                    programs{name}.callFunction("action", conns{call.app}{name}, call.action, call.opts, with_context);
+                } catch (hash<ExceptionInfo> ex) {
+                    error = ex;
+                }
+                list<hash<auto>> requests = service.take();
+                # without the options' context the action has only the columns that it declares itself
+                *string refusal = with_context ? call.missing : (call.missing_without ?? call.missing);
+                if (refusal) {
+                    assertRegex(refusal, error.desc ?? "no error", label + ": the error names the option");
+                    assertEq((), requests, label + ": nothing is sent");
+                } else {
+                    assertNothing(error ? error.err + ": " + error.desc : NOTHING, label);
+                    assertEq(({"request": call.request, "body": call.body},), requests, label);
+                    if (call.row) {
+                        assertEq(call.row, service.takeRow(), label + ": the row in the database");
+                    }
+                }
+            }
+        }
+    }
+}
+%else
+class ActionDefaultsTest inherits QUnit::Test {
+    constructor() : QUnit::Test("ActionDefaults", "1.0", \ARGV) {
+        addTestCase("the json module", sub () { testSkip("the json module is required"); });
+        set_return_value(main());
+    }
+}
+%endif
