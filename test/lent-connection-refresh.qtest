@@ -1,0 +1,176 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# The clients that an app's connection creates store the login of a refresh for the owner of the connection, also if
+# the code that uses the connection was only lent it, with and without CA certificates in the connection's options.
+%modern
+%no-child-restrictions
+%requires qore >= 3.0
+%requires QUnit
+%requires FsUtil
+%requires Mime
+%requires json
+%requires v8
+%requires TypeScriptActionInterface
+%requires HttpServer
+%requires ConnectionProvider
+%exec-class LentConnectionRefreshTest
+
+#! The service: a token endpoint that gives a new login, and a resource that repeats the credential
+class ServiceHandler inherits AbstractHttpRequestHandler {
+    public {
+        #! the refresh tokens of the token requests
+        static list<string> refreshed = ();
+        static Mutex m();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        hash<auto> json = {"Content-Type": MimeTypeJson};
+        if (hdr.path !~ /^\/?token/) {
+            return makeResponse(200, make_json({"authorization": hdr.authorization ?? ""}), json);
+        }
+        AutoLock al(m);
+        refreshed += mime_parse_form_urlencoded_string(body).refresh_token;
+        return makeResponse(200, make_json({"access_token": "new-access", "token_type": "Bearer", "expires_in": 3600,
+            "refresh_token": "new-refresh"}), json);
+    }
+
+    static list<string> take() {
+        AutoLock al(m);
+        on_exit refreshed = ();
+        return refreshed;
+    }
+}
+
+public class LentConnectionRefreshTest inherits QUnit::Test {
+    private {
+        const App = "LentRefresh";
+
+        HttpServer server;
+        #! the certificate of the service, which signed itself, in PEM format
+        string cert_pem;
+        string url;
+        TmpDir dir();
+        JavaScriptProgramPool pool;
+    }
+
+    constructor() : QUnit::Test("the login of a refresh through a lent connection", "1.0", \ARGV) {
+        foreach string method in (("get", "getAsync")) {
+            foreach bool lent in ((True, False)) {
+                addTestCase(sprintf("%s(), %s, CA certificates", method, lent ? "lent to a sandbox" : "own code"),
+                    \refreshTest(), (method, lent, True));
+                addTestCase(sprintf("%s(), %s, no CA certificates", method, lent ? "lent to a sandbox" : "own code"),
+                    \refreshTest(), (method, lent, False));
+            }
+            addTestCase(method + "(), the service is not trusted", \untrustedTest(), method);
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+            "-out /dev/stdout -days 1 -nodes -subj /CN=service -addext subjectAltName=IP:127.0.0.1 2>/dev/null");
+        cert_pem = (pem =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0] + "\n";
+        SSLPrivateKey key((pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0]);
+        SSLCertificate cert(cert_pem);
+        server = new HttpServer();
+        server.setDefaultHandler("service", new ServiceHandler());
+        url = sprintf("https://127.0.0.1:%d", server.addListener(<HttpListenerOptionInfo>{
+            "node": "127.0.0.1", "service": 0, "key": key, "cert": cert, "enable_h3": False}).port);
+
+        string script = "exports.actionsCatalogue = {registerAppActions: function(api) {\n"
+            "api.registerApp({name: " + make_json(App) + ", display_name: 'f', short_desc: 'f', desc: 'f', "
+            "groups: ['Other'], logo: 'PHN2Zy8+', logo_file_name: 'f.svg', logo_mime_type: 'image/svg+xml', "
+            "rest: {url: " + make_json(url) + ", data: 'json', oauth2_grant_type: 'authorization_code', "
+            "oauth2_auth_url: " + make_json(url + "/authorize") + ", oauth2_token_url: " + make_json(url + "/token")
+            + "}});\n}};\n";
+        string path = dir.path + "/catalogue.js";
+        File f();
+        f.open2(path, O_CREAT | O_WRONLY | O_TRUNC);
+        f.write(script);
+        f.close();
+        pool = new JavaScriptProgramPool("var exports = {};\n" + script, path, sub (JavaScriptProgram pgm) {
+            pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+        });
+        TypeScriptActionInterface::initApp(App, True);
+    }
+
+    globalTearDown() {
+        delete server;
+    }
+
+    setUp() {
+        ServiceHandler::take();
+    }
+
+    #! A connection whose token has expired
+    private TypeScriptAppRestConnection connection(hash<auto> tls) {
+        return new TypeScriptAppRestConnection({"name": "lent", "url": "tsrest-" + App.lwr() + "://", "opts": {
+            "token": "old-access",
+            "oauth2_client_id": "made-up",
+            "oauth2_client_secret": "made-up",
+            "oauth2_redirect_url": "https://callback.example.test/oauth",
+            "oauth2_refresh_token": "old-refresh",
+            "oauth2_token_expiry": now_us() - 1s,
+        } + tls});
+    }
+
+    #! Returns the program of a workspace: sandboxed, with access to the network only
+    private static Program workspace() {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse("%modern\n"
+            "string sub call(object conn, string method) {\n"
+            "    object client = method == 'get' ? conn.get() : conn.getAsync();\n"
+            "    return client.restGet('/whoami').body.authorization;\n"
+            "}\n", "workspace");
+        SandboxManager sm();
+        sm.setEnforcementLevel(QSEL_TENANT_ISOLATION);
+        sm.setFilesystemDefaultPolicy(False);
+        sm.setNetworkDefaultPolicy(True);
+        sm.setIsolationDomain("one");
+        p.setSandboxManager(sm);
+        return p;
+    }
+
+    private static string call(object conn, string method) {
+        object client = method == "get" ? conn.get() : conn.getAsync();
+        return client.restGet("/whoami").body.authorization;
+    }
+
+    private refreshTest(string method, bool lent, bool ca) {
+        TypeScriptAppRestConnection conn = connection(ca
+            ? {"ssl_ca_cert_data": cert_pem}
+            : {"ssl_verify_cert": False});
+        Queue stored();
+        conn.setUpdateOptionsCode(sub (hash<auto> opts) { stored.push(opts); });
+        string authorization = lent
+            ? workspace().callFunction("call", conn, method)
+            : LentConnectionRefreshTest::call(conn, method);
+        assertEq("Bearer new-access", authorization, "the request has the new login");
+        assertEq(("old-refresh",), ServiceHandler::take(), "one refresh");
+        # the callback was called before the request was made
+        hash<auto> kept;
+        while (!stored.empty()) {
+            kept += stored.get(30s);
+        }
+        assertEq(("new-access", "new-refresh"), (kept.token, kept.oauth2_refresh_token), "the new login is stored");
+    }
+
+    #! The certificates are needed: without them the service does not get the refresh token
+    private untrustedTest(string method) {
+        TypeScriptAppRestConnection conn = connection({});
+        Queue stored();
+        conn.setUpdateOptionsCode(sub (hash<auto> opts) { stored.push(opts); });
+        Program p = workspace();
+        string err;
+        try {
+            p.callFunction("call", conn, method);
+        } catch (hash<ExceptionInfo> ex) {
+            err = ex.desc;
+        }
+        assertRegex("certificate verify failed", err ?? "no error");
+        assertEq((), ServiceHandler::take());
+        assertTrue(stored.empty(), "nothing is stored");
+    }
+}

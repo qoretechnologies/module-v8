@@ -901,6 +901,11 @@ rest_modifiers: {
     - deleting a row with the Google Sheets app looks up the sheet before the request, not after it
     - a worksheet that the Google Sheets app replaces is deleted in the request that adds the new one, so the old
       worksheet is kept if the new one cannot be added
+    - the login of a refresh is kept, and given to the \c update_options callback of the connection, also if the thread
+      of the request is stopped (it is cancelled, or its program is interrupted or at its time limit) when the answer is
+      there; before, a refresh token that the service had replaced was lost, and the user had to log in again.
+      @b Behaviour @b change: after a refresh, the callback gets the login before the app's
+      \c set_options_post_auth_code function is called, and the options that the function returns in a call of its own
     - a redirect of an app's server to another origin does not get the headers that the connection's options
       \c headers and \c ping_headers have, and errors and logs do not show their values (see
       @ref typescriptactioninterface_connection_headers)

@@ -587,6 +587,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionWebhookEventDataProvider::stop": ROwnMethod,
             "TypeScriptAppRestClient::copySelf": ROwnMethod,
             "TypeScriptAppRestClient::customGetTokenIntern": RImpl,
+            "TypeScriptAppRestClient::doUpdateOptions": RImpl,
             "TypeScriptAppRestClient::getUpdateOptionsAfterLogin": ROwnMethod,
             "TypeScriptAppRestClient::makePostAuthCall": ROwnMethod,
             "TypeScriptAppRestClient::signRequest": RImpl,

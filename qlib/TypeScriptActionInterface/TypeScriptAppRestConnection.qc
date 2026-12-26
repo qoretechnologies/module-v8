@@ -136,6 +136,15 @@ public class TypeScriptAppRestClient inherits RestClient {
         *hash<auto> oauth1_opts;
         #! Custom token path (saved for auth error mapping)
         *string custom_token_path_saved;
+
+        #! Guards the members below; no other code runs with it held
+        transient Mutex login_lock();
+        #! Options that are to be given to the \c update_options callback
+        transient *hash<auto> login_options;
+        #! @ref True while a thread gives @ref login_options to the callback
+        transient bool login_storing = False;
+        #! The logins that threads are taking, by the thread ID; see takeLogin()
+        transient hash<string, hash<auto>> login_takers = {};
     }
 
     #! calls the base class HTTPClient constructor and optionally connects to the REST server
@@ -1075,7 +1084,211 @@ public class TypeScriptAppRestClient inherits RestClient {
             string type = getTokenType();
             h.token_type = type.val() ? type : "Bearer";
         }
+        return refresh ? gotRefreshedLogin(h) : takeLogin(h, False);
+    }
+
+    #! Takes the login of a refresh, which the provider may give only once
+    /** A provider can replace the refresh token with each refresh and refuse the old one from then on, so the client
+        takes the new login, and it is given to the \c update_options callback, also if the thread is stopped (it is
+        cancelled, or its program is interrupted or at its time limit) when the answer is there.  The app's function is
+        called after that: it can take long, and the login does not need it.  The options that it returns are given to
+        the callback in a second step.
+
+        The stop is only deferred while the client sets its members, not while the callback or the function runs: the
+        thread ends with the next operation after them.  The error is not raised here, as RestClient takes the login
+        back if this method raises an exception.
+    */
+    private:internal hash<auto> gotRefreshedLogin(hash<auto> h) {
+        *hash<auto> new_opts;
+        hash<auto> rv;
+        {
+            # code that the client called meanwhile (its logger) can have left a login of this client to this thread
+            on_error storeLeftOptions();
+            rv = defer_thread_cancel(hash<auto> sub () {
+                if (update_options) {
+                    new_opts = RestClient::getUpdateOptionsAfterLogin(h.OAuth ? h.OAuth : h, True);
+                }
+                return takeLogin(h, True);
+            });
+        }
+        # as after a first login, the function is called only for a client with a callback for its options
+        if (storeLeftOptions() && post_auth_code && update_options) {
+            try {
+                *hash<auto> opts = makePostAuthCall(post_auth_code, rv, new_opts, True);
+                if (opts && queueLoginOptions(opts, rv.access_token)) {
+                    storeLoginOptions(self);
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                logEndedUpdate(ex);
+            }
+        }
+        return rv;
+    }
+
+    #! Lets \c RestClient take a login, and remembers meanwhile which one this thread is taking
+    /** This is kept in the client, not in the thread: the client calls its logger while it takes the login, and the
+        logger can use another client, or this one, in the same thread.
+
+        @param h the token answer
+        @param refresh if the login is that of a refresh; its options are only queued, and the caller stores them after
+        this call
+    */
+    private:internal hash<auto> takeLogin(hash<auto> h, bool refresh) {
+        string tid = gettid().toString();
+        *hash<auto> outer = defer_thread_cancel(*hash<auto> sub () {
+            AutoLock al(login_lock);
+            *hash<auto> rv = login_takers{tid};
+            login_takers{tid} = {
+                "token": (h.OAuth ? h.OAuth : h).access_token,
+                "later": refresh || rv.later,
+            };
+            return rv;
+        });
+        on_exit defer_thread_cancel(sub () {
+            AutoLock al(login_lock);
+            if (outer) {
+                login_takers{tid} = outer;
+            } else {
+                remove login_takers{tid};
+            }
+        });
         return RestClient::gotOAuth2LoginInfo(h, refresh);
+    }
+
+    #! Gives options to the \c update_options callback
+    private doUpdateOptions(*LoggerInterface logger, hash<auto> new_opts) {
+        if (queueLoginOptions(new_opts)) {
+            storeLoginOptions(logger);
+        }
+    }
+
+    #! Adds options to those for the \c update_options callback, those of the newest login last
+    /** One thread at a time calls the callback, with no lock held; a thread that comes meanwhile leaves its options to
+        it.  Options of a login that the client has replaced are dropped, except for a refresh token that the client
+        still has: the answer that replaced the login had none.
+
+        @param new_opts the options, if any
+        @param access_token the token of the login that the options belong to, if they are not of the login that this
+        thread is taking
+
+        @return @ref True if the caller must call storeLoginOptions()
+    */
+    private:internal bool queueLoginOptions(*hash<auto> new_opts, *string access_token) {
+        return defer_thread_cancel(bool sub () {
+            AutoLock al(login_lock);
+            *hash<auto> taker = login_takers{gettid().toString()};
+            auto login_token = access_token ?? taker.token ?? new_opts.token;
+            if (exists login_token && login_token != token) {
+                new_opts = (refresh_token && new_opts.oauth2_refresh_token == refresh_token)
+                    ? {"oauth2_refresh_token": refresh_token}
+                    : NOTHING;
+            } else if (!access_token && !taker && refresh_token && new_opts.oauth2_refresh_token
+                    && new_opts.oauth2_refresh_token != refresh_token) {
+                # RestClient read them while another thread set a login; that thread gives the whole login
+                new_opts = NOTHING;
+            }
+            if (new_opts) {
+                login_options += new_opts;
+            }
+            if (!login_options || login_storing || taker.later) {
+                return False;
+            }
+            return login_storing = True;
+        });
+    }
+
+    #! Stores the options that this thread queued while it took a login; raises no error
+    /** @return @ref False if that was ended by an error, which is logged
+    */
+    private:internal bool storeLeftOptions() {
+        try {
+            if (queueLoginOptions()) {
+                storeLoginOptions(self);
+            }
+            return True;
+        } catch (hash<ExceptionInfo> ex) {
+            logEndedUpdate(ex);
+            return False;
+        }
+    }
+
+    #! Logs that an update of the options was ended; the caller must not raise an error, as the client has the login
+    private:internal logEndedUpdate(hash<ExceptionInfo> ex) {
+        try {
+            LoggerWrapper::error("Connection %y: the update of the options after a refresh was ended: %s", conn.name,
+                ex.err);
+        } catch () {
+            # a logger that takes a lock raises the error of the stop again: the client must keep the login
+        }
+    }
+
+    #! Calls the \c update_options callback until there are no more options; see queueLoginOptions()
+    /** If the thread is stopped, or is stopped while it calls the callback, a new thread calls the callback (again)
+        with the stop deferred, and this thread ends: a callback that takes long or waits for a lock never holds a
+        stopped thread.  The same is done if the logger raises an error.
+
+        @param logger the logger for an error of the callback
+    */
+    private:internal storeLoginOptions(*LoggerInterface logger) {
+        *hash<auto> opts;
+        # a callback that was ended gets its options again, under any newer ones
+        on_error defer_thread_cancel(sub () { storeLoginOptionsInThread(logger, opts); });
+        while (opts = defer_thread_cancel(*hash<auto> sub () { return takeLoginOptions(); })) {
+            # logs an error of the callback, also that of a stop
+            RestClient::doUpdateOptions(logger, opts);
+            # raises the error of a stop
+            AutoLock al(login_lock);
+        }
+    }
+
+    #! Leaves the options to a new thread, which gives them to the callback with a stop deferred
+    /** If no thread can be started, the options stay in the client and are stored with its next ones
+    */
+    private:internal storeLoginOptionsInThread(*LoggerInterface logger, *hash<auto> opts) {
+        {
+            AutoLock al(login_lock);
+            login_options = opts + login_options;
+        }
+        try {
+            background defer_thread_cancel(sub () { storeAllLoginOptions(logger); });
+        } catch (hash<ExceptionInfo> ex) {
+            {
+                AutoLock al(login_lock);
+                login_storing = False;
+            }
+            LoggerWrapper::error("Connection %y: the options of a login are not stored: %s", conn.name, ex.err);
+        }
+    }
+
+    #! Calls the \c update_options callback until there are no more options; an error does not end it
+    /** \c RestClient logs an error of the callback; an error here is one of the logger.  The options of such a call
+        are given to the next call, under the newer ones; if there is none, they stay in the client and are stored with
+        its next ones.
+    */
+    private:internal storeAllLoginOptions(*LoggerInterface logger) {
+        *hash<auto> failed;
+        while (*hash<auto> opts = takeLoginOptions(failed)) {
+            try {
+                RestClient::doUpdateOptions(logger, opts);
+                remove failed;
+            } catch () {
+                failed = opts;
+            }
+        }
+    }
+
+    #! Returns the options for the next call of the callback; without any, this thread's turn is over
+    /** @param failed options that the callback did not take; they stay in the client if this thread's turn is over
+    */
+    private:internal *hash<auto> takeLoginOptions(*hash<auto> failed) {
+        AutoLock al(login_lock);
+        if (!login_options) {
+            login_options = failed;
+            login_storing = False;
+            return;
+        }
+        # an older refresh token is kept only if there is no newer one
+        return failed + remove login_options;
     }
 
     #! Return OAuth2 options
@@ -1259,8 +1472,8 @@ hash<auto> metadata = client.introspectOAuth2Token(
         if (post_auth && !refresh) {
             rv += makePostAuthCall(post_auth, h, rv, refresh);
         }
-        # always call "post_auth_code" if it exists
-        if (post_auth_code) {
+        # "post_auth_code" is called after each login; after a refresh, gotRefreshedLogin() calls it
+        if (post_auth_code && !refresh) {
             rv += makePostAuthCall(post_auth_code, h, rv, refresh);
         }
         LoggerWrapper::debug("Connection %y app %y post-auth options: %y", conn.name, conn.getAppName(), keys rv);
