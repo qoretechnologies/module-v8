@@ -48,12 +48,13 @@ class ServiceHandler inherits AbstractHttpRequestHandler {
     hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
         # QuickBooks requests have an ID of their own
         string path = regex_subst(cx.raw_path, "[?&]requestid=[^&]+", "");
-        if (path =~ /baserow|supabase|azure/) {
+        if (path =~ /baserow|supabase|azure|odoo/) {
             return makeResponse(200, make_json(answer(hdr.method, path, body)), {"Content-Type": MimeTypeJson});
         }
         if (hdr.method == "GET") {
             return makeResponse(200, make_json(path =~ /issue/ ? {"id": "1", "fields": {"description":
-                path =~ /A-2/ ? Document : NOTHING}} : {"Bill": {"Id": "1", "SyncToken": "0"}}),
+                path =~ /A-2/ ? Document : NOTHING}} : {"Bill": {"Id": "1", "SyncToken": "0"},
+                "Invoice": {"Id": "1", "SyncToken": "0"}}),
                 {"Content-Type": MimeTypeJson});
         }
         {
@@ -63,13 +64,17 @@ class ServiceHandler inherits AbstractHttpRequestHandler {
         }
         return path =~ /salesOrder/
             ? makeResponse(204)
-            : makeResponse(path =~ /comment$|worklog/ ? 201 : 200, make_json({"id": "1", "Bill": {"Id": "1"}}),
+            : makeResponse(path =~ /comment$|worklog/ ? 201 : 200, make_json({"id": "1"}
+                + (map {$1: {"Id": "1"}}, ("Bill", "Invoice", "Estimate", "RefundReceipt"))),
                 {"Content-Type": MimeTypeJson});
     }
 
     #! Answers the requests of the apps whose columns come from the service
     private auto answer(string method, string path, *data body) {
         *string text = body ? binary_to_string(binary(body), "UTF-8") : NOTHING;
+        if (path =~ /fields_get/) {
+            return map {$1: {"type": "char", "string": $1}}, ("name", "active", "type", "priority", "team_id");
+        }
         if (method !~ /^(GET|OPTIONS)$/) {
             AutoLock al(m);
             requests += {"request": method + " " + regex_subst(path, "[?].*", ""), "body": parse_json(text)};
@@ -84,6 +89,8 @@ class ServiceHandler inherits AbstractHttpRequestHandler {
             )};
         }
         switch (path) {
+            case =~ /odoo/:
+                return True;
             case =~ /database\/fields/:
                 return ({"id": 1, "name": "Name", "type": "text", "primary": True, "text_default": ""},
                     {"id": 2, "name": "Status", "type": "text", "text_default": "new"},
@@ -145,7 +152,8 @@ class ActionDefaultsTest inherits QUnit::Test {
         const Apps = {
             "Quickbooks": {
                 "dir": "quickbooks",
-                "actions": ("create_bill", "update_bill"),
+                "actions": ("create_bill", "update_bill", "create_invoice", "update_invoice", "create_estimate",
+                    "create_refund_receipt"),
                 "opts": {"token": "made-up", "realm_id": "1", "instance_type": "sandbox-quickbooks"},
             },
             "NetSuite": {
@@ -168,6 +176,11 @@ class ActionDefaultsTest inherits QUnit::Test {
                 "actions": ("upsert_row",),
                 "opts": {"token": "made-up", "projectId": "madeup"},
             },
+            "Odoo": {
+                "dir": "odoo",
+                "actions": ("update_lead",),
+                "opts": {"base_url": "https://made-up.odoo.com", "database": "d", "api_key": "made-up"},
+            },
             "AzureDevOps": {
                 "dir": "azure-devops",
                 "actions": ("update_work_item",),
@@ -182,9 +195,35 @@ class ActionDefaultsTest inherits QUnit::Test {
         #! A text without content, given on purpose
         const Empty = {"version": 1, "type": "doc", "content": ()};
 
+        const Lead = "POST /made-up.odoo.com/json/2/crm.lead/write";
         const Account = "AccountBasedExpenseLineDetail";
         const Item = "ItemBasedExpenseLineDetail";
         const Bills = "/sandbox-quickbooks.api.intuit.com/v3/company/1/bill";
+
+        const Company = "/sandbox-quickbooks.api.intuit.com/v3/company/1/";
+
+        #! The actions of QuickBooks that send lines of a sale, with the options and the request beside the lines
+        const SalesActions = (
+            {"action": "create_invoice", "opts": {"customer": "2"}, "request": "POST " + Company + "invoice",
+                "body": {"CustomerRef": {"value": "2"}}},
+            {"action": "update_invoice", "opts": {"invoice_id": "1"},
+                "request": "POST " + Company + "invoice?operation=update", "body": {"SyncToken": "0", "Id": "1"}},
+            {"action": "create_estimate", "opts": {"customer_id": "2"}, "request": "POST " + Company + "estimate",
+                "body": {"CustomerRef": {"value": "2"}}},
+            {"action": "create_refund_receipt", "opts": {"customer_id": "2"},
+                "request": "POST " + Company + "refundreceipt", "body": {"CustomerRef": {"value": "2"}}},
+        );
+
+        #! The quantity and the unit price of a line of a sale, and what is sent in the details of the line
+        const SalesLines = (
+            {"name": "a line with a quantity and a unit price", "given": {"quantity": 2, "unit_price": 25},
+                "sent": {"Qty": 2, "UnitPrice": 25}},
+            {"name": "a line with the quantity 0 and the unit price 0", "given": {"quantity": 0, "unit_price": 0},
+                "sent": {"Qty": 0, "UnitPrice": 0}},
+            {"name": "a line without a quantity and a unit price", "given": {}, "sent": {}},
+            {"name": "a quantity and a unit price that have no value",
+                "given": {"quantity": NOTHING, "unit_price": NOTHING}, "sent": {}},
+        );
 
         #! The calls with the request that is expected, or with the option that the error names
         const Calls = (
@@ -221,6 +260,54 @@ class ActionDefaultsTest inherits QUnit::Test {
                 "opts": {"bill_id": "1", "vendor_id": "2"},
                 "request": "POST " + Bills + "?operation=update",
                 "body": {"SyncToken": "0", "Id": "1", "VendorRef": {"value": "2"}}},
+            {"app": "Quickbooks", "action": "create_bill", "name": "a line for an item",
+                "opts": {"vendor_id": "2", "line_item_type": Item, "line_items": (
+                    {"item_id": "3", "amount": 50, "quantity": 2, "unit_price": 25, "billable_status": "Billable"},)},
+                "request": "POST " + Bills,
+                "body": {"VendorRef": {"value": "2"}, "Line": ({"Amount": 50, "DetailType": Item,
+                    Item: {"ItemRef": {"value": "3"}, "Qty": 2, "UnitPrice": 25, "BillableStatus": "Billable"}},)}},
+            {"app": "Quickbooks", "action": "create_bill", "name": "an item without a quantity and a unit price",
+                "opts": {"vendor_id": "2", "line_item_type": Item, "line_items": (
+                    {"item_id": "3", "amount": 50},)},
+                "request": "POST " + Bills,
+                "body": {"VendorRef": {"value": "2"}, "Line": ({"Amount": 50, "DetailType": Item,
+                    Item: {"ItemRef": {"value": "3"}, "BillableStatus": "NotBillable"}},)}},
+            {"app": "Quickbooks", "action": "create_bill", "name": "a quantity and a unit price that have no value",
+                "opts": {"vendor_id": "2", "line_item_type": Item, "line_items": (
+                    {"item_id": "3", "amount": 50, "quantity": NOTHING, "unit_price": NOTHING},)},
+                "request": "POST " + Bills,
+                "body": {"VendorRef": {"value": "2"}, "Line": ({"Amount": 50, "DetailType": Item,
+                    Item: {"ItemRef": {"value": "3"}, "BillableStatus": "NotBillable"}},)}},
+            {"app": "Quickbooks", "action": "create_bill", "name": "an item with the quantity 0 and the unit price 0",
+                "opts": {"vendor_id": "2", "line_item_type": Item, "line_items": (
+                    {"item_id": "3", "amount": 50, "quantity": 0, "unit_price": 0},)},
+                "request": "POST " + Bills,
+                "body": {"VendorRef": {"value": "2"}, "Line": ({"Amount": 50, "DetailType": Item,
+                    Item: {"ItemRef": {"value": "3"}, "Qty": 0, "UnitPrice": 0, "BillableStatus": "NotBillable"}},)}},
+            {"app": "Quickbooks", "action": "update_bill", "name": "a line for an item",
+                "opts": {"bill_id": "1", "line_item_type": Item, "line_items": (
+                    {"item_id": "3", "amount": 50, "quantity": 2, "unit_price": 25, "billable_status": "Billable"},)},
+                "request": "POST " + Bills + "?operation=update",
+                "body": {"SyncToken": "0", "Id": "1", "Line": ({"Amount": 50, "DetailType": Item,
+                    Item: {"ItemRef": {"value": "3"}, "Qty": 2, "UnitPrice": 25, "BillableStatus": "Billable"}},)}},
+            {"app": "Quickbooks", "action": "update_bill", "name": "an item without a quantity and a unit price",
+                "opts": {"bill_id": "1", "line_item_type": Item, "line_items": (
+                    {"item_id": "3", "amount": 50},)},
+                "request": "POST " + Bills + "?operation=update",
+                "body": {"SyncToken": "0", "Id": "1", "Line": ({"Amount": 50, "DetailType": Item,
+                    Item: {"ItemRef": {"value": "3"}, "BillableStatus": "NotBillable"}},)}},
+            {"app": "Quickbooks", "action": "update_bill", "name": "a quantity and a unit price that have no value",
+                "opts": {"bill_id": "1", "line_item_type": Item, "line_items": (
+                    {"item_id": "3", "amount": 50, "quantity": NOTHING, "unit_price": NOTHING},)},
+                "request": "POST " + Bills + "?operation=update",
+                "body": {"SyncToken": "0", "Id": "1", "Line": ({"Amount": 50, "DetailType": Item,
+                    Item: {"ItemRef": {"value": "3"}, "BillableStatus": "NotBillable"}},)}},
+            {"app": "Quickbooks", "action": "update_bill", "name": "an item with the quantity 0 and the unit price 0",
+                "opts": {"bill_id": "1", "line_item_type": Item, "line_items": (
+                    {"item_id": "3", "amount": 50, "quantity": 0, "unit_price": 0},)},
+                "request": "POST " + Bills + "?operation=update",
+                "body": {"SyncToken": "0", "Id": "1", "Line": ({"Amount": 50, "DetailType": Item,
+                    Item: {"ItemRef": {"value": "3"}, "Qty": 0, "UnitPrice": 0, "BillableStatus": "NotBillable"}},)}},
             {"app": "Quickbooks", "action": "update_bill", "name": "a line with an amount",
                 "opts": {"bill_id": "1", "line_item_type": Account,
                     "line_items": ({"account_id": "3", "amount": 50, "billable_status": "Billable"},)},
@@ -282,6 +369,10 @@ class ActionDefaultsTest inherits QUnit::Test {
                 "opts": {"table": 7, "row": 1, "data": {"Status": "new", "Paid": False}},
                 "request": "PATCH /api.baserow.io/api/database/rows/table/7/1/",
                 "body": {"Status": "new", "Paid": False}},
+            {"app": "Baserow", "action": "update_row", "name": "0, an empty text and a column without a value",
+                "opts": {"table": 7, "row": 1, "data": {"Name": "", "Status": NOTHING, "Amount": 0}},
+                "request": "PATCH /api.baserow.io/api/database/rows/table/7/1/",
+                "body": {"Name": "", "Status": NOTHING, "Amount": 0}},
             {"app": "Supabase", "action": "upsert_row", "name": "one column of a row that exists",
                 "opts": {"tableName": "t", "values": {"id": 1, "name": "n"}},
                 "request": "POST /madeup.supabase.co/rest/v1/t", "body": ({"id": 1, "name": "n"},),
@@ -304,6 +395,22 @@ class ActionDefaultsTest inherits QUnit::Test {
                 "request": "PATCH /dev.azure.com/o/p/_apis/wit/workItems/1",
                 "body": ({"op": "add", "path": "/fields/System.Title", "value": "t"},
                     {"op": "add", "path": "/fields/System.State", "value": "New"})},
+            {"app": "Odoo", "action": "update_lead", "name": "only the name",
+                "opts": {"lead_id": 7, "name": "n"}, "request": Lead, "body": {"ids": (7,), "vals": {"name": "n"}}},
+            {"app": "Odoo", "action": "update_lead", "name": "only the sales team",
+                "opts": {"lead_id": 7, "sales_info": {"team_id": 3}}, "request": Lead,
+                "body": {"ids": (7,), "vals": {"team_id": 3}}},
+            {"app": "Odoo", "action": "update_lead", "name": "state, type and priority",
+                "opts": {"lead_id": 7, "active": True, "type": "lead", "sales_info": {"priority": "1"}},
+                "request": Lead, "body": {"ids": (7,), "vals": {"active": True, "type": "lead", "priority": "1"}}},
+            {"app": "Odoo", "action": "update_lead", "name": "a lead that is archived",
+                "opts": {"lead_id": 7, "active": False}, "request": Lead,
+                "body": {"ids": (7,), "vals": {"active": False}}},
+            {"app": "Odoo", "action": "update_lead", "name": "a state without a value",
+                "opts": {"lead_id": 7, "name": "n", "active": NOTHING}, "request": Lead,
+                "body": {"ids": (7,), "vals": {"name": "n"}}},
+            {"app": "Odoo", "action": "update_lead", "name": "nothing to change",
+                "opts": {"lead_id": 7}, "missing": "at least one field to update"},
         );
 
         #! An app of the catalogue under a name and with a server of its own, and only the actions of the test
@@ -448,6 +555,18 @@ auto sub action(object conn, string name, auto opts, bool with_context) {
             addTestCase("set up", \setUpTest());
             foreach hash<auto> call in (Calls) {
                 addTestCase(sprintf("%s %s: %s", call.app, call.action, call.name), \callTest(), call);
+            }
+            foreach hash<auto> action in (SalesActions) {
+                foreach hash<auto> line in (SalesLines) {
+                    hash<auto> call = action + {
+                        "app": "Quickbooks",
+                        "name": line.name,
+                        "opts": action.opts + {"lines": ({"item_id": "3", "amount": 50} + line.given,)},
+                        "body": action.body + {"Line": ({"DetailType": "SalesItemLineDetail", "Amount": 50,
+                            "SalesItemLineDetail": {"ItemRef": {"value": "3"}} + line.sent},)},
+                    };
+                    addTestCase(sprintf("%s %s: %s", call.app, call.action, call.name), \callTest(), call);
+                }
             }
         }
         set_return_value(main());
