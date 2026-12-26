@@ -14,6 +14,9 @@
 %requires Logger
 %requires json
 %requires reflection
+%try-module process
+%define NO_PROCESS
+%endtry
 
 %exec-class FailedAppChild
 
@@ -209,6 +212,8 @@ public auto sub catalogue(string app) {
         bool has_owner = False;
         #! the step that runs now
         string current = "start";
+        #! set in the child process of the step "fork"
+        bool fork_child = False;
         #! gets an entry when the steps are done
         Queue done();
     }
@@ -226,7 +231,7 @@ public auto sub catalogue(string app) {
                 FailedAppChild::endProcess(sprintf("step %y did not end", current));
             }
         }();
-        on_exit done.push("done");
+        on_exit defer_thread_cancel(sub () { done.push("done"); });
 
         # the apps are in the data index before the module is loaded
         map ProviderIndexUtil::addAppToCache({
@@ -260,10 +265,84 @@ public auto sub catalogue(string app) {
             } catch (hash<ExceptionInfo> ex) {
                 result = ex.err + ": " + ex.desc;
             }
+            if (fork_child) {
+                # the child process of the step "fork" ends here
+                return;
+            }
             rv += {"step": arg, "result": result};
         }
         printf("%s\n", make_json(rv));
+        flush();
+        if (ARGV.last() == "end:cancelled") {
+            FailedAppChild::cancelThis();
+        }
     }
+
+    #! Another thread cancels this one; the cancellation stays pending until the thread ends
+    private static cancelThis() {
+        int tid = gettid();
+        Queue q();
+        background sub () { cancel_thread(tid); }();
+        try {
+            q.get();
+        } catch () {
+        }
+    }
+
+%ifndef NO_PROCESS
+    #! Creates a child process with fork(), and waits for its end
+    /** @param how "waits": the child ends at once; "held": the same, and a thread of this process has the lock of the
+        starts while the child is created; "starts": an app cannot start in the child, which then has a thread of its
+        own that starts failed apps
+
+        @return the exit status of the child
+    */
+    private int forkStep(string how) {
+        Queue go();
+        Counter ended();
+        on_exit if (!fork_child) {
+            go.push(True);
+            ended.waitForZero();
+        }
+        if (how == "held") {
+            Mutex lock = FailedAppChild::getMember("app_init_lock");
+            Counter ready(1);
+            ended.inc();
+            background sub () {
+                on_exit ended.dec();
+                lock.lock();
+                on_exit lock.unlock();
+                printf("lock held\n");
+                flush();
+                ready.dec();
+                go.get();
+            }();
+            ready.waitForZero();
+        }
+        int pid = fork();
+        if (!pid) {
+            fork_child = True;
+            printf("child runs\n");
+            if (how == "starts") {
+                try {
+                    step(("init", "Broken"));
+                } catch () {
+                }
+                if (FailedAppChild::hasRetryThread()) {
+                    printf("own thread\n");
+                }
+            }
+            flush();
+            return 0;
+        }
+        Process p(pid);
+        if (!p.wait(1m)) {
+            p.terminate();
+            throw "TEST-ERROR", "the child process of fork() did not end";
+        }
+        return p.exitCode();
+    }
+%endif
 
     #! Ends the process with an error; it cannot end by itself when threads wait for each other
     private static endProcess(string reason) {
@@ -492,6 +571,12 @@ public auto sub catalogue(string app) {
                 }
                 return FailedAppChild::hasRetryThread();
             }
+            # a child process created with fork() ends, see forkStep()
+%ifndef NO_PROCESS
+            case "fork": return forkStep(app);
+%endif
+            # the last step: this process ends with a cancellation of its main thread pending
+            case "end": return "ends";
             # what the module keeps of apps that could not start
             case "kept": return map {$1: keys FailedAppChild::getMember($1) ?? ()}, ("app_start_failures",
                 "app_retry_times", "app_logged_failures", "app_removals");

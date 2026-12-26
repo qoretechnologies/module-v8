@@ -477,6 +477,19 @@ public class TypeScriptActionInterface {
         /** Guarded by @ref app_init_lock */
         static *int app_retry_tid;
 
+        #! The process that loaded the module; see endAppRetries()
+        static int app_retry_owner_pid = getpid();
+
+        #! The child process created with \c fork() that started a thread of its own for failed apps
+        /** Set and read with @ref app_retry_child_lock held; see endAppRetries() */
+        static int app_retry_pid = 0;
+
+        #! Orders the start of such a thread and the end of a child process created with \c fork()
+        /** Taken only in a child process, so that no child gets it from the process that loaded the module while a
+            thread of that process has it
+        */
+        static Mutex app_retry_child_lock();
+
         #! Wakes the module's own thread; used with @ref app_init_lock
         static Condition app_retry_cond();
 
@@ -2725,6 +2738,11 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         }
         app_retry_tid = 0;
         try {
+            int pid = getpid();
+            if (pid != app_retry_owner_pid) {
+                AutoLock al(app_retry_child_lock);
+                app_retry_pid = pid;
+            }
             start();
         } catch (hash<ExceptionInfo> ex) {
             # no thread: the process ends, or it has too many of them; the next failure tries again
@@ -2806,8 +2824,32 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         }
     }
 
-    #! Ends the module's own thread when the process ends, which waits for its threads
+    #! Exit hook: see endAppRetries()
+    /** The hook runs in the thread that ends the program, with the cancellation of that thread deferred, so that it
+        always runs to its end
+    */
     private:internal static stopAppRetries() {
+        defer_thread_cancel(\TypeScriptActionInterface::endAppRetries());
+    }
+
+    #! Ends the module's own thread when the process ends, which waits for its threads
+    /** Called with the cancellation of the thread deferred
+
+        In a child process created with \c fork(), a thread of the parent, which does not exist in the child, could have
+        held @ref app_init_lock when the process was copied.  The child takes the lock only if it has started a thread
+        of its own, with the lock held: otherwise there is no thread to end.  The end is marked and @ref app_retry_pid
+        is read with @ref app_retry_child_lock held, which requestAppStart() takes before it starts the thread: so
+        either the thread is seen here, or it sees the end
+    */
+    private:internal static endAppRetries() {
+        int pid = getpid();
+        if (pid != app_retry_owner_pid) {
+            AutoLock al(app_retry_child_lock);
+            remove app_retry_start;
+            if (app_retry_pid != pid) {
+                return;
+            }
+        }
         app_init_lock.lock();
         on_exit app_init_lock.unlock();
         remove app_retry_start;
