@@ -766,6 +766,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         } catch (hash<ExceptionInfo> ex) {
             TSAI::error("%y: error making async JavaScript request: %s", api.label,
                 TypeScriptActionDataProviderBase::getLoggedException(ex, args, api.app));
+            if (ex.err == "JAVASCRIPT-EXCEPTION") {
+                # the argument has all of the error's properties
+                rethrow ex.err, ex.desc, TypeScriptActionDataProviderBase::getThrownErrorArgument(ex.arg);
+            }
             rethrow;
         }
         auto rv;
@@ -1189,6 +1193,19 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             }
         }
         return rv;
+    }
+
+    #! Returns the argument of the exception for an error that a function throws before it returns a promise
+    /** @param err the properties of the error
+    */
+    private:internal static *hash<auto> getThrownErrorArgument(auto err) {
+        auto cause = TypeScriptActionDataProviderBase::getErrorProperty(err, "_err");
+        hash<auto> rv = TypeScriptActionDataProviderBase::getErrorArgument(
+            TypeScriptActionDataProviderBase::getErrorString(err, "name", MaxErrorName),
+            TypeScriptActionDataProviderBase::getErrorString(err, "message"),
+            TypeScriptActionDataProviderBase::getErrorStatus(err)
+                ?? TypeScriptActionDataProviderBase::getErrorStatus(cause), err);
+        return rv ?: NOTHING;
     }
 
     #! Returns the argument of the exception for an error; it has only values that were checked

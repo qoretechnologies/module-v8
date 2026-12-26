@@ -115,6 +115,35 @@ public class AppErrorsTest inherits QUnit::Test {
             "object-status": (" (promise rejected)", {"status": 404}, "Error in async request (promise rejected)"),
             "object-no-text": (" (promise rejected)", NOTHING, "Error in async request (promise rejected)"),
         };
+
+        #! The errors that a function throws before it returns a promise: the text and the argument
+        const Thrown = {
+            "plain": ("Error: " + Own, NOTHING),
+            "wrapped": ("Error: " + Own, {"status": 401}),
+            "wrapped-no-response": ("Error: " + Own, NOTHING),
+            "library": ("AxiosError: " + Library, {"name": "AxiosError", "message": Library, "status": 401}),
+            "library-no-response": ("AxiosError: " + Library, {"name": "AxiosError", "message": Library}),
+            "code": ("Error: " + Own, {"err": "MADE-UP-CODE", "option": "shop_name"}),
+            "created": ("Error: " + Own, {"created": ({"record": 1, "id": "a"}, {"id": 7}), "not_created": (2,)}),
+            "created-wrapped": ("Error: " + Own, {"status": 401,
+                "created": ({"record": 1, "id": "a"}, {"id": 7}), "not_created": (2,)}),
+            "created-other": ("Error: " + Own, NOTHING),
+            "stream": ("Error: " + Own, {"status": 401}),
+            # the conversion of the exception reads every listed property: the error of reading one arrives
+            "unreadable": ("cannot be read: err", NOTHING),
+            "google": ("ERR_INVALID_THIS", NOTHING),
+            "code-login": ("Error: " + Own, NOTHING),
+            "code-bearer": ("Error: " + Own, NOTHING),
+            "code-lines": ("Error: " + Own, NOTHING),
+            "code-long": ("Error: " + Own, NOTHING),
+            "code-object": ("Error: " + Own, NOTHING),
+            "text": ("a thrown text", NOTHING),
+            "number": ("42", NOTHING),
+            "null": ("null", NOTHING),
+            "undefined": ("undefined", NOTHING),
+            "object": ("[object Object]", NOTHING),
+            "object-status": ("[object Object]", {"status": 404}),
+        };
     }
 
     private {
@@ -134,6 +163,7 @@ public class AppErrorsTest inherits QUnit::Test {
         addTestCase("an answer with many values", \wideTest());
         foreach string c in ("host", "workspace", "process") {
             addTestCase(c + ": errors of a promise", \rejectedTest(), c);
+            addTestCase(c + ": errors of a function that throws at once", \thrownTest(), c);
             addTestCase(c + ": a refused option", \optionTest(), c);
             addTestCase(c + ": the search for the login", \loginTest(), c);
         }
@@ -221,15 +251,35 @@ public class AppErrorsTest inherits QUnit::Test {
         }
     }
 
+    #! As the errors of a promise, with the code of an exception of JavaScript
+    thrownTest(string c) {
+        foreach hash<auto> i in (Thrown.pairIterator()) {
+            string label = c + ": " + i.key;
+            (hash<ExceptionInfo> ex, string all) = fail(c, "now:" + i.key);
+            (string text, *hash<auto> arg) = i.value;
+            assertFalse(all.find("made-up-") >= 0, label);
+            assertEq(c == "workspace" ? "TS-TENANT-ACTION-ERROR" : "JAVASCRIPT-EXCEPTION", ex.err, label);
+            assertTrue(ex.desc.find(c == "workspace" ? (text =~ x/^(?:\w*Error: )?(.*)$/)[0] : text) >= 0,
+                label + ": " + ex.desc);
+            if (c != "process") {
+                assertEq((c == "host" ? arg : arg{"created", "not_created"}) ?? {}, ex.arg ?? {}, label);
+            }
+        }
+    }
+
     #! The code and the name of an option that an app refuses arrive
     optionTest(string c) {
-        (hash<ExceptionInfo> ex, string all) = fail(c, "option");
+        optionTest(c, "option", {"name": "Error", "message": "connection option \"shop\" is refused"});
+        optionTest(c, "now:option", {});
+    }
+
+    private optionTest(string c, string table, hash<auto> more) {
+        (hash<ExceptionInfo> ex, string all) = fail(c, table);
         assertRegex("connection option \"shop\" is refused", ex.desc);
         assertFalse(all.find("made-up-") >= 0);
         switch (c) {
             case "host":
-                assertEq({"name": "Error", "message": "connection option \"shop\" is refused",
-                    "err": "CONNECTION-OPTION-ERROR", "option": "shop"}, ex.arg);
+                assertEq(more + {"err": "CONNECTION-OPTION-ERROR", "option": "shop"}, ex.arg);
                 break;
             case "workspace":
                 assertEq("CONNECTION-OPTION-ERROR", ex.err);
@@ -241,6 +291,7 @@ public class AppErrorsTest inherits QUnit::Test {
     #! A login that is in the message itself is found: the search in the other cases works
     loginTest(string c) {
         assertTrue(fail(c, "in-message")[1].find(Logins{c}) >= 0);
+        assertTrue(fail(c, "now:in-message")[1].find(Logins{c}) >= 0);
     }
 
     #! A text is not longer than its limit
