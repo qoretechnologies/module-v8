@@ -17,7 +17,7 @@ export const searchNocoDBRecords: TQoreSearchRecordsFunction = async (ctx, where
 
   const MAX_PAGE_SIZE = 100;
   const tablePath = opts?.table;
-  const limit = (opts?.limit as number) || MAX_PAGE_SIZE;
+  const limit = (opts?.limit as number | undefined) ?? MAX_PAGE_SIZE;
 
   if (!tablePath) {
     throw new NocoDBError('Table path is required in opts.table');
@@ -45,7 +45,7 @@ export const searchNocoDBRecords: TQoreSearchRecordsFunction = async (ctx, where
     }
 
     let offset = 0;
-    let hasMore = true;
+    let hasMore = limit > 0;
 
     const get_records: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
       if (!hasMore) {

@@ -44,7 +44,7 @@ export const searchJiraRecords: TQoreSearchRecordsFunction = async (ctx, where, 
   const authHeader = buildJiraAuthHeader(auth);
 
   const projectKey = opts?.table;
-  const limit = (opts?.limit as number) || MAX_PAGE_SIZE;
+  const limit = (opts?.limit as number | undefined) ?? MAX_PAGE_SIZE;
 
   if (!projectKey) {
     throw new JiraRecordError('Table path (project key) is required in opts.table');

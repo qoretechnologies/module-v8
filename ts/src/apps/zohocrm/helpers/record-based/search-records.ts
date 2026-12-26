@@ -37,7 +37,7 @@ export const searchZohoCrmRecords: TQoreSearchRecordsFunction = async (
 
   let currentOffset = 0;
   let hasMoreRecords = true;
-  const limit = Math.min(searchOptions?.limit || 200, 200);
+  const limit = Math.min(searchOptions?.limit ?? 200, 200);
 
   const tableFields = await getZohoCrmModuleFieldApiNames({
     token,
@@ -46,7 +46,7 @@ export const searchZohoCrmRecords: TQoreSearchRecordsFunction = async (
   });
 
   const get_records: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
-    if (!hasMoreRecords) {
+    if (!hasMoreRecords || limit < 1) {
       return {};
     }
 

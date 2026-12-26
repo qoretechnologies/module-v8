@@ -33,7 +33,7 @@ export const searchBambooHRRecords: TQoreSearchRecordsFunction = async (ctx, whe
   });
 
   const tableName = opts?.table;
-  const limit = (opts?.limit as number) || MAX_PAGE_SIZE;
+  const limit = (opts?.limit as number | undefined) ?? MAX_PAGE_SIZE;
 
   if (tableName !== EMPLOYEES_TABLE) {
     throw new BambooHRRecordError(

@@ -42,7 +42,7 @@ export const searchNetsuiteRecords: TQoreSearchRecordsFunction = async (ctx, whe
     orderByClause = ` ORDER BY ${safeField} ${direction}`;
   }
 
-  const totalLimit = (opts?.limit as number) || 100000;
+  const totalLimit = (opts?.limit as number | undefined) ?? 100000;
   let totalFetched = 0;
   let exhausted = false;
 

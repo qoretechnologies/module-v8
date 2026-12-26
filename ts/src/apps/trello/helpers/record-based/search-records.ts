@@ -37,7 +37,7 @@ export const searchTrelloRecords: TQoreSearchRecordsFunction = async (ctx, where
   });
 
   const tablePath = opts?.table;
-  const limit = (opts?.limit as number) || MAX_PAGE_SIZE;
+  const limit = (opts?.limit as number | undefined) ?? MAX_PAGE_SIZE;
 
   if (!tablePath) {
     throw new TrelloRecordError('Table path is required in opts.table');

@@ -1,6 +1,9 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 // SPDX-License-Identifier: MIT
 
+import { asanaClient } from '../apps/asana/client';
+import * as asanaConstants from '../apps/asana/helpers/record-based/constants';
+import { searchAsanaRecords } from '../apps/asana/helpers/record-based/search-records';
 import { freshdeskClient } from '../apps/freshdesk/client';
 import { searchFreshdeskRecords } from '../apps/freshdesk/helpers/record-based/search-records';
 
@@ -16,7 +19,7 @@ const read = async (search: any, options: any, blockSize = 1000, where?: any) =>
   const ids: number[] = [];
   for (let calls = 0; calls < 100; calls++) {
     const block = await next(context, blockSize);
-    const found: number[] = (block?.id ?? []).map(Number);
+    const found: number[] = (block?.id ?? block?.gid ?? []).map(Number);
     ids.push(...found);
     if (found.length < blockSize) {
       // the end stays the end
@@ -51,6 +54,40 @@ const apps: Record<
         })) as any;
       }),
   },
+  Asana: {
+    search: searchAsanaRecords,
+    options: { table: 'Workspace|Project' },
+    page: 100,
+    lists: 1,
+    serve: (total) =>
+      serveAsana(numbers(0, total, total).map((n) => ({ gid: String(n), time: n * 1000 }))),
+  },
+};
+
+/** Asana's search as its documentation describes it: at most 100 tasks, no offset, and equal tasks in any order */
+const serveAsana = (all: Array<{ gid: string; time: number }>) => {
+  jest
+    .spyOn(asanaConstants, 'getAsanaProjectByPath')
+    .mockResolvedValue({ projectGid: 'p', workspaceGid: 'w' });
+  jest.spyOn(asanaConstants, 'getAsanaCustomFields').mockResolvedValue(new Map());
+  let calls = 0;
+  return jest.spyOn(asanaClient, 'get').mockImplementation(async (_path: string, options: any) => {
+    const { params } = options;
+    const up = params.sort_ascending === 'true';
+    const turn = calls++ % 2 ? -1 : 1;
+    const after = Date.parse(params['created_at.after'] ?? '1900-01-01');
+    const before = Date.parse(params['created_at.before'] ?? '2100-01-01');
+    const tasks = all
+      .filter((t) => t.time > after && t.time < before)
+      .sort(
+        (a, b) => (up ? a.time - b.time : b.time - a.time) || turn * (Number(a.gid) - Number(b.gid))
+      );
+    return {
+      data: tasks
+        .slice(0, Number(params.limit))
+        .map((t) => ({ gid: t.gid, created_at: new Date(t.time).toISOString() })),
+    } as any;
+  });
 };
 // the tickets are read from two lists, which have the same ones here
 apps['Freshdesk tickets'] = { ...apps.Freshdesk, options: { table: 'Tickets' }, lists: 2 };
@@ -325,5 +362,43 @@ describe('Freshdesk query', () => {
     expect(
       await read(searchFreshdeskRecords, { table: 'Tickets', limit: 300 }, 1000, where)
     ).toHaveLength(300);
+  });
+});
+
+describe('Asana order', () => {
+  const table = { table: 'Workspace|Project' };
+  const tasks = (count: number, time: (n: number) => number) =>
+    numbers(0, count, count).map((n) => ({ gid: String(n), time: time(n) }));
+
+  it.each(['asc', 'desc'])(
+    'keeps tasks with the same creation time at the border of a page (%s)',
+    async (direction) => {
+      // 60 tasks for each time: every page ends in the middle of such a group
+      serveAsana(tasks(330, (n) => Math.ceil(n / 60) * 1000));
+      const ids = await read(searchAsanaRecords, {
+        ...table,
+        orderBy: { field: 'created_at', direction },
+      });
+      expect(ids).toHaveLength(330);
+      expect(new Set(ids).size).toBe(330);
+    }
+  );
+
+  it.each([100, 150])('fails for %i and more tasks with the same creation time', async (same) => {
+    serveAsana(tasks(same + 20, (n) => (n <= same ? 5000 : 5000 + n)));
+    await expect(
+      read(searchAsanaRecords, { ...table, orderBy: { field: 'created_at', direction: 'asc' } })
+    ).rejects.toThrow(/same creation time/);
+  });
+
+  it('gives up to 100 tasks in another order, and an error for more', async () => {
+    const other = { ...table, orderBy: { field: 'modified_at' } };
+    serveAsana(tasks(100, (n) => n * 1000));
+    expect(await read(searchAsanaRecords, other)).toHaveLength(100);
+    serveAsana(tasks(101, (n) => n * 1000));
+    await expect(read(searchAsanaRecords, other)).rejects.toThrow(
+      /sorted by "modified_at", and more match/
+    );
+    expect(await read(searchAsanaRecords, { ...other, limit: 100 })).toHaveLength(100);
   });
 });

@@ -13,7 +13,7 @@ export const searchSeaTableRecords: TQoreSearchRecordsFunction = async (ctx, whe
 
   const MAX_PAGE_SIZE = 1000; // SeaTable SQL max
   const tableName = opts?.table;
-  const limit = (opts?.limit as number) || MAX_PAGE_SIZE;
+  const limit = (opts?.limit as number | undefined) ?? MAX_PAGE_SIZE;
 
   if (!tableName) {
     throw new SeaTableError('Table name is required in opts.table');
@@ -21,7 +21,7 @@ export const searchSeaTableRecords: TQoreSearchRecordsFunction = async (ctx, whe
 
   try {
     let offset = 0;
-    let hasMore = true;
+    let hasMore = limit > 0;
 
     const get_records: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
       if (!hasMore) {

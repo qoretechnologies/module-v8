@@ -26,7 +26,7 @@ export const searchAirtableRecords: TQoreSearchRecordsFunction = async (ctx, whe
   });
 
   const tableName = opts?.table;
-  const limit = (opts?.limit as number) || AIRTABLE_MAX_PAGE_SIZE;
+  const limit = (opts?.limit as number | undefined) ?? AIRTABLE_MAX_PAGE_SIZE;
 
   if (!tableName) {
     throw new AirtableError('Table name is required in opts.table');

@@ -35,7 +35,7 @@ export const searchQuickbooksRecords: TQoreSearchRecordsFunction = async (ctx, w
   });
 
   const tableName = opts?.table;
-  const limit = (opts?.limit as number) || MAX_PAGE_SIZE;
+  const limit = (opts?.limit as number | undefined) ?? MAX_PAGE_SIZE;
 
   if (!tableName) {
     throw new QuickbooksRecordError('Table name is required in opts.table');

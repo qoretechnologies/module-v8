@@ -381,7 +381,7 @@ describe('ActiveCampaign Record-Based', () => {
       expect(serverParams.status).toBe('1');
     });
 
-    it('Should use search param for name-like contains', () => {
+    it('Should not use the word search of the service for name-like contains', () => {
       const where = {
         exp: 'contains',
         args: [
@@ -391,10 +391,10 @@ describe('ActiveCampaign Record-Based', () => {
       } as any;
 
       const { serverParams } = extractServerSideParams(where, 'Contacts');
-      expect(serverParams.search).toBe('John');
+      expect(serverParams).toEqual({});
     });
 
-    it('Should use search param for deal title contains', () => {
+    it('Should not use the word search of the service for deal title contains', () => {
       const where = {
         exp: 'contains',
         args: [
@@ -404,10 +404,10 @@ describe('ActiveCampaign Record-Based', () => {
       } as any;
 
       const { serverParams } = extractServerSideParams(where, 'Deals');
-      expect(serverParams.search).toBe('Big');
+      expect(serverParams).toEqual({});
     });
 
-    it('Should use search param for account name contains', () => {
+    it('Should not use the word search of the service for account name contains', () => {
       const where = {
         exp: 'contains',
         args: [
@@ -417,7 +417,7 @@ describe('ActiveCampaign Record-Based', () => {
       } as any;
 
       const { serverParams } = extractServerSideParams(where, 'Accounts');
-      expect(serverParams.search).toBe('Acme');
+      expect(serverParams).toEqual({});
     });
 
     it('Should pass unsupported operators to client-side', () => {

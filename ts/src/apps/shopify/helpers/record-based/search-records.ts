@@ -35,7 +35,7 @@ export const searchShopifyRecords: TQoreSearchRecordsFunction = async (ctx, wher
   });
 
   const tableName = opts?.table as TShopifyRecordType | undefined;
-  const limit = Math.min((opts?.limit as number) || MAX_PAGE_SIZE, MAX_PAGE_SIZE);
+  const limit = Math.min((opts?.limit as number | undefined) ?? MAX_PAGE_SIZE, MAX_PAGE_SIZE);
 
   if (!tableName) {
     throw new ShopifyRecordError('Table name is required in opts.table');
@@ -63,7 +63,7 @@ export const searchShopifyRecords: TQoreSearchRecordsFunction = async (ctx, wher
 
   // Iterator state
   let cursor: string | null = null;
-  let hasMore = true;
+  let hasMore = limit > 0;
   let fetchedProducts: TShopifyProduct[] = [];
   let recordsBuffer: Record<string, unknown>[] = [];
   let offset = 0;

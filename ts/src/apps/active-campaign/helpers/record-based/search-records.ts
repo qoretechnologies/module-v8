@@ -159,7 +159,7 @@ export const searchActiveCampaignRecords: TQoreSearchRecordsFunction = async (ct
 
   const tableName = opts?.table as TActiveCampaignRecordType | undefined;
   // without a limit, all records are returned
-  const limit = (opts?.limit as number) || Number.POSITIVE_INFINITY;
+  const limit = (opts?.limit as number | undefined) ?? Number.POSITIVE_INFINITY;
 
   if (!tableName) {
     throw new ActiveCampaignRecordError('Table name is required in opts.table');

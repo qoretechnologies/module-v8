@@ -38,7 +38,7 @@ export const searchMailchimpRecords: TQoreSearchRecordsFunction = async (ctx, wh
   });
 
   const tableName = opts?.table;
-  const limit = (opts?.limit as number) || 10000;
+  const limit = (opts?.limit as number | undefined) ?? 10000;
 
   if (!tableName) {
     throw new MailchimpError('Table name (audience) is required in opts.table');
