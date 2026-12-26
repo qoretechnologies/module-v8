@@ -1,6 +1,7 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 // SPDX-License-Identifier: MIT
 
+import deleteRow from '../apps/google-sheets/actions/delete-spreadsheet-row.action';
 import * as sheetsClient from '../apps/google-sheets/helpers/constants';
 import * as tables from '../apps/google-sheets/helpers/record-based/constants';
 import { createGoogleSheetsRecords } from '../apps/google-sheets/helpers/record-based/create-records';
@@ -118,16 +119,40 @@ describe('The sheet option of the Google Sheets tables', () => {
     expect(requests).toEqual([]);
   });
 
-  it.each([
-    ['a title', 'Second'],
-    ['a space', ' '],
-    ['a number with a letter', '7a'],
-    ['an unknown number', '8'],
-  ])('delete with %s as the sheet is refused and deletes nothing', async (_kind, sheet_id) => {
-    await expect(deleteGoogleSheetsRecords(context, rows, { table: 'Sheet', sheet_id } as any)).rejects.toThrow(
-      `Sheet with ID ${sheet_id} not found in spreadsheet`
-    );
-    expect(requests).toEqual([]);
+  /** The two ways to delete rows */
+  const deletions: [string, (sheet_id: string) => Promise<any>][] = [
+    ['delete', (sheet_id) => deleteGoogleSheetsRecords(context, rows, { table: 'Sheet', sheet_id } as any)],
+    [
+      'the action that deletes a row',
+      (sheet_id) =>
+        (deleteRow as any).api_function({ spreadsheet_id: 'file', sheet_id, row_index: 2 }, {}, context),
+    ],
+  ];
+
+  describe.each(deletions)('%s', (_name, run) => {
+    it.each([
+      ['a title', 'Second'],
+      ['a space', ' '],
+      ['a number with a letter', '7a'],
+      ['an unknown number', '8'],
+    ])('with %s as the sheet is refused and deletes nothing', async (_kind, sheet_id) => {
+      await expect(run(sheet_id)).rejects.toThrow(`Sheet with ID ${sheet_id} not found in spreadsheet`);
+      expect(requests).toEqual([]);
+    });
+
+    it.each(['7', '0'])('with the sheet %s deletes there', async (sheet_id) => {
+      await run(sheet_id);
+      expect(requests).toEqual([`delete ${sheet_id}`]);
+    });
+  });
+
+  it('the action that deletes a row gives the title of the sheet', async () => {
+    await expect(deletions[1][1]('7')).resolves.toMatchObject({
+      success: true,
+      sheet_id: '7',
+      sheet_title: 'Second',
+      deleted_row_index: 2,
+    });
   });
 
   it('search uses the sheet given in the options of the call', async () => {

@@ -52,12 +52,26 @@ const deleteRow = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const sheetsClient = createGoogleSheetsClient(token);
 
+      const spreadsheet = await sheetsClient.spreadsheets.get({
+        spreadsheetId: spreadsheet_id,
+        fields: 'sheets.properties',
+      });
+
+      // the API takes a request without a valid ID as one for the sheet with the ID 0
+      const sheet = spreadsheet.data.sheets?.find(
+        (s) => s.properties?.sheetId?.toString() === sheet_id
+      )?.properties;
+
+      if (typeof sheet?.sheetId !== 'number') {
+        throw new GoogleSheetsError(`Sheet with ID ${sheet_id} not found in spreadsheet`);
+      }
+
       const zeroBasedRowIndex = row_index - 1;
 
       const deleteRequest = {
         deleteDimension: {
           range: {
-            sheetId: parseInt(sheet_id),
+            sheetId: sheet.sheetId,
             dimension: 'ROWS',
             startIndex: zeroBasedRowIndex,
             endIndex: zeroBasedRowIndex + 1,
@@ -72,21 +86,7 @@ const deleteRow = QoreAppCreator.createLocalizedAction<typeof options>({
         },
       });
 
-      const sheetDetails = await sheetsClient.spreadsheets.get({
-        spreadsheetId: spreadsheet_id,
-        ranges: [],
-        fields: 'sheets.properties',
-      });
-
-      const sheet = sheetDetails.data.sheets?.find(
-        (s) => s.properties?.sheetId?.toString() === sheet_id
-      );
-
-      if (!sheet) {
-        throw new GoogleSheetsError(`Could not find sheet with ID ${sheet_id}`);
-      }
-
-      const sheetTitle = sheet.properties?.title || '';
+      const sheetTitle = sheet.title || '';
 
       return {
         success: true,
