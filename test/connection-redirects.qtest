@@ -93,6 +93,8 @@ class ConnectionRedirectsTest inherits QUnit::Test {
     constructor() : QUnit::Test("ConnectionRedirects", "1.0", \ARGV) {
         addTestCase("the requests of each client", \clientsTest());
         addTestCase("the connection test", \pingTest());
+        addTestCase("the polled requests of a connection", \pollTest());
+        addTestCase("the CA certificates of a polled request", \pollTlsTest());
         addTestCase("the header with the login of an app", \loginTest());
         addTestCase("the headers of the definition and of a function", \definitionTest());
         addTestCase("a redirect that comes back", \backTest());
@@ -214,6 +216,78 @@ class ConnectionRedirectsTest inherits QUnit::Test {
             check(i.key + ", ping", sub () { assertTrue(conn.ping().ok); }, only, ("Accept-Language",),
                 i.key == "redirect-key" ? own : tls);
         }
+    }
+
+    #! drives a poll operation to its end
+    private static auto drive(AbstractPollOperation op) {
+        date end = now_us() + 30s;
+        while (*hash<SocketPollInfo> info = op.continuePoll()) {
+            if (now_us() > end) {
+                op.abort();
+                throw "TEST-TIMEOUT", "the poll operation does not end";
+            }
+            Socket::poll((info,), 1s);
+        }
+        return op.getOutput();
+    }
+
+    pollTest() {
+        list<string> only = ("X-Room", "X-Door", "X-Door-Secret", "X-Ping-Room");
+        list<string> all = ("Accept-Language",);
+        # a header can have a list of values
+        hash<auto> headers = {"headers": UserHeaders + {"x-Door": ("door-value", "door-other")}};
+        hash<string, AbstractConnection> connections = {
+            "app": connection("redirect-key"),
+            "list": connection("redirect-key", headers),
+            "aws": new TypeScriptAwsAppRestConnection(config("redirect-aws", AwsOptions)),
+        };
+        foreach hash<auto> i in (connections.pairIterator()) {
+            object conn = i.value;
+            int port = i.key == "aws" ? tls : own;
+            check(i.key + ", startPollRequest() GET", sub () {
+                assertEq(200, ConnectionRedirectsTest::drive(conn.startPollRequest("GET", "/x")).code);
+            }, only, all, port);
+            check(i.key + ", startPollRequest() POST", sub () {
+                assertEq(200, ConnectionRedirectsTest::drive(conn.startPollRequest("POST", "/x", "{}")).code);
+            }, only, all, port, True);
+            # the connection test with the polling API does not follow a redirect
+            handler.redirect(302, otherUrl());
+            assertThrows("REST-PING-ERROR", "302", sub () {
+                ConnectionRedirectsTest::drive(conn.startPollConnect());
+            });
+            assertEq((port,), (map $1.port, handler.take()), i.key + ", startPollConnect()");
+        }
+
+        # the names that the user declares are kept, also for the headers of a request
+        TypeScriptAppRestConnection conn = connection("redirect-key", {"sensitive_headers": ("X-Mine",)});
+        check("declared", sub () {
+            ConnectionRedirectsTest::drive(conn.startPollRequest("GET", "/x", NOTHING, {"X-Mine": "a", "X-One": "b"}));
+        }, ("X-Room", "X-Mine"), ("X-One",), own);
+
+        # the headers of the definition are public, and those of a function are not
+        hash<auto> cfg = config("redirect-auth", {"token": "t"});
+        remove cfg.opts.ping_headers;
+        conn = new TypeScriptAppRestConnection(cfg);
+        check("definition", sub () { ConnectionRedirectsTest::drive(conn.startPollRequest("GET", "/x")); },
+            ("X-Pass", "X-Room"), ("X-Format", "Accept"), tls);
+
+        # the options of the connection are not changed
+        assertNothing(conn.getRealOptions().sensitive_headers);
+    }
+
+    pollTlsTest() {
+        handler.redirect(302, "/landed");
+        hash<auto> cfg = config("redirect-auth", {"token": "t"});
+        TypeScriptAppRestConnection conn(cfg);
+        assertEq(200, ConnectionRedirectsTest::drive(conn.startPollRequest("GET", "/x")).code);
+        assertEq((tls, tls), (map $1.port, handler.take()));
+        # the server is refused without its certificate
+        remove cfg.opts.ssl_ca_cert_data;
+        conn = new TypeScriptAppRestConnection(cfg);
+        assertThrows("SOCKET-SSL-ERROR", sub () {
+            ConnectionRedirectsTest::drive(conn.startPollRequest("GET", "/x"));
+        });
+        assertEq((), handler.take());
     }
 
     loginTest() {

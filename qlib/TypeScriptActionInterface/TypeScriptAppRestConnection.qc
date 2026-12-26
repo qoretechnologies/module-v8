@@ -2470,6 +2470,18 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return rv;
     }
 
+    #! Returns the options of the requests that the connection makes itself, without one of its clients
+    /** These are the requests of \c startPollRequest() and the check of a proxy.  The headers of the connection that can
+        be private are declared as sensitive here too, as in getClientCreationOptions().
+    */
+    private hash<auto> getPingHttpOpts() {
+        hash<auto> rv = RestConnection::getPingHttpOpts();
+        if (*list<string> names = getPrivateHeaderNames(opts)) {
+            rv.sensitive_headers = RestClient::RestDiagnostics::mergeSensitiveHeaders(rv.sensitive_headers, names);
+        }
+        return rv;
+    }
+
     #! Returns the names of the headers of the connection that can be private
     /** These are the headers of the options \c headers and \c ping_headers, which the user or a post-auth function of the
         app sets, except those that the definition of the app has with the same value, and those that only describe a
