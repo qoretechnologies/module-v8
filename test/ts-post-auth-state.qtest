@@ -1,0 +1,964 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# TypeScriptAppRestConnection::isPostAuthDone(): whether a connection has the options of the app's post-auth functions
+%modern
+%requires qore >= 3.0
+%requires QUnit
+%requires Logger
+%requires reflection
+%requires v8
+%requires DataProvider
+%requires ConnectionProvider
+%requires RestClient
+%requires TypeScriptActionInterface
+%exec-class TsPostAuthStateTest
+
+#! A connection that creates another one while its own constructor runs, after the app's functions were called
+class NestingConnection inherits TypeScriptAppRestConnection {
+    public {
+        #! the configuration of the other connection
+        static *hash<auto> inner;
+        #! the answer of the other connection, or its error
+        static auto inner_answer;
+    }
+
+    constructor(hash<auto> config) : TypeScriptAppRestConnection(config) {
+    }
+
+    private hash<auto> validateOptions(hash<auto> options, bool check_required = True) {
+        if (*hash<auto> config = remove inner) {
+            try {
+                inner_answer = (new TypeScriptAppRestConnection(config)).isPostAuthDone();
+            } catch (hash<ExceptionInfo> ex) {
+                inner_answer = ex.err;
+            }
+        }
+        return TypeScriptAppRestConnection::validateOptions(options, check_required);
+    }
+}
+
+#! A subclass that gives the constructor marks of its own
+class MarkingConnection inherits TypeScriptAppRestConnection {
+    constructor(hash<auto> config) : TypeScriptAppRestConnection(config + TsPostAuthStateTest::Marks) {
+    }
+}
+
+#! Runs code directly before a connection scheme is registered
+/** The registration asks for the owner of the lock of the registry then
+*/
+class RegistrationMutex inherits Mutex {
+    private {
+        *code hook;
+    }
+
+    constructor(code hook) {
+        self.hook = hook;
+    }
+
+    bool lockOwner() {
+        if (hook && (select get_thread_call_stack(), $1.function =~ /registerScheme$/)) {
+            call_function(remove hook);
+        }
+        return Mutex::lockOwner();
+    }
+}
+
+#! Keeps the lines of the log
+class LinesAppender inherits LoggerAppenderWithLayout {
+    public {
+        list<auto> lines = ();
+    }
+
+    constructor() : LoggerAppenderWithLayout("lines", new LoggerLayoutPattern("%m")) {
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG) {
+            push lines, params.toString();
+        }
+    }
+}
+
+#! An object with methods of the names that a value is examined with
+class CountingObject {
+    public {
+        static int calls = 0;
+    }
+
+    int typeCode() {
+        return ++calls;
+    }
+
+    int size() {
+        return ++calls;
+    }
+}
+
+class TsPostAuthStateTest inherits QUnit::Test {
+    public {
+        #! the names that the module uses, or could use, for its own mark
+        const Marks = {
+            "post_auth_mark": True,
+            "post_auth_state": "x",
+        };
+        const Apps = ("state-two", "state-one", "state-code", "state-url", "state-template", "state-nothing",
+            "state-first-nothing", "state-second-nothing", "state-fail", "state-none", "state-oauth", "state-fixed",
+            "state-server", "state-answer", "state-option", "state-rules");
+        const OAuth2Options = {
+            "oauth2_client_id": "id",
+            "oauth2_client_secret": "s",
+            "oauth2_redirect_url": "https://host.example.com",
+        };
+        const RunWithTimeout = "var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n";
+        #! apps that have a URL of their own, with the options that it needs
+        const NoHostApps = {
+            "state-server": {"url": "tsrest-state-server://fixed.example.com"},
+            "state-fixed": {"url": "tsrest-state-fixed://fixed.example.com"},
+            "state-option": {
+                "url": "tsrest-state-option://user.example.com/api",
+                "opts": {"address": "https://user.example.com/api"},
+            },
+            "state-template": {
+                "url": "tsrest-state-template://mine.example.com",
+                "opts": {"site": "mine"},
+            },
+        };
+        const Threads = 8;
+        #! the methods of a hash and of any value: code in a hash under such a key takes the place of the method
+        const HashMethods = ("at", "compareKeys", "complexType", "contextIterator", "empty", "firstKey", "firstValue",
+            "get", "hasKey", "hasKeyValue", "isSame", "iterator", "keyIterator", "keys", "lastKey", "lastValue",
+            "pairIterator", "size", "sizep", "typeCode", "val", "values", "callp", "fullType", "intp", "isEnum",
+            "lsize", "strp", "toBool", "toFloat", "toInt", "toNumber", "toString", "type");
+    }
+
+    private {
+        # static: the host's code that the module keeps must not hold the test object
+        static JavaScriptProgramPool pool;
+    }
+
+    constructor() : QUnit::Test("TsPostAuthState", "1.0", \ARGV) {
+        addTestCase("the functions gave options", \gaveTest());
+        addTestCase("a function gave no options", \nothingTest());
+        addTestCase("a function failed", \failedTest());
+        addTestCase("the constructor called no function", \notCalledTest());
+        addTestCase("the URL of a configuration that has the options", \keptUrlTest());
+        foreach string app in (keys NoHostApps) {
+            addTestCase("a URL without a host in a configuration that has the options: " + app, \noHostTest(), app);
+        }
+        addTestCase("the URL or an option changes", \changeTest());
+        addTestCase("an option changes only in its type", \typeTest());
+        addTestCase("an option that is an object or code", \objectTest());
+        addTestCase("code in an option is not called", \codeInHashTest());
+        addTestCase("the values of a description", \valuesTest());
+        addTestCase("templates and secrets in the options", \templateTest());
+        addTestCase("the values are not logged", \logTest());
+        addTestCase("another thread changes the connection while it is described", \describeTest());
+        addTestCase("a thread that is stopped", \stoppedTest());
+        addTestCase("large and deeply nested options", \largeTest());
+        addTestCase("a login gives a new token", \loginTest());
+        addTestCase("a copy", \copyTest());
+        addTestCase("serialized data", \serializedTest());
+        addTestCase("a restored connection uses the app's own description", \ownDescriptionTest());
+        addTestCase("a restored connection masks its URL as the app says", \maskTest());
+        addTestCase("a restored connection has the app's templates in its URLs", \urlTemplateTest());
+        addTestCase("a restored connection of an app that is being removed", \removedAppTest());
+        addTestCase("a connection created while its app is removed", \removedWhileCreatedTest());
+        addTestCase("connections when the scheme of a starting app gets visible", \startOrderTest());
+        addTestCase("a mark of the caller", \callerMarkTest());
+        addTestCase("a connection created inside another one's constructor", \nestedTest());
+        addTestCase("connections created by several threads", \threadsTest());
+        addTestCase("restricted code", \restrictedTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/ts-post-auth-state-catalogue.js";
+        pool = new JavaScriptProgramPool(RunWithTimeout + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), pool);
+        map TypeScriptActionInterface::initApp($1, True), Apps;
+    }
+
+    static hash<auto> getConfig(string app, *hash<auto> opts) {
+        return {"name": "own", "url": "tsrest-" + app + "://conn.example.com", "opts": {"token": "x"} + opts};
+    }
+
+    private static TypeScriptAppRestConnection make(string app, *hash<auto> opts, *hash<auto> extra) {
+        return new TypeScriptAppRestConnection(getConfig(app, opts) + extra);
+    }
+
+    gaveTest() {
+        foreach string app in ("state-two", "state-one", "state-code", "state-url") {
+            assertTrue(make(app).isPostAuthDone(), app);
+        }
+        # the options are the functions', and the answer changes nothing
+        TypeScriptAppRestConnection c = make("state-two");
+        *hash<auto> opts = c.opts;
+        assertEq(("1", "2", "x"), (opts.first, opts.second, opts.token));
+        assertTrue(c.isPostAuthDone());
+        assertTrue(c.isPostAuthDone());
+        assertEq(opts, c.opts);
+        assertEq("tsrest-state-url://given.example.com", make("state-url").url);
+        # the constructor with single arguments
+        c = new TypeScriptAppRestConnection("own", "desc", "tsrest-state-two://conn.example.com", {}, {"token": "x"});
+        assertTrue(c.isPostAuthDone());
+        # a grant type "none" is no login
+        assertTrue(make("state-two", {"oauth2_grant_type": "none"}).isPostAuthDone());
+    }
+
+    nothingTest() {
+        foreach string app in ("state-nothing", "state-first-nothing", "state-second-nothing") {
+            assertFalse(make(app).isPostAuthDone(), app);
+        }
+        assertEq("2", make("state-first-nothing").opts.second);
+        assertEq("1", make("state-second-nothing").opts.first);
+    }
+
+    failedTest() {
+        assertThrows("TYPESCRIPT-POST-AUTH-ERROR", auto sub () { return make("state-fail", {"fail": "yes"}); });
+        # the next connections of this thread answer for themselves
+        assertFalse(make("state-none").isPostAuthDone());
+        assertThrows("TYPESCRIPT-POST-AUTH-ERROR", auto sub () { return make("state-fail", {"fail": "yes"}); });
+        assertFalse(make("state-second-nothing").isPostAuthDone());
+        assertTrue(make("state-fail").isPostAuthDone());
+        # an error after the functions were called
+        assertThrows("CONNECTION-OPTION-ERROR", auto sub () { return make("state-two", {"no_such_option": 1}); });
+        assertFalse(make("state-none").isPostAuthDone());
+    }
+
+    notCalledTest() {
+        assertFalse(make("state-none").isPostAuthDone());
+        assertFalse(make("state-oauth", OAuth2Options).isPostAuthDone());
+        *hash<auto> opts = make("state-two").opts;
+        TypeScriptAppRestConnection c = make("state-two", opts, {"post_auth_done": True});
+        assertEq(opts, c.opts);
+        assertFalse(c.isPostAuthDone());
+        # any other value than True: the functions are called
+        assertTrue(make("state-two", NOTHING, {"post_auth_done": 1}).isPostAuthDone());
+    }
+
+    #! Returns a connection restored from the data of a connection without one of its members
+    private TypeScriptAppRestConnection restoreWithout(TypeScriptAppRestConnection c, string member) {
+        hash<SerializationInfo> data = c.serializeToData();
+        string key = data._data._index;
+        string cls = (select keys data._index{key}._class_data, $1 =~ /::TypeScriptAppRestConnection$/)[0];
+        # the member is in the data
+        assertTrue(exists data._index{key}._class_data{cls}{member}, member);
+        remove data._index{key}._class_data{cls}{member};
+        return Serializable::deserialize(data);
+    }
+
+    #! Returns a connection of the app with rules for its URLs
+    private static TypeScriptAppRestConnection makeWithRules() {
+        return make("state-rules", OAuth2Options + {"site": "invented-site"},
+            {"url": "tsrest-state-rules://conn.example.com/links/invented-part/api"});
+    }
+
+    maskTest() {
+        TypeScriptAppRestConnection c = TsPostAuthStateTest::makeWithRules();
+        # the part of the URL that is not shown
+        hash<ConnectionInfo> shown = c.getInfo();
+        assertEq("tsrest-state-rules://conn.example.com/links/<masked>/api", shown.url);
+        assertEq("/links/<masked>/api", shown.url_hash.path);
+        assertNRegex("invented-part", sprintf("%y", restoreWithout(c, "secret_url_path").getInfo()));
+        # each call is the first one of its connection: a later one would find the app's rules already
+        hash<string, code<auto(TypeScriptAppRestConnection)>> calls = {
+            "url": auto sub (TypeScriptAppRestConnection conn) { return conn.getInfo().url; },
+            "path": auto sub (TypeScriptAppRestConnection conn) { return conn.getInfo().url_hash.path; },
+            "has": auto sub (TypeScriptAppRestConnection conn) { return conn.hasSecretUrlPath(); },
+            "text": auto sub (TypeScriptAppRestConnection conn) {
+                return conn.scrubSecretUrlText("no answer from /links/invented-part/api");
+            },
+            "value": auto sub (TypeScriptAppRestConnection conn) {
+                return conn.scrubSecretUrlValue({"path": "/links/invented-part/api"});
+            },
+            "line": auto sub (TypeScriptAppRestConnection conn) {
+                return TypeScriptAppRestConnection::scrubRequestUri(conn, "GET /links/invented-part/api HTTP/1.1");
+            },
+        };
+        hash<string, auto> expected = {
+            "url": shown.url,
+            "path": shown.url_hash.path,
+            "has": True,
+            "text": "no answer from /links/<masked>/api",
+            "value": {"path": "/links/<masked>/api"},
+            "line": "GET /links/<masked>/api HTTP/1.1",
+        };
+        foreach hash<auto> i in (calls.pairIterator()) {
+            code<auto(TypeScriptAppRestConnection)> call = i.value;
+            assertEq(expected{i.key}, call(c), i.key);
+            assertEq(expected{i.key}, call(restoreWithout(c, "secret_url_path")), i.key + ", restored");
+        }
+    }
+
+    urlTemplateTest() {
+        TypeScriptAppRestConnection c = TsPostAuthStateTest::makeWithRules();
+        hash<auto> urls = {
+            "oauth2_auth_url": "https://invented-site.example.com/authorize",
+            "oauth2_token_url": "https://invented-site.example.com/token",
+        };
+        assertEq(urls, c.getOAuth2Options(){keys urls});
+        assertEq(urls, restoreWithout(c, "url_template_options").getOAuth2Options(){keys urls});
+        assertEq(urls, restoreWithout(c, "url_template_options").getConnectionOptions(){keys urls});
+    }
+
+    #! The state in the middle of the removal of an app: its name and its rules are gone, its scheme is not yet
+    removedAppTest() {
+        const string App = "state-rules";
+        TypeScriptAppRestConnection c = TsPostAuthStateTest::makeWithRules();
+        TypeScriptAppRestConnection restored = Serializable::deserialize(c.serialize());
+        Class cls = Class::forName("TypeScriptActionInterface::TypeScriptActionInterface");
+        hash<string, hash<auto>> saved = {};
+        foreach string name in ("appcasemap", "app_secret_url_path_map", "atmap") {
+            hash<auto> map0 = cls.getStaticMember(name).getValue();
+            assertTrue(exists map0{App}, name);
+            saved{name} = map0;
+        }
+        {
+            on_exit {
+                map cls.getStaticMember($1.key).setValue($1.value), saved.pairIterator();
+            }
+            map cls.getStaticMember($1.key).setValue($1.value - App), saved.pairIterator();
+            assertTrue(inlist("tsrest-" + App, ConnectionSchemeCache::listSchemes()));
+            # nothing of the path is shown, and nothing is an error
+            hash<ConnectionInfo> info = restored.getInfo();
+            assertEq("tsrest-state-rules://conn.example.com/<masked>", info.url);
+            assertEq("/<masked>", info.url_hash.path);
+            assertEq(("<masked>",), keys (map {$1: True}, info.opts.values()));
+            # a use of the connection needs the app
+            assertThrows("APP-ERROR", \restored.getOAuth2Options());
+        }
+        # the answer was not kept: the same connection has the rules of the app when it is there
+        assertEq("tsrest-state-rules://conn.example.com/links/<masked>/api", restored.getInfo().url);
+        assertEq("https://invented-site.example.com/token", restored.getOAuth2Options().oauth2_token_url);
+    }
+
+    #! No connection is created without the rules of its app if the app is removed at the same time
+    /** The lookup of the app's scheme runs the initialization of a pending scheme, which is the point here where the
+        name of the app goes after the constructor has found it.  The rules go at the same point or are gone already
+    */
+    removedWhileCreatedTest() {
+        const string App = "state-rules";
+        const string Scheme = "tsrest-state-rules";
+        const list<string> Rules = ("app_secret_url_path_map", "atmap");
+        Class cls = Class::forName("TypeScriptActionInterface::TypeScriptActionInterface");
+        hash<string, hash<auto>> saved = map {$1: cls.getStaticMember($1).getValue()}, ("appcasemap",) + Rules;
+        hash<ConnectionSchemeInfo> info = ConnectionSchemeCache::getSchemeEx(Scheme);
+        foreach list<string> before in (Rules, ()) {
+            int calls = 0;
+            {
+                on_exit {
+                    map cls.getStaticMember($1.key).setValue($1.value), saved.pairIterator();
+                    # the scheme is there again if the initialization did not run
+                    ConnectionSchemeCache::getSchemeEx(Scheme);
+                }
+                ConnectionSchemeCache::deregisterScheme(Scheme);
+                ConnectionSchemeCache::registerPendingScheme(Scheme, sub () {
+                    # the constructor has not looked up the name yet if it is gone already
+                    ++calls;
+                    map cls.getStaticMember($1).setValue(saved{$1} - App), keys saved;
+                    ConnectionSchemeCache::registerScheme(Scheme, info);
+                });
+                map cls.getStaticMember($1).setValue(saved{$1} - App), before;
+                assertThrows("APP-ERROR", "not registered any more", \TsPostAuthStateTest::makeWithRules());
+                assertEq(1, calls);
+            }
+            # with the app there, the same connection has its rules
+            assertEq("tsrest-state-rules://conn.example.com/links/<masked>/api",
+                TsPostAuthStateTest::makeWithRules().getInfo().url);
+        }
+    }
+
+    #! Returns the value with the name of the app "state-rules" replaced
+    private static auto forStartingApp(auto value) {
+        switch (value.typeCode()) {
+            case NT_STRING:
+                return replace(value, "state-rules", "state-starting");
+            case NT_LIST:
+                return map TsPostAuthStateTest::forStartingApp($1), value;
+            case NT_HASH: {
+                hash<auto> rv = value;
+                map rv{$1.key} = TsPostAuthStateTest::forStartingApp($1.value), value.pairIterator();
+                return rv;
+            }
+        }
+        return value;
+    }
+
+    #! A starting app has all its rules when other threads can see its scheme
+    /** The scheme gets visible at a fixed point: directly before the start registers it, the test registers it itself
+        and uses it.  A connection keeps the rules that it finds then
+    */
+    startOrderTest() {
+        const string App = "state-starting";
+        const string Scheme = "tsrest-state-starting";
+        TypeScriptAppRestConnection c = TsPostAuthStateTest::makeWithRules();
+        hash<SerializationInfo> data = TsPostAuthStateTest::forStartingApp(c.serializeToData());
+        hash<ConnectionSchemeInfo> info = ConnectionSchemeCache::getSchemeEx("tsrest-state-rules");
+        info.schemes = {Scheme: True};
+        info.base_scheme_map = {"https": Scheme};
+        assertFalse(exists ConnectionSchemeCache::get(){Scheme});
+
+        hash<string, TypeScriptAppRestConnection> conns;
+        *hash<ExceptionInfo> error;
+        {
+            StaticMember lock = Class::forName("ConnectionProvider::ConnectionSchemeCache").getStaticMember("lck");
+            auto old = lock.getValue();
+            on_exit lock.setValue(old);
+            lock.setValue(new RegistrationMutex(sub () {
+                try {
+                    ConnectionSchemeCache::registerScheme(Scheme, info);
+                    TypeScriptAppRestConnection restored = Serializable::deserialize(data);
+                    # the restored connection looks the rules up now and keeps them
+                    restored.getInfo();
+                    conns.restored = restored;
+                    conns.created = make(App, OAuth2Options + {"site": "invented-site"},
+                        {"url": Scheme + "://conn.example.com/links/invented-part/api"});
+                } catch (hash<ExceptionInfo> ex) {
+                    error = ex;
+                }
+            }));
+            TypeScriptActionInterface::initApp(App, True);
+        }
+        assertEq(NOTHING, error ? get_exception_string(error) : NOTHING);
+        list<string> expected = (
+            Scheme + "://conn.example.com/links/<masked>/api",
+            # the URL to show is in the data of a restored connection, but the path is masked with the rule found
+            "/links/<masked>/api",
+            "https://invented-site.example.com/token",
+        );
+        assertEq({"created": expected, "restored": expected},
+            map {$1.key: ($1.value.getInfo().url, $1.value.getInfo().url_hash.path,
+                $1.value.getOAuth2Options().oauth2_token_url)}, conns.pairIterator());
+    }
+
+    #! The app's own URL is used if the URL of a configuration that has the options has no host
+    noHostTest(string app) {
+        hash<auto> info = NoHostApps{app};
+        foreach string rest in ("", "/", "/path", "?a=b", ":8080", "user:pass@", "user:pass@:8080/path") {
+            assertEq(info.url, make(app, info.opts, {"url": "tsrest-" + app + "://" + rest, "post_auth_done": True}).url,
+                rest);
+        }
+        # a URL with a host is the connection's
+        foreach string rest in ("other.example.com", "[::1]:8080", "u@other.example.com/p") {
+            string url = "tsrest-" + app + "://" + rest;
+            assertEq(url, make(app, info.opts, {"url": url, "post_auth_done": True}).url, rest);
+        }
+    }
+
+    #! A connection from the URL and the options of another one has the same URL and the same client address
+    keptUrlTest() {
+        hash<string, hash<auto>> apps = {
+            "state-url": {"url": "tsrest-state-url://given.example.com"},
+            "state-fixed": {"url": "tsrest-state-fixed://given.example.com"},
+            "state-option": {
+                "url": "tsrest-state-option://user.example.com/api",
+                "opts": {"address": "https://user.example.com"},
+            },
+        };
+        foreach hash<auto> i in (apps.pairIterator()) {
+            TypeScriptAppRestConnection c = make(i.key, i.value.opts);
+            assertEq(i.value.url, c.url, i.key);
+            assertTrue(c.isPostAuthDone(), i.key);
+            TypeScriptAppRestConnection same = make(i.key, c.opts, {"url": c.url, "post_auth_done": True});
+            assertEq((c.url, c.real_url, c.opts), (same.url, same.real_url, same.opts), i.key);
+            # without the key, the function gives the URL again
+            assertEq(c.url, make(i.key, i.value.opts, {"post_auth_done": 1}).url, i.key);
+        }
+        # the option is still required
+        assertThrows("TYPESCRIPT-REST-CONNECTION-ERROR", "address", auto sub () {
+            return make("state-option", NOTHING, {"post_auth_done": True});
+        });
+    }
+
+    changeTest() {
+        TypeScriptAppRestConnection c = make("state-two");
+        string url = c.url;
+        c.url = "tsrest-state-two://other.example.com";
+        assertFalse(c.isPostAuthDone());
+        c.url = url;
+        assertTrue(c.isPostAuthDone());
+        foreach string name in ("first", "token") {
+            auto value = c.opts{name};
+            c.opts{name} = "changed";
+            assertFalse(c.isPostAuthDone(), name);
+            c.opts{name} = value;
+            assertTrue(c.isPostAuthDone(), name);
+            # removed and added again, in another order
+            remove c.opts{name};
+            assertFalse(c.isPostAuthDone(), name);
+            c.opts{name} = value;
+            assertTrue(c.isPostAuthDone(), name);
+        }
+        c.opts.any = "added";
+        assertFalse(c.isPostAuthDone());
+        remove c.opts.any;
+        assertTrue(c.isPostAuthDone());
+        remove c.opts;
+        assertFalse(c.isPostAuthDone());
+    }
+
+    typeTest() {
+        # each value is another one than the next, also inside a hash and a list
+        list<auto> values = (1, "1", 1.0, 1n, True, <01>, 1970-01-02Z, 1D, NULL, ("1",), (1,), {"a": 1}, {"a": "1"},
+            {"a": {"b": 1}}, {"a": 1, "b": 1}, ("a", 1), "", "a", convert_encoding("a", "UTF-16"));
+        for (int i = 0; i < values.size(); ++i) {
+            TypeScriptAppRestConnection c = make("state-two");
+            c.opts.any = values[i];
+            # the state after the constructor, with this value
+            setState(c);
+            assertTrue(c.isPostAuthDone(), sprintf("%d: %y", i, values[i]));
+            c.opts.any = values[(i + 1) % values.size()];
+            assertFalse(c.isPostAuthDone(), sprintf("%d: %y", i, values[i]));
+        }
+        # the names and values of two options are not mixed up
+        TypeScriptAppRestConnection c = make("state-two", {"first": "ab"});
+        c.opts.any = ("a", "bc");
+        setState(c);
+        c.opts.any = ("ab", "c");
+        assertFalse(c.isPostAuthDone());
+        # the same values in the same order, but in another list or hash
+        foreach list<auto> pair in (
+            (((1,), 2), ((1, 2),)),
+            ({"a": {"b": 1}, "c": 2}, {"a": {"b": 1, "c": 2}}),
+        ) {
+            c.opts.any = pair[0];
+            setState(c);
+            assertTrue(c.isPostAuthDone(), sprintf("%y", pair[0]));
+            c.opts.any = pair[1];
+            assertFalse(c.isPostAuthDone(), sprintf("%y", pair[1]));
+        }
+    }
+
+    #! Makes the present URL and options the state after the constructor
+    private static setState(TypeScriptAppRestConnection c) {
+        Class cls = Class::getClass(c);
+        cast<NormalMethodVariant>(cls.getNormalMethod("setPostAuthState").getVariants()[0])
+            .call(c, {"post_auth_mark": True});
+    }
+
+    objectTest() {
+        TypeScriptAppRestConnection c = make("state-two");
+        foreach auto value in (new Mutex(), int sub () { return 1; }, (new Mutex(),), {"a": {"b": new Mutex()}}) {
+            c.opts.any = value;
+            assertFalse(c.isPostAuthDone(), value.type());
+            setState(c);
+            assertFalse(c.isPostAuthDone(), value.type());
+        }
+    }
+
+    codeInHashTest() {
+        int calls = 0;
+        code count = int sub () { ++calls; return 1; };
+        TypeScriptAppRestConnection c = make("state-two");
+        foreach string name in (HashMethods) {
+            foreach auto value in ({name: count}, {"in": {name: count}}, ({name: count},)) {
+                c.opts.any = value;
+                assertFalse(c.isPostAuthDone(), name);
+                setState(c);
+                assertFalse(c.isPostAuthDone(), name);
+            }
+            # the options themselves
+            hash<auto> opts = make("state-two").opts + {name: count};
+            assertFalse(c.isPostAuthDone(c.url, opts), name);
+        }
+        # an object whose class has methods of these names
+        c.opts.any = new CountingObject();
+        assertFalse(c.isPostAuthDone());
+        assertEq((0, 0), (calls, CountingObject::calls));
+        # a call of the code is counted
+        hash<auto> h = {"size": count};
+        h{"size"}();
+        assertEq(1, calls);
+    }
+
+    valuesTest() {
+        TypeScriptAppRestConnection c = make("state-two");
+        string url = c.url;
+        hash<auto> opts = c.opts;
+        hash<auto> other = opts + {"token": "other"};
+        assertTrue(c.isPostAuthDone(url, opts));
+        assertFalse(c.isPostAuthDone(url, other));
+        assertFalse(c.isPostAuthDone(url, NOTHING));
+        assertFalse(c.isPostAuthDone(url + "/", opts));
+        # the present state of the connection does not count
+        c.opts = other;
+        assertFalse(c.isPostAuthDone());
+        assertTrue(c.isPostAuthDone(url, opts));
+        assertFalse(c.isPostAuthDone(url, other));
+        # a connection with an OAuth2 login has no such state
+        TypeScriptAppRestConnection oauth = make("state-oauth", OAuth2Options);
+        assertFalse(oauth.isPostAuthDone(oauth.url, oauth.opts));
+        # another connection with the same values answers for its own functions
+        assertFalse(make("state-none").isPostAuthDone(url, opts));
+    }
+
+    templateTest() {
+        # the options are compared as the connection has them: templates for the host's code are as entered
+        foreach string text in ("$env:HOME/x", "${HOME}", "$config:name", "$qore-expr:{1 + 1}", "{{first}}",
+            "$local:x") {
+            TypeScriptAppRestConnection c = make("state-two", {"any": text, "secret": text});
+            assertEq((text, text), (c.opts.any, c.opts.secret));
+            assertTrue(c.isPostAuthDone(), text);
+            assertTrue(c.isPostAuthDone(c.url, c.opts), text);
+            assertFalse(c.isPostAuthDone(c.url, c.opts + {"secret": "resolved"}), text);
+        }
+        # a secret is compared in clear text, as the connection has it, not in a masked form
+        TypeScriptAppRestConnection c = make("state-two", {"secret": "s3cret-value"});
+        assertEq("s3cret-value", c.opts.secret);
+        assertTrue(c.isPostAuthDone(c.url, c.opts));
+        assertFalse(c.isPostAuthDone(c.url, c.opts + {"secret": "<masked>"}));
+        assertFalse(c.isPostAuthDone(c.safe_url, c.opts + {"secret": "other"}));
+        # the template of the app's own address is filled in the URL that the connection has
+        c = new TypeScriptAppRestConnection({"name": "own", "url": "tsrest-state-template://{{site}}.example.com",
+            "opts": {"token": "x", "site": "mine"}});
+        assertEq("tsrest-state-template://mine.example.com", c.url);
+        assertTrue(c.isPostAuthDone(c.url, c.opts));
+        assertFalse(c.isPostAuthDone("tsrest-state-template://{{site}}.example.com", c.opts));
+    }
+
+    logTest() {
+        const string Secret = "s3cret-value";
+        const string Host = "s3cret-host";
+        *LoggerInterface global_logger = DataProvider::getGlobalLogger();
+        on_exit DataProvider::setGlobalLogger(global_logger);
+        LinesAppender appender();
+        appender.open();
+        Logger logger("lines", LoggerLevel::getLevelAll());
+        logger.addAppender(appender);
+        TypeScriptAppRestConnection c = make("state-two", {"secret": Secret});
+        c.url = "tsrest-state-two://" + Host;
+        auto deep = Secret;
+        for (int i = 0; i < 100000; ++i) {
+            deep = {"a": deep};
+        }
+        DataProvider::setGlobalLogger(logger);
+        c.setLogger(logger);
+        # the log is written
+        logger.info("control");
+        assertEq(1, appender.lines.size());
+        foreach auto value in (NOTHING, "text", new Mutex(), int sub () { return 1; }, deep) {
+            c.opts.any = value;
+            foreach bool new_state in (False, True) {
+                if (new_state) {
+                    setState(c);
+                }
+                c.isPostAuthDone();
+                c.isPostAuthDone(c.url, c.opts);
+            }
+        }
+        assertEq((), select appender.lines, $1 =~ /s3cret/);
+        assertEq(1, appender.lines.size());
+    }
+
+    describeTest() {
+        # the host reads the values; the other thread changes the connection at a gate, and back at the next one
+        TypeScriptAppRestConnection c = make("state-two");
+        string url = c.url;
+        hash<auto> opts = c.opts;
+        Queue go();
+        Queue done();
+        background sub () {
+            while (*hash<auto> next = go.get()) {
+                c.url = next.url;
+                c.opts = next.opts;
+                done.push(True);
+            }
+            done.push(True);
+        }();
+        on_exit {
+            go.push(NOTHING);
+            done.get();
+        }
+        code set = sub (string new_url, hash<auto> new_opts) {
+            go.push({"url": new_url, "opts": new_opts});
+            done.get();
+        };
+        hash<auto> other = opts + {"token": "other"};
+        # the first values read, then a change
+        hash<auto> read = {"url": c.url, "opts": c.opts};
+        set(url, other);
+        assertFalse(c.isPostAuthDone());
+        assertTrue(c.isPostAuthDone(read.url, read.opts));
+        # the changed values read, then the change is taken back: the connection's state says nothing about the values
+        read = {"url": c.url, "opts": c.opts};
+        set(url, opts);
+        assertTrue(c.isPostAuthDone());
+        assertFalse(c.isPostAuthDone(read.url, read.opts));
+        # a change between the reading of the URL and of the options, with another change after it
+        string read_url = c.url;
+        set("tsrest-state-two://other.example.com", other);
+        *hash<auto> read_opts = c.opts;
+        set(url, opts);
+        assertTrue(c.isPostAuthDone());
+        assertFalse(c.isPostAuthDone(read_url, read_opts));
+        # the other way round
+        set("tsrest-state-two://other.example.com", opts);
+        read_url = c.url;
+        set(url, opts);
+        read_opts = c.opts;
+        assertFalse(c.isPostAuthDone(read_url, read_opts));
+    }
+
+    stoppedTest() {
+        TypeScriptAppRestConnection c = make("state-two");
+        Queue result();
+        Counter cancelled(1);
+        Counter started(1);
+        int tid = background sub () {
+            started.dec();
+            # this wait is not ended by the cancellation
+            defer_thread_cancel(sub () { cancelled.waitForZero(); });
+            hash<auto> r;
+            try {
+                r.answer = c.isPostAuthDone();
+                r.returned = True;
+            } catch (hash<ExceptionInfo> ex) {
+                r.err = ex.err;
+            }
+            try {
+                # the stop is not lost: the next operation raises it
+                usleep(1);
+                r.next = "no error";
+            } catch (hash<ExceptionInfo> ex) {
+                r.next = ex.err;
+            }
+            defer_thread_cancel(sub () { result.push(r); });
+        }();
+        started.waitForZero();
+        cancel_thread(tid);
+        cancelled.dec();
+        hash<auto> r = result.get();
+        assertNothing(r.err);
+        assertEq((True, "THREAD-CANCELLED"), (r.returned, r.next));
+        # the answer of the other threads is as before
+        assertTrue(c.isPostAuthDone());
+    }
+
+    largeTest() {
+        TypeScriptAppRestConnection c = make("state-two");
+        hash<auto> wide = map {"key" + $1: {"n": $1, "s": strmul("x", 100)}}, xrange(0, 4999);
+        c.opts.any = wide;
+        assertFalse(c.isPostAuthDone());
+        setState(c);
+        assertTrue(c.isPostAuthDone());
+        c.opts.any.key4999.n = "4999";
+        assertFalse(c.isPostAuthDone());
+        auto deep = 1;
+        for (int i = 0; i < 500; ++i) {
+            deep = {"a": deep};
+        }
+        c.opts.any = deep;
+        setState(c);
+        assertTrue(c.isPostAuthDone());
+        # deeper than the stack allows: no answer but False, and no error
+        for (int i = 0; i < 100000; ++i) {
+            deep = {"a": deep};
+        }
+        c.opts.any = deep;
+        assertFalse(c.isPostAuthDone());
+        setState(c);
+        assertFalse(c.isPostAuthDone());
+    }
+
+    loginTest() {
+        const auto Answer = {"access_token": "new", "token_type": "bearer"};
+        TypeScriptAppRestConnection c = make("state-oauth", OAuth2Options);
+        # the login calls the function; its options are the connection's when the host has stored them
+        *hash<auto> new_opts = c.processOAuth2TokenResponse(Answer);
+        assertEq(("1", "new"), (new_opts.first, new_opts.token));
+        assertFalse(c.isPostAuthDone());
+        c.opts += new_opts;
+        assertFalse(c.isPostAuthDone());
+        assertFalse(make("state-oauth", OAuth2Options + new_opts).isPostAuthDone());
+    }
+
+    copyTest() {
+        TypeScriptAppRestConnection c = make("state-two");
+        TypeScriptAppRestConnection copy = c.copy();
+        assertTrue(copy.isPostAuthDone());
+        # the original changes
+        c.opts.first = "changed";
+        assertEq((False, True), (c.isPostAuthDone(), copy.isPostAuthDone()));
+        assertFalse(cast<TypeScriptAppRestConnection>(c.copy()).isPostAuthDone());
+        # the copy changes
+        c = make("state-two");
+        copy = c.copy();
+        copy.url = "tsrest-state-two://other.example.com";
+        assertEq((True, False), (c.isPostAuthDone(), copy.isPostAuthDone()));
+        assertFalse(cast<TypeScriptAppRestConnection>(make("state-none").copy()).isPostAuthDone());
+    }
+
+    serializedTest() {
+        TypeScriptAppRestConnection c = make("state-two");
+        assertTrue(c.isPostAuthDone());
+        assertFalse(cast<TypeScriptAppRestConnection>(Serializable::deserialize(c.serialize())).isPostAuthDone());
+        # nothing of it is in the data, and a value that is written into the data does not count
+        hash<SerializationInfo> data = c.serializeToData();
+        hash<auto> h = data._index{data._data._index}._class_data;
+        string cls = (select keys h, $1 =~ /::TypeScriptAppRestConnection$/)[0];
+        assertEq((), select keys h{cls}, $1 =~ /state|mark/);
+        string digest = getState(c);
+        assertEq(64, digest.size());
+        data._index{data._data._index}._class_data{cls} += {"post_auth_state": digest, "constructed": True};
+        TypeScriptAppRestConnection other = Serializable::deserialize(data);
+        assertEq((c.url, c.opts), (other.url, other.opts));
+        assertEq("", getState(other));
+        assertFalse(other.isPostAuthDone());
+    }
+
+    #! Returns a connection restored from data in which the description of the app's connections is changed
+    private TypeScriptAppRestConnection restoreChanged(TypeScriptAppRestConnection c) {
+        hash<SerializationInfo> data = c.serializeToData();
+        hash<auto> h = data._index{data._data._index}._class_data;
+        string cls = (select keys h, $1 =~ /::TypeScriptAppRestConnection$/)[0];
+        string info = h{cls}.info._index;
+        assertTrue(exists data._index{info}._members.options);
+        remove data._index{info}._members.options;
+        data._index{info}._members.display_name = "from the data";
+        return Serializable::deserialize(data);
+    }
+
+    ownDescriptionTest() {
+        # the server in the option of the app
+        TypeScriptAppRestConnection c = make("state-server", {"url": "https://user.example.com/base"});
+        assertTrue(c.pingInheritsConnectionPath());
+        assertTrue(restoreChanged(c).pingInheritsConnectionPath());
+        # the name of the app in the error of a connection test
+        foreach TypeScriptAppRestConnection conn in (c, restoreChanged(c)) {
+            assertThrows("REST-PING-ERROR", "^State Server: refused$", \conn.validatePingResponse(), {"error": "x"});
+        }
+        # a value in the answer to a login is not one of an option of the app
+        c = make("state-answer", OAuth2Options);
+        foreach TypeScriptAppRestConnection conn in (c, restoreChanged(c)) {
+            assertEq("undefined", conn.processOAuth2TokenResponse({
+                "access_token": "new",
+                "token_type": "bearer",
+                "second": "from the answer",
+            }).first);
+        }
+    }
+
+    private static string getState(TypeScriptAppRestConnection c) {
+        return Class::forName("TypeScriptActionInterface::TypeScriptAppRestConnection")
+            .getNormalMember("post_auth_state").getValue(c);
+    }
+
+    callerMarkTest() {
+        foreach string app in ("state-none", "state-nothing", "state-second-nothing") {
+            assertFalse((new MarkingConnection(getConfig(app))).isPostAuthDone(), app);
+        }
+        assertFalse((new MarkingConnection(getConfig("state-two") + {"post_auth_done": True})).isPostAuthDone());
+        assertFalse((new MarkingConnection(getConfig("state-oauth", OAuth2Options))).isPostAuthDone());
+        assertTrue((new MarkingConnection(getConfig("state-two"))).isPostAuthDone());
+        # a value that says no does not count either
+        assertTrue(make("state-two", NOTHING, {"post_auth_mark": False}).isPostAuthDone());
+        # the caller's hashes are as before, also one that takes only strings
+        hash<auto> config = getConfig("state-two");
+        assertTrue((new TypeScriptAppRestConnection(config)).isPostAuthDone());
+        assertEq(getConfig("state-two"), config);
+        hash<string, string> narrow = {"name": "own", "url": "tsrest-state-two://conn.example.com"};
+        assertTrue((new TypeScriptAppRestConnection(narrow)).isPostAuthDone());
+        assertEq({"name": "own", "url": "tsrest-state-two://conn.example.com"}, narrow);
+        hash<auto> opts = {"token": "x"};
+        new TypeScriptAppRestConnection("own", "desc", "tsrest-state-two://conn.example.com", {}, opts);
+        assertEq({"token": "x"}, opts);
+        # the options cannot say so with the constructor with single arguments
+        assertThrows("CONNECTION-OPTION-ERROR", auto sub () {
+            return new TypeScriptAppRestConnection("own", "desc", "tsrest-state-none://conn.example.com", {},
+                {"post_auth_mark": True});
+        });
+    }
+
+    nestedTest() {
+        # the inner connection has the functions' options, the outer one has not
+        NestingConnection::inner = getConfig("state-two");
+        assertFalse((new NestingConnection(getConfig("state-none"))).isPostAuthDone());
+        assertTrue(NestingConnection::inner_answer);
+        # the other way round
+        NestingConnection::inner = getConfig("state-none");
+        assertTrue((new NestingConnection(getConfig("state-two"))).isPostAuthDone());
+        assertFalse(NestingConnection::inner_answer);
+        # the inner one ends with an error after its functions were called
+        NestingConnection::inner = getConfig("state-two", {"no_such_option": 1});
+        assertFalse((new NestingConnection(getConfig("state-none"))).isPostAuthDone());
+        assertEq("CONNECTION-OPTION-ERROR", NestingConnection::inner_answer);
+        NestingConnection::inner = getConfig("state-fail", {"fail": "yes"});
+        assertTrue((new NestingConnection(getConfig("state-two"))).isPostAuthDone());
+        assertEq("TYPESCRIPT-POST-AUTH-ERROR", NestingConnection::inner_answer);
+    }
+
+    threadsTest() {
+        Counter ready(Threads);
+        Counter done(Threads);
+        Queue results();
+        for (int i = 0; i < Threads; ++i) {
+            background sub (int n) {
+                on_exit done.dec();
+                string app = n % 2 ? "state-two" : "state-none";
+                ready.dec();
+                ready.waitForZero();
+                try {
+                    for (int j = 0; j < 10; ++j) {
+                        results.push({"want": n % 2 == 1, "got": make(app).isPostAuthDone()});
+                    }
+                } catch (hash<ExceptionInfo> ex) {
+                    results.push({"want": app, "got": ex.err + ": " + ex.desc});
+                }
+            }(i);
+        }
+        done.waitForZero();
+        assertEq(Threads * 10, results.size());
+        list<auto> wrong;
+        while (!results.empty()) {
+            hash<auto> r = results.get();
+            if (r.want !== r.got) {
+                push wrong, r;
+            }
+        }
+        assertNothing(wrong);
+    }
+
+    #! The host's resolver: all connections that are asked for belong to one tenant
+    private static *hash<auto> resolve(AbstractConnection c) {
+        return {"tenant": "7", "conn_opts": c.getRealOptions()};
+    }
+
+    restrictedTest() {
+        if (!V8::SandboxCapture::hasIsolationDomains()) {
+            testSkip("the Qore library has no isolation domains");
+        }
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse("%requires TypeScriptActionInterface\n"
+            "bool sub ask(TypeScriptActionInterface::TypeScriptAppRestConnection c) { return c.isPostAuthDone(); }\n"
+            "bool sub make(hash<auto> config) { "
+            "return (new TypeScriptActionInterface::TypeScriptAppRestConnection(config)).isPostAuthDone(); }",
+            "restricted");
+        SandboxManager sm();
+        sm.setIsolationDomain("7");
+        p.setSandboxManager(sm);
+        # it can read the answer
+        assertTrue(p.callFunction("ask", make("state-two")));
+        assertFalse(p.callFunction("ask", make("state-none")));
+        # its own connections, whose functions are called in the tenant's context; a mark of its own does not count
+        TenantActionRunner::setTenantContextResolver(\TsPostAuthStateTest::resolve());
+        assertFalse(p.callFunction("make", getConfig("state-none") + Marks));
+        assertTrue(p.callFunction("make", getConfig("state-two")));
+        # it cannot set the state
+        Program setter(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        *string error;
+        try {
+            setter.parse("%requires TypeScriptActionInterface\n"
+                "sub set(TypeScriptActionInterface::TypeScriptAppRestConnection c) { c.post_auth_state = 'x'; }",
+                "setter");
+        } catch (hash<ExceptionInfo> ex) {
+            error = ex.desc;
+        }
+        assertRegex("private member 'post_auth_state'", error ?? "no error");
+    }
+}

@@ -164,7 +164,12 @@ const webhook = {
 
 exports.actionsCatalogue = {
     registerAppActions: (api) => {
-        for (const name of ['poll-test', 'poll-refused', 'poll-host', 'poll-bad-value', 'poll-bad-hook']) {
+        // what an app declares about I/O that the sandbox does not see
+        const declared = {
+            'poll-uncontrolled': {"external_io": true},
+            'poll-aware': {"external_io": true, "sandbox_aware": true},
+        };
+        for (const name of ['poll-test', 'poll-refused', 'poll-host', 'poll-bad-value', 'poll-bad-hook', ...Object.keys(declared)]) {
             api.registerApp({
                 name,
                 "display_name": name,
@@ -174,9 +179,10 @@ exports.actionsCatalogue = {
                 "logo": "PHN2Zy8+",
                 "logo_file_name": "test.svg",
                 "logo_mime_type": "image/svg+xml",
+                ...declared[name],
             });
         }
-        for (const app of ['poll-test', 'poll-refused', 'poll-host']) {
+        for (const app of ['poll-test', 'poll-refused', 'poll-host', ...Object.keys(declared)]) {
             api.registerAction(event(app, 'steps', {"event_function": runSteps, "single_poll": true}));
         }
         api.registerAction(event('poll-host', 'own', {"event_function": runFeed, "single_poll": true}));

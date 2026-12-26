@@ -1,0 +1,21 @@
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+%modern
+
+#! Test support for redirect-login.qtest, which requires it before the module TypeScriptActionInterface
+/** The module TypeScriptActionInterface loads the action scripts when it is loaded itself, so the environment must have
+    them by then
+*/
+module RedirectLoginEnv {
+    version = "1.0";
+    desc = "sets the action script of redirect-login.qtest";
+    author = "David Nichols <david@qore.org>";
+    url = "https://qore.org";
+    license = "MIT";
+    # it changes the environment
+    domains = "PROCESS_CONTROL";
+    init = sub () {
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", get_script_dir() + "/redirect-login.js");
+        unsetenv("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT");
+    };
+}

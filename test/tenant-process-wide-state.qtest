@@ -423,6 +423,10 @@ class TenantProcessWideStateTest inherits QUnit::Test {
                 "from ping diagnostics (qoretechnologies/qore#8630)",
             "TypeScriptAppRestConnection::pingInheritsConnectionPath": "reports whether the caller's own connection "
                 "has a server address in its url option",
+            "TypeScriptAppRestConnection::isPostAuthDone": "compares values with those of the caller's own connection: "
+                "the answer is yes or no, and nothing is called or changed",
+            "TypeScriptAppRestConnection::needsAuth": "reports whether the caller's own connection needs a login; "
+                "it starts no app",
             "TypeScriptAppRestConnection::hasSecretUrlPath": "reports whether the caller's own connection masks "
                 "secret URL path segments (qoretechnologies/qore#8630)",
             "TypeScriptAppRestConnection::scrubSecretUrlText": "scrubs secret URL path segments of the caller's own "
@@ -599,7 +603,9 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptAppRestConnection::getConnectionSchemeInfoImpl": RImpl,
             "TypeScriptAppRestConnection::getImpl": RImpl,
             "TypeScriptAppRestConnection::getPingHttpOpts": RImpl,
+            "TypeScriptAppRestConnection::getOAuth2GrantType": RImpl,
             "TypeScriptAppRestConnection::getPingPath": ROwnMethod,
+            "TypeScriptAppRestConnection::getSafeOptions": RImpl,
             "TypeScriptAppRestConnection::getShownUrl": RImpl,
             "TypeScriptAppRestConnection::getUrlOptionIntern": ROwnMethod,
             "TypeScriptAppRestConnection::makePostAuthCall": ROwnMethod,

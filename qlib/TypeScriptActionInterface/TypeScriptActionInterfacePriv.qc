@@ -125,6 +125,152 @@ function setenv(vr, value) {
   process.env[vr] = value;
 }
 ";
+
+        #! The code that precedes each action script of the main system: the rule for redirects
+        /** A redirect to another server (another scheme, host or port) gets no login: the headers that carry one are
+            removed for the rest of the redirects, and a request that would repeat its body there fails.  It is the
+            rule of the bridge of the tenants' programs (TenantActionRunner::doRequest(), keepsCredentials()), which
+            do not get this code.  It runs before the script, so that the script and its packages cannot take a
+            reference to a function without the rule.
+
+            @see createPool()
+        */
+        const RedirectCode = "// The rule for redirects: no login goes to another server
+(() => {
+  const message = 'The service redirected the request to another server. Enter the final address of the service in ' +
+    'the connection.';
+  const names = new Set(['host', 'cookie', 'set-cookie', 'ocp-apim-subscription-key', 'x-key']);
+  // true for a header that names or authenticates the server (HTTPClient::isOriginBoundHeader()), or a proxy
+  const isLogin = (name) => /token|secret|api-?key|password|auth/i.test(name) || names.has(name.toLowerCase());
+  const drop = (headers, match) => {
+    for (const name of Object.keys(headers || {})) {
+      if (match(name)) delete headers[name];
+    }
+  };
+  const port = (url) => url.port || (url.protocol === 'https:' ? '443' : '80');
+  // true at the same server, and from http with the port 80 to https with the port 443 at the same host
+  const keeps = (from, to) => from.hostname === to.hostname && (
+    (from.protocol === to.protocol && port(from) === port(to)) ||
+    (from.protocol === 'http:' && port(from) === '80' && to.protocol === 'https:' && port(to) === '443'));
+
+  // fetch(): follows the redirects itself
+  const nativeFetch = globalThis.fetch;
+  const statuses = new Set([301, 302, 303, 307, 308]);
+  const fields = ['method', 'headers', 'body', 'mode', 'credentials', 'cache', 'integrity', 'keepalive', 'signal',
+    'window', 'duplex', 'referrer', 'referrerPolicy', 'priority', 'dispatcher'];
+  const failed = (text) => new TypeError('fetch failed', { cause: new Error(text) });
+  const follow = async (input, request, init) => {
+    // the fields are read as fetch() reads them: the argument can be an object with getters, such as a Request
+    const given = {};
+    for (const name of fields) {
+      if (init?.[name] !== undefined) given[name] = init[name];
+    }
+    // the body of a Request can be read once: this copy is for a redirect that repeats it
+    const copy = request?.body && given.body == null ? request.clone() : undefined;
+    let body = given.body ?? undefined;
+    let hasBody = body !== undefined || copy !== undefined;
+    let method = given.method ?? request?.method ?? 'GET';
+    const headers = new Headers(given.headers ?? request?.headers);
+    let response = await nativeFetch(input, { ...given, redirect: 'manual' });
+    let url = new URL(request ? request.url : input);
+    for (let count = 0; ; ++count) {
+      let location = response.headers.get('location');
+      // a status such as 308 with no location is an answer
+      if (!statuses.has(response.status) || !location) {
+        copy?.body?.cancel().catch(() => {});
+        if (count) Object.defineProperty(response, 'redirected', { value: true, configurable: true });
+        return response;
+      }
+      response.body?.cancel().catch(() => {});
+      if (count === 20) throw failed('redirect count exceeded');
+      if (/[^ -~]/.test(location)) location = Buffer.from(location, 'latin1').toString('utf8');
+      if (!URL.canParse(location, url)) throw failed('invalid redirect URL');
+      const next = new URL(location, url);
+      if (!/^https?:$/.test(next.protocol)) throw failed('URL scheme must be a HTTP(S) scheme');
+      const other = !keeps(url, next);
+      if (next.username || next.password) {
+        if (other) throw failed('the redirect URL has user information');
+        next.username = next.password = '';
+      }
+      const verb = method.toUpperCase();
+      if ((response.status === 303 && verb !== 'GET' && verb !== 'HEAD') ||
+          ((response.status === 301 || response.status === 302) && verb === 'POST')) {
+        method = 'GET';
+        hasBody = false;
+        for (const name of [...headers.keys()]) {
+          if (name.startsWith('content-')) headers.delete(name);
+        }
+      }
+      if (other) {
+        if (hasBody) throw new Error(message);
+        for (const name of [...headers.keys()]) {
+          if (isLogin(name)) headers.delete(name);
+        }
+      }
+      if (hasBody) {
+        if (copy && body === undefined) body = await copy.arrayBuffer();
+        // a stream, of Node.js or of the web
+        if (body[Symbol.asyncIterator]) throw failed('the body of the request can be sent only once');
+      }
+      url = next;
+      response = await nativeFetch(next, { ...given, method, headers, body: hasBody ? body : undefined,
+        signal: given.signal ?? request?.signal, redirect: 'manual' });
+    }
+  };
+  globalThis.fetch = function fetch(input, init) {
+    const request = input instanceof Request ? input : undefined;
+    return (init?.redirect ?? request?.redirect ?? 'follow') === 'follow' ? follow(input, request, init)
+      : nativeFetch(input, init);
+  };
+
+  // axios and other users of the package follow-redirects, whose functions get the rule when it is loaded
+  const patched = new WeakSet();
+  const patch = (protocol) => {
+    if (!protocol || !Object.hasOwn(protocol, 'request') || patched.has(protocol)) return;
+    patched.add(protocol);
+    const native = protocol.request;
+    protocol.request = function (input, options, callback) {
+      const direct = typeof input !== 'string' && !(input instanceof URL);
+      if (direct || typeof options === 'function') {
+        callback = options;
+        options = direct ? input : undefined;
+      }
+      let request;
+      let left = false;
+      const rule = {
+        ...options,
+        beforeRedirect(target, response, source) {
+          // what is given here is the address of the service also when a proxy is used
+          const other = !keeps(new URL(source.url), new URL(target.href));
+          if (other) {
+            left = true;
+            // without its internal list, each method that can have a body counts as one with a body
+            const parts = request?._requestBodyBuffers;
+            if (parts ? parts.some((i) => i.data.length) : !/^(GET|HEAD)$/i.test(target.method)) {
+              throw new Error(message);
+            }
+            drop(target.headers, isLogin);
+            delete target.auth;
+          }
+          options?.beforeRedirect?.(target, response, source);
+          // the login of the option \"auth\", which is removed at each redirect
+          if (!left && options?.auth && !target.auth) target.auth = options.auth;
+          else if (left) delete target.auth;
+        },
+      };
+      request = direct ? native.call(this, rule, callback) : native.call(this, input, rule, callback);
+      return request;
+    };
+  };
+  const Module = require('module');
+  const load = Module._load;
+  Module._load = function (name, ...args) {
+    const rv = load.call(this, name, ...args);
+    if (/(^|[\\\\/])follow-redirects([\\\\/]|$)/.test(name)) [rv, rv?.http, rv?.https].forEach(patch);
+    return rv;
+  };
+})();
+";
     }
 
     #! Returns the time limit set in seconds in the given environment variable, or the default
@@ -284,7 +430,8 @@ function setenv(vr, value) {
             on_exit if (dir.val()) {
                 chdir(cwd);
             }
-            JavaScriptProgramPool pool(getDefaultCode(path, dir) + File::readTextFile(basename(path)), path, init);
+            JavaScriptProgramPool pool(getDefaultCode(path, dir) + RedirectCode
+                + File::readTextFile(basename(path)), path, init);
             pstore{TsaiProcessState::Internal.poolUniqueHash(pool)} = pool;
             TsaiProcessState::Internal.clearDiscoverySourceFailure(path);
             return pool;

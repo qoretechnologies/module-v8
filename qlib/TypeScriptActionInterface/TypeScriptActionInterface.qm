@@ -256,6 +256,27 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
 
     @subpage typescriptactioninterfacereleasenotes
 
+    @section typescriptactioninterface_redirects Redirects
+
+    When a service redirects a request of an app to another server, the login of the connection does not go there.  In
+    the main system, this applies to \c fetch() and to clients that load the package \c follow-redirects, such as
+    \c axios, in each action script: the scripts of the catalogue, of \c QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT and of
+    \c QORE_TYPESCRIPT_ACTION_SCRIPTS, also in helper processes.  The requests of a tenant have the same rule (see
+    @ref typescriptactioninterface_tenants).
+    - another server is another scheme, host or port; <tt>http</tt> with the port 80 to <tt>https</tt> with the port 443
+      at the same host is the same server, but not the other way round
+    - the headers that @ref Qore::HTTPClient::isOriginBoundHeader() "HTTPClient::isOriginBoundHeader()" names and
+      \c Proxy-Authorization are removed for the rest of the redirects, also if a later one leads back, and so is the
+      login of the \c auth option of \c axios
+    - a request that would repeat its body there (the status 307 or 308, or 301 or 302 for another method than
+      \c POST) fails with the message "The service redirected the request to another server. Enter the final address
+      of the service in the connection."
+    - a redirect at the same server is followed with the login and the body.  An answer such as 308 without a
+      \c Location is no redirect: the app gets it
+    - an app that handles redirects itself, with <tt>redirect: "manual"</tt> or <tt>maxRedirects: 0</tt>, gets each
+      answer as it is.  A package with an HTTP client of its own, or a script that includes such a client in its own
+      file, follows redirects as that client does it
+
     @section typescriptactioninterface_tenants Running Actions for Tenants
 
     @ref TypeScriptActionInterface::TenantActionRunner "TenantActionRunner" runs the API and record actions of the
@@ -277,7 +298,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       or \c auth) and without \c Proxy-Authorization, also for the rest of the redirects; a credential in a header with
       another name is sent on: use <tt>redirect: "manual"</tt> for it
     - a redirect that would repeat the request's body at another origin (the status 307 or 308, or 301 or 302 for
-      another method than \c POST) is an error, as a body can carry credentials too
+      another method than \c POST) is an error, as a body can carry credentials too; the error asks for the final
+      address of the service
     - a redirect from \c http with the port 80 to \c https with the port 443 at the same host keeps the request's headers
       and body, as at the same origin; no other change of the scheme, the host (also a subdomain) or the port does, and
       the request that follows is checked as any other
@@ -856,6 +878,33 @@ rest_modifiers: {
       action do
     - Zoom: the times of a meeting or webinar that is created or updated are sent in UTC with "Z"; they were sent with
       the offset of the server's time zone, a form that Zoom does not document
+    - if a server redirects an app's request to another server, the request is sent there without the login of the
+      connection, so the app can report that the login was refused (401), and a request that writes data is refused with
+      an error that asks for the final address: in both cases, enter the final address in the connection; see
+      @ref typescriptactioninterface_redirects
+    - a connection of an app with post-auth functions can be serialized: the functions are looked up by the app's name
+      in the process that uses the connection, and values that the app caches for the connection are not serialized, nor
+      taken from the data of an earlier version, nor is the state of the cache
+      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
+    - the serialized data of a TypeScriptAppRestConnection must name one app, and can have no functions; other data is
+      refused with a \c DESERIALIZATION-ERROR when the connection is restored
+      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
+    - the configuration of a TypeScriptAppRestConnection accepts \c post_auth_done for options that have the options of
+      the app's post-auth functions already; the functions are then not called again; a host gives it only for options
+      that the module itself has produced for the connection and that nobody has changed since
+      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
+    - added @ref TypeScriptActionInterface::TypeScriptAppRestConnection::isPostAuthDone() "TypeScriptAppRestConnection::isPostAuthDone()",
+      which says if a connection has the options of the app's post-auth functions, so that a host can give
+      \c post_auth_done with them
+      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
+    - a connection that is created with \c post_auth_done keeps the URL of its configuration, also if its app has
+      a fixed URL or takes it from an option, and has the app's own URL if that URL has no host; a restored connection
+      takes the description of its app's connections from the app; until the app is started in the process, the
+      information of the connection shows no option value and does not start the app
+      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
+    - a restored connection takes the app's rules for the templates and for the masked parts of its URLs from the app;
+      the path of its URL is masked in its information until the app is started in the process
+      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)
