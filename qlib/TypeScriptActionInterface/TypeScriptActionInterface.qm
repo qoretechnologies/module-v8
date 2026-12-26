@@ -777,8 +777,10 @@ rest_modifiers: {
     - @b behaviour @b change: the REST modifier \c connection_update_option, which had no effect, gives a request the
       address that the app's function returns for the value of the action's option; it is used for the actions that are
       described by a schema and for the value lists that are read with a REST request.  With the DocuSign eSignature
-      app, a request for another account than the default one now goes to the server of that account, where it went to
-      the server of the default account
+      app, such a request for another account than the default one now goes to the server of that account, where it
+      went to the server of the default account, and it is refused if the address that the connection has stored for
+      the account is not valid; the app's triggers and its lists of documents and recipients use the server of the
+      default account as before
     - @b behaviour @b change: the requests that the module makes itself for a tenant's connection when trusted code
       uses it (actions described by a schema, generic API calls, REST value lists and Google actions) are governed by
       the host's sandbox for the tenant, as the calls of an app's functions are; they are refused if the host has not
