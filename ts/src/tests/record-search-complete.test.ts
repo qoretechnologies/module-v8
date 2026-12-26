@@ -108,8 +108,12 @@ const apps: Record<
 };
 
 /** NetSuite's query: pages of up to 1000 records at a multiple of their size, and at most 100000 records */
-const serveNetsuite = (total: number, answer?: (offset: number) => any) =>
-  jest.spyOn(QorusRequest, 'post').mockImplementation((async ({ params }: any) => {
+const serveNetsuite = (total: number, answer?: (offset: number) => any) => {
+  let calls = 0;
+  return jest.spyOn(QorusRequest, 'post').mockImplementation((async ({ params }: any) => {
+    if (++calls > 500) {
+      throw new Error('the search does not end');
+    }
     const [offset, limit] = [Number(params.offset), Number(params.limit)];
     if (!(limit >= 1 && limit <= 1000) || offset % limit || offset >= 100_000) {
       throw new Error(`the service refuses the page of ${limit} from ${offset}`);
@@ -120,14 +124,28 @@ const serveNetsuite = (total: number, answer?: (offset: number) => any) =>
       data: answer?.(offset) ?? { items, count: items.length, hasMore: offset + limit < listed },
     };
   }) as any);
+};
 
 /** Supabase's table: each request gives as many rows as the server's own maximum allows */
-const serveSupabase = (total: number, max = 1000, counted: number | null = total) => {
-  const range = jest.fn(async (from: number, to: number) => ({
-    data: numbers(from, Math.min(to - from + 1, max), total).map((id) => ({ id })),
-    error: null,
-    count: counted,
-  }));
+const serveSupabase = (
+  total: number,
+  max = 1000,
+  counted: number | null = total,
+  refusedFrom = Infinity
+) => {
+  const range = jest.fn(async (from: number, to: number) => {
+    if (range.mock.calls.length > 500) {
+      throw new Error('the search does not end');
+    }
+    if (from >= refusedFrom) {
+      return { data: null, error: { message: 'permission denied for table own' }, count: null };
+    }
+    return {
+      data: numbers(from, Math.min(to - from + 1, max), total).map((id) => ({ id })),
+      error: null,
+      count: counted,
+    };
+  });
   jest
     .spyOn(supabase, 'createSupabaseClient')
     .mockReturnValue({ from: () => ({ select: () => ({ range }) }) } as any);
@@ -284,6 +302,12 @@ describe('NetSuite pages', () => {
     serveNetsuite(3000, (offset) => (offset ? { items: [], hasMore: true } : undefined));
     await expect(read(searchNetsuiteRecords, table)).rejects.toThrow(/follow, but gives none/);
   });
+
+  it('asks for no more records than a limit below a page', async () => {
+    const requests = serveNetsuite(3000);
+    expect(await read(searchNetsuiteRecords, { ...table, limit: 30 })).toHaveLength(30);
+    expect(requests.mock.calls.map(([{ params }]: any) => Number(params.limit))).toEqual([30]);
+  });
 });
 
 describe('Supabase pages', () => {
@@ -310,6 +334,22 @@ describe('Supabase pages', () => {
   it('reads until there are no more if the server counts none', async () => {
     serveSupabase(250, 100, null);
     expect(await read(searchSupabaseRecords, table)).toEqual(numbers(0, 250, 250));
+  });
+
+  it.each([0, 1000])('gives the error of the service from row %i on', async (refusedFrom) => {
+    serveSupabase(2600, 1000, 2600, refusedFrom);
+    await expect(read(searchSupabaseRecords, table)).rejects.toThrow(
+      'Supabase error: permission denied for table own'
+    );
+  });
+
+  it('asks for pages of 1000 rows, and for no more than the limit', async () => {
+    const requests = serveSupabase(2600, 5000);
+    expect(await read(searchSupabaseRecords, { ...table, limit: 1200 }, 2000)).toHaveLength(1200);
+    expect(requests.mock.calls).toEqual([
+      [0, 999],
+      [1000, 1199],
+    ]);
   });
 });
 
