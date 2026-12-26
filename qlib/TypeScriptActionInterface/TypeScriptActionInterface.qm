@@ -37,6 +37,7 @@
 %requires ProviderIndexUtil
 # 2.7: RestDiagnostics::mergeSensitiveHeaders()
 %requires RestClient >= 2.7
+%requires RestClient >= 2.21
 %requires RestClientIo
 %requires Swagger
 %requires OpenApi3
