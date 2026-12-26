@@ -88,6 +88,9 @@ clears the advisories that `yarn npm audit --environment production` reported:
   configuration compiles it, `stream-json` and `stream-chain` to CommonJS where
   Jest cannot load them as ES modules: the package tests also pass on Node 22.
   `GOOGLE_ADS_API_VERSION` moves to `v26` with it.
+  Since [module-v8 issue 415](https://github.com/qoretechnologies/module-v8/issues/415)
+  the Google Ads app sends its requests itself and no code of the catalogue uses
+  the SDK; the package and its vendored archives are still to be removed.
 - Yarn injects `node-gyp` for packages that build native code; 13.2.0 brings
   `tar` 8.1.9 (18 advisories against 7.5.22) and drops `make-fetch-happen`, so
   `http-cache-semantics` and its patch are gone. Package builds run Yarn with

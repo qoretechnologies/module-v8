@@ -11,16 +11,10 @@ export class GoogleAdsError extends Error {
 export const GOOGLE_ADS_APP_NAME = 'GoogleAds';
 
 /**
- * The Google Ads API version this application's own REST calls address.
+ * The version of the Google Ads API that the application's requests address.
  *
- * It must match the version `google-ads-api` speaks, because the application uses both: the SDK for
- * most work and raw REST for `listAccessibleCustomers` and the offline user-data jobs. The SDK's
- * major tracks the API version, so the installed major *is* the pin, and a test asserts the two
- * agree rather than trusting this string on its own.
- *
- * Google releases roughly quarterly and sunsets a version about a year after release. `google-ads-api`
- * 26.1.0 speaks v26; the SDK's generated types and protos are the version, so the API version cannot
- * be set past what the installed SDK speaks. Move both together when the SDK ships a new major.
+ * Google releases roughly quarterly and sunsets a version about a year after its release. A new version can rename or
+ * remove fields: compare the queries and the changes of the actions with its release notes.
  */
 export const GOOGLE_ADS_API_VERSION = 'v26';
 

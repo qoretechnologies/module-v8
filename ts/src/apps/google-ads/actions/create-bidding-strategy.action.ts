@@ -1,6 +1,6 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { MutateOperation } from 'google-ads-api';
+import { GoogleAdsMessage, GoogleAdsMutateOperation } from '../client';
 import { GOOGLE_ADS_APP_NAME, GoogleAdsError } from '../constants';
 import {
   CUSTOMER_ID_OPTION,
@@ -56,7 +56,7 @@ const createBiddingStrategy = QoreAppCreator.createLocalizedAction<typeof option
     }
 
     try {
-      const resource: Record<string, unknown> = {
+      const resource: GoogleAdsMessage = {
         name,
       };
 
@@ -87,7 +87,7 @@ const createBiddingStrategy = QoreAppCreator.createLocalizedAction<typeof option
           throw new GoogleAdsError(`Unsupported strategy type: ${type}`);
       }
 
-      const mutation: MutateOperation<any> = {
+      const mutation: GoogleAdsMutateOperation = {
         entity: 'bidding_strategy',
         operation: 'create',
         resource,

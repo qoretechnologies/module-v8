@@ -1,6 +1,6 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { enums, MutateOperation } from 'google-ads-api';
+import { GoogleAdsMessage, GoogleAdsMutateOperation } from '../client';
 import { GOOGLE_ADS_APP_NAME, GoogleAdsError } from '../constants';
 import {
   CUSTOMER_ID_OPTION,
@@ -56,7 +56,7 @@ const addKeywords = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { customer, customer_id } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any);
+    const { customer } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any);
 
     const { ad_group_id, keywords } = obj || {};
 
@@ -68,25 +68,18 @@ const addKeywords = QoreAppCreator.createLocalizedAction<typeof options>({
       throw new GoogleAdsError('At least one keyword is required');
     }
 
-    const customerId = String(customer_id).replace(/-/g, '');
+    const customerId = customer.customer_id;
 
     try {
-      const mutations: MutateOperation<Record<string, unknown>>[] = keywords.map(
-        (kw: { text: string; match_type: string; cpc_bid?: number }) => {
-          const matchType =
-            kw.match_type === 'BROAD'
-              ? enums.KeywordMatchType.BROAD
-              : kw.match_type === 'PHRASE'
-                ? enums.KeywordMatchType.PHRASE
-                : enums.KeywordMatchType.EXACT;
-
-          const resource: Record<string, unknown> = {
+      const mutations = keywords.map(
+        (kw: { text: string; match_type: string; cpc_bid?: number }): GoogleAdsMutateOperation => {
+          const resource: GoogleAdsMessage = {
             ad_group: `customers/${customerId}/adGroups/${ad_group_id}`,
             keyword: {
               text: kw.text,
-              match_type: matchType,
+              match_type: kw.match_type,
             },
-            status: enums.AdGroupCriterionStatus.ENABLED,
+            status: 'ENABLED',
           };
 
           if (kw.cpc_bid !== undefined && kw.cpc_bid !== null) {
@@ -97,7 +90,7 @@ const addKeywords = QoreAppCreator.createLocalizedAction<typeof options>({
             entity: 'ad_group_criterion',
             operation: 'create',
             resource,
-          } as MutateOperation<Record<string, unknown>>;
+          };
         }
       );
 

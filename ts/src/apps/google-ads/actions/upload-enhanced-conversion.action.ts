@@ -1,7 +1,7 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 import { createHash } from 'crypto';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { common, services } from 'google-ads-api';
+import { GoogleAdsMessage } from '../client';
 import { GOOGLE_ADS_APP_NAME, GoogleAdsError } from '../constants';
 import {
   CUSTOMER_ID_OPTION,
@@ -90,11 +90,11 @@ const uploadEnhancedConversion = QoreAppCreator.createLocalizedAction<typeof opt
       throw new GoogleAdsError('At least one user identifier (email or phone_number) is required');
     }
 
-    const customerId = String(customer.credentials.customer_id).replace(/-/g, '');
+    const customerId = customer.customer_id;
     const conversionAction = `customers/${customerId}/conversionActions/${conversion_action_id}`;
 
     try {
-      const userIdentifiers: common.IUserIdentifier[] = [];
+      const userIdentifiers: GoogleAdsMessage[] = [];
 
       if (email) {
         userIdentifiers.push({
@@ -109,7 +109,7 @@ const uploadEnhancedConversion = QoreAppCreator.createLocalizedAction<typeof opt
         });
       }
 
-      const conversion: services.IClickConversion = {
+      const conversion: GoogleAdsMessage = {
         conversion_action: conversionAction,
         conversion_date_time,
         user_identifiers: userIdentifiers,
@@ -120,11 +120,7 @@ const uploadEnhancedConversion = QoreAppCreator.createLocalizedAction<typeof opt
         ...(order_id ? { order_id } : {}),
       };
 
-      const response = await customer.conversionUploads.uploadClickConversions({
-        customer_id: customerId,
-        conversions: [conversion],
-        partial_failure: true,
-      } as services.UploadClickConversionsRequest);
+      const response = await customer.uploadClickConversions([conversion]);
 
       const results = response.results || [];
       const hasPartialFailure = !!response.partial_failure_error;

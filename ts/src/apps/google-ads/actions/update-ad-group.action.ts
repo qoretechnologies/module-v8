@@ -1,6 +1,6 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { enums, MutateOperation, resources } from 'google-ads-api';
+import { GoogleAdsMessage, GoogleAdsMutateOperation } from '../client';
 import { GOOGLE_ADS_APP_NAME, GoogleAdsError } from '../constants';
 import {
   CUSTOMER_ID_OPTION,
@@ -42,19 +42,13 @@ const options = {
   },
 } satisfies TQoreOptions;
 
-const statusMap: Record<string, number> = {
-  ENABLED: enums.AdGroupStatus.ENABLED,
-  PAUSED: enums.AdGroupStatus.PAUSED,
-  REMOVED: enums.AdGroupStatus.REMOVED,
-};
-
 const updateAdGroup = QoreAppCreator.createLocalizedAction<typeof options>({
   app: GOOGLE_ADS_APP_NAME,
   action,
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { customer, customer_id } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any, [
+    const { customer } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any, [
       'ad_group_id',
     ]);
 
@@ -64,10 +58,10 @@ const updateAdGroup = QoreAppCreator.createLocalizedAction<typeof options>({
       throw new GoogleAdsError('Ad group ID is required');
     }
 
-    const customerId = String(customer_id).replace(/-/g, '');
+    const customerId = customer.customer_id;
 
     try {
-      const resource: Record<string, unknown> = {
+      const resource: GoogleAdsMessage = {
         resource_name: `customers/${customerId}/adGroups/${ad_group_id}`,
       };
 
@@ -75,18 +69,18 @@ const updateAdGroup = QoreAppCreator.createLocalizedAction<typeof options>({
         resource.name = name;
       }
 
-      if (status !== undefined && status !== null) {
-        resource.status = statusMap[status] ?? undefined;
+      if (status) {
+        resource.status = status;
       }
 
       if (cpc_bid !== undefined && cpc_bid !== null) {
         resource.cpc_bid_micros = toMicros(cpc_bid);
       }
 
-      const mutation: MutateOperation<resources.IAdGroup> = {
+      const mutation: GoogleAdsMutateOperation = {
         entity: 'ad_group',
         operation: 'update',
-        resource: resource as resources.IAdGroup,
+        resource,
       };
 
       const response = await customer.mutateResources([mutation]);

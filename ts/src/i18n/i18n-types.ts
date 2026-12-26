@@ -44119,6 +44119,20 @@ type RootTranslation = {
 							 */
 							longDesc: string
 						}
+						contains_eu_political_advertising: {
+							/**
+							 * E​U​ ​p​o​l​i​t​i​c​a​l​ ​a​d​v​e​r​t​i​s​i​n​g
+							 */
+							displayName: string
+							/**
+							 * W​h​e​t​h​e​r​ ​t​h​e​ ​c​a​m​p​a​i​g​n​ ​c​o​n​t​a​i​n​s​ ​p​o​l​i​t​i​c​a​l​ ​a​d​v​e​r​t​i​s​i​n​g​ ​i​n​ ​t​h​e​ ​E​U
+							 */
+							shortDesc: string
+							/**
+							 * Y​o​u​r​ ​s​t​a​t​e​m​e​n​t​ ​w​h​e​t​h​e​r​ ​t​h​i​s​ ​c​a​m​p​a​i​g​n​ ​c​o​n​t​a​i​n​s​ ​p​o​l​i​t​i​c​a​l​ ​a​d​v​e​r​t​i​s​i​n​g​ ​i​n​ ​t​h​e​ ​E​u​r​o​p​e​a​n​ ​U​n​i​o​n​.​ ​G​o​o​g​l​e​ ​r​e​q​u​i​r​e​s​ ​i​t​ ​f​o​r​ ​n​e​w​ ​c​a​m​p​a​i​g​n​s​,​ ​a​n​d​ ​t​h​e​r​e​ ​i​s​ ​n​o​ ​d​e​f​a​u​l​t​ ​v​a​l​u​e​.
+							 */
+							longDesc: string
+						}
 						target_google_search: {
 							/**
 							 * T​a​r​g​e​t​ ​G​o​o​g​l​e​ ​s​e​a​r​c​h
@@ -46739,7 +46753,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​n​u​m​b​e​r​ ​o​f​ ​d​a​y​s​ ​a​ ​u​s​e​r​ ​r​e​m​a​i​n​s​ ​o​n​ ​t​h​e​ ​l​i​s​t​.​ ​S​e​t​ ​t​o​ ​1​0​0​0​0​ ​f​o​r​ ​n​o​ ​e​x​p​i​r​a​t​i​o​n​.
+							 * T​h​e​ ​n​u​m​b​e​r​ ​o​f​ ​d​a​y​s​ ​a​ ​u​s​e​r​ ​r​e​m​a​i​n​s​ ​o​n​ ​t​h​e​ ​l​i​s​t​,​ ​5​4​0​ ​a​t​ ​m​o​s​t​.
 							 */
 							longDesc: string
 						}
@@ -163839,6 +163853,20 @@ export type TranslationFunctions = {
 							 */
 							longDesc: () => LocalizedString
 						}
+						contains_eu_political_advertising: {
+							/**
+							 * EU political advertising
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Whether the campaign contains political advertising in the EU
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Your statement whether this campaign contains political advertising in the European Union. Google requires it for new campaigns, and there is no default value.
+							 */
+							longDesc: () => LocalizedString
+						}
 						target_google_search: {
 							/**
 							 * Target Google search
@@ -166459,7 +166487,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The number of days a user remains on the list. Set to 10000 for no expiration.
+							 * The number of days a user remains on the list, 540 at most.
 							 */
 							longDesc: () => LocalizedString
 						}

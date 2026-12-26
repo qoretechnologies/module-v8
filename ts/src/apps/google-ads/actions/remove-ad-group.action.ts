@@ -1,6 +1,6 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { MutateOperation, resources } from 'google-ads-api';
+import { GoogleAdsMutateOperation } from '../client';
 import { GOOGLE_ADS_APP_NAME, GoogleAdsError } from '../constants';
 import {
   CUSTOMER_ID_OPTION,
@@ -27,7 +27,7 @@ const removeAdGroup = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { customer, customer_id } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any, [
+    const { customer } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any, [
       'ad_group_id',
     ]);
 
@@ -37,15 +37,13 @@ const removeAdGroup = QoreAppCreator.createLocalizedAction<typeof options>({
       throw new GoogleAdsError('Ad group ID is required');
     }
 
-    const customerId = String(customer_id).replace(/-/g, '');
+    const customerId = customer.customer_id;
 
     try {
-      const mutation: MutateOperation<resources.IAdGroup> = {
+      const mutation: GoogleAdsMutateOperation = {
         entity: 'ad_group',
         operation: 'remove',
-        resource: {
-          resource_name: `customers/${customerId}/adGroups/${ad_group_id}`,
-        } as resources.IAdGroup,
+        resource: `customers/${customerId}/adGroups/${ad_group_id}`,
       };
 
       await customer.mutateResources([mutation]);

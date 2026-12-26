@@ -114,6 +114,12 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
           shortDesc: 'Campaign bidding strategy',
           longDesc: 'The bidding strategy to use for this campaign.',
         },
+        contains_eu_political_advertising: {
+          displayName: 'EU political advertising',
+          shortDesc: 'Whether the campaign contains political advertising in the EU',
+          longDesc:
+            'Your statement whether this campaign contains political advertising in the European Union. Google requires it for new campaigns, and there is no default value.',
+        },
         target_google_search: {
           displayName: 'Target Google search',
           shortDesc: 'Show ads on Google Search',
@@ -995,7 +1001,7 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         membership_life_span: {
           displayName: 'Membership life span',
           shortDesc: 'Days until a member is automatically removed',
-          longDesc: 'The number of days a user remains on the list. Set to 10000 for no expiration.',
+          longDesc: 'The number of days a user remains on the list, 540 at most.',
         },
       },
     },

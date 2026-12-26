@@ -264,8 +264,9 @@ For each option across all actions:
 |---------|-----|-----------|
 | Unified client (basic) | Survey Monkey | `src/apps/survey-monkey/client.ts`, `helpers/`, `actions/` |
 | Unified client (advanced) | Dropbox | `src/apps/dropbox/client.ts` (custom methods) |
-| Third-party library | Google Ads | `src/apps/google-ads/client.ts` (google-ads-api SDK) |
+| Own client over HTTPS | Google Ads | `src/apps/google-ads/client.ts` (`fetch` with the connection's token) |
+| Third-party library | Webflow | `src/apps/webflow/helpers/`, `actions/` (webflow-api SDK) |
 | Pure swagger | Confluence | `src/apps/confluence/allowed-paths/`, `index.ts` |
 | Record-based | Freshdesk | `src/apps/freshdesk/helpers/record-based/` |
 | Non-OAuth locale | Brevo | `src/i18n/en/apps/Brevo/index.ts` (connectionMessage) |
-| Test patterns | Survey Monkey, Google Ads | `src/tests/survey-monkey.test.ts`, `src/tests/google-ads.test.ts` |
+| Test patterns | Survey Monkey, Google Ads | `src/tests/survey-monkey.test.ts`, `src/tests/google-ads.test.ts` (live), `src/tests/google-ads-https.test.ts` (offline) |

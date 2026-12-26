@@ -114,9 +114,6 @@ describe('Google Ads', () => {
 
     base_context.conn_opts.token = responseData.access_token;
     base_context.conn_opts.developer_token = developerToken;
-    base_context.conn_opts.oauth2_client_id = clientId;
-    base_context.conn_opts.oauth2_client_secret = clientSecret;
-    base_context.conn_opts.oauth2_refresh_token = refreshToken;
     base_context.opts.customer_id = customerId;
 
     if (process.env.GOOGLE_ADS_LOGIN_CUSTOMER_ID) {
@@ -343,6 +340,7 @@ describe('Google Ads', () => {
             status: 'PAUSED',
             daily_budget: 5.0,
             bidding_strategy: 'MANUAL_CPC',
+            contains_eu_political_advertising: 'DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING',
             target_google_search: true,
             target_search_network: false,
           },
@@ -988,6 +986,8 @@ describe('Google Ads', () => {
     });
 
     it('Should fail with invalid connection options', async () => {
+      if (!hasCredentials) return;
+
       const action = ListCampaigns as IQoreAppActionWithFunction;
 
       await expect(

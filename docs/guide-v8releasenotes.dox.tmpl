@@ -53,6 +53,19 @@
       until \c api-m (Production) or \c api-m.sandbox (Sandbox) is stored with it; connections with a stored value
       work as before
       (<a href="https://github.com/qoretechnologies/qore/issues/10113">issue 10113</a>)
+    - Google Ads: the app sends its requests itself over HTTPS with the access token of the connection and does not use
+      the library \c google-ads-api anymore, which cannot run in a workspace; all actions now run there as they do for
+      the system
+      - "Create campaign" has the new required option \c contains_eu_political_advertising: the statement whether the
+        campaign contains political advertising in the EU, which Google requires for new campaigns.  It has no default
+        value.  <b>Behaviour change:</b> an action configured before needs a value for it
+      - the connection's "Manager account ID" is sent with the requests of all actions; before, it was used only for the
+        list of accounts.  <b>Behaviour change:</b> Google refuses the requests of a connection with a wrong ID
+      - statuses and types in the results are Google's names, such as \c ENABLED, and not numbers.  In the results of
+        "Run custom report", IDs, counts and amounts in micros are strings, as Google sends them
+      - "Create customer list" keeps members for 540 days by default, the most that Google accepts, and not 10000
+      - errors have Google's text with its code and the field that it is about
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/415">issue 415</a>)
     - deeply nested values are refused with an error: a value with more than 1,016 levels of lists, hashes, arrays
       or objects in a conversion between %Qore and JavaScript (the levels of conversions nested in one thread are
       counted together; a value of a tenant's call can have 1,000 levels) raises \c JAVASCRIPT-VALUE-ERROR, and a
