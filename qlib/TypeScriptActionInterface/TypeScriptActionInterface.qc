@@ -6620,37 +6620,67 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 args[0].opts = req;
             }
         }
-        foreach hash<auto> i in (info.fields.pairIterator()) {
-            if (i.value.type == "hash" && i.value.fields) {
-                postProcessDynamicTypeInfoIntern(logger, call, args, \info{i.key});
-            }
+        postProcessTypeFields(logger, call, args, \info.fields);
+    }
+
+    #! Replaces the functions of the fields, and of the fields in their types, with the values that they return
+    /** The functions exist only in the program that returned the type: a type that leaves it has the values
+    */
+    private:internal static postProcessTypeFields(*LoggerInterface logger, hash<AsyncCallInfo> call,
+            *softlist<auto> args, reference<*hash<auto>> fields) {
+        foreach hash<auto> i in (fields.pairIterator()) {
+            postProcessFieldType(logger, call, args, \fields{i.key});
             if (i.value.get_allowed_values.callp()) {
-                code c = remove info.fields{i.key}.get_allowed_values;
+                code c = remove fields{i.key}.get_allowed_values;
                 hash<AsyncCallInfo> new_call = call;
                 new_call.type = "get_allowed_values";
                 new_call.label = sprintf("Ad-hoc reference data function for app %y action %y option %y field %y",
                     call.app, call.action, call.key, i.key),
                 new_call.async_call = c;
-                info.fields{i.key}.allowed_values = callFieldFunction(logger, new_call, args);
+                fields{i.key}.allowed_values = callFieldFunction(logger, new_call, args);
             }
             if (i.value.get_element_allowed_values.callp()) {
-                code c = remove info.fields{i.key}.get_element_allowed_values;
+                code c = remove fields{i.key}.get_element_allowed_values;
                 hash<AsyncCallInfo> new_call = call;
                 new_call.type = "get_element_allowed_values";
                 new_call.label = sprintf("Ad-hoc element reference data function for app %y action %y option %y "
                     "field %y", call.app, call.action, call.key, i.key),
                 new_call.async_call = c;
-                info.fields{i.key}.element_allowed_values = callFieldFunction(logger, new_call, args);
+                fields{i.key}.element_allowed_values = callFieldFunction(logger, new_call, args);
             }
             if (i.value.get_default_value.callp()) {
-                code c = remove info.fields{i.key}.get_default_value;
+                code c = remove fields{i.key}.get_default_value;
                 hash<AsyncCallInfo> new_call = call;
                 new_call.type = "get_default_value";
                 new_call.label = sprintf("Ad-hoc default value function for app %y action %y option %y field %y",
                     call.app, call.action, call.key, i.key),
                 new_call.async_call = c;
-                info.fields{i.key}.default_value = callFieldFunction(logger, new_call, args);
+                fields{i.key}.default_value = callFieldFunction(logger, new_call, args);
             }
+        }
+    }
+
+    #! Replaces the functions in the type and in the element type of a description, if they have fields
+    /** As for TypeScriptActionInterface::getType(), a type is a name, a description with the name in \c type, or a hash
+        of fields
+    */
+    private:internal static postProcessFieldType(*LoggerInterface logger, hash<AsyncCallInfo> call,
+            *softlist<auto> args, reference<auto> desc) {
+        if (desc.typeCode() != NT_HASH) {
+            return;
+        }
+        foreach string key in (("type", "element_type")) {
+            if (desc{key}.typeCode() != NT_HASH) {
+                continue;
+            }
+            if (desc{key}.type.typeCode() != NT_STRING) {
+                postProcessTypeFields(logger, call, args, \desc{key});
+                continue;
+            }
+            if (desc{key}.fields.typeCode() == NT_HASH) {
+                postProcessTypeFields(logger, call, args, \desc{key}.fields);
+            }
+            postProcessFieldType(logger, call, args, \desc{key});
         }
     }
 

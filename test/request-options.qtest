@@ -756,7 +756,10 @@ class RequestOptionsTest inherits QUnit::Test {
                 .start;
         }
         assertRegex("^held-start-first-", start.getDefaultValue());
-        string key = start.getAttributes().get_default_value;
+        # the function of the field was called with the type: the field has the value only
+        assertNothing(start.getAttributes().get_default_value);
+        # the function that returns the type is not in the process-wide table
+        string key = typed.getAttributes().dynamic_type;
         assertThrows("ASYNC-CALL-ERROR", sub () { TypeScriptActionInterface::getCall(key); });
     }
 
