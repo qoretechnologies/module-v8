@@ -270,16 +270,14 @@ hash<auto> sub firstUse(string app) {
         search = h.v;
         list<string> codes = map p.callFunction("next", search).err ?? "", xrange(4);
         assertEq(("", "MAX-RECORDS-EXCEEDED", "MAX-RECORDS-EXCEEDED"), codes[0..2]);
-        # A FAULT, NOT INTENDED, for any caller and older than this test: TypeScriptBulkRecordInterface::getValueImpl()
-        # ends a search with an empty hash, which the class of all searches counts as one more record.  The three checks
-        # below say what happens today; with the repair they become "", ("", "") and "NO-DATA"
-        assertEq(way == "pool" ? "MAX-RECORDS-EXCEEDED" : "", codes[3]);
+        # the end of the search is not a record
+        assertEq("", codes[3]);
         # as many records as allowed, and the last block is full
         search = p.callFunction("bulk", prov, 5, {"max_records": 5, "requires_result": True}).v;
-        assertEq(("", "MAX-RECORDS-EXCEEDED"), (map p.callFunction("next", search).err ?? "", xrange(2)));
+        assertEq(("", ""), (map p.callFunction("next", search).err ?? "", xrange(2)));
         # no records, although one is required
         h = p.callFunction("search", prov, {"id": 99}, {"requires_result": True, "max_records": 5});
-        assertEq("", h.err ?? "", h.desc);
+        assertEq("NO-DATA", h.err, h.desc);
     }
 
     errorsTest(string who) {
