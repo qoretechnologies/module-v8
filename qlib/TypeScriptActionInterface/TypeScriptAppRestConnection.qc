@@ -142,7 +142,12 @@ public class TypeScriptAppRestClient inherits RestClient {
         #! Gives the connection of a client to the module's own code
         static bool internal_set = TsaiProcessState::setInternal({
             "clientGetConnection": \TypeScriptAppRestClient::getCreatedConnection(),
+            "clientFinish": \TypeScriptAppRestClient::finishCreated(),
         });
+
+        #! Sets the mask of a client that the module creates for sandboxed code; see finishCreated()
+        static code set_created_mask
+            = SandboxManager::createTrustedBuildCall(\TypeScriptAppRestClient::setCreatedMask());
 
         #! Guards the members below; no other code runs with it held
         transient Mutex login_lock();
@@ -170,16 +175,54 @@ public class TypeScriptAppRestClient inherits RestClient {
             # the header that carries the token is a credential, as it is for RestClient when it is given the option
             addSensitiveHeaders(token_header);
         }
-        if (conn.hasSecretUrlPath() && self.hasCallableMethod("setUrlPathMask")) {
-            call_object_method(self, "setUrlPathMask", string sub (string p) {
-                return conn.scrubSecretUrlText(p);
-            });
+        # a client that belongs to the module gets its mask when it is constructed: see finishCreated()
+        if (conn.hasSecretUrlPath() && self.hasCallableMethod("setUrlPathMask")
+            && (!opts{TsaiProcessState::FinishClient} || SandboxManager::isObjectOwnedByCaller(self))) {
+            setSecretPathMask();
         }
 
         if (!do_not_connect) {
             checkLogin();
             connect();
         }
+    }
+
+    #! Sets the mask that the client's own connection gives; no caller gives another one
+    private:internal setSecretPathMask() {
+        TypeScriptAppRestConnection c = created_conn;
+        call_object_method(self, "setUrlPathMask", string sub (string p) {
+            return c.scrubSecretUrlText(p);
+        });
+    }
+
+    #! Finishes a client that was created with the option @ref TsaiProcessState::FinishClient
+    /** Only code that owns a client can mask it.  A client that the module creates for sandboxed code belongs to the
+        module, so the module sets its mask as its own code; the sandboxed code can neither change nor remove it.
+
+        The trusted call is made after the construction, from a static method: made from the constructor or another
+        method of the client, it is refused if a closure of sandboxed code is on the call stack (see the Qore issue on
+        owner checks in a trusted build).
+
+        @param client the client; it is not to be given out if this method raises an exception
+        @param connect connect the client, as its constructor does if \a do_not_connect is not set
+
+        @return the client
+    */
+    private:internal static TypeScriptAppRestClient finishCreated(TypeScriptAppRestClient client, *bool connect) {
+        if (client.created_conn.hasSecretUrlPath() && client.hasCallableMethod("setUrlPathMask")
+            && !client.hasUrlPathMask()) {
+            call_function(set_created_mask, client);
+        }
+        if (connect) {
+            client.checkLogin();
+            client.connect();
+        }
+        return client;
+    }
+
+    #! Sets the mask of a new client as the module's own code; called only by finishCreated()
+    private:internal static setCreatedMask(TypeScriptAppRestClient client) {
+        client.setSecretPathMask();
     }
 
     #! Signs requests with OAuth 1.0a or sends the client's token in the token header of an OAuth2 connection
@@ -1071,6 +1114,7 @@ public class TypeScriptAppRestClient inherits RestClient {
         does both by itself.
     */
     private static hash<auto> getRestClientOptions(hash<auto> opts, *string app) {
+        opts -= TsaiProcessState::FinishClient;
         hash<auto> rv = TypeScriptAppRestClient::isOAuth1Enabled(opts, app)
             ? opts - OAuth1OptionKeys
             : opts - ExplicitOAuth1OptionKeys;
@@ -1471,8 +1515,17 @@ hash<auto> metadata = client.introspectOAuth2Token(
             # not among the options that RestClient saved: getRestClientOptions() kept it from it
             opts.token_api_key_header = token_header;
         }
+        # the copy can belong to the module: see finishCreated()
+        bool finish = conn.hasSecretUrlPath() && SandboxManager::isSandboxed();
+        if (finish) {
+            opts{TsaiProcessState::FinishClient} = True;
+        }
         # RestClient::copyWithUrl() gives the copy the token signer of this client with the origin that it signs for
-        return cast<RestClient>(Class::getClass(self).newObject(conn, opts, True));
+        RestClient copy = cast<RestClient>(Class::getClass(self).newObject(conn, opts, True));
+        if (finish) {
+            TypeScriptAppRestClient::finishCreated(cast<TypeScriptAppRestClient>(copy));
+        }
+        return copy;
     }
 
     #! Returns options to update after an OAuth2 login
@@ -1820,17 +1873,21 @@ public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
     */
     constructor(hash<auto> opts, *HttpClientIo::HttpClientConnectionManager shared_mgr, *string app_name,
             *TypeScriptAppRestConnection conn)
-            : RestClientIo(TypeScriptAppRestClient::isOAuth1Enabled(opts, app_name)
-                ? opts - TypeScriptAppRestClient::OAuth1OptionKeys
-                : opts - TypeScriptAppRestClient::ExplicitOAuth1OptionKeys, shared_mgr) {
+            : RestClientIo(TypeScriptAppRestClientIo::getMaskSource(conn, opts)
+                + (TypeScriptAppRestClient::isOAuth1Enabled(opts, app_name)
+                    ? opts - TypeScriptAppRestClient::OAuth1OptionKeys
+                    : opts - TypeScriptAppRestClient::ExplicitOAuth1OptionKeys), shared_mgr) {
         oauth1_opts = TypeScriptAppRestClient::extractOAuth1Options(opts, app_name);
         custom_token_path_saved = opts.custom_token_path;
         self.conn = conn;
         app_name_saved = app_name;
         if (conn && conn.hasSecretUrlPath() && self.hasCallableMethod("setUrlPathMask")) {
-            call_object_method(self, "setUrlPathMask", string sub (string p) {
-                return conn.scrubSecretUrlText(p);
-            });
+            # set already for sandboxed code; see getMaskSource()
+            if (!hasUrlPathMask()) {
+                call_object_method(self, "setUrlPathMask", string sub (string p) {
+                    return conn.scrubSecretUrlText(p);
+                });
+            }
         } else if (!conn && app_name.val()) {
             auto sup = TypeScriptActionInterface::getSecretUrlPathForApp(app_name);
             if (sup) {
@@ -1854,10 +1911,26 @@ public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
         }
     }
 
+    #! Returns the option that gives a client that the module creates for sandboxed code its URL path mask
+    /** Such a client belongs to the module, so its constructor cannot set the mask with setUrlPathMask(); it gets the
+        mask of a synchronous client of the connection, which sandboxed code can neither change nor remove.  A copy
+        has the mask of the client that it is made from; see copySelf()
+    */
+    private:internal static hash<auto> getMaskSource(*TypeScriptAppRestConnection conn, hash<auto> opts) {
+        if (!conn || !conn.hasSecretUrlPath() || opts.url_path_mask_source || !SandboxManager::isSandboxed()) {
+            return {};
+        }
+        TypeScriptAppRestClient source(conn,
+            conn.getConnectionOptions() + {TsaiProcessState::FinishClient: True}, True);
+        return {"url_path_mask_source": TsaiProcessState::Internal.clientFinish(source)};
+    }
+
     #! Preserves app_name and conn on copies created by copyWithUrl()
     private RestClient::AbstractRestClient copySelf(hash<auto> opts) {
         return cast<RestClient::AbstractRestClient>(
-            Class::getClass(self).newObject(opts, mgr, app_name_saved, conn));
+            Class::getClass(self).newObject(opts + (conn && conn.hasSecretUrlPath()
+                ? {"url_path_mask_source": self}
+                : {}), mgr, app_name_saved, conn));
     }
 
     #! Scrubs secret URL path segments from an exception and returns {desc, arg}, or NOTHING if no masking applies
@@ -2900,9 +2973,16 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         @return a @ref TypeScriptAppRestClient object
     */
     private TypeScriptAppRestClient getImpl(bool connect = True, *hash<auto> rtopts) {
-        return app == "hubspot"
-            ? new TypeScriptHubspotRestClient(self, getClientCreationOptions(), !connect)
-            : new TypeScriptAppRestClient(self, getClientCreationOptions(), !connect);
+        hash<auto> opts = getClientCreationOptions();
+        # the client can belong to the module: see TypeScriptAppRestClient::finishCreated()
+        bool finish = hasSecretUrlPath() && SandboxManager::isSandboxed();
+        if (finish) {
+            opts{TsaiProcessState::FinishClient} = True;
+        }
+        TypeScriptAppRestClient client = app == "hubspot"
+            ? new TypeScriptHubspotRestClient(self, opts, finish || !connect)
+            : new TypeScriptAppRestClient(self, opts, finish || !connect);
+        return finish ? TsaiProcessState::Internal.clientFinish(client, connect) : client;
     }
 
     #! Returns the asynchronous client of the connection, which its ping uses
@@ -2915,7 +2995,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         @since TypeScriptActionInterface 1.1
     */
     private object getAsyncImpl(bool connect = True, *hash<auto> rtopts) {
-        return new TypeScriptAppRestClientIo(getClientCreationOptions(rtopts), NOTHING, app, self);
+        # the mask of the secret part of the URL path is the connection's, not the caller's
+        return new TypeScriptAppRestClientIo(getClientCreationOptions(rtopts - "url_path_mask_source"), NOTHING, app,
+            self);
     }
 
     #! Returns the ConnectionSchemeInfo hash for this object
@@ -3832,7 +3914,16 @@ public class TypeScriptAwsAppRestConnection inherits TypeScriptAppRestConnection
         @return a @ref TypeScriptAwsAppRestClient object
     */
     private TypeScriptAwsAppRestClient getImpl(bool connect = True, *hash<auto> rtopts) {
-        return new TypeScriptAwsAppRestClient(self, getClientCreationOptions(), !connect);
+        hash<auto> opts = getClientCreationOptions();
+        # the client can belong to the module: see TypeScriptAppRestClient::finishCreated()
+        bool finish = hasSecretUrlPath() && SandboxManager::isSandboxed();
+        if (finish) {
+            opts{TsaiProcessState::FinishClient} = True;
+        }
+        TypeScriptAwsAppRestClient client(self, opts, finish || !connect);
+        return finish
+            ? cast<TypeScriptAwsAppRestClient>(TsaiProcessState::Internal.clientFinish(client, connect))
+            : client;
     }
 }
 }

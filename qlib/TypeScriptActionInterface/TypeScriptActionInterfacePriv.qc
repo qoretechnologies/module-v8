@@ -811,6 +811,11 @@ class TsaiProcessState {
     }
 
     public {
+        #! The option with which the module creates a client that it finishes itself
+        /** Not given to \c RestClient; see TypeScriptAppRestClient::finishCreated()
+        */
+        const FinishClient = "tsai_finish_client";
+
         #! The interface that the JavaScript app catalogues register their apps with
         /** @see TypeScriptActionInterface::getInterface()
         */

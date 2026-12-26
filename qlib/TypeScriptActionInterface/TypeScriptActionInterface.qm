@@ -1106,6 +1106,9 @@ rest_modifiers: {
     - the code of a host's main system that a sandbox governs can call the actions of the apps and search their tables
       directly again, also if its parse options do not allow process control; the code of a tenant cannot (see
       @ref typescriptactioninterface_tenants)
+    - sandboxed code can use the connections of an app that has a secret part in its URL path; before, the client for
+      such code could not be created.  The secret part is masked in the client's errors and log messages as for other
+      code
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)
