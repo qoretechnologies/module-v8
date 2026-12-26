@@ -1,7 +1,9 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { checkPathId } from '../../../global/helpers/path-id';
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
 import { checkGoogleSheetsColumns } from '../helpers/check-columns';
+import { checkRowNumbers } from '../helpers/check-row-numbers';
 import { createGoogleSheetsClient } from '../helpers/constants';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
 import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-values';
@@ -90,6 +92,8 @@ const updateSpreadsheetRows = QoreAppCreator.createLocalizedAction<
         );
       }
     });
+    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
+    checkRowNumbers(rows.map((row) => row.row_index));
 
     try {
       const sheetsClient = createGoogleSheetsClient(token);

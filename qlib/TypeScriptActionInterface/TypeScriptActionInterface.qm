@@ -763,6 +763,13 @@ rest_modifiers: {
       action that it names; before, it also registered the other pending actions of the app
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - the Google Sheets action to delete a row requires the row number, which has no default value any more; the actions
+      to delete, clear, format and update rows and the tables accept only whole row numbers from 1, and before any
+      request: one wrong number in a list is an error, where the tables left it out before
+    - the actions of Google Sheets, Google Tasks and YouTube that change or delete something, and the Google Docs action
+      that adds text, refuse an ID without text, \c "." and \c ".." before any request; the Google Contacts action that
+      adds a contact to a group accepts only the resource names of a group and a contact, and the YouTube action that
+      updates a video changes nothing if the video is not found
     - records can be created and searched in the tables of the Google Sheets app; before, each request was refused because
       the sheet that the caller gave was not found.  The function of an app that gives the fields of a table gets the
       options of the record operation, and the fields are retrieved again when a call has another value for a required

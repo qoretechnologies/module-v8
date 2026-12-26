@@ -6,6 +6,7 @@ import {
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { checkResourceName } from '../../../global/helpers/path-id';
 import { GOOGLE_CONTACTS_APP_NAME, GoogleContactsError } from '../constants';
 import { createGooglePeopleClient } from '../helpers/constants';
 import { getGoogleContactsContactAllowedValues } from '../helpers/get-contact-allowed-values';
@@ -38,6 +39,19 @@ const addContactToGroup = QoreAppCreator.createLocalizedAction<typeof options>({
       connectionFields: ['token'],
       ErrorClass: GoogleContactsError,
     });
+
+    checkResourceName(
+      group_resource_name,
+      'contactGroups',
+      'group_resource_name',
+      GoogleContactsError
+    );
+    checkResourceName(
+      contact_resource_name,
+      'people',
+      'contact_resource_name',
+      GoogleContactsError
+    );
 
     try {
       const client = createGooglePeopleClient(token);

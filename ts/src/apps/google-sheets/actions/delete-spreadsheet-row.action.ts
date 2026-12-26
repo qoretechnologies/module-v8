@@ -1,8 +1,10 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { checkPathId } from '../../../global/helpers/path-id';
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
 import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-values';
+import { checkRowNumbers } from '../helpers/check-row-numbers';
 import { createGoogleSheetsClient } from '../helpers/constants';
 
 const options = {
@@ -23,7 +25,6 @@ const options = {
   row_index: {
     required: true,
     type: 'integer',
-    default_value: 1,
   },
 } satisfies TQoreOptions;
 
@@ -45,9 +46,8 @@ const deleteRow = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: GoogleSheetsError,
     });
 
-    if (row_index < 1) {
-      throw new GoogleSheetsError('Row index must be at least 1');
-    }
+    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
+    checkRowNumbers([row_index]);
 
     try {
       const sheetsClient = createGoogleSheetsClient(token);

@@ -6,6 +6,7 @@ import {
 import { createGoogleDriveClient } from '../../../google-drive/helpers/constants';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
 import { GoogleSheetsError } from '../../constants';
+import { checkRowNumbers } from '../check-row-numbers';
 
 /**
  * Returns the token of the connection and the sheet of a call for records: the options of the call are an argument of
@@ -101,15 +102,16 @@ export const extractRowIds = (where?: TQoreSearchRecordsWhereConditions): number
     );
   }
 
-  const rowIds = value.filter((id): id is number => typeof id === 'number' && id > 0);
-
-  if (rowIds.length === 0) {
+  if (value.length === 0) {
     throw new GoogleSheetsError(
       'The row-ids expression requires at least one valid row number (positive integer)'
     );
   }
 
-  return [...new Set(rowIds)].sort((a, b) => a - b);
+  // a row that is not usable is an error, not left out: the caller would take it for changed
+  checkRowNumbers(value);
+
+  return [...new Set(value as number[])].sort((a, b) => a - b);
 };
 
 export const columnIndexToLetter = (index: number): string => {

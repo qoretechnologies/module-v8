@@ -1,8 +1,10 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { checkPathId } from '../../../global/helpers/path-id';
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
 import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-values';
+import { checkRowNumbers } from '../helpers/check-row-numbers';
 import { createGoogleSheetsClient } from '../helpers/constants';
 import { sheets_v4 } from '@googleapis/sheets';
 
@@ -48,6 +50,13 @@ const clearSpreadsheetRows = QoreAppCreator.createLocalizedAction<typeof options
       connectionFields: ['token'],
       ErrorClass: GoogleSheetsError,
     });
+
+    if (!Array.isArray(rows) || rows.length === 0) {
+      throw new GoogleSheetsError('At least one row number must be provided');
+    }
+
+    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
+    checkRowNumbers(rows);
 
     try {
       const sheetsClient = createGoogleSheetsClient(token);

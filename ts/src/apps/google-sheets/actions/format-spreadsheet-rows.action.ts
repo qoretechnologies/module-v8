@@ -5,10 +5,12 @@ import {
   TQoreRgbColor,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { checkPathId } from '../../../global/helpers/path-id';
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
 import { quoteSheetTitle } from './constants';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
 import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-values';
+import { checkRowNumbers } from '../helpers/check-row-numbers';
 import { createGoogleSheetsClient } from '../helpers/constants';
 
 const options = {
@@ -108,6 +110,9 @@ const formatSpreadsheetRows = QoreAppCreator.createLocalizedAction<typeof option
     if (!rows || !Array.isArray(rows) || rows.length === 0) {
       throw new GoogleSheetsError('At least one row number must be provided');
     }
+
+    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
+    checkRowNumbers(rows);
 
     try {
       const sheetsClient = createGoogleSheetsClient(token);
