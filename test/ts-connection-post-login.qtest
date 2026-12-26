@@ -118,17 +118,20 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
         }
     }
 
-    #! Returns what the connection's REST client adds to its options after it has renewed the token
+    #! Returns what the connection's REST client adds to its options after a login
     private static *hash<auto> getClientOptions(TypeScriptAppRestConnection c) {
         return getOptionsOf(c.get(False));
     }
 
-    #! Returns what the REST client adds to its options after it has renewed the token
+    #! Returns what the REST client adds to its options after a login
+    /** Not after a refresh: the client calls the app's function then when it has taken the new login, and only with a
+        callback for its options (see refreshed-login.qtest)
+    */
     private static *hash<auto> getOptionsOf(RestClient client) {
         NormalMethodVariant update = cast<NormalMethodVariant>(
             Class::forName("TypeScriptActionInterface::TypeScriptAppRestClient")
             .getNormalMethod("getUpdateOptionsAfterLogin").getVariants()[0]);
-        return update.call(client, Answer, True);
+        return update.call(client, Answer, False);
     }
 
     private static TypeScriptAppRestConnection getConnection(string path) {
