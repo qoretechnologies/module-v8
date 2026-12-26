@@ -29,6 +29,17 @@ class ConversionLimitTest inherits QUnit::Test {
             "search-large", "create-large", "upsert-large",
         );
 
+        #! values that are refused before V8 writes them out or lists the names of their properties
+        const Unbuilt = (
+            "unbuilt-string", "unbuilt-string-object", "unbuilt-string-object-names", "unbuilt-prototype",
+            "unbuilt-proxy", "unbuilt-holes", "unbuilt-error-string", "unbuilt-error-message", "unbuilt-error-stack",
+            "unbuilt-event",
+        );
+
+        #! calls that are made while the process server runs
+        const WithServer = ("string-list", "error-data", "event-value", "poll-value", "search-large",
+            "unbuilt-string", "unbuilt-string-object", "unbuilt-error-string", "unbuilt-event");
+
         #! data below the limit: the size of the data in Qore in bytes
         const Allowed = {
             # a file of 64 MiB in base64
@@ -48,6 +59,9 @@ class ConversionLimitTest inherits QUnit::Test {
         #! the memory in MiB that a refused call can use: the limit, one copy of a large part, and the program
         const MaxMemory = 700;
 
+        #! the memory in MiB that the call of an Unbuilt value can use: that of the program without the value
+        const MaxUnbuiltMemory = 100;
+
         #! the limit of a child's data memory in KiB
         const ChildMemory = 3000000;
 
@@ -62,6 +76,18 @@ globalThis.codes = () => ({'f': () => 1, 'l': [1, () => 1], 'n': {'g': class {}}
 globalThis.sparse = (n) => { const l = []; l[n] = 1; return {l}; };
 globalThis.bigint = (n) => 1n << BigInt(n);
 globalThis.named = (n) => ({[text(n)]: 1});
+globalThis.wide = (n) => '\u4e2d'.repeat(n);
+globalThis.stringObject = (n) => new String(text(n));
+globalThis.bytes = (n) => new Uint8Array(n);
+globalThis.derived = (v) => Object.create(v);
+globalThis.proxy = (v) => new Proxy(v, {});
+globalThis.trapped = (v, f) => new Proxy(v, Object.fromEntries(['get', 'getOwnPropertyDescriptor', 'getPrototypeOf',
+    'has', 'ownKeys'].map((name) => [name, (...args) => { f(name); return Reflect[name](...args); }])));
+globalThis.endHoles = (n) => { const l = [1]; l.length = n; return {l}; };
+globalThis.namedList = (n) => { const l = [1]; l[text(n)] = 1; return {l}; };
+globalThis.cycle = () => { const o = {}; const p = new Proxy(o, {}); Object.setPrototypeOf(o, p); return p; };
+globalThis.revoked = () => { const r = Proxy.revocable({}, {}); r.revoke(); return {'a': 1, 'p': r}; };
+globalThis.scriptName = (n) => new Function('throw 1;\\n//# sourceURL=' + text(n))();
 globalThis.types = () => ({'s': 'ab', 'i': 1, 'f': 1.5, 'b': true, 'n': null, 'd': new Date(0), 'l': [1, 'c'],
     'h': {}});
 ";
@@ -72,10 +98,24 @@ globalThis.types = () => ({'s': 'ab', 'i': 1, 'f': 1.5, 'b': true, 'n': null, 'd
         addTestCase("the limit is that of one conversion", \boundaryTest());
         addTestCase("the arguments of a call count together", \argumentsTest());
         addTestCase("a string, a key and an exception count", \stringTest());
+        foreach hash<auto> i in (getUnbuilt().pairIterator()) {
+            addTestCase("refused before it is built: " + i.key, \unbuiltTest(), (i.key, i.value));
+        }
+        addTestCase("the check runs no code of the program", \trapTest());
+        foreach hash<auto> i in (getExact().pairIterator()) {
+            addTestCase("exactly the limit is converted: " + i.key, \exactTest(), (i.key, i.value));
+        }
+        addTestCase("objects whose names cannot be listed", \namesTest());
         addTestCase("a list of JavaScript objects is converted together", \listTest());
         addTestCase("the size of data", \sizeTest());
         foreach string name in (Refused) {
             addTestCase("over the limit: " + name, \refusedTest(), name);
+        }
+        foreach string name in (Unbuilt) {
+            addTestCase("over the limit: " + name, \refusedTest(), (name, MaxUnbuiltMemory));
+        }
+        foreach string name in (WithServer) {
+            addTestCase("over the limit with the process server: " + name, \serverTest(), name);
         }
         foreach hash<auto> i in (Allowed.pairIterator()) {
             addTestCase("below the limit: " + i.key, \allowedTest(), (i.key, i.value));
@@ -190,6 +230,92 @@ globalThis.types = () => ({'s': 'ab', 'i': 1, 'f': 1.5, 'b': true, 'n': null, 'd
         }
     }
 
+    private static hash<string, code> getUnbuilt() {
+        return {
+            "string": auto sub (JavaScriptObject g, int n) { return g.wide(n); },
+            "String object": auto sub (JavaScriptObject g, int n) { return g.stringObject(n).toData(); },
+            "typed array": auto sub (JavaScriptObject g, int n) { return g.bytes(n).toData(); },
+            "prototype": auto sub (JavaScriptObject g, int n) { return g.derived(g.bytes(n)).toData(); },
+            "prototype's prototype": auto sub (JavaScriptObject g, int n) {
+                return g.derived(g.derived(g.stringObject(n))).toData();
+            },
+            "Proxy": auto sub (JavaScriptObject g, int n) { return g.proxy(g.proxy(g.bytes(n))).toData(); },
+            "holes at the end": auto sub (JavaScriptObject g, int n) { return g.endHoles(n).toData(); },
+            "name in a list": auto sub (JavaScriptObject g, int n) { return g.namedList(n).toData(); },
+            "property list of a typed array": auto sub (JavaScriptObject g, int n) {
+                return g.bytes(n).getPropertyList();
+            },
+            "property list of a String object": auto sub (JavaScriptObject g, int n) {
+                return g.stringObject(n).getPropertyList();
+            },
+            "script name": auto sub (JavaScriptObject g, int n) { return g.scriptName(n); },
+        };
+    }
+
+    unbuiltTest(string name, code get) {
+        JavaScriptProgram p = getProgram(100000);
+        try {
+            get(p.getGlobal(), 100);
+            assertNeq("script name", name);
+        } catch (hash<ExceptionInfo> ex) {
+            assertEq("script name", name, sprintf("%s: %s", ex.err, ex.desc));
+            assertEq("JAVASCRIPT-EXCEPTION", ex.err);
+        }
+        assertFalse(p.isTerminated());
+        assertThrows("JAVASCRIPT-VALUE-ERROR", "exceeds the program's limit", get, (p.getGlobal(), 200000));
+        checkRefused(p, name);
+    }
+
+    trapTest() {
+        JavaScriptProgram p = getProgram(100000);
+        list<string> calls = ();
+        code f = sub (string name) { push calls, name; };
+        # the traps are called when the names are listed
+        p.getGlobal().trapped(p.getGlobal().bytes(10), f).toData();
+        assertTrue(inlist("ownKeys", calls));
+        assertTrue(inlist("getPrototypeOf", calls));
+        assertFalse(p.isTerminated());
+        # a value over the limit is refused before
+        JavaScriptObject o = p.getGlobal().derived(p.getGlobal().trapped(p.getGlobal().bytes(200000), f));
+        calls = ();
+        assertThrows("JAVASCRIPT-VALUE-ERROR", "exceeds the program's limit", \o.toData());
+        assertEq((), calls);
+        checkRefused(p, "traps");
+    }
+
+    private static hash<string, code> getExact() {
+        return {
+            "string": auto sub (JavaScriptObject g) { return g.wide(1000); },
+            "String object": auto sub (JavaScriptObject g) { return g.stringObject(1000).toData(); },
+            "typed array": auto sub (JavaScriptObject g) { return g.bytes(1000).toData(); },
+            "prototype": auto sub (JavaScriptObject g) { return g.derived(g.stringObject(1000)).toData(); },
+            "Proxy": auto sub (JavaScriptObject g) { return g.proxy(g.bytes(1000)).toData(); },
+            "list": auto sub (JavaScriptObject g) { return g.sparse(1000).toData(); },
+        };
+    }
+
+    exactTest(string name, code get) {
+        JavaScriptProgram p = getProgram();
+        auto v = get(p.getGlobal());
+        int size = JavaScriptProgram::getDataSize(v);
+        p.setConversionLimit(size);
+        assertEq(v, get(p.getGlobal()));
+        assertFalse(p.isTerminated());
+        p.setConversionLimit(size - 1);
+        assertThrows("JAVASCRIPT-VALUE-ERROR", "exceeds the program's limit", get, p.getGlobal());
+        checkRefused(p, name);
+    }
+
+    #! V8 raises the error for an object whose names it cannot list, and the program goes on
+    namesTest() {
+        JavaScriptProgram p = getProgram();
+        assertThrows("JAVASCRIPT-EXCEPTION", sub () { p.getGlobal().cycle().toData(); });
+        assertFalse(p.isTerminated());
+        assertThrows("JAVASCRIPT-EXCEPTION", sub () { p.getGlobal().revoked().p.proxy.toData(); });
+        assertFalse(p.isTerminated());
+        assertEq("ab", p.getGlobal().types().toData().s);
+    }
+
     listTest() {
         # an array is given as a list of JavaScript objects, each of which is below the limit
         JavaScriptProgram p = getProgram(100000);
@@ -270,13 +396,19 @@ globalThis.types = () => ({'s': 'ab', 'i': 1, 'f': 1.5, 'b': true, 'n': null, 'd
         return parse_json(json);
     }
 
-    refusedTest(string name) {
+    serverTest(string name) {
+        assertTrue(refusedTest("server:" + name, name =~ /^unbuilt-/ ? MaxUnbuiltMemory : MaxMemory).server);
+    }
+
+    #! @param max the memory in MiB that the call can use
+    private hash<auto> refusedTest(string name, int max = MaxMemory) {
         hash<auto> rv = run(name);
         assertEq("TS-TENANT-LIMIT", rv.err, sprintf("%y", rv));
         assertEq("memory", rv.limit);
         assertRegex("exceeded the tenant's memory limit$", rv.desc);
         # the size is 0 where it is not known
-        assertGe(rv.mb, MaxMemory, sprintf("%y", rv));
+        assertGe(rv.mb, max, sprintf("%y", rv));
+        return rv;
     }
 
     allowedTest(string name, int size) {

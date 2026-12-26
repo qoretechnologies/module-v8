@@ -519,7 +519,8 @@ int QoreV8Program::setConversionLimit(ExceptionSink* xsink, int64 limit) {
 }
 
 bool QoreV8Program::raiseConversionLimit(ExceptionSink* xsink) {
-    // the program is over its memory limit, and its code gets no chance to try again
+    // the program is over its memory limit.  If its code called the conversion, that code can still run until V8 takes
+    // the termination, for example in a handler of the exception; the program is not used again
     setOverHeap(conversion_size);
     terminate();
     if (!*xsink) {
@@ -529,10 +530,56 @@ bool QoreV8Program::raiseConversionLimit(ExceptionSink* xsink) {
     return false;
 }
 
+bool QoreV8Program::checkConversionString(ExceptionSink* xsink, v8::Local<v8::String> str, int64 overhead,
+        int copies) {
+    // the length in UTF-8 needs the string in one piece, which V8 makes for it
+    return !conversion_limit
+        || (checkConversion(xsink, overhead + copies * static_cast<int64>(str->Length()))
+            && checkConversion(xsink, overhead + copies * qore_v8_utf8_length(isolate, str)));
+}
+
+bool QoreV8Program::checkConversionNames(ExceptionSink* xsink, v8::Local<v8::Object> obj) {
+    if (!conversion_limit) {
+        return true;
+    }
+    v8::HandleScope handle_scope(isolate);
+#ifdef DEBUG
+    // nothing here runs code of the program: no trap of a Proxy, and no getter
+    v8::Isolate::DisallowJavascriptExecutionScope no_js(isolate,
+        v8::Isolate::DisallowJavascriptExecutionScope::CRASH_ON_FAILURE);
+#endif
+    v8::Local<v8::Value> val = obj;
+    // a chain through a Proxy can lead back to an object in it: V8 ends the listing with an exception then
+    int proxies = 0;
+    while (val->IsObject()) {
+        if (val->IsProxy()) {
+            if (++proxies > QORE_V8_MAX_PROXIES) {
+                break;
+            }
+            // null for a revoked Proxy
+            val = val.As<v8::Proxy>()->GetTarget();
+            continue;
+        }
+        // the names of the elements are the same for all objects in the chain, so they are not added up
+        int64 count = 0;
+        if (val->IsTypedArray()) {
+            count = static_cast<int64>(val.As<v8::TypedArray>()->Length());
+        } else if (val->IsStringObject()) {
+            count = val.As<v8::StringObject>()->ValueOf()->Length();
+        }
+        if (count && !checkConversion(xsink, count * QORE_V8_KEY_SIZE)) {
+            return false;
+        }
+        val = qore_v8_get_prototype(val.As<v8::Object>());
+    }
+    return true;
+}
+
 QoreStringNode* QoreV8Program::getQoreString(ExceptionSink* xsink, v8::Local<v8::String> val, int64 overhead) {
-    // the length is that of the UTF-8 string: checked before the string is copied
+    // checked before the string is written out and copied
     if (conversion_limit
-        && !chargeConversion(xsink, overhead + qore_v8_utf8_length(isolate, val))) {
+        && (!checkConversionString(xsink, val, overhead)
+            || !chargeConversion(xsink, overhead + qore_v8_utf8_length(isolate, val)))) {
         return nullptr;
     }
     v8::String::Utf8Value str(isolate, val);
@@ -1196,10 +1243,9 @@ static void qore_v8_restricted_bridge(const v8::FunctionCallbackInfo<v8::Value>&
         return;
     }
     {
-        // the request is counted before it is copied, as the data that the program returns
+        // the request is checked before it is written out and copied, as the data that the program returns
         QoreV8Program::ConversionHelper ch(*pgm);
-        if (!pgm->chargeConversion(&xsink, QORE_V8_STRING_SIZE
-            + qore_v8_utf8_length(isolate, info[0].As<v8::String>()))) {
+        if (!pgm->checkConversionString(&xsink, info[0].As<v8::String>(), QORE_V8_STRING_SIZE)) {
             QoreV8Program::raiseV8Exception(xsink, isolate);
             return;
         }

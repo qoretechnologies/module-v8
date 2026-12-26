@@ -5,6 +5,8 @@
 
 const MB = 1024 * 1024;
 const text = (n) => "x".repeat(n * MB);
+// characters with two bytes in JavaScript and three bytes in UTF-8; the string is not in one piece until it is read
+const wide = (n) => "\u4e2d".repeat(n * 1000 * 1000);
 const many = (n, v) => new Array(n).fill(v);
 // a value that is in two others, each of which is in two others, and so on
 const nested = (n, wrap) => { let v = 1; while (n--) { v = wrap(v); } return v; };
@@ -35,6 +37,13 @@ const values = {
     "typed-arrays": () => { const b = new ArrayBuffer(MB); return many(8, 0).map(() => new Uint8Array(b)); },
     "string-object": () => many(4, new String(text(1))),
     // a getter that makes a new string each time
+    // values that need far more memory once they are written out, or their property names are listed
+    "unbuilt-string": () => ({"data": wide(500)}),
+    "unbuilt-string-object": () => ({"data": new String("x".repeat(10 * 1000 * 1000))}),
+    "unbuilt-string-object-names": () => ({"data": new String("x".repeat(100 * 1000 * 1000))}),
+    "unbuilt-prototype": () => ({"data": Object.create(new Uint8Array(32 * MB))}),
+    "unbuilt-proxy": () => ({"data": new Proxy(new Uint8Array(32 * MB), {})}),
+    "unbuilt-holes": () => { const l = []; l.length = 49999999; return {l}; },
     "getter": () => many(200, {get data() { return text(4) + "y"; }}),
 };
 
@@ -45,6 +54,9 @@ const errors = {
     "error-cause": () => error({"cause": nested(24, (v) => [v, v])}),
     "error-string": () => text(300),
     "error-to-string": () => ({toString() { return text(300); }}),
+    "unbuilt-error-string": () => wide(500),
+    "unbuilt-error-message": () => error({"message": wide(400)}),
+    "unbuilt-error-stack": () => error({"stack": wide(400)}),
     // a large part of a response in an error, which is below the limit
     "error-small": () => error({"response": {"data": text(1)}}),
 };
@@ -111,6 +123,10 @@ exports.actionsCatalogue = {
             for (;;) {
                 try { emit({"n": 1, "data": values["string-list"]()}); } catch (err) { }
             }
+        }));
+        api.registerAction(event("unbuilt-event", async (ctx, emit) => {
+            emit({"n": 1, "data": wide(500)});
+            await wait();
         }));
         // each event is below the limit, all of them are not
         api.registerAction(event("event-queue", async (ctx, emit) => {

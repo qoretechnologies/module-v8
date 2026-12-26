@@ -133,6 +133,9 @@ DLLLOCAL int64 qore_v8_value_size(const QoreValue v);
 //! an object or a call reference
 #define QORE_V8_OBJECT_SIZE 1400
 
+//! the most Proxy objects that are followed for the names of an object; V8 gives an error for a chain without an end
+#define QORE_V8_MAX_PROXIES (100 * 1024)
+
 //! Counts the levels of the value being converted in the current thread, and checks the thread's stack
 /** A conversion of a list, a hash, an array or an object creates one for each level; a value nested more than
     QORE_V8_MAX_VALUE_DEPTH levels deep is refused with \c JAVASCRIPT-VALUE-ERROR, and a thread whose stack is nearly
@@ -541,6 +544,25 @@ public:
     DLLLOCAL bool checkConversion(ExceptionSink* xsink, int64 bytes) {
         return !conversion_limit || conversion_size + bytes <= conversion_limit || chargeConversion(xsink, bytes);
     }
+
+    //! Checks memory that the current conversion will need for a string, before V8 writes the string out
+    /** The length of a string is known without its bytes, and its UTF-8 string is never shorter, so a string that V8
+        has not put together yet is refused by its length first
+
+        @param xsink for the exception
+        @param str the string
+        @param overhead the size without the bytes of the string
+        @param copies how many copies of the bytes are made
+    */
+    DLLLOCAL bool checkConversionString(ExceptionSink* xsink, v8::Local<v8::String> str, int64 overhead = 0,
+            int copies = 1);
+
+    //! Checks the names of the properties that an object has for each of its elements, before V8 makes them
+    /** A typed array and a String object have a name for each element, which exists only when the names are listed.
+        V8 lists the names of the prototypes and of the target of a Proxy too, each name once.  Runs no code of the
+        program
+    */
+    DLLLOCAL bool checkConversionNames(ExceptionSink* xsink, v8::Local<v8::Object> obj);
 
     //! Converts a string to a %Qore string; \a overhead is the size of the string without its bytes
     DLLLOCAL QoreStringNode* getQoreString(ExceptionSink* xsink, v8::Local<v8::String> str,
@@ -1532,6 +1554,15 @@ static inline int64 qore_v8_utf8_length(v8::Isolate* isolate, v8::Local<v8::Stri
     return static_cast<int64>(str->Utf8LengthV2(isolate));
 #else
     return str->Utf8Length(isolate);
+#endif
+}
+
+//! Returns the prototype of an object, or null; runs no code of the program
+static inline v8::Local<v8::Value> qore_v8_get_prototype(v8::Local<v8::Object> obj) {
+#if V8_MAJOR_VERSION > 13 || (V8_MAJOR_VERSION == 13 && V8_MINOR_VERSION >= 6)
+    return obj->GetPrototypeV2();
+#else
+    return obj->GetPrototype();
 #endif
 }
 

@@ -28,6 +28,9 @@ class ConversionLimitChild {
         # the module's log has the data of errors
         DataProvider::setGlobalLogger(new Logger("test", LoggerLevel::getLevelFatal()));
         string name = shift ARGV;
+        # the process server runs, as in a host that uses it for its own calls
+        bool server = name =~ /^server:/;
+        name =~ s/^server://;
         # the memory limit of the tenants in MiB, if it is not the default
         *string limit = shift ARGV;
         if (limit) {
@@ -44,16 +47,24 @@ class ConversionLimitChild {
             polled.get();
             return False;
         });
+        if (server) {
+            setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+            TypeScriptActionInterface::startServer();
+        }
+        on_exit if (server) {
+            TypeScriptActionInterface::shutdownServer();
+        }
         int start = getPeak();
         hash<auto> rv;
         try {
-            rv = name =~ /^event/ ? events(name) : (name =~ /^poll/ ? poll(name) : call(name));
+            rv = name =~ /^(unbuilt-)?event/ ? events(name) : (name =~ /^poll/ ? poll(name) : call(name));
         } catch (hash<ExceptionInfo> ex) {
             # the size of the description, as it can have the data
             rv = {"err": ex.err, "desc": ex.desc.substr(0, 200), "desc_size": ex.desc.size(),
                 "limit": ex.arg.typeCode() == NT_HASH ? ({} + ex.arg).limit : NOTHING};
         }
-        printf("%s\n", make_json(rv + {"mb": (getPeak() - start) / 1024}));
+        printf("%s\n", make_json(rv + {"mb": (getPeak() - start) / 1024,
+            "server": TypeScriptActionInterface::checkServer()}));
     }
 
     private hash<auto> call(string name) {

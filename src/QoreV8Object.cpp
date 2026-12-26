@@ -117,6 +117,12 @@ static QoreListNode* toList(QoreV8ProgramHelper& v8h, v8::Local<v8::Array> array
     if (!qore_v8_check_array_length(array->Length(), xsink)) {
         return nullptr;
     }
+    QoreV8Program* pgm = v8h.getProgram();
+    // before the names of the elements are made; the length counts also for an array with holes, as in getQoreValue()
+    if (!pgm->checkConversion(xsink,
+        QORE_V8_CONTAINER_SIZE + static_cast<int64>(array->Length()) * QORE_V8_ELEMENT_SIZE)) {
+        return nullptr;
+    }
     auto context = v8h.getContext();
     v8::Local<v8::Array> props;
     if (!array->GetOwnPropertyNames(context, static_cast<v8::PropertyFilter>(v8::ONLY_ENUMERABLE | v8::SKIP_SYMBOLS),
@@ -124,7 +130,6 @@ static QoreListNode* toList(QoreV8ProgramHelper& v8h, v8::Local<v8::Array> array
         v8h.checkException();
         return nullptr;
     }
-    QoreV8Program* pgm = v8h.getProgram();
     if (!pgm->chargeConversion(xsink, QORE_V8_CONTAINER_SIZE)) {
         return nullptr;
     }
@@ -138,6 +143,10 @@ static QoreListNode* toList(QoreV8ProgramHelper& v8h, v8::Local<v8::Array> array
             return nullptr;
         }
         if (!key->IsUint32()) {
+            // the name is copied to check it
+            if (key->IsString() && !pgm->checkConversionString(xsink, key.As<v8::String>())) {
+                return nullptr;
+            }
             if (key->IsString() && is_negative_index(v8h.getIsolate(), key)) {
                 xsink->raiseException("JAVASCRIPT-ARRAY-ERROR", "Negative array indices cannot be converted to a Qore list");
                 return nullptr;
@@ -262,9 +271,7 @@ AbstractQoreNode* QoreV8Object::toData(QoreV8ProgramHelper& v8h, v8::Local<v8::V
             return v8h.getProgram()->getQoreValue(v8h.getExceptionSink(), value);
         });
     } else {
-        // a typed array has a key for each element: refused before the names of its keys are made
-        if (obj->IsTypedArray() && !v8h.getProgram()->checkConversion(v8h.getExceptionSink(),
-            static_cast<int64>(obj.As<v8::TypedArray>()->Length()) * QORE_V8_KEY_SIZE)) {
+        if (!v8h.getProgram()->checkConversionNames(v8h.getExceptionSink(), obj)) {
             return nullptr;
         }
         v8::Local<v8::Array> props;
@@ -305,6 +312,10 @@ QoreListNode* QoreV8Object::getPropertyList(QoreV8ProgramHelper& v8h) {
 
     v8::Isolate* isolate = v8h.getIsolate();
     v8::EscapableHandleScope handle_scope(isolate);
+    QoreV8Program::ConversionHelper ch(*pgm);
+    if (!pgm->checkConversionNames(v8h.getExceptionSink(), obj)) {
+        return nullptr;
+    }
 
     v8::MaybeLocal<v8::Array> maybe_props = obj->GetPropertyNames(v8h.getContext());
     if (maybe_props.IsEmpty()) {
@@ -332,7 +343,6 @@ QoreListNode* QoreV8Object::getPropertyList(QoreV8ProgramHelper& v8h) {
         return nullptr;
     }
 
-    QoreV8Program::ConversionHelper ch(*pgm);
     if (!pgm->chargeConversion(xsink, QORE_V8_CONTAINER_SIZE + static_cast<int64>(len) * QORE_V8_ELEMENT_SIZE)) {
         return nullptr;
     }
@@ -443,6 +453,10 @@ QoreHashNode* QoreV8Object::toHash(QoreV8ProgramHelper& v8h, v8::Local<v8::Value
             return nullptr;
         }
         QoreStringValueHelper kstr(*qk);
+        // the digits of an index; the bytes of a string are counted above
+        if (!k->IsString() && !pgm->chargeConversion(xsink, static_cast<int64>(kstr->size()))) {
+            return nullptr;
+        }
         v8::MaybeLocal<v8::Value> value = obj->Get(v8h.getContext(), k);
         if (value.IsEmpty()) {
             if (v8h.checkException()) {

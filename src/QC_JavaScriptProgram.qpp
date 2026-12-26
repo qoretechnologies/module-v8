@@ -166,7 +166,8 @@ int JavaScriptProgram::getOverHeapSize() [flags=CONSTANT] {
 //! Sets the memory that the data of one conversion can use in %Qore
 /** The data that a restricted program returns to %Qore is a copy: a string that is in many places of a JavaScript value
     is copied for each of them, so that the data can be far larger in %Qore than in the program's heap.  The size of the
-    data is counted while it is converted, before each part is copied; data over the limit ends the conversion with
+    data is counted while it is converted, before each part is written out or copied; an array counts with its length,
+    also for its holes; data over the limit ends the conversion with
     \c JAVASCRIPT-VALUE-ERROR and terminates the program as a heap check over its cap does (see isOverHeap()).
 
     One conversion is a value with everything in it, all arguments of a call of %Qore code, or an exception with its

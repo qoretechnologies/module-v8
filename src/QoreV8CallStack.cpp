@@ -39,7 +39,12 @@ QoreV8CallStack::QoreV8CallStack(QoreV8Program& pgm, ExceptionSink* pxsink, cons
     assert(!msg.IsEmpty());
     v8::Isolate* isolate = pgm.getIsolate();
 
-    v8::String::Utf8Value filename(isolate, msg->GetScriptOrigin().ResourceName());
+    // the code of a program can name its script
+    v8::Local<v8::Value> script = msg->GetScriptOrigin().ResourceName();
+    if (script->IsString() && !pgm.checkConversionString(pxsink, script.As<v8::String>(), 0, 2)) {
+        return;
+    }
+    v8::String::Utf8Value filename(isolate, script);
     //const char* filename_string = ToCString(filename);
     int linenum = msg->GetLineNumber(context).FromJust();
 
@@ -49,7 +54,7 @@ QoreV8CallStack::QoreV8CallStack(QoreV8Program& pgm, ExceptionSink* pxsink, cons
     if (tryCatch.StackTrace(context).ToLocal(&st_string) &&
         st_string->IsString() && st_string.As<v8::String>()->Length() > 0) {
         // the stack is copied as a whole, and its lines are copied again
-        if (!pgm.checkConversion(pxsink, 4 * qore_v8_utf8_length(isolate, st_string.As<v8::String>()))) {
+        if (!pgm.checkConversionString(pxsink, st_string.As<v8::String>(), 0, 4)) {
             return;
         }
         v8::String::Utf8Value st(isolate, st_string);

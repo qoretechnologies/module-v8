@@ -1694,7 +1694,9 @@ public class TenantActionRunner {
         The host keeps the position between two polls: it gives each poll the position that the previous one returned,
         and stores a position only when it has taken the events that came with it.  The runner keeps nothing.  A
         position belongs to one trigger with its options and its connection; a poll without a position is a first
-        poll, which returns no events, except for those created since \c poll.since.
+        poll, which returns no events, except for those created since \c poll.since.  The next poll counts the
+        position together with its context and options (see @ref tenant_plain_data "the plain-data rule"), so it can
+        refuse a position that is only just below the limit of the size by itself.
 
         A poll counts toward the tenant's limit of concurrent calls (\c max_concurrent), not toward its limit of event
         sources.  Polls share this limit, and the tenant's programs of the app (\c max_programs), with the tenant's
