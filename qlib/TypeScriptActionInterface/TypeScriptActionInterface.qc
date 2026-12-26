@@ -1463,6 +1463,17 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         TsaiProcessState::test_shutdown_wait_hook = hook;
     }
 
+    #! Sets the code that the module's exit hook calls in debug mode when it has released the callers that wait for a
+    #! start of the server, before it shuts the server down (for tests)
+    /** @param hook the code to call, or @ref nothing to remove it
+
+        @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code
+    */
+    static setTestServerEndHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action process server");
+        TsaiProcessState::test_end_hook = hook;
+    }
+
     #! Returns the first registered JavaScriptProgramPool, if any
     /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the pools hold the
         catalogues that trusted code loaded for the whole process

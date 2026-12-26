@@ -855,7 +855,7 @@ class TsaiProcessState {
         #! Set when the process ends (see exitHook()): the server is not started again
         static bool process_ending;
 
-        #! Set when the process ends if the server was running then (see exitHook())
+        #! Set when the process ends if the server was running then, or a start of it was under way (see exitHook())
         static bool server_at_end;
 
         #! The number of servers that shutdownServer() is deleting, after it has released the server lock
@@ -886,6 +886,10 @@ class TsaiProcessState {
         #! the deletion of a server in another thread (see
         #! TypeScriptActionInterface::TypeScriptActionInterface::setTestServerShutdownWaitHook())
         static *code test_shutdown_wait_hook;
+
+        #! Test hook: called in debug mode by exitHook() before it takes the locks (see
+        #! TypeScriptActionInterface::TypeScriptActionInterface::setTestServerEndHook())
+        static *code test_end_hook;
 
         #! The process whose state this is: a child process created with \c fork() has another PID (see exitHook())
         static int owner_pid = getpid();
@@ -1176,11 +1180,11 @@ class TsaiProcessState {
                 return True;
             }
         }
-        if (!process_ending) {
+        if (!process_ending && !start_stopped) {
             return False;
         }
 
-        # exitHook() sets both members with the lock held
+        # set by exitHook() with the lock held, or by markServerEnd() before that
         sm.lock();
         on_exit sm.unlock();
         if (on_demand || server_at_end) {
@@ -1363,6 +1367,10 @@ class TsaiProcessState {
             }
         }
         AutoLock al(start_lock);
+        # the thread of a start that is under way shuts its server down itself, maybe before exitHook() can see it
+        if (start_running) {
+            server_at_end = True;
+        }
         start_stopped = True;
         start_cond.broadcast();
     }
@@ -1440,6 +1448,11 @@ class TsaiProcessState {
     #! Shuts the process server down when the process ends; see exitHook()
     private:internal static exitHookIntern() {
         TsaiProcessState::markServerEnd();
+        @debug {
+            if (*code hook = test_end_hook) {
+                hook();
+            }
+        }
         int pid = getpid();
         if (pid != owner_pid) {
             bool started;
@@ -1457,7 +1470,9 @@ class TsaiProcessState {
             sm.lock();
             on_exit sm.unlock();
             process_ending = True;
-            server_at_end = exists server;
+            if (server) {
+                server_at_end = True;
+            }
         }
         TsaiProcessState::shutdownServer();
     }

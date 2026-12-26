@@ -17,6 +17,8 @@
 #   call-held=<ready>,<release>
 #                   as start-held, but the server starts on demand, for a call of the app's action "pid" in the thread;
 #                   prints "held call: pid <n>" or the error
+#   end-held        holds the module's exit hook, once it has released the callers that wait for a start of the server,
+#                   until the thread of the start that was under way has shut its server down
 #   ready           prints "ready" and waits for a line on its standard input
 #   signal          waits for a signal to the handler and prints it
 #   stop            shuts the server down
@@ -307,6 +309,14 @@ async function runWithTimeout(promise, delay) {
             say("start held, limit %d s", JavaScriptProgramProxy::getStartupTimeout().durationSeconds());
             break;
         }
+        case "end-held":
+            JavaScriptProgramProxy::setTestClosingHook(sub () { ClosingObserver::closing.push(True); });
+            TypeScriptActionInterface::setTestServerEndHook(sub () {
+                ClosingObserver::closing.get();
+                # waits for the end of the deletion
+                TypeScriptActionInterface::shutdownServer();
+            });
+            break;
         case "ready":
             say("ready");
             stdin.readLine();

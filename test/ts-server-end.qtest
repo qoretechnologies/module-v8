@@ -239,6 +239,7 @@ class TsServerEndTest inherits QUnit::Test {
         addTestCase("the program ends while an event function runs", \runningEventTest());
         addTestCase("the program ends while the server is being started", \startingTest());
         addTestCase("the program ends while a call waits for the start of the server", \startingCallTest());
+        addTestCase("a late call of a program that ended while the server was being started", \lateStartingTest());
         # one case for each kind of call, so that each is checked also when another fails
         foreach string kind in (LateKinds) {
             addTestCase(sprintf("a late %s of a program that started the server", kind), \lateStartedTest(), kind);
@@ -848,20 +849,35 @@ class TsServerEndTest inherits QUnit::Test {
             + " (context: API function for app \"server-end-test\" action \"pid\")");
     }
 
+    #! The start that the end of the program overtook has shut its server down before the module's exit hook looks for
+    #! the server: a late call is refused, as the host had started the server
+    lateStartingTest() {
+        startHeldTest("a late call after a start", "start-held", "start: " + NotStarted,
+            ("pid", "end-held", "late=call"), sub (Host host, int pid) {
+                string l = host.line();
+                assertFalse(l == sprintf("late call: pid %d", pid), "not run in the host");
+                assertRegex("^late call: TS-SERVER-ERROR: the process is ending", l, "refused");
+            });
+    }
+
     #! A start of the server is held when the program ends
     /** @param what the description of the case
         @param step the step of the host that starts the server
         @param answer the line that the host prints when the caller that waits for the start gets its error
+        @param steps more steps, before the start; the first one is "pid"
+        @param late checks the output after the exit hooks; called with the host and its PID
     */
-    private startHeldTest(string what, string step, string answer) {
-        string ready = sprintf("%s/%s-ready.fifo", dir.path, step);
-        string release = sprintf("%s/%s-release.fifo", dir.path, step);
+    private startHeldTest(string what, string step, string answer, *list<string> steps, *code late) {
+        string ready = sprintf("%s/start-ready-%d.fifo", dir.path, ++seq);
+        string release = sprintf("%s/start-release-%d.fifo", dir.path, seq);
         foreach string fifo in (ready, release) {
             if (mkfifo(fifo)) {
                 throw "TEST-ERROR", sprintf("%s: %s", fifo, strerror());
             }
         }
-        run(what, ("app", "fifo", step + "=" + ready + "," + release), sub (Host host, list<Lifetime> children) {
+        list<string> all = ("app", "fifo") + (steps ?? ()) + (step + "=" + ready + "," + release,);
+        run(what, all, sub (Host host, list<Lifetime> children) {
+            *int pid = steps ? hostPid(host) : NOTHING;
             host.expect("start held, limit " + Host::HeldStartLimit + " s");
             host.expect("handler calls 0");
             host.expect("end");
@@ -873,6 +889,9 @@ class TsServerEndTest inherits QUnit::Test {
             f.write("1");
             # the module's exit hook waits for the start, and then the test's hook runs
             host.expect("hook");
+            if (late) {
+                late(host, pid);
+            }
             children[0].read();
         });
     }
