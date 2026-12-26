@@ -50,15 +50,17 @@ class TlsHandler inherits AbstractHttpRequestHandler {
 class RefusingLogger inherits Logger {
     public {
         int count = 0;
+        string err;
     }
 
-    constructor() : Logger("refusing", LoggerLevel::LevelWarn) {
+    constructor(string err = "TEST-LOGGER-ERROR") : Logger("refusing", LoggerLevel::LevelWarn) {
+        self.err = err;
     }
 
     logArgs(LoggerLevel level, string message, *softlist<auto> args) {
         if (level.isGreaterOrEqual(LoggerLevel::LevelWarn)) {
             ++count;
-            throw "TEST-LOGGER-ERROR", "the entry is refused";
+            throw err, "the entry is refused";
         }
     }
 }
@@ -155,6 +157,8 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
         addTestCase("a certificate for another host name", \misnamedTest());
         addTestCase("the name of a server and its address", \nameTest());
         addTestCase("the TLS options that an app's function returns", \returnedTest());
+        addTestCase("the log of the TLS options that an app returns", \returnedLogTest());
+        addTestCase("a logger that refuses the entry on the TLS options that an app returns", \returnedRefusedTest());
         addTestCase("an address that an app's function returns", \returnedAddressTest());
         addTestCase("what an app writes into the request for the host", \keysTest());
         addTestCase("the client certificate", \clientTest());
@@ -779,6 +783,72 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
         hash<auto> rv = tenant().callFunction("call", "exec", ctx({}), (App, "update", req));
         assertEq({"token": "made-up"}, rv.result.connection_update, sprintf("%y", rv));
         TlsHandler::take();
+    }
+
+    #! the log names a few of the options, which the app can name as it likes, and gives their number
+    returnedLogTest() {
+        string path = host_dir + "/returned.log";
+        {
+            Logger logger("tls", LoggerLevel::LevelWarn);
+            LoggerAppenderFile appender("tls", new LoggerLayoutPattern("%p %m%n"), path);
+            appender.open();
+            logger.addAppender(appender);
+            DataProvider::setGlobalLogger(logger);
+        }
+        on_exit DataProvider::setGlobalLogger();
+        int seen = 0;
+        # returns the line that a call logs whose app returns the options
+        code logged = string sub (hash<auto> options) {
+            hash<auto> rv = TenantActionRunner::exec(cast<hash<TsTenantContext>>(ctx({})), App, "update", {"update": options + {"token": "made-up"}});
+            assertEq({"token": "made-up"}, rv.connection_update);
+            list<string> lines = select ReadOnlyFile::readTextFile(path).split("\n"), $1.val();
+            assertEq(seen + 1, lines.size());
+            seen = lines.size();
+            return lines.last();
+        };
+        # many long names
+        string line = logged(map {sprintf("ssl_%03d_", $1) + strmul("x", 2000): "x"}, xrange(1, 201));
+        assertRegex("and 195 more$", line.substr(-40));
+        assertTrue(line.length() < 600, sprintf("the entry has %d characters", line.length()));
+        assertTrue(line.find("ssl_001_xxx") > 0);
+        # few short names are all in the log
+        line = logged(map {"ssl_" + $1: "x"}, xrange(1, 6));
+        assertEq((), (select xrange(1, 6), line.find("ssl_" + $1) < 0) ?? (), line);
+        assertNRegex("more", line);
+        line = logged(map {"ssl_" + $1: "x"}, xrange(1, 7));
+        assertRegex("and 1 more$", line);
+        # a name is counted in characters, not in bytes
+        line = logged({"tls_" + strmul("\u00e4", 60): "x"});
+        assertEq(60, line.length() - replace(line, "\u00e4", "").length(), line);
+        assertNRegex("\\.\\.\\.", line);
+    }
+
+    #! the TLS options are removed also if the logger refuses the entry, and the call goes on
+    returnedRefusedTest() {
+        on_exit DataProvider::setGlobalLogger();
+        hash<auto> req = {"update": Off + accepting().ssl_ca_cert_data + {"token": "made-up"}};
+        {
+            RefusingLogger refusing();
+            DataProvider::setGlobalLogger(refusing);
+            assertEq({"token": "made-up"}, TenantActionRunner::exec(cast<hash<TsTenantContext>>(ctx({})), App, "update", req).connection_update);
+            assertEq(1, refusing.count);
+        }
+        # the function after a login
+        {
+            TypeScriptAppRestConnection conn = authConnection(Off + {"ping_path": "/made-up"}, oauth());
+            RefusingLogger refusing();
+            DataProvider::setGlobalLogger(refusing);
+            *hash<auto> update = conn.processOAuth2TokenResponse({"access_token": "made-up", "token_type": "Bearer"});
+            assertEq("/made-up", update.ping_path);
+            assertEq((), (select keys update, $1 != "ping_path" && Off.hasKey($1)) ?? ());
+            assertTrue(refusing.count > 0);
+        }
+        # the stop of a call is no error of the logger
+        foreach string err in (("THREAD-CANCELLED", "PROGRAM-INTERRUPTED")) {
+            RefusingLogger refusing(err);
+            DataProvider::setGlobalLogger(refusing);
+            assertThrows(err, \TenantActionRunner::exec(), (cast<hash<TsTenantContext>>(ctx({})), App, "update", req));
+        }
     }
 
     returnedAddressTest() {

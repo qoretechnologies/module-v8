@@ -47,8 +47,17 @@ const OtherTlsOptions = {
     "accept_all_certs": True,
 };
 
+#! The most names of TLS options that drop_tls_options() logs
+const MaxLoggedTlsOptions = 5;
+
+#! The most characters of a name of a TLS option that drop_tls_options() logs
+const MaxLoggedTlsOption = 64;
+
 #! Removes the TLS options from the options that an app's function returned for a connection
 /** The TLS options of a connection are its owner's: they tell which server the connection's credentials are sent to
+
+    The app chooses the names and their number, so the log has only the first ones, shortened, and the number of the
+    others.  A logger that refuses the entry does not make the call fail, which has ended already.
 
     @param opts the options that the function returned
     @param what what returned them, for the log
@@ -60,7 +69,18 @@ const OtherTlsOptions = {
     if (!names) {
         return opts;
     }
-    TSAI::warn("%s: the TLS options are not taken over: %y", what, names);
+    list<string> shown = map $1.length() > MaxLoggedTlsOption ? $1.substr(0, MaxLoggedTlsOption) + "..." : $1,
+        names[0..(MaxLoggedTlsOptions - 1)];
+    int more = names.size() - shown.size();
+    try {
+        TSAI::warn("%s: the TLS options are not taken over: %y%s", what, shown,
+            more ? sprintf(" and %d more", more) : "");
+    } catch (hash<ExceptionInfo> ex) {
+        # as in TenantActionRunner::getConnectionTls(): only the stop of the call is no error of the logger
+        if (ex.err == "THREAD-CANCELLED" || ex.err == "PROGRAM-INTERRUPTED") {
+            rethrow;
+        }
+    }
     return opts - names;
 }
 
