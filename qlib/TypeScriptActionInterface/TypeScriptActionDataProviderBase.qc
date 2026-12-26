@@ -360,7 +360,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     */
     private *object getRestClientForGenericCallImpl() {
         checkCallerAccess();
-        return conn ? TenantActionRunner::getConnectionClient(conn, False, False) : NOTHING;
+        return conn ? TenantActionRunner::getConnectionClient(conn, False, False, self) : NOTHING;
     }
 
     #! Returns the logger interface for logging
@@ -1670,7 +1670,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
 
     #! Returns a new client of the connection for requests that the module makes itself
     private:internal RestClient newRestClient() {
-        return cast<RestClient>(TenantActionRunner::getConnectionClient(conn));
+        return cast<RestClient>(TenantActionRunner::getConnectionClient(conn, False, True, self));
     }
 
     #! Returns @ref True if the app's \c connection_update_option can give a request with these options another address

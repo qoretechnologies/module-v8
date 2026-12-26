@@ -1252,18 +1252,24 @@ public class TenantActionRunner {
         which its own sandbox governs.  If the host has set neither the resolver nor the sandbox, this is also the case
         for a connection that restricted code made: the sandbox of that code governs the connection and its client.
 
+        A data provider that a tenant's code created, or gave a connection that has no owner, gets a client of a
+        tenant's connection or none, as its calls are made by dispatchTrusted().
+
         @param conn the connection
         @param async if @ref True, the client for asynchronous I/O is returned
         @param connect if @ref False, the client is not connected; not used if \a async is set
+        @param src the data provider that makes the requests
 
         @return the client
 
-        @throw TS-TENANT-ERROR the resolver gives a connection marked as a sandboxed caller's no context, or the host's
-        sandbox governs nothing
-        @throw TS-TENANT-HOOK-MISSING the connection is a tenant's, but the host has not set the resolver or the sandbox
+        @throw TS-TENANT-ERROR the resolver gives a connection marked as a sandboxed caller's, or the connection of a
+        tenant's data provider, no context, or the host's sandbox governs nothing
+        @throw TS-TENANT-HOOK-MISSING the connection or the data provider is a tenant's, but the host has not set the
+        resolver or the sandbox
         @throw APP-SANDBOX-ACCESS-DENIED the connection is a tenant's, and its app cannot be used in a sandbox
     */
-    static object getConnectionClient(AbstractConnection conn, bool async = False, bool connect = True) {
+    static object getConnectionClient(AbstractConnection conn, bool async = False, bool connect = True,
+            *object src) {
         code create = object sub () {
             return async ? conn.getAsync() : conn.get(connect);
         };
@@ -1272,7 +1278,8 @@ public class TenantActionRunner {
         }
         bool tenant = False;
         string label = "requests of the connection";
-        *hash<auto> ctx = TenantActionRunner::getTrustedContext(conn, label, \tenant);
+        *hash<auto> ctx = TenantActionRunner::getTrustedContext(conn, label, \tenant,
+            TsaiProcessState::Internal.baseIsTenantProvider(src));
         if (!ctx) {
             return create();
         }

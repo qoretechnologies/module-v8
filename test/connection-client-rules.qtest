@@ -122,6 +122,24 @@ class ConnectionClientRulesTest inherits QUnit::Test {
             "object sub makeOwn(hash<auto> config) { return new Own(config); }\n"
             "object sub load(binary data) { return Serializable::deserialize(data); }\n";
 
+        #! code of a tenant that gives a data provider a connection
+        const ProviderCode = MakerCode + HostCode
+            + "\nobject sub copyFor(object prov, object conn) { return prov.copyForConnection(conn); }\n"
+            "# a connection of another class, which does not tell its owner\n"
+            "object sub copyOther(object prov, string url) {\n"
+            "    return prov.copyForConnection(new RestClient::RestConnection({'name': 'host', 'url': url}));\n}\n"
+            "# a provider that has had such a connection\n"
+            "object sub copyAgain(object prov, string url, object conn) {\n"
+            "    return copyOther(prov, url).copyForConnection(conn);\n}\n";
+
+        #! the ways to a request that the module makes itself with the data provider of an action
+        const ProviderWays = {
+            "an action with a schema": (App, "plain", "/items"),
+            "a generic call": (App, "plain", "/items"),
+            "a value list": (App, "choose", "/values"),
+            "a Google action": (GoogleApp, "read", "/items/a"),
+        };
+
         #! set for a child process that runs only sandboxOnlyTest()
         const PartVar = "CONNECTION_CLIENT_RULES_PART";
 
@@ -153,11 +171,15 @@ class ConnectionClientRulesTest inherits QUnit::Test {
         addTestCase("a host without hooks", \noHooksTest());
         addTestCase("a marked connection without hooks", \markedTest());
         addTestCase("a connection that restricted code made, without hooks", \madeTest());
+        map addTestCase("a tenant's data provider without hooks: " + $1, \ownProviderTest(),
+            ($1, "TS-TENANT-HOOK-MISSING")), keys ProviderWays;
         addTestCase("a host without a sandbox for its tenants", \noSandboxTest());
         addTestCase("the host sets the sandbox", \setSandboxTest());
         addTestCase("the requests of the host's own connection", \hostTest());
         addTestCase("the requests of a tenant's connection", \tenantTest());
         addTestCase("a provider that is created under the tenant's rules", \createdTest());
+        map addTestCase("a tenant's data provider: " + $1, \ownProviderTest(), ($1, "TS-TENANT-ERROR")),
+            keys ProviderWays;
         addTestCase("the calls of a user interface and of a flow", \stepsTest());
         addTestCase("new rules", \newRulesTest());
         addTestCase("value lists that are kept", \keptTest());
@@ -540,6 +562,60 @@ class ConnectionClientRulesTest inherits QUnit::Test {
                     }
                 }
             }
+        }
+    }
+
+    #! Returns the answer to a request that the module makes itself with the data provider of an action
+    private static auto providerCall(string way, AbstractDataProvider prov) {
+        switch (way) {
+            case "a generic call": return value(prov.getRestClientForGenericCall().post("/items", {}));
+            case "a value list": return map $1.value, prov.getReferenceData("choice");
+            case "a Google action": return value(prov.doRequest({"id": "a"}));
+        }
+        return value(prov.doRequest({}));
+    }
+
+    #! The host's code uses a data provider that a tenant's code gave a connection
+    ownProviderTest(string way, string err) {
+        Program tenant(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        tenant.parse(ProviderCode, "tenant");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setFilesystemDefaultPolicy(True);
+        sm.addNetworkDeniedIPRange("127.0.0.2/32");
+        sm.setIsolationDomain("a");
+        tenant.setSandboxManager(sm);
+        list<string> info = ProviderWays{way};
+        auto expected = info[1] == "choose" ? ("one", "two") : "sent";
+        code host = object sub (string server) {
+            return connection("host", info[0], server).getDataProvider().getChildProviderEx(info[1]);
+        };
+        # neither the host's connection nor one without an owner is used for a tenant's provider
+        foreach string server in (allowed, denied) {
+            # (an action with a schema needs the options of a connection of the module, and sends nothing without)
+            refused(sub () {
+                providerCall(way, tenant.callFunction("copyOther", host(server), "rest://" + server));
+            }, way + ": a connection without an owner: " + server, (),
+                info[1] == "plain" && way != "a generic call" ? "getConnectionUpdateOptions" : err);
+            refused(sub () {
+                AbstractDataProvider prov = host(server);
+                providerCall(way, tenant.callFunction("copyAgain", prov, "rest://" + server,
+                    prov.getConnection()));
+            }, way + ": the host's connection: " + server, (), err);
+            # the host's own provider
+            assertEq(expected, providerCall(way, host(server)), way);
+            assertEq((server + info[2],), handler.take(), way);
+        }
+        # the tenant's own connection, by its rules
+        foreach string func in ("copyFor", "copyAgain") {
+            code own = auto sub (string server) {
+                object conn = tenant.callFunction("make", config(info[0], server));
+                list<auto> args = func == "copyFor" ? (conn,) : ("rest://" + server, conn);
+                return providerCall(way, tenant.callFunctionArgs(func, (host(allowed),) + args));
+            };
+            assertEq(expected, own(allowed), way + ": " + func);
+            assertEq((allowed + info[2],), handler.take(), way + ": " + func);
+            refused(sub () { own(denied); }, way + ": " + func);
         }
     }
 

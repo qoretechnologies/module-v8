@@ -572,7 +572,8 @@ TypeScriptAppRestConnection own({"name": "crm", "url": "tsrest-freshdesk://x", "
 
     A call with a data provider of a class that the code of a tenant declares, or that this code has created with
     \c new, is made only for a tenant's connection too: it is refused (\c TS-TENANT-ERROR) without a connection, and
-    with a connection of the host.
+    with a connection of the host.  The same holds for the requests that the module makes itself with such a data
+    provider.
 
     Restricted code, and code whose sandbox has an isolation domain, can give a data provider only a connection that was
     created as its own tenant's
@@ -983,7 +984,8 @@ rest_modifiers: {
       uses it (actions described by a schema, generic API calls, REST value lists and Google actions) are governed by
       the host's sandbox for the tenant, as the calls of an app's functions are; they are refused if the host has not
       set it or if the app cannot be used in a sandbox (see @ref typescriptactioninterface_connection_owner); REST value
-      lists of such a connection are not kept for later calls
+      lists of such a connection are not kept for later calls.  With a data provider that a tenant's code has created,
+      they are made only for a tenant's connection
     - a redirect of an app's server to another origin does not get the headers that the connection's options
       \c headers and \c ping_headers have, and errors and logs do not show their values (see
       @ref typescriptactioninterface_connection_headers)

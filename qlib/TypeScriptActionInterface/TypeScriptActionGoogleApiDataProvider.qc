@@ -63,7 +63,8 @@ public class TypeScriptActionGoogleApiDataProvider inherits TypeScriptActionApiD
         TypeScriptActionDataProviderBase::checkRestClient(action_opts);
         # each object has a Google provider with the client of its own connection; the client of an existing one can be
         # set only by its owner
-        google_api = newGoogleProvider(cast<RestClientIo>(TenantActionRunner::getConnectionClient(conn, True)));
+        google_api = newGoogleProvider(cast<RestClientIo>(TenantActionRunner::getConnectionClient(conn, True, True,
+            self)));
     }
 
     #! Makes a request and returns the response
