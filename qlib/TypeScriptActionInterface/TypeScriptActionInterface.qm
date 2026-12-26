@@ -728,6 +728,10 @@ rest_modifiers: {
       action that it names; before, it also registered the other pending actions of the app
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - @b Behaviour @b change: a search in a Freshdesk table without a limit gives every matching record, where it gave
+      100, so it can make more requests and take longer; a limit above 100 that is no multiple of 100 gave some records
+      twice and left others out; a search with a condition ends with an error if more than the 300 records match that the
+      service gives for a query; and a limit of 0 gives no records
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)
