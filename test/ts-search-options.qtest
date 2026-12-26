@@ -1,0 +1,139 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# A search through a table of an app takes the caller's options, also if all of them have the same value type
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires v8
+%requires FsUtil
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires ConnectionProvider
+%requires DataProvider
+%requires TypeScriptActionInterface
+%endif
+
+%exec-class TsSearchOptionsTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+public class TsSearchOptionsTest inherits QUnit::Test {
+    public {
+        const App = "options-test";
+    }
+
+    private {
+        JavaScriptProgramPool pool;
+        #! governs the calls for the workspace's connection
+        Program host;
+    }
+
+    constructor() : Test("TsSearchOptions", "1.0") {
+        DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+        addTestCase("main system", \optionsTest(), "host");
+        addTestCase("workspace", \optionsTest(), "own");
+        addTestCase("process server", \processTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = realpath(get_script_dir()) + "/ts-search-options-catalogue.js";
+        # the child process loads the app, and the module of this source tree
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("QORE_MODULE_DIR", get_script_dir() + "/../qlib"
+            + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""));
+        pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(
+                    TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (realpath(get_script_dir()),), pool);
+        TypeScriptActionInterface::initApp(App, True);
+        host = new Program(PO_NEW_STYLE);
+        host.parse("auto sub run(code c) { return call_function(c); }", "host");
+        host.setSandboxManager(new SandboxManager());
+        TenantActionRunner::setTrustedCallSandbox(TsSearchOptionsTest::getSandbox(host));
+        TenantActionRunner::setTenantContextResolver(TsSearchOptionsTest::getResolver());
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+    }
+
+    processTest() {
+        assertTrue(TypeScriptActionInterface::startServer());
+        optionsTest("host");
+    }
+
+    optionsTest(string connection) {
+        check(connection, {"limit": 5});
+        check(connection, {"limit": 5, "offset": 10});
+        check(connection, {"order": "name"});
+        check(connection, {"limit": 5, "order": "name"});
+        check(connection, {});
+        # as a caller builds them from its own configuration
+        hash<auto> config = {"limit": 5, "offset": 10};
+        check(connection, map {$1.key: $1.value}, config.pairIterator(), $1.key != "offset");
+        check(connection, config - "offset");
+        # no options
+        assertEq("{\"table\":\"list\"}", getProvider(connection).searchRecordsBulk(10).getValue().options[0]);
+        assertEq(("{\"table\":\"list\"}",), map $1.options, getProvider(connection).searchRecords());
+    }
+
+    #! The app gets the options with the name of the table, and the caller's hash stays as it is
+    private check(string connection, hash<auto> options) {
+        string type = options.fullType();
+        hash<auto> before = options;
+        hash<auto!> expected = {"table": "list"} + options;
+        string label = sprintf("%s: %y (%s)", connection, options, type);
+        assertEq(expected, parse_json(getProvider(connection).searchRecordsBulk(10, NOTHING, options)
+            .getValue().options[0]), label + ": blocks");
+        assertEq(expected, parse_json(getProvider(connection).searchRecordsBulk(10,
+            <DataProviderExpression>{"exp": "==", "args": (<DataProviderFieldReference>{"field": "options"}, "x")},
+            options).getValue().options[0]), label + ": blocks with a condition");
+        assertEq((expected,), (map parse_json($1.options), getProvider(connection).searchRecords(NOTHING, options)),
+            label + ": records");
+        assertEq(before, options, label);
+        assertEq(type, options.fullType(), label);
+    }
+
+    private static AbstractDataProvider getProvider(string connection) {
+        TypeScriptAppRestConnection conn({"name": connection, "url": sprintf("tsrest-%s://", App)});
+        return conn.getDataProvider().getChildProviderEx("tables").getChildProviderEx("list");
+    }
+
+    private static code getSandbox(Program host) {
+        return auto sub (hash<TsTenantContext> ctx, code call) {
+            return host.callFunction("run", call);
+        };
+    }
+
+    #! In a static method: the closure holds nothing of the test
+    private static code getResolver() {
+        return *hash<auto> sub (AbstractConnection conn) {
+            if (conn.name == "own") {
+                return {"tenant": "a", "connection": "own", "conn_opts": {}};
+            }
+        };
+    }
+}
+%else
+class TsSearchOptionsTest inherits QUnit::Test {
+    constructor() : Test("TsSearchOptions", "1.0") {
+        addTestCase("skip", sub () { testSkip("json, process or uuid module is not available"); });
+        set_return_value(main());
+    }
+}
+%endif

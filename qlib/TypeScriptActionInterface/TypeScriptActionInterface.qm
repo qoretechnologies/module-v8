@@ -859,6 +859,8 @@ rest_modifiers: {
     - \c info, \c openapi_schema_map, \c swagger_schema_map and the entries of the maps of an app definition must be
       hashes, and restricted code cannot register an app with a schema location whose scheme has no handler (see
       @ref typescriptactioninterface_caller_paths)
+    - a block search in an app's table takes search options that all have the same value type, such as a limit alone;
+      before, it was refused with \c RUNTIME-TYPE-ERROR
     - the module requires ConnectionProvider 3.6, RestClient 2.7 and Logger 1.5
     - the actions, value lists and triggers of Google Contacts, Google Docs, Google Forms, Google Meet, Google Sheets,
       Google Tasks and YouTube run for tenants; before, each request failed with \c TS-TENANT-APP-UNSUPPORTED
