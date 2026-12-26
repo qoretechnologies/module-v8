@@ -8,10 +8,21 @@ import * as asanaConstants from '../apps/asana/helpers/record-based/constants';
 import { searchAsanaRecords } from '../apps/asana/helpers/record-based/search-records';
 import { freshdeskClient } from '../apps/freshdesk/client';
 import { searchFreshdeskRecords } from '../apps/freshdesk/helpers/record-based/search-records';
+import { searchNetsuiteRecords } from '../apps/netsuite/helpers/record-based/search-records';
 import * as shopify from '../apps/shopify/helpers/constants';
 import { searchShopifyRecords } from '../apps/shopify/helpers/record-based/search-records';
+import * as supabase from '../apps/supabase/helpers/constants';
+import { searchSupabaseRecords } from '../apps/supabase/helpers/record-based/search-records';
 
-const context: any = { conn_opts: { token: 'fixture', subdomain: 'fixture', shop: 'fixture' } };
+const context: any = {
+  conn_opts: {
+    token: 'fixture',
+    subdomain: 'fixture',
+    shop: 'fixture',
+    account_id: 'fixture',
+    projectId: 'fixture',
+  },
+};
 
 /** The records of the service: their numbers count from 1 */
 const numbers = (from: number, count: number, total: number) =>
@@ -80,6 +91,47 @@ const apps: Record<
     lists: 1,
     serve: (total) => serveShopify(shopifyPage(total)),
   },
+  NetSuite: {
+    search: searchNetsuiteRecords,
+    options: { table: 'customer' },
+    page: 1000,
+    lists: 1,
+    serve: (total) => serveNetsuite(total),
+  },
+  Supabase: {
+    search: searchSupabaseRecords,
+    options: { table: 'own' },
+    page: 1000,
+    lists: 1,
+    serve: (total) => serveSupabase(total),
+  },
+};
+
+/** NetSuite's query: pages of up to 1000 records at a multiple of their size, and at most 100000 records */
+const serveNetsuite = (total: number, answer?: (offset: number) => any) =>
+  jest.spyOn(QorusRequest, 'post').mockImplementation((async ({ params }: any) => {
+    const [offset, limit] = [Number(params.offset), Number(params.limit)];
+    if (!(limit >= 1 && limit <= 1000) || offset % limit || offset >= 100_000) {
+      throw new Error(`the service refuses the page of ${limit} from ${offset}`);
+    }
+    const listed = Math.min(total, 100_000);
+    const items = numbers(offset, limit, listed).map((id) => ({ id: String(id) }));
+    return {
+      data: answer?.(offset) ?? { items, count: items.length, hasMore: offset + limit < listed },
+    };
+  }) as any);
+
+/** Supabase's table: each request gives as many rows as the server's own maximum allows */
+const serveSupabase = (total: number, max = 1000, counted: number | null = total) => {
+  const range = jest.fn(async (from: number, to: number) => ({
+    data: numbers(from, Math.min(to - from + 1, max), total).map((id) => ({ id })),
+    error: null,
+    count: counted,
+  }));
+  jest
+    .spyOn(supabase, 'createSupabaseClient')
+    .mockReturnValue({ from: () => ({ select: () => ({ range }) }) } as any);
+  return range as any;
 };
 
 /** An app that reads pages for ever must fail the test, not fill the memory */
@@ -111,7 +163,11 @@ const serveAirtable = (page: (offset: string | undefined, size: number) => any) 
 const airtablePage = (total: number) => (offset: string | undefined, size: number) => {
   const from = Number(offset ?? 0);
   return {
-    records: numbers(from, size, total).map((id) => ({ id: String(id), createdTime: 't', fields: {} })),
+    records: numbers(from, size, total).map((id) => ({
+      id: String(id),
+      createdTime: 't',
+      fields: {},
+    })),
     ...(from + size < total && { offset: String(from + size) }),
   };
 };
@@ -209,6 +265,54 @@ describe.each(Object.keys(apps))('%s record search', (name) => {
   });
 });
 
+describe('NetSuite pages', () => {
+  const table = { table: 'customer' };
+
+  it('names the greatest number of records of a query instead of a silent cut', async () => {
+    serveNetsuite(100_050);
+    const message = /incomplete: NetSuite gives only 100000 records/;
+    await expect(read(searchNetsuiteRecords, table, 2000)).rejects.toThrow(message);
+    await expect(read(searchNetsuiteRecords, { ...table, limit: 100_001 }, 2000)).rejects.toThrow(
+      message
+    );
+    expect(await read(searchNetsuiteRecords, { ...table, limit: 100_000 }, 2000)).toHaveLength(
+      100_000
+    );
+  });
+
+  it('refuses an answer that says that more follow, and gives none', async () => {
+    serveNetsuite(3000, (offset) => (offset ? { items: [], hasMore: true } : undefined));
+    await expect(read(searchNetsuiteRecords, table)).rejects.toThrow(/follow, but gives none/);
+  });
+});
+
+describe('Supabase pages', () => {
+  const table = { table: 'own' };
+
+  it.each([
+    [1000, 2500],
+    [100, 1000],
+    [7, 100],
+  ])('gives all rows of a server with at most %i, in blocks of %i', async (max, blockSize) => {
+    serveSupabase(620, max);
+    expect(await read(searchSupabaseRecords, table, blockSize)).toEqual(numbers(0, 620, 620));
+    serveSupabase(2600, 1000);
+    expect(await read(searchSupabaseRecords, table, blockSize)).toHaveLength(2600);
+  });
+
+  it('refuses fewer rows than the server counted', async () => {
+    serveSupabase(100, 1000, 150);
+    await expect(read(searchSupabaseRecords, table)).rejects.toThrow(
+      /counts 150 rows, but gives only 100/
+    );
+  });
+
+  it('reads until there are no more if the server counts none', async () => {
+    serveSupabase(250, 100, null);
+    expect(await read(searchSupabaseRecords, table)).toEqual(numbers(0, 250, 250));
+  });
+});
+
 describe('Airtable pages', () => {
   const table = { table: 'Base/Table' };
 
@@ -235,7 +339,11 @@ describe('Shopify pages', () => {
   const table = { table: 'Products' };
   it.each([
     ['without products', () => ({}), /no products/],
-    ['without the place of the next page', () => ({ products: { edges: [], pageInfo: { hasNextPage: true } } }), /not where/],
+    [
+      'without the place of the next page',
+      () => ({ products: { edges: [], pageInfo: { hasNextPage: true } } }),
+      /not where/,
+    ],
     [
       'that names its own page as the next',
       () => ({ products: { edges: [], pageInfo: { hasNextPage: true, endCursor: 'x' } } }),

@@ -28,6 +28,11 @@ export class NetsuiteRecordError extends Error {
 export const MAX_PAGE_SIZE = 1000;
 
 /**
+ * Maximum number of records that SuiteQL gives for a query
+ */
+export const MAX_QUERY_RECORDS = 100_000;
+
+/**
  * Delay between sequential REST operations to respect rate limits
  */
 export const REST_OPERATION_DELAY = 300;

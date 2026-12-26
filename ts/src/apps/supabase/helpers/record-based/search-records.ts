@@ -3,10 +3,14 @@ import {
   TQoreSearchRecordsIterator,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, mapObjectToColumnFormat } from '../../../../global/helpers';
+import { createBlockReader } from '../../../../global/helpers/record-blocks';
 import { SupabaseError } from '../../constants';
 import { createSupabaseClient } from '../constants';
 import { getSupabaseTablePath } from '../get-table-path';
 import { applySupabaseWhereCondition } from './apply-where-condition';
+
+/** The greatest number of rows of a page: the default of the service, which a project can change */
+const PAGE_SIZE = 1000;
 
 export const searchSupabaseRecords: TQoreSearchRecordsFunction = async (ctx, where, opts) => {
   const { token, projectId } = getQoreContextRequiredValues({
@@ -36,52 +40,43 @@ export const searchSupabaseRecords: TQoreSearchRecordsFunction = async (ctx, whe
     });
   }
 
-  const maxLimit = opts.limit as number | undefined;
   let offset = 0;
-  let totalCount: number | null = null;
-  let recordsReturned = 0;
+  const readBlock = createBlockReader<Record<string, unknown>>(
+    SupabaseError,
+    (opts.limit as number | undefined) ?? Infinity,
+    async (wanted) => {
+      // the server gives as many rows as its own maximum allows, whatever the range is
+      const { data, error, count } = await query.range(
+        offset,
+        offset + Math.min(wanted, PAGE_SIZE) - 1
+      );
 
-  const get_records: TQoreSearchRecordsIterator = (_ctx, blockSize) => {
-    return (async () => {
-      if (totalCount !== null && offset >= totalCount) {
-        return null;
+      if (error) {
+        throw new SupabaseError(`Supabase error: ${error.message}`);
       }
 
-      if (maxLimit !== undefined && recordsReturned >= maxLimit) {
-        return null;
+      const records = data ?? [];
+      const isCounted = typeof count === 'number';
+      if (isCounted && offset < count && !records.length) {
+        throw new SupabaseError(
+          `The list is incomplete: the server counts ${count} rows, but gives only ${offset}`
+        );
       }
+      offset += records.length;
+      return { records, hasMore: isCounted ? offset < count : records.length > 0 };
+    }
+  );
 
-      try {
-        const effectiveBlockSize = maxLimit !== undefined 
-          ? Math.min(blockSize, maxLimit - recordsReturned)
-          : blockSize;
-
-        let pagedQuery = query.range(offset, offset + effectiveBlockSize - 1);
-        const { data, error, count } = await pagedQuery;
-
-        if (error) {
-          throw new SupabaseError(`Supabase error: ${error.message}`);
-        }
-
-        if (totalCount === null) {
-          totalCount = count ?? 0;
-        }
-
-        if (!data || data.length === 0) {
-          return null;
-        }
-
-        offset += data.length;
-        recordsReturned += data.length;
-
-        return mapObjectToColumnFormat(data);
-      } catch (error) {
-        if (error instanceof SupabaseError) {
-          throw error;
-        }
-        throw new SupabaseError(`Failed to search records: ${error.message || error}`);
+  const get_records: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
+    try {
+      const block = await readBlock(blockSize);
+      return block && mapObjectToColumnFormat(block);
+    } catch (error) {
+      if (error instanceof SupabaseError) {
+        throw error;
       }
-    })();
+      throw new SupabaseError(`Failed to search records: ${error.message || error}`);
+    }
   };
 
   return get_records;

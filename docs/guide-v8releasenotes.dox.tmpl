@@ -22,6 +22,9 @@
       allowance; if the service ends the records early, or gives the same page again, the search ends with an error
       that says so: Trello gives at most 1000 cards of a list, and Zendesk 1000 records for a condition and 10000
       without one, and Zoho CRM 100000 records
+    - @b Behaviour @b change: a search in a NetSuite table without a limit ends with an error if more than the 100000
+      records match that the service gives for a query, where it ended there without a word; and a search in a Supabase
+      table gives every row also if the server gives fewer rows for a request than a block has
 
     @section v8_2_3 v8 Module Version 2.3
     - the entries of version 2.2 that came with version 1.3 of the TypeScriptActionInterface module were added without a new
