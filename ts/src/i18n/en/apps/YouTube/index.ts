@@ -340,7 +340,7 @@ const YouTubeAppEn = {
       displayName: 'Update video details',
       shortDesc: 'Update details of a YouTube video',
       longDesc:
-        'Update the metadata of an existing YouTube video including title, description, privacy settings, and other properties',
+        'Update the metadata of an existing YouTube video including title, description, privacy settings, and other properties. Values that are not set are kept, except that a change of the privacy status or of "Made for kids" can reset the declaration of altered or synthetic content, which YouTube does not return',
       options: {
         title: {
           displayName: 'Title',
@@ -366,7 +366,7 @@ const YouTubeAppEn = {
           displayName: 'Description',
           shortDesc: 'New description for the video',
           longDesc:
-            'Optional new description for the video (leave empty to keep current description)',
+            'Optional new description for the video (if it is not set, the current description is kept; an empty text removes it)',
         },
         forKids: {
           displayName: 'Made for kids',
@@ -417,7 +417,7 @@ const YouTubeAppEn = {
           displayName: 'Made for kids',
           shortDesc: 'Whether the video is made for kids',
           longDesc:
-            'Optional setting to indicate if the video is specifically made for children (default is false)',
+            'Optional declaration of whether the video is made specifically for children (if it is not set, no declaration is sent)',
         },
         tags: {
           displayName: 'Tags',

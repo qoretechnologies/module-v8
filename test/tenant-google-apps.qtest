@@ -30,6 +30,25 @@ class GoogleService inherits AbstractHttpRequestHandler {
         int status = 200;
         #! the export of a document is refused
         bool refuse_export = False;
+
+        #! the values of a video that can be set
+        const Video = {
+            "snippet": {
+                "title": "t",
+                "description": "Popis ž",
+                "tags": ("a", "b"),
+                "categoryId": "22",
+                "defaultLanguage": "cs",
+                "defaultAudioLanguage": "cs",
+            },
+            "status": {
+                "privacyStatus": "unlisted",
+                "license": "creativeCommon",
+                "embeddable": False,
+                "publicStatsViewable": False,
+                "selfDeclaredMadeForKids": False,
+            },
+        };
     }
 
     private {
@@ -94,6 +113,9 @@ class GoogleService inherits AbstractHttpRequestHandler {
     }
 
     private hash<auto> answer(string path, string authorization) {
+        if (path =~ /^\/youtube\/v3\/videos\?.*id=keep/) {
+            return {"items": ({"id": "keep"} + Video,)};
+        }
         # xrange() leaves out the end
         list<hash<auto>> l = map entry($1), xrange(1, entries + 1);
         if (path =~ /^\/youtube\/v3\/search/) {
@@ -304,6 +326,7 @@ string sub start(auto ctx, string app, string name, auto opts, auto checkpoint) 
             addTestCase(app + ": value lists", \valuesTest(), app);
             addTestCase(app + ": triggers", \triggersTest(), app);
         }
+        addTestCase("an update keeps the values that are not given", \keepTest());
         addTestCase("a file arrives whole", \fileTest());
         addTestCase("the service's reason of a refused export", \exportTest());
         addTestCase("a form of an app with another HTTP client", \formTest());
@@ -554,6 +577,23 @@ string sub start(auto ctx, string app, string name, auto opts, auto checkpoint) 
             if (!h.events || !h.running) {
                 throw "NO-STATE", sprintf("%s %s: %y", app, action, h);
             }
+        }
+    }
+
+    #! YouTube replaces a part of a video as a whole: the values that are not given are read and sent as well
+    keepTest() {
+        checkCatalogue();
+        foreach hash<auto> i in ((
+            {"opts": {"title": "New"}, "part": "snippet", "values": {"title": "New"}},
+            {"opts": {"privacy": "private"}, "part": "status", "values": {"privacyStatus": "private"}},
+            {"opts": {"forKids": True}, "part": "status", "values": {"selfDeclaredMadeForKids": True}},
+        )) {
+            string label = (keys i.opts)[0];
+            # the same requests for a tenant and for the host
+            list<hash<auto>> l = compare("action", "YouTube", "update_video_details", i.opts + {"video": "keep"})
+                .requests;
+            assertEq(("GET", "PUT"), (map $1.request.split(" ")[0], l), label);
+            assertEq({"id": "keep", i.part: GoogleService::Video{i.part} + i.values}, parse_json(l[1].body), label);
         }
     }
 

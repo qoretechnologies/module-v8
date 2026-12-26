@@ -1220,8 +1220,8 @@
           "message": "YouTube 동영상 세부정보 업데이트"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.desc": {
-          "source": "Update the metadata of an existing YouTube video including title, description, privacy settings, and other properties",
-          "message": "제목, 설명, 공개 범위 설정 및 기타 속성을 포함한 기존 YouTube 동영상의 메타데이터를 업데이트합니다"
+          "source": "Update the metadata of an existing YouTube video including title, description, privacy settings, and other properties. Values that are not set are kept, except that a change of the privacy status or of \"Made for kids\" can reset the declaration of altered or synthetic content, which YouTube does not return",
+          "message": "제목, 설명, 공개 범위 설정 및 기타 속성을 포함한 기존 YouTube 동영상의 메타데이터를 업데이트합니다. 설정하지 않은 값은 유지되지만, 공개 상태나 아동용 설정을 변경하면 변경되었거나 합성된 콘텐츠에 대한 신고가 재설정될 수 있습니다(YouTube는 이 신고를 반환하지 않음)"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -1292,8 +1292,8 @@
           "message": "동영상의 새 설명"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.ZGVzY3JpcHRpb24.desc": {
-          "source": "Optional new description for the video (leave empty to keep current description)",
-          "message": "동영상의 선택적 새 설명(현재 설명을 유지하려면 비워 둠)"
+          "source": "Optional new description for the video (if it is not set, the current description is kept; an empty text removes it)",
+          "message": "동영상의 선택적 새 설명(설정하지 않으면 현재 설명이 유지되고, 빈 텍스트를 지정하면 설명이 제거됨)"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.Zm9yS2lkcw.display_name": {
           "source": "Made for kids",
@@ -1532,8 +1532,8 @@
           "message": "동영상이 아동용인지 여부"
         },
         "app.WW91VHViZQ.action.dXBsb2FkX3ZpZGVv.option.Zm9yS2lkcw.desc": {
-          "source": "Optional setting to indicate if the video is specifically made for children (default is false)",
-          "message": "동영상이 아동용으로 특별히 제작되었는지 나타내는 선택적 설정(기본값: false)"
+          "source": "Optional declaration of whether the video is made specifically for children (if it is not set, no declaration is sent)",
+          "message": "동영상이 아동용으로 특별히 제작되었는지에 대한 선택적 신고(설정하지 않으면 신고를 보내지 않음)"
         },
         "app.WW91VHViZQ.action.dXBsb2FkX3ZpZGVv.option.dGFncw.display_name": {
           "source": "Tags",

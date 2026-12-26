@@ -62,7 +62,7 @@ const uploadVideo = QoreAppCreator.createLocalizedAction<typeof options>({
 
     const client = createYouTubeClient(token);
 
-    const { forKids = false, description, tags, category } = obj || {};
+    const { forKids, description, tags, category } = obj || {};
 
     try {
       const videoReadable = Readable.from(Buffer.from(video.content, 'base64'));
@@ -79,7 +79,8 @@ const uploadVideo = QoreAppCreator.createLocalizedAction<typeof options>({
           },
           status: {
             privacyStatus: privacy,
-            madeForKids: forKids,
+            // the declaration of the owner, only if there is one; madeForKids is what YouTube decides
+            ...(typeof forKids === 'boolean' && { selfDeclaredMadeForKids: forKids }),
           },
         },
         media: {
