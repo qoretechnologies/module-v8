@@ -14,5 +14,8 @@ app, or the name of an app that another module provides (`BusinessCentral`), is 
 has the app's folder and the reason. All other apps are registered. Correct the app and restart the server to load it;
 the module does not try a skipped app again.
 
+If the app of the other module cannot be registered itself, as its module is missing, only this app is left out, with an
+error in the log. Its name is free then, and a custom app with the name is registered.
+
 Names are compared without regard to case. A custom app with the name of any other app of the catalogue takes its place:
 the catalogue's app is then not available, and nothing is logged.

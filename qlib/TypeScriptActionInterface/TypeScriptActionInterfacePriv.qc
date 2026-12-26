@@ -70,13 +70,16 @@ class TypeScriptActionInterfacePriv {
         #! Static storage for JavaScriptProgramPool objects for app / actions, to ensure they do not go out of scope
         static hash<string, JavaScriptProgramPool> pstore = {};
 
-        #! The custom apps that the first program of a pool left out, by pool and folder; see registerOrSkipApp()
+        #! The apps that the first program of a pool left out, by pool and folder or name; see registerOrSkipApp()
         static hash<string, bool> skipped_apps = {};
+
+        #! The apps of other modules that were left out, with their errors; see registerOrSkipExistingApp()
+        static hash<string, hash<ExceptionInfo>> skipped_existing_apps = {};
 
         #! The longest text of a custom app's error in the log, in characters
         const MaxAppErrorSize = 400;
 
-        #! The lock of @ref skipped_apps
+        #! The lock of @ref skipped_apps and @ref skipped_existing_apps
         static Mutex skipped_lck();
 
         #! True when static JavaScript action initialization has already run
@@ -850,43 +853,157 @@ function setenv(vr, value) {
         @throw THREAD-CANCELLED or PROGRAM-INTERRUPTED the registration was stopped; this is no error of the app
     */
     static registerOrSkipApp(string folder, JavaScriptObject register) {
-        hash<auto> info = TsaiProcessState::Internal.poolGetPoolInfo(register.getProgram());
-        string key = TsaiProcessState::Internal.poolUniqueHash(info.pool) + ":" + folder;
-        if (_pool_clone_mode || !info.first) {
-            {
-                AutoLock al(skipped_lck);
-                if (skipped_apps{key}) {
-                    return;
-                }
-            }
-            try {
-                register.callAsFunctionArgs();
-            } catch (hash<ExceptionInfo> ex) {
-                if (TypeScriptActionInterfacePriv::isStopped(ex)) {
-                    rethrow;
-                }
-                TSAI::error("The custom app in %y is left out of a program of its catalogue: %s", folder,
-                    TypeScriptActionInterfacePriv::getAppErrorLine(ex));
-            }
+        string key = TypeScriptActionInterfacePriv::getSkippedKey(folder, register);
+        if (!TypeScriptActionInterfacePriv::isFirstProgram(register)) {
+            TypeScriptActionInterfacePriv::registerAgain(key, "custom app in " + make_json(folder), register);
             return;
         }
         DynamicAppContextHelper dach();
         try {
             register.callAsFunctionArgs();
         } catch (hash<ExceptionInfo> ex) {
-            defer_thread_cancel(\TypeScriptActionInterfacePriv::rollbackDynamicRegistration());
+            defer_thread_cancel(\TypeScriptActionInterfacePriv::rollbackCustomApp());
             if (TypeScriptActionInterfacePriv::isStopped(ex)) {
                 rethrow;
             }
-            {
-                AutoLock al(skipped_lck);
-                skipped_apps{key} = True;
-            }
+            TypeScriptActionInterfacePriv::addSkippedApp(key);
             TSAI::error("The custom app in %y is skipped, as it cannot be registered; the other apps are not "
                 "affected: %s", folder, TypeScriptActionInterfacePriv::getAppErrorLine(ex));
             return;
         }
         TypeScriptActionInterfacePriv::retainDynamicFailures();
+    }
+
+    #! Registers one app of a catalogue that another module provides, or leaves it out if its registration fails
+    /** The module of the app can be missing or broken, which must not take the catalogue's other apps with it
+        (qoretechnologies/qore#10091).  If the app cannot be registered, what this module keeps of it is removed again,
+        the error is logged once, and it is recorded for
+        @ref DataProvider::DataProviderActionCatalog::getInitializationFailures()
+        "DataProviderActionCatalog::getInitializationFailures()".  The discovery inventory still has the app and its
+        actions, so that a qualification of the catalogue finds them missing.  The name is free for a custom app.
+
+        If the app was registered and one of its actions fails, the app stays, and the failure is the action's.
+
+        As for a custom app, every other program of the same pool leaves out the apps that the pool's first program left
+        out: the functions of the app would otherwise be used for a custom app that has the name.
+
+        @param name the name of the app
+        @param register the function that registers the app with the interface of the catalogue
+
+        @throw THREAD-CANCELLED or PROGRAM-INTERRUPTED the registration was stopped; this is no error of the app
+    */
+    static registerOrSkipExistingApp(string name, JavaScriptObject register) {
+        string key = TypeScriptActionInterfacePriv::getSkippedKey("existing:" + name, register);
+        if (!TypeScriptActionInterfacePriv::isFirstProgram(register)) {
+            TypeScriptActionInterfacePriv::registerAgain(key, "app " + make_json(name), register);
+            return;
+        }
+        DynamicAppContextHelper dach();
+        try {
+            register.callAsFunctionArgs();
+        } catch (hash<ExceptionInfo> ex) {
+            bool registered = defer_thread_cancel(\TypeScriptActionInterfacePriv::undoExistingApp());
+            if (TypeScriptActionInterfacePriv::isStopped(ex)) {
+                rethrow;
+            }
+            TypeScriptActionInterfacePriv::retainDynamicFailures();
+            if (registered) {
+                TSAI::error("The app %y is registered without all of its actions; the other apps are not affected: %s",
+                    name, TypeScriptActionInterfacePriv::getAppErrorLine(ex));
+                return;
+            }
+            TypeScriptActionInterfacePriv::addSkippedApp(key);
+            {
+                AutoLock al(skipped_lck);
+                skipped_existing_apps{name} = <ExceptionInfo>{"err": ex.err, "desc": ex.desc};
+            }
+            TypeScriptActionInterfacePriv::reportSkippedExistingApps();
+            TSAI::error("The app %y is left out, as it cannot be registered; the other apps are not affected: %s", name,
+                TypeScriptActionInterfacePriv::getAppErrorLine(ex));
+            return;
+        }
+        TypeScriptActionInterfacePriv::retainDynamicFailures();
+    }
+
+    #! Returns the key of an app in @ref skipped_apps
+    private static string getSkippedKey(string id, JavaScriptObject register) {
+        hash<auto> info = TsaiProcessState::Internal.poolGetPoolInfo(register.getProgram());
+        return TsaiProcessState::Internal.poolUniqueHash(info.pool) + ":" + id;
+    }
+
+    #! Returns @ref True for the first program of a pool, whose registrations are made for the process
+    private static bool isFirstProgram(JavaScriptObject register) {
+        return !_pool_clone_mode && TsaiProcessState::Internal.poolGetPoolInfo(register.getProgram()).first;
+    }
+
+    #! Records that the first program of a pool left out an app
+    private static addSkippedApp(string key) {
+        AutoLock al(skipped_lck);
+        skipped_apps{key} = True;
+    }
+
+    #! Registers an app in a later program of a pool, unless the first program left it out
+    /** @param key the key of the app in @ref skipped_apps
+        @param what the app for the log
+        @param register the function that registers the app
+    */
+    private static registerAgain(string key, string what, JavaScriptObject register) {
+        {
+            AutoLock al(skipped_lck);
+            if (skipped_apps{key}) {
+                return;
+            }
+        }
+        try {
+            register.callAsFunctionArgs();
+        } catch (hash<ExceptionInfo> ex) {
+            if (TypeScriptActionInterfacePriv::isStopped(ex)) {
+                rethrow;
+            }
+            TSAI::error("The %s is left out of a program of its catalogue: %s", what,
+                TypeScriptActionInterfacePriv::getAppErrorLine(ex));
+        }
+    }
+
+    #! Undoes the registration of a custom app
+    private static rollbackCustomApp() {
+        TypeScriptActionInterfacePriv::rollbackDynamicRegistration();
+        # the removal of a custom app with the name of an existing app that was left out removed that app's failure, too
+        TypeScriptActionInterfacePriv::reportSkippedExistingApps();
+    }
+
+    #! Undoes the registration of an app that another module provides
+    /** @return @ref True if the app is registered, and stays
+    */
+    private static bool undoExistingApp() {
+        *list<string> apps = DynamicAppContextHelper::getApps();
+        if (!apps) {
+            # refused before anything was registered, as when another app has the name: that app keeps its inventory
+            TsaiProcessState::Internal.restoreDynamicInventory(DynamicAppContextHelper::getInventory() ?? {});
+            return False;
+        }
+        bool registered = False;
+        foreach string name in (apps) {
+            if (!TsaiProcessState::Internal.undoExistingApp(name)) {
+                registered = True;
+            }
+        }
+        return registered;
+    }
+
+    #! Reports the failures of the existing apps that were left out, where the catalogue has none
+    private static reportSkippedExistingApps() {
+        hash<string, hash<ExceptionInfo>> apps;
+        {
+            AutoLock al(skipped_lck);
+            apps = skipped_existing_apps;
+        }
+        foreach hash<auto> i in (apps.pairIterator()) {
+            if (!(select DataProviderActionCatalog::getInitializationFailures((i.key,)), !$1.action)) {
+                DataProviderActionCatalog::reportInitializationFailure("app", i.key, NOTHING, i.value,
+                    TsaiProcessState::Internal.getModulePath());
+            }
+        }
     }
 
     #! Returns @ref True if the error means that the thread or its program was stopped
@@ -1264,6 +1381,7 @@ class TsaiProcessState {
                 "registerExistingApp": Internal.registerExistingApp,
                 "registerAction": Internal.registerAction,
                 "registerOrSkipApp": \TypeScriptActionInterfacePriv::registerOrSkipApp(),
+                "registerOrSkipExistingApp": \TypeScriptActionInterfacePriv::registerOrSkipExistingApp(),
             };
             CloneApi = map {$1.key: $1.key == "getCatalogueProtocolVersion"
                 ? $1.value
@@ -2147,9 +2265,10 @@ class DynamicAppContextHelper {
         *hash<auto> old;
     }
 
-    #! Starts the registration of a custom app that is left out if it fails; it is not a dynamic app
+    #! Starts the registration of an app of a catalogue that is left out if it fails; it is not a dynamic app
     /** The apps, the discovery inventory and the failures of the registration are recorded, so that it can be undone;
-        see TypeScriptActionInterfacePriv::registerOrSkipApp()
+        see TypeScriptActionInterfacePriv::registerOrSkipApp() and
+        TypeScriptActionInterfacePriv::registerOrSkipExistingApp()
     */
     constructor() {
         old = _app_ctx;
@@ -2206,9 +2325,19 @@ class DynamicAppContextHelper {
         return exists _app_ctx.info || DynamicAppContextHelper::optional();
     }
 
-    #! Returns @ref True if the registration in progress is that of a custom app that is left out if it fails
+    #! Returns @ref True if the registration in progress is that of an app that is left out if it fails
     static bool optional() {
         return _app_ctx.optional ?? False;
+    }
+
+    #! Records the name of the app that is left out if its registration fails: it can register only its own actions
+    static setName(string name) {
+        _app_ctx.name = name;
+    }
+
+    #! Returns the name given to setName()
+    static *string getName() {
+        return _app_ctx.name;
     }
 
     #! Records a previous version of an app that the registration deregistered, with its kept directory, if any

@@ -53,9 +53,9 @@ function app(folder, name, actions) {
         logo_mime_type: 'image/svg+xml', actions: actions || [action(folder, name, 'echo')] };
 }
 function registerOne(api, folder, def) {
-    const { actions, ...rest } = def;
+    const { actions, silent, ...rest } = def;
     api.registerDiscoveryInventory([{ app: rest.name },
-        ...actions.map((action) => ({ app: action.app, action: action.action }))]);
+        ...(silent ? [] : actions.map((action) => ({ app: action.app, action: action.action })))]);
     api.registerApp(rest);
     actions.forEach((action) => api.registerAction(action));
 }
@@ -82,6 +82,11 @@ const custom = {
     '07c-foreign-new': () => app('07c-foreign-new', 'custom-foreign',
         [action('07c-foreign-new', 'BusinessCentral', 'echo'),
             action('07c-foreign-new', 'custom-foreign', 'two', bad)]),
+    // the same without the announcement, which refuses them first
+    '07c-silent': () => ({ ...app('07c-silent', 'custom-silent',
+        [action('07c-silent', 'custom-first', 'extra')]), silent: true }),
+    '07c-silent-same': () => ({ ...app('07c-silent-same', 'custom-silent',
+        [action('07c-silent-same', 'custom-first', 'echo')]), silent: true }),
     // the text of a syntax error has the line of the source
     '07d-source': () => new (require('vm').Script)('const madeUpSource = \\'made-up source\\'; }'),
     // the app's own text names the code of a stop
@@ -196,6 +201,8 @@ exports.actionsCatalogue = {
             "07c-copy": "must describe one app; got \"custom-copy\" and \"custom-first\"",
             "07c-foreign": "must describe one app; got \"custom-foreign\" and \"custom-first\"",
             "07c-foreign-new": "must describe one app; got \"custom-foreign\" and \"BusinessCentral\"",
+            "07c-silent": "app \"custom-silent\" cannot register action \"extra\" of app \"custom-first\"",
+            "07c-silent-same": "app \"custom-silent\" cannot register action \"echo\" of app \"custom-first\"",
             "07d-source": "SyntaxError",
             "07e-text": "made-up text",
         };
@@ -348,7 +355,7 @@ exports.actionsCatalogue = {
     #! returns the state of the module in the child
     static hash<auto> getReport() {
         list<string> refused = ("my_app", "custom-action", "custom-app", "custom-scheme", "custom-copy",
-            "custom-foreign", "businesscentral");
+            "custom-foreign", "custom-silent", "businesscentral");
         list<string> names = keys Registered + refused;
         hash<auto> rv = {};
         rv.apps = sort(select names, exists DataProviderActionCatalog::getApp($1));

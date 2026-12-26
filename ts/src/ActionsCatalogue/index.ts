@@ -39,6 +39,8 @@ export interface IQoreApi {
   registerAction: (action: TQoreAppAction) => void;
   /** Calls `register`, which registers one custom app; if it throws, the app is removed again and the error logged. */
   registerOrSkipApp: (folder: string, register: () => void) => void;
+  /** Calls `register`, which registers one existing app; if it throws, the app is left out and the error logged. */
+  registerOrSkipExistingApp: (name: string, register: () => void) => void;
 }
 
 // Every callback this catalogue needs from the TypeScriptActionInterface module.
@@ -54,6 +56,7 @@ const REQUIRED_QORE_API: ReadonlyArray<keyof IQoreApi> = [
   'registerExistingApp',
   'registerAction',
   'registerOrSkipApp',
+  'registerOrSkipExistingApp',
 ];
 
 /** Asserts that the Qore side provides every registration callback this bundle uses.
@@ -178,11 +181,13 @@ const EXISTING_APPS = {
 
 /** A custom app, or the error of one that could not be loaded; it is reported when the catalogue is registered. */
 interface ICustomApp {
-  folder: string;
+  /** The name of the folder, which is the key of the app in the catalogue. */
+  key: string;
   app?: TQoreAppWithActions;
   error?: unknown;
 }
 
+// by the path of the folder: a folder of CUSTOM_APPS_DIR does not hide one of the package that has its name
 const CUSTOM_APPS: Record<string, ICustomApp> = {};
 
 /* Get all the default exports from the folders inside this folder */
@@ -225,10 +230,10 @@ const importIndexFilesFromDir = (dir: string) => {
           throw new Error(`${indexPath} has no app as its default export`);
         }
         // the copy reads the app's properties here, so that one that throws is an error of this app only
-        CUSTOM_APPS[subDir] = { folder, app: { ...app } };
+        CUSTOM_APPS[folder] = { key: subDir, app: { ...app } };
       }
     } catch (error) {
-      CUSTOM_APPS[subDir] = { folder, error };
+      CUSTOM_APPS[folder] = { key: subDir, error };
     }
   });
 };
@@ -313,27 +318,26 @@ export class ActionsCatalogue {
     this.initializeCatalogue();
 
     // Register the existing apps first: a custom app with the name of one of them is refused, and not the existing app.
-    // An error, such as a missing module, is raised after the other apps were registered
-    let existingAppsError: { error: unknown } | undefined;
-    try {
-      this.registerAppCollection(
-        this.existingApps,
-        (app) => api.registerExistingApp(app),
-        (action) => api.registerAction(action),
-        api.registerDiscoveryInventory
+    // Each is registered by itself: one that cannot be registered, as its module is missing, is logged and left out
+    Object.entries(this.existingApps).forEach(([key, existingApp]) => {
+      api.registerOrSkipExistingApp(existingApp.name, () =>
+        this.registerAppCollection(
+          { [key]: existingApp },
+          (app) => api.registerExistingApp(app),
+          (action) => api.registerAction(action),
+          api.registerDiscoveryInventory
+        )
       );
-    } catch (error) {
-      existingAppsError = { error };
-    }
+    });
 
     // Register the custom apps one by one: one that cannot be loaded or registered is logged and left out
-    Object.entries(CUSTOM_APPS).forEach(([appName, { folder, app: loaded, error }]) => {
+    Object.entries(CUSTOM_APPS).forEach(([folder, { key, app: loaded, error }]) => {
       api.registerOrSkipApp(folder, () => {
         if (!loaded) {
           throw error;
         }
         this.registerAppCollection(
-          { [appName]: this.apps[appName] },
+          { [key]: loaded },
           (app) => api.registerApp(app),
           (action) => api.registerAction(action),
           api.registerDiscoveryInventory
@@ -342,17 +346,15 @@ export class ActionsCatalogue {
     });
 
     // Register new apps; a custom app that could not be loaded did not take the place of the catalogue's app
-    const loadedCustomApps = Object.keys(CUSTOM_APPS).filter((appName) => CUSTOM_APPS[appName].app);
+    const loadedCustomApps = Object.values(CUSTOM_APPS)
+      .filter(({ app }) => app)
+      .map(({ key }) => key);
     this.registerAppCollection(
       omit(this.apps, loadedCustomApps) as TQoreApps,
       (app) => api.registerApp(app),
       (action) => api.registerAction(action),
       api.registerDiscoveryInventory
     );
-
-    if (existingAppsError) {
-      throw existingAppsError.error;
-    }
   }
 
   registerCustomApp(api: IQoreApi, appFolder: string) {
@@ -421,9 +423,9 @@ export class ActionsCatalogue {
     // actually used are ever parsed/instantiated.  Only the small "custom" and
     // "existing" app sets are initialized up front here; use loadAllNewApps() to
     // eagerly load the full NEW_APPS set (e.g. for tooling/tests).
-    Object.entries(CUSTOM_APPS).forEach(([appName, { app }]) => {
+    Object.values(CUSTOM_APPS).forEach(({ key, app }) => {
       if (app) {
-        this.apps[appName] = this.withPresentationSourceLocale({ ...app });
+        this.apps[key] = this.withPresentationSourceLocale({ ...app });
       }
     });
 

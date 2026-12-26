@@ -243,6 +243,34 @@ api.registerApp({ ...myApp, external_io: true });
     A connection that the application marked as invalid because its app could not be started stays invalid until the
     application loads it again.
 
+    @section typescriptactioninterface_left_out_apps Apps That Are Left Out of the Catalogue
+
+    Two kinds of apps are registered when the module is loaded, and not when they are first used.  Such an app is left
+    out if it cannot be registered; all other apps of the catalogue are registered:
+    - an app whose data provider comes from another module, such as Business Central, which needs the
+      \c CdsRestDataProvider module: it is left out if this module is missing or broken.  If the app itself is
+      registered and one of its actions fails, only this action is missing
+    - a custom app, which is loaded from the directory that the \c CUSTOM_APPS_DIR environment variable names: it is
+      left out as a whole if its code cannot be loaded, or if the app or one of its actions is refused.  A custom app
+      can register only its own actions, and it cannot take the name of another custom app or of an app that comes from
+      another module, unless that app was left out.  Names are compared without regard to case.  A custom app with the
+      name of any other app of the catalogue takes its place
+
+    The error is logged once.  For an app of another module it is also given by
+    @ref DataProvider::DataProviderActionCatalog::getInitializationFailures()
+    "DataProviderActionCatalog::getInitializationFailures()":
+    @code{.py}
+%modern
+%requires DataProvider
+%requires TypeScriptActionInterface
+
+map printf("%s: %s: %s\n", $1.app, $1.error, $1.description),
+    DataProviderActionCatalog::getInitializationFailures(("BusinessCentral",));
+    @endcode
+
+    Unlike an app that cannot be started (see @ref typescriptactioninterface_failed_apps), an app that was left out is
+    not tried again: install the module or correct the custom app, and then restart the program.
+
     @section typescriptactioninterface_process_server The Process Server and Signals
 
     @ref TypeScriptActionInterface::TypeScriptActionInterface::startServer() "TypeScriptActionInterface::startServer()"
@@ -908,7 +936,12 @@ rest_modifiers: {
 
     @section TypeScriptActionInterface_v1_5_2 TypeScriptActionInterface v1.5.2
     - a custom app (\c CUSTOM_APPS_DIR) that cannot be loaded or registered is skipped with an error in the log; before,
-      no app of the catalogue was available
+      no app of the catalogue was available; see @ref typescriptactioninterface_left_out_apps
+    - an app that another module provides (Business Central) and that cannot be registered, as its module is missing or
+      broken, is left out with an error in the log, and its failure is given by
+      @ref DataProvider::DataProviderActionCatalog::getInitializationFailures()
+      "DataProviderActionCatalog::getInitializationFailures()"; before, no app of the catalogue was available
+      (<a href="https://github.com/qoretechnologies/qore/issues/10091">qore issue 10091</a>)
     - Slack list, history and search results indicate when more entries are available. Search count applies across
       pages. Channel creation and reaction triggers take a new baseline, and message triggers resume by timestamp.
 

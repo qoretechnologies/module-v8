@@ -54,6 +54,7 @@ beforeAll(() => {
     registerExistingApp: () => undefined,
     registerAction: (action) => registered.push(action),
     registerOrSkipApp: (_folder, register) => register(),
+    registerOrSkipExistingApp: (_name, register) => register(),
   });
 });
 
