@@ -854,6 +854,8 @@ rest_modifiers: {
       returns an option of another type (see @ref typescriptactioninterface_connection_errors)
     - the requests of a single poll of a trigger use the TLS options of the connection as the requests of an
       action do
+    - Zoom: the times of a meeting or webinar that is created or updated are sent in UTC with "Z"; they were sent with
+      the offset of the server's time zone, a form that Zoom does not document
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)
