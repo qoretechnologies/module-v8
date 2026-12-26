@@ -32,12 +32,9 @@
 # sandbox; 3.40.1: code in a sandbox without reflection can use data types (qore#9939)
 %requires(reexport) DataProvider >= 3.40.1
 %requires(reexport) TypeScriptProxy >= 1.1
-# 3.6: AbstractConnection::callerMayUpdateStoredOptions()
-%requires ConnectionProvider >= 3.6
+# 3.10: AbstractConnection::callerMayUpdateStoredOptions(), which not every ConnectionProvider 3.9 has
+%requires ConnectionProvider >= 3.10
 %requires ProviderIndexUtil
-# 2.7: RestDiagnostics::mergeSensitiveHeaders()
-%requires RestClient >= 2.7
-%requires RestClient >= 2.21
 # 2.32: the check of the encryption of a token request
 %requires RestClient >= 2.32
 %requires RestClientIo
@@ -863,7 +860,7 @@ rest_modifiers: {
       @ref typescriptactioninterface_caller_paths)
     - a block search in an app's table takes search options that all have the same value type, such as a limit alone;
       before, it was refused with \c RUNTIME-TYPE-ERROR
-    - the module requires ConnectionProvider 3.6, RestClient 2.7 and Logger 1.5
+    - the module requires ConnectionProvider 3.10, RestClient 2.32 and Logger 1.5
     - the actions, value lists and triggers of Google Contacts, Google Docs, Google Forms, Google Meet, Google Sheets,
       Google Tasks and YouTube run for tenants; before, each request failed with \c TS-TENANT-APP-UNSUPPORTED
     - the Google Sheets action to delete a row requires the row number, which has no default value any more; the actions

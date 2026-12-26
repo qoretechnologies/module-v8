@@ -698,6 +698,13 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
                 assertNRegex("made-up|CERTIFICATE|https?://", lines[0], label);
             }
         }
+        # an option that names a file or a directory: the name of the option only
+        foreach string name in ("ssl_ca_file", "ssl_ca_path", "ssl_cert_path", "ssl_key_path") {
+            list<string> lines = logged(plain, {name: host_dir + "/made-up.pem"}, plain);
+            assertEq(1, lines.size(), name);
+            assertRegex(name, lines[0]);
+            assertNRegex("made-up|" + host_dir, lines[0], name);
+        }
         # no warning without options, and none if they are used
         assertEq((), logged(plain, {}, plain));
         assertEq((), logged(plain, {"ssl_ca_file": "", "ssl_verify_cert": True}, plain));
@@ -710,6 +717,13 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
             "conn_opts": tls + {"url": plain}}, App, "raw", {"url": plain}).text);
         assertEq(1, refusing.count);
         assertEq("end", run(tls, plain, NOTHING, NOTHING, plain).text);
+        # the stop of a call is no error of the logger
+        foreach string err in ("THREAD-CANCELLED", "PROGRAM-INTERRUPTED") {
+            RefusingLogger stopped(err);
+            DataProvider::setGlobalLogger(stopped);
+            assertThrows(err, "the entry is refused", \TenantActionRunner::exec(), (<TsTenantContext>{"tenant": "a",
+                "connection": "c", "conn_opts": tls + {"url": plain}}, App, "raw", {"url": plain}));
+        }
         TlsHandler::take();
     }
 
