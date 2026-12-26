@@ -32,8 +32,8 @@ class ConversionLimitTest inherits QUnit::Test {
         #! values that are refused before V8 writes them out or lists the names of their properties
         const Unbuilt = (
             "unbuilt-string", "unbuilt-string-object", "unbuilt-string-object-names", "unbuilt-prototype",
-            "unbuilt-proxy", "unbuilt-holes", "unbuilt-error-string", "unbuilt-error-message", "unbuilt-error-stack",
-            "unbuilt-event",
+            "unbuilt-proxy", "unbuilt-list-prototype", "unbuilt-list-proxy", "unbuilt-chain", "unbuilt-holes",
+            "unbuilt-error-string", "unbuilt-error-message", "unbuilt-error-stack", "unbuilt-event",
         );
 
         #! calls that are made while the process server runs
@@ -55,6 +55,9 @@ class ConversionLimitTest inherits QUnit::Test {
 
         #! data below the default limit, which is refused with a smaller one
         const TenantLimited = ("ok-list", "event-checkpoint-below", "poll-position-below");
+
+        #! the objects of a chain of prototypes whose names are listed for one value
+        const MaxNameObjects = 10000;
 
         #! the memory in MiB that a refused call can use: the limit, one copy of a large part, and the program
         const MaxMemory = 700;
@@ -85,6 +88,52 @@ globalThis.trapped = (v, f) => new Proxy(v, Object.fromEntries(['get', 'getOwnPr
     'has', 'ownKeys'].map((name) => [name, (...args) => { f(name); return Reflect[name](...args); }])));
 globalThis.endHoles = (n) => { const l = [1]; l.length = n; return {l}; };
 globalThis.namedList = (n) => { const l = [1]; l[text(n)] = 1; return {l}; };
+globalThis.derivedList = (n) => Object.create(new Array(n).fill(1));
+globalThis.proxiedList = (n) => new Proxy(new Array(n).fill(1), {});
+globalThis.chain = (n) => { let o = Object.create(null); while (--n) { o = Object.create(o); } return o; };
+globalThis.proxies = (n) => { let o = Object.create(null); while (n--) { o = new Proxy(o, {}); } return o; };
+globalThis.classes = (n) => { let c = class { constructor() { this.a = 1; } }; while (--n) { c = class extends c {}; }
+    return new c(); };
+// a Proxy with a trap for its names
+globalThis.ownKeys = (o, f) => new Proxy(o, {ownKeys(target) { return f(target) ?? Reflect.ownKeys(target); },
+    getOwnPropertyDescriptor: () => ({'value': 1, 'enumerable': true, 'configurable': true}), get: () => 1});
+globalThis.manyNames = (n) => ownKeys({}, () => Array.from({'length': n}, (v, i) => 'k' + i));
+globalThis.readNames = (n, f) => new Proxy({}, {ownKeys: () => Array.from({'length': n}, (v, i) => 'k' + i),
+    getOwnPropertyDescriptor() { f(); return {'value': 1, 'enumerable': true, 'configurable': true}; }});
+globalThis.newNames = () => { let n = 0; return ownKeys({}, () => ['k' + n++]); };
+globalThis.growing = () => { const next = () => ownKeys(Object.create(null),
+    (target) => { Object.setPrototypeOf(target, next()); }); return next(); };
+globalThis.lateCycle = () => { const p = ownKeys(Object.create(null),
+    (target) => { Object.setPrototypeOf(target, Object.create(p)); }); return p; };
+globalThis.failing = () => ownKeys({}, () => { throw new Error('the trap'); });
+globalThis.stopping = (n, f) => { let o = null;
+    while (n--) { o = ownKeys(Object.create(o), () => { f(); }); } return o; };
+globalThis.trapChain = (n) => { let top; const p = new Proxy({}, {getPrototypeOf: () => top}); top = p;
+    while (n--) { top = Object.create(top); } return p; };
+const hidden = (o, k) => Object.defineProperty(o, k, {'value': 1, 'enumerable': false, 'configurable': true});
+class A { constructor() { this.z = 1; this.a = 2; } m() {} get g() { return 1; } }
+class B extends A { constructor() { super(); this.b = 3; } }
+function Old() { this.own = 1; }
+Old.prototype.shared = 1;
+Old.prototype.own = 2;
+const objects = {
+    'record': () => ({'b': 1, 'a': 2, '2': 1, '1': 2}), 'class': () => new B(), 'function': () => new Old(),
+    'names twice': () => Object.setPrototypeOf({'a': 1, '0': 1}, {'b': 2, 'a': 3, '0': 2, '5': 1}),
+    'hidden name': () => hidden(Object.create({'h': 1, 'i': 1}), 'h'),
+    'symbol': () => ({[Symbol('s')]: 1, 't': 2}), 'array': () => Object.create([1, 2]),
+    'bytes': () => Object.setPrototypeOf({'k': 1}, new Uint8Array([7, 8])),
+};
+const wraps = {
+    'object': (o) => o, 'Proxy': (o) => new Proxy(o, {}), 'Proxy of a Proxy': (o) => new Proxy(new Proxy(o, {}), {}),
+    'Proxy as prototype': (o) => Object.create(new Proxy(o, {})),
+    'Proxy below names': (o) => Object.setPrototypeOf({'top': 1, 'a': 1, '0': 1}, new Proxy(o, {})),
+    'hidden above a Proxy': (o) => hidden(Object.create(new Proxy(o, {})), 'a'),
+};
+globalThis.objectNames = () => Object.keys(objects).join();
+globalThis.wrapNames = () => Object.keys(wraps).join();
+globalThis.honest = (object, wrap) => wraps[wrap](objects[object]());
+globalThis.forIn = (object, wrap) => { const l = []; for (const k in honest(object, wrap)) { l.push(k); }
+    return l.join(); };
 globalThis.cycle = () => { const o = {}; const p = new Proxy(o, {}); Object.setPrototypeOf(o, p); return p; };
 globalThis.revoked = () => { const r = Proxy.revocable({}, {}); r.revoke(); return {'a': 1, 'p': r}; };
 globalThis.scriptName = (n) => new Function('throw 1;\\n//# sourceURL=' + text(n))();
@@ -106,6 +155,10 @@ globalThis.types = () => ({'s': 'ab', 'i': 1, 'f': 1.5, 'b': true, 'n': null, 'd
             addTestCase("exactly the limit is converted: " + i.key, \exactTest(), (i.key, i.value));
         }
         addTestCase("objects whose names cannot be listed", \namesTest());
+        addTestCase("the names are those that V8 lists", \honestTest());
+        addTestCase("the objects whose names are listed are counted", \chainTest());
+        addTestCase("the names are listed once for each object", \ownKeysTest());
+        addTestCase("the end of the program ends the listing", \stopTest());
         addTestCase("a list of JavaScript objects is converted together", \listTest());
         addTestCase("the size of data", \sizeTest());
         foreach string name in (Refused) {
@@ -114,6 +167,7 @@ globalThis.types = () => ({'s': 'ab', 'i': 1, 'f': 1.5, 'b': true, 'n': null, 'd
         foreach string name in (Unbuilt) {
             addTestCase("over the limit: " + name, \refusedTest(), (name, MaxUnbuiltMemory));
         }
+        addTestCase("a Proxy that gives its own prototype", \boundedTest(), "unbuilt-trap-chain");
         foreach string name in (WithServer) {
             addTestCase("over the limit with the process server: " + name, \serverTest(), name);
         }
@@ -240,6 +294,9 @@ globalThis.types = () => ({'s': 'ab', 'i': 1, 'f': 1.5, 'b': true, 'n': null, 'd
                 return g.derived(g.derived(g.stringObject(n))).toData();
             },
             "Proxy": auto sub (JavaScriptObject g, int n) { return g.proxy(g.proxy(g.bytes(n))).toData(); },
+            "array as a prototype": auto sub (JavaScriptObject g, int n) { return g.derivedList(n).toData(); },
+            "Proxy of an array": auto sub (JavaScriptObject g, int n) { return g.proxiedList(n).toData(); },
+            "names from a trap": auto sub (JavaScriptObject g, int n) { return g.manyNames(n).toData(); },
             "holes at the end": auto sub (JavaScriptObject g, int n) { return g.endHoles(n).toData(); },
             "name in a list": auto sub (JavaScriptObject g, int n) { return g.namedList(n).toData(); },
             "property list of a typed array": auto sub (JavaScriptObject g, int n) {
@@ -270,10 +327,11 @@ globalThis.types = () => ({'s': 'ab', 'i': 1, 'f': 1.5, 'b': true, 'n': null, 'd
         JavaScriptProgram p = getProgram(100000);
         list<string> calls = ();
         code f = sub (string name) { push calls, name; };
-        # the traps are called when the names are listed
+        # the traps are called when the names are listed: "ownKeys" once, and "getPrototypeOf" never
         p.getGlobal().trapped(p.getGlobal().bytes(10), f).toData();
-        assertTrue(inlist("ownKeys", calls));
-        assertTrue(inlist("getPrototypeOf", calls));
+        assertEq(1, (select calls, $1 == "ownKeys").size());
+        assertTrue(inlist("getOwnPropertyDescriptor", calls));
+        assertFalse(inlist("getPrototypeOf", calls));
         assertFalse(p.isTerminated());
         # a value over the limit is refused before
         JavaScriptObject o = p.getGlobal().derived(p.getGlobal().trapped(p.getGlobal().bytes(200000), f));
@@ -306,14 +364,107 @@ globalThis.types = () => ({'s': 'ab', 'i': 1, 'f': 1.5, 'b': true, 'n': null, 'd
         checkRefused(p, name);
     }
 
-    #! V8 raises the error for an object whose names it cannot list, and the program goes on
+    #! V8 or the program raises the error for an object whose names cannot be listed, and the program goes on
     namesTest() {
         JavaScriptProgram p = getProgram();
-        assertThrows("JAVASCRIPT-EXCEPTION", sub () { p.getGlobal().cycle().toData(); });
-        assertFalse(p.isTerminated());
         assertThrows("JAVASCRIPT-EXCEPTION", sub () { p.getGlobal().revoked().p.proxy.toData(); });
         assertFalse(p.isTerminated());
+        assertThrows("JAVASCRIPT-EXCEPTION", "the trap", sub () { p.getGlobal().failing().toData(); });
+        assertThrows("JAVASCRIPT-EXCEPTION", "the trap", sub () {
+            p.getGlobal().derived(p.getGlobal().failing()).toData();
+        });
+        assertFalse(p.isTerminated());
         assertEq("ab", p.getGlobal().types().toData().s);
+    }
+
+    #! a restricted program lists the names itself behind a Proxy: they are those that V8 lists, in the same order
+    honestTest() {
+        JavaScriptProgram p = getProgram();
+        JavaScriptObject restricted = p.getGlobal();
+        JavaScriptProgram unrestricted(Src, "conversion-limit.js");
+        JavaScriptObject v8 = unrestricted.getGlobal();
+        foreach string wrap in (v8.wrapNames().split(",")) {
+            foreach string name in (v8.objectNames().split(",")) {
+                string label = name + ", " + wrap;
+                hash<auto> data = restricted.honest(name, wrap).toData();
+                assertEq(keys v8.honest(name, wrap).toData(), keys data, label);
+                assertEq(v8.honest(name, wrap).toData(){"a", "b", "own", "shared", "i", "0"},
+                    data{"a", "b", "own", "shared", "i", "0"}, label);
+                *list<auto> l = restricted.honest(name, wrap).getPropertyList();
+                assertEq(v8.honest(name, wrap).getPropertyList(), l, label);
+                assertEq((map {$1: True}, l).size(), l.size(), label);
+                if (wrap =~ /^(object|Proxy|Proxy of a Proxy)$/) {
+                    assertEq(restricted.forIn(name, wrap), (keys data).join(","), label);
+                }
+            }
+        }
+    }
+
+    chainTest() {
+        JavaScriptProgram pgm = getProgram();
+        JavaScriptObject g = pgm.getGlobal();
+        assertEq({"a": 1}, g.classes(1000).toData());
+        assertEq({"a": 1}, g.proxy(g.classes(1000)).toData());
+        assertEq({}, g.chain(MaxNameObjects).toData());
+        assertEq({}, g.proxies(100).toData());
+        hash<string, code> tests = {
+            "chain": auto sub (JavaScriptObject g0) { return g0.chain(MaxNameObjects + 1); },
+            "chain behind a Proxy": auto sub (JavaScriptObject g0) { return g0.proxy(g0.chain(MaxNameObjects)); },
+            # each Proxy counts, with its target
+            "Proxy of a Proxy": auto sub (JavaScriptObject g0) { return g0.proxies(MaxNameObjects); },
+            "cycle": auto sub (JavaScriptObject g0) { return g0.cycle(); },
+            # code of the program changes the objects while their names are listed
+            "growing chain": auto sub (JavaScriptObject g0) { return g0.growing(); },
+            "late cycle": auto sub (JavaScriptObject g0) { return g0.lateCycle(); },
+        };
+        foreach hash<auto> i in (tests.pairIterator()) {
+            JavaScriptProgram p = getProgram();
+            string err = "exceeds the program's limit";
+            JavaScriptObject o = i.value(p.getGlobal());
+            assertThrows("JAVASCRIPT-VALUE-ERROR", err, \o.toData(), NOTHING, i.key);
+            checkRefused(p, i.key);
+            p = getProgram();
+            o = i.value(p.getGlobal());
+            assertThrows("JAVASCRIPT-VALUE-ERROR", err, \o.getPropertyList(), NOTHING, i.key);
+            checkRefused(p, i.key);
+        }
+    }
+
+    ownKeysTest() {
+        JavaScriptProgram p = getProgram();
+        JavaScriptObject g = p.getGlobal();
+        # a Proxy that gives another name each time
+        assertEq({"k0": 1}, g.newNames().toData());
+        assertEq({"k0": 1}, g.derived(g.newNames()).toData());
+        assertEq(100, g.manyNames(100).toData().size());
+        # the names are counted while they are read: the refusal comes with the first one over the limit
+        int calls = 0;
+        code f = sub () { ++calls; };
+        assertEq(NOTHING, g.readNames(500, f).toData().k500);
+        assertEq(500, calls);
+        JavaScriptProgram p1 = getProgram(100000);
+        JavaScriptObject o = p1.getGlobal().readNames(2000, f);
+        calls = 0;
+        assertThrows("JAVASCRIPT-VALUE-ERROR", "exceeds the program's limit", \o.toData());
+        checkRefused(p1, "names");
+        assertLt(1000, calls);
+        # a Proxy that gives another prototype than that of its target
+        assertEq({}, g.trapChain(10).toData());
+    }
+
+    stopTest() {
+        JavaScriptProgram p = getProgram();
+        int calls = 0;
+        code f = sub () {
+            if (++calls == 3) {
+                p.terminate();
+            }
+        };
+        JavaScriptObject o = p.getGlobal().stopping(100, f);
+        assertThrows("JAVASCRIPT-PROGRAM-ERROR", \o.toData());
+        assertEq(3, calls);
+        assertTrue(p.isTerminated());
+        assertFalse(p.isOverHeap());
     }
 
     listTest() {
@@ -409,6 +560,13 @@ globalThis.types = () => ({'s': 'ab', 'i': 1, 'f': 1.5, 'b': true, 'n': null, 'd
         # the size is 0 where it is not known
         assertGe(rv.mb, max, sprintf("%y", rv));
         return rv;
+    }
+
+    #! a value whose names take no memory of their own
+    boundedTest(string name) {
+        hash<auto> rv = run(name);
+        assertNothing(rv.err, sprintf("%y", rv));
+        assertGe(rv.mb, MaxUnbuiltMemory, sprintf("%y", rv));
     }
 
     allowedTest(string name, int size) {

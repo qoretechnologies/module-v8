@@ -170,6 +170,9 @@ int JavaScriptProgram::getOverHeapSize() [flags=CONSTANT] {
     also for its holes; data over the limit ends the conversion with
     \c JAVASCRIPT-VALUE-ERROR and terminates the program as a heap check over its cap does (see isOverHeap()).
 
+    The names of an object's properties are counted before they are listed, with those of its prototypes, of which there
+    can be 10000; the prototype of a \c Proxy is that of its target.
+
     One conversion is a value with everything in it, all arguments of a call of %Qore code, or an exception with its
     arguments.  The limit of a restricted program is 256 MiB if it is not set; other programs have none.
 

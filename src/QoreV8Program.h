@@ -133,8 +133,8 @@ DLLLOCAL int64 qore_v8_value_size(const QoreValue v);
 //! an object or a call reference
 #define QORE_V8_OBJECT_SIZE 1400
 
-//! the most Proxy objects that are followed for the names of an object; V8 gives an error for a chain without an end
-#define QORE_V8_MAX_PROXIES (100 * 1024)
+//! the most objects whose names one conversion lists for one value: the value, its prototypes and the targets of Proxies
+#define QORE_V8_MAX_NAME_OBJECTS 10000
 
 //! Counts the levels of the value being converted in the current thread, and checks the thread's stack
 /** A conversion of a list, a hash, an array or an object creates one for each level; a value nested more than
@@ -557,12 +557,22 @@ public:
     DLLLOCAL bool checkConversionString(ExceptionSink* xsink, v8::Local<v8::String> str, int64 overhead = 0,
             int copies = 1);
 
-    //! Checks the names of the properties that an object has for each of its elements, before V8 makes them
-    /** A typed array and a String object have a name for each element, which exists only when the names are listed.
-        V8 lists the names of the prototypes and of the target of a Proxy too, each name once.  Runs no code of the
-        program
+    //! Lists the names of the enumerable properties of an object and of its prototypes for a conversion
+    /** Every object whose names are listed is counted, and the names of its elements are checked before V8 makes them.
+        V8 lists them all at once if none of the objects is a Proxy, as no code of the program runs then.  A Proxy can
+        change the objects after it while its names are listed, so they are read one after the other then, with the
+        result that V8 has: a name is listed once, at the first object that has it, and not if it is not enumerable
+        there.  The prototype of a Proxy is that of its target; its other traps are called
+
+        @param xsink for the exception if the names are over the limit
+        @param context the context
+        @param obj the object
+
+        @return the names; empty if they are over the limit or the program is terminated (\a xsink has the exception), or
+        if V8 raised an exception
     */
-    DLLLOCAL bool checkConversionNames(ExceptionSink* xsink, v8::Local<v8::Object> obj);
+    DLLLOCAL v8::MaybeLocal<v8::Array> getConversionNames(ExceptionSink* xsink, v8::Local<v8::Context> context,
+            v8::Local<v8::Object> obj);
 
     //! Converts a string to a %Qore string; \a overhead is the size of the string without its bytes
     DLLLOCAL QoreStringNode* getQoreString(ExceptionSink* xsink, v8::Local<v8::String> str,
@@ -982,6 +992,28 @@ protected:
 
     //! Terminates the program and raises an exception: the data of a conversion is over the limit; returns false
     DLLLOCAL bool raiseConversionLimit(ExceptionSink* xsink);
+
+    //! The objects of one listing of names
+    struct NameCount {
+        //! the steps from object to object: an object that is reached again counts again
+        int objects = 0;
+        //! the elements of the objects, each of which has a name
+        int64 elements = 0;
+        //! true if one of the objects is a Proxy
+        bool proxy = false;
+    };
+
+    //! Counts an object whose names are listed, and the targets that it has as a Proxy, with their elements
+    /** Runs no code of the program
+
+        @param xsink for the exception
+        @param obj the object; on return the object itself, or the target of the last Proxy if it is a Proxy; empty if
+        the Proxy is revoked
+        @param count the objects counted so far
+
+        @return false if the names are over the limit or the program is terminated; \a xsink has the exception
+    */
+    DLLLOCAL bool checkConversionObject(ExceptionSink* xsink, v8::Local<v8::Object>& obj, NameCount& count);
 
     QoreObject* self = nullptr;
     QoreProgram* qpgm = getProgram();

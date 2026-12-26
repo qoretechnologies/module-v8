@@ -10,6 +10,10 @@ const wide = (n) => "\u4e2d".repeat(n * 1000 * 1000);
 const many = (n, v) => new Array(n).fill(v);
 // a value that is in two others, each of which is in two others, and so on
 const nested = (n, wrap) => { let v = 1; while (n--) { v = wrap(v); } return v; };
+const chain = (n) => { const last = {}; let o = last; while (--n) { o = Object.create(o); }
+    Object.setPrototypeOf(last, new Proxy(o, {})); return o; };
+const trapChain = (n) => { let top; const p = new Proxy({}, {getPrototypeOf: () => top}); top = p;
+    while (n--) { top = Object.create(top); } return p; };
 const error = (mods) => Object.assign(new Error("x"), mods);
 
 const values = {
@@ -36,7 +40,6 @@ const values = {
     "typed-array": () => ({"data": new Uint8Array(32 * MB)}),
     "typed-arrays": () => { const b = new ArrayBuffer(MB); return many(8, 0).map(() => new Uint8Array(b)); },
     "string-object": () => many(4, new String(text(1))),
-    // a getter that makes a new string each time
     // values that need far more memory once they are written out, or their property names are listed
     "unbuilt-string": () => ({"data": wide(500)}),
     "unbuilt-string-object": () => ({"data": new String("x".repeat(10 * 1000 * 1000))}),
@@ -44,6 +47,12 @@ const values = {
     "unbuilt-prototype": () => ({"data": Object.create(new Uint8Array(32 * MB))}),
     "unbuilt-proxy": () => ({"data": new Proxy(new Uint8Array(32 * MB), {})}),
     "unbuilt-holes": () => { const l = []; l.length = 49999999; return {l}; },
+    "unbuilt-list-prototype": () => ({"data": Object.create(many(5000000, 1))}),
+    "unbuilt-list-proxy": () => ({"data": new Proxy(many(5000000, 1), {})}),
+    // prototypes that lead back to the first one, and a Proxy that gives them itself
+    "unbuilt-chain": () => ({"data": chain(3000)}),
+    "unbuilt-trap-chain": () => ({"data": trapChain(3000)}),
+    // a getter that makes a new string each time
     "getter": () => many(200, {get data() { return text(4) + "y"; }}),
 };
 

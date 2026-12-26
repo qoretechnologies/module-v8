@@ -271,12 +271,12 @@ AbstractQoreNode* QoreV8Object::toData(QoreV8ProgramHelper& v8h, v8::Local<v8::V
             return v8h.getProgram()->getQoreValue(v8h.getExceptionSink(), value);
         });
     } else {
-        if (!v8h.getProgram()->checkConversionNames(v8h.getExceptionSink(), obj)) {
-            return nullptr;
-        }
         v8::Local<v8::Array> props;
-        if (obj->GetPropertyNames(v8h.getContext()).ToLocal(&props)) {
+        if (v8h.getProgram()->getConversionNames(v8h.getExceptionSink(), v8h.getContext(), obj).ToLocal(&props)) {
             rv = toHash(v8h, parent, objset, props, props->Length(), plain);
+        } else if (*v8h.getExceptionSink()) {
+            // over the limit
+            return nullptr;
         } else if (!v8h.checkException()) {
             rv = new QoreHashNode(autoTypeInfo);
         }
@@ -313,13 +313,12 @@ QoreListNode* QoreV8Object::getPropertyList(QoreV8ProgramHelper& v8h) {
     v8::Isolate* isolate = v8h.getIsolate();
     v8::EscapableHandleScope handle_scope(isolate);
     QoreV8Program::ConversionHelper ch(*pgm);
-    if (!pgm->checkConversionNames(v8h.getExceptionSink(), obj)) {
-        return nullptr;
-    }
 
-    v8::MaybeLocal<v8::Array> maybe_props = obj->GetPropertyNames(v8h.getContext());
+    v8::MaybeLocal<v8::Array> maybe_props = pgm->getConversionNames(v8h.getExceptionSink(), v8h.getContext(), obj);
     if (maybe_props.IsEmpty()) {
-        v8h.checkException();
+        if (!*v8h.getExceptionSink()) {
+            v8h.checkException();
+        }
         return nullptr;
     }
 

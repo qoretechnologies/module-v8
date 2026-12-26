@@ -538,41 +538,163 @@ bool QoreV8Program::checkConversionString(ExceptionSink* xsink, v8::Local<v8::St
             && checkConversion(xsink, overhead + copies * qore_v8_utf8_length(isolate, str)));
 }
 
-bool QoreV8Program::checkConversionNames(ExceptionSink* xsink, v8::Local<v8::Object> obj) {
-    if (!conversion_limit) {
-        return true;
+bool QoreV8Program::checkConversionObject(ExceptionSink* xsink, v8::Local<v8::Object>& obj, NameCount& count) {
+    // no code of the program has to run in the listing, so that V8 alone would not end it
+    if (raiseTerminated(xsink)) {
+        return false;
     }
-    v8::HandleScope handle_scope(isolate);
 #ifdef DEBUG
     // nothing here runs code of the program: no trap of a Proxy, and no getter
     v8::Isolate::DisallowJavascriptExecutionScope no_js(isolate,
         v8::Isolate::DisallowJavascriptExecutionScope::CRASH_ON_FAILURE);
 #endif
     v8::Local<v8::Value> val = obj;
-    // a chain through a Proxy can lead back to an object in it: V8 ends the listing with an exception then
-    int proxies = 0;
-    while (val->IsObject()) {
-        if (val->IsProxy()) {
-            if (++proxies > QORE_V8_MAX_PROXIES) {
-                break;
-            }
-            // null for a revoked Proxy
-            val = val.As<v8::Proxy>()->GetTarget();
-            continue;
+    while (true) {
+        if (++count.objects > QORE_V8_MAX_NAME_OBJECTS) {
+            // too many objects count as data over the limit, whatever its size
+            conversion_size += conversion_limit + 1;
+            return raiseConversionLimit(xsink);
         }
-        // the names of the elements are the same for all objects in the chain, so they are not added up
-        int64 count = 0;
-        if (val->IsTypedArray()) {
-            count = static_cast<int64>(val.As<v8::TypedArray>()->Length());
-        } else if (val->IsStringObject()) {
-            count = val.As<v8::StringObject>()->ValueOf()->Length();
+        if (!val->IsProxy()) {
+            break;
         }
-        if (count && !checkConversion(xsink, count * QORE_V8_KEY_SIZE)) {
-            return false;
+        count.proxy = true;
+        val = val.As<v8::Proxy>()->GetTarget();
+        if (!val->IsObject()) {
+            // a revoked Proxy: V8 raises the exception when its names are listed
+            obj.Clear();
+            return true;
         }
-        val = qore_v8_get_prototype(val.As<v8::Object>());
     }
+    // an array, a typed array and a String object have a name for each element, which V8 makes when it lists them; the
+    // elements of all objects are added up, as each object is listed
+    if (val->IsArray()) {
+        count.elements += val.As<v8::Array>()->Length();
+    } else if (val->IsTypedArray()) {
+        count.elements += static_cast<int64>(val.As<v8::TypedArray>()->Length());
+    } else if (val->IsStringObject()) {
+        count.elements += val.As<v8::StringObject>()->ValueOf()->Length();
+    }
+    if (!checkConversion(xsink, count.elements * QORE_V8_KEY_SIZE)) {
+        return false;
+    }
+    obj = val.As<v8::Object>();
     return true;
+}
+
+//! Sets the prototype of an object as the next one; there is none after the last object
+static void set_next_object(v8::Isolate* isolate, v8::Global<v8::Object>& next, v8::Local<v8::Object> obj) {
+    next.Reset();
+    if (!obj.IsEmpty()) {
+        v8::Local<v8::Value> proto = qore_v8_get_prototype(obj);
+        if (proto->IsObject()) {
+            next.Reset(isolate, proto.As<v8::Object>());
+        }
+    }
+}
+
+v8::MaybeLocal<v8::Array> QoreV8Program::getConversionNames(ExceptionSink* xsink, v8::Local<v8::Context> context,
+        v8::Local<v8::Object> obj) {
+    if (!conversion_limit) {
+        return obj->GetPropertyNames(context);
+    }
+    v8::EscapableHandleScope handle_scope(isolate);
+    // the next object, held here so that each object has a handle scope of its own
+    v8::Global<v8::Object> next(isolate, obj);
+    NameCount count;
+    while (!next.IsEmpty()) {
+        v8::HandleScope object_scope(isolate);
+        v8::Local<v8::Object> o = next.Get(isolate);
+        if (!checkConversionObject(xsink, o, count)) {
+            return v8::MaybeLocal<v8::Array>();
+        }
+        set_next_object(isolate, next, o);
+    }
+    if (!count.proxy) {
+        v8::Local<v8::Array> props;
+        if (!obj->GetPropertyNames(context).ToLocal(&props)) {
+            return v8::MaybeLocal<v8::Array>();
+        }
+        return handle_scope.Escape(props);
+    }
+
+    v8::Local<v8::Set> names = v8::Set::New(isolate);
+    // the names of the objects before, also those that are not enumerable; an index is a number here
+    v8::Local<v8::Set> seen = v8::Set::New(isolate);
+    v8::Local<v8::String> enumerable = v8::String::NewFromUtf8Literal(isolate, "enumerable");
+    next.Reset(isolate, obj);
+    count = NameCount();
+    while (!next.IsEmpty()) {
+        v8::HandleScope object_scope(isolate);
+        v8::Local<v8::Object> current = next.Get(isolate);
+        v8::Local<v8::Object> o = current;
+        // checked again, as code of the program can have run since
+        if (!checkConversionObject(xsink, o, count)) {
+            return v8::MaybeLocal<v8::Array>();
+        }
+        v8::Local<v8::Array> props;
+        if (!current->GetPropertyNames(context, v8::KeyCollectionMode::kOwnOnly, v8::SKIP_SYMBOLS,
+            v8::IndexFilter::kIncludeIndices).ToLocal(&props)) {
+            return v8::MaybeLocal<v8::Array>();
+        }
+        for (uint32_t i = 0, e = props->Length(); i < e; ++i) {
+            if (raiseTerminated(xsink)) {
+                return v8::MaybeLocal<v8::Array>();
+            }
+            v8::HandleScope name_scope(isolate);
+            v8::Local<v8::Value> name;
+            if (!props->Get(context, i).ToLocal(&name)) {
+                return v8::MaybeLocal<v8::Array>();
+            }
+            v8::Local<v8::Value> id = name;
+            // the names of a Proxy are strings, also those of its elements
+            v8::Local<v8::Uint32> index;
+            if (name->IsString() && name->ToArrayIndex(context).ToLocal(&index)) {
+                id = index;
+            }
+            bool found;
+            if (!seen->Has(context, id).To(&found)) {
+                return v8::MaybeLocal<v8::Array>();
+            }
+            if (found) {
+                continue;
+            }
+            if (seen->Add(context, id).IsEmpty()) {
+                return v8::MaybeLocal<v8::Array>();
+            }
+            bool listed;
+            if (current->IsProxy()) {
+                // undefined if the Proxy says that it does not have the property
+                v8::Local<v8::String> str;
+                v8::Local<v8::Value> desc;
+                v8::Local<v8::Value> flag;
+                if (!name->ToString(context).ToLocal(&str)
+                    || !current->GetOwnPropertyDescriptor(context, str).ToLocal(&desc)
+                    || (desc->IsObject() && !desc.As<v8::Object>()->Get(context, enumerable).ToLocal(&flag))) {
+                    return v8::MaybeLocal<v8::Array>();
+                }
+                listed = !flag.IsEmpty() && flag->IsTrue();
+            } else {
+                v8::PropertyAttribute attributes;
+                if (!current->GetPropertyAttributes(context, name).To(&attributes)) {
+                    return v8::MaybeLocal<v8::Array>();
+                }
+                listed = !(attributes & v8::DontEnum);
+            }
+            if (!listed) {
+                continue;
+            }
+            if (names->Add(context, name).IsEmpty()) {
+                return v8::MaybeLocal<v8::Array>();
+            }
+            if (!checkConversion(xsink, static_cast<int64>(names->Size()) * QORE_V8_KEY_SIZE)) {
+                return v8::MaybeLocal<v8::Array>();
+            }
+        }
+        // read after the names, as V8 does: code of the program can have changed it while they were listed
+        set_next_object(isolate, next, o);
+    }
+    return handle_scope.Escape(names->AsArray());
 }
 
 QoreStringNode* QoreV8Program::getQoreString(ExceptionSink* xsink, v8::Local<v8::String> val, int64 overhead) {
