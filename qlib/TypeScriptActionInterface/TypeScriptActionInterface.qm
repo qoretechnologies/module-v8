@@ -765,6 +765,8 @@ rest_modifiers: {
       action that it names; before, it also registered the other pending actions of the app
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - a block search in an app's table takes search options that all have the same value type, such as a limit alone;
+      before, it was refused with \c RUNTIME-TYPE-ERROR
     - the module requires ConnectionProvider 3.6, RestClient 2.7 and Logger 1.5
     - a redirect of an app's server to another origin does not get the headers that the connection's options
       \c headers and \c ping_headers have, and errors and logs do not show their values (see
