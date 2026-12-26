@@ -1,20 +1,14 @@
 import { TQoreDeleteRecordsFunction } from '@qoretechnologies/ts-toolkit';
-import { getQoreContextRequiredValues } from '../../../../global/helpers';
 import { GoogleSheetsError } from '../../constants';
 import { createGoogleSheetsClient } from '../constants';
-import { extractRowIds, getGoogleSheetsTableIdByName } from './constants';
+import { extractRowIds, getGoogleSheetsRecordCallValues, getGoogleSheetsTableIdByName } from './constants';
 
 export const deleteGoogleSheetsRecords: TQoreDeleteRecordsFunction = async (
   context,
   whereConditions,
   opts
 ) => {
-  const { token, sheet_id } = getQoreContextRequiredValues({
-    context,
-    optionFields: ['sheet_id'],
-    connectionFields: ['token'],
-    ErrorClass: GoogleSheetsError,
-  });
+  const { token, sheet_id } = getGoogleSheetsRecordCallValues(context, opts);
 
   const tableName = opts?.table;
 
@@ -40,7 +34,7 @@ export const deleteGoogleSheetsRecords: TQoreDeleteRecordsFunction = async (
     const requests = sortedRowIds.map((rowId) => ({
       deleteDimension: {
         range: {
-          sheetId: sheet_id,
+          sheetId: Number(sheet_id),
           dimension: 'ROWS',
           startIndex: rowId - 1,
           endIndex: rowId,

@@ -1,7 +1,7 @@
 import { TQoreCreateRecordsFunction } from '@qoretechnologies/ts-toolkit';
-import { getQoreContextRequiredValues, mapColumnFormatToObject } from '../../../../global/helpers';
+import { mapColumnFormatToObject } from '../../../../global/helpers';
 import { GoogleSheetsError } from '../../constants';
-import { getGoogleSheetsTableIdByName } from './constants';
+import { getGoogleSheetsRecordCallValues, getGoogleSheetsTableIdByName } from './constants';
 import { createGoogleSheetsClient } from '../constants';
 
 export const createGoogleSheetsRecords: TQoreCreateRecordsFunction = async (
@@ -9,12 +9,7 @@ export const createGoogleSheetsRecords: TQoreCreateRecordsFunction = async (
   records,
   createOpts
 ) => {
-  const { token, sheet_id } = getQoreContextRequiredValues({
-    context,
-    optionFields: ['sheet_id'],
-    connectionFields: ['token'],
-    ErrorClass: GoogleSheetsError,
-  });
+  const { token, sheet_id } = getGoogleSheetsRecordCallValues(context, createOpts);
 
   const tableName = createOpts?.table;
 

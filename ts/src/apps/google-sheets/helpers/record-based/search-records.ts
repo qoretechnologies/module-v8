@@ -2,22 +2,22 @@ import {
   TQoreSearchRecordsFunction,
   TQoreSearchRecordsIterator,
 } from '@qoretechnologies/ts-toolkit';
-import { getQoreContextRequiredValues, mapObjectToColumnFormat } from '../../../../global/helpers';
+import { mapObjectToColumnFormat } from '../../../../global/helpers';
 import { GoogleSheetsError } from '../../constants';
 import { createGoogleSheetsClient } from '../constants';
-import { columnIndexToLetter, extractRowIds, getGoogleSheetsTableIdByName } from './constants';
+import {
+  columnIndexToLetter,
+  extractRowIds,
+  getGoogleSheetsRecordCallValues,
+  getGoogleSheetsTableIdByName,
+} from './constants';
 
 export const searchGoogleSheetsRecords: TQoreSearchRecordsFunction = async (
   ctx,
   whereConditions,
   opts
 ) => {
-  const { token, sheet_id } = getQoreContextRequiredValues({
-    context: ctx,
-    optionFields: ['sheet_id'],
-    connectionFields: ['token'],
-    ErrorClass: GoogleSheetsError,
-  });
+  const { token, sheet_id } = getGoogleSheetsRecordCallValues(ctx, opts);
 
   const tableName = opts?.table;
 

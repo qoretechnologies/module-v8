@@ -1,8 +1,12 @@
 import { TQoreUpdateRecordsFunction } from '@qoretechnologies/ts-toolkit';
-import { getQoreContextRequiredValues } from '../../../../global/helpers';
 import { GoogleSheetsError } from '../../constants';
 import { createGoogleSheetsClient } from '../constants';
-import { columnIndexToLetter, extractRowIds, getGoogleSheetsTableIdByName } from './constants';
+import {
+  columnIndexToLetter,
+  extractRowIds,
+  getGoogleSheetsRecordCallValues,
+  getGoogleSheetsTableIdByName,
+} from './constants';
 
 export const updateGoogleSheetsRecords: TQoreUpdateRecordsFunction = async (
   context,
@@ -10,12 +14,7 @@ export const updateGoogleSheetsRecords: TQoreUpdateRecordsFunction = async (
   whereConditions,
   opts
 ) => {
-  const { token, sheet_id } = getQoreContextRequiredValues({
-    context,
-    optionFields: ['sheet_id'],
-    connectionFields: ['token'],
-    ErrorClass: GoogleSheetsError,
-  });
+  const { token, sheet_id } = getGoogleSheetsRecordCallValues(context, opts);
 
   const tableName = opts?.table;
 

@@ -1,0 +1,142 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# The function of an app that gives the fields of a table gets the options of the record operation: an app can need one
+# to know the fields, as the sheet of a spreadsheet.  The fields are kept until a call has another value for an option
+# that the app requires.
+%modern
+%no-child-restrictions
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%exec-class TableRecordOptionsTest
+
+class TableRecordOptionsTest inherits QUnit::Test {
+    public {
+        #! The app of the test
+        const App = "qore-test-table-options";
+
+        #! The app's catalogue; the functions return what they get, and the fields of a sheet are its own
+        const Catalogue = "var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\nlet types = [];\nlet calls = [];\n"
+            "exports.takeTypes = () => { const rv = types; types = []; return rv; };\n"
+            "exports.takeCalls = () => { const rv = calls; calls = []; return rv; };\n"
+            "const options = {sheet: {type: 'string', required: true, display_name: 'Sheet', short_desc: 'Sheet', "
+            "desc: 'Sheet'}, limit: {type: 'int', required: false, display_name: 'Limit', short_desc: 'Limit', "
+            "desc: 'Limit'}};\n"
+            "const any = {type_code: 'any', type: 'any'};\n"
+            "const expressions = {'==': {type: 'operator', subtype: 'logic-operator', name: '==', display_name: '==', "
+            "short_desc: '==', desc: '==', symbol: '==', roles: ['search'], args: [any, any], varargs: false, "
+            "return_type: 'bool'}};\n"
+            "exports.actionsCatalogue = {registerAppActions: (api) => {\n"
+            "  api.registerApp({name: '" + App + "', display_name: 'Test', short_desc: 'Test', desc: 'Test', "
+            "groups: ['Other'], logo: 'PHN2Zy8+', logo_file_name: 't.svg', logo_mime_type: 'image/svg+xml',\n"
+            "    get_table_list: async () => ['items'],\n"
+            "    get_record_type: async (ctx, table) => {\n"
+            "      const sheet = ctx?.opts?.sheet;\n"
+            "      types.push(`${table} ${sheet ?? 'none'} ${ctx?.opts?.limit ?? 'none'}`);\n"
+            "      if (sheet === undefined) { throw new Error('no sheet'); }\n"
+            "      return {type: 'hash', fields: {['field-' + sheet]: {type: 'string', required: false, "
+            "display_name: 'Field', short_desc: 'Field', desc: 'Field'}}};\n"
+            "    },\n"
+            "    search_records: async () => async () => undefined,\n"
+            "    create_records: async (ctx, recs, opts) => { calls.push('create ' + opts?.sheet); return recs; },\n"
+            "    expressions, search_options: options, create_options: options});\n"
+            "}};\n";
+    }
+
+    private {
+        #! The pool of the catalogue
+        JavaScriptProgramPool pool;
+    }
+
+    constructor() : QUnit::Test("TableRecordOptions", "1.0", \ARGV) {
+        addTestCase("the options of a record operation", \optionsTest());
+        addTestCase("another sheet", \otherSheetTest());
+        addTestCase("a call without the option", \missingTest());
+        addTestCase("the options of the call", \callTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        pool = new JavaScriptProgramPool(Catalogue, App + ".js", sub (V8::JavaScriptProgram pgm) {});
+        exports().actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+    }
+
+    optionsTest() {
+        # every way to ask for the fields passes on the options of the operation
+        hash<string, code> ways = {
+            "create": *list<string> sub (AbstractDataProvider p, hash<auto> opts) {
+                return keys p.getCreateRecordTypeWithOptions(NOTHING, opts);
+            },
+            "options": *list<string> sub (AbstractDataProvider p, hash<auto> opts) {
+                return keys p.getRecordTypeWithOptions(opts);
+            },
+            "options for an update": *list<string> sub (AbstractDataProvider p, hash<auto> opts) {
+                return keys p.getUpdateRecordTypeWithOptions(opts);
+            },
+        };
+        foreach hash<auto> way in (ways.pairIterator()) {
+            AbstractDataProvider p = table();
+            assertEq(("field-a",), way.value(p, {"sheet": "a", "limit": 5}), way.key);
+            assertEq(("items a 5",), take("takeTypes"), way.key);
+            # the same sheet: the app is not asked again, also if another option has changed
+            assertEq(("field-a",), way.value(p, {"sheet": "a", "limit": 6}), way.key + ", again");
+            assertEq((), take("takeTypes"), way.key + ", again");
+        }
+    }
+
+    otherSheetTest() {
+        AbstractDataProvider p = table();
+        assertEq(("field-a",), keys p.getCreateRecordTypeWithOptions(NOTHING, {"sheet": "a"}));
+        assertEq(("field-b",), keys p.getCreateRecordTypeWithOptions(NOTHING, {"sheet": "b"}));
+        assertEq(("field-b",), keys p.getRecordTypeWithOptions({"sheet": "b"}));
+        assertEq(("items a none", "items b none"), take("takeTypes"));
+        # the option of the operation is the one that counts
+        assertEq(("field-a",), keys p.getCreateRecordTypeWithOptions({"sheet": "b"}, {"sheet": "a"}));
+        assertEq(("items a none",), take("takeTypes"));
+    }
+
+    missingTest() {
+        AbstractDataProvider p = table();
+        assertThrows("JAVASCRIPT-ASYNC-ERROR", "no sheet", \p.getRecordTypeWithOptions());
+        assertEq(("items none none",), take("takeTypes"));
+        # the failure is not kept, and a later call without the option uses the fields that are known
+        assertEq(("field-a",), keys p.getCreateRecordTypeWithOptions(NOTHING, {"sheet": "a"}));
+        assertEq(("field-a",), keys p.getRecordTypeWithOptions());
+        assertEq(("field-a",), keys p.getRecordType());
+        # the create options are checked first
+        assertThrows("CREATE-OPTION-ERROR", "sheet", \p.getCreateRecordTypeWithOptions());
+        assertEq(("items a none",), take("takeTypes"));
+    }
+
+    callTest() {
+        AbstractDataProvider p = table();
+        p.createRecordsBulk({"field-a": ("x", "y")}, {"sheet": "a"});
+        assertEq(("create a",), take("takeCalls"));
+        # one record: the option is there as well
+        p.createRecord({"field-b": "x"}, {"sheet": "b"});
+        assertEq(("create b",), take("takeCalls"));
+        # negative: the app is not called without the required option
+        assertThrows("CREATE-RECORD-ERROR", "sheet", \p.createRecord(), {"field-a": "x"});
+        assertEq((), take("takeCalls"));
+    }
+
+    #! Returns a new provider for the table
+    private AbstractDataProvider table() {
+        take("takeTypes");
+        take("takeCalls");
+        return TypeScriptActionInterface::getAppDataProvider(App).getChildProviderPath("tables/items");
+    }
+
+    #! Returns what the app's functions recorded since the last call
+    private list<auto> take(string function) {
+        return map $1, call_object_method(exports(), function);
+    }
+
+    private object exports() {
+        return pool.getProgram().getGlobal().exports;
+    }
+}

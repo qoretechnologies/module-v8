@@ -1,9 +1,26 @@
 import {
+  TQoreAppActionFunctionContext,
   TQoreSearchRecordsValue,
   TQoreSearchRecordsWhereConditions,
 } from '@qoretechnologies/ts-toolkit';
 import { createGoogleDriveClient } from '../../../google-drive/helpers/constants';
+import { getQoreContextRequiredValues } from '../../../../global/helpers';
 import { GoogleSheetsError } from '../../constants';
+
+/**
+ * Returns the token of the connection and the sheet of a call for records: the options of the call are an argument of
+ * their own, they are not in the context
+ */
+export const getGoogleSheetsRecordCallValues = (
+  context: TQoreAppActionFunctionContext | undefined,
+  opts: Record<string, any> | undefined
+): { token: string; sheet_id: string } =>
+  getQoreContextRequiredValues({
+    context: context && { ...context, opts: { ...context.opts, ...opts } },
+    optionFields: ['sheet_id'],
+    connectionFields: ['token'],
+    ErrorClass: GoogleSheetsError,
+  });
 
 export const getGoogleSheetsTableNameToIdMap = async (
   token: string
