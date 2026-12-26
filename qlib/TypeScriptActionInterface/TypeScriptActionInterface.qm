@@ -753,6 +753,10 @@ rest_modifiers: {
     @section typescriptactioninterfaceupcoming Upcoming release
     - a connection or a data provider that code whose sandbox has an isolation domain creates is a tenant's, also if the
       sandbox allows uncontrolled APIs (see @ref typescriptactioninterface_connection_owner)
+    - the process server and its further child processes are started with the rights of the module, not with those of
+      the code whose call needs them: a call of code that may not control processes can start them on demand if the
+      code is that of the host's main system.  If the start fails, such code gets the error's code and a fixed text;
+      the reason is in the module's log
     - the code of a host's main system that a sandbox governs can call the actions of the apps and search their tables
       directly again, also if its parse options do not allow process control; the code of a tenant cannot (see
       @ref typescriptactioninterface_tenants)

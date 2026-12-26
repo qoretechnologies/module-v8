@@ -1,0 +1,566 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# The process server that starts on demand is started by a thread of the module, not by the code whose call needs it: a
+# call of the main system's sandboxed code gets it too, and what the start creates serves every caller
+# (TsaiProcessState::waitForServer())
+%modern
+%no-child-restrictions
+
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%requires Logger
+%requires ConnectionProvider
+%requires DataProvider
+%requires v8
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+%exec-class HostServerStartTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! Keeps the messages of the module's log
+class CaptureAppender inherits LoggerAppenderWithLayout {
+    private {
+        list<string> lines = ();
+        Mutex m();
+    }
+
+    constructor() : LoggerAppenderWithLayout("capture", new LoggerLayoutPattern("%m")) {
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG) {
+            AutoLock al(m);
+            lines += params;
+        }
+    }
+
+    #! Returns the lines that match a pattern
+    list<string> get(string pattern) {
+        AutoLock al(m);
+        return (map $1, lines, regex($1, pattern)) ?? ();
+    }
+
+    clear() {
+        AutoLock al(m);
+        lines = ();
+    }
+}
+
+#! Gives the events that it gets to the test
+class EventObserver inherits DataProvider::Observer {
+    public {
+        Queue q();
+    }
+
+    update(string event_id, hash<auto> data_) {
+        if (exists data_.pid) {
+            q.push(data_.pid);
+        }
+    }
+}
+
+class HostServerStartTest inherits QUnit::Test {
+    private {
+        #! the options of a service's program: no process control
+        const ServiceOptions = PO_MODERN | PO_REQUIRE_OUR | PO_NO_TOP_LEVEL_STATEMENTS | PO_NO_THREAD_CONTROL
+            | PO_NO_PROCESS_CONTROL | PO_NO_INHERIT_USER_FUNC_VARIANTS | PO_NO_INHERIT_GLOBAL_VARS
+            | PO_NO_INHERIT_USER_CLASSES | PO_NO_INHERIT_USER_HASHDECLS | PO_ALLOW_WEAK_REFERENCES
+            | PO_NO_INHERIT_PROGRAM_DATA;
+
+        const CallerCode = "
+hash<auto> sub attempt(code c) {
+    try {
+        return {'v': c()};
+    } catch (hash<ExceptionInfo> ex) {
+        return {'err': ex.err, 'desc': ex.desc, 'arg': ex.arg, 'next': ex.next.err};
+    }
+}
+hash<auto> sub call(DataProvider::AbstractDataProvider prov) {
+    return attempt(auto sub () { return prov.doRequest({}); });
+}
+hash<auto> sub callHost(code host, DataProvider::AbstractDataProvider prov) {
+    return attempt(auto sub () { return host(prov); });
+}
+hash<auto> sub create(hash<auto> config) {
+    return attempt(auto sub () {
+        TypeScriptActionInterface::TypeScriptAppRestConnection c(config);
+        return c.getRealOptions().where;
+    });
+}
+";
+
+        const App = "host-start";
+
+        #! starts a child process of the module: fails or waits if the test wants it, and counts the starts
+        /** A Qore script, as the module runs it with the interpreter in debug mode */
+        const Wrapper = "#!/usr/bin/env qore
+%%modern
+%%exec-class Start
+class Start {
+    constructor() {
+        string dir = '%s';
+        File f();
+        f.open2(dir + '/starts', O_WRONLY | O_APPEND);
+        f.write('x');
+        f.close();
+        if (is_file(dir + '/fail')) {
+            exit(1);
+        }
+        if (hstat(dir + '/began')) {
+            f.open2(dir + '/began', O_WRONLY);
+            f.write('x');
+            f.close();
+            ReadOnlyFile::readTextFile(dir + '/go');
+        }
+        # the same process goes on as the module's program
+        exec('qore --enable-debug %s ' + ARGV.join(' '));
+    }
+}
+";
+
+        #! a program that ends while a thread waits for the start of the server
+        const EndingProgram = "#!/usr/bin/env qore
+%%modern
+%%prepend-module-path '%s'
+%%requires TypeScriptActionInterface
+%%exec-class Ending
+class Ending {
+    constructor() {
+        TypeScriptActionInterface::startServerOnDemand();
+        background sub () {
+            try {
+                printf(\"started %%y\\n\", TypeScriptActionInterface::startServer());
+            } catch (hash<ExceptionInfo> ex) {
+                printf(\"waiter: %%s\\n\", ex.err);
+            }
+            flush();
+        }();
+        # until the test says that the start is held
+        stdin.readLine();
+    }
+}
+";
+
+        TmpDir dir();
+        JavaScriptProgramPool pool;
+        CaptureAppender log();
+
+        #! by the kind of the caller
+        hash<string, Program> callers;
+        SandboxManager service_sm;
+    }
+
+    constructor() : QUnit::Test("host-server-start", "1.0", \ARGV) {
+        Logger logger("test", LoggerLevel::getLevelInfo());
+        log.open();
+        logger.addAppender(log);
+        DataProvider::setGlobalLogger(logger);
+        catalogue();
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) { return NOTHING; });
+        TenantActionRunner::setTrustedCallSandbox(*SandboxManager sub (AbstractConnection conn, *string tenant) {
+            return NOTHING;
+        });
+        service_sm = sandbox();
+        callers = {
+            "a service": caller(ServiceOptions, service_sm),
+            "code without a sandbox": caller(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS),
+            "a workspace": caller(ServiceOptions, sandbox("a", False)),
+            "a workspace whose sandbox allows uncontrolled APIs": caller(ServiceOptions, sandbox("b")),
+        };
+
+        list<string> hosts = ("a service", "code without a sandbox");
+        foreach string first in (hosts) {
+            string second = first == hosts[0] ? hosts[1] : hosts[0];
+            addTestCase(sprintf("the first call is one of %s, then one of %s", first, second), \firstTest(),
+                (first, second));
+            addTestCase(sprintf("the first call of %s is the post-auth function of a connection", first),
+                \postAuthTest(), (first, second));
+            addTestCase(sprintf("the first call of %s goes through a function of the host that runs as trusted code",
+                first), \trustedTest(), (first, second));
+            addTestCase(sprintf("a function of the host that runs as trusted code starts an event source for %s", first),
+                \eventTest(), first);
+            addTestCase(sprintf("%s needs a further child process", first), \furtherTest(), first);
+            addTestCase(sprintf("the child process of %s has ended", first), \endedTest(), first);
+            addTestCase(sprintf("the server is stopped and started again by a call of %s", first), \againTest(), first);
+            addTestCase(sprintf("a start for %s fails, then one works", first), \failedTest(), (first, second));
+        }
+        foreach string name in (keys callers) {
+            if (name =~ /workspace/) {
+                addTestCase(sprintf("the first call is one of %s", name), \workspaceTest(), name);
+            }
+        }
+        addTestCase("callers at the same time wait for one start", \sameTimeTest());
+        foreach string func in ("call", "create") {
+            string what = func == "call" ? "a caller" : "a caller that creates a connection";
+            addTestCase(what + " is cancelled while it waits for the start", \stoppedTest(), (False, func));
+            addTestCase(what + " is interrupted while it waits for the start", \stoppedTest(), (True, func));
+        }
+        addTestCase("the process ends while a caller waits for the start", \endTest());
+        set_return_value(main());
+    }
+
+    private catalogue() {
+        string script = dir.path + DirSep + "catalogue.js";
+        string source = "exports.actionsCatalogue = {registerAppActions: (api) => {
+    const fs = require('fs');
+    const where = () => { try { require('child_process'); return 'full'; } catch (e) { return 'restricted'; } };
+    const app = '" + App + "';
+    const base = (name, more) => ({name, display_name: 'A', short_desc: 'A', desc: 'A', groups: ['Other'],
+        logo: 'PHN2Zy8+', logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml',
+        rest: {data: 'json', url: 'https://127.0.0.1'}, ...more});
+    api.registerApp(base(app, {}));
+    const action = (name, api_function, more) => api.registerAction({app, action: name, display_name: name,
+        short_desc: name, desc: name, ...(more || {action_code: 2, api_function})});
+    action('quick', async () => ({where: where(), pid: process.pid}));
+    action('busy', async () => {
+        fs.writeFileSync('" + dir.path + "/in', 'x');
+        fs.readFileSync('" + dir.path + "/out');
+        return {where: where(), pid: process.pid};
+    });
+    action('event', undefined, {action_code: 1, event_info: {desc: 'e', type: {type: 'hash', fields: {pid: {
+        type: 'int', display_name: 'p', short_desc: 'p', desc: 'p'}}}}, event_function: async (ctx, emit, isStopped) => {
+            emit({pid: process.pid});
+            while (!isStopped()) { await new Promise((resolve) => setTimeout(resolve, 10)); }
+        }});
+    action('ends', async () => { process.kill(process.pid, 'SIGKILL'); });
+    api.registerApp(base(app + '-auth', {rest_modifiers: {
+        options: {where: {type: 'string', display_name: 'w', short_desc: 'w', desc: 'w'}},
+        set_options_post_auth: async () => ({where: where() + ' ' + process.pid}),
+    }}));
+    api.registerAction({app: app + '-auth', action: 'quick', display_name: 'q', short_desc: 'q', desc: 'q',
+        action_code: 2, api_function: async () => ({})});
+}};
+";
+        write(script, source, 0600);
+        mkdir(dir.path + "/bin");
+        write(dir.path + "/bin/ts-proxy", sprintf(Wrapper, dir.path, get_script_dir() + "/../bin/ts-proxy"), 0700);
+        write(dir.path + "/starts", "", 0600);
+        map mkfifo(dir.path + "/" + $1), ("in", "out");
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("PATH", dir.path + "/bin:" + getenv("PATH"));
+        pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + source, script, sub (V8::JavaScriptProgram pgm) {
+            pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+        });
+        TenantActionRunner::setCatalogue(script, (dir.path,), pool);
+        map TypeScriptActionInterface::initApp($1, True), (App, App + "-auth");
+    }
+
+    private write(string path, string text, int mode) {
+        File f();
+        f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, mode);
+        f.write(text);
+    }
+
+    private SandboxManager sandbox(*string domain, bool trusted = True) {
+        SandboxManager rv();
+        rv.setNetworkDefaultPolicy(True);
+        rv.setFilesystemDefaultPolicy(True);
+        rv.setUncontrolledApiPolicy(trusted);
+        if (domain) {
+            rv.setIsolationDomain(domain);
+        }
+        return rv;
+    }
+
+    private Program caller(int options, *SandboxManager sm) {
+        Program rv(options);
+        rv.loadModule("DataProvider");
+        rv.loadModule("TypeScriptActionInterface");
+        rv.parse(CallerCode, "caller");
+        if (sm) {
+            rv.setSandboxManager(sm);
+        }
+        return rv;
+    }
+
+    #! No server runs, and the next call starts it
+    globalSetUp() {
+        TypeScriptActionInterface::startServerOnDemand();
+    }
+
+    setUp() {
+        TypeScriptActionInterface::shutdownServer();
+        write(dir.path + "/starts", "", 0600);
+        log.clear();
+    }
+
+    globalTearDown() {
+        # the thread that starts the server is not kept: the number of threads does not grow with the starts
+        list<int> numbers = ();
+        for (int i = 0; i < 6; ++i) {
+            works("a service");
+            TypeScriptActionInterface::shutdownServer();
+            numbers += num_threads();
+        }
+        # a thread that has done its work can still be counted while it ends
+        assertTrue(numbers.last() - numbers[0] < 3, sprintf("%y", numbers));
+    }
+
+    private AbstractDataProvider provider(string action) {
+        TypeScriptAppRestConnection conn({"name": "host", "url": "tsrest-" + App + "://127.0.0.1",
+            "opts": {"token": "made-up"}});
+        return conn.getDataProvider().getChildProviderPath(action);
+    }
+
+    private hash<auto> call(string who, string action = "quick") {
+        return callers{who}.callFunction("call", provider(action));
+    }
+
+    #! Creates a connection whose app has a post-auth function
+    private hash<auto> create(string who) {
+        return callers{who}.callFunction("create", {"name": "made", "url": "tsrest-" + App + "-auth://127.0.0.1",
+            "sandboxed": False, "opts": {"token": "made-up"}});
+    }
+
+    #! Opens a named pipe in which something else reports; see reported()
+    private File openPipe(string name) {
+        File rv();
+        # for writing as well, so that opening it does not wait
+        rv.open2(dir.path + "/" + name, O_RDWR);
+        return rv;
+    }
+
+    #! Waits until the other side has written to the pipe, and fails if the call has ended instead
+    private reported(File pipe) {
+        assertEq("x", pipe.read(1, 1m), "the call has ended early");
+    }
+
+    #! Makes a call in a thread; its answer is in the queue, and a call that fails says so in the pipe
+    private hash<auto> background_call(string who, string action = "quick", *File pipe,
+            string func = "call") {
+        Queue q();
+        int tid = background sub () {
+            hash<auto> h;
+            try {
+                h = func == "create" ? create(who) : call(who, action);
+            } catch (hash<ExceptionInfo> ex) {
+                h = {"err": ex.err, "desc": ex.desc};
+            }
+            defer_thread_cancel(sub () {
+                if (h.err && pipe) {
+                    pipe.write("e");
+                }
+                q.push(h);
+            });
+        }();
+        return {"q": q, "tid": tid};
+    }
+
+    private int starts() {
+        return ReadOnlyFile::readTextFile(dir.path + "/starts").size();
+    }
+
+    private int works(string who) {
+        hash<auto> h = call(who);
+        assertEq("full", h.v.where, sprintf("%s: %s: %s", who, h.err, h.desc));
+        assertNeq(getpid(), h.v.pid);
+        return h.v.pid;
+    }
+
+    firstTest(string first, string second) {
+        int pid = works(first);
+        # the same child process serves the others
+        assertEq(pid, works(second));
+        assertEq(pid, works(first));
+        assertEq(1, starts());
+    }
+
+    postAuthTest(string first, string second) {
+        foreach string who in ((first, second)) {
+            hash<auto> h = create(who);
+            assertRegex("^full [0-9]+$", h.v ?? "nothing", sprintf("%s: %s: %s", who, h.err, h.desc));
+            assertNeq("full " + getpid(), h.v);
+        }
+        assertEq(1, starts());
+    }
+
+    trustedTest(string first, string second) {
+        code host = SandboxManager::createTrustedBuildCall(\HostServerStartTest::hostRequest());
+        hash<auto> h = callers{first}.callFunction("callHost", host, provider("quick"));
+        assertEq("full", h.v.where, h.err + ": " + h.desc);
+        assertEq(h.v.pid, works(second));
+        assertEq(h.v.pid, works(first));
+        assertEq(1, starts());
+    }
+
+    #! The threads that listen to the child process are started later, during a call of the service
+    eventTest(string who) {
+        works(who);
+        code host = SandboxManager::createTrustedBuildCall(\HostServerStartTest::hostEvent());
+        hash<auto> h = callers{who}.callFunction("callHost", host, provider("event"));
+        assertEq(Type::Int, h.v.type(), h.err + ": " + h.desc);
+        assertNeq(getpid(), h.v);
+        works(who);
+    }
+
+    #! what a function of the host does with an event source when a service calls it
+    private static auto hostEvent(object prov) {
+        EventObserver observer();
+        prov.registerObserver(observer);
+        prov.observersReady();
+        on_exit prov.stopEvents();
+        return observer.q.get(1m);
+    }
+
+    #! what a function of the host does when a service calls it
+    private static auto hostRequest(object prov) {
+        return prov.doRequest({});
+    }
+
+    furtherTest(string who) {
+        int pid = works("a service");
+        File pipe = openPipe("in");
+        hash<auto> busy = background_call("a service", "busy", pipe);
+        # the first child process has the call now
+        reported(pipe);
+        {
+            on_exit write(dir.path + "/out", "x", 0600);
+            assertNeq(pid, works(who));
+            assertEq(2, starts());
+        }
+        assertEq(pid, busy.q.get(1m).v.pid);
+    }
+
+    endedTest(string who) {
+        int pid = works("a service");
+        hash<auto> h = call(who, "ends");
+        assertEq(True, exists h.err);
+        assertNeq(pid, works(who));
+        assertEq(2, starts());
+    }
+
+    againTest(string who) {
+        int pid = works(who);
+        TypeScriptActionInterface::shutdownServer();
+        assertNeq(pid, works(who));
+        assertEq(2, starts());
+    }
+
+    failedTest(string who, string other) {
+        string fail = dir.path + "/fail";
+        write(fail, "", 0600);
+        on_exit unlink(fail);
+        for (int i = 1; i <= 2; ++i) {
+            hash<auto> h = call(who);
+            assertEq(i, starts());
+            assertTrue(exists h.err);
+            assertNeq("INVALID-FUNCTION-ACCESS", h.err);
+            if (who == "a service") {
+                assertEq("the process server could not be started; the reason is in the log",
+                    (h.desc =~ x/^([^(]*[^( ])/)[0]);
+                assertNothing(h.arg);
+                assertNothing(h.next);
+                # the reason of each start is in the log
+                assertEq(i, log.get("the process server could not be started: ").size(), sprintf("%y", log.get(".")));
+            }
+        }
+        unlink(fail);
+        # the failed start has left nothing behind for either of them
+        works(who);
+        works(other);
+        assertEq(3, starts());
+    }
+
+    workspaceTest(string who) {
+        hash<auto> h = call(who);
+        assertTrue(h.err == "INVALID-FUNCTION-ACCESS" || h.err == "TS-TENANT-ERROR", h.err + ": " + h.desc);
+        assertEq(0, starts());
+        works("a service");
+        assertEq(1, starts());
+    }
+
+    sameTimeTest() {
+        list<hash<auto>> l = holdStart(("a service",));
+        l += map background_call($1), ("a service", "code without a sandbox", "a service");
+        go();
+        map assertEq("full", $1.v.where, sprintf("%y", $1)), (map $1.q.get(1m), l);
+        # the first child process belongs to the one server; each caller can have a child process of its own
+        assertEq(1, log.get("Started master listener").size());
+    }
+
+    stoppedTest(bool interrupt, string func) {
+        hash<auto> first = holdStart(("a service",), func)[0];
+        if (interrupt) {
+            service_sm.requestInterrupt();
+        } else {
+            cancel_thread(first.tid);
+        }
+        # ends although the start is still held
+        hash<auto> h = first.q.get(1m);
+        assertEq(interrupt ? "PROGRAM-INTERRUPTED" : "THREAD-CANCELLED", h.err, h.desc);
+        if (interrupt) {
+            service_sm.clearInterrupt();
+        }
+        hash<auto> other = background_call("a service");
+        go();
+        assertEq("full", other.q.get(1m).v.where);
+        assertEq(1, starts());
+    }
+
+    #! The caller gets an error, and the server whose start is under way does not keep the process
+    endTest() {
+        string script = dir.path + "/ending.q";
+        write(script, sprintf(EndingProgram, get_script_dir() + "/../qlib"), 0700);
+        map mkfifo(dir.path + "/" + $1), ("began", "go");
+        File pipe = openPipe("began");
+        Process p("qore", ("--enable-debug", script), {"env": Process::getEnvironment()});
+        on_error p.terminate();
+        reported(pipe);
+        unlink(dir.path + "/began");
+        p.write("end\n");
+        # the start is still held
+        string out;
+        while (out !~ /^(waiter|started).*\n/m && (*string str = p.readStdout(4096, 1m))) {
+            out += str;
+        }
+        assertRegex("(?m)^waiter: TS-SERVER-START-ERROR$", out);
+        go();
+        assertTrue(p.wait(1m), "the process ends");
+        assertEq(0, p.exitCode());
+    }
+
+    #! Makes the calls, and returns when the start that the first one needs has begun, and waits for go()
+    private list<hash<auto>> holdStart(list<string> who, string func = "call") {
+        map mkfifo(dir.path + "/" + $1), ("began", "go");
+        File pipe = openPipe("began");
+        on_error map unlink(dir.path + "/" + $1), ("began", "go");
+        list<hash<auto>> rv = map background_call($1, "quick", pipe, func), who;
+        reported(pipe);
+        # only the start of the first child process waits
+        unlink(dir.path + "/began");
+        return rv;
+    }
+
+    #! Lets the start go on
+    private go() {
+        File f();
+        f.open2(dir.path + "/go", O_WRONLY);
+        f.write("x\n");
+        f.close();
+        unlink(dir.path + "/go");
+    }
+}
+%else
+class HostServerStartTest inherits QUnit::Test {
+    constructor() : Test("host-server-start", "1.0", \ARGV) {
+        addTestCase("missing modules", sub () { testSkip("the json, process or uuid module is missing"); });
+        set_return_value(main());
+    }
+}
+%endif

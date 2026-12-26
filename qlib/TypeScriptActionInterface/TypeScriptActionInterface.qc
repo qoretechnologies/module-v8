@@ -1355,13 +1355,10 @@ TypeScriptActionInterface::registerDiscoveryInventory((
     static bool startServer() [dom=PROCESS_CONTROL] {
         # the server is process-wide (qoretechnologies/qore#6749)
         TsaiProcessState::checkHostScope("start the TypeScript action process server");
-        TsaiProcessState::sm.lock();
-        on_exit TsaiProcessState::sm.unlock();
-
         if (TsaiProcessState::server) {
             return False;
         }
-        TsaiProcessState::startServerIntern();
+        TsaiProcessState::waitForServer(True);
         return True;
     }
 

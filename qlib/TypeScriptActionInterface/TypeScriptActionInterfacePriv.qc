@@ -591,6 +591,11 @@ function setenv(vr, value) {
     too, uses this class.
 */
 class TsaiProcessState {
+    private:internal {
+        #! Starts the process server in a thread of the module, which no code of a caller governs; see waitForServer()
+        static *code server_start = TsaiProcessState::initServerStart();
+    }
+
     public {
         #! The interface that the JavaScript app catalogues register their apps with
         /** @see TypeScriptActionInterface::getInterface()
@@ -627,6 +632,33 @@ class TsaiProcessState {
 
         #! On-demand server flag
         static bool on_demand;
+
+        #! Protects the state of the start in the module's own thread; no call of an app needs it
+        static Mutex start_lock();
+
+        #! Woken when the start has ended
+        static Condition start_cond();
+
+        #! True while the module's own thread starts the server
+        static bool start_running = False;
+
+        #! The number of the last start
+        static int start_no = 0;
+
+        #! The process of the last start
+        static int start_pid = 0;
+
+        #! True if a caller of the next start needs the server also if it does not start on demand
+        static *bool start_always;
+
+        #! True when the process ends
+        static bool start_stopped = False;
+
+        #! The number of the last start after which the server ran
+        static int start_done = 0;
+
+        #! The error of the last start, by its number, if it failed
+        static hash<string, hash<ExceptionInfo>> start_errors();
 
         #! In-process pool for concurrent access without IPC overhead
         static JavaScriptInProcessPool in_process_server;
@@ -863,22 +895,155 @@ class TsaiProcessState {
         if (server) {
             return True;
         }
-        if (!on_demand) {
-            return False;
+        # the host can stop the server again before this thread goes on: the call must not run in the host's process then
+        while (on_demand) {
+            TsaiProcessState::waitForServer();
+            if (server) {
+                return True;
+            }
         }
+        return False;
+    }
 
-        # lock and check everything again in case of contention
+    #! Creates the capability that starts the process server in the module's own thread, and the hook that ends it
+    /** Called when the module is loaded, in the context of the code that loads it
+
+        @return the capability, or @ref NOTHING if that code may not create it
+    */
+    private:internal static *code initServerStart() {
+        try {
+            code start = call_static_method("SandboxManager", "createSystemThreadCall",
+                \TsaiProcessState::serverStartMain());
+            register_exit_hook(\TsaiProcessState::stopServerStart());
+            return start;
+        } catch (hash<ExceptionInfo> ex) {
+            # the main system's sandboxed code can use the process server only after the host has started it
+        }
+    }
+
+    #! Returns @ref True if the next call starts the process server
+    static bool needsServerStart() {
+        return !server && on_demand && !in_process_server && !in_process_on_demand;
+    }
+
+    #! Starts the process server, unless it runs already, and waits until it runs
+    /** The server and its threads would keep the restrictions of the code whose call starts them, also if the call
+        runs as trusted code.  So the module's own thread starts the server, and gets nothing from the caller.  A
+        caller can be cancelled and interrupted while it waits, which does not stop the start.  All callers that wait
+        get the result of the same start; the next call after a failed start tries again.
+
+        @param always @ref False: only if the server starts on demand
+
+        @throw THREAD-CREATION-FAILURE the thread cannot be started
+        @throw TS-SERVER-START-ERROR the process ends, or a call of sandboxed code needs the server and the module
+        cannot start a thread of its own
+
+        A failed start raises its error; for a call of the main system's sandboxed code only the error's code with a
+        fixed text: the reason is in the module's log.
+    */
+    static waitForServer(*bool always) {
+        if (!server_start && !start_stopped) {
+            # the module was loaded by code that may not create the capability
+            if (_ts_host_call || SandboxManager::isSandboxed()) {
+                throw "TS-SERVER-START-ERROR", "the process server cannot be started for sandboxed code";
+            }
+            TsaiProcessState::startServerNow(always);
+            return;
+        }
+        start_lock.lock();
+        on_exit start_lock.unlock();
+        # a child process has none of the threads of its parent
+        if (start_pid != getpid()) {
+            start_pid = getpid();
+            start_running = False;
+        }
+        # the host can stop the server before the caller runs again
+        while (!server && (always || on_demand)) {
+            if (start_stopped) {
+                throw "TS-SERVER-START-ERROR", "the process server was not started: the process ends";
+            }
+            if (!start_running) {
+                TsaiProcessState::startServerThread();
+            }
+            if (always) {
+                start_always = True;
+            }
+            int no = start_no;
+            while (start_running && start_no == no && !start_stopped) {
+                start_cond.wait(start_lock);
+            }
+            if (*hash<ExceptionInfo> ex = start_errors{no}) {
+                if (_ts_host_call || SandboxManager::isSandboxed()) {
+                    throw ex.err, "the process server could not be started; the reason is in the log";
+                }
+                throw ex.err, ex.desc, ex.arg;
+            }
+            # a caller that only asked for the start has got it, also if the server has been stopped since; a call
+            # needs the server and tries again
+            if (always && start_done >= no) {
+                return;
+            }
+        }
+    }
+
+    #! Starts the module's own thread that starts the server; called with @ref start_lock held
+    private:internal static startServerThread() {
+        code start = server_start;
+        ++start_no;
+        start_running = True;
+        on_error start_running = False;
+        start();
+    }
+
+    #! The module's own thread: starts the process server
+    private:internal static serverStartMain() {
+        *hash<ExceptionInfo> err;
+        bool started = False;
+        try {
+            started = TsaiProcessState::startServerNow(remove start_always);
+        } catch (hash<ExceptionInfo> ex) {
+            err = ex;
+            TSAI::error("the process server could not be started: %s", TSAI::getExceptionText(ex));
+        }
+        defer_thread_cancel(\TsaiProcessState::endServerStart(), started, err);
+    }
+
+    #! Tells the waiting callers the result of the start
+    private:internal static endServerStart(bool started, *hash<ExceptionInfo> ex) {
+        {
+            AutoLock al(start_lock);
+            # only the last result is kept: a caller that waited for an older one checks the server again
+            start_errors = ex ? {start_no: ex} : {};
+            if (started) {
+                start_done = start_no;
+            }
+            start_running = False;
+            start_cond.broadcast();
+            if (!start_stopped) {
+                return;
+            }
+        }
+        # started while the process ended
+        TsaiProcessState::shutdownServer();
+    }
+
+    #! Starts the process server in the calling thread, unless it runs already
+    /** @return @ref True if the server runs
+    */
+    private:internal static bool startServerNow(*bool always) {
         sm.lock();
         on_exit sm.unlock();
-        if (server) {
-            return True;
-        }
-        if (on_demand) {
+        if (!server && (always || on_demand)) {
             TsaiProcessState::startServerIntern();
-            return True;
         }
+        return server ? True : False;
+    }
 
-        return False;
+    #! Exit hook: no start begins anymore, and no caller waits
+    private:internal static stopServerStart() {
+        AutoLock al(start_lock);
+        start_stopped = True;
+        start_cond.broadcast();
     }
 
     #! Starts the process server; must be called with the server lock held
@@ -1141,6 +1306,9 @@ class TsaiProcessState {
     }
 }
 }
+
+# set while a call of the main system's sandboxed code runs as trusted code: it gets no details of the host's errors
+thread_local *bool _ts_host_call;
 
 namespace Priv {
 thread_local *bool _app_ignore_dup;

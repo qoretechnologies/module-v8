@@ -866,6 +866,11 @@ public class TenantActionRunner {
         if (call.unlimited) {
             throw ErrorContext, sprintf("%s: events are not available to sandboxed code", call.label);
         }
+        # waited for here, where the caller can be interrupted
+        if (call.type != "search_records" && TsaiProcessState::needsServerStart()
+                && !TenantActionRunner::isTenantSource(src)) {
+            TsaiProcessState::waitForServer();
+        }
         return call_function(host_call, src, call, call_args);
     }
 
@@ -873,6 +878,9 @@ public class TenantActionRunner {
     /** No live object leaves the call: its answer and the argument of its error are plain data
     */
     private:internal static auto execHostCall(*object src, hash<AsyncCallInfo> call, *softlist<auto> args) {
+        *bool host_call_before = _ts_host_call;
+        _ts_host_call = True;
+        on_exit _ts_host_call = host_call_before;
         try {
             if (call.type != "search_records") {
                 return TenantActionRunner::plainData(TypeScriptActionDataProviderBase::execAsyncValueArgs(src, call,
@@ -1253,6 +1261,10 @@ public class TenantActionRunner {
         if (!TenantActionRunner::isHostCode()) {
             throw ErrorContext, "the calling code is not the host's own";
         }
+        # waited for here, where the caller can be interrupted
+        if (TsaiProcessState::needsServerStart()) {
+            TsaiProcessState::waitForServer();
+        }
         return call_function(host_post_auth_call, app, type, args);
     }
 
@@ -1264,6 +1276,9 @@ public class TenantActionRunner {
         if (!call) {
             throw ErrorContext, sprintf("app %y has no function of type %y", app, type);
         }
+        *bool host_call_before = _ts_host_call;
+        _ts_host_call = True;
+        on_exit _ts_host_call = host_call_before;
         return TypeScriptActionDataProviderBase::getAsyncValueArgs(NOTHING, call, args);
     }
 
