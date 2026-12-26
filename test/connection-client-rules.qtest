@@ -146,7 +146,23 @@ class ConnectionClientRulesTest inherits QUnit::Test {
             "a Google action": (GoogleApp, "read", "/items/a"),
         };
 
-        #! set for a child process that runs only sandboxOnlyTest()
+        #! code of a tenant that uses an app
+        const UserCode = MakerCode + HostCode
+            + "\n%requires ConnectionProvider\nauto sub use(hash<auto> config, string action, string way) {\n"
+            "    # the lookup of the scheme starts the app\n"
+            "    ConnectionSchemeCache::getSchemeEx((config.url =~ x/^([^:]+)/)[0]);\n"
+            "    object prov = make(config).getDataProvider().getChildProviderEx(action);\n"
+            "    switch (way) {\n"
+            "        case 'a generic call': return prov.getRestClientForGenericCall().post('/items', {});\n"
+            "        case 'a value list': return prov.getReferenceData('choice');\n"
+            "        case 'a Google action': return prov.doRequest({'id': 'a'});\n"
+            "    }\n"
+            "    return prov.doRequest({});\n}\n";
+
+        #! if the host has set its hooks when a tenant uses an app first
+        const FirstStates = ("hookless", "hooks");
+
+        #! set for a child process that runs only one part: "sandbox", or a state of firstUserTest()
         const PartVar = "CONNECTION_CLIENT_RULES_PART";
 
         HttpServer server;
@@ -168,8 +184,12 @@ class ConnectionClientRulesTest inherits QUnit::Test {
     }
 
     constructor() : Test("ConnectionClientRules", "1.0", \ARGV) {
-        if (ENV{PartVar}) {
-            addTestCase("a host with the sandbox and without the resolver", \sandboxOnlyTest());
+        if (*string part = ENV{PartVar}) {
+            if (part == "sandbox") {
+                addTestCase("a host with the sandbox and without the resolver", \sandboxOnlyTest());
+            } else {
+                addTestCase("the first user of an app", \firstUserTest(), part);
+            }
             set_return_value(main());
             return;
         }
@@ -181,6 +201,7 @@ class ConnectionClientRulesTest inherits QUnit::Test {
             ($1, "TS-TENANT-HOOK-MISSING")), keys ProviderWays;
         map addTestCase("a tenant's app provider without hooks: " + $1, \ownAppTest(),
             ($1, "TS-TENANT-HOOK-MISSING")), keys Ways;
+        map addTestCase("the first user of an app: " + $1, \runPart(), $1), FirstStates;
         addTestCase("a host without a sandbox for its tenants", \noSandboxTest());
         addTestCase("the host sets the sandbox", \setSandboxTest());
         addTestCase("the requests of the host's own connection", \hostTest());
@@ -263,9 +284,22 @@ class ConnectionClientRulesTest inherits QUnit::Test {
     }
     app('client-rules-open', {openapi: %s, external_io: true});
     action('client-rules-open', 'plain', {openapi_path: '/items/POST'});
+    // apps that nobody has used
+    for (const [name, child] of Object.entries(%s)) {
+        if (child === 'read') {
+            app(name, {google_app: {api: 'client-rules-api', resource: 'items'}});
+            action(name, child, {google_action: {resource: 'items/get'}});
+        } else {
+            app(name, {openapi: %s});
+            action(name, child, child === 'plain' ? {openapi_path: '/items/POST'} : {options: {choice: opt('choice', {
+                rest_get_allowed_values: {method: 'GET', path: '/values', values: 'body.values'}})},
+                api_function: async () => ({})});
+        }
+    }
 }};
 ", make_json(path + "schema.json"), make_json({LoginApp: allowed, DeniedLoginApp: denied}),
-            make_json(path + "schema.json"), make_json(secure ?? "none"), make_json(path + "schema.json"));
+            make_json(path + "schema.json"), make_json(secure ?? "none"), make_json(path + "schema.json"),
+            make_json(firstApps()), make_json(path + "schema.json"));
         string script = path + "catalogue.js";
         writeFile(script, source);
         RulesDiscoveryFixture::seed("client-rules-api");
@@ -469,12 +503,17 @@ class ConnectionClientRulesTest inherits QUnit::Test {
 
     #! The hooks can be set only once in a process: another one sets the sandbox and not the resolver
     oneHookTest() {
+        runPart("sandbox");
+    }
+
+    #! Runs a part of the test in a process of its own
+    private runPart(string part) {
         # the interpreter: this one, unless this test runs as an executable that qcc compiled
         string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
             ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
         *string mode = (select QORE_ARGV, $1 =~ /^--exec-mode=/)[0];
         int rc;
-        string out = backquote(sprintf("%s=1 '%s' -b --enable-debug %s '%s' 2>&1", PartVar, qore,
+        string out = backquote(sprintf("%s='%s' '%s' -b --enable-debug %s '%s' 2>&1", PartVar, part, qore,
             mode ? "'" + mode + "'" : "", get_script_path()), \rc);
         assertEq(0, rc, out.substr(-2000));
         assertRegex("1 test case, 1 succeeded", out);
@@ -500,13 +539,7 @@ class ConnectionClientRulesTest inherits QUnit::Test {
     }
 
     noSandboxTest() {
-        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
-            if (conn.name == "failed") {
-                throw "RESOLVER-ERROR", "made to fail";
-            }
-            return conn.name =~ /^own/ ? {"tenant": "a", "connection": conn.name, "conn_opts": conn.getRealOptions()}
-                : NOTHING;
-        });
+        setResolver();
         foreach hash<auto> i in (Ways.pairIterator()) {
             foreach AbstractConnection conn in (connection("own", i.value[0], allowed),
                     maker()[0].callFunction("make", config(i.value[0], allowed))) {
@@ -521,6 +554,16 @@ class ConnectionClientRulesTest inherits QUnit::Test {
     setSandboxTest() {
         setSandbox();
         assertTrue(TenantActionRunner::hasTenantContextResolver());
+    }
+
+    private setResolver() {
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            if (conn.name == "failed") {
+                throw "RESOLVER-ERROR", "made to fail";
+            }
+            return conn.name =~ /^own/ ? {"tenant": "a", "connection": conn.name, "conn_opts": conn.getRealOptions()}
+                : NOTHING;
+        });
     }
 
     private setSandbox() {
@@ -677,6 +720,65 @@ class ConnectionClientRulesTest inherits QUnit::Test {
         assertEq(answer(info), own(allowed), way);
         assertEq((allowed + info[3],), handler.take(), way);
         refused(sub () { own(denied); }, way);
+    }
+
+    #! Returns the name of the app of a case of firstUserTest()
+    private static string firstApp(string state, string way) {
+        return sprintf("%s-first-%s-%s", App, state, replace(way, " ", "-")).lwr();
+    }
+
+    #! Returns the apps of firstUserTest() with their actions
+    private static hash<auto> firstApps() {
+        hash<auto> rv = {};
+        foreach string state in (FirstStates) {
+            map rv{firstApp(state, $1.key)} = $1.value[1], ProviderWays.pairIterator();
+        }
+        return rv;
+    }
+
+    #! The main system uses an action whose app was started by the call of a tenant
+    /** The call registers the app and its actions for every caller; each caller gets a copy of the provider that the
+        registration made.  Runs in a child process: the first tenant that uses a connection starts all apps
+    */
+    firstUserTest(string state) {
+        if (state == "hooks") {
+            setResolver();
+            setSandbox();
+        }
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setFilesystemDefaultPolicy(True);
+        sm.addNetworkDeniedIPRange("127.0.0.2/32");
+        sm.setIsolationDomain("a");
+        Program tenant(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        tenant.parse(UserCode, "tenant");
+        tenant.setSandboxManager(sm);
+        assertTrue(tenant.callFunction("restricted"));
+
+        # nobody has started the apps
+        map assertEq((), DataProviderActionCatalog::getActionsNoInit(firstApp(state, $1)) ?? (), $1),
+            keys ProviderWays;
+        foreach hash<auto> i in (ProviderWays.pairIterator()) {
+            string app = firstApp(state, i.key);
+            string action = i.value[1];
+            auto expected = action == "choose" ? ("one", "two") : "sent";
+            auto rv = tenant.callFunction("use", config(app, allowed), action, i.key);
+            assertEq(expected, action == "choose" ? (map $1.value, rv) : value(rv), i.key);
+            assertEq((allowed + i.value[2],), handler.take(), i.key + ": the tenant");
+            assertTrue(inlist(action, (map $1.action, DataProviderActionCatalog::getActionsNoInit(app))), i.key);
+
+            # the main system's own provider and connection: no rule of the tenant holds
+            int before = governed.getCurrent();
+            foreach string server in (denied, allowed) {
+                AbstractDataProvider prov = connection("host", app, server).getDataProvider()
+                    .getChildProviderEx(action);
+                assertEq(expected, providerCall(i.key, prov), i.key + ": the main system: " + server);
+                assertEq((server + i.value[2],), handler.take(), i.key + ": the main system: " + server);
+            }
+            assertEq(before, governed.getCurrent(), i.key);
+            # and the tenant's rules still hold for the tenant
+            refused(sub () { tenant.callFunction("use", config(app, denied), action, i.key); }, i.key);
+        }
     }
 
     #! The provider is created under the rules, and the host asks it for types and values before the request
