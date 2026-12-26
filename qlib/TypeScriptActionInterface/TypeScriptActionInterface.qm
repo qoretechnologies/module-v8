@@ -767,8 +767,7 @@ rest_modifiers: {
       before, a new title or category cleared the description and the tags, and a new privacy setting or \c forKids
       reset the license, the embedding and the public statistics.  The action reads the video first, so a change that
       somebody else makes between the two requests is overwritten.  An empty list of tags still means that no tags are
-      given.  A change of the privacy setting or of \c forKids can reset the declaration of altered or synthetic
-      content, which YouTube does not return
+      given
     - @b Behaviour @b change: the option \c forKids of the YouTube actions \c update_video_details and \c upload_video
       has an effect now; before, it was sent in a property that only YouTube sets.  An upload without the option sends
       no declaration: the option has no default value \c False any more

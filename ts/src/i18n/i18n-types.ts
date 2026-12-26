@@ -226108,7 +226108,7 @@ export type TranslationFunctions = {
 					 */
 					shortDesc: () => LocalizedString
 					/**
-					 * Update the metadata of an existing YouTube video including title, description, privacy settings, and other properties. Values that are not set are kept, except that a change of the privacy status or of "Made for kids" can reset the declaration of altered or synthetic content, which YouTube does not return
+					 * Update the metadata of an existing YouTube video including title, description, privacy settings, and other properties. Values that are not set are kept
 					 */
 					longDesc: () => LocalizedString
 					options: {
@@ -226122,7 +226122,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Optional new title for the video (leave empty to keep current title)
+							 * Optional new title for the video
 							 */
 							longDesc: () => LocalizedString
 						}

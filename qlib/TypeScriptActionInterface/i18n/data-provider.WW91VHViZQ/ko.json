@@ -1220,8 +1220,8 @@
           "message": "YouTube 동영상 세부정보 업데이트"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.desc": {
-          "source": "Update the metadata of an existing YouTube video including title, description, privacy settings, and other properties. Values that are not set are kept, except that a change of the privacy status or of \"Made for kids\" can reset the declaration of altered or synthetic content, which YouTube does not return",
-          "message": "제목, 설명, 공개 범위 설정 및 기타 속성을 포함한 기존 YouTube 동영상의 메타데이터를 업데이트합니다. 설정하지 않은 값은 유지되지만, 공개 상태나 아동용 설정을 변경하면 변경되었거나 합성된 콘텐츠에 대한 신고가 재설정될 수 있습니다(YouTube는 이 신고를 반환하지 않음)"
+          "source": "Update the metadata of an existing YouTube video including title, description, privacy settings, and other properties. Values that are not set are kept",
+          "message": "제목, 설명, 공개 범위 설정 및 기타 속성을 포함한 기존 YouTube 동영상의 메타데이터를 업데이트합니다. 설정하지 않은 값은 유지됩니다"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -1232,8 +1232,8 @@
           "message": "동영상의 새 제목"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.dGl0bGU.desc": {
-          "source": "Optional new title for the video (leave empty to keep current title)",
-          "message": "동영상의 새 제목(현재 제목을 유지하려면 비워 둠)"
+          "source": "Optional new title for the video",
+          "message": "동영상의 새 제목"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.dmlkZW8.display_name": {
           "source": "Video",

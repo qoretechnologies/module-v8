@@ -1220,8 +1220,8 @@
           "message": "更新 YouTube 影片的詳細資訊"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.desc": {
-          "source": "Update the metadata of an existing YouTube video including title, description, privacy settings, and other properties. Values that are not set are kept, except that a change of the privacy status or of \"Made for kids\" can reset the declaration of altered or synthetic content, which YouTube does not return",
-          "message": "更新現有 YouTube 影片的中繼資料，包含標題、說明、隱私設定及其他屬性。未設定的值會保留，但變更隱私狀態或兒童專屬設定時，可能會重設經變更或合成內容的聲明，因為 YouTube 不會傳回該聲明"
+          "source": "Update the metadata of an existing YouTube video including title, description, privacy settings, and other properties. Values that are not set are kept",
+          "message": "更新現有 YouTube 影片的中繼資料，包含標題、說明、隱私設定及其他屬性。未設定的值會保留"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -1232,8 +1232,8 @@
           "message": "影片的新標題"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.dGl0bGU.desc": {
-          "source": "Optional new title for the video (leave empty to keep current title)",
-          "message": "影片的可選新標題 (留空以保留目前標題)"
+          "source": "Optional new title for the video",
+          "message": "影片的可選新標題"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.dmlkZW8.display_name": {
           "source": "Video",

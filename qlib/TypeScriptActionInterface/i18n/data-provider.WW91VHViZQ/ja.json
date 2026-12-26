@@ -1220,8 +1220,8 @@
           "message": "YouTube動画の詳細を更新します"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.desc": {
-          "source": "Update the metadata of an existing YouTube video including title, description, privacy settings, and other properties. Values that are not set are kept, except that a change of the privacy status or of \"Made for kids\" can reset the declaration of altered or synthetic content, which YouTube does not return",
-          "message": "タイトル、説明、プライバシー設定、その他のプロパティを含む既存のYouTube動画のメタデータを更新します。設定していない値は保持されますが、プライバシー設定または子ども向けの設定を変更すると、改変または合成されたコンテンツの申告がリセットされることがあります（YouTubeはこの申告を返しません）"
+          "source": "Update the metadata of an existing YouTube video including title, description, privacy settings, and other properties. Values that are not set are kept",
+          "message": "タイトル、説明、プライバシー設定、その他のプロパティを含む既存のYouTube動画のメタデータを更新します。設定していない値は保持されます"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -1232,8 +1232,8 @@
           "message": "動画の新しいタイトル"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.dGl0bGU.desc": {
-          "source": "Optional new title for the video (leave empty to keep current title)",
-          "message": "動画のオプションの新しいタイトル（現在のタイトルを保持する場合は空のままにします）"
+          "source": "Optional new title for the video",
+          "message": "動画のオプションの新しいタイトル"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.dmlkZW8.display_name": {
           "source": "Video",
