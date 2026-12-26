@@ -1275,8 +1275,11 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             return map cast<hash<AllowedValueInfo>>($1), l;
         } else if (*hash<RestGetAllowedValuesInfo> ref_rest = romap{type}) {
             checkCallerAccess();
-            if (!rest) {
-                checkRestClient(action_opts);
+            # a request with another address than that of the connection is made with a client of its own, as the
+            # client of the provider is shared by concurrent calls and by calls without the option
+            bool own_client = hasConnectionUpdate(action_opts);
+            if (!own_client && !rest) {
+                checkRestClient();
             }
             string path = ref_rest.path;
             if (action_opts) {
@@ -1293,11 +1296,12 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 hash<auto> info;
                 debug("Retrieving %sreference data with REST for data provider %y type %y: %s %s", rtype, getName(),
                     type, ref_rest.method, ref_rest.path);
+                RestClient client = own_client ? getUpdatedRestClient(action_opts) : rest;
                 on_error rethrow $1.err, sprintf("%s: info: %y", $1.desc, {
                     "request-uri": TypeScriptAppRestConnection::scrubRequestUri(conn, info."request-uri"),
                     "response-uri": TypeScriptAppRestConnection::scrubRequestUri(conn, info."response-uri"),
                 });
-                resp = rest.doRequest(ref_rest.method, path, ref_rest.body, \info, NOTHING, ref_rest.headers);
+                resp = client.doRequest(ref_rest.method, path, ref_rest.body, \info, NOTHING, ref_rest.headers);
             } else {
                 string key = TypeScriptActionDataProviderBase::getKey("rest-" + type, action_opts + {
                     "conn": conn ? conn.getRealOptions() + {"url": conn.real_url, "name": conn.name} : NOTHING,
@@ -1311,11 +1315,12 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     hash<auto> info;
                     debug("Retrieving %sreference data with REST for data provider %y type %y: %s %s", rtype,
                         getName(), type, ref_rest.method, ref_rest.path);
+                    RestClient client = own_client ? getUpdatedRestClient(action_opts) : rest;
                     on_error rethrow $1.err, sprintf("%s: info: %y", $1.desc, {
                         "request-uri": TypeScriptAppRestConnection::scrubRequestUri(conn, info."request-uri"),
                         "response-uri": TypeScriptAppRestConnection::scrubRequestUri(conn, info."response-uri"),
                     });
-                    entry.setValue(rest.doRequest(ref_rest.method, path, ref_rest.body, \info, NOTHING,
+                    entry.setValue(client.doRequest(ref_rest.method, path, ref_rest.body, \info, NOTHING,
                         ref_rest.headers));
                 }
                 resp = entry.getValue();
@@ -1552,17 +1557,43 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     }
 
     #! Check and assign REST client
+    /** @param action_opts the options of the action; not used here: the client is shared by the calls of the provider,
+        and always has the address of the connection (see getUpdatedRestClient())
+    */
     private synchronized checkRestClient(*hash<auto> action_opts) {
         checkCallerAccess();
         if (!rest) {
-            rest = cast<RestClient>(TenantActionRunner::getConnectionClient(conn));
-        }
-        # get connection update options
-        if (action_opts) {
-            checkUpdateRestOptions(rest, action_opts);
+            rest = newRestClient();
         }
     }
 
+    #! Returns a new client of the connection for requests that the module makes itself
+    private:internal RestClient newRestClient() {
+        return cast<RestClient>(TenantActionRunner::getConnectionClient(conn));
+    }
+
+    #! Returns @ref True if the app's \c connection_update_option can give a request with these options another address
+    /** @param action_opts the options of the action, or the request of the action, which can be any value
+    */
+    private bool hasConnectionUpdate(auto action_opts) {
+        return conn && action_opts.typeCode() == NT_HASH
+            && (*hash<auto> cuo = TsaiProcessState::getConnectionUpdateOptions(conn.getAppName()))
+            && exists action_opts{cuo.option};
+    }
+
+    #! Returns a new client of the connection with the address that the options of an action select
+    private:internal RestClient getUpdatedRestClient(hash<auto> action_opts) {
+        # code that may not run the app's code is refused before the login of the connection is renewed
+        TenantActionRunner::checkDispatchAccess();
+        RestClient rv = newRestClient();
+        checkUpdateRestOptions(rv, action_opts);
+        return rv;
+    }
+
+    #! Gives a client the address that the app's \c connection_update_option function returns for the options
+    /** @param rest the client; it must not be shared, as the address holds for the requests with these options only
+        @param action_opts the options of the action
+    */
     private checkUpdateRestOptions(RestClient rest, hash<auto> action_opts) {
         if ((*hash<auto> cuo = TsaiProcessState::getConnectionUpdateOptions(conn.getAppName()))
             && (exists (auto v = action_opts{cuo.option}))) {

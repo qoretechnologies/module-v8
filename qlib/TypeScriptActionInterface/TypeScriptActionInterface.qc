@@ -3122,7 +3122,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                             rest_modifiers.connection_update_option."code".fullType());
                     }
                     conn_update = {
-                        "option": rest_modifiers.connection_update_option,
+                        "option": rest_modifiers.connection_update_option.option,
                         "code": <AsyncCallInfo>{
                             "app": app.name,
                             "type": "conn_update",

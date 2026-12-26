@@ -1,0 +1,363 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# The REST modifier "connection_update_option": the value of an action's option selects the address of the request
+%modern
+%no-child-restrictions
+
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%requires HttpServer
+%requires ConnectionProvider
+%requires DataProvider
+%requires v8
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+%exec-class ConnectionUpdateOptionTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! Records the address and the path of each request
+class AccountHandler inherits AbstractHttpRequestHandler {
+    public {
+        #! if set, a request is answered when this many requests have come
+        *Counter together;
+    }
+
+    private {
+        list<string> requests = ();
+        Mutex m();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        string path = (hdr.path =~ x/^\/?([^?]*)/)[0];
+        {
+            AutoLock al(m);
+            push requests, sprintf("%s/%s", hdr.host, path);
+        }
+        hash<auto> json = {"Content-Type": "application/json"};
+        if (*Counter c = together) {
+            c.dec();
+            if (c.waitForZero(20s)) {
+                return makeResponse(500, make_json({"error": "the other request did not come"}), json);
+            }
+        }
+        return makeResponse(200, make_json(path =~ /values$/ ? {"values": (hdr.host,)} : {"v": hdr.host}), json);
+    }
+
+    list<string> take() {
+        AutoLock al(m);
+        on_exit requests = ();
+        return requests;
+    }
+}
+
+class ConnectionUpdateOptionTest inherits QUnit::Test {
+    private {
+        const App = "update-option";
+        #! an app without the modifier
+        const PlainApp = App + "-none";
+
+        #! the kinds of requests that the module makes itself, with the end of the path
+        const Kinds = {
+            "an action with a schema": "items",
+            "a value list": "values",
+        };
+
+        #! code that a sandbox governs
+        const WorkspaceCode = "auto sub request(object prov, hash<auto> req) { return prov.doRequest(req); }\n"
+            "auto sub values(object prov, hash<auto> req) { return prov.getReferenceData('choice', req); }\n"
+            "bool sub restricted() { return SandboxManager::isRestricted(); }";
+
+        HttpServer server;
+        AccountHandler handler();
+        TmpDir dir();
+        JavaScriptProgramPool pool;
+
+        #! the address of the connection, and those of the accounts; the rules of the workspace deny the last one
+        string own;
+        string one;
+        string two;
+        string denied;
+
+        #! a program with the rules of the workspace
+        Program workspace;
+    }
+
+    constructor() : Test("ConnectionUpdateOption", "1.0", \ARGV) {
+        addTestCase("the address follows the option from the first request on", \addressTest());
+        addTestCase("a request without the option", \withoutOptionTest());
+        addTestCase("an option for which the function returns no address", \noAddressTest());
+        addTestCase("the addresses of requests at the same time", \concurrentTest());
+        addTestCase("a value list that is kept", \keptTest());
+        addTestCase("an app without the modifier", \plainAppTest());
+        addTestCase("the rules of a workspace, in its own code", \workspaceTest(), True);
+        addTestCase("the rules of a workspace, in the host's code", \workspaceTest(), False);
+        addTestCase("the rules of a workspace for the connection's own address", \ownAddressTest());
+        addTestCase("code that may not run the app's code", \accessTest());
+        set_return_value(main());
+    }
+
+    private globalSetUp() {
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("account", handler);
+        own = address("127.0.0.1");
+        one = address("127.0.0.1");
+        two = address("127.0.0.1");
+        denied = address("127.0.0.2");
+
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setFilesystemDefaultPolicy(True);
+        sm.addNetworkDeniedIPRange("127.0.0.2/32");
+        sm.setIsolationDomain("a");
+        workspace = new Program(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        workspace.parse(WorkspaceCode, "workspace");
+        workspace.setSandboxManager(sm);
+
+        string path = dir.path + DirSep;
+        writeFile(path + "schema.json", make_json({"openapi": "3.0.3", "info": {"title": App, "version": "1"},
+            "paths": {"/{account}/items": {"get": {"operationId": "read", "parameters": ({"name": "account",
+                "in": "path", "required": True, "schema": {"type": "string"}},),
+                "responses": {"200": {"description": "ok", "content": {"application/json": {"schema": {
+                    "type": "object", "properties": {"v": {"type": "string"}}}}}}}}}}}));
+        string source = sprintf("exports.actionsCatalogue = {registerAppActions: (api) => {
+    const text = (name) => ({display_name: name, short_desc: name, desc: name});
+    const opt = (name, more) => ({type: 'string', ...text(name), ...more});
+    const register = (name, modifiers) => {
+        api.registerApp({name, ...text(name), groups: ['Other'], logo: 'PHN2Zy8+', logo_file_name: 'test.svg',
+            logo_mime_type: 'image/svg+xml', openapi: %s,
+            rest: {data: 'json', url: 'https://app.example', oauth2_grant_type: 'none'},
+            rest_modifiers: {options: {url: opt('url'), accounts: opt('accounts')}, ...modifiers}});
+        api.registerAction({app: name, action: 'read', ...text('read'), action_code: 2,
+            openapi_path: '/{account}/items/GET'});
+        api.registerAction({app: name, action: 'choose', ...text('choose'), action_code: 2,
+            options: {account: opt('account'), choice: opt('choice', {
+                rest_get_allowed_values: {method: 'GET', path: '/{account}/values', values: 'body.values'}})},
+            api_function: async () => ({})});
+    };
+    register('update-option', {connection_update_option: {option: 'account', code: (ctx) => {
+        const server = JSON.parse(ctx.conn_opts.accounts)[ctx.opts.account];
+        return server ? 'http://' + server : undefined;
+    }}});
+    register('update-option-none', {});
+}};
+", make_json(path + "schema.json"));
+        string script = path + "catalogue.js";
+        writeFile(script, source);
+        pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + source, script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (dir.path,), pool);
+        map TypeScriptActionInterface::initApp($1, True), (App, PlainApp);
+
+        # the connections with the name "own" are the workspace's
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            return conn.name == "own"
+                ? {"tenant": "a", "connection": conn.name, "conn_opts": conn.getRealOptions()}
+                : NOTHING;
+        });
+        TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code run) {
+            return SandboxManager::callGoverned(run, workspace);
+        });
+    }
+
+    private globalTearDown() {
+        if (server) {
+            server.stop();
+        }
+    }
+
+    #! A case that failed can leave requests
+    setUp() {
+        handler.take();
+    }
+
+    private string address(string node) {
+        return sprintf("%s:%d", node, server.addListener(<HttpListenerOptionInfo>{"node": node, "service": 0}).port);
+    }
+
+    private static writeFile(string path, string text) {
+        File f();
+        f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        f.write(text);
+    }
+
+    #! Returns the data provider of a new connection; each one has a token of its own, as value lists are kept
+    /** @param app the app
+        @param name the name of the connection; "own" for one of the workspace
+        @param server the address of the connection
+    */
+    private AbstractDataProvider provider(string app = App, string name = "host", string server = own) {
+        return (new TypeScriptAppRestConnection({"name": name, "url": "tsrest-" + app + "://", "opts": {
+            "token": UUID::get(),
+            "url": "http://" + server,
+            "accounts": make_json({"one": one, "two": two, "denied": denied}),
+        }})).getDataProvider();
+    }
+
+    #! Returns the provider of the action that makes a kind of request
+    private static AbstractDataProvider action(AbstractDataProvider root, string kind) {
+        return root.getChildProviderEx(Kinds{kind} == "items" ? "read" : "choose");
+    }
+
+    #! Makes a request and returns the address that answered it
+    /** @param prov the provider of the action
+        @param kind the kind of request
+        @param account the value of the option
+        @param caller the program that makes the request, if any
+    */
+    private static auto request(AbstractDataProvider prov, string kind, string account, *Program caller) {
+        hash<auto> req = {"account": account};
+        if (Kinds{kind} == "items") {
+            auto rv = caller ? caller.callFunction("request", prov, req) : prov.doRequest(req);
+            return rv.body.v ?? rv.v;
+        }
+        return (caller ? caller.callFunction("values", prov, req) : prov.getReferenceData("choice", req))[0].value;
+    }
+
+    addressTest() {
+        foreach hash<auto> i in (Kinds.pairIterator()) {
+            AbstractDataProvider prov = action(provider(), i.key);
+            foreach hash<auto> a in ({"one": one, "two": two}.pairIterator()) {
+                assertEq(a.value, request(prov, i.key, a.key), i.key);
+                assertEq((sprintf("%s/%s/%s", a.value, a.key, i.value),), handler.take(), i.key);
+            }
+        }
+    }
+
+    withoutOptionTest() {
+        AbstractDataProvider prov = action(provider(), "a value list");
+        assertEq(own, prov.getReferenceData("choice")[0].value);
+        assertEq(one, request(prov, "a value list", "one"));
+        # another set of options, so that the answer is not one that is kept
+        assertEq(own, prov.getReferenceData("choice", {"other": "x"})[0].value);
+        assertEq(own, handler.take().last().split("/")[0]);
+    }
+
+    noAddressTest() {
+        foreach hash<auto> i in (Kinds.pairIterator()) {
+            AbstractDataProvider prov = action(provider(), i.key);
+            foreach string account in ("one", "unknown") {
+                assertEq(account == "one" ? one : own, request(prov, i.key, account), i.key);
+            }
+            handler.take();
+        }
+    }
+
+    #! Two threads use the same provider; the server answers only when both requests have come
+    concurrentTest() {
+        foreach hash<auto> i in (Kinds.pairIterator()) {
+            AbstractDataProvider prov = action(provider(), i.key);
+            handler.together = new Counter(2);
+            on_exit remove handler.together;
+            hash<string, Queue> results = {"one": new Queue(), "two": new Queue()};
+            foreach string account in (keys results) {
+                background sub (string account) {
+                    try {
+                        results{account}.push(request(prov, i.key, account));
+                    } catch (hash<ExceptionInfo> ex) {
+                        results{account}.push(ex.err + ": " + ex.desc);
+                    }
+                }(account);
+            }
+            assertEq(one, results.one.get(60s), i.key);
+            assertEq(two, results.two.get(60s), i.key);
+            assertEq(sort((one + "/one/" + i.value, two + "/two/" + i.value)), sort(handler.take()), i.key);
+        }
+    }
+
+    #! The answer for one address is not given for another one, and is given again for the same one
+    keptTest() {
+        AbstractDataProvider prov = action(provider(), "a value list");
+        foreach string account in ("one", "two", "one", "two") {
+            assertEq(account == "one" ? one : two, request(prov, "a value list", account));
+        }
+        assertEq((one + "/one/values", two + "/two/values"), handler.take());
+    }
+
+    plainAppTest() {
+        foreach hash<auto> i in (Kinds.pairIterator()) {
+            assertEq(own, request(action(provider(PlainApp), i.key), i.key, "one"), i.key);
+            assertEq((own + "/one/" + i.value,), handler.take(), i.key);
+        }
+    }
+
+    #! A connection of the workspace: the address that the function returns is subject to the workspace's rules
+    /** @param restricted if the workspace's own code makes the requests, or else the host's code
+    */
+    workspaceTest(bool restricted) {
+        assertTrue(workspace.callFunction("restricted"));
+        *Program caller = restricted ? workspace : NOTHING;
+        foreach hash<auto> i in (Kinds.pairIterator()) {
+            AbstractDataProvider prov = action(provider(App, "own"), i.key);
+            assertEq(one, request(prov, i.key, "one", caller), i.key);
+            assertEq((one + "/one/" + i.value,), handler.take(), i.key);
+            refused(prov, i.key, "denied", caller);
+            # the next request is made as before
+            assertEq(two, request(prov, i.key, "two", caller), i.key);
+            assertEq((two + "/two/" + i.value,), handler.take(), i.key);
+        }
+    }
+
+    #! The function returns no address, and the connection's own one is denied
+    ownAddressTest() {
+        foreach hash<auto> i in (Kinds.pairIterator()) {
+            foreach *Program caller in (workspace, NOTHING) {
+                refused(action(provider(App, "own", denied), i.key), i.key, "unknown", caller);
+            }
+        }
+    }
+
+    #! Such code is refused before the client of the connection is made, which connects to the connection's address
+    accessTest() {
+        # a port that no other process can use and that accepts no connection
+        Socket sock();
+        sock.bind("127.0.0.1:0");
+        string closed = "127.0.0.1:" + sock.getSocketInfo().port;
+        Program pgm(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS | PO_NO_PROCESS_CONTROL);
+        pgm.parse(WorkspaceCode, "no process control");
+        foreach hash<auto> i in (Kinds.pairIterator()) {
+            refused(action(provider(App, "host", closed), i.key), i.key, "one", pgm, "INVALID-FUNCTION-ACCESS");
+        }
+    }
+
+    #! Checks that a request is refused and that the server gets nothing
+    private refused(AbstractDataProvider prov, string kind, string account, *Program caller,
+            string err = "NETWORK-ACCESS-DENIED") {
+        string label = sprintf("%s, %s", kind, caller ? "restricted code" : "the host's code");
+        string result;
+        try {
+            result = "answered by " + request(prov, kind, account, caller);
+        } catch (hash<ExceptionInfo> ex) {
+            # the error of a value list has the cause in its description
+            result = ex.err + ": " + ex.desc;
+        }
+        list<string> sent = handler.take();
+        assertRegex(err, result, label);
+        assertEq((), sent, label);
+    }
+}
+%else
+class ConnectionUpdateOptionTest inherits QUnit::Test {
+    constructor() : Test("ConnectionUpdateOption", "1.0", \ARGV) {
+        addTestCase("missing external modules", sub () { testSkip("json, process and uuid are required"); });
+        set_return_value(main());
+    }
+}
+%endif
