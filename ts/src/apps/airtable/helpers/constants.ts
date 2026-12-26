@@ -6,6 +6,7 @@ import {
   UnconfirmedRequestError,
   UNREADABLE,
 } from '../../../global/helpers/unconfirmed-request';
+import { sendAirtableWrite } from './send-write';
 
 type TRunAction = InstanceType<typeof Airtable.Base>['runAction'];
 
@@ -56,21 +57,32 @@ const getAnswerFault = (request: Parameters<TRunAction>, body: any): string | un
  * The client library takes every answer with a status below 400 as the records that it asked for.  Its code for the
  * answer runs where no caller can catch an error, so that a call with another answer would never end.  Such an answer
  * is given to it as an error, and so is one that does not confirm what the request writes.
+ *
+ * The library sends each request with this function; one that writes is sent by sendAirtableWrite().
  */
 class CheckedAirtableBase extends Airtable.Base {
   runAction(...request: Parameters<TRunAction>): void {
     const [method, path, query, data, callback] = request;
-
-    super.runAction(method, path, query, data, (error, response, body) => {
+    const { isRead } = parseRequest(request);
+    const done: typeof callback = (error, response, body) => {
       const fault = error ? undefined : getAnswerFault(request, body);
       if (!fault) {
         callback(error, response, body);
-      } else if (parseRequest(request).isRead) {
+      } else if (isRead) {
         callback(new Error(`The service answered, but ${fault}`));
       } else {
         callback(new UnconfirmedRequestError(response?.statusCode, fault));
       }
-    });
+    };
+
+    if (isRead) {
+      super.runAction(method, path, query, data, done);
+    } else {
+      sendAirtableWrite(this, method.toUpperCase(), path, query, data).then(
+        (answer) => done(null, answer.response, answer.data),
+        done
+      );
+    }
   }
 }
 

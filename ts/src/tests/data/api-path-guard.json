@@ -297,6 +297,7 @@
     "zoom/helpers/get-webinar-tracking-source-allowed-values.ts": 1
   },
   "not_an_address": {
+    "airtable/helpers/send-write.ts": 1,
     "amazon-cloudfront/actions/get-distribution.action.ts": 1,
     "amazon-cloudfront/actions/get-invalidation.action.ts": 1,
     "amazon-cloudfront/actions/invalidate-item.action.ts": 2,
@@ -362,6 +363,20 @@
       "rawPath(entityConfig.apiPath)": {
         "uses": 1,
         "why": "the name of the kind of records in the address, a constant of the app"
+      }
+    },
+    "airtable/helpers/send-write.ts": {
+      "rawPath(_endpointUrl)": {
+        "uses": 1,
+        "why": "the address of the service, a constant of the client library"
+      },
+      "rawPath(base.getId())": {
+        "uses": 1,
+        "why": "the ID of the base, which the callers encode"
+      },
+      "rawPath(path)": {
+        "uses": 1,
+        "why": "a path of the client library, which encodes the table; the callers encode the ID of a record"
       }
     },
     "attio/actions/update-list-entry.action.ts": {

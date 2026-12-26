@@ -5,6 +5,7 @@ import { get } from 'lodash';
 import QuickBooks, { AppConfig } from 'quickbooks-node-promise';
 import { ConnectionOptionError } from '../../../global/helpers/connection-option-error';
 import { QUICKBOOKS_CONN_OPTIONS } from '../constants';
+import { sendWritesOnce } from './send-write';
 
 export const createQuickbooksClient = (options: {
   realm_id: string;
@@ -26,7 +27,7 @@ export const createQuickbooksClient = (options: {
     useProduction: instance_type === 'quickbooks',
   } satisfies AppConfig;
 
-  return new QuickBooks(appConfig, options.realm_id);
+  return sendWritesOnce(new QuickBooks(appConfig, options.realm_id));
 };
 
 export const QUICKBOOKS_ALLOWED_VALUES_LIMIT = 500;

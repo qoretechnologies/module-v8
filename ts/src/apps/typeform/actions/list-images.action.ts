@@ -3,9 +3,9 @@ import {
   QoreAppCreator,
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
-import { createClient } from '@typeform/api-client';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { extractTypeformErrorMessage, TYPEFORM_APP_NAME, TypeformError } from '../constants';
+import { createTypeformClient } from '../helpers/create-client';
 
 const response_type = {
   type: 'list',
@@ -36,7 +36,7 @@ const listImages = QoreAppCreator.createLocalizedAction({
     });
 
     try {
-      const client = createClient({ token });
+      const client = createTypeformClient({ token });
 
       return await client.images.list();
     } catch (error) {

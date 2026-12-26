@@ -23,6 +23,7 @@ let answers: [status: number, body: string][];
 let requests: string[];
 
 const realRequest = http.request;
+const realFetch = global.fetch;
 
 beforeAll(async () => {
   server = http.createServer((req, res) => {
@@ -46,6 +47,11 @@ afterAll(() => new Promise((resolve) => server.close(resolve)));
 
 beforeEach(() => {
   requests = [];
+  // the app sends what writes, and the client library what reads
+  jest.spyOn(global, 'fetch').mockImplementation((input, init) => {
+    const { pathname, search } = new URL(String(input));
+    return realFetch(`http://127.0.0.1:${port}${pathname}${search}`, init);
+  });
   jest.spyOn(https, 'request').mockImplementation(((options: any, callback: any) =>
     realRequest(
       {
@@ -295,10 +301,18 @@ describe('an answer of the service is given as it is', () => {
   it.each([
     [401, '{"error": {"type": "AUTHENTICATION_REQUIRED"}}', 'You should provide valid api key'],
     [422, '{"error": {"type": "X", "message": "Unknown field"}}', 'Unknown field'],
-    [500, '<html>', 'Try again. If the problem persists, contact support.'],
   ])('a refusal with the status %d', async (status, body, text) => {
     answers = [[status, body]];
     await expect(run(CreateAirtableRecord, { a: 'b' })).rejects.toThrow(text);
     await expect(run(ListAirtableRecords)).rejects.toThrow(text);
+  });
+
+  it('the status 500: what was written is not confirmed, a list is refused', async () => {
+    answers = [[500, '<html>']];
+    await expect(run(CreateAirtableRecord, { a: 'b' })).rejects.toThrow(WRITE_ERROR);
+    expect(requests).toEqual(['POST /v0/b/t/']);
+    await expect(run(ListAirtableRecords)).rejects.toThrow(
+      'Try again. If the problem persists, contact support.'
+    );
   });
 });

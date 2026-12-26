@@ -1,8 +1,8 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { createClient } from '@typeform/api-client';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { extractTypeformErrorMessage, TYPEFORM_APP_NAME, TypeformError } from '../constants';
 import { getTypeformFormIdAllowedValues } from '../helpers/get-form-allowed-values';
+import { createTypeformClient } from '../helpers/create-client';
 
 const options = {
   form_id: {
@@ -26,7 +26,7 @@ const getForm = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const client = createClient({ token });
+      const client = createTypeformClient({ token });
 
       const response = await client.forms.get({
         uid: form_id,

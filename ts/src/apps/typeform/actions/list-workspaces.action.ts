@@ -4,9 +4,9 @@ import {
   TQoreOptions,
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
-import { createClient } from '@typeform/api-client';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { extractTypeformErrorMessage, TYPEFORM_APP_NAME, TypeformError } from '../constants';
+import { createTypeformClient } from '../helpers/create-client';
 
 const response_type = {
   type: 'hash',
@@ -82,7 +82,7 @@ const listWorkspaces = QoreAppCreator.createLocalizedAction<typeof options>({
     const pageSize = obj?.page_size ? Math.min(obj.page_size, 200) : 10;
 
     try {
-      const client = createClient({ token });
+      const client = createTypeformClient({ token });
 
       const response = await client.workspaces.list({
         ...(search && { search }),

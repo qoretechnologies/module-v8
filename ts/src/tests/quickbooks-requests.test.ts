@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * What the actions of QuickBooks send. The library runs as it is; only its HTTP function is replaced.
+ * What the actions of QuickBooks send. The library runs as it is; only the HTTP functions are replaced: its own for
+ * requests that read, and fetch() for those that write.
  */
 
 import { IQoreAppActionWithFunction } from '@qoretechnologies/ts-toolkit';
-import fetch from 'node-fetch';
+import libraryFetch from 'node-fetch';
 import quickbooks from '../apps/quickbooks';
 
 jest.mock('node-fetch', () => jest.fn());
@@ -23,26 +24,34 @@ describe('QuickBooks requests', () => {
   let stored: { [entity: string]: TValues };
 
   beforeEach(() => {
-    jest.mocked(fetch as unknown as jest.Mock).mockReset();
-    (fetch as unknown as jest.Mock).mockImplementation(async (_url, { method, body }) => {
-      const answer = method === 'get' ? stored : { [Object.keys(stored)[0]]: JSON.parse(body) };
-      return { ok: true, headers: new Headers(), json: async () => answer };
-    });
+    (libraryFetch as unknown as jest.Mock)
+      .mockReset()
+      .mockImplementation(async (_url, { method }) => {
+        expect(method).toBe('get');
+        return { ok: true, headers: new Headers(), json: async () => stored };
+      });
+    jest
+      .spyOn(global, 'fetch')
+      .mockImplementation(
+        async (_url, init) =>
+          new Response(JSON.stringify({ [Object.keys(stored)[0]]: JSON.parse(String(init?.body)) }))
+      );
   });
+  afterEach(() => jest.restoreAllMocks());
 
   // runs an action and returns its one request that changes something
   const send = async (name: string, values: TValues) => {
     const action = app.actions.find(({ action }) => action === name) as IQoreAppActionWithFunction;
     await action.api_function(values as never, undefined, context as never);
-    const posts = (fetch as unknown as jest.Mock).mock.calls.filter(
-      ([, { method }]) => method === 'post'
-    );
-    expect(posts).toHaveLength(1);
-    const url = new URL(posts[0][0]);
+    const writes = jest.mocked(global.fetch).mock.calls;
+    expect(writes).toHaveLength(1);
+    const [address, init] = writes[0];
+    expect(init?.method).toBe('POST');
+    const url = new URL(String(address));
     return {
       path: url.pathname,
       operation: url.searchParams.get('operation'),
-      body: JSON.parse(posts[0][1].body),
+      body: JSON.parse(String(init?.body)),
     };
   };
 
@@ -111,7 +120,7 @@ describe('QuickBooks requests', () => {
       await expect(send('create_item', others)).rejects.toThrow(
         'Inventory start date is required for Inventory items.'
       );
-      expect(fetch).not.toHaveBeenCalled();
+      expect(global.fetch).not.toHaveBeenCalled();
       await expect(send('create_item', { ...others, type: 'Service' })).resolves.toMatchObject({
         body: { Name: 'Bolt', Type: 'Service' },
       });
@@ -132,7 +141,7 @@ describe('QuickBooks requests', () => {
       await expect(
         send('create_item', { ...values, inventory_start_date: '31.1.2026' })
       ).rejects.toThrow('Inventory start date must be a date, for example 2026-12-31');
-      expect(fetch).not.toHaveBeenCalled();
+      expect(global.fetch).not.toHaveBeenCalled();
     });
   });
 });

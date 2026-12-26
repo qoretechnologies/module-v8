@@ -270,13 +270,13 @@ const ROWS: TRow[] = [
     'airtable',
     'delete_record',
     (id) => ({ base_id: 'b', table_id: 't', record_id: id }),
-    (id) => `DELETE /v0/b/t/${id}?`
+    (id) => `DELETE /v0/b/t/${id}`
   ),
   row(
     'airtable',
     'delete_record',
     (id) => ({ base_id: id, table_id: 't', record_id: 'r' }),
-    (id) => `DELETE /v0/${id}/t/r?`
+    (id) => `DELETE /v0/${id}/t/r`
   ),
   row(
     'active-campaign',
@@ -764,7 +764,7 @@ const CLIENT_ROWS: TRow[] = [
     'airtable',
     'create_record',
     (id) => ({ base_id: id, table_id: 't', a: 'b' }),
-    (id) => `POST /v0/${id}/t/?`
+    (id) => `POST /v0/${id}/t/`
   ),
   row(
     'contentful',
@@ -913,13 +913,13 @@ const LITERAL_ROWS: TRow[] = [
     'airtable',
     'create_record',
     (id) => ({ base_id: 'b', table_id: id, a: 'b' }),
-    (id) => `POST /v0/b/${id}/?`
+    (id) => `POST /v0/b/${id}/`
   ),
   row(
     'airtable',
     'delete_record',
     (id) => ({ base_id: 'b', table_id: id, record_id: 'r' }),
-    (id) => `DELETE /v0/b/${id}/r?`
+    (id) => `DELETE /v0/b/${id}/r`
   ),
   row(
     'brevo',
@@ -1336,7 +1336,6 @@ testsOf('quickbooks')('QuickBooks: the transaction that is voided', () => {
     ['Invoice', 'Payment', 'SalesReceipt', 'BillPayment'].flatMap((type) => [
       [type, {}],
       [type, { [type]: null }],
-      [type, null],
     ])
   )('a %s is not reported as voided after the answer %j', async (type, answered) => {
     transaction = { [type as string]: { Id: '7', SyncToken: '0' } };
@@ -1346,6 +1345,18 @@ testsOf('quickbooks')('QuickBooks: the transaction that is voided', () => {
     );
     expect(requests).toHaveLength(2);
   });
+
+  it.each(['Invoice', 'Payment', 'SalesReceipt', 'BillPayment'])(
+    'a %s is not reported as voided after an answer that has no data',
+    async (type) => {
+      transaction = { [type]: { Id: '7', SyncToken: '0' } };
+      voided = null;
+      await expect(voidOne(type)).rejects.toThrow(
+        `Failed to void ${type}: The service didn't confirm the request. It may have been carried out`
+      );
+      expect(requests).toHaveLength(2);
+    }
+  );
 
   it.each([{}, { Payment: null }, { Payment: { Id: '7' } }, { Payment: { SyncToken: '0' } }])(
     'nothing is voided if the service answers the read with %j',

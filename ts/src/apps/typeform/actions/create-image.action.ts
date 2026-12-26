@@ -1,7 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { createClient } from '@typeform/api-client';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { extractTypeformErrorMessage, TYPEFORM_APP_NAME, TypeformError } from '../constants';
+import { createTypeformClient } from '../helpers/create-client';
 
 const options = {
   url: {
@@ -33,7 +33,7 @@ const createImage = QoreAppCreator.createLocalizedAction<typeof options>({
     const { url, file_name, image } = obj || {};
 
     try {
-      const client = createClient({ token });
+      const client = createTypeformClient({ token });
 
       if (image) {
         return await client.images.add({

@@ -1,9 +1,9 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { createClient } from '@typeform/api-client';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { extractTypeformErrorMessage, TYPEFORM_APP_NAME, TypeformError } from '../constants';
 import { getTypeformImageIdAllowedValues } from '../helpers/get-image-allowed-values';
 import { encodePathId } from '../../../global/helpers/path-id';
+import { createTypeformClient } from '../helpers/create-client';
 
 const options = {
   image_id: {
@@ -27,7 +27,7 @@ const deleteImage = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const client = createClient({ token });
+      const client = createTypeformClient({ token });
 
       const response = await client.images.delete({
         id: encodePathId(image_id, 'image_id', TypeformError),
