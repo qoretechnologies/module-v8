@@ -771,6 +771,12 @@ rest_modifiers: {
     - @b Behaviour @b change: the option \c forKids of the YouTube actions \c update_video_details and \c upload_video
       has an effect now; before, it was sent in a property that only YouTube sets.  An upload without the option sends
       no declaration: the option has no default value \c False any more
+    - the Google Tasks action \c update_task keeps the values that are not given; before, a new title cleared the
+      notes and the due date
+    - the Google Sheets action \c format_spreadsheet_rows keeps the text formats that are not given; before, setting
+      one of them, such as bold text, reset the others, such as the font size and the color.  Its options have no
+      default value \c False any more, as \c wrap_text switched the wrapping off if it was not given; \c False for
+      \c bold, \c italic, \c strikethrough and \c underline still has no effect
     - the actions, value lists and triggers of Google Contacts, Google Docs, Google Forms, Google Meet, Google Sheets,
       Google Tasks and YouTube run for tenants; before, each request failed with \c TS-TENANT-APP-UNSUPPORTED
     - the Google Sheets action to delete a row requires the row number, which has no default value any more; the actions

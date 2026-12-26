@@ -144,13 +144,13 @@ const TASK_ROWS: TRow[] = [
     'google-tasks',
     'update_task',
     (id) => ({ taskList: 'l', task: id, title: 'x' }),
-    (id) => `PUT /tasks/v1/lists/l/tasks/${id}`
+    (id) => `PATCH /tasks/v1/lists/l/tasks/${id}`
   ),
   row(
     'google-tasks',
     'update_task',
     (id) => ({ taskList: id, task: 't', title: 'x' }),
-    (id) => `PUT /tasks/v1/lists/${id}/tasks/t`
+    (id) => `PATCH /tasks/v1/lists/${id}/tasks/t`
   ),
   row(
     'google-tasks',

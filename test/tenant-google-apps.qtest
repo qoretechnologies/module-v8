@@ -580,7 +580,7 @@ string sub start(auto ctx, string app, string name, auto opts, auto checkpoint) 
         }
     }
 
-    #! YouTube replaces a part of a video as a whole: the values that are not given are read and sent as well
+    #! an update keeps the values that are not given; YouTube replaces a part of a video as a whole, so they are sent too
     keepTest() {
         checkCatalogue();
         foreach hash<auto> i in ((
@@ -594,6 +594,19 @@ string sub start(auto ctx, string app, string name, auto opts, auto checkpoint) 
                 .requests;
             assertEq(("GET", "PUT"), (map $1.request.split(" ")[0], l), label);
             assertEq({"id": "keep", i.part: GoogleService::Video{i.part} + i.values}, parse_json(l[1].body), label);
+        }
+        # only the given values are sent, without a default value of another option
+        list<hash<auto>> l = compare("action", "GoogleTasks", "update_task",
+            {"taskList": "l1", "task": "t1", "title": "New"}).requests;
+        assertEq(("PATCH",), (map $1.request.split(" ")[0], l));
+        assertEq({"id": "t1", "title": "New"}, parse_json(l[0].body));
+        # an option that is not there, and one that is passed without a value
+        foreach hash<auto> opts in (({}, {"wrap_text": NOTHING})) {
+            l = compare("action", "GoogleSheets", "format_spreadsheet_rows",
+                {"spreadsheet_id": "s1", "sheet_id": "1", "rows": (2,), "font_size": 12} + opts).requests;
+            hash<auto> cell = parse_json(l.last().body).requests[0].repeatCell;
+            assertEq("userEnteredFormat.textFormat.fontSize", cell.fields, sprintf("%y", opts));
+            assertEq({"userEnteredFormat": {"textFormat": {"fontSize": 12}}}, cell.cell, sprintf("%y", opts));
         }
     }
 

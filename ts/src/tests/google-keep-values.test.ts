@@ -58,6 +58,14 @@ const answer = ({ method, path }: TRequest): any => {
   if (path === '/youtube/v3/videos' && method === 'GET') {
     return { items: video ? [video] : [] };
   }
+  if (path.startsWith('/v4/spreadsheets')) {
+    return {
+      sheets: [
+        { properties: { sheetId: 7, title: 'S', gridProperties: { rowCount: 9, columnCount: 2 } } },
+      ],
+      replies: [],
+    };
+  }
   return { id: '1' };
 };
 
@@ -264,5 +272,65 @@ describe('YouTube: upload video', () => {
     // the first part of the multipart body
     const [, json] = /\r\n\r\n(\{.*?\})\r\n--/s.exec(requests[0].text)!;
     expect(JSON.parse(json).status).toEqual({ privacyStatus: 'private', ...declared });
+  });
+});
+
+// Qore fills in the default value of an option that is not given, and the action gets it as if it were given
+describe('the options of the updates declare no default value', () => {
+  it.each([
+    ['youtube', 'update_video_details'],
+    ['google-tasks', 'update_task'],
+    ['google-sheets', 'format_spreadsheet_rows'],
+  ])('%s: %s', async (app, action) => {
+    const { default: createApp } = await import(`../apps/${app}`);
+    const { options } = createApp('en').actions.find((entry: any) => entry.action === action);
+    expect(Object.keys(options).length).toBeGreaterThan(0);
+    expect(
+      Object.keys(options).filter(
+        (name) => 'default_value' in options[name] || 'get_default_value' in options[name]
+      )
+    ).toEqual([]);
+  });
+});
+
+describe('Google Tasks: update task', () => {
+  it.each([
+    ['title', { title: 'New' }, { title: 'New' }],
+    ['notes', { notes: 'New' }, { notes: 'New' }],
+    ['the status "completed"', { status: 'completed' }, { status: 'completed' }],
+    [
+      'the status "needsAction"',
+      { status: 'needsAction' },
+      { status: 'needsAction', completed: null },
+    ],
+  ])('%s alone is sent as a patch, which keeps the other values', async (_name, opts, changed) => {
+    await run('google-tasks', 'update_task', { taskList: 'l', task: 't', ...opts });
+    expect(requests.map(({ method, path }) => `${method} ${path}`)).toEqual([
+      'PATCH /tasks/v1/lists/l/tasks/t',
+    ]);
+    expect(requests[0].body).toEqual({ id: 't', ...changed });
+  });
+});
+
+describe('Google Sheets: format spreadsheet rows', () => {
+  it.each([
+    [{ bold: true }, 'userEnteredFormat.textFormat.bold'],
+    [{ font_size: 12 }, 'userEnteredFormat.textFormat.fontSize'],
+    [{ font_size: 12, wrap_text: null }, 'userEnteredFormat.textFormat.fontSize'],
+    [{ wrap_text: false }, 'userEnteredFormat.wrapStrategy'],
+    [
+      { wrap_text: true, italic: true, underline: true },
+      'userEnteredFormat.wrapStrategy,userEnteredFormat.textFormat.italic,userEnteredFormat.textFormat.underline',
+    ],
+    [{ horizontal_alignment: 'CENTER' }, 'userEnteredFormat.horizontalAlignment'],
+  ])('%j names only the values that are given', async (opts, fields) => {
+    await run('google-sheets', 'format_spreadsheet_rows', {
+      spreadsheet_id: 'f',
+      sheet_id: '7',
+      rows: [2],
+      ...opts,
+    });
+    const [{ repeatCell }] = requests[requests.length - 1].body.requests;
+    expect(repeatCell.fields).toBe(fields);
   });
 });
