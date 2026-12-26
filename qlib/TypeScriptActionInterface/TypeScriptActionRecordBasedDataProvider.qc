@@ -533,7 +533,8 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
     #! Returns the record type for the given options
     /** The app's function gets the options of the data context if no options are given, and the options of the record
         operation in any case.  The type is kept until a call has another value for an option that the app requires for
-        its records, such as the sheet of a spreadsheet.
+        its records, such as the sheet of a spreadsheet.  A call without a value for any of these options gets the
+        type that was retrieved last.
     */
     private synchronized *hash<string, AbstractDataField> getRecordTypeIntern(*hash<auto> options,
             *hash<auto> record_options) {

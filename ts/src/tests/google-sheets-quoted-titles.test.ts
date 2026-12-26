@@ -91,7 +91,7 @@ const functions: [string, (title: string) => Promise<any>, string[]][] = [
       ),
     ['!1:1', '!B2'],
   ],
-  ['the fields of a table', () => getGoogleSheetsRecordType(context, 'Sheet', recordOpts), ['']],
+  ['the fields of a table', () => getGoogleSheetsRecordType(context, 'Sheet'), ['']],
   ['the options of the rows', () => getSheetRowsOptions(context), ['']],
   ['the list of the columns', () => getGoogleSheetHeadersAllowedValues(context), ['!1:1']],
   ['add rows', () => action(addSpreadsheetRows, { rows: [{ Name: 'a' }] }), ['!1:1', '', '!A3']],

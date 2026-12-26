@@ -118,6 +118,18 @@ describe('The sheet option of the Google Sheets tables', () => {
     expect(requests).toEqual([]);
   });
 
+  it.each([
+    ['a title', 'Second'],
+    ['a space', ' '],
+    ['a number with a letter', '7a'],
+    ['an unknown number', '8'],
+  ])('delete with %s as the sheet is refused and deletes nothing', async (_kind, sheet_id) => {
+    await expect(deleteGoogleSheetsRecords(context, rows, { table: 'Sheet', sheet_id } as any)).rejects.toThrow(
+      `Sheet with ID ${sheet_id} not found in spreadsheet`
+    );
+    expect(requests).toEqual([]);
+  });
+
   it('search uses the sheet given in the options of the call', async () => {
     const next = await searchGoogleSheetsRecords(context, rows, { table: 'Sheet', sheet_id: '7' } as any);
     const found = await next(context, 100);
