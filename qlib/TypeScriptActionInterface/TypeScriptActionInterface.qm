@@ -566,6 +566,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       always verified (see @ref tenant_tls_options)
     - the error \c SOCKET-SSL-ERROR of a request whose server's certificate is refused gives the reason, as "the
       certificate of the server was refused: certificate has expired"
+    - \c fetch() and the classes \c Headers and \c Request take headers as Node.js does: an object, a \c Headers object,
+      a list of pairs or any other iterable of pairs, such as a \c Map or its \c entries().  A pair without exactly two
+      parts, a name or a value with a character that is not allowed there, and a symbol are a \c TypeError, which does
+      not show the value; no request is made then.  A header with an empty value is not sent
     - a request to a URL of more than 65536 characters is refused with \c TS-TENANT-EGRESS-DENIED, also after a redirect
       (see @ref TypeScriptActionInterface::TenantActionRunner::MaxUrlLength "TenantActionRunner::MaxUrlLength")
     - no redirect is followed after the time limit of the call

@@ -1188,20 +1188,83 @@ const _qoreR = (() => {
         return undefined;
     };
 
+    // a header's name and value by the rules of fetch() in Node.js.  An error never shows the value, which can be a
+    // login, nor a name that is none, as it can be a value in the wrong place
+    const headerText = (v, what) => {
+        if (typeof v === 'symbol') {
+            throw new TypeError(what + ' cannot be a symbol');
+        }
+        return String(v);
+    };
+    const headerName = (v) => {
+        const name = headerText(v, 'the name of a header');
+        if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name)) {
+            throw new TypeError('the name of a header is empty or has a character that is not allowed there');
+        }
+        return name.toLowerCase();
+    };
+    const headerValue = (name, v) => {
+        const value = headerText(v, 'the value of the header ' + name).replace(/^[\t\n\r ]+|[\t\n\r ]+$/g, '');
+        if (/[^\u0001-\u0009\u000b\u000c\u000e-\u00ff]/.test(value)) {
+            throw new TypeError('the value of the header ' + name + ' has a character that is not allowed there');
+        }
+        return value;
+    };
+    // the pairs of what fetch() takes as headers: an iterator can be read once only, and no more of a pair is read than
+    // shows that it is none
+    const headerPairs = function*(init) {
+        if (typeof init !== 'object' && typeof init !== 'function') {
+            throw new TypeError('headers must be an object or a list of pairs of a name and a value');
+        }
+        const iterator = init[Symbol.iterator];
+        if (iterator === undefined || iterator === null) {
+            for (const k of Reflect.ownKeys(init)) {
+                if (Object.getOwnPropertyDescriptor(init, k)?.enumerable) yield [k, init[k]];
+            }
+            return;
+        }
+        for (const item of {[Symbol.iterator]: () => iterator.call(init)}) {
+            const pair = [];
+            if (item !== null && typeof item === 'object' && typeof item[Symbol.iterator] === 'function') {
+                for (const v of item) {
+                    if (pair.push(v) > 2) break;
+                }
+            }
+            if (pair.length !== 2) {
+                throw new TypeError('each header in a list must be a pair of a name and a value');
+            }
+            yield pair;
+        }
+    };
+
+    // the headers of an answer as the host gives them
+    let answerHeaders;
+
     class Headers {
         #m = new Map();
+        static {
+            answerHeaders = (h) => {
+                const rv = new Headers();
+                const n = normHeaders(h);
+                for (const k of Object.keys(n)) rv.#m.set(k, [].concat(n[k]).join(', '));
+                return rv;
+            };
+        }
         constructor(init) {
-            if (init) {
-                const n = normHeaders(init);
-                for (const k of Object.keys(n)) this.#m.set(k, [].concat(n[k]).join(', '));
+            if (!init) return;
+            if (typeof init === 'object' && #m in init) {
+                this.#m = new Map(init.#m);
+                return;
             }
+            for (const [k, v] of headerPairs(init)) this.append(k, v);
         }
         get(k) { const v = this.#m.get(String(k).toLowerCase()); return v === undefined ? null : v; }
-        set(k, v) { this.#m.set(String(k).toLowerCase(), String(v)); }
+        set(k, v) { k = headerName(k); this.#m.set(k, headerValue(k, v)); }
         has(k) { return this.#m.has(String(k).toLowerCase()); }
         append(k, v) {
-            k = String(k).toLowerCase();
-            this.#m.set(k, this.#m.has(k) ? this.#m.get(k) + ', ' + v : String(v));
+            k = headerName(k);
+            v = headerValue(k, v);
+            this.#m.set(k, this.#m.has(k) ? this.#m.get(k) + ', ' + v : v);
         }
         delete(k) { this.#m.delete(String(k).toLowerCase()); }
         forEach(cb, thisArg) { for (const [k, v] of this.#m) cb.call(thisArg, v, k, this); }
@@ -1399,8 +1462,8 @@ const _qoreR = (() => {
         } finally {
             held.release();
         }
-        return new Response(r.body, {status: r.status, statusText: r.statusText, headers: r.headers, url: r.url,
-            redirected: r.url !== req.url});
+        return new Response(r.body, {status: r.status, statusText: r.statusText, headers: answerHeaders(r.headers),
+            url: r.url, redirected: r.url !== req.url});
     };
 
     // http and https: request() and get() with a ClientRequest and an IncomingMessage, enough for axios's node

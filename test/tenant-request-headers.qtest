@@ -1,0 +1,194 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires QUnit
+%requires json
+%requires v8
+%requires TypeScriptActionInterface
+%exec-class TenantRequestHeadersTest
+
+#! A server that answers with the head of the request in hexadecimal digits
+class HeadServer {
+    public {
+        string origin;
+    }
+
+    private {
+        Socket listener();
+        Mutex m();
+        Counter done();
+        int requests = 0;
+        bool quit = False;
+    }
+
+    constructor() {
+        listener.bindINET("127.0.0.1", "0", True);
+        listener.listen();
+        origin = sprintf("http://127.0.0.1:%d", listener.getSocketInfo().port);
+        done.inc();
+        on_error done.dec();
+        background serve();
+    }
+
+    #! returns the number of requests since the last call
+    int take() {
+        AutoLock al(m);
+        on_exit requests = 0;
+        return requests;
+    }
+
+    stop() {
+        {
+            AutoLock al(m);
+            quit = True;
+        }
+        # ends the wait for a connection
+        Socket s();
+        s.connectINET("127.0.0.1", origin.split(":")[2], 10s);
+        done.waitForZero();
+    }
+
+    private serve() {
+        on_exit done.dec();
+        while (True) {
+            Socket s = listener.accept();
+            {
+                AutoLock al(m);
+                if (quit) {
+                    return;
+                }
+                ++requests;
+            }
+            try {
+                string head;
+                while (head !~ /\r\n\r\n$/) {
+                    head += s.recv(0, 10s);
+                }
+                string body = make_hex_string(binary(head));
+                s.send(sprintf("HTTP/1.1 200 OK\r\n%sContent-Length: %d\r\nConnection: close\r\n\r\n%s",
+                    head =~ /^GET \/answer / ? "X-List: a\r\nX-List: b\r\nX-Text: \xe2\x82\xac\r\n" : "",
+                    body.size(), body));
+                s.close();
+            } catch (hash<ExceptionInfo> ex) {
+                stderr.printf("HeadServer: %s: %s\n", ex.err, ex.desc);
+            }
+        }
+    }
+}
+
+#! The headers that a tenant's program gives to fetch() are those that Node.js sends
+class TenantRequestHeadersTest inherits QUnit::Test {
+    private {
+        # static: the host's code that the module keeps must not hold the test object
+        static JavaScriptProgramPool catalogue_pool;
+
+        HeadServer server;
+        string script = get_script_dir() + "/tenant-request-headers.js";
+
+        #! the ways in which each row gives its headers
+        const Ways = ("object", "fetch", "Request", "Request and init");
+    }
+
+    constructor() : QUnit::Test("TenantRequestHeaders", "1.0", \ARGV) {
+        addTestCase("the headers are those of Node.js", \sameTest());
+        addTestCase("headers that are refused", \refusedTest());
+        addTestCase("how headers are read", \readsTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        server = new HeadServer();
+        catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await p; }\n" + ReadOnlyFile::readTextFile(script), script, sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), catalogue_pool);
+        TenantActionRunner::setEgressPolicy(bool sub (string tenant, *string connection, hash<UrlInfo> url,
+                list<string> ips) {
+            return True;
+        });
+    }
+
+    globalTearDown() {
+        server.stop();
+    }
+
+    sameTest() {
+        hash<auto> node = runNode("same");
+        assertEq(72, server.take(), "requests of Node.js");
+        hash<auto> tenant = runTenant("same");
+        assertEq(72, server.take(), "requests of the tenant");
+        assertEq(96, tenant.size());
+        assertEq(node.keys(), tenant.keys());
+        map assertEq($1.value, tenant{$1.key}, $1.key), node.pairIterator();
+
+        # the expected headers of some, whatever the version of Node.js
+        list<string> two = ("x-one: 1", "x-two: 2");
+        foreach string way in (Ways) {
+            foreach string row in ("an object", "pairs", "a Map", "the entries of a Map",
+                    "the entries of a Headers object", "a generator") {
+                assertEq(two, tenant{row + ", " + way}, row + ", " + way + ": both headers");
+            }
+            assertEq(("x-one: 1, 2",), tenant{"a name twice, " + way});
+        }
+    }
+
+    refusedTest() {
+        # an error of the headers is raised before any request is made, and never shows a value
+        hash<auto> node = runNode("refused");
+        assertEq(0, server.take(), "requests of Node.js");
+        hash<auto> tenant = runTenant("refused");
+        assertEq(0, server.take(), "requests of the tenant");
+        assertEq(96, tenant.size());
+        assertEq(node.keys(), tenant.keys());
+        map assertEq("TypeError", (node{$1} =~ x/^(\w+)/)[0], "Node.js: " + $1), node.keyIterator();
+        map assertEq("TypeError", $1.value, $1.key), tenant.pairIterator();
+    }
+
+    readsTest() {
+        hash<auto> r = runTenant("reads");
+        # no more is read of a pair than shows that it is none
+        assertEq(3, r."endless pair");
+        assertEq("TypeError", r."endless pair, error");
+        # an iterator and a property are read once
+        assertEq(1, r.iterator);
+        assertEq(("x-one: 1",), r.once);
+        assertEq(1, r.property);
+        assertEq(("x-one: 1",), r.getter);
+        # an iterator is closed when a pair is refused
+        assertEq("TypeError", r."bad pair, error");
+        assertEq(1, r.closed);
+        # a text and a number are no headers
+        string none = "TypeError: headers must be an object or a list of pairs of a name and a value";
+        assertEq({"a text, Headers": none, "a text, fetch": none, "a number, Headers": none, "a number, fetch": none},
+            r.none);
+        # an empty value is kept
+        assertEq(("", "", True), r.empty);
+        # the headers of an answer
+        assertEq(("a, b", "a, b", "a, b"), r.answer[0..2]);
+        assertTrue(r.answer[3].val(), "a text that is not Latin-1 arrives");
+        assertEq(r.answer[3], r.answer[4], "and a copy has it");
+    }
+
+    #! plain Node.js: an unrestricted program
+    private hash<auto> runNode(string kind) {
+        JavaScriptProgram pgm(ReadOnlyFile::readTextFile(script), script);
+        auto p = pgm.getGlobal().runRequestHeaders(server.origin, kind);
+        p.wait();
+        return parse_json(p.getResult());
+    }
+
+    private hash<auto> runTenant(string kind) {
+        hash<auto> r = TenantActionRunner::exec(<TsTenantContext>{
+            "tenant": "a",
+            "conn_opts": {"url": "https://conn.example.com", "origin": server.origin, "kind": kind},
+            "timeout": 60s,
+        }, "request-headers-test", "go", {});
+        return parse_json(r.json);
+    }
+}
