@@ -609,8 +609,9 @@ rest_modifiers: {
 
     @section typescriptactioninterface_connection_headers Headers of a Connection and Redirects
 
-    The clients of an app's connection follow the redirects of a server.  At another origin (scheme, host or port), such
-    a request does not have:
+    The clients of an app's connection follow the redirects of a server, and so do the requests that the connection
+    makes without a client, with \c startPollRequest().  At another origin (scheme, host or port), such a request does
+    not have:
     - the login of the app in \c Authorization, or in the header that \c token_api_key_header names
     - the headers of the connection's options \c headers and \c ping_headers, also those that a post-auth function of the
       app returned, except the ones that only describe a message, such as \c Accept, \c Content-Type and \c User-Agent,
@@ -622,8 +623,11 @@ rest_modifiers: {
     This does not cover:
     - a login in the query of the URL, in the path or in the body of a request: a redirect with the status 307 or 308
       sends the body again, also to another origin, and the \c Location is used as the server gives it
+    - an absolute URL that the caller gives as the path of \c startPollRequest(): the request goes to that URL itself with
+      the headers of the options
     - a header that is given with a single request and not with the connection, unless its name is that of a credential:
-      it contains \c token, \c secret, \c api-key, \c apikey, \c password or \c auth, or is \c Cookie
+      it contains \c token, \c secret, \c api-key, \c apikey, \c password or \c auth, or is \c Cookie, or it is the
+      one that \c token_api_key_header names
     - requests that the code of an app makes itself; for those of a tenant see
       @ref typescriptactioninterface_tenants
 

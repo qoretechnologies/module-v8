@@ -598,6 +598,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptAppRestConnection::getClientCreationOptions": RImpl,
             "TypeScriptAppRestConnection::getConnectionSchemeInfoImpl": RImpl,
             "TypeScriptAppRestConnection::getImpl": RImpl,
+            "TypeScriptAppRestConnection::getPingHttpOpts": RImpl,
             "TypeScriptAppRestConnection::getPingPath": ROwnMethod,
             "TypeScriptAppRestConnection::getShownUrl": RImpl,
             "TypeScriptAppRestConnection::getUrlOptionIntern": ROwnMethod,

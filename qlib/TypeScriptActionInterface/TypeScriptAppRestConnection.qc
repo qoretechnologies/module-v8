@@ -2470,11 +2470,30 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return rv;
     }
 
+    #! Returns the options of the requests that the connection makes itself, without one of its clients
+    /** These are the requests of \c startPollRequest() and the check of a proxy.  The headers of the connection that can
+        be private are declared as sensitive here too, as in getClientCreationOptions(), and so is the header that
+        \c token_api_key_header names: a client declares it itself, but here the caller gives the login with the
+        request.
+    */
+    private hash<auto> getPingHttpOpts() {
+        hash<auto> rv = RestConnection::getPingHttpOpts();
+        list<string> names = getPrivateHeaderNames(opts) ?? ();
+        # a name that no request can have is not declared
+        if (opts.token_api_key_header.val() && opts.token_api_key_header =~ /^[!-~]+$/) {
+            names += opts.token_api_key_header;
+        }
+        if (names) {
+            rv.sensitive_headers = RestClient::RestDiagnostics::mergeSensitiveHeaders(rv.sensitive_headers, names);
+        }
+        return rv;
+    }
+
     #! Returns the names of the headers of the connection that can be private
     /** These are the headers of the options \c headers and \c ping_headers, which the user or a post-auth function of the
         app sets, except those that the definition of the app has with the same value, and those that only describe a
-        message.  The client itself knows the header that \c token_api_key_header names, and the
-        headers that have a name of a credential, such as \c Authorization.
+        message.  A client itself knows the header that \c token_api_key_header names, and the headers that have a name
+        of a credential, such as \c Authorization.
 
         @param opts the options of the client
 
