@@ -25,7 +25,10 @@ const load = () => {
     let total;
     freshdeskClient.get = async (path, {params}) => {
         const size = params.query ? 30 : Number(params.per_page);
-        const items = page((Number(params.page) - 1) * size, size, 100, total).map((id) => ({id, "status": 2}));
+        // without "updated_since", the list has only the tickets of the past 30 days: the first 60 here
+        const listed = params.query || params.updated_since ? total : Math.min(total, 60);
+        const items = page((Number(params.page) - 1) * size, size, 100, listed).map((id) => ({id, "status": 2,
+            "created_at": new Date(Date.now() - id * 12 * 3600 * 1000).toISOString()}));
         return params.query ? {total, "results": items} : items;
     };
     const status = {"exp": "==", "args": [{"type_code": "field reference", "field": "status"},
@@ -37,7 +40,8 @@ const load = () => {
             return await next(...args);
         };
     };
-    return {"freshdesk": table(TOTAL), "freshdesk-page": table(100), "freshdesk-query": table(TOTAL, status)};
+    return {"freshdesk": table(TOTAL), "freshdesk-page": table(100), "freshdesk-250": table(250),
+        "freshdesk-query": table(TOTAL, status)};
 };
 // a workspace's program loads no file later
 const searches = load();

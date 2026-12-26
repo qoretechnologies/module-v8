@@ -20,10 +20,19 @@ import {
   FreshdeskRecordError,
   MAX_PAGE_SIZE,
   MAX_SEARCH_PAGES,
+  MAX_TICKET_PAGES,
   SEARCH_PAGE_SIZE,
   resolveEntity,
   transformEntityToRecord,
 } from './constants';
+import { createTicketReader } from './ticket-lists';
+
+/** Refuses an answer without a list of records */
+const checkItems = (items: unknown) => {
+  if (!Array.isArray(items)) {
+    throw new FreshdeskRecordError('The answer has no list of records');
+  }
+};
 
 /**
  * Search for Freshdesk records with filtering and pagination.
@@ -53,6 +62,42 @@ export const searchFreshdeskRecords: TQoreSearchRecordsFunction = async (ctx, wh
     const orderBy = opts?.orderBy as { field: string; direction?: string } | undefined;
 
     let currentPage = 1;
+
+    const readListPage = async (
+      listParams: Record<string, string>,
+      page: number
+    ): Promise<IRecordPage<Record<string, unknown>>> => {
+      if (entity === 'Tickets' && page > MAX_TICKET_PAGES) {
+        throw new FreshdeskRecordError(
+          `Freshdesk gives at most ${MAX_TICKET_PAGES * MAX_PAGE_SIZE} tickets of a list, and more can follow: ` +
+            'add a condition that Freshdesk checks itself (==, <, <=, > or >=), or use a limit'
+        );
+      }
+
+      // every page has the same size, as the service finds the place of a page with it
+      const params: Record<string, string> = {
+        per_page: String(MAX_PAGE_SIZE),
+        page: String(page),
+        ...listParams,
+      };
+
+      // Apply ordering on list endpoints
+      if (orderBy?.field) {
+        params.order_by = orderBy.field;
+        params.order_type = orderBy.direction === 'desc' ? 'desc' : 'asc';
+      }
+
+      const records = await freshdeskClient.get<Record<string, unknown>[]>(config.listPath, {
+        token,
+        ...connOpts,
+        params,
+      });
+      checkItems(records);
+      return { records, hasMore: records.length >= MAX_PAGE_SIZE };
+    };
+    const readNextListPage = () => readListPage({}, currentPage);
+    const readTickets =
+      entity === 'Tickets' ? createTicketReader(readListPage, orderBy) : undefined;
 
     const readPage = async (): Promise<IRecordPage<Record<string, unknown>>> => {
       let items: Record<string, unknown>[];
@@ -85,29 +130,10 @@ export const searchFreshdeskRecords: TQoreSearchRecordsFunction = async (ctx, wh
             ? currentPage * SEARCH_PAGE_SIZE < response.total
             : items.length >= SEARCH_PAGE_SIZE);
       } else {
-        // every page has the same size, as the service finds the place of a page with it
-        const params: Record<string, string> = {
-          per_page: String(MAX_PAGE_SIZE),
-          page: String(currentPage),
-        };
-
-        // Apply ordering on list endpoints
-        if (orderBy?.field) {
-          params.order_by = orderBy.field;
-          params.order_type = orderBy.direction === 'desc' ? 'desc' : 'asc';
-        }
-
-        items = await freshdeskClient.get<Record<string, unknown>[]>(config.listPath, {
-          token,
-          ...connOpts,
-          params,
-        });
-        hasMore = items?.length >= MAX_PAGE_SIZE;
+        ({ records: items, hasMore } = await (readTickets ?? readNextListPage)());
       }
 
-      if (!Array.isArray(items)) {
-        throw new FreshdeskRecordError('The answer has no list of records');
-      }
+      checkItems(items);
       currentPage++;
 
       const records = items.map((item) => transformEntityToRecord(item, entity));

@@ -30,12 +30,19 @@ const read = async (search: any, options: any, blockSize = 1000, where?: any) =>
 /** Gives every app a service with the given number of records; returns the counter of its requests */
 const apps: Record<
   string,
-  { search: any; options: any; page: number; serve: (total: number) => jest.SpyInstance }
+  {
+    search: any;
+    options: any;
+    page: number;
+    lists: number;
+    serve: (total: number) => jest.SpyInstance;
+  }
 > = {
   Freshdesk: {
     search: searchFreshdeskRecords,
-    options: { table: 'Tickets' },
+    options: { table: 'Contacts' },
     page: 100,
+    lists: 1,
     serve: (total) =>
       jest.spyOn(freshdeskClient, 'get').mockImplementation(async (_path: string, options: any) => {
         const size = Number(options.params.per_page);
@@ -45,11 +52,13 @@ const apps: Record<
       }),
   },
 };
+// the tickets are read from two lists, which have the same ones here
+apps['Freshdesk tickets'] = { ...apps.Freshdesk, options: { table: 'Tickets' }, lists: 2 };
 
 afterEach(() => jest.restoreAllMocks());
 
 describe.each(Object.keys(apps))('%s record search', (name) => {
-  const { search, options, page, serve } = apps[name];
+  const { search, options, page, lists, serve } = apps[name];
   const sorted = (ids: number[]) => [...ids].sort((a, b) => a - b);
 
   it.each([0, 1, page - 1, page, page + 1, 2 * page + 50])(
@@ -81,13 +90,13 @@ describe.each(Object.keys(apps))('%s record search', (name) => {
   it('makes no request after the last page', async () => {
     const requests = serve(page + 1);
     await read(search, options);
-    expect(requests).toHaveBeenCalledTimes(2);
+    expect(requests).toHaveBeenCalledTimes(2 * lists);
   });
 });
 
 it('asks Freshdesk for pages of one size', async () => {
   const requests = apps.Freshdesk.serve(300);
-  await read(searchFreshdeskRecords, { table: 'Tickets', limit: 150 });
+  await read(searchFreshdeskRecords, { table: 'Contacts', limit: 150 });
   expect(requests.mock.calls.map(([, options]: any) => options.params)).toEqual([
     { per_page: '100', page: '1' },
     { per_page: '100', page: '2' },
@@ -131,12 +140,150 @@ it('gives no block after one that was given up while it was read', async () => {
   jest
     .spyOn(freshdeskClient, 'get')
     .mockImplementation(() => new Promise((resolve) => (answer = resolve)) as any);
-  const next: any = await searchFreshdeskRecords(context, undefined as any, { table: 'Tickets' });
+  const next: any = await searchFreshdeskRecords(context, undefined as any, { table: 'Contacts' });
   const first = next(context, 10);
   await expect(next(context, 10)).rejects.toThrow('start the search again');
   answer([{ id: 1 }]);
   await first;
   await expect(next(context, 10)).rejects.toThrow('start the search again');
+});
+
+describe('Freshdesk tickets', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const now = Date.now();
+  const date = (days: number) => new Date(now - days * DAY).toISOString().replace(/\.\d+/, '');
+
+  /**
+   * Serves tickets created the given numbers of days ago; their IDs count from 1.  As the reference says, the list has
+   * only those of the past 30 days without "updated_since", and sorts by the creation, the last one first.  With
+   * "leavesUnchanged", "updated_since" gives only the tickets with an even ID, as if no other was ever changed.
+   */
+  const serve = (days: number[], leavesUnchanged = false) => {
+    const tickets = days.map((age, i) => ({
+      id: i + 1,
+      created_at: date(age),
+      status: (i % 4) + 2,
+    }));
+    const lists: Record<string, any[]> = {};
+    return jest
+      .spyOn(freshdeskClient, 'get')
+      .mockImplementation(async (path: string, options: any) => {
+        expect(path).toBe('/api/v2/tickets');
+        const { updated_since, order_by, order_type, page, per_page } = options.params;
+        if (updated_since !== undefined) {
+          expect(updated_since).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+        }
+        const sign = (order_type ?? 'desc') === 'desc' ? -1 : 1;
+        const field = order_by ?? 'created_at';
+        const list = (lists[JSON.stringify([updated_since, sign, field])] ??= tickets
+          .filter((ticket, i) =>
+            updated_since === undefined
+              ? days[i] < 30
+              : ticket.created_at >= updated_since && !(leavesUnchanged && ticket.id % 2)
+          )
+          .sort((a: any, b: any) =>
+            a[field] < b[field] ? -sign : a[field] > b[field] ? sign : 0
+          ));
+        return list.slice((page - 1) * per_page, page * per_page) as any;
+      });
+  };
+  const options = { table: 'Tickets' };
+  const ages = Array.from({ length: 450 }, (_, i) => i / 5);
+
+  it.each([7, 100, 1000])('gives the tickets of any age once, in blocks of %i', async (size) => {
+    serve(ages);
+    expect(await read(searchFreshdeskRecords, options, size)).toEqual(numbers(0, 450, 450));
+  });
+
+  it.each([150, 250, undefined])(
+    'gives each of 250 tickets once with the limit %p',
+    async (limit) => {
+      serve(ages.slice(0, 250));
+      expect(await read(searchFreshdeskRecords, { ...options, limit })).toEqual(
+        numbers(0, limit ?? 250, 250)
+      );
+    }
+  );
+
+  it('gives a ticket of 20 years ago', async () => {
+    serve([1, 20 * 365]);
+    expect(await read(searchFreshdeskRecords, options)).toEqual([1, 2]);
+  });
+
+  it('gives the recent tickets also if the service leaves out those that were never changed', async () => {
+    serve(ages, true);
+    // 150 tickets of the past 30 days, and the changed ones of the others
+    const expected = numbers(0, 450, 450).filter((id) => id <= 150 || id % 2 === 0);
+    expect(await read(searchFreshdeskRecords, options)).toEqual(expected);
+    expect(await read(searchFreshdeskRecords, { ...options, limit: 5 }, 1000)).toEqual([
+      1, 2, 3, 4, 5,
+    ]);
+  });
+
+  it('keeps the order that is asked for', async () => {
+    serve(ages, true);
+    const oldest = await read(searchFreshdeskRecords, {
+      ...options,
+      orderBy: { field: 'created_at', direction: 'asc' },
+    });
+    expect(oldest).toEqual(
+      numbers(0, 450, 450)
+        .filter((id) => id <= 150 || id % 2 === 0)
+        .reverse()
+    );
+    const states = await read(searchFreshdeskRecords, {
+      ...options,
+      orderBy: { field: 'status', direction: 'desc' },
+    });
+    const status = states.map((id) => ((id - 1) % 4) + 2);
+    expect(status).toEqual([...status].sort((a, b) => b - a));
+    expect(new Set(states).size).toBe(300);
+    expect(states).toHaveLength(300);
+  });
+
+  it('asks both lists on every page with the same parameters', async () => {
+    const requests = serve(ages.map((age) => age / 5));
+    await read(searchFreshdeskRecords, { ...options, limit: 150 });
+    expect(requests.mock.calls.map(([, { params }]: any) => params)).toEqual([
+      { per_page: '100', page: '1', updated_since: '2000-01-01T00:00:00Z' },
+      { per_page: '100', page: '1' },
+      { per_page: '100', page: '2', updated_since: '2000-01-01T00:00:00Z' },
+      { per_page: '100', page: '2' },
+    ]);
+  });
+
+  it('reads a refused page again', async () => {
+    const requests = serve(ages);
+    const next: any = await searchFreshdeskRecords(context, undefined as any, options as any);
+    expect((await next(context, 100)).id).toHaveLength(100);
+    requests.mockRejectedValueOnce(new Error('not now'));
+    await expect(next(context, 100)).rejects.toThrow('not now');
+    expect((await next(context, 1000)).id.map(Number)).toEqual(numbers(100, 350, 450));
+  });
+
+  it.each([
+    [29950, undefined],
+    [30000, 30000],
+    [30001, 30000],
+  ])('gives what it can of %i tickets with the limit %p', async (total, limit) => {
+    serve(Array.from({ length: total }, (_, i) => 100 + i / 1000));
+    expect(await read(searchFreshdeskRecords, { ...options, limit })).toHaveLength(limit ?? total);
+  });
+
+  it('names the greatest number of tickets that the service lists instead of a silent cut', async () => {
+    const requests = serve(Array.from({ length: 30001 }, (_, i) => 100 + i / 1000));
+    await expect(read(searchFreshdeskRecords, options)).rejects.toThrow(
+      /at most 30000 tickets of a list, and more can follow: add a condition/
+    );
+    expect(Math.max(...requests.mock.calls.map(([, { params }]: any) => Number(params.page)))).toBe(
+      300
+    );
+  });
+
+  it('reads more than 300 pages of another table', async () => {
+    apps.Freshdesk.serve(30001);
+    expect(await read(searchFreshdeskRecords, { table: 'Contacts' })).toHaveLength(30001);
+  });
 });
 
 describe('Freshdesk query', () => {

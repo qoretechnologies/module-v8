@@ -113,6 +113,12 @@ public class TsSearchLimitsTest inherits QUnit::Test {
         # one page that is full, and nothing after it
         check(connection, "freshdesk-page", 1000, NOTHING, getIds(100));
         check(connection, "freshdesk-page", 1000, 100, getIds(100));
+        # each record once, also if the last page is not full or the limit ends within a page
+        foreach *int limit in (NOTHING, 150, 250) {
+            foreach int block_size in (100, 250, 1000) {
+                check(connection, "freshdesk-250", block_size, limit, getIds(limit ?? 250));
+            }
+        }
         # the service gives at most 300 records for a query
         check(connection, "freshdesk-query", 1000, 150, getIds(150));
         check(connection, "freshdesk-query", 1000, 300, getIds(300));
