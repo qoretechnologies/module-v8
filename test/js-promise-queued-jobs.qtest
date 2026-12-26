@@ -8,6 +8,7 @@
 
 %requires v8
 %requires QUnit
+%requires FsUtil
 
 %exec-class JsPromiseQueuedJobsTest
 
@@ -91,11 +92,13 @@ function endlessTicks() {
     }
 
     constructor() : Test("js promise queued jobs test", "1.0", \ARGV) {
+        addTestCase("Node.js counts the turns of the event loop", \countTest());
         addTestCase("a wait runs the queued work first", \waitTest());
         addTestCase("a wait in another thread, as for an action", \threadTest());
         addTestCase("a wait in a callback of another program's wait", \nestedTest());
         addTestCase("queued work runs in the order of Node.js", \orderTest());
         addTestCase("a rejected promise", \rejectedTest());
+        addTestCase("requests of a restricted program", \restrictedTest());
         addTestCase("an uncaught exception is raised in its own program", \uncaughtTest());
         addTestCase("work without an end is stopped by terminate()", \terminateTest());
         addTestCase("terminate() also ends the work that is queued then", \terminateQueuedTest());
@@ -107,6 +110,12 @@ function endlessTicks() {
         if (inlist(kind, Queued) && exists g.getCount()) {
             assertEq(0, g.getTurns(), kind + ": turns of the event loop before the work ended");
         }
+    }
+
+    #! The other cases make their main check only if there is a count
+    countTest() {
+        JavaScriptProgram pgm(Src, "queued.js");
+        assertEq(True, pgm.getGlobal().getCount().intp());
     }
 
     waitTest() {
@@ -188,6 +197,36 @@ function endlessTicks() {
             p.wait();
             assertEq("failed as expected", msg);
         }
+    }
+
+    #! A request of a restricted program is answered by the host's code, which makes no event of the event loop
+    restrictedTest() {
+        TmpDir dir();
+        int requests = 0;
+        code bridge = string sub (string req) {
+            ++requests;
+            return sprintf("{\"status\": 200, \"headers\": {\"Content-Type\": \"application/json\"}, "
+                "\"body_b64\": \"%s\"}", make_base64_string("{\"v\": \"answer\"}"));
+        };
+        JavaScriptProgram pgm(Src + "
+const get = async () => (await (await fetch('https://service.example/items')).json()).v;
+let answer;
+work.request = async () => { answer = await get(); };
+work.requests = async () => { answer = await get() + ' ' + await get(); };
+function getAnswer() { return answer; }
+", dir.path + "/main.js", {"restricted": True, "roots": (dir.path,), "bridge": bridge});
+        pgm.seal();
+        JavaScriptObject g = pgm.getGlobal();
+        foreach hash<auto> i in ({"request": "answer", "requests": "answer answer"}.pairIterator()) {
+            for (int j = 0; j < Calls; ++j) {
+                JavaScriptPromise p = g.call(i.key);
+                p.wait();
+                assertEq(i.key, p.getResult());
+                assertEq(i.value, g.getAnswer());
+                assertEq(0, g.getTurns(), i.key + ": turns of the event loop before the work ended");
+            }
+        }
+        assertEq(3 * Calls, requests);
     }
 
     uncaughtTest() {
