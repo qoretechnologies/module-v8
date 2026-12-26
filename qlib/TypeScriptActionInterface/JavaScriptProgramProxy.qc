@@ -3110,6 +3110,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         }
         @assert(master);
         master.bindUNIX(master_path);
+        # only this user's processes can connect, whatever the umask is; no connection is accepted before listen()
+        if (chmod(master_path, 0600)) {
+            throw "TS-PROXY-ERROR", sprintf("cannot set the mode of the socket file %y: %s", master_path, strerror());
+        }
         master.listen();
         TSAI::info("Started master listener on %y", master_path);
 

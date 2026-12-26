@@ -28,6 +28,10 @@ class TsProxySocketPathTest inherits QUnit::Test {
         addTestCase("two processes with a long temporary directory", \twoProcessesTest());
         addTestCase("two processes with the same host name and PID", \samePidTest());
         addTestCase("the server of another process with the same host name and PID", \otherServerTest());
+        addTestCase("the mode of the file", \modeTest());
+        foreach string how in (("normal", "exit", "server")) {
+            addTestCase("a child created with fork(), " + how, \forkTest(), how);
+        }
         addTestCase("the longest path in the temporary directory", \pathLengthTest());
         set_return_value(main());
     }
@@ -108,6 +112,39 @@ class TsProxySocketPathTest inherits QUnit::Test {
         assertTrue(client.isOpen(), "the other server is reached");
     }
 
+    #! Only processes of the same user can connect, also without a umask
+    modeTest() {
+        TmpDir dir();
+        Peer peer(dir.path + "/peer", dir.path);
+        on_exit peer.end();
+        assertEq("0", peer.ask("no-umask"), "the umask");
+        assertEq("started", peer.ask("start"));
+        string path = peer.ask("path");
+        assertEq("SOCKET", hstat(path).type);
+        assertEq(0600, hstat(path).mode & 0777, "the mode");
+        assertEq(0, peer.end());
+    }
+
+    #! A child of the process ends, and the process goes on with its server
+    /** @param how the child ends when its code ends (\c "normal") or with exit() (\c "exit"), or it has started a
+        server of its own and ends when its code ends (\c "server")
+    */
+    forkTest(string how) {
+        TmpDir dir();
+        Peer peer(dir.path + "/peer", dir.path);
+        on_exit peer.end();
+        assertEq("started", peer.ask("start"));
+        string path = peer.ask("path");
+        int inode = hstat(path).inode;
+        assertEq("0", peer.ask("fork-" + how), "the exit code of the child");
+        assertEq(inode, hstat(path).inode, "the file of the process");
+        assertEq((path,), glob(dir.path + "/ts-proxy-*.sock"), "the child has left no file");
+        assertEq("started", peer.ask("start"), "the process, after the end of its child");
+        assertEq(path, peer.ask("path"), "with the same server");
+        assertEq(0, peer.end());
+        assertNothing(hstat(path), "the process has removed its file");
+    }
+
     #! A path of 103 bytes is in the directory for temporary files; a longer one is replaced with one in /tmp
     pathLengthTest() {
         TmpDir dir();
@@ -171,12 +208,39 @@ class SocketPathPeer {
             if (request == "end") {
                 break;
             }
+            if (request =~ /^fork-/) {
+                int pid = fork();
+                if (!pid) {
+                    runForked(request);
+                    # the child ends as its parent does
+                    break;
+                }
+                Process child(pid);
+                child.detach();
+                bool ended = child.wait(5m);
+                if (!ended) {
+                    kill(pid, SIGKILL);
+                }
+                answers.write(ended ? child.exitCode() + "\n" : "the child does not end\n");
+                continue;
+            }
             answers.write(answer(request) + "\n");
+        }
+    }
+
+    #! Runs in the child of this process
+    private runForked(string request) {
+        if (request == "fork-exit") {
+            exit(0);
+        }
+        if (request == "fork-server" && answer("start") != "started") {
+            exit(1);
         }
     }
 
     private string answer(string request) {
         switch (request) {
+            case "no-umask": umask(0); return umask(0).toString();
             case "pid": return getpid().toString();
             case "tmp": return tmp_location();
             case "path": return JavaScriptProgramProxy::testGetMasterPath() ?? "none";

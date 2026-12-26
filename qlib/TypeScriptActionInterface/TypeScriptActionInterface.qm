@@ -733,9 +733,10 @@ rest_modifiers: {
     - the socket file of a process for its helper processes is \c ts-proxy-<pid>-<UUID>.sock (the UUID without dashes), so
       that processes with the same host name and PID in containers that share the directory for temporary files no
       longer remove each other's file; the file of a process that is killed stays in that directory, as no later process
-      uses its name
-    - a helper process of the server writes the stacks of its threads on \c SIGUSR1 to a file of its own in the directory
-      for temporary files (\c ts-proxy-<pid>-<UUID>.log), which only its user can read
+      uses its name; only processes of the same user can connect to the socket, whatever the umask is
+    - a helper process of the server writes the stacks of its threads on each \c SIGUSR1 to a new file in the directory
+      for temporary files (\c ts-proxy-<pid>-<UUID>.log), which only its user can read; these files are never removed.
+      If other users can write to the directory, it must have the sticky bit
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)
