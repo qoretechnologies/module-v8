@@ -168,6 +168,7 @@ globalThis.loaded = JSON.stringify(Object.fromEntries(ids.map((id) => {
         addTestCase("a package.json gives no file of another package or of the host", \otherFilesTest());
         addTestCase("a directory has no exports", \directoryTest());
         addTestCase("the \"main\" of a package can name a directory", \mainTest());
+        addTestCase("a package.json outside of the roots is not read", \outsideTest());
         # after the cases above, as it uses their packages
         addTestCase("the scan of the apps finds the files that the program loads", \scanTest());
         addTestCase("the scan reports an app by the files that the program loads", \probeTest());
@@ -309,6 +310,50 @@ globalThis.loaded = JSON.stringify(Object.fromEntries(ids.map((id) => {
         }, "");
         assertEq({"mainother": Other, "mainhost": "error: QORE_TENANT_DENIED_BUILTIN"},
             load(True, ("mainother", "mainhost")));
+    }
+
+    #! What is in a package.json outside of the roots hides no package of the program, and no error has a text of it
+    outsideTest() {
+        const string Text = "text of the host";
+        # the walk up from the program reaches this directory before the root that is a node_modules directory
+        string above = dir + "/node_modules";
+        string root = dir + "/more/node_modules";
+        string modules = dir + "/app/node_modules";
+        map mkdir_ex(above + "/" + $1, 0755, True), ("hosttext", "shadow", "entry", "linkin", "refused");
+        write(above + "/hosttext/package.json", make_json({"exports": {".": "not-relative " + Text}}));
+        write(above + "/shadow/package.json", make_json({"exports": {"./other": "./other.js"}}));
+        write(above + "/entry/package.json", make_json({"main": "../../app/node_modules/names/main.js"}));
+        # a link to a package.json in the roots does not make the directory a package of the program
+        symlink(modules + "/names/package.json", above + "/linkin/package.json");
+        # a file that is there is refused, as before
+        write(above + "/refused/package.json", make_json({"exports": {".": "not-relative " + Text}}));
+        write(above + "/refused/index.js", "");
+        makePackages(root, {"shadow": {}, "linkin": Packages.names}, "more:");
+        # a link from a package of the program to a file outside of the roots
+        makePackages(modules, {"linkout": {}}, "");
+        write(dir + "/host.json", make_json({"main": "./main.js", "exports": {".": "not-relative " + Text}}));
+        unlink(modules + "/linkout/package.json");
+        symlink(dir + "/host.json", modules + "/linkout/package.json");
+
+        hash<string, string> expected = {
+            "hosttext": "error: MODULE_NOT_FOUND",
+            "shadow": "more:shadow/index.js",
+            "entry": "error: MODULE_NOT_FOUND",
+            "../node_modules/entry": "error: MODULE_NOT_FOUND",
+            "linkin/lib/composer": "more:linkin/cjs/composer.js",
+            "refused": "error: QORE_TENANT_DENIED_BUILTIN",
+            "linkout": "linkout/index.js",
+        };
+        string src = sprintf("globalThis.loaded = JSON.stringify(%s.map((id) => { "
+            "try { return {file: require(id).file}; } "
+            "catch (e) { return {file: 'error: ' + e.code, text: e.message + e.stack}; } }));",
+            make_json(keys expected));
+        V8::JavaScriptProgram p(src, dir + "/app/main.js", {"restricted": True, "roots": (dir + "/app", root)});
+        list<auto> loaded = parse_json(p.getGlobal().getProperty("loaded"));
+        # each error with a text of the package.json says so
+        assertEq(expected, map {
+            (keys expected)[$#]: $1.file + (($1.text ?? "").find(Text) < 0 ? "" : " with its text"),
+        }, loaded);
     }
 
     #! "exports" counts for a package that is required by its name; a directory has "main" and its index file

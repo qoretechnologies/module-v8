@@ -59,10 +59,13 @@
     reach what no sandbox controls:
     - its code is loaded by a loader of the module, only from the directories of the option \c roots; a module object
       gives no access to Node.js's module loader
-    - \c require() finds the files of a package as Node.js does: a package with the field \c exports in its
-      \c package.json gives only the names of that field, with the conditions \c require, \c node and \c default; a
-      file that the field names must be in the package, and a target or a name with an empty part (such as
-      <tt>a//b</tt>) is refused, also where Node.js takes it
+    - \c require() finds the files of a package that is required by its name as Node.js does, but without the field
+      \c imports (names that start with a hash sign), the condition \c module-sync and percent-encoded characters in a
+      target: a package with the field \c exports in its \c package.json gives the names of that field, with the
+      conditions \c require, \c node and \c default; a file that the field names must be in the package, and a target
+      or a name with an empty part (such as <tt>a//b</tt>) is refused, also where Node.js takes it.  The field does not
+      protect the other files of a package: a path can load them, as in Node.js.  Only \c roots limits what can be
+      loaded, and a \c package.json outside of the roots is not read
     - it gets no access to %Qore's namespaces (no \c qore global), to the host's environment (an empty
       \c process.env) or to its output (\c console is silent), and \c import() is refused
     - the builtins of Node.js that reach files, processes or the network are refused, except, while the program loads,

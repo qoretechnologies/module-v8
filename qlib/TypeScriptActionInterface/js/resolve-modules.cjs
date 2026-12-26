@@ -76,6 +76,18 @@ module.exports = (fs, path, roots, denied) => {
         : isFile(f + '.json') ? f + '.json'
         : null;
 
+    // the value of a field of the package.json of a directory, or undefined.  The walk up from the requiring directory
+    // and a path can lead to a directory outside of the roots.  A package.json there is not read: it cannot hide a
+    // package of the program, and no error has a text of it.  The file is checked as well, as it can be a link
+    const packageField = (dir, field) => {
+        const file = join(dir, 'package.json');
+        if (!isFile(file) || !insideRoots(dir) || !insideRoots(file)) {
+            return undefined;
+        }
+        // a package.json that cannot be read or parsed has no fields
+        try { return own(parseJson(readFileSync(file, 'utf8')), field); } catch (e) { return undefined; }
+    };
+
     // a file, a file with an extension, or a directory: the file that "main" of its package.json names, else its index
     // file; as in Node.js, "exports" counts only for a package that is required by its name (findInModules())
     const tryFile = (f) => {
@@ -84,16 +96,12 @@ module.exports = (fs, path, roots, denied) => {
             return file;
         }
         if (isDir(f)) {
-            const pkgFile = join(f, 'package.json');
-            if (isFile(pkgFile)) {
-                let entry;
-                try { entry = own(parseJson(readFileSync(pkgFile, 'utf8')), 'main'); } catch (e) {}
-                if (typeof entry === 'string' && entry) {
-                    // as in Node.js, a directory that "main" names has its index file, and its package.json is not read
-                    const main = resolve(f, entry);
-                    const r = isFile(main) ? main : withExtension(main) || withExtension(join(main, 'index'));
-                    if (r) return r;
-                }
+            const entry = packageField(f, 'main');
+            if (typeof entry === 'string' && entry) {
+                // as in Node.js, a directory that "main" names has its index file, and its package.json is not read
+                const main = resolve(f, entry);
+                const r = isFile(main) ? main : withExtension(main) || withExtension(join(main, 'index'));
+                if (r) return r;
             }
             return withExtension(join(f, 'index'));
         }
@@ -257,14 +265,9 @@ module.exports = (fs, path, roots, denied) => {
         if (length) {
             const name = slice(id, 0, length);
             const dir = join(modules, name);
-            const pkgFile = join(dir, 'package.json');
-            if (isFile(pkgFile)) {
-                const text = readFileSync(pkgFile, 'utf8');
-                let exp;
-                try { exp = own(parseJson(text), 'exports'); } catch (e) {}
-                if (exp !== undefined && exp !== null) {
-                    return resolveExports(dir, name, exp, '.' + slice(id, length));
-                }
+            const exp = packageField(dir, 'exports');
+            if (exp !== undefined && exp !== null) {
+                return resolveExports(dir, name, exp, '.' + slice(id, length));
             }
         }
         return tryFile(join(modules, id));
@@ -276,7 +279,8 @@ module.exports = (fs, path, roots, denied) => {
         if (startsWith(id, './') || startsWith(id, '../') || startsWith(id, '/') || id === '.' || id === '..') {
             found = tryFile(resolve(dir, id));
         } else {
-            // node_modules, walking up from the requiring directory, but only within the roots
+            // node_modules, walking up from the requiring directory to the root of the file system, as in Node.js; a
+            // file that is found outside of the roots is refused below
             let d = dir;
             for (;;) {
                 if (basename(d) !== 'node_modules') {
