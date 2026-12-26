@@ -181,7 +181,7 @@ describe('The title of a sheet in A1 notation', () => {
       const { requests, result } = await create(properties, HEADERS);
       expect(result).toBeInstanceOf(Error);
       expect((result as Error).message).toContain(
-        'the headers were not written: the answer for the new spreadsheet file does not name its first sheet'
+        'The headers were not written: the answer for the new spreadsheet file does not name its first sheet'
       );
       expect(requests).toEqual([]);
     });

@@ -96,7 +96,7 @@ const createSpreadsheet = QoreAppCreator.createLocalizedAction<typeof options>({
         // 0 is a valid sheet ID
         if (!spreadsheetId || typeof sheetId !== 'number' || !firstSheet?.title) {
           throw new GoogleSheetsError(
-            `the headers were not written: the answer for the new spreadsheet ${spreadsheetId || title} does not name ` +
+            `The headers were not written: the answer for the new spreadsheet ${spreadsheetId || title} does not name ` +
               'its first sheet'
           );
         }

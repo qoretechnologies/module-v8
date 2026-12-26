@@ -776,6 +776,8 @@ rest_modifiers: {
       names, also if that sheet has the ID 0, and an answer without a sheet is an error; before, the headers were left out
       without an error in both cases
     - deleting a row with the Google Sheets app looks up the sheet before the request, not after it
+    - a worksheet that the Google Sheets app replaces is deleted in the request that adds the new one, so the old
+      worksheet is kept if the new one cannot be added
     - a redirect of an app's server to another origin does not get the headers that the connection's options
       \c headers and \c ping_headers have, and errors and logs do not show their values (see
       @ref typescriptactioninterface_connection_headers)
