@@ -341,6 +341,7 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
             addTestCase(mode + ": an app whose I/O a sandbox does not control", \appAccessTest());
             addTestCase(mode + ": the main system's code with a tenant's connection", \tenantConnectionTest());
             addTestCase(mode + ": the arguments are plain data", \argumentsTest());
+            addTestCase(mode + ": the size of the arguments", \argumentsSizeTest());
             addTestCase(mode + ": the answer is plain data", \answerTest(), mode);
             addTestCase(mode + ": stop", \stopTest(), mode);
         }
@@ -557,9 +558,13 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
 
     #! Returns a data provider of a connection; the connection "own" is the one of workspace "a"
     private AbstractDataProvider provider(string path, string name = "host", string app = App) {
-        TypeScriptAppRestConnection conn({"name": name, "url": "tsrest-" + app + "://" + url.substr(8),
+        return connection(name, app).getDataProvider().getChildProviderPath(path);
+    }
+
+    #! Returns a connection; "own" is the one of workspace "a"
+    private TypeScriptAppRestConnection connection(string name, string app = App) {
+        return new TypeScriptAppRestConnection({"name": name, "url": "tsrest-" + app + "://" + url.substr(8),
             "opts": {"token": "made-up", "ssl_verify_cert": False}});
-        return conn.getDataProvider().getChildProviderPath(path);
     }
 
     #! Returns the number of requests that the service got and of calls that the app got in the full runtime
@@ -1024,6 +1029,46 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
         # a function that is given as that of a search gets the rights of its creator only
         h = main_system.callFunction("entry", NOTHING, "any", "get_records", given, ());
         assertEq("GIVEN", h.err);
+    }
+
+    #! the limit of the size of a tenant's call does not apply to the main system's own calls
+    argumentsSizeTest() {
+        hash<TsTenantLimits> limits = TenantActionRunner::getTenantLimits();
+        on_exit TenantActionRunner::setTenantLimits(limits);
+        TenantActionRunner::setTenantLimits(cast<hash<TsTenantLimits>>(limits + {"heap_limit": 32 * 1024 * 1024}));
+        string text = strmul("x", 1024 * 1024);
+        list<auto> large = map text, xrange(33);
+        # past the limit
+        hash<auto> h = main_system.callFunction("call", provider("function"), {"l": large});
+        assertNothing(h.err, (h.desc ?? "").substr(0, 500));
+        assertEq("full", h.v.where);
+        # a call for a workspace's connection has the limit of the workspace, whoever makes it
+        int before = sandboxed_for.size();
+        h = main_system.callFunction("call", provider("function", "own"), {"l": large});
+        assertEq("TS-TENANT-ERROR", h.err, (h.desc ?? "").substr(0, 500));
+        assertEq("size", h.arg.limit);
+        assertRegex("^args\\[0\\]\\.l", h.arg.path);
+        h = main_system.callFunction("call", provider("function", "own"), {"l": large[0..3]});
+        assertEq("restricted", h.v.where, (h.desc ?? "").substr(0, 500));
+        # the refused call was the workspace's too
+        assertEq(before + 2, sandboxed_for.size());
+        # the function that reads the records of a search of the main system's own
+        hash<auto> arg = {"l": large};
+        h = main_system.callFunction("entry", NOTHING, "app-" + App + "-search_records", "search_records", sub () {},
+            ({},));
+        assertTrue(h.v.callp(), h.desc);
+        h = main_system.callFunction("run", h.v, arg, 1);
+        assertEq({"id": ("one",), "where": ("full",)}, h.v, (h.desc ?? "").substr(0, 500));
+        # the values of a search are limited when it starts
+        string key = "app-" + App + "-search_records";
+        h = main_system.callFunction("entry", connection("own"), key, "search_records", sub () {}, (arg,));
+        assertEq("TS-TENANT-ERROR", h.err, (h.desc ?? "").substr(0, 500));
+        assertEq("size", h.arg.limit);
+        # its records were read in that call: the function only returns them, and gives the workspace's program nothing
+        h = main_system.callFunction("entry", connection("own"), key, "search_records", sub () {}, ({},));
+        assertTrue(h.v.callp(), h.desc);
+        h = main_system.callFunction("run", h.v, arg, 1);
+        assertEq({"id": ("one",), "where": ("restricted",)}, h.v, (h.desc ?? "").substr(0, 500));
     }
 
     recordsFunctionTest() {

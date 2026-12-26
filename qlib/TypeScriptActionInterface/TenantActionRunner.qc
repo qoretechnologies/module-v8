@@ -988,7 +988,9 @@ public class TenantActionRunner {
         if (!TenantActionRunner::isHostCaller()) {
             throw ErrorContext, "the calling code is not the main system's own";
         }
-        int used;
+        # the main system's own calls have no limit of the size; a call for a tenant's connection gets the tenant's in
+        # dispatchTrusted()
+        hash<TsPlainCount> used = <TsPlainCount>{"max_bytes": 0};
         *list<auto> call_args = TenantActionRunner::plainCopyMembers(args, "args", \used);
         if (api.type == "get_records") {
             # the function that a search returned below; it is called here with the rights of the caller, as the
@@ -1054,7 +1056,7 @@ public class TenantActionRunner {
             if (SandboxManager::isSandboxed() && !TenantActionRunner::isHostCaller()) {
                 throw ErrorContext, "the calling code is not the main system's own";
             }
-            int used;
+            hash<TsPlainCount> used = <TsPlainCount>{"max_bytes": 0};
             return call_function(host_records_call, call,
                 TenantActionRunner::plainCopyMembers((cctx, block_size), "args", \used));
         };
@@ -1092,7 +1094,8 @@ public class TenantActionRunner {
         if (_ts_tenant_calls || !TenantActionRunner::isHostCaller()) {
             return;
         }
-        int used;
+        # as in dispatchHost(); a search for a tenant's connection is not made here
+        hash<TsPlainCount> used = <TsPlainCount>{"max_bytes": 0};
         list<auto> args = TenantActionRunner::plainCopyMembers((conn_opts, where_cond, search_options, cctx), "args",
             \used);
         # waited for here, where the caller can be interrupted

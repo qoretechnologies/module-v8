@@ -74,6 +74,9 @@ hash<auto> sub next(object search) {
 hash<auto> sub connect(hash<auto> config) {
     return attempt(auto sub () { return new TypeScriptActionInterface::TypeScriptAppRestConnection(config); });
 }
+auto sub run(code c) {
+    return call_function(c);
+}
 hash<auto> sub firstUse(string app) {
     return attempt(auto sub () {
         return TypeScriptActionInterface::TypeScriptActionInterface::getAppDataProvider(app).getName();
@@ -107,7 +110,12 @@ hash<auto> sub firstUse(string app) {
             "code without a sandbox": caller(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS),
             "a workspace": caller(ServiceOptions, workspace),
         };
-        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) { return NOTHING; });
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            return conn.name == "limited" ? {"tenant": "a", "connection": conn.name} : NOTHING;
+        });
+        TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code call) {
+            return callers."a workspace".callFunction("run", call);
+        });
         map TypeScriptActionInterface::initApp($1, True), ("search-one", "search-two");
         fresh = map $1, TypeScriptActionInterface::getPendingApps(), $1 =~ /^first/i;
 
@@ -126,6 +134,7 @@ hash<auto> sub firstUse(string app) {
                 addTestCase(sprintf("%s: the records of a search of %s", way, who), \recordsTest(), (way, who));
                 addTestCase(sprintf("%s: the errors of a search of %s", way, who), \errorsTest(), who);
             }
+            addTestCase(way + ": the size of the criteria", \sizeTest(), way);
             addTestCase(way + ": a search that is not read to its end", \abandonedTest(), way);
         }
         addTestCase("server: the child process of a search ends", \endedTest());
@@ -157,8 +166,9 @@ hash<auto> sub firstUse(string app) {
         return rv;
     }
 
-    private AbstractDataProvider provider(string path, string app = "search-one") {
-        TypeScriptAppRestConnection conn({"name": "host", "url": "tsrest-" + app + "://127.0.0.1",
+    #! Returns a data provider of a connection; the connection "limited" is the one of workspace "a"
+    private AbstractDataProvider provider(string path, string app = "search-one", string name = "host") {
+        TypeScriptAppRestConnection conn({"name": name, "url": "tsrest-" + app + "://127.0.0.1",
             "opts": {"token": "made-up"}});
         return conn.getDataProvider().getChildProviderPath(path);
     }
@@ -290,6 +300,29 @@ hash<auto> sub firstUse(string app) {
             case NT_LIST: return (foldl $1 || $2, (map hasCode($1), v)) ?? False;
         }
         return v.callp() || v.typeCode() == NT_OBJECT;
+    }
+
+    #! The limit of the size of a tenant's call does not apply to the searches of the main system
+    sizeTest(string way) {
+        Program p = callers."a service";
+        # a search for a workspace's connection
+        AbstractDataProvider own = provider("tables/quick", "search-one", "limited");
+        hash<auto> h = p.callFunction("search", own, {"id": 2, "text": "x"});
+        assertEq((2,), (map $1.id, h.v), h.err + ": " + h.desc);
+
+        # no program of a workspace runs with this limit
+        hash<TsTenantLimits> limits = TenantActionRunner::getTenantLimits();
+        on_exit TenantActionRunner::setTenantLimits(limits);
+        TenantActionRunner::setTenantLimits(cast<hash<TsTenantLimits>>(limits + {"heap_limit": 1024 * 1024}));
+        # the function of the app uses the ID only
+        hash<auto> where_cond = {"id": 2, "text": strmul("x", 1536 * 1024)};
+        h = p.callFunction("search", provider("tables/quick"), where_cond);
+        assertEq((2,), (map $1.id, h.v), h.err + ": " + h.desc);
+        assertEq(way == "pool", h.v[0].pid == getpid());
+        # the limit of the workspace, whoever makes the search
+        h = p.callFunction("search", own, where_cond);
+        assertEq("TS-TENANT-ERROR", h.err, h.desc);
+        assertEq("size", h.arg.limit);
     }
 
     #! The program or the process of a search is free again when the search is deleted
