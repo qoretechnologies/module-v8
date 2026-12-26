@@ -2,6 +2,7 @@ import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnolog
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
 import { createGoogleSheetsClient } from '../helpers/constants';
+import { quoteSheetTitle } from './constants';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
 import { createGoogleDriveClient } from '../../google-drive/helpers/constants';
 
@@ -88,12 +89,21 @@ const createSpreadsheet = QoreAppCreator.createLocalizedAction<typeof options>({
       });
 
       const spreadsheetId = createResponse.data.spreadsheetId;
-      const sheetId = createResponse.data.sheets?.[0]?.properties?.sheetId;
+      const firstSheet = createResponse.data.sheets?.[0]?.properties;
+      const sheetId = firstSheet?.sheetId;
 
-      if (headers && headers.length > 0 && spreadsheetId && sheetId) {
+      if (headers && headers.length > 0) {
+        // 0 is a valid sheet ID
+        if (!spreadsheetId || typeof sheetId !== 'number' || !firstSheet?.title) {
+          throw new GoogleSheetsError(
+            `the headers were not written: the answer for the new spreadsheet ${spreadsheetId || title} does not name ` +
+              'its first sheet'
+          );
+        }
+
         await sheetsClient.spreadsheets.values.update({
           spreadsheetId,
-          range: 'Sheet1!A1',
+          range: `${quoteSheetTitle(firstSheet.title)}!A1`,
           valueInputOption: 'RAW',
           requestBody: {
             values: [headers],

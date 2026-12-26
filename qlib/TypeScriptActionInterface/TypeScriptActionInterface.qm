@@ -772,6 +772,9 @@ rest_modifiers: {
       the sheet as well
     - the tables and the actions of the Google Sheets app work with a sheet whose title has spaces or punctuation or is
       like the name of a cell, such as \c Q1, and a worksheet can be created with more than 26 columns
+    - the headers of a spreadsheet that the Google Sheets app creates are written to the sheet that the service's answer
+      names, also if that sheet has the ID 0, and an answer without a sheet is an error; before, the headers were left out
+      without an error in both cases
     - a redirect of an app's server to another origin does not get the headers that the connection's options
       \c headers and \c ping_headers have, and errors and logs do not show their values (see
       @ref typescriptactioninterface_connection_headers)

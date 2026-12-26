@@ -3,6 +3,7 @@
 
 import addSpreadsheetColumn from '../apps/google-sheets/actions/add-spreadsheet-column.action';
 import addSpreadsheetRows from '../apps/google-sheets/actions/add-spreadsheet-rows.action';
+import createSpreadsheet from '../apps/google-sheets/actions/create-spreadsheet.action';
 import createWorksheet from '../apps/google-sheets/actions/create-worksheet.action';
 import formatSpreadsheetRows from '../apps/google-sheets/actions/format-spreadsheet-rows.action';
 import updateSpreadsheetRows from '../apps/google-sheets/actions/update-spreadsheet-rows.action';
@@ -139,5 +140,56 @@ describe('The title of a sheet in A1 notation', () => {
     const ranges = start('Wide');
     await action(createWorksheet, { title: 'New', headers: Array.from({ length: 28 }, (_v, i) => `c${i}`) });
     expect(ranges).toEqual(["'New'!A1:AB1"]);
+  });
+
+  describe('the headers of a new spreadsheet', () => {
+    /** Creates a spreadsheet with the given answer of the API, and returns the requests that follow and the result */
+    const create = async (properties: Record<string, any> | undefined, headers?: string[]) => {
+      const requests: any[] = [];
+      const record = async (request: any) => {
+        requests.push(request);
+        return { data: {} };
+      };
+      jest.spyOn(sheetsClient, 'createGoogleSheetsClient').mockReturnValue({
+        spreadsheets: {
+          create: async () => ({ data: { spreadsheetId: 'file', sheets: properties && [{ properties }] } }),
+          batchUpdate: record,
+          values: { update: record },
+        },
+      } as any);
+      const run = action(createSpreadsheet, { title: 'New', headers });
+      return { requests, result: await run.catch((error: Error) => error) };
+    };
+
+    it.each([
+      ['in the language of the account', 'Tabelle1', 7, "'Tabelle1'!A1"],
+      ['with a space and quotes', "Q1 'plan'", 7, "'Q1 ''plan'''!A1"],
+      ['and the ID 0', 'Sheet1', 0, "'Sheet1'!A1"],
+    ])('are written to a first sheet with a title %s', async (_kind, title, sheetId, range) => {
+      const { requests, result } = await create({ sheetId, title }, HEADERS);
+      expect(requests.length).toBe(2);
+      expect(requests[0]).toMatchObject({ spreadsheetId: 'file', range, requestBody: { values: [HEADERS] } });
+      expect(requests[1].requestBody.requests[0].repeatCell.range.sheetId).toBe(sheetId);
+      expect(result).toMatchObject({ success: true, spreadsheet_id: 'file', headers: HEADERS });
+    });
+
+    it.each([
+      ['the title', { sheetId: 7 }],
+      ['the ID', { title: 'Tabelle1' }],
+      ['any sheet', undefined],
+    ])('are refused with an error if the answer does not have %s', async (_kind, properties) => {
+      const { requests, result } = await create(properties, HEADERS);
+      expect(result).toBeInstanceOf(Error);
+      expect((result as Error).message).toContain(
+        'the headers were not written: the answer for the new spreadsheet file does not name its first sheet'
+      );
+      expect(requests).toEqual([]);
+    });
+
+    it.each([[undefined], [[]]])('are not needed: %j', async (headers) => {
+      const { requests, result } = await create(undefined, headers);
+      expect(result).toMatchObject({ success: true, spreadsheet_id: 'file', headers: [] });
+      expect(requests).toEqual([]);
+    });
   });
 });
