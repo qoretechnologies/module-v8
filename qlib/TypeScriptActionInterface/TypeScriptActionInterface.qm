@@ -730,6 +730,10 @@ rest_modifiers: {
     @section typescriptactioninterfaceupcoming Upcoming release
     - processes whose directory for temporary files has a path that is too long for a socket no longer use the same
       socket file; the helper processes of the server could not be started when two such processes ran
+    - the socket file of a process for its helper processes is \c ts-proxy-<pid>-<UUID>.sock (the UUID without dashes), so
+      that processes with the same host name and PID in containers that share the directory for temporary files no
+      longer remove each other's file; the file of a process that is killed stays in that directory, as no later process
+      uses its name
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)

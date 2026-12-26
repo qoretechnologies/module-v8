@@ -16,7 +16,11 @@ manage event listeners without blocking core worker threads.
 - Child side: `bin/ts-proxy`, which receives commands, executes actions, and
   replies with results or errors.
 - Master listener: a per-process UNIX socket used by the child to signal startup
-  and to establish event sockets.
+  and to establish event sockets. Its file is `ts-proxy-<pid>-<UUID>.sock` (the
+  UUID without dashes) in the directory for temporary files, or in `/tmp` if the
+  path has more than 103 bytes, the limit of a socket path on macOS. The UUID
+  makes the name unique when containers share the directory, so an existing file
+  is never removed before the bind: it can only be another server's.
 
 ### Command Flow
 1) Parent starts the child (`ts-proxy`) and waits for a `CC_STARTED` message on

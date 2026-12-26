@@ -3095,20 +3095,15 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             return;
         }
 
-        # must keep socket paths less than ~ 104 chars
-        string host = gethostname();
-        host =~ s/\..*//;
-        master_path = sprintf("%s/ts-proxy-%s-%d.sock", tmp_location(), host, getpid());
+        # the name is unique: the processes of several containers that share the directory can have the same host name and
+        # PID; a file that exists is therefore not removed, and binding to it fails
+        string name = sprintf("ts-proxy-%d-%s.sock", getpid(), replace(UUID::get(), "-", ""));
+        master_path = tmp_location() + "/" + name;
+        # the path of a socket can have 103 bytes on macOS and 107 on Linux
         if (master_path.size() >= 104) {
-            # with a name of its own: PIDs are not unique when processes of several containers share the directory
-            master_path = sprintf("/tmp/ts-proxy-%d-%s.sock", getpid(), UUID::get());
+            master_path = "/tmp/" + name;
         }
         on_error remove master_path, remove master;
-
-        # delete the socket file if it exsts
-        if (hstat(master_path) && unlink(master_path)) {
-            throw "TS-PROXY-ERROR", sprintf("%s: %s; cannot bind master proxy listener", master_path, strerror());
-        }
 
         if (!master) {
             master = new Socket();
