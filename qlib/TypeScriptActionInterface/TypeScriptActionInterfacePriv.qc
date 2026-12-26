@@ -900,6 +900,16 @@ class TsaiProcessState {
         #! The process of the last start
         static int start_pid = 0;
 
+        #! The process that loaded the module; see markServerEnd()
+        static int start_owner_pid = getpid();
+
+        #! Orders the first call and the end of a child process created with \c fork(); see markServerEnd()
+        /** @ref start_pid is set there with this lock held in addition to @ref start_lock.  Taken only in a child
+            process, so that no child gets it from the process that loaded the module while a thread of that process has
+            it
+        */
+        static Mutex start_child_lock();
+
         #! True if a caller of the next start needs the server also if it does not start on demand
         static *bool start_always;
 
@@ -1212,8 +1222,14 @@ class TsaiProcessState {
         start_lock.lock();
         on_exit start_lock.unlock();
         # a child process has none of the threads of its parent
-        if (start_pid != getpid()) {
-            start_pid = getpid();
+        int pid = getpid();
+        if (start_pid != pid) {
+            if (pid == start_owner_pid) {
+                start_pid = pid;
+            } else {
+                AutoLock al(start_child_lock);
+                start_pid = pid;
+            }
             start_running = False;
         }
         # the host can stop the server before the caller runs again
@@ -1251,7 +1267,15 @@ class TsaiProcessState {
         ++start_no;
         start_running = True;
         on_error start_running = False;
-        start();
+        try {
+            start();
+        } catch (hash<ExceptionInfo> ex) {
+            # raised once the exit hooks of the process have started to run
+            if (ex.err == "SANDBOX-CAPABILITY-ERROR") {
+                throw "TS-SERVER-START-ERROR", "the process server was not started: the process ends";
+            }
+            rethrow;
+        }
     }
 
     #! The module's own thread: starts the process server
@@ -1298,8 +1322,30 @@ class TsaiProcessState {
         return server ? True : False;
     }
 
-    #! Exit hook: no start begins anymore, and no caller waits
+    #! Exit hook: see markServerEnd()
+    /** The hook runs in the thread that ends the program, with the cancellation of that thread deferred, so that it
+        always runs to its end
+    */
     private:internal static stopServerStart() {
+        defer_thread_cancel(\TsaiProcessState::markServerEnd());
+    }
+
+    #! No start begins anymore, and no caller waits; called with the cancellation of the thread deferred
+    /** In a child process created with \c fork(), a thread of the parent, which does not exist in the child, could have
+        held the lock when the process was copied; nothing in the child can take the lock then.  The hook takes it there
+        only if a thread of the child has taken it (see waitForServer()): otherwise no caller waits for a start.  The
+        end is marked and @ref start_pid is read with @ref start_child_lock held, which waitForServer() takes to set
+        @ref start_pid before it looks for the end: so either the hook sees the call, or the call sees the end
+    */
+    private:internal static markServerEnd() {
+        int pid = getpid();
+        if (pid != start_owner_pid) {
+            AutoLock al(start_child_lock);
+            start_stopped = True;
+            if (start_pid != pid) {
+                return;
+            }
+        }
         AutoLock al(start_lock);
         start_stopped = True;
         start_cond.broadcast();

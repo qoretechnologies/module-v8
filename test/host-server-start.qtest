@@ -136,6 +136,16 @@ class Start {
 }
 ";
 
+        #! the errors of code outside of this module at the end of a program, see checkEnd() (qore#10197)
+        const KnownEndErrors = (
+            "^unhandled QORE System exception thrown in TID [0-9]+ at [^\\n]*\\n"
+                "THREAD-CANCELLED: mutex lock: [^\\n]*\\n(?:  [a-z_]+ : [^\\n]*\\n)*call stack:\\n"
+                "(?:  2: AutoLock::constructor\\(\\) [^\\n]*\\n)?"
+                "  1: DataProviderActionCatalog::stopLazyWorker\\(\\) [^\\n]*\\n",
+            "^unhandled QORE System exception thrown in TID [0-9]+ at [^\\n]* at <builtin>:-1 [^\\n]*\\n"
+                "THREAD-CANCELLED: condition wait: [^\\n]*\\n(?:  [a-z_]+ : [^\\n]*\\n)*",
+        );
+
         #! a program that ends while a thread waits for the start of the server
         const EndingProgram = "#!/usr/bin/env qore
 %%modern
@@ -145,16 +155,85 @@ class Start {
 class Ending {
     constructor() {
         TypeScriptActionInterface::startServerOnDemand();
+        if (ARGV[0] == 'hook') {
+            # the hooks run in the reverse order: the module's comes after this one
+            register_exit_hook(\\start());
+            return;
+        }
+        background start();
+        # until the test says that the start is held
+        stdin.readLine();
+        if (ARGV[0] == 'cancelled') {
+            # stays pending until the thread ends
+            int tid = gettid();
+            Queue q();
+            background sub () { cancel_thread(tid); }();
+            try {
+                q.get();
+            } catch () {
+            }
+        }
+    }
+
+    private start() {
+        try {
+            printf(\"started %%y\\n\", TypeScriptActionInterface::startServer());
+        } catch (hash<ExceptionInfo> ex) {
+            printf(\"waiter: %%s\\n\", ex.err);
+        }
+        flush();
+    }
+}
+";
+
+        #! a program whose child process, created with fork(), ends; its argument is the case
+        const ForkingProgram = "#!/usr/bin/env qore
+%%modern
+%%prepend-module-path '%s'
+%%requires TypeScriptActionInterface
+%%requires process
+%%exec-class Forking
+class Forking {
+    constructor() {
+        TypeScriptActionInterface::startServerOnDemand();
+        int pid = fork();
+        if (!pid) {
+            say('child runs');
+            child();
+            return;
+        }
+        say('child %%d', pid);
+        Process p(pid);
+        while (!p.wait(1m)) {
+        }
+        say('child status %%d', p.exitCode());
+    }
+
+    private child() {
         background sub () {
             try {
-                printf(\"started %%y\\n\", TypeScriptActionInterface::startServer());
+                say('started %%y', TypeScriptActionInterface::startServer());
             } catch (hash<ExceptionInfo> ex) {
-                printf(\"waiter: %%s\\n\", ex.err);
+                say('waiter: %%s', ex.err);
             }
-            flush();
         }();
         # until the test says that the start is held
         stdin.readLine();
+        if (ARGV[0] == 'cancelled') {
+            # stays pending until the thread ends
+            int tid = gettid();
+            Queue q();
+            background sub () { cancel_thread(tid); }();
+            try {
+                q.get();
+            } catch () {
+            }
+        }
+    }
+
+    private say(string fmt) {
+        stdout.vprintf(fmt + '\n', argv);
+        stdout.sync();
     }
 }
 ";
@@ -219,6 +298,12 @@ class Ending {
             addTestCase(what + " is interrupted while it waits for the start", \stoppedTest(), (True, func));
         }
         addTestCase("the process ends while a caller waits for the start", \endTest());
+        addTestCase("the process ends with a cancellation pending while a caller waits for the start", \endTest(),
+            True);
+        addTestCase("the first call comes when the process has begun to end", \lateTest());
+        addTestCase("a child process of fork() ends while its own caller waits for the start", \forkTest());
+        addTestCase("a child process of fork() ends with a cancellation pending while its own caller waits for "
+            "the start", \forkTest(), True);
         set_return_value(main());
     }
 
@@ -320,15 +405,37 @@ class Ending {
     }
 
     globalTearDown() {
-        # the thread that starts the server is not kept: the number of threads does not grow with the starts
-        list<int> numbers = ();
-        for (int i = 0; i < 6; ++i) {
+        # the thread that starts the server is not kept, nor any other thread in the code of the module.  The number of
+        # threads does not show it: the threads of Qore's own pools count there, whose number depends on how the work
+        # falls together
+        for (int i = 1; i <= 6; ++i) {
             works("a service");
             TypeScriptActionInterface::shutdownServer();
-            numbers += num_threads();
+            # a thread of a pool can still run the end of a callback: the flush returns when every callback has
+            # returned
+            joins(background AsyncIoController::flushCallbacks(), sprintf("stop %d: flush of the callbacks", i));
+            # a thread that the module started ends by itself
+            map joins($1, sprintf("stop %d: thread %d", i, $1)), getModuleThreads();
         }
-        # a thread that has done its work can still be counted while it ends
-        assertTrue(numbers.last() - numbers[0] < 3, sprintf("%y", numbers));
+    }
+
+    #! Waits for the end of a thread
+    private joins(int tid, string what) {
+        string stack = getText(tid);
+        assertTrue(thread_join(tid, 1m), sprintf("%s ends: %s; now %s; in the code of the module: %y", what, stack,
+            getText(tid), map getText($1), getModuleThreads()));
+    }
+
+    #! Returns the TIDs of the other threads that are in the code of the module
+    private static list<int> getModuleThreads() {
+        return map $1.key.toInt(), (get_all_thread_call_stacks() - string(gettid())).pairIterator(),
+            (select $1.value, $1.file =~ /TypeScriptActionInterface/).lsize();
+    }
+
+    #! Returns the call stack of a thread
+    private static string getText(int tid) {
+        return (map sprintf("%s (%s:%d)", $1.function, $1.file, $1.line),
+            get_all_thread_call_stacks(){string(tid)} ?? ()).join(" < ");
     }
 
     private AbstractDataProvider provider(string action) {
@@ -534,12 +641,13 @@ class Ending {
     }
 
     #! The caller gets an error, and the server whose start is under way does not keep the process
-    endTest() {
+    endTest(*bool cancelled) {
         string script = dir.path + "/ending.q";
         write(script, sprintf(EndingProgram, get_script_dir() + "/../qlib"), 0700);
         map mkfifo(dir.path + "/" + $1), ("began", "go");
         File pipe = openPipe("began");
-        Process p("qore", ("--enable-debug", script), {"env": Process::getEnvironment()});
+        Process p("qore", ("--enable-debug", script, cancelled ? "cancelled" : "waits"),
+            {"env": Process::getEnvironment()});
         on_error p.terminate();
         reported(pipe);
         unlink(dir.path + "/began");
@@ -552,7 +660,89 @@ class Ending {
         assertRegex("(?m)^waiter: TS-SERVER-START-ERROR$", out);
         go();
         assertTrue(p.wait(1m), "the process ends");
+        checkEnd(getErrors(p), p.exitCode(), cancelled);
+    }
+
+    #! An exit hook that runs before the module's needs the server: no thread can be started then
+    lateTest() {
+        string script = dir.path + "/ending.q";
+        write(script, sprintf(EndingProgram, get_script_dir() + "/../qlib"), 0700);
+        Process p("qore", ("--enable-debug", script, "hook"), {"env": Process::getEnvironment()});
+        on_error p.terminate();
+        assertRegex("(?m)^waiter: TS-SERVER-START-ERROR$", readUntil(p, "^(waiter|started).*\n"));
+        assertTrue(p.wait(1m), "the process ends");
+        checkEnd(getErrors(p), p.exitCode());
+    }
+
+    #! Checks the errors that a program reports at its end, and its exit status
+    /** @param errors everything that the program wrote as an error
+        @param status its exit status
+        @param cancelled True if its main thread ended with a cancellation pending: then code outside of this module
+        that runs at the end can report it, which sets the status to 3 (qore#10197): the exit hook of the
+        DataProvider module, and the wait for the threads of the program
+    */
+    private checkEnd(string errors, int status, *bool cancelled) {
+        string rest = errors;
+        if (cancelled) {
+            foreach string error in (KnownEndErrors) {
+                rest = regex_subst(rest, error, "", RE_MultiLine | RE_Global);
+            }
+        }
+        assertEq("", rest, "no other error");
+        assertEq(rest == errors ? 0 : 3, status, "exit status");
+    }
+
+    #! Returns all that a process that has ended wrote as errors
+    private string getErrors(Process p) {
+        string rv = "";
+        while (*string str = p.readStderr(4096, 1m)) {
+            rv += str;
+        }
+        return rv;
+    }
+
+    #! Reads the output of the process until it matches the pattern or ends, or for a minute without any
+    private string readUntil(Process p, string pattern) {
+        string rv = "";
+        while (!regex(rv, pattern, RE_MultiLine) && (*string str = p.readStdout(4096, 1m))) {
+            rv += str;
+        }
+        return rv;
+    }
+
+    forkTest(*bool cancelled) {
+        string script = dir.path + "/forking.q";
+        write(script, sprintf(ForkingProgram, get_script_dir() + "/../qlib"), 0700);
+        map mkfifo(dir.path + "/" + $1), ("began", "go");
+        File pipe = openPipe("began");
+        on_error map unlink(dir.path + "/" + $1), ("began", "go");
+        Process p("qore", ("--enable-debug", script, cancelled ? "cancelled" : "waits"),
+            {"env": Process::getEnvironment()});
+        on_error p.terminate();
+        string out = readUntil(p, "^child [0-9]+\n");
+        *string pid = (out =~ x/^child ([0-9]+)$/m)[0];
+        assertTrue(exists pid, out);
+        bool ended;
+        # the child is not a child of this process
+        on_exit if (!ended && Process::checkPid(pid.toInt())) {
+            Process::terminate(pid.toInt());
+        }
+        # its own start is held
+        reported(pipe);
+        unlink(dir.path + "/began");
+        p.write("end\n");
+        out += readUntil(p, "^(waiter|started).*\n");
+        assertRegex("(?m)^child runs$", out);
+        assertRegex("(?m)^waiter: TS-SERVER-START-ERROR$", out);
+        go();
+        out += readUntil(p, "^child status -?[0-9]+\n");
+        *string status = (out =~ x/^child status (-?[0-9]+)$/m)[0];
+        assertTrue(exists status, "the child ends: " + out);
+        ended = True;
+        assertTrue(p.wait(1m), "the parent ends");
         assertEq(0, p.exitCode());
+        # the parent reports nothing
+        checkEnd(getErrors(p), status.toInt(), cancelled);
     }
 
     #! Makes the calls, and returns when the start that the first one needs has begun, and waits for go()
