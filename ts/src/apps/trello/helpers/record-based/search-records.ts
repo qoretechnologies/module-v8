@@ -6,6 +6,8 @@
  *
  * Since Trello API lacks server-side filtering, filtering is done client-side.
  *
+ * One request gives at most 1000 cards of a list: a search that needs more of them ends with an error.
+ *
  * Copyright 2026 Qore Technologies, s.r.o.
  */
 
@@ -14,6 +16,7 @@ import {
   TQoreSearchRecordsIterator,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, mapObjectToColumnFormat } from '../../../../global/helpers';
+import { createBlockReader } from '../../../../global/helpers/record-blocks';
 import { trelloClient } from '../../client';
 import { filterRecords, sortRecords } from './apply-where-condition';
 import {
@@ -37,7 +40,7 @@ export const searchTrelloRecords: TQoreSearchRecordsFunction = async (ctx, where
   });
 
   const tablePath = opts?.table;
-  const limit = (opts?.limit as number | undefined) ?? MAX_PAGE_SIZE;
+  const limit = (opts?.limit as number | undefined) ?? Infinity;
 
   if (!tablePath) {
     throw new TrelloRecordError('Table path is required in opts.table');
@@ -60,6 +63,21 @@ export const searchTrelloRecords: TQoreSearchRecordsFunction = async (ctx, where
       },
     });
 
+    const isComplete = cards.length < MAX_PAGE_SIZE;
+    const orderBy = opts?.orderBy as { field: string; direction?: string } | undefined;
+    const checkComplete = () => {
+      if (!isComplete) {
+        throw new TrelloRecordError(
+          `The list has ${MAX_PAGE_SIZE} cards or more; Trello returns no more than that for one request, so the ` +
+            'result of the search can be incomplete'
+        );
+      }
+    };
+    // the first records of an order can be among the cards that are missing
+    if (orderBy?.field && limit > 0) {
+      checkComplete();
+    }
+
     // Transform cards to flat records
     let records = cards.map((card) => transformCardToRecord(card, customFieldDefs));
 
@@ -67,35 +85,25 @@ export const searchTrelloRecords: TQoreSearchRecordsFunction = async (ctx, where
     records = filterRecords(records, where);
 
     // Apply sorting
-    const orderBy = opts?.orderBy as { field: string; direction?: string } | undefined;
     records = sortRecords(records, orderBy);
 
-    // Create iterator state
-    let offset = 0;
-    let hasMore = records.length > 0;
+    let isRead = false;
+    const readBlock = createBlockReader(TrelloRecordError, limit, async () => {
+      if (isRead) {
+        checkComplete();
+      }
+      isRead = true;
+      return { records, hasMore: !isComplete };
+    });
 
     /**
      * Iterator function that returns batches of records
      */
     const getRecords: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
-      if (!hasMore) {
-        return null;
-      }
-
-      const pageSize = Math.min(blockSize || limit, limit);
-      const endIndex = Math.min(offset + pageSize, records.length);
-      const batch = records.slice(offset, endIndex);
-
-      if (batch.length === 0) {
-        hasMore = false;
-        return null;
-      }
-
-      offset = endIndex;
-      hasMore = offset < records.length;
+      const block = await readBlock(blockSize);
 
       // Return records in column format
-      return mapObjectToColumnFormat(batch);
+      return block && mapObjectToColumnFormat(block);
     };
 
     return getRecords;

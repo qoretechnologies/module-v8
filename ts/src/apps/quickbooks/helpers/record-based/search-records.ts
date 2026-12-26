@@ -11,6 +11,7 @@ import {
   TQoreSearchRecordsIterator,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, mapObjectToColumnFormat } from '../../../../global/helpers';
+import { createPageCheck, getPageKey } from '../../../../global/helpers/record-blocks';
 import { QuickbooksError } from '../../constants';
 import { createQuickbooksClient, getQuickbooksErrorMessage } from '../constants';
 import { buildQuickbooksCriteria, filterRecordsClientSide } from './apply-where-condition';
@@ -35,7 +36,7 @@ export const searchQuickbooksRecords: TQoreSearchRecordsFunction = async (ctx, w
   });
 
   const tableName = opts?.table;
-  const limit = (opts?.limit as number | undefined) ?? MAX_PAGE_SIZE;
+  const limit = (opts?.limit as number | undefined) ?? Infinity;
 
   if (!tableName) {
     throw new QuickbooksRecordError('Table name is required in opts.table');
@@ -58,17 +59,24 @@ export const searchQuickbooksRecords: TQoreSearchRecordsFunction = async (ctx, w
     const orderBy = opts?.orderBy as { field: string; direction?: string } | undefined;
 
     let offset = 0;
-    let totalFetched = 0;
+    let totalReturned = 0;
     let hasMore = true;
+    const checkPage = createPageCheck(QuickbooksRecordError);
+    // records that match and that did not fit into the last block
+    let leftover: Record<string, unknown>[] = [];
 
     const get_records: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
-      while (true) {
-        if (!hasMore || totalFetched >= limit) {
-          return null;
-        }
+      const wanted = Math.min(blockSize || MAX_PAGE_SIZE, limit - totalReturned);
+      if (wanted <= 0) {
+        return null;
+      }
 
+      while (leftover.length < wanted && hasMore) {
         try {
-          const pageSize = Math.min(blockSize, MAX_PAGE_SIZE, limit - totalFetched);
+          // the limit is for the records that match: with a condition, the service returns others too
+          const pageSize = clientSideFilter
+            ? MAX_PAGE_SIZE
+            : Math.min(MAX_PAGE_SIZE, wanted - leftover.length);
 
           // Build QueryInput for the find method
           const queryInput: Record<string, unknown> = {
@@ -94,39 +102,24 @@ export const searchQuickbooksRecords: TQoreSearchRecordsFunction = async (ctx, w
 
           const entities = getEntityFromQueryResponse(response, entityType) as Record<string, unknown>[];
 
-          if (entities.length === 0) {
-            hasMore = false;
-            return null;
+          if (entities.length > 0) {
+            checkPage(getPageKey(entities));
           }
-
-          totalFetched += entities.length;
           offset += entities.length;
 
           // Check if there are more records
           const queryResponse = response?.QueryResponse as { totalCount?: number } | undefined;
           const totalCount = queryResponse?.totalCount;
           if (
-            (typeof totalCount === 'number' && totalCount > 0 && totalFetched >= totalCount) ||
+            (typeof totalCount === 'number' && totalCount > 0 && offset >= totalCount) ||
             entities.length < pageSize
           ) {
             hasMore = false;
           }
 
-          // Apply client-side filtering if needed (for ||, !=, is-set, is-not-set)
-          let records = entities;
-          if (clientSideFilter) {
-            records = filterRecordsClientSide(entities, clientSideFilter);
-          }
-
-          if (records.length === 0) {
-            // Client-side filter removed all results, continue to next page
-            if (hasMore) {
-              continue;
-            }
-            return null;
-          }
-
-          return mapObjectToColumnFormat(records);
+          leftover = leftover.concat(
+            clientSideFilter ? filterRecordsClientSide(entities, clientSideFilter) : entities
+          );
         } catch (error) {
           if (error instanceof QuickbooksError || error instanceof QuickbooksRecordError) {
             throw error;
@@ -136,6 +129,12 @@ export const searchQuickbooksRecords: TQoreSearchRecordsFunction = async (ctx, w
           );
         }
       }
+
+      const records = leftover.slice(0, wanted);
+      leftover = leftover.slice(wanted);
+      totalReturned += records.length;
+
+      return records.length > 0 ? mapObjectToColumnFormat(records) : null;
     };
 
     return get_records;

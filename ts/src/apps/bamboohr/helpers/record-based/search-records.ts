@@ -13,13 +13,14 @@ import {
   TQoreSearchRecordsIterator,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, mapObjectToColumnFormat } from '../../../../global/helpers';
+import { createListBlockReader } from '../../../../global/helpers/record-blocks';
 import { bambooHRClient } from '../../client';
 import { BambooHRError } from '../../constants';
 import { IBambooHRConnectionOptions, IBambooHRCustomReportResponse, IBambooHREmployee } from '../../types';
 import { transformBambooHREmployeeList } from '../dynamic-types';
 import { getBambooHRFields } from '../get-fields';
 import { filterRecords, sortRecords } from './apply-where-condition';
-import { BambooHRRecordError, EMPLOYEES_TABLE, MAX_PAGE_SIZE } from './constants';
+import { BambooHRRecordError, EMPLOYEES_TABLE } from './constants';
 
 /**
  * Search for BambooHR employees (records) with filtering and pagination.
@@ -33,7 +34,7 @@ export const searchBambooHRRecords: TQoreSearchRecordsFunction = async (ctx, whe
   });
 
   const tableName = opts?.table;
-  const limit = (opts?.limit as number | undefined) ?? MAX_PAGE_SIZE;
+  const limit = (opts?.limit as number | undefined) ?? Infinity;
 
   if (tableName !== EMPLOYEES_TABLE) {
     throw new BambooHRRecordError(
@@ -85,31 +86,16 @@ export const searchBambooHRRecords: TQoreSearchRecordsFunction = async (ctx, whe
   const orderBy = opts?.orderBy as { field: string; direction?: string } | undefined;
   records = sortRecords(records, orderBy);
 
-  // Create iterator state
-  let offset = 0;
-  let hasMore = records.length > 0;
+  // the report has all employees
+  const readBlock = createListBlockReader(BambooHRRecordError, limit, records);
 
   /**
    * Iterator function that returns batches of records
    */
   const getRecords: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
-    if (!hasMore) {
-      return null;
-    }
+    const block = await readBlock(blockSize);
 
-    const pageSize = Math.min(blockSize || limit, limit);
-    const endIndex = Math.min(offset + pageSize, records.length);
-    const batch = records.slice(offset, endIndex);
-
-    if (batch.length === 0) {
-      hasMore = false;
-      return null;
-    }
-
-    offset = endIndex;
-    hasMore = offset < records.length;
-
-    return mapObjectToColumnFormat(batch);
+    return block && mapObjectToColumnFormat(block);
   };
 
   return getRecords;
