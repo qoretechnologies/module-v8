@@ -1,6 +1,7 @@
 import { buildAppSchemaActions } from '../../../schema-cache/app-actions';
 import { TAppAllowedPaths } from '../../../global/helpers';
 import { ZOOM_APP_NAME, ZOOM_UUID_OPTION_DESCRIPTIONS } from '../constants';
+import { convertZoomEventTimes } from '../helpers/dates';
 import { getZoomMeetingIDAllowedValues } from '../helpers/get-meeting-id-allowed-values';
 import { getZoomWebinarIdAllowedValues } from '../helpers/get-webinar-id-allowed-values';
 import { ZoomTimezoneAllowedValues } from '../helpers/get-timezone-allowed-values';
@@ -27,6 +28,7 @@ export const ZOOM_MEETINGS_ALLOWED_PATHS = {
   // Meetings
   '/users/{userId}/meetings': {
     POST: {
+      request_data_converter: convertZoomEventTimes,
       override_options: {
         userId: {
           default_value: 'me',
@@ -67,6 +69,7 @@ export const ZOOM_MEETINGS_ALLOWED_PATHS = {
       },
     },
     PATCH: {
+      request_data_converter: convertZoomEventTimes,
       override_options: {
         meetingId: {
           get_allowed_values: getZoomMeetingIDAllowedValues,
@@ -187,6 +190,7 @@ export const ZOOM_MEETINGS_ALLOWED_PATHS = {
   // Webinars
   '/users/{userId}/webinars': {
     POST: {
+      request_data_converter: convertZoomEventTimes,
       override_options: {
         userId: {
           default_value: 'me',
@@ -222,6 +226,7 @@ export const ZOOM_MEETINGS_ALLOWED_PATHS = {
       },
     },
     PATCH: {
+      request_data_converter: convertZoomEventTimes,
       override_options: {
         webinarId: {
           get_allowed_values: getZoomWebinarIdAllowedValues,

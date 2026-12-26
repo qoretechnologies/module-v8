@@ -728,6 +728,8 @@ rest_modifiers: {
       action that it names; before, it also registered the other pending actions of the app
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - Zoom: the times of a meeting or webinar that is created or updated are sent in UTC with "Z"; they were sent with
+      the offset of the server's time zone, a form that Zoom does not document
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)
