@@ -1,10 +1,84 @@
 import { TQoreType } from '@qoretechnologies/ts-toolkit';
 import Airtable from 'airtable';
+import {
+  isReadMethod,
+  UnconfirmedRequestError,
+  UNREADABLE,
+} from '../../../global/helpers/unconfirmed-request';
+
+type TRunAction = InstanceType<typeof Airtable.Base>['runAction'];
+
+const isString = (value: any): boolean => typeof value === 'string';
+const isRecord = (value: any): boolean => isString(value?.id);
+
+/** The library's requests are for a table, for one of its records, and a list of records that is requested with POST */
+const parseRequest = ([method, path]: Parameters<TRunAction>) => {
+  const [, recordId] = path.split('/').filter(Boolean);
+  const isPost = method.toUpperCase() === 'POST';
+  const isListRequest = isPost && recordId === 'listRecords';
+
+  return {
+    recordId: isListRequest ? undefined : recordId,
+    isRead: isListRequest || isReadMethod(method),
+    isDelete: method.toUpperCase() === 'DELETE',
+    isPost,
+  };
+};
+
+/** Gives the reason for which the answer is not the one to this request, if there is one */
+const getAnswerFault = (request: Parameters<TRunAction>, body: any): string | undefined => {
+  const [, , query, data] = request;
+  const { recordId, isRead, isDelete, isPost } = parseRequest(request);
+  const sent = isRead ? undefined : (data ?? query)?.records;
+  const isOne = !!recordId || (isPost && !isRead && !Array.isArray(sent));
+  const records = isOne ? [body] : body?.records;
+
+  if (!Array.isArray(records) || !records.every(isRecord)) {
+    return UNREADABLE;
+  }
+  if (isRead || (isOne && !recordId)) {
+    return undefined;
+  }
+  // an update that can also create sends records without an ID
+  const sentIds: string[] = recordId
+    ? [recordId]
+    : (sent ?? []).map((record: any) => record?.id ?? record).filter(isString);
+  const isConfirmed = (id: string): boolean =>
+    records.some((record) => record.id === id && (!isDelete || record.deleted === true));
+
+  return sentIds.every(isConfirmed) && (!isPost || records.length === sent.length)
+    ? undefined
+    : 'the answer is not the one to this request';
+};
+
+/**
+ * The client library takes every answer with a status below 400 as the records that it asked for.  Its code for the
+ * answer runs where no caller can catch an error, so that a call with another answer would never end.  Such an answer
+ * is given to it as an error, and so is one that does not confirm what the request writes.
+ */
+class CheckedAirtableBase extends Airtable.Base {
+  runAction(...request: Parameters<TRunAction>): void {
+    const [method, path, query, data, callback] = request;
+
+    super.runAction(method, path, query, data, (error, response, body) => {
+      const fault = error ? undefined : getAnswerFault(request, body);
+      if (!fault) {
+        callback(error, response, body);
+      } else if (parseRequest(request).isRead) {
+        callback(new Error(`The service answered, but ${fault}`));
+      } else {
+        callback(new UnconfirmedRequestError(response?.statusCode, fault));
+      }
+    });
+  }
+}
 
 export const createAirtableClient = (apiKey: string) => {
-  return new Airtable({
+  const client = new Airtable({
     apiKey,
   });
+
+  return { base: (baseId: string) => new CheckedAirtableBase(client, baseId) };
 };
 
 export const AirtableReadTypeToQoreTypeMap: Record<string, TQoreType> = {

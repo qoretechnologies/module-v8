@@ -75,6 +75,11 @@
       type "lead" and, if other sales details were given, of the priority "1"
     - @b Behaviour @b change: Odoo "update lead" and "create lead" send a color, a probability and a number of returned
       emails of 0; before, they left them out
+    - Airtable: a call that is answered without the records that it asked for (a web page, an empty answer, an empty
+      object or a chunked answer that breaks off, with the status 200) ends with an error; before, it did not end, or
+      "get record" and "delete record" took the answer for a success; for an action that creates or deletes, the error
+      says that the service didn't confirm it; "delete record" succeeds only if the answer says that this record is
+      deleted
     - an exception that an app's code throws after a call of its function has ended is logged and no longer raised
       instead of the result of the call; a stop of the program during the last pass of its event loop is raised, and a
       call whose program was stopped before that pass keeps its result, unless the program must still convert it; a
