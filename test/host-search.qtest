@@ -1,0 +1,141 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# A table search of the main system's sandboxed code runs where a search of its other code runs: in the process server or
+# the in-process pool, not in the program of the current process that loads the apps.  A search that waits keeps no other
+# call and no first use of an app waiting.
+# This script writes a catalogue whose apps are known from an index and loaded on their first use; the module reads it when
+# it is loaded, so the test itself is in host-search.qc
+%modern
+%no-child-restrictions
+
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module yaml
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%exec-class HostSearchLauncher
+
+%ifndef MISSING_EXTERNAL_MODULE
+%requires ProviderIndexUtil
+
+class HostSearchLauncher {
+    private {
+        TmpDir dir();
+
+        #! the directories of the apps that are loaded on their first use, and their names
+        const Pending = map {sprintf("first-%d", $1): sprintf("First%d", $1)}, xrange(1, 18);
+
+        const Catalogue = "exports.actionsCatalogue = (() => {
+    const fs = require('fs');
+    const dir = %s;
+    const pending = %s;
+    const base = (name) => ({name, display_name: 'A', short_desc: 'A', desc: 'A', groups: ['Other'], logo: 'PHN2Zy8+',
+        logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml', rest: {data: 'json', url: 'https://127.0.0.1'}});
+    const action = (api, app) => api.registerAction({app, action: 'quick', display_name: 'q', short_desc: 'q',
+        desc: 'q', action_code: 2, api_function: async () => ({pid: process.pid})});
+    // tells the test that the function runs, and waits for the test
+    const hold = async (table) => {
+        await fs.promises.writeFile(dir + '/in', 'x');
+        await fs.promises.readFile(dir + '/out');
+    };
+    const operator = (name, type, varargs) => ({type: 'operator', subtype: 'logic-operator', name, display_name: name,
+        short_desc: name, desc: name, symbol: name, roles: ['search'], return_type: 'bool', ...(varargs ? {varargs} : {}),
+        args: Array(varargs ? 1 : 2).fill({type_code: 'any', type})});
+    const table = (ctx) => ctx.opts?.table;
+    return {
+        registerAppActions: (api) => {
+            for (const app of ['search-one', 'search-two']) {
+                api.registerApp({...base(app), expressions: {'&&': operator('&&', 'bool', true), '==': operator('==', 'any')},
+                    get_table_list: async () => ['quick', 'held', 'held-reading', 'fails', 'fails-reading', 'ends',
+                        'context'],
+                    get_record_type: async () => ({type: 'hash', fields: Object.fromEntries(['id', 'pid', 'text'].map(
+                        (n) => [n, {type: n === 'text' ? 'string' : 'int', desc: n, short_desc: n, display_name: n}]))}),
+                    // the common options, such as max_records, are allowed as well then
+                    search_options: {hint: {type: 'string', display_name: 'h', short_desc: 'h', desc: 'h'}},
+                    search_records: async (ctx, where, opts) => {
+                        const error = () => Object.assign(new Error('made to fail'), {err: 'MADE-ERROR',
+                            arg: {f: () => 1, code: 5}});
+                        if (table(ctx) === 'held') { await hold(); }
+                        if (table(ctx) === 'fails') { throw error(); }
+                        const text = table(ctx) === 'context'
+                            ? [ctx.conn_name, ctx.conn_opts.token, table(ctx)].join(' ') : 'row';
+                        // the search criteria can be one ID
+                        const wanted = where && Number(JSON.stringify(where).match(/[0-9]+/)[0]);
+                        let next = 0;
+                        return async (c, block_size) => {
+                            if (table(ctx) === 'held-reading') { await hold(); }
+                            if (table(ctx) === 'fails-reading') { throw error(); }
+                            if (next && table(ctx) === 'ends') { process.kill(process.pid, 'SIGKILL'); }
+                            const id = [];
+                            while (next < 5 && id.length < block_size) {
+                                if (++next === wanted || !wanted) { id.push(next); }
+                            }
+                            return id.length ? {id, pid: id.map(() => process.pid), text: id.map(() => text)}
+                                : undefined;
+                        };
+                    }});
+                action(api, app);
+            }
+        },
+        getNewAppDirs: () => [],
+        loadAppFromPath: (api, path) => {
+            const name = pending[path.split('/').pop()];
+            api.registerApp(base(name));
+            action(api, name);
+            return name;
+        },
+    };
+})();
+";
+    }
+
+    constructor() {
+        string cat = dir.path + "/cat";
+        map mkdir(cat + $1), ("", "/apps");
+        map mkdir(cat + "/apps/" + $1), keys Pending;
+        write(cat + "/ts-app-dirs.yaml", foldl $1 + $2, (map sprintf("%s: %s\n", $1.key, $1.value),
+            Pending.pairIterator()));
+        write(cat + "/index.js", sprintf(Catalogue, make_json(dir.path), make_json(Pending)));
+        map mkfifo(dir.path + "/" + $1), ("in", "out");
+        map ProviderIndexUtil::addAppToCache({"name": $1, "scheme": "tsrest-" + $1.lwr(), "display_name": $1,
+            "short_desc": $1, "desc": $1}), Pending.iterator();
+        # read when the module is loaded
+        setenv("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT", cat + "/index.js");
+        unsetenv("QORE_TYPESCRIPT_ACTION_SCRIPTS");
+        setenv("QORE_V8_TEST_SEARCH_DIR", dir.path);
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.setScriptPath(get_script_path());
+        p.parse(ReadOnlyFile::readTextFile(get_script_dir() + "/host-search.qc"), "host-search.qc");
+        set_return_value(p.run());
+    }
+
+    private write(string path, string text) {
+        File f();
+        f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        f.write(text);
+    }
+}
+%else
+class HostSearchLauncher inherits QUnit::Test {
+    constructor() : Test("host-search", "1.0", \ARGV) {
+        addTestCase("missing modules", sub () { testSkip("the json, process, uuid or yaml module is missing"); });
+        set_return_value(main());
+    }
+}
+%endif

@@ -93,6 +93,9 @@ hash<auto> sub attempt(code c) {
 hash<auto> sub call(DataProvider::AbstractDataProvider prov) {
     return attempt(auto sub () { return prov.doRequest({}); });
 }
+hash<auto> sub search(DataProvider::AbstractDataProvider prov) {
+    return attempt(auto sub () { return (map $1, prov.searchRecords())[0]; });
+}
 hash<auto> sub callHost(code host, DataProvider::AbstractDataProvider prov) {
     return attempt(auto sub () { return host(prov); });
 }
@@ -163,6 +166,9 @@ class Ending {
         #! by the kind of the caller
         hash<string, Program> callers;
         SandboxManager service_sm;
+
+        #! a table of the app
+        AbstractDataProvider table;
     }
 
     constructor() : QUnit::Test("host-server-start", "1.0", \ARGV) {
@@ -175,6 +181,8 @@ class Ending {
         TenantActionRunner::setTrustedCallSandbox(*SandboxManager sub (AbstractConnection conn, *string tenant) {
             return NOTHING;
         });
+        # needs calls of the app, which no server makes yet
+        table = provider("tables/table");
         service_sm = sandbox();
         callers = {
             "a service": caller(ServiceOptions, service_sm),
@@ -205,8 +213,8 @@ class Ending {
             }
         }
         addTestCase("callers at the same time wait for one start", \sameTimeTest());
-        foreach string func in ("call", "create") {
-            string what = func == "call" ? "a caller" : "a caller that creates a connection";
+        foreach string func in ("call", "create", "search") {
+            string what = "a caller" + {"create": " that creates a connection", "search": " that searches a table"}{func};
             addTestCase(what + " is cancelled while it waits for the start", \stoppedTest(), (False, func));
             addTestCase(what + " is interrupted while it waits for the start", \stoppedTest(), (True, func));
         }
@@ -223,7 +231,18 @@ class Ending {
     const base = (name, more) => ({name, display_name: 'A', short_desc: 'A', desc: 'A', groups: ['Other'],
         logo: 'PHN2Zy8+', logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml',
         rest: {data: 'json', url: 'https://127.0.0.1'}, ...more});
-    api.registerApp(base(app, {}));
+    api.registerApp(base(app, {
+        get_table_list: async () => ['table'],
+        get_record_type: async () => ({type: 'hash', fields: {where: {type: 'string', display_name: 'w',
+            short_desc: 'w', desc: 'w'}}}),
+        search_records: async () => {
+            let done = false;
+            return async () => {
+                if (done) { return undefined; }
+                done = true;
+                return {where: [where()]};
+            };
+        }}));
     const action = (name, api_function, more) => api.registerAction({app, action: name, display_name: name,
         short_desc: name, desc: name, ...(more || {action_code: 2, api_function})});
     action('quick', async () => ({where: where(), pid: process.pid}));
@@ -348,7 +367,8 @@ class Ending {
         int tid = background sub () {
             hash<auto> h;
             try {
-                h = func == "create" ? create(who) : call(who, action);
+                h = func == "create" ? create(who)
+                    : (func == "search" ? callers{who}.callFunction("search", table) : call(who, action));
             } catch (hash<ExceptionInfo> ex) {
                 h = {"err": ex.err, "desc": ex.desc};
             }

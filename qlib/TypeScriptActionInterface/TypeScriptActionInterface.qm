@@ -757,6 +757,10 @@ rest_modifiers: {
       the code whose call needs them: a call of code that may not control processes can start them on demand if the
       code is that of the host's main system.  If the start fails, such code gets the error's code and a fixed text;
       the reason is in the module's log
+    - the searches of the main system's code that a sandbox governs run in the process server or in a program of the
+      in-process pool as those of other code of the host, so that no other call waits for them
+    - a search whose process server is stopped before the last records are read fails with \c SEARCH-ERROR; before, it
+      ended as if there were no more records
     - the code of a host's main system that a sandbox governs can call the actions of the apps and search their tables
       directly again, also if its parse options do not allow process control; the code of a tenant cannot (see
       @ref typescriptactioninterface_tenants)

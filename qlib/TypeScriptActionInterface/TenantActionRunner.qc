@@ -326,6 +326,7 @@ public class TenantActionRunner {
             "runnerIsHostCode": \TenantActionRunner::isHostCode(),
             "runnerIsHostCaller": \TenantActionRunner::isHostCaller(),
             "runnerDispatchHost": \TenantActionRunner::dispatchHost(),
+            "runnerSearchHost": \TenantActionRunner::searchHost(),
             "runnerIsTenantSource": \TenantActionRunner::isTenantSource(),
             "runnerHostPostAuth": \TenantActionRunner::callHostPostAuth(),
             "runnerHasResolver": \TenantActionRunner::hasResolver(),
@@ -356,6 +357,12 @@ public class TenantActionRunner {
         #! reads the records of a search of the main system's own code as trusted code; created when the module is
         #! initialized
         static code host_records_call;
+
+        #! starts, reads and ends a search of the main system's own code in the process server as trusted code; created
+        #! when the module is initialized
+        static code host_search_call;
+        static code host_block_call;
+        static code host_release_call;
 
         #! starts a tenant's single poll as trusted code; created when the module is initialized
         static code poll_call;
@@ -456,6 +463,9 @@ public class TenantActionRunner {
         # the calls of the main system's own code are those of trusted code; the functions take no code of the caller
         host_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::execHostCall());
         host_records_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::readHostRecords());
+        host_search_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::startHostSearch());
+        host_block_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::readHostBlock());
+        host_release_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::endHostSearch());
         # every event source stops before the library waits for the threads of the process when it ends: an event
         # function runs until it is stopped, and its thread would keep the process from ending
         register_exit_hook(\TenantActionRunner::exitHook());
@@ -886,11 +896,17 @@ public class TenantActionRunner {
                 return TenantActionRunner::plainData(TypeScriptActionDataProviderBase::execAsyncValueArgs(src, call,
                     args));
             }
-            # the function that reads the records exists only in this process: no server makes the search
-            bool tenant;
-            auto rv = TenantActionRunner::dispatchTrusted(src, call, args, \tenant);
-            if (!tenant) {
-                rv = TypeScriptActionDataProviderBase::execAsyncValueDirect(NOTHING, call, args);
+            # a search that the process server does not make (searchHost()): the function that reads the records exists
+            # only in this process, in a program of the in-process pool if the host uses it
+            auto rv;
+            if (TSAI::checkInProcessServer()) {
+                rv = TypeScriptActionDataProviderBase::execAsyncValueArgs(src, call, args);
+            } else {
+                bool tenant;
+                rv = TenantActionRunner::dispatchTrusted(src, call, args, \tenant);
+                if (!tenant) {
+                    rv = TypeScriptActionDataProviderBase::execAsyncValueDirect(NOTHING, call, args);
+                }
             }
             if (!rv.callp()) {
                 return;
@@ -926,6 +942,104 @@ public class TenantActionRunner {
         } catch (hash<ExceptionInfo> ex) {
             rethrow ex.err, ex.desc, TenantActionRunner::plainData(ex.arg);
         }
+    }
+
+    #! Makes a search of the main system's own code in the process server, as a search of trusted code is made
+    /** Called by the data provider of a table for each search that is not a tenant's
+
+        @param src the data provider
+        @param conn_name the name of the provider's connection
+        @param conn_opts the options of the connection
+        @param block_size the number of records in a block
+        @param where_cond the search criteria
+        @param search_options the search options
+        @param cctx the context of the search
+
+        @return the search, or @ref nothing if the process server does not make it: the calling code is not the main
+        system's own (isHostCaller()), the connection is a tenant's, or the server is not used
+
+        @throw TS-TENANT-ERROR an argument contains a value that is not plain data
+    */
+    private:internal static *AbstractDataProviderBulkRecordInterface searchHost(
+            TypeScriptActionRecordBasedDataProvider src, string conn_name, *hash<auto> conn_opts, int block_size,
+            *hash<DataProviderExpression> where_cond, *hash<auto> search_options, hash<DataContextInfo> cctx) {
+        if (_ts_tenant_calls || !TenantActionRunner::isHostCaller()) {
+            return;
+        }
+        int used;
+        list<auto> args = TenantActionRunner::plainCopyMembers((conn_opts, where_cond, search_options, cctx), "args",
+            \used);
+        # waited for here, where the caller can be interrupted
+        if (TsaiProcessState::needsServerStart() && !TenantActionRunner::isTenantSource(src)) {
+            TsaiProcessState::waitForServer();
+        }
+        *TypeScriptBulkRecordProxyInterface search = call_function(host_search_call, src, conn_name, args[0] ?? {},
+            block_size, args[1], args[2] ?? {}, args[3]);
+        if (!search) {
+            return;
+        }
+        # the code and the text of the first error, with which the search has ended
+        *hash<auto> failure;
+        return new HostBulkRecordInterface(src, search.getBlockSize(), auto sub () {
+            if (SandboxManager::isSandboxed() && !TenantActionRunner::isHostCaller()) {
+                throw ErrorContext, "the calling code is not the main system's own";
+            }
+            if (failure) {
+                throw failure.err, failure.desc;
+            }
+            # the app has moved on when a call ends early, for example as its thread is cancelled: the search has
+            # failed until the block is there, or the next call would leave the block out without an error
+            failure = {"err": "SEARCH-ERROR", "desc": "an earlier call of this search did not end normally"};
+            try {
+                *hash<auto> rv = call_function(host_block_call, search);
+                remove failure;
+                return rv;
+            } catch (hash<ExceptionInfo> ex) {
+                if (ex.err == "MAX-RECORDS-EXCEEDED" || ex.err == "NO-DATA") {
+                    # raised by the class of all searches when the block has arrived; they do not end a search
+                    remove failure;
+                } else if (ex.err != "THREAD-CANCELLED" && ex.err != "PROGRAM-INTERRUPTED") {
+                    # the codes of a call that was stopped would tell a later caller that it is stopped itself
+                    failure = {"err": ex.err, "desc": ex.desc};
+                }
+                rethrow;
+            }
+        }, sub () {
+            # any code can let go of the search
+            call_function(host_release_call, search);
+        });
+    }
+
+    #! Starts a search of the main system's own code in the process server; runs as trusted code (see init())
+    private:internal static *TypeScriptBulkRecordProxyInterface startHostSearch(
+            TypeScriptActionRecordBasedDataProvider src, string conn_name, hash<auto> conn_opts, int block_size,
+            *hash<auto> where_cond, hash<auto> search_options, hash<auto> cctx) {
+        *bool host_call_before = _ts_host_call;
+        _ts_host_call = True;
+        on_exit _ts_host_call = host_call_before;
+        try {
+            if (TSAI::checkInProcessServer() || TenantActionRunner::isTenantSource(src) || !TSAI::checkServer()) {
+                return;
+            }
+            return new TypeScriptBulkRecordProxyInterface(block_size, src, conn_name, conn_opts,
+                cast<*hash<DataProviderExpression>>(where_cond), search_options, cast<hash<DataContextInfo>>(cctx));
+        } catch (hash<ExceptionInfo> ex) {
+            rethrow ex.err, ex.desc, TenantActionRunner::plainData(ex.arg);
+        }
+    }
+
+    #! Reads the next records of a search in the process server; runs as trusted code (see init())
+    private:internal static *hash<auto> readHostBlock(TypeScriptBulkRecordProxyInterface search) {
+        try {
+            return TenantActionRunner::plainData(search.getValue());
+        } catch (hash<ExceptionInfo> ex) {
+            rethrow ex.err, ex.desc, TenantActionRunner::plainData(ex.arg);
+        }
+    }
+
+    #! Gives the process of a search back to the server; runs as trusted code (see init())
+    private:internal static endHostSearch(TypeScriptBulkRecordProxyInterface search) {
+        delete search;
     }
 
     #! Makes a call of trusted code for a tenant's connection in the tenant's own program, if the host says so
