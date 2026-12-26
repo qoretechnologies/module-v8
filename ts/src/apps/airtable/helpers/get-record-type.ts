@@ -1,6 +1,7 @@
 import {
   QorusRequest,
   TQoreAppActionOption,
+  TQoreGetAllowedValuesFunction,
   TQoreOptions,
   TQoreTypeObject,
 } from '@qoretechnologies/ts-toolkit';
@@ -175,16 +176,15 @@ export const mapTableFieldsToOptions = (options: {
       }
 
       if (field.type === 'multipleRecordLinks') {
-        const getElementAllowedValues = field.options?.linkedTableId
-          ? getAirtableRecordAllowedValues({
-              conn_opts: {
-                token,
-              },
-              opts: {
-                base_id: baseId,
-                table_id: field.options?.linkedTableId,
-              },
-            })
+        const linkedTableId = field.options?.linkedTableId;
+        // called when the choices are asked for, and not for each field when the options are made
+        const getElementAllowedValues: TQoreGetAllowedValuesFunction | undefined = linkedTableId
+          ? (context) =>
+              getAirtableRecordAllowedValues({
+                ...context,
+                conn_opts: { token, ...context?.conn_opts },
+                opts: { base_id: baseId, table_id: linkedTableId },
+              })
           : undefined;
 
         return [
