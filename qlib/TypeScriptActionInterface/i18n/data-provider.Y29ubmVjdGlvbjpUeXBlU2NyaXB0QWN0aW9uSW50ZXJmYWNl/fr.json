@@ -1467,6 +1467,10 @@
           "source": "Whether to use the PayPal sandbox or production environment",
           "message": "Utiliser l'environnement de test PayPal ou le mode production"
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBheXBhbA.option.ZW52aXJvbm1lbnQ.desc": {
+          "source": "Choose Production for live payments or Sandbox for tests; there is no default value, and a connection without one is refused.",
+          "message": "Choisissez Production pour les paiements réels ou Sandbox pour les tests ; il n'y a pas de valeur par défaut, et une connexion sans valeur est refusée."
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBheXBhbA.option.ZW52aXJvbm1lbnQ.allowed_values.c3RyaW5nOmFwaS1t.display_name": {
           "source": "Production",
           "message": "Production"

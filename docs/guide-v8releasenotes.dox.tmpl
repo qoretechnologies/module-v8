@@ -13,6 +13,13 @@
       module call, so a customer ID, SQL statement or task input given as an option was missing.  A test now finds
       every action that reads option values from the call context
       (<a href="https://github.com/qoretechnologies/qore/issues/9960">issue 9960</a>)
+    - PayPal: the connection option \c environment has no default value anymore, and a connection without a stored
+      value is refused with an error that names the option; before, its actions, its triggers and its token used
+      PayPal's production servers, where payments are real, although nobody had chosen them, while its connection test
+      failed.  <b>Behaviour change:</b> an existing PayPal connection without a stored \c environment cannot be used
+      until \c api-m (Production) or \c api-m.sandbox (Sandbox) is stored with it; connections with a stored value
+      work as before
+      (<a href="https://github.com/qoretechnologies/qore/issues/10113">issue 10113</a>)
     - a plain JavaScript object passed to a %Qore function, constructor or method that takes a \c hash is now passed as a
       \c hash (see @ref v8javascript_javascript_objects_as_hashes); it was passed as a @ref V8::JavaScriptObject,
       which no such parameter accepts, so JavaScript code could not call these %Qore APIs
