@@ -1,0 +1,177 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# A search through a table of an app gives all records, or as many as its limit, also if the pages of the service are
+# smaller than the blocks that the module asks for: the built search function of Freshdesk with a stand-in for its service
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires v8
+%requires FsUtil
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires ConnectionProvider
+%requires DataProvider
+%requires TypeScriptActionInterface
+%endif
+
+%exec-class TsSearchLimitsTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+public class TsSearchLimitsTest inherits QUnit::Test {
+    public {
+        const App = "limits-test";
+
+        #! the built apps
+        const Apps = "/../ts/dist/apps";
+
+        #! the records of the service
+        const Total = 620;
+    }
+
+    private {
+        JavaScriptProgramPool pool;
+        #! has the test's copy of the catalogue
+        TmpDir tmp;
+        #! governs the calls for the workspace's connection
+        Program host;
+    }
+
+    constructor() : Test("TsSearchLimits", "1.0") {
+        DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+        if (!is_dir(get_script_dir() + Apps)) {
+            addTestCase("skip", sub () { testSkip("the TypeScript catalogue is not built"); });
+            set_return_value(main());
+            return;
+        }
+        addTestCase("main system", \searchTest(), "host");
+        addTestCase("workspace", \searchTest(), "own");
+        addTestCase("process server", \processTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        if (!is_dir(get_script_dir() + Apps)) {
+            return;
+        }
+        string apps = realpath(get_script_dir() + Apps);
+        tmp = new TmpDir();
+        string script = tmp.path + "/ts-search-limits-catalogue.js";
+        File f();
+        f.open2(script, O_CREAT | O_WRONLY | O_TRUNC);
+        f.write(replace(ReadOnlyFile::readTextFile(get_script_dir() + "/ts-search-limits-catalogue.js"), "%APPS%", apps));
+        f.close();
+        # the child process loads the app, and the module of this source tree
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("QORE_MODULE_DIR", get_script_dir() + "/../qlib"
+            + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""));
+        pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(
+                    TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (tmp.path, realpath(apps + "/../..")), pool);
+        TypeScriptActionInterface::initApp(App, True);
+        host = new Program(PO_NEW_STYLE);
+        host.parse("auto sub run(code c) { return call_function(c); }", "host");
+        host.setSandboxManager(new SandboxManager());
+        TenantActionRunner::setTrustedCallSandbox(TsSearchLimitsTest::getSandbox(host));
+        TenantActionRunner::setTenantContextResolver(TsSearchLimitsTest::getResolver());
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+    }
+
+    processTest() {
+        assertTrue(TypeScriptActionInterface::startServer());
+        searchTest("host");
+    }
+
+    searchTest(string connection) {
+        # no limit, limits below, at and above the pages of 100 records, and one above the number of records
+        foreach *int limit in (NOTHING, 5, 99, 100, 101, 150, 200, 250, 1000) {
+            foreach int block_size in (7, 100, 250, 1000) {
+                check(connection, "freshdesk", block_size, limit, getIds(min(limit ?? Total, Total)));
+            }
+        }
+        check(connection, "freshdesk", 1000, 0, ());
+        # the default block size
+        assertEq(Total, (map $1, getProvider(connection, "freshdesk").searchRecords()).size());
+        # one page that is full, and nothing after it
+        check(connection, "freshdesk-page", 1000, NOTHING, getIds(100));
+        check(connection, "freshdesk-page", 1000, 100, getIds(100));
+        # each record once, also if the last page is not full or the limit ends within a page
+        foreach *int limit in (NOTHING, 150, 250) {
+            foreach int block_size in (100, 250, 1000) {
+                check(connection, "freshdesk-250", block_size, limit, getIds(limit ?? 250));
+            }
+        }
+        # the service gives at most 300 records for a query
+        check(connection, "freshdesk-query", 1000, 150, getIds(150));
+        check(connection, "freshdesk-query", 1000, 300, getIds(300));
+        string error = "";
+        try {
+            map $1, getProvider(connection, "freshdesk-query").searchRecords();
+        } catch (hash<ExceptionInfo> ex) {
+            error = ex.desc;
+        }
+        assertRegex("at most 300 records", error, connection);
+    }
+
+    private static list<string> getIds(int count) {
+        return map $1.toString(), xrange(1, count + 1);
+    }
+
+    private check(string connection, string table, int block_size, *int limit, list<string> ids) {
+        string label = sprintf("%s: %s, limit %y, blocks of %d", connection, table, limit, block_size);
+        *hash<auto!> options = exists limit ? {"limit": limit} : NOTHING;
+        AbstractDataProviderBulkRecordInterface i = getProvider(connection, table).searchRecordsBulk(block_size, NOTHING,
+            options);
+        list<auto> found = ();
+        while (*hash<auto> block = i.getValue()) {
+            found += map $1.toString(), block.id;
+        }
+        assertEq(ids, found, label);
+    }
+
+    private static AbstractDataProvider getProvider(string connection, string table) {
+        TypeScriptAppRestConnection conn({"name": connection, "url": sprintf("tsrest-%s://", App)});
+        return conn.getDataProvider().getChildProviderEx("tables").getChildProviderEx(table);
+    }
+
+    private static code getSandbox(Program host) {
+        return auto sub (hash<TsTenantContext> ctx, code call) {
+            return host.callFunction("run", call);
+        };
+    }
+
+    #! In a static method: the closure holds nothing of the test
+    private static code getResolver() {
+        return *hash<auto> sub (AbstractConnection conn) {
+            if (conn.name == "own") {
+                return {"tenant": "a", "connection": "own", "conn_opts": {}};
+            }
+        };
+    }
+}
+%else
+class TsSearchLimitsTest inherits QUnit::Test {
+    constructor() : Test("TsSearchLimits", "1.0") {
+        addTestCase("skip", sub () { testSkip("json, process or uuid module is not available"); });
+        set_return_value(main());
+    }
+}
+%endif

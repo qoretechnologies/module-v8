@@ -961,6 +961,13 @@ rest_modifiers: {
       one, also for \c "rests://", before anything is sent; with \c oauth2_alt_token_url, both addresses are checked.
       A server on this host is accepted without encryption, for development and tests.  The module requires RestClient
       2.32.
+    - @b Behaviour @b change: a search in a Freshdesk table without a limit gives every matching record, where it gave
+      100, so it can make more requests and take longer; a limit above 100 that is no multiple of 100 gave some records
+      twice and left others out; a search with a condition ends with an error if more than the 300 records match that the
+      service gives for a query; and a limit of 0 gives no records.  Tickets created more than 30 days ago are found too,
+      which the service leaves out of its list unless it is asked for them: two lists are read, so a search in the
+      tickets makes more requests.  It ends with an error if a list has more than the 30000 tickets that the service
+      gives.  Its reference does not say whether a ticket older than 30 days that was never changed is in the list
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)
