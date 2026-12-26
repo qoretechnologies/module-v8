@@ -55,6 +55,8 @@
     - @b Behaviour @b change: Odoo "update lead" changes the state (active or archived), the type and the priority of a
       lead only if they are given, and refuses a call without a field to change; before, it made the lead active, of the
       type "lead" and, if other sales details were given, of the priority "1"
+    - @b Behaviour @b change: Odoo "update lead" and "create lead" send a color, a probability and a number of returned
+      emails of 0; before, they left them out
     - an exception that an app's code throws after a call of its function has ended is logged and no longer raised
       instead of the result of the call; a stop of the program during the last pass of its event loop is raised, and a
       call whose program was stopped before that pass keeps its result, unless the program must still convert it; a
