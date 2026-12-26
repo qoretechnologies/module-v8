@@ -49,7 +49,7 @@ class RulesDiscoveryFixture inherits GoogleDataProviderBase {
 #! Records the port and the path of each request
 class AddressHandler inherits AbstractHttpRequestHandler {
     public {
-        #! the address that a request to /items is redirected to
+        #! the address that a request to /items or /values is redirected to
         *string location;
         #! the token that the service takes; any other one is refused, if set
         *string token;
@@ -74,10 +74,10 @@ class AddressHandler inherits AbstractHttpRequestHandler {
         if (token && hdr.authorization != "Bearer " + token) {
             return makeResponse(401, make_json({"error": "expired"}), json);
         }
-        if (location && path =~ /^items/) {
+        if (location && path =~ /^(items|values)/) {
             return makeResponse(307, "", {"Location": location});
         }
-        return makeResponse(200, make_json(path == "values" ? {"values": ("one", "two")} : {"v": "sent"}), json);
+        return makeResponse(200, make_json(path =~ /values$/ ? {"values": ("one", "two")} : {"v": "sent"}), json);
     }
 
     list<string> take() {
@@ -130,7 +130,13 @@ class ConnectionClientRulesTest inherits QUnit::Test {
             "    return prov.copyForConnection(new RestClient::RestConnection({'name': 'host', 'url': url}));\n}\n"
             "# a provider that has had such a connection\n"
             "object sub copyAgain(object prov, string url, object conn) {\n"
-            "    return copyOther(prov, url).copyForConnection(conn);\n}\n";
+            "    return copyOther(prov, url).copyForConnection(conn);\n}\n"
+            "# the same with the provider of a whole app\n"
+            "object sub appOther(object prov, string url) {\n"
+            "    return prov.copyWithParent(prov, new RestClient::RestConnection({'name': 'host', 'url': url}));\n}\n"
+            "object sub appFor(object prov, object conn) { return prov.copyWithParent(prov, conn); }\n"
+            "object sub appAgain(object prov, string url, object conn) {\n"
+            "    object other = appOther(prov, url);\n    return other.copyWithParent(other, conn);\n}\n";
 
         #! the ways to a request that the module makes itself with the data provider of an action
         const ProviderWays = {
@@ -173,6 +179,8 @@ class ConnectionClientRulesTest inherits QUnit::Test {
         addTestCase("a connection that restricted code made, without hooks", \madeTest());
         map addTestCase("a tenant's data provider without hooks: " + $1, \ownProviderTest(),
             ($1, "TS-TENANT-HOOK-MISSING")), keys ProviderWays;
+        map addTestCase("a tenant's app provider without hooks: " + $1, \ownAppTest(),
+            ($1, "TS-TENANT-HOOK-MISSING")), keys Ways;
         addTestCase("a host without a sandbox for its tenants", \noSandboxTest());
         addTestCase("the host sets the sandbox", \setSandboxTest());
         addTestCase("the requests of the host's own connection", \hostTest());
@@ -180,14 +188,19 @@ class ConnectionClientRulesTest inherits QUnit::Test {
         addTestCase("a provider that is created under the tenant's rules", \createdTest());
         map addTestCase("a tenant's data provider: " + $1, \ownProviderTest(), ($1, "TS-TENANT-ERROR")),
             keys ProviderWays;
+        map addTestCase("a tenant's app provider: " + $1, \ownAppTest(), ($1, "TS-TENANT-ERROR")), keys Ways;
         addTestCase("the calls of a user interface and of a flow", \stepsTest());
         addTestCase("new rules", \newRulesTest());
         addTestCase("value lists that are kept", \keptTest());
+        map addTestCase("a value list for two callers: " + $1, \readFirstTest(), $1),
+            ("tenant's provider", "tenant first", "main system first", "another tenant");
         addTestCase("code of the host that a sandbox governs", \hostSandboxTest());
         addTestCase("a redirect to an address that the rules deny", \redirectTest());
         addTestCase("a child that is only retrieved", \retrievedTest());
         addTestCase("the client that an action gives", \actionClientTest());
         addTestCase("a new token", \tokenTest());
+        map addTestCase("a new token for a value list that is read again: " + $1, \readAgainTest(), $1),
+            ("the main system", "a tenant", "the main system with a tenant's provider");
         addTestCase("an app that cannot be used in a sandbox", \openTest());
         addTestCase("a sandbox that governs nothing, and a resolver that fails", \failedTest());
         set_return_value(main());
@@ -244,6 +257,9 @@ class ConnectionClientRulesTest inherits QUnit::Test {
                 try { require('child_process'); return {where: 'full'}; } catch (e) { return {where: 'restricted'}; }
             }});
         action(name, 'plain', {openapi_path: '/items/POST'});
+        action(name, 'choose', {options: {choice: opt('choice', {
+            rest_get_allowed_values: {method: 'GET', path: '/values', values: 'body.values'}})},
+            api_function: async () => ({})});
     }
     app('client-rules-open', {openapi: %s, external_io: true});
     action('client-rules-open', 'plain', {openapi_path: '/items/POST'});
@@ -260,6 +276,11 @@ class ConnectionClientRulesTest inherits QUnit::Test {
             });
         TenantActionRunner::setCatalogue(script, (dir.path,), pool);
         map TypeScriptActionInterface::initApp($1, True), (App, GoogleApp, LoginApp, DeniedLoginApp, OpenApp);
+    }
+
+    #! A case that fails leaves no requests for the next one
+    setUp() {
+        handler.take();
     }
 
     private globalTearDown() {
@@ -575,8 +596,8 @@ class ConnectionClientRulesTest inherits QUnit::Test {
         return value(prov.doRequest({}));
     }
 
-    #! The host's code uses a data provider that a tenant's code gave a connection
-    ownProviderTest(string way, string err) {
+    #! Returns a program with a tenant's code
+    private static Program tenantProgram() {
         Program tenant(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
         tenant.parse(ProviderCode, "tenant");
         SandboxManager sm();
@@ -585,6 +606,12 @@ class ConnectionClientRulesTest inherits QUnit::Test {
         sm.addNetworkDeniedIPRange("127.0.0.2/32");
         sm.setIsolationDomain("a");
         tenant.setSandboxManager(sm);
+        return tenant;
+    }
+
+    #! The host's code uses a data provider that a tenant's code gave a connection
+    ownProviderTest(string way, string err) {
+        Program tenant = tenantProgram();
         list<string> info = ProviderWays{way};
         auto expected = info[1] == "choose" ? ("one", "two") : "sent";
         code host = object sub (string server) {
@@ -617,6 +644,39 @@ class ConnectionClientRulesTest inherits QUnit::Test {
             assertEq((allowed + info[2],), handler.take(), way + ": " + func);
             refused(sub () { own(denied); }, way + ": " + func);
         }
+    }
+
+    #! The host's code uses the provider of a whole app that a tenant's code gave a connection
+    ownAppTest(string way, string err) {
+        Program tenant = tenantProgram();
+        list<auto> info = Ways{way};
+        code host = object sub (string server) { return connection("host", info[0], server).getDataProvider(); };
+        foreach string server in (allowed, denied) {
+            # neither the host's connection nor one without an owner is used
+            refused(sub () { call(tenant.callFunction("appOther", host(server), "rest://" + server), info); },
+                way + ": a connection without an owner: " + server, (),
+                info[1] == "plain" || info[1] == "converted" ? "getConnectionUpdateOptions|" + err : err);
+            refused(sub () {
+                AbstractDataProvider prov = host(server);
+                call(tenant.callFunction("appAgain", prov, "rest://" + server, prov.getConnection()), info);
+            }, way + ": the host's connection: " + server, (), err);
+            # the host's own provider
+            assertEq(answer(info), call(host(server), info), way);
+            assertEq((server + info[3],), handler.take(), way);
+        }
+        # the tenant's own connection, by its rules
+        code own = auto sub (string server) {
+            return call(tenant.callFunction("appFor", host(allowed), tenant.callFunction("make",
+                config(info[0], server))), info);
+        };
+        if (info[1] == "converted" && err == "TS-TENANT-HOOK-MISSING") {
+            # a function of the app needs the hooks
+            refused(sub () { own(allowed); }, way, (), err);
+            return;
+        }
+        assertEq(answer(info), own(allowed), way);
+        assertEq((allowed + info[3],), handler.take(), way);
+        refused(sub () { own(denied); }, way);
     }
 
     #! The provider is created under the rules, and the host asks it for types and values before the request
@@ -679,6 +739,56 @@ class ConnectionClientRulesTest inherits QUnit::Test {
                 assertEq(("one", "two"), (map $1.value, prov.getReferenceData("choice")), name);
                 assertEq(name == "own" || !i ? (allowed + "/values",) : (), handler.take(), name);
             }
+        }
+    }
+
+    #! A value list is read through one provider by the main system's code and by a tenant's code
+    /** @param order whose provider it is and who reads first
+    */
+    readFirstTest(string order) {
+        Program tenant(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        tenant.parse(ProviderCode + "\nauto sub read(object prov) { return prov.getReferenceData('choice'); }\n",
+            "tenant");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setFilesystemDefaultPolicy(True);
+        sm.addNetworkDeniedIPRange("127.0.0.2/32");
+        sm.setIsolationDomain("a");
+        tenant.setSandboxManager(sm);
+        AbstractDataProvider prov = connection("host", App, allowed).getDataProvider().getChildProviderEx("choose");
+        code host = auto sub () { return map $1.value, prov.getReferenceData("choice"); };
+        code user = auto sub () { return map $1.value, tenant.callFunction("read", prov); };
+        # a tenant whose rules deny nothing
+        Program other(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        other.parse("auto sub read(object prov) { return prov.getReferenceData('choice'); }", "other");
+        SandboxManager other_sm();
+        other_sm.setNetworkDefaultPolicy(True);
+        other_sm.setFilesystemDefaultPolicy(True);
+        other_sm.setIsolationDomain("b");
+        other.setSandboxManager(other_sm);
+        if (order == "tenant's provider") {
+            prov = tenant.callFunction("copyAgain", prov, "rest://" + allowed, prov.getConnection());
+        }
+        # the first reader; only the tenant's rules deny the address that the second one is redirected to
+        assertEq(("one", "two"), order == "main system first" ? host() : user());
+        assertEq((allowed + "/values",), handler.take());
+        handler.location = "http://" + denied + "/other-values";
+        on_exit remove handler.location;
+        switch (order) {
+            case "tenant's provider":
+                refused(host, order, (), "TS-TENANT-ERROR");
+                break;
+            case "tenant first":
+                assertEq(("one", "two"), host());
+                assertEq((allowed + "/values", denied + "/other-values"), handler.take());
+                break;
+            case "main system first":
+                refused(user, order, (allowed + "/values",));
+                break;
+            case "another tenant":
+                assertEq(("one", "two"), (map $1.value, other.callFunction("read", prov)));
+                assertEq((allowed + "/values", denied + "/other-values"), handler.take());
+                break;
         }
     }
 
@@ -782,6 +892,40 @@ class ConnectionClientRulesTest inherits QUnit::Test {
         assertEq("sent", call(root("host", DeniedLoginApp), way));
         assertEq((denied + "/token", secure + "/items"), handler.take());
         refused(sub () { call(root("own", DeniedLoginApp), way); }, "token");
+    }
+
+    #! One caller that reads a value list again and again logs in once
+    readAgainTest(string who) {
+        if (!secure) {
+            testSkip("no openssl program to create the certificate of the service");
+        }
+        handler.token = "new-token";
+        on_exit remove handler.token;
+        # the token has run out
+        hash<auto> opts = {"oauth2_refresh_token": "refresh-1", "oauth2_token_expiry": now_us() - 1h,
+            "ssl_verify_cert": False};
+        Program tenant(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        tenant.parse(ProviderCode + "\nobject sub provider(hash<auto> config) {\n"
+            "    return make(config).getDataProvider().getChildProviderEx('choose');\n}\n"
+            "auto sub read(object prov, hash<auto> opts) { return prov.getReferenceData('choice', opts); }\n",
+            "tenant");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setFilesystemDefaultPolicy(True);
+        sm.addNetworkDeniedIPRange("127.0.0.2/32");
+        sm.setIsolationDomain("a");
+        tenant.setSandboxManager(sm);
+        object prov = who == "the main system"
+            ? connection("host", LoginApp, allowed, opts).getDataProvider().getChildProviderEx("choose")
+            : tenant.callFunction("provider", config(LoginApp, allowed, opts));
+        foreach int i in (xrange(0, 2)) {
+            # other options each time, as the main system's lists are kept for the same options
+            hash<auto> arg = {"other": "value " + i};
+            assertEq(("one", "two"), (map $1.value, who == "a tenant" ? tenant.callFunction("read", prov, arg)
+                : prov.getReferenceData("choice", arg)), who);
+            assertEq((i ? () : list(allowed + "/token")) + (allowed + "/values",), handler.take(),
+                sprintf("%s: request %d", who, i + 1));
+        }
     }
 
     openTest() {

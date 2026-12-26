@@ -58,7 +58,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         #! The connection for the action
         RestConnection conn;
 
-        #! Any REST client to use for reference data, for example
+        #! Any REST client to use for reference data, for example; a tenant's code has its own (getKeptRestClient())
         RestClient rest;
 
         #! type cache for dependent options; opt val key -> type
@@ -87,6 +87,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             "baseCheckCallerAccess": \TypeScriptActionDataProviderBase::checkCallerAccessInternal(),
             "baseGetCallConnection": \TypeScriptActionDataProviderBase::getCallConnectionInternal(),
             "baseIsTenantProvider": \TypeScriptActionDataProviderBase::isTenantProviderInternal(),
+            "baseSetTenantProvider": \TypeScriptActionDataProviderBase::setTenantProviderInternal(),
         });
 
         #! The logins that are removed from the text of an error, in the order in which they are applied
@@ -159,6 +160,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         /** The initial value is also assigned after deserialization; a copy keeps the value
         */
         transient bool tenant_provider = TenantActionRunner::isTenantCode();
+
+        #! The client that a tenant's code uses for reference data, and the isolation domain of this code
+        transient *RestClient tenant_rest;
+        transient *string tenant_rest_domain;
     }
 
     #! Creates the object from the arguments
@@ -272,8 +277,16 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
 
     #! Returns @ref True if the source of a call is a provider of a tenant's code
     private:internal static bool isTenantProviderInternal(*object src) {
+        if (src instanceof TypeScriptActionAppDataProvider) {
+            return TsaiProcessState::Internal.appIsTenantProvider(src);
+        }
         return src instanceof TypeScriptActionDataProviderBase
             && cast<TypeScriptActionDataProviderBase>(src).tenant_provider;
+    }
+
+    #! Notes that a provider comes from an app provider that a tenant's code gave a connection without an owner
+    private:internal static setTenantProviderInternal(TypeScriptActionDataProviderBase prov) {
+        prov.tenant_provider = True;
     }
 
     #! Sets the connection of a provider that the module has just made, which no other code holds
@@ -293,6 +306,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     #! Removes what was retrieved with another connection; subclasses that keep more of it override it
     private resetConnectionData() {
         remove rest;
+        remove tenant_rest;
+        remove tenant_rest_domain;
         remove dtcache;
         remove docache;
         # the functions of the answers of the other connection
@@ -1379,8 +1394,9 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             # a request with another address than that of the connection is made with a client of its own, as the
             # client of the provider is shared by concurrent calls and by calls without the option
             bool own_client = hasConnectionUpdate(action_opts);
-            if (!own_client && !rest) {
-                checkRestClient();
+            *RestClient client;
+            if (!own_client) {
+                client = getKeptRestClient();
             }
             string path = ref_rest.path;
             if (action_opts) {
@@ -1397,7 +1413,9 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 hash<auto> info;
                 debug("Retrieving %sreference data with REST for data provider %y type %y: %s %s", rtype, getName(),
                     type, ref_rest.method, ref_rest.path);
-                RestClient client = own_client ? getUpdatedRestClient(action_opts) : rest;
+                if (own_client) {
+                    client = getUpdatedRestClient(action_opts);
+                }
                 on_error rethrow $1.err, sprintf("%s: info: %y", $1.desc, {
                     "request-uri": TypeScriptAppRestConnection::scrubRequestUri(conn, info."request-uri"),
                     "response-uri": TypeScriptAppRestConnection::scrubRequestUri(conn, info."response-uri"),
@@ -1416,7 +1434,9 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     hash<auto> info;
                     debug("Retrieving %sreference data with REST for data provider %y type %y: %s %s", rtype,
                         getName(), type, ref_rest.method, ref_rest.path);
-                    RestClient client = own_client ? getUpdatedRestClient(action_opts) : rest;
+                    if (own_client) {
+                        client = getUpdatedRestClient(action_opts);
+                    }
                     on_error rethrow $1.err, sprintf("%s: info: %y", $1.desc, {
                         "request-uri": TypeScriptAppRestConnection::scrubRequestUri(conn, info."request-uri"),
                         "response-uri": TypeScriptAppRestConnection::scrubRequestUri(conn, info."response-uri"),
@@ -1658,14 +1678,38 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     }
 
     #! Check and assign REST client
-    /** @param action_opts the options of the action; not used here: the client is shared by the calls of the provider,
-        and always has the address of the connection (see getUpdatedRestClient())
+    /** @param action_opts the options of the action; not used here: the client is shared by the calls of the provider
+        (see getKeptRestClient()), and always has the address of the connection (see getUpdatedRestClient())
     */
     private synchronized checkRestClient(*hash<auto> action_opts) {
         checkCallerAccess();
+        # no client is kept for the main system's code in a provider that a tenant's code made
+        if (!tenant_provider) {
+            getKeptRestClient();
+        }
+    }
+
+    #! Returns the client for the requests of the calling code that need no client of their own
+    /** A client has the rules under which it was made, so it is kept only for the code that made it: for the main
+        system's code, or for the tenant whose code calls.  If the main system's code uses a provider that a tenant's
+        code made, each request asks whose the connection is
+    */
+    private:internal synchronized RestClient getKeptRestClient() {
+        if (TenantActionRunner::isTenantCode()) {
+            string domain = (new V8::SandboxCapture()).getIsolationDomain() ?? "";
+            if (!tenant_rest || tenant_rest_domain != domain) {
+                tenant_rest = newRestClient();
+                tenant_rest_domain = domain;
+            }
+            return tenant_rest;
+        }
+        if (tenant_provider) {
+            return newRestClient();
+        }
         if (!rest) {
             rest = newRestClient();
         }
+        return rest;
     }
 
     #! Returns a new client of the connection for requests that the module makes itself

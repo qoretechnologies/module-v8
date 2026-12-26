@@ -71,11 +71,15 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         #! Children can support observers
         bool children_can_support_observers = False;
 
+        #! A tenant's code gave the provider a connection that has no owner of its own; a copy keeps the value
+        transient bool tenant_provider = False;
+
         #! For Google APIs
         static Class GoogleApiParentDataProviderClass = Class::forName("GoogleApiParentDataProvider");
 
         #! Gives the unchecked implementations of the checked methods to the module's own code
         static bool internal_set = TsaiProcessState::setInternal({
+            "appIsTenantProvider": \TypeScriptActionAppDataProvider::isTenantProviderInternal(),
             "appRegisterChild": \TypeScriptActionAppDataProvider::registerChildInternal(),
             "appDeregisterChild": \TypeScriptActionAppDataProvider::deregisterChildInternal(),
             "appRemoveRequestTypes": \TypeScriptActionAppDataProvider::removeRequestTypesInternal(),
@@ -150,9 +154,17 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
     */
     private:internal setConnectionIntern(RestConnection conn) {
         self.conn = conn;
+        if (!(conn instanceof TypeScriptAppRestConnection) && TenantActionRunner::isTenantCode()) {
+            tenant_provider = True;
+        }
         if (!logger && (*LoggerInterface clogger = conn.getLogger())) {
             logger = clogger;
         }
+    }
+
+    #! Returns @ref True if a tenant's code gave the provider a connection that has no owner of its own
+    private:internal static bool isTenantProviderInternal(TypeScriptActionAppDataProvider prov) {
+        return prov.tenant_provider;
     }
 
     #! Retrieves the current connection
@@ -183,7 +195,7 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
             # hasGenericApiCallChild() only needs to know if there is a connection
             return conn;
         }
-        return TenantActionRunner::getConnectionClient(conn, False, False);
+        return TenantActionRunner::getConnectionClient(conn, False, False, self);
     }
 
     #! Returns the data provider name
@@ -444,6 +456,9 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
             # always a copy: the child itself is the same for all callers, and a provider keeps the connection that it is
             # given and what it retrieves; a copy for a caller that gave no connection (see copyForCaller()) has none
             prov = prov.copyForConnection(conn);
+            if (tenant_provider) {
+                TsaiProcessState::Internal.baseSetTenantProvider(prov);
+            }
             # the host's logger is not given to sandboxed callers (qoretechnologies/qore#7185)
             if (!prov.getLogger() && logger && SandboxManager::isProcessWideRegistrationAllowed()) {
                 prov.setLogger(logger);
@@ -457,7 +472,7 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         # its owner
         GoogleApiParentDataProvider google = conn
             ? GoogleApiParentDataProviderClass.newObjectArgs(
-                (TenantActionRunner::getConnectionClient(conn, True),) + google_api_args)
+                (TenantActionRunner::getConnectionClient(conn, True, True, self),) + google_api_args)
             : google_api_provider;
         if ((*AbstractDataProvider p = google.getChildProvider(name)) && (p instanceof GoogleDataProviderBase)) {
             if (!conn) {

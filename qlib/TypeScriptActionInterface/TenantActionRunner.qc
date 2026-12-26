@@ -1253,7 +1253,8 @@ public class TenantActionRunner {
         for a connection that restricted code made: the sandbox of that code governs the connection and its client.
 
         A data provider that a tenant's code created, or gave a connection that has no owner, gets a client of a
-        tenant's connection or none, as its calls are made by dispatchTrusted().
+        tenant's connection or none, as its calls are made by dispatchTrusted().  This also holds for the provider of a
+        whole app that a tenant's code gave such a connection, and for the children that it returns.
 
         @param conn the connection
         @param async if @ref True, the client for asynchronous I/O is returned
@@ -1303,11 +1304,15 @@ public class TenantActionRunner {
     /** @param conn the connection
         @param label the description of the call for errors
         @param tenant set to @ref True if the connection is a tenant's, also if an exception is raised
+        @param tenant_provider @ref True if a tenant's code created the data provider that makes the call, or gave it a
+        connection that has no owner: the call is made for a tenant's connection or refused
 
         @return the context as the resolver gives it, or @ref nothing for the host's own connection
 
-        @throw TS-TENANT-ERROR the resolver gives a connection marked as a sandboxed caller's no context
-        @throw TS-TENANT-HOOK-MISSING a connection is marked as a sandboxed caller's, and no resolver is set
+        @throw TS-TENANT-ERROR the resolver gives no context for a connection that is marked as a sandboxed caller's, or
+        for the connection of a tenant's data provider
+        @throw TS-TENANT-HOOK-MISSING the connection is marked as a sandboxed caller's, or the data provider is a
+        tenant's, and no resolver is set
     */
     private:internal static *hash<auto> getTrustedContext(AbstractConnection conn, string label,
             reference<bool> tenant, bool tenant_provider = False) {

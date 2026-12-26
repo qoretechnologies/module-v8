@@ -984,8 +984,9 @@ rest_modifiers: {
       uses it (actions described by a schema, generic API calls, REST value lists and Google actions) are governed by
       the host's sandbox for the tenant, as the calls of an app's functions are; they are refused if the host has not
       set it or if the app cannot be used in a sandbox (see @ref typescriptactioninterface_connection_owner); REST value
-      lists of such a connection are not kept for later calls.  With a data provider that a tenant's code has created,
-      they are made only for a tenant's connection
+      lists of such a connection are not kept for later calls.  When trusted code uses a data provider that a tenant's
+      code has created, they are made only for a tenant's connection, whoever used the provider before.  The client
+      that a data provider keeps for its REST value lists is used only for the caller for whom it was made
     - a redirect of an app's server to another origin does not get the headers that the connection's options
       \c headers and \c ping_headers have, and errors and logs do not show their values (see
       @ref typescriptactioninterface_connection_headers)
