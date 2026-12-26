@@ -59,6 +59,9 @@ class ConversionLimitTest inherits QUnit::Test {
         #! the objects of a chain of prototypes whose names are listed for one value
         const MaxNameObjects = 10000;
 
+        #! the greatest limit that can be set
+        const MaxLimit = 9223372036854775807;
+
         #! the memory in MiB that a refused call can use: the limit, one copy of a large part, and the program
         const MaxMemory = 700;
 
@@ -145,6 +148,7 @@ globalThis.types = () => ({'s': 'ab', 'i': 1, 'f': 1.5, 'b': true, 'n': null, 'd
     constructor() : QUnit::Test("ConversionLimit", "1.0", \ARGV) {
         addTestCase("only a restricted program has a limit", \programTest());
         addTestCase("the limit is that of one conversion", \boundaryTest());
+        addTestCase("the greatest limit", \greatestTest());
         addTestCase("the arguments of a call count together", \argumentsTest());
         addTestCase("a string, a key and an exception count", \stringTest());
         foreach hash<auto> i in (getUnbuilt().pairIterator()) {
@@ -212,6 +216,26 @@ globalThis.types = () => ({'s': 'ab', 'i': 1, 'f': 1.5, 'b': true, 'n': null, 'd
         assertEq(1000, p.getConversionLimit());
         # a copy has the same limit
         assertEq(1000, p.copy().getConversionLimit());
+    }
+
+    greatestTest() {
+        JavaScriptProgram p = getProgram(MaxLimit);
+        assertEq(MaxLimit, p.getConversionLimit());
+        JavaScriptObject g = p.getGlobal();
+        assertEq(("abc", "abc"), g.list(2, "abc"));
+        assertEq({"a": 1}, g.classes(1000).toData());
+        assertEq({"a": 1}, g.proxy(g.classes(1000)).toData());
+        assertFalse(p.isOverHeap());
+        # the number of objects whose names are listed has its own limit
+        foreach string func in ("toData", "getPropertyList") {
+            p = getProgram(MaxLimit);
+            JavaScriptObject o = p.getGlobal().chain(MaxNameObjects + 1);
+            assertThrows("JAVASCRIPT-VALUE-ERROR", "exceeds the program's limit",
+                sub () { call_object_method(o, func); }, NOTHING, func);
+            assertTrue(p.isTerminated(), func);
+            assertTrue(p.isOverHeap(), func);
+            assertEq(MaxLimit, p.getOverHeapSize(), func);
+        }
     }
 
     boundaryTest() {

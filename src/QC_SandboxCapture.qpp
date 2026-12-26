@@ -21,7 +21,9 @@
 #include "QC_SandboxCapture.h"
 #include "QoreV8Program.h"
 
+#include <algorithm>
 #include <cstring>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -248,7 +250,9 @@ static QoreValue qore_v8_plain_result(QoreValue copy, const QoreV8PlainCopy& st,
         rv->setKeyValue("value", holder.release(), xsink);
     }
     rv->setKeyValue("values", static_cast<int64>(st.values), xsink);
-    rv->setKeyValue("bytes", static_cast<int64>(st.bytes), xsink);
+    // the size counted can be one more than the greatest limit
+    rv->setKeyValue("bytes", static_cast<int64>(std::min(st.bytes,
+        static_cast<size_t>(std::numeric_limits<int64>::max()))), xsink);
     if (*xsink) {
         return QoreValue();
     }

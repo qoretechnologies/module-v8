@@ -1316,6 +1316,15 @@ hash<auto> sub type_in_context(auto data, object conn, string label) {
             assertThrows("SANDBOX-CAPTURE-ERROR", "is not between 0 and 1000000",
                 \V8::SandboxCapture::copyPlainDataMembers(), ((1,), used));
         }
+        # the size counted is never negative, whatever the limit is
+        int max = 9223372036854775807;
+        h = V8::SandboxCapture::copyPlainData("x", 0, max, max);
+        assertEq("size", h.limit);
+        assertEq(max, h.bytes);
+        h = V8::SandboxCapture::copyPlainData("x", 0, max);
+        assertTrue(h.ok);
+        assertEq(max, h.bytes);
+
         # the members of a list or a hash are counted together, not the list or the hash itself
         h = V8::SandboxCapture::copyPlainDataMembers((range(10), {"a": 1}));
         assertTrue(h.ok);

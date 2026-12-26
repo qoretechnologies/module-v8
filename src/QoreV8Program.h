@@ -35,6 +35,9 @@
 
 #include "v8-module.h"
 
+#include <cassert>
+#include <limits>
+
 //! the part of a thread's stack below the limit of JavaScript that V8 takes for its own frames
 /** V8's wasm::StackMemory::kJSLimitOffsetKB: V8 takes the frames of a thread to lie between the limit of JavaScript
     less this margin and the start of the thread's stack; QoreV8Program::setStackLimit() puts the limit this much above
@@ -121,6 +124,13 @@ static inline int qore_v8_check_stack(ExceptionSink* xsink, size_t margin = QORE
 #define QORE_V8_KEY_SIZE 112
 //! a date, a number, or a binary value without its bytes
 #define QORE_V8_SCALAR_SIZE 136
+
+//! Adds a size to another one, which are not negative; returns the greatest number if the sum is greater
+static inline int64 qore_v8_add_size(int64 size, int64 bytes) {
+    assert(size >= 0 && bytes >= 0);
+    constexpr int64 max_size = std::numeric_limits<int64>::max();
+    return bytes > max_size - size ? max_size : size + bytes;
+}
 
 //! Returns the memory that a value of plain data uses in Qore in bytes, without the members of a hash or a list
 /** An approximation; 0 for a value that is held in its container
@@ -536,13 +546,14 @@ public:
             return true;
         }
         assert(conversion_depth > 0);
-        conversion_size += bytes;
+        conversion_size = qore_v8_add_size(conversion_size, bytes);
         return conversion_size <= conversion_limit || raiseConversionLimit(xsink);
     }
 
     //! Checks memory that the current conversion will need, without adding it to its size
     DLLLOCAL bool checkConversion(ExceptionSink* xsink, int64 bytes) {
-        return !conversion_limit || conversion_size + bytes <= conversion_limit || chargeConversion(xsink, bytes);
+        return !conversion_limit || qore_v8_add_size(conversion_size, bytes) <= conversion_limit
+            || chargeConversion(xsink, bytes);
     }
 
     //! Checks memory that the current conversion will need for a string, before V8 writes the string out

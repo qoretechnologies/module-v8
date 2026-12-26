@@ -552,7 +552,7 @@ bool QoreV8Program::checkConversionObject(ExceptionSink* xsink, v8::Local<v8::Ob
     while (true) {
         if (++count.objects > QORE_V8_MAX_NAME_OBJECTS) {
             // too many objects count as data over the limit, whatever its size
-            conversion_size += conversion_limit + 1;
+            conversion_size = qore_v8_add_size(conversion_size, qore_v8_add_size(conversion_limit, 1));
             return raiseConversionLimit(xsink);
         }
         if (!val->IsProxy()) {

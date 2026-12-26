@@ -72,7 +72,8 @@
     - the data that a restricted program returns to %Qore has a limit, which is checked while the data is converted
       (@ref V8::JavaScriptProgram::setConversionLimit() "JavaScriptProgram::setConversionLimit()", 256 MiB by default);
       for the calls and the event sources of tenants it is their memory limit (\c heap_limit), also for the records
-      that a call collects and the events that wait for a poll
+      that a call collects and the events that wait for a poll.  If an object is a \c Proxy that gives another prototype
+      than that of its target, the names that it inherits from there are left out of its data
     - added @ref V8::JavaScriptProgram::toData() "JavaScriptProgram::toData()",
       @ref V8::JavaScriptProgram::getConversionLimit() "JavaScriptProgram::getConversionLimit()" and
       @ref V8::JavaScriptProgram::getDataSize() "JavaScriptProgram::getDataSize()"
