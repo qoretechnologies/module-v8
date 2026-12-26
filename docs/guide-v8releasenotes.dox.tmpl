@@ -46,6 +46,8 @@
     - @b Behaviour @b change: Baserow "update row", Supabase "upsert row" and Azure DevOps "update work item" send
       only the columns or fields that are given; before, a workflow also wrote the default values that the service has
       for the others over the stored values; a new row in Supabase gets the default values from the database
+    - @b Behaviour @b change: Monday "delete record", "archive record" and "move record" end with an error if Monday's
+      answer does not confirm the change; before, they gave an empty result
     - Claude: "list models" and the choice of the model in "send message" read every page of the list; before, they asked
       for the first page again and again when the service had more models than fit on one page
     - an exception that an app's code throws after a call of its function has ended is logged and no longer raised

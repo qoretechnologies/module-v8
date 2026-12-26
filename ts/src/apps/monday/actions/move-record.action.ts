@@ -10,6 +10,7 @@ import { callMondayAPI } from '../helpers/constants';
 import { getMondayBoardIdAllowedValues } from '../helpers/get-board-id-allowed-values';
 import { getMondayGroupIdAllowedValues } from '../helpers/get-group-id-allowed-values';
 import { getMondayRecordIdAllowedValues } from '../helpers/get-record-id-allowed-values';
+import { getMondayMutationResult } from '../helpers/mutation-result';
 
 const options = {
   board_id: {
@@ -70,15 +71,13 @@ const MoveRecord = QoreAppCreator.createLocalizedAction({
     }
   `;
 
-    const response = await callMondayAPI<{
-      data: { move_item_to_group: { id: string; name: string } };
-    }>({
+    const response = await callMondayAPI({
       query,
       variables: { recordId: record_id, destinationGroupId: destination_group_id },
       token,
     });
 
-    return response.data?.move_item_to_group;
+    return getMondayMutationResult(response, 'move record', 'move_item_to_group', 'moved', token);
   },
   options,
   response_type,

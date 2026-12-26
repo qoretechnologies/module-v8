@@ -7,6 +7,7 @@ import {
 import { MONDAY_APP_NAME } from '../constants';
 import { getMondayBoardIdAllowedValues } from '../helpers/get-board-id-allowed-values';
 import { getMondayRecordIdAllowedValues } from '../helpers/get-record-id-allowed-values';
+import { getMondayMutationResult } from '../helpers/mutation-result';
 import { callMondayAPI } from '../helpers/constants';
 
 const options = {
@@ -60,13 +61,13 @@ const DeleteRecord = QoreAppCreator.createLocalizedAction({
     }
   `;
 
-    const response = await callMondayAPI<{ data: { delete_item: { id: string; name: string } } }>({
+    const response = await callMondayAPI({
       query,
       variables: { recordId },
       token,
     });
 
-    return response.data?.delete_item;
+    return getMondayMutationResult(response, 'delete record', 'delete_item', 'deleted', token);
   },
   options,
   response_type,
