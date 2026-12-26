@@ -60,11 +60,21 @@
         campaign contains political advertising in the EU, which Google requires for new campaigns.  It has no default
         value.  <b>Behaviour change:</b> an action configured before needs a value for it
       - the connection's "Manager account ID" is sent with the requests of all actions; before, it was used only for the
-        list of accounts.  <b>Behaviour change:</b> Google refuses the requests of a connection with a wrong ID
+        list of accounts.  <b>Behaviour change:</b> Google refuses the requests of a connection with a wrong ID, and the
+        app refuses an ID with other characters than digits, hyphens and blanks
       - statuses and types in the results are Google's names, such as \c ENABLED, and not numbers.  In the results of
-        "Run custom report", IDs, counts and amounts in micros are strings, as Google sends them
-      - "Create customer list" keeps members for 540 days by default, the most that Google accepts, and not 10000
-      - errors have Google's text with its code and the field that it is about
+        "Run custom report", IDs, counts and amounts in micros are strings, as Google sends them.
+        <b>Behaviour change:</b> a saved condition that compares a status, a type, or the \c field_type of a lead form's
+        field with a number does not match anymore; compare it with the name
+      - "Create customer list" keeps members for 540 days by default, the most that Google accepts, and not 10000.
+        <b>Behaviour change:</b> an action that was saved with 10000 needs a new value from 0 to 540
+      - the reports with the date range "Custom" ask for the days that are given; before, the dates were sent with a
+        time and a time zone, which the query language does not have.  The two dates are text in the form now,
+        \c YYYY-MM-DD, so they are the same days in all time zones.  <b>Behaviour change:</b> without a start date or an
+        end date, such a report is refused; before, it was made for all dates.  An action that was saved before with these
+        dates still runs, but its days can be off by one, as the form stored them: enter the dates again
+      - errors have Google's text with its code and the field that it is about.  A request without an answer fails at the
+        latest after 120 seconds, and the error of a connection that fails names the reason
       (<a href="https://github.com/qoretechnologies/module-v8/issues/415">issue 415</a>)
     - deeply nested values are refused with an error: a value with more than 1,016 levels of lists, hashes, arrays
       or objects in a conversion between %Qore and JavaScript (the levels of conversions nested in one thread are

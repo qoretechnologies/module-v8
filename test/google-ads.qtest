@@ -191,6 +191,9 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string
             addTestCase("each action as the system", \systemTest());
             addTestCase("each action in a tenant's program", \tenantTest());
             addTestCase("an error of the API in a tenant's program", \errorTest());
+            addTestCase("a report for a custom range of dates", \customRangeTest());
+            # the last one: it stops the server
+            addTestCase("no connection to the API", \noConnectionTest());
         } else {
             addTestCase("Google Ads", sub () {
                 testSkip("set QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT=ts/dist/index.js to run this test");
@@ -289,6 +292,12 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string
         return system.getDataProvider().getChildProviderEx(action).doRequest(options);
     }
 
+    #! Checks that an action fails with the text as the system and in a tenant's program
+    private checkErrors(string text, string action, hash<auto> options) {
+        assertThrows("JAVASCRIPT-ASYNC-ERROR", text, \runAsSystem(), (action, options), action + ": system");
+        assertThrows("TS-TENANT-ACTION-ERROR", text, \runAsTenant(), (action, options), action + ": tenant");
+    }
+
     private checkRequests(string action, list<hash<auto>> requests) {
         assertEq(Actions{action}[1], (map $1.path, requests), action + ": addresses");
         map assertEq(("POST", "Bearer made-up-token", "made-up-developer", "9876543210"),
@@ -327,6 +336,41 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string
                 "The required field was not present\\. \\(REQUIRED at customer_id\\)", \runAsTenant(),
                 (action, Customer + Actions{action}[0]), action);
             assertEq(1, handler.takeRequests().size(), action);
+        }
+    }
+
+    #! The dates are text in a form; a date of another step can be used too: the query has the day that it shows
+    customRangeTest() {
+        TimeZone west("America/Los_Angeles");
+        foreach string action in ("run_campaign_report", "run_ad_group_report", "run_keyword_report") {
+            foreach hash<auto> dates in (
+                {"start_date": "2026-01-01", "end_date": "2026-01-31"},
+                {"start_date": 2026-01-01, "end_date": 2026-01-31},
+                {"start_date": 2026-01-01T00:00:00Z, "end_date": 2026-01-31T23:30:00Z},
+                {"start_date": west.date("2026-01-01 00:00:00"), "end_date": west.date("2026-01-31 23:59:59")},
+            ) {
+                hash<auto> options = Customer + {"date_range": "CUSTOM"} + dates;
+                runAsSystem(action, options);
+                list<hash<auto>> requests = handler.takeRequests();
+                assertEq(1, requests.size(), action);
+                assertRegex("segments\\.date BETWEEN '2026-01-01' AND '2026-01-31'", requests[0].body.query,
+                    sprintf("%s: %y", action, dates));
+                runAsTenant(action, options);
+                assertEq(requests, handler.takeRequests(), action + ": the request is that of the system");
+            }
+            # without one of the dates, the report would be for all dates
+            foreach hash<auto> dates in ({}, {"start_date": 2026-01-01}, {"end_date": 2026-01-31}) {
+                hash<auto> options = Customer + {"date_range": "CUSTOM"} + dates;
+                checkErrors("The date range \"Custom\" requires a start date and an end date", action, options);
+            }
+            assertEq((), handler.takeRequests(), action + ": nothing is sent without both dates");
+        }
+    }
+
+    noConnectionTest() {
+        remove server;
+        foreach string action in ("list_campaigns", "update_campaign", "add_contacts_to_customer_list") {
+            checkErrors("No answer from the Google Ads API: ", action, Customer + Actions{action}[0]);
         }
     }
 }

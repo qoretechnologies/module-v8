@@ -60,7 +60,11 @@ jest.doMock('../apps/google-ads/helpers/constants', () => ({
 
 // Values needed to enter each lookup. No actual credentials or network requests.
 const fields: Record<string, unknown> = new Proxy(
-  { url: 'https://example.invalid', base_uri: 'example.invalid' },
+  {
+    url: 'https://example.invalid',
+    base_uri: 'example.invalid',
+    login_customer_id: '1234567890',
+  },
   {
     get: (target, key) => Reflect.get(target, key) ?? 'fixture',
   }
@@ -201,7 +205,7 @@ describe('nested lookup failures and successful results', () => {
   });
 
   it('Google Ads rejects HTTP 429 instead of returning empty customer choices', async () => {
-    request.mockResolvedValue({ ok: false, status: 429 });
+    request.mockResolvedValue({ ok: false, status: 429, text: async () => '' });
     const {
       getGoogleAdsCustomerAllowedValues,
     } = require('../apps/google-ads/helpers/get-customer-allowed-values');

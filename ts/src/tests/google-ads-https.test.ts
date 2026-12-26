@@ -4,17 +4,19 @@
 // Every Google Ads action sends the HTTPS request that Google documents for the version of the API that the application
 // uses (qoretechnologies/module-v8#415). All values are invented, and no request leaves the process.
 
+import { createHash } from 'crypto';
 import { IQoreAppActionWithFunction } from '@qoretechnologies/ts-toolkit';
 import googleAds from '../apps/google-ads';
 import * as actions from '../apps/google-ads/actions';
 import { GoogleAdsCustomer } from '../apps/google-ads/client';
-import { GoogleAdsError } from '../apps/google-ads/constants';
+import { GOOGLE_ADS_REQUEST_TIMEOUT, GoogleAdsError } from '../apps/google-ads/constants';
 import { getGoogleAdsAdAllowedValues } from '../apps/google-ads/helpers/get-ad-allowed-values';
 import { getGoogleAdsAdGroupAllowedValues } from '../apps/google-ads/helpers/get-ad-group-allowed-values';
 import { getGoogleAdsBiddingStrategyAllowedValues } from '../apps/google-ads/helpers/get-bidding-strategy-allowed-values';
 import { getGoogleAdsBudgetAllowedValues } from '../apps/google-ads/helpers/get-budget-allowed-values';
 import { getGoogleAdsCampaignAllowedValues } from '../apps/google-ads/helpers/get-campaign-allowed-values';
 import { getGoogleAdsConversionActionAllowedValues } from '../apps/google-ads/helpers/get-conversion-action-allowed-values';
+import { getGoogleAdsCustomerAllowedValues } from '../apps/google-ads/helpers/get-customer-allowed-values';
 import { getGoogleAdsCustomerListAllowedValues } from '../apps/google-ads/helpers/get-customer-list-allowed-values';
 import { getGoogleAdsKeywordAllowedValues } from '../apps/google-ads/helpers/get-keyword-allowed-values';
 import { NewLeadFormSubmission } from '../apps/google-ads/triggers';
@@ -37,6 +39,8 @@ const JOB = `${ACCOUNT}/offlineUserDataJobs/99`;
 const EMAIL = 'b243edbd16ab1d6bb609affde7e103eb7df719dcf30d40f8001edd47ec576f95';
 const PHONE = 'a5e5521b6746f577ef156890440d0298456b03f7c7808d13ca8b4aff745c5b28';
 const WHEN = '2026-12-01 12:00:00+01:00';
+
+const sha256 = (value: string): string => createHash('sha256').update(value).digest('hex');
 
 const connection = { token: 'made-up-token', developer_token: 'made-up-developer-token' };
 
@@ -963,6 +967,24 @@ describe('Google Ads over HTTPS', () => {
     ]);
   });
 
+  // e-mail addresses that Google takes for the same one: without blanks and capitals, and for Gmail without the dots and
+  // the part after a plus in the name
+  const sameAddresses = [
+    [' Made.Up@Example.com ', EMAIL],
+    ['made.up+shop@example.com', sha256('made.up+shop@example.com')],
+    ['Made.Up+Shop@Gmail.com', sha256('madeup@gmail.com')],
+    ['ma.de.up@googlemail.com', sha256('madeup@googlemail.com')],
+  ];
+
+  it.each(sameAddresses)('UploadEnhancedConversion normalizes %j', async (email, hash) => {
+    await call('UploadEnhancedConversion', {
+      conversion_action_id: '77',
+      conversion_date_time: WHEN,
+      email,
+    });
+    expect(sent[0].body?.conversions[0].userIdentifiers).toEqual([{ hashedEmail: hash }]);
+  });
+
   it.each(uploads)('%s returns the reason of a refused conversion', async (name, options) => {
     answers.push(
       json({
@@ -1033,6 +1055,32 @@ describe('Google Ads over HTTPS', () => {
     }
   );
 
+  it.each(
+    contactActions.flatMap(([name, operation]) =>
+      sameAddresses.map(([email, hash]) => [name, email, operation, hash] as const)
+    )
+  )('%s normalizes %j', async (name, email, operation, hash) => {
+    answers.push(json({ resourceName: JOB }));
+    await call(name, { user_list_id: '88', contacts: [{ email }] });
+
+    expect(sent[1].body?.operations).toEqual([
+      { [operation]: { userIdentifiers: [{ hashedEmail: hash }] } },
+    ]);
+  });
+
+  it.each(contactActions)('%s fails if its job cannot be run', async (name) => {
+    answers.push(
+      json({ resourceName: JOB }),
+      json({}),
+      json({ error: { code: 400, message: 'Not now.', status: 'FAILED_PRECONDITION' } }, 400)
+    );
+
+    await expect(
+      call(name, { user_list_id: '88', contacts: [{ email: 'made.up@example.com' }] })
+    ).rejects.toThrow(/customer list: Not now\.$/);
+    expect(sent[2].url).toBe(`${API}${JOB}:run`);
+  });
+
   it.each(contactActions)('%s does not run a job whose contacts were refused', async (name) => {
     answers.push(
       json({ resourceName: JOB }),
@@ -1043,6 +1091,90 @@ describe('Google Ads over HTTPS', () => {
       call(name, { user_list_id: '88', contacts: [{ email: 'made.up@example.com' }] })
     ).rejects.toThrow(/customer list: Refused\.$/);
     expect(sent).toHaveLength(2);
+  });
+
+  // ─── The dates of reports ──────────────────────────────────────────────
+
+  const reports: TActionName[] = ['RunCampaignReport', 'RunAdGroupReport', 'RunKeywordReport'];
+
+  // a form stores a day as a time in UTC for the type "date", which can be on the day before
+  it.each(reports)('%s takes its dates as text', (name) => {
+    const { options } = (actions as any)[name];
+    expect(options.start_date.type).toBe('softstring');
+    expect(options.end_date.type).toBe('softstring');
+  });
+
+  // the module passes a date as text, with its time, or as it is, with its time and time zone
+  it.each(
+    reports.flatMap((name) =>
+      [
+        ['20260101000000', '20260131235959'],
+        ['2026-01-01T00:00:00+01:00', '2026-01-31T00:00:00+01:00'],
+        ['2026-01-01T00:00:00.000000-08:00', '2026-01-31T23:59:59.999999-08:00'],
+        ['2026-01-01T00:00:00Z', '2026-01-31T23:30:00Z'],
+        ['2026-01-01', ' 2026-01-31 '],
+        ['20260101', '20260131'],
+      ].map(([start_date, end_date]) => [name, start_date, end_date] as const)
+    )
+  )('%s asks for the days from %s to %s', async (name, start_date, end_date) => {
+    await call(name, { date_range: 'CUSTOM', start_date, end_date });
+
+    expect(queryText(sent[0])).toContain("segments.date BETWEEN '2026-01-01' AND '2026-01-31'");
+  });
+
+  it.each(
+    reports.flatMap((name) =>
+      [
+        {},
+        { start_date: '2026-01-01' },
+        { end_date: '2026-01-31' },
+        { start_date: '2026-01-01', end_date: '' },
+        { start_date: null, end_date: '2026-01-31' },
+      ].map((dates) => [name, dates] as const)
+    )
+  )('%s sends nothing for a custom range with %j only', async (name, dates) => {
+    const result = call(name, { date_range: 'CUSTOM', ...dates });
+    await expect(result).rejects.toBeInstanceOf(GoogleAdsError);
+    await expect(result).rejects.toThrow(
+      /^Failed to run [a-z ]+ report: The date range "Custom" requires a start date and an end date$/
+    );
+    expect(sent).toEqual([]);
+  });
+
+  it.each([
+    ['Start date', { start_date: 'yesterday', end_date: '2026-01-31' }],
+    ['Start date', { start_date: "2026' OR '1", end_date: '2026-01-31' }],
+    ['End date', { start_date: '2026-01-01', end_date: '01/31/2026' }],
+    ['End date', { start_date: '2026-01-01', end_date: '202601311' }],
+    ['End date', { start_date: '2026-01-01', end_date: '2026013100000' }],
+    ['End date', { start_date: '2026-01-01', end_date: '202601310000000' }],
+  ])('a report refuses a %s that is none: %j', async (label, dates) => {
+    await expect(call('RunCampaignReport', { date_range: 'CUSTOM', ...dates })).rejects.toThrow(
+      `Failed to run campaign report: ${label} must be a date, for example 2026-12-31`
+    );
+    expect(sent).toEqual([]);
+  });
+
+  it.each(reports)('%s does not use the dates with another range', async (name) => {
+    await call(name, {
+      date_range: 'LAST_MONTH',
+      start_date: '2026-01-01T00:00:00Z',
+      end_date: '2026-01-31T00:00:00Z',
+    });
+    expect(queryText(sent[0])).toContain('segments.date DURING LAST_MONTH');
+    expect(queryText(sent[0])).not.toContain('BETWEEN');
+  });
+
+  it.each([
+    [0.07, 70000],
+    [1.1, 1100000],
+    [4.35, 4350000],
+    [1.0000001, 1000000],
+  ])('sends an amount of %d as the whole number %d of micros', async (daily_amount, micros) => {
+    await call('CreateBudget', { name: 'Daily', daily_amount });
+    expect(sent[0].body?.mutateOperations[0].campaignBudgetOperation.create.amountMicros).toBe(
+      micros
+    );
   });
 
   // ─── All actions ───────────────────────────────────────────────────────
@@ -1150,6 +1282,77 @@ describe('Google Ads over HTTPS', () => {
       await expect(call(name, options, { ...connection, [key]: '' })).rejects.toThrow(key);
     }
     expect(sent).toEqual([]);
+  });
+
+  // the connection as every request has it: one of an action, and the one for the list of accounts
+  const connectionRequests: [string, (conn_opts: TBody) => Promise<unknown>][] = [
+    ['an action', (conn_opts) => call('ListCampaigns', {}, conn_opts)],
+    [
+      'the list of accounts',
+      async (conn_opts) => (getGoogleAdsCustomerAllowedValues as any)({ conn_opts }),
+    ],
+  ];
+
+  it.each(connectionRequests)(
+    '%s refuses a token that no header can have, and does not show it',
+    async (_what, request) => {
+      for (const [key, label] of [
+        ['token', 'Access token'],
+        ['developer_token', 'Developer token'],
+      ]) {
+        for (const token of [
+          'made-up\nsecret',
+          'made-up\r\nsecret',
+          'made up',
+          'made-up\0',
+          'žluť',
+        ]) {
+          const error = await request({ ...connection, [key]: token }).catch((e: unknown) => e);
+          expect(error).toBeInstanceOf(GoogleAdsError);
+          expect((error as Error).message).toBe(
+            `${label} has a character that cannot be sent, such as a line break or a blank`
+          );
+        }
+      }
+      expect(sent).toEqual([]);
+    }
+  );
+
+  it.each(connectionRequests)(
+    '%s sends a token without the blanks around it',
+    async (_what, request) => {
+      await request({ token: ' made-up-token\n', developer_token: '\tmade-up-developer-token ' });
+      expect(sent[0].headers).toMatchObject({
+        Authorization: 'Bearer made-up-token',
+        'developer-token': 'made-up-developer-token',
+      });
+    }
+  );
+
+  it.each(connectionRequests)('%s checks the manager account', async (_what, request) => {
+    for (const login_customer_id of ['abc', '987/654', '987-654-3210x', '-', 'customers/1']) {
+      await expect(request({ ...connection, login_customer_id })).rejects.toThrow(
+        /^Manager account ID must consist of digits, with or without hyphens$/
+      );
+    }
+    expect(sent).toEqual([]);
+
+    for (const login_customer_id of ['9876543210', '987-654-3210', ' 987 654 3210 ', 9876543210]) {
+      sent.length = 0;
+      await request({ ...connection, login_customer_id });
+      expect(sent[0].headers['login-customer-id']).toBe('9876543210');
+    }
+
+    for (const login_customer_id of [undefined, null, '', '  ']) {
+      sent.length = 0;
+      await request({ ...connection, login_customer_id });
+      expect(sent[0].headers).not.toHaveProperty('login-customer-id');
+    }
+  });
+
+  it('takes the ID of an account with hyphens and blanks', async () => {
+    await call('ListCampaigns', { customer_id: ' 123 456-7890' });
+    expect(sent[0].url).toBe(`${API}${ACCOUNT}/googleAds:search`);
   });
 
   // ─── Wrong input ───────────────────────────────────────────────────────
@@ -1305,11 +1508,64 @@ describe('Google Ads over HTTPS', () => {
     );
   });
 
-  it('passes on the error of a connection that fails', async () => {
-    jest.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('fetch failed'));
+  it.each([
+    [
+      'refused',
+      new TypeError('fetch failed', { cause: new Error('connect ECONNREFUSED 192.0.2.1:443') }),
+      'fetch failed (connect ECONNREFUSED 192.0.2.1:443)',
+    ],
+    [
+      'refused at each address',
+      new TypeError('fetch failed', {
+        cause: Object.assign(new AggregateError([]), { code: 'ETIMEDOUT' }),
+      }),
+      'fetch failed (ETIMEDOUT)',
+    ],
+    ['cut for an unknown reason', new TypeError('fetch failed'), 'fetch failed'],
+  ])('names the reason of a connection that is %s', async (_what, error, reason) => {
+    jest.spyOn(globalThis, 'fetch').mockRejectedValue(error);
+
+    const text = `No answer from the Google Ads API: ${reason}`;
     await expect(call('ListCampaigns', {})).rejects.toThrow(
-      'Failed to list campaigns: fetch failed'
+      new GoogleAdsError(`Failed to list campaigns: ${text}`)
     );
+    await expect(
+      call('AddContactsToCustomerList', { user_list_id: '88', contacts: [{ email: 'a@b.c' }] })
+    ).rejects.toThrow(new GoogleAdsError(`Failed to add contacts to customer list: ${text}`));
+    await expect(
+      (getGoogleAdsCustomerAllowedValues as any)({ conn_opts: connection })
+    ).rejects.toThrow(text);
+  });
+
+  it('fails if the connection is cut within the answer', async () => {
+    const answer = json({ results: [] });
+    jest
+      .spyOn(answer, 'text')
+      .mockRejectedValue(new TypeError('terminated', { cause: new Error('other side closed') }));
+    answers.push(answer);
+    await expect(client().query('SELECT campaign.id FROM campaign')).rejects.toMatchObject({
+      message: 'No answer from the Google Ads API: terminated (other side closed)',
+      statusCode: undefined,
+    });
+  });
+
+  it('waits for an answer as long as the time limit, and no longer', async () => {
+    const controller = new AbortController();
+    const limit = jest.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal);
+    jest.spyOn(globalThis, 'fetch').mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+        })
+    );
+
+    const result = call('ListCampaigns', {});
+    controller.abort(new DOMException('The operation was aborted due to timeout', 'TimeoutError'));
+
+    await expect(result).rejects.toThrow(
+      'Failed to list campaigns: The Google Ads API did not answer within 120 seconds'
+    );
+    expect(limit).toHaveBeenCalledWith(GOOGLE_ADS_REQUEST_TIMEOUT);
   });
 
   // ─── Choices and the trigger ───────────────────────────────────────────
@@ -1428,4 +1684,17 @@ describe('Google Ads over HTTPS', () => {
       'FROM lead_form_submission_data WHERE campaign.id = 11 ORDER BY'
     );
   });
+
+  it.each(['11 OR campaign.id > 0', "11'", 'abc'])(
+    'does not read the submissions for the campaign %j',
+    async (campaign_id) => {
+      await expect(
+        (NewLeadFormSubmission as any).get_example_event_data({
+          conn_opts: connection,
+          opts: { customer_id: '1234567890', campaign_id },
+        })
+      ).rejects.toThrow(`Invalid campaign ID: ${campaign_id}`);
+      expect(sent).toEqual([]);
+    }
+  );
 });

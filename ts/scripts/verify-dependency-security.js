@@ -85,8 +85,8 @@ async function verifyDependencies(root, includeBuildDependencies = false) {
   const multipart = new Multipart({});
   assert.match(multipart.boundary, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
 
-  // google-ads-api 26 streams search results through stream-json 3 (an ES module, loaded here with require(), as the
-  // catalogue's CommonJS code loads google-ads-api): its own copy must bound filter nesting (GHSA-528h-pc64-c93x) and
+  // google-ads-api 26, which is installed although no app uses it anymore, streams search results through stream-json 3
+  // (an ES module, loaded here with require()): its own copy must bound filter nesting (GHSA-528h-pc64-c93x) and
   // assemble "__proto__" keys as own properties (GHSA-mjw6-4jj6-33hc)
   const adsRequire = createRequire(fromRoot.resolve('google-ads-api'));
   const streamJsonVersion = JSON.parse(fs.readFileSync(path.join(path.dirname(adsRequire.resolve('stream-json')),

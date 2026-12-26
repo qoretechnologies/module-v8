@@ -4,7 +4,7 @@ import {
   TCustomConnOptions,
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
-import { GOOGLE_ADS_API_VERSION } from '../constants';
+import { getGoogleAdsHeaders, sendGoogleAdsRequest } from '../client';
 
 export const getGoogleAdsCustomerAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -17,26 +17,20 @@ export const getGoogleAdsCustomerAllowedValues: TQoreGetAllowedValuesFunction<
     return [];
   }
 
-  const headers: Record<string, string> = {
-    Authorization: `Bearer ${token}`,
-    'developer-token': developerToken,
-  };
-
-  const loginCustomerId = (context as any)?.conn_opts?.login_customer_id;
-  if (loginCustomerId) {
-    headers['login-customer-id'] = String(loginCustomerId).replace(/-/g, '');
-  }
-
-  const response = await fetch(
-    `https://googleads.googleapis.com/${GOOGLE_ADS_API_VERSION}/customers:listAccessibleCustomers`,
-    { method: 'GET', headers }
-  );
+  const { response, text } = await sendGoogleAdsRequest('customers:listAccessibleCustomers', {
+    method: 'GET',
+    headers: getGoogleAdsHeaders({
+      token,
+      developer_token: developerToken,
+      login_customer_id: (context as any)?.conn_opts?.login_customer_id,
+    }),
+  });
 
   if (!response.ok) {
     throw new Error(`Google Ads customer lookup failed with HTTP ${response.status}`);
   }
 
-  const data = await response.json();
+  const data = JSON.parse(text);
   const resourceNames: string[] = data.resourceNames || [];
 
   return resourceNames.map((resourceName): IQoreAllowedValue<string> => {

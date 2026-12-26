@@ -1,11 +1,14 @@
 // Copyright 2026 Qore Technologies, s.r.o.
-import { GOOGLE_ADS_API_VERSION, GoogleAdsError } from './constants';
+import { GOOGLE_ADS_API_VERSION, GOOGLE_ADS_REQUEST_TIMEOUT, GoogleAdsError } from './constants';
 
-interface GoogleAdsClientConfig {
+interface GoogleAdsConnectionConfig {
   token: string;
   developer_token: string;
-  customer_id: string;
   login_customer_id?: string;
+}
+
+interface GoogleAdsClientConfig extends GoogleAdsConnectionConfig {
+  customer_id: string;
 }
 
 /** A message of the API with the field names of its reference, for example `amount_micros` */
@@ -122,7 +125,8 @@ export interface GoogleAdsRow {
 export class GoogleAdsRequestError extends Error {
   constructor(
     message: string,
-    public readonly statusCode: number
+    /** the HTTP status, if there was an answer */
+    public readonly statusCode?: number
   ) {
     super(message);
     this.name = 'GoogleAdsRequestError';
@@ -216,11 +220,87 @@ const getErrorText = (body: unknown, statusCode: number): string => {
   );
 };
 
+/** Returns the ID of an account without its hyphens and blanks */
+const getAccountId = (value: unknown, label: string): string => {
+  const id = String(value).replace(/[\s-]/g, '');
+  if (!/^\d+$/.test(id)) {
+    throw new GoogleAdsError(`${label} must consist of digits, with or without hyphens`);
+  }
+  return id;
+};
+
+/** Returns a token as a header has it; a token that no header can have is not in the text of the error */
+const getHeaderToken = (value: unknown, label: string): string => {
+  const token = String(value).trim();
+  if (!/^[\x21-\x7e]+$/.test(token)) {
+    throw new GoogleAdsError(
+      `${label} has a character that cannot be sent, such as a line break or a blank`
+    );
+  }
+  return token;
+};
+
+/** Returns the headers that name the connection and, if it has one, its manager account */
+export const getGoogleAdsHeaders = ({
+  token,
+  developer_token,
+  login_customer_id,
+}: GoogleAdsConnectionConfig): Record<string, string> => {
+  if (!token) {
+    throw new GoogleAdsError('Access token is required');
+  }
+
+  if (!developer_token) {
+    throw new GoogleAdsError('Developer token is required');
+  }
+
+  return {
+    Authorization: `Bearer ${getHeaderToken(token, 'Access token')}`,
+    'developer-token': getHeaderToken(developer_token, 'Developer token'),
+    ...(String(login_customer_id ?? '').trim() && {
+      'login-customer-id': getAccountId(login_customer_id, 'Manager account ID'),
+    }),
+  };
+};
+
+/** Returns why a request has no answer: fetch() gives the reason, such as a refused connection, as the error's cause */
+const getRequestFailure = (error: unknown): string => {
+  const { name, message, cause } = error as Error & {
+    cause?: { message?: string; code?: string };
+  };
+  if (name === 'TimeoutError') {
+    return `The Google Ads API did not answer within ${GOOGLE_ADS_REQUEST_TIMEOUT / 1000} seconds`;
+  }
+  const reason = cause?.message || cause?.code;
+  return `No answer from the Google Ads API: ${message}${reason ? ` (${reason})` : ''}`;
+};
+
+/**
+ * Sends a request to an address below the API's version, and returns the answer and its text
+ *
+ * The time limit is for both: a connection that is cut while the text is read fails here as well.
+ */
+export const sendGoogleAdsRequest = async (
+  path: string,
+  init: { method: 'GET' | 'POST'; headers: Record<string, string>; body?: string }
+): Promise<{ response: Response; text: string }> => {
+  try {
+    const response = await fetch(
+      `https://googleads.googleapis.com/${GOOGLE_ADS_API_VERSION}/${path}`,
+      { ...init, signal: AbortSignal.timeout(GOOGLE_ADS_REQUEST_TIMEOUT) }
+    );
+    return { response, text: await response.text() };
+  } catch (error) {
+    throw new GoogleAdsRequestError(getRequestFailure(error));
+  }
+};
+
 /**
  * A client for one customer account of the Google Ads API
  *
  * The requests are sent over HTTPS with the access token of the connection. Requests, answers and errors have the field
- * names of the API's reference (snake case).
+ * names of the API's reference (snake case). Only names are converted: a value that names fields, such as
+ * `change_event.changed_fields`, is as the API sends it (camel case).
  */
 export class GoogleAdsCustomer {
   /** the ID of the account: digits only */
@@ -228,47 +308,25 @@ export class GoogleAdsCustomer {
 
   private readonly headers: Record<string, string>;
 
-  constructor({ token, developer_token, customer_id, login_customer_id }: GoogleAdsClientConfig) {
-    if (!token) {
-      throw new GoogleAdsError('Access token is required');
-    }
-
-    if (!developer_token) {
-      throw new GoogleAdsError('Developer token is required');
-    }
+  constructor({ customer_id, ...connection }: GoogleAdsClientConfig) {
+    this.headers = { ...getGoogleAdsHeaders(connection), 'Content-Type': 'application/json' };
 
     if (!customer_id) {
       throw new GoogleAdsError('Customer ID is required');
     }
 
     // the ID is a part of the address
-    this.customer_id = String(customer_id).replace(/-/g, '');
-    if (!/^\d+$/.test(this.customer_id)) {
-      throw new GoogleAdsError('Customer ID must consist of digits, with or without hyphens');
-    }
-
-    this.headers = {
-      Authorization: `Bearer ${token}`,
-      'developer-token': developer_token,
-      'Content-Type': 'application/json',
-      ...(login_customer_id && {
-        'login-customer-id': String(login_customer_id).replace(/-/g, ''),
-      }),
-    };
+    this.customer_id = getAccountId(customer_id, 'Customer ID');
   }
 
   /** Sends a request to an address below the API's version, for example `customers/1234567890/googleAds:search` */
   async post<TResponse>(path: string, body?: GoogleAdsMessage): Promise<TResponse> {
-    const response = await fetch(
-      `https://googleads.googleapis.com/${GOOGLE_ADS_API_VERSION}/${path}`,
-      {
-        method: 'POST',
-        headers: this.headers,
-        ...(body && { body: JSON.stringify(renameFields(body, toJsonName)) }),
-      }
-    );
+    const { response, text } = await sendGoogleAdsRequest(path, {
+      method: 'POST',
+      headers: this.headers,
+      ...(body && { body: JSON.stringify(renameFields(body, toJsonName)) }),
+    });
 
-    const text = await response.text();
     let data: unknown;
     try {
       data = renameFields(JSON.parse(text), toFieldName);
