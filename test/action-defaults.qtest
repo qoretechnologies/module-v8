@@ -53,7 +53,8 @@ class ServiceHandler inherits AbstractHttpRequestHandler {
         }
         if (hdr.method == "GET") {
             return makeResponse(200, make_json(path =~ /issue/ ? {"id": "1", "fields": {"description":
-                path =~ /A-2/ ? Document : NOTHING}} : {"Bill": {"Id": "1", "SyncToken": "0"}}),
+                path =~ /A-2/ ? Document : NOTHING}} : {"Bill": {"Id": "1", "SyncToken": "0"},
+                "Invoice": {"Id": "1", "SyncToken": "0"}}),
                 {"Content-Type": MimeTypeJson});
         }
         {
@@ -63,7 +64,8 @@ class ServiceHandler inherits AbstractHttpRequestHandler {
         }
         return path =~ /salesOrder/
             ? makeResponse(204)
-            : makeResponse(path =~ /comment$|worklog/ ? 201 : 200, make_json({"id": "1", "Bill": {"Id": "1"}}),
+            : makeResponse(path =~ /comment$|worklog/ ? 201 : 200, make_json({"id": "1"}
+                + (map {$1: {"Id": "1"}}, ("Bill", "Invoice", "Estimate", "RefundReceipt"))),
                 {"Content-Type": MimeTypeJson});
     }
 
@@ -150,7 +152,8 @@ class ActionDefaultsTest inherits QUnit::Test {
         const Apps = {
             "Quickbooks": {
                 "dir": "quickbooks",
-                "actions": ("create_bill", "update_bill"),
+                "actions": ("create_bill", "update_bill", "create_invoice", "update_invoice", "create_estimate",
+                    "create_refund_receipt"),
                 "opts": {"token": "made-up", "realm_id": "1", "instance_type": "sandbox-quickbooks"},
             },
             "NetSuite": {
@@ -196,6 +199,31 @@ class ActionDefaultsTest inherits QUnit::Test {
         const Account = "AccountBasedExpenseLineDetail";
         const Item = "ItemBasedExpenseLineDetail";
         const Bills = "/sandbox-quickbooks.api.intuit.com/v3/company/1/bill";
+
+        const Company = "/sandbox-quickbooks.api.intuit.com/v3/company/1/";
+
+        #! The actions of QuickBooks that send lines of a sale, with the options and the request beside the lines
+        const SalesActions = (
+            {"action": "create_invoice", "opts": {"customer": "2"}, "request": "POST " + Company + "invoice",
+                "body": {"CustomerRef": {"value": "2"}}},
+            {"action": "update_invoice", "opts": {"invoice_id": "1"},
+                "request": "POST " + Company + "invoice?operation=update", "body": {"SyncToken": "0", "Id": "1"}},
+            {"action": "create_estimate", "opts": {"customer_id": "2"}, "request": "POST " + Company + "estimate",
+                "body": {"CustomerRef": {"value": "2"}}},
+            {"action": "create_refund_receipt", "opts": {"customer_id": "2"},
+                "request": "POST " + Company + "refundreceipt", "body": {"CustomerRef": {"value": "2"}}},
+        );
+
+        #! The quantity and the unit price of a line of a sale, and what is sent in the details of the line
+        const SalesLines = (
+            {"name": "a line with a quantity and a unit price", "given": {"quantity": 2, "unit_price": 25},
+                "sent": {"Qty": 2, "UnitPrice": 25}},
+            {"name": "a line with the quantity 0 and the unit price 0", "given": {"quantity": 0, "unit_price": 0},
+                "sent": {"Qty": 0, "UnitPrice": 0}},
+            {"name": "a line without a quantity and a unit price", "given": {}, "sent": {}},
+            {"name": "a quantity and a unit price that have no value",
+                "given": {"quantity": NOTHING, "unit_price": NOTHING}, "sent": {}},
+        );
 
         #! The calls with the request that is expected, or with the option that the error names
         const Calls = (
@@ -527,6 +555,18 @@ auto sub action(object conn, string name, auto opts, bool with_context) {
             addTestCase("set up", \setUpTest());
             foreach hash<auto> call in (Calls) {
                 addTestCase(sprintf("%s %s: %s", call.app, call.action, call.name), \callTest(), call);
+            }
+            foreach hash<auto> action in (SalesActions) {
+                foreach hash<auto> line in (SalesLines) {
+                    hash<auto> call = action + {
+                        "app": "Quickbooks",
+                        "name": line.name,
+                        "opts": action.opts + {"lines": ({"item_id": "3", "amount": 50} + line.given,)},
+                        "body": action.body + {"Line": ({"DetailType": "SalesItemLineDetail", "Amount": 50,
+                            "SalesItemLineDetail": {"ItemRef": {"value": "3"}} + line.sent},)},
+                    };
+                    addTestCase(sprintf("%s %s: %s", call.app, call.action, call.name), \callTest(), call);
+                }
             }
         }
         set_return_value(main());

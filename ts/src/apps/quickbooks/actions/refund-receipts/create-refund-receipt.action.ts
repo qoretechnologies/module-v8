@@ -78,10 +78,10 @@ const createRefundReceipt = QoreAppCreator.createLocalizedAction<typeof options>
           DetailType: 'SalesItemLineDetail',
           Amount: line.amount,
           ...(line.description && { Description: line.description }),
-          ...(line.quantity != null && { Qty: line.quantity }),
-          ...(line.unit_price != null && { UnitPrice: line.unit_price }),
           SalesItemLineDetail: {
             ...(line.item_id && { ItemRef: { value: line.item_id } }),
+            ...(line.quantity != null && { Qty: line.quantity }),
+            ...(line.unit_price != null && { UnitPrice: line.unit_price }),
             ...(line.tax_code_id && { TaxCodeRef: { value: line.tax_code_id } }),
             ...(line.class_id && { ClassRef: { value: line.class_id } }),
           },
