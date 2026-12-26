@@ -790,6 +790,8 @@ rest_modifiers: {
       @ref DataProvider::DataProviderActionCatalog::getInitializationFailures()
       "DataProviderActionCatalog::getInitializationFailures()"; before, no app of the catalogue was available
       (<a href="https://github.com/qoretechnologies/qore/issues/10091">qore issue 10091</a>)
+    - fixed the request that an action with a path of a schema and a function of its own gives the function: the values
+      were the names of the options, and the names were the values
     - an error of an app's library is given with its class, message and status: the argument of the exception has only
       \c name, \c message, \c status, \c err and \c option, each one if the error has it, and the records that a call
       created, also if the process server runs: a refused connection option then has its own error code there as well

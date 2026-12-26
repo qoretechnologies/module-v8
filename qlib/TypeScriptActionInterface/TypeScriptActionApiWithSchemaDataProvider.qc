@@ -1024,7 +1024,7 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
                     path_vars{$1.value};
             }
         }
-        map fixOptimizedValue(\req, $1.value, remove req{$1.key}, $1.key), getReqMap().pairIterator(),
+        map fixOptimizedValue(\req, $1.value, $1.key, remove req{$1.key}), getReqMap().pairIterator(),
             req.hasKey($1.key);
         return getAsyncValue(api, req, request_options, getCallContextInfo());
     }
