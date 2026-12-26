@@ -1,4 +1,3 @@
-import { Client } from '@microsoft/microsoft-graph-client';
 import {
   EQoreAppActionCode,
   QoreAppCreator,
@@ -9,6 +8,8 @@ import { TEAMS_APP_NAME } from '../constants';
 import { getTeamsChannelIdAllowedValues } from '../helpers/get-channel-id-allowed-values';
 import { getTeamsTeamIdAllowedValues } from '../helpers/get-team-id-allowed-values';
 import { getTeamsChannelIdDependentOptions } from '../helpers/get-channel-id-dependent-options';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { stopIfUnconfirmed } from '../../../global/helpers/unconfirmed-request';
 
 const options = {
   teamId: {
@@ -123,11 +124,7 @@ const UpdateTeamsChannel = QoreAppCreator.createLocalizedAction<
       );
     }
 
-    const client = Client.initWithMiddleware({
-      authProvider: {
-        getAccessToken: () => Promise.resolve(token!),
-      },
-    });
+    const client = createMicrosoftGraphClient(token!);
 
     try {
       const channelInfo = await client.api(`/teams/${teamId}/channels/${channelId}`).get();
@@ -144,6 +141,13 @@ const UpdateTeamsChannel = QoreAppCreator.createLocalizedAction<
 
       const addedMembers: string[] = [];
       const removedMembers: string[] = [];
+      // a member that the service refuses is skipped; after an unconfirmed request nothing more is written
+      const getDone = () =>
+        [
+          ...(displayName || description !== undefined ? ['the channel was updated'] : []),
+          `members added: ${addedMembers.length}`,
+          `members removed: ${removedMembers.length}`,
+        ].join(', ');
 
       if (channelInfo.membershipType === 'private') {
         for (const userId of addMembers) {
@@ -155,6 +159,7 @@ const UpdateTeamsChannel = QoreAppCreator.createLocalizedAction<
             });
             addedMembers.push(userId);
           } catch (memberError) {
+            stopIfUnconfirmed(memberError, getDone());
             console.error(`Failed to add member ${userId}: ${memberError.message}`);
           }
         }
@@ -174,6 +179,7 @@ const UpdateTeamsChannel = QoreAppCreator.createLocalizedAction<
               removedMembers.push(userId);
             }
           } catch (memberError) {
+            stopIfUnconfirmed(memberError, getDone());
             console.error(`Failed to remove member ${userId}: ${memberError.message}`);
           }
         }

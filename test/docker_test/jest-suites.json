@@ -61,6 +61,7 @@
     "src/tests/odoo-supply-chain.test.ts",
     "src/tests/option-create-action.test.ts",
     "src/tests/outlook-alternative-body.test.ts",
+    "src/tests/outlook-manage-email.test.ts",
     "src/tests/outlook.test.ts",
     "src/tests/pipedrive-activity-type-allowed-values.test.ts",
     "src/tests/pipedrive-migration.test.ts",
@@ -91,6 +92,8 @@
     "src/tests/trigger-example-data.test.ts",
     "src/tests/twilio.test.ts",
     "src/tests/zoom-uuid.test.ts",
+    "src/tests/unconfirmed-requests.test.ts",
+    "src/tests/writing-actions-send-once.test.ts",
     "src/tests/zoom.test.ts"
   ],
   "excluded": {

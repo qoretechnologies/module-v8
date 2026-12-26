@@ -6,6 +6,7 @@ import { contentfulBaseWithContentTypeOptions } from '../../helpers/shared-optio
 import { flattenEntry, getDefaultLocale, wrapFieldsWithLocale } from '../../helpers/contentful-type-mapping';
 import { getContentfulEntryFieldOptions, getContentfulEntryDynamicResponseType } from '../../helpers/get-dynamic-entry-type';
 import { ContentfulEntryResponseType } from '../../response-types';
+import { writeAfter } from '../../../../global/helpers/unconfirmed-request';
 
 const action = 'create_entry';
 
@@ -52,10 +53,10 @@ const CreateEntry = QoreAppCreator.createLocalizedAction<typeof options>({
       );
 
       if (shouldPublish) {
-        entry = await client.entry.publish(
-          { entryId: entry.sys.id },
-          { sys: { version: entry.sys.version } } as any
-        ) as any;
+        const { id, version } = entry.sys;
+        entry = (await writeAfter('The entry was created', () =>
+          client.entry.publish({ entryId: id }, { sys: { version } } as any)
+        )) as any;
       }
 
       return flattenEntry(entry, defaultLocale);

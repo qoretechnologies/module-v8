@@ -4,6 +4,7 @@ import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { getContentfulEntryAllowedValues } from '../../helpers/get-entry-allowed-values';
 import { contentfulBaseWithContentTypeOptions } from '../../helpers/shared-options';
+import { isUnconfirmedRequest } from '../../../../global/helpers/unconfirmed-request';
 
 const action = 'delete_entry';
 
@@ -47,7 +48,10 @@ const DeleteEntry = QoreAppCreator.createLocalizedAction<typeof options>({
         if ((entry.sys as any).publishedVersion) {
           await client.entry.unpublish({ entryId: entry_id });
         }
-      } catch {
+      } catch (error) {
+        if (isUnconfirmedRequest(error)) {
+          throw error;
+        }
         // Entry may already be unpublished
       }
 

@@ -1,10 +1,11 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { TEAMS_APP_NAME } from '../constants';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
-import { Client, PageCollection } from '@microsoft/microsoft-graph-client';
+import { PageCollection } from '@microsoft/microsoft-graph-client';
 import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { Event } from '@microsoft/microsoft-graph-types';
 import { TeamsMeetingSourceOption } from './constants';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
 const options = {
   meetingSource: TeamsMeetingSourceOption,
@@ -186,11 +187,7 @@ const getTeamsMeetings = async (
   meetingSource: string = 'personal',
   teamId?: string
 ) => {
-  const client = Client.initWithMiddleware({
-    authProvider: {
-      getAccessToken: () => Promise.resolve(token),
-    },
-  });
+  const client = createMicrosoftGraphClient(token);
 
   try {
     let apiRequest;

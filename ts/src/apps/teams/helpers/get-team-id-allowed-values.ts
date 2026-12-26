@@ -1,10 +1,11 @@
-import { Client, PageCollection } from '@microsoft/microsoft-graph-client';
+import { PageCollection } from '@microsoft/microsoft-graph-client';
 import { Team } from '@microsoft/microsoft-graph-types';
 import {
   TQoreGetAllowedValuesFunction,
   TCustomConnOptions,
   IQoreAllowedValue,
 } from '@qoretechnologies/ts-toolkit';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
 export const getTeamsTeamIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -16,11 +17,7 @@ export const getTeamsTeamIdAllowedValues: TQoreGetAllowedValuesFunction<
     throw new Error('Token is required to get Teams allowed values');
   }
 
-  const client = Client.initWithMiddleware({
-    authProvider: {
-      getAccessToken: () => Promise.resolve(token),
-    },
-  });
+  const client = createMicrosoftGraphClient(token);
 
   const allowedValues: IQoreAllowedValue<string>[] = [];
 

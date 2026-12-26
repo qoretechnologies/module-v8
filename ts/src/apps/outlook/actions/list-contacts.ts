@@ -1,4 +1,4 @@
-import { Client, PageCollection } from '@microsoft/microsoft-graph-client';
+import { PageCollection } from '@microsoft/microsoft-graph-client';
 import { Contact } from '@microsoft/microsoft-graph-types';
 import {
   EQoreAppActionCode,
@@ -7,6 +7,7 @@ import {
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
 import { OUTLOOK_APP_NAME } from '../constants';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
 const options = {
   limit: {
@@ -89,11 +90,7 @@ const ListOutlookContacts = QoreAppCreator.createLocalizedAction<typeof options>
       );
     }
 
-    const client = Client.initWithMiddleware({
-      authProvider: {
-        getAccessToken: () => Promise.resolve(token!),
-      },
-    });
+    const client = createMicrosoftGraphClient(token!);
 
     const result: Contact[] = [];
 

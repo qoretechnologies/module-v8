@@ -2,6 +2,7 @@ import { LambdaClient } from '@aws-sdk/client-lambda';
 import { DEFAULT_REGION } from '../../../global/helpers/get-amazon-region-allowed-values';
 import { AmazonLambdaError } from '../constants';
 import { Debugger } from '../../../utils/Debugger';
+import { writeOnce } from '../../../global/helpers/aws-write-once';
 
 export interface AWSCredentials {
   access_key_id: string;
@@ -11,13 +12,15 @@ export interface AWSCredentials {
 
 export const createLambdaClient = (credentials: AWSCredentials): LambdaClient => {
   try {
-    return new LambdaClient({
-      region: credentials.region || DEFAULT_REGION,
-      credentials: {
-        accessKeyId: credentials.access_key_id,
-        secretAccessKey: credentials.secret_access_key,
-      },
-    });
+    return writeOnce(
+      new LambdaClient({
+        region: credentials.region || DEFAULT_REGION,
+        credentials: {
+          accessKeyId: credentials.access_key_id,
+          secretAccessKey: credentials.secret_access_key,
+        },
+      })
+    );
   } catch (error) {
     throw new AmazonLambdaError(`Failed to create Lambda client: ${error.message || error}`);
   }

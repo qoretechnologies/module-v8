@@ -1,7 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { WEBFLOW_APP_NAME, WebflowError } from '../constants';
-import { createWebflowClient } from '../helpers/constants';
+import { createWebflowClient, webflowWrite } from '../helpers/constants';
 import { getWebflowCollectionAllowedValues } from '../helpers/get-collection-allowed-values';
 import { getWebflowItemAllowedValues } from '../helpers/get-item-id-allowed-values';
 import { getWebflowSiteIdAllowedValues } from '../helpers/get-site-id-allowed-values';
@@ -45,7 +45,9 @@ const deleteItem = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const client = createWebflowClient(token);
 
-      const response = await client.collections.items.deleteItem(collection, item);
+      const response = await webflowWrite((once) =>
+        client.collections.items.deleteItem(collection, item, {}, once)
+      );
 
       return response;
     } catch (error) {

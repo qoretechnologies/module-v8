@@ -4,6 +4,7 @@ import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { contentfulBaseOptions } from '../../helpers/shared-options';
 import { getContentfulAssetAllowedValues } from '../../helpers/get-asset-allowed-values';
+import { isUnconfirmedRequest } from '../../../../global/helpers/unconfirmed-request';
 
 const action = 'delete_asset';
 
@@ -46,7 +47,10 @@ const DeleteAsset = QoreAppCreator.createLocalizedAction<typeof options>({
         if ((asset.sys as any).publishedVersion) {
           await client.asset.unpublish({ assetId: asset_id });
         }
-      } catch {
+      } catch (error) {
+        if (isUnconfirmedRequest(error)) {
+          throw error;
+        }
         // Asset may already be unpublished
       }
 

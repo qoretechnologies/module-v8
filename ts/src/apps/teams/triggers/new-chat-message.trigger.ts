@@ -1,10 +1,11 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { TEAMS_APP_NAME } from '../constants';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
-import { Client, PageCollection } from '@microsoft/microsoft-graph-client';
+import { PageCollection } from '@microsoft/microsoft-graph-client';
 import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { ChatMessage } from '@microsoft/microsoft-graph-types';
 import { getTeamsChatIdAllowedValues } from '../helpers/get-chat-id-allowed-values';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
 const options = {
   chatId: {
@@ -166,11 +167,7 @@ const TeamsNewChatMessageTrigger = QoreAppCreator.createLocalizedTrigger({
 });
 
 const getLastTeamsChatMessages = async (token: string, chatId: string) => {
-  const client = Client.initWithMiddleware({
-    authProvider: {
-      getAccessToken: () => Promise.resolve(token),
-    },
-  });
+  const client = createMicrosoftGraphClient(token);
 
   try {
     const response: PageCollection = await client

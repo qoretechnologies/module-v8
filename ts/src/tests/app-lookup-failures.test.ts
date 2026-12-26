@@ -45,6 +45,7 @@ for (const [module, names] of factoryMocks) {
 }
 jest.doMock('@typeform/api-client', () => ({ createClient: () => sdk }));
 jest.doMock('@microsoft/microsoft-graph-client', () => ({
+  ...jest.requireActual('@microsoft/microsoft-graph-client'),
   Client: { initWithMiddleware: () => sdk },
 }));
 jest.doMock('facebook-nodejs-business-sdk', () => ({

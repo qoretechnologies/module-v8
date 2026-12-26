@@ -1,7 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { WEBFLOW_APP_NAME, WebflowError } from '../constants';
-import { createWebflowClient } from '../helpers/constants';
+import { createWebflowClient, webflowWrite } from '../helpers/constants';
 import { getWebflowSiteIdAllowedValues } from '../helpers/get-site-id-allowed-values';
 
 const trigger = 'new_order';
@@ -31,10 +31,16 @@ const WebflowNewOrder = QoreAppCreator.createLocalizedTrigger<typeof options>({
 
     const client = createWebflowClient(token);
 
-    const webhook = await client.webhooks.create(site, {
-      url,
-      triggerType: 'ecomm_new_order',
-    });
+    const webhook = await webflowWrite((once) =>
+      client.webhooks.create(
+        site,
+        {
+          url,
+          triggerType: 'ecomm_new_order',
+        },
+        once
+      )
+    );
 
     return { webhook };
   },
@@ -53,7 +59,7 @@ const WebflowNewOrder = QoreAppCreator.createLocalizedTrigger<typeof options>({
 
     const client = createWebflowClient(token);
 
-    await client.webhooks.delete(webhookId);
+    await webflowWrite((once) => client.webhooks.delete(webhookId, once));
   },
   get_example_event_data: async (context) => {
     const { token, site } = getQoreContextRequiredValues({
