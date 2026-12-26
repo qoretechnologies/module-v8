@@ -3,20 +3,10 @@ import {
   TQoreSearchRecordsIterator,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, mapObjectToColumnFormat } from '../../../../global/helpers';
+import { createBlockReader } from '../../../../global/helpers/record-blocks';
 import { AirtableError } from '../../constants';
 import { buildAirtableFilterFormula } from './apply-where-condition';
-import { airtableApiClient, AIRTABLE_MAX_PAGE_SIZE, parseTableIdentifier } from './constants';
-
-type TAirtableRecord = {
-  id: string;
-  createdTime: string;
-  fields: Record<string, any>;
-};
-
-type TAirtableListRecordsResponse = {
-  records: TAirtableRecord[];
-  offset?: string;
-};
+import { AIRTABLE_MAX_PAGE_SIZE, createAirtablePageReader, parseTableIdentifier } from './constants';
 
 export const searchAirtableRecords: TQoreSearchRecordsFunction = async (ctx, where, opts) => {
   const { token } = getQoreContextRequiredValues({
@@ -26,7 +16,8 @@ export const searchAirtableRecords: TQoreSearchRecordsFunction = async (ctx, whe
   });
 
   const tableName = opts?.table;
-  const limit = (opts?.limit as number | undefined) ?? AIRTABLE_MAX_PAGE_SIZE;
+  // without a limit, all matching records are returned
+  const limit = (opts?.limit as number | undefined) ?? Infinity;
 
   if (!tableName) {
     throw new AirtableError('Table name is required in opts.table');
@@ -38,77 +29,42 @@ export const searchAirtableRecords: TQoreSearchRecordsFunction = async (ctx, whe
       tableName,
     });
 
-    let filterByFormula: string | undefined;
+    const params: Record<string, string> = {
+      pageSize: String(Math.min(AIRTABLE_MAX_PAGE_SIZE, limit)),
+    };
+
     if (where) {
-      filterByFormula = buildAirtableFilterFormula(where);
+      const filterByFormula = buildAirtableFilterFormula(where);
+      if (filterByFormula) {
+        params.filterByFormula = filterByFormula;
+      }
     }
 
     const orderBy = opts.orderBy as { column: string; ascending?: boolean } | undefined;
-    let sortParam: Array<{ field: string; direction: 'asc' | 'desc' }> | undefined;
     if (orderBy) {
-      sortParam = [
-        {
-          field: orderBy.column,
-          direction: orderBy.ascending !== false ? 'asc' : 'desc',
-        },
-      ];
+      params['sort[0][field]'] = orderBy.column;
+      params['sort[0][direction]'] = orderBy.ascending !== false ? 'asc' : 'desc';
     }
 
-    let offset: string | undefined;
-    let hasMore = true;
-    let totalFetched = 0;
+    const readBlock = createBlockReader(
+      AirtableError,
+      limit,
+      createAirtablePageReader(token, `/v0/${resolvedBaseId}/${tableId}`, params)
+    );
 
     const get_records: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
-      if (!hasMore || totalFetched >= limit) {
-        return null;
-      }
-
       try {
-        const pageSize = Math.min(blockSize, AIRTABLE_MAX_PAGE_SIZE, limit - totalFetched);
-
-        const params: Record<string, string> = {
-          pageSize: String(pageSize),
-        };
-
-        if (filterByFormula) {
-          params.filterByFormula = filterByFormula;
-        }
-
-        if (offset) {
-          params.offset = offset;
-        }
-
-        if (sortParam) {
-          params['sort[0][field]'] = sortParam[0].field;
-          params['sort[0][direction]'] = sortParam[0].direction;
-        }
-
-        const response = await airtableApiClient<TAirtableListRecordsResponse>({
-          token,
-          path: `/v0/${resolvedBaseId}/${tableId}`,
-          params,
-        });
-
-        if (!response.records || response.records.length === 0) {
-          hasMore = false;
-          return null;
-        }
-
-        const flattenedRecords = response.records.map((record) => ({
-          id: record.id,
-          createdTime: record.createdTime,
-          ...record.fields,
-        }));
-
-        offset = response.offset;
-        hasMore = !!response.offset;
-        totalFetched += flattenedRecords.length;
-
-        if (flattenedRecords.length < blockSize) {
-          hasMore = false;
-        }
-
-        return mapObjectToColumnFormat(flattenedRecords);
+        const records = await readBlock(blockSize);
+        return (
+          records &&
+          mapObjectToColumnFormat(
+            records.map((record) => ({
+              id: record.id,
+              createdTime: record.createdTime,
+              ...record.fields,
+            }))
+          )
+        );
       } catch (error) {
         if (error instanceof AirtableError) {
           throw error;

@@ -1,13 +1,17 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 // SPDX-License-Identifier: MIT
 
+import { QorusRequest } from '@qoretechnologies/ts-toolkit';
+import { searchAirtableRecords } from '../apps/airtable/helpers/record-based/search-records';
 import { asanaClient } from '../apps/asana/client';
 import * as asanaConstants from '../apps/asana/helpers/record-based/constants';
 import { searchAsanaRecords } from '../apps/asana/helpers/record-based/search-records';
 import { freshdeskClient } from '../apps/freshdesk/client';
 import { searchFreshdeskRecords } from '../apps/freshdesk/helpers/record-based/search-records';
+import * as shopify from '../apps/shopify/helpers/constants';
+import { searchShopifyRecords } from '../apps/shopify/helpers/record-based/search-records';
 
-const context: any = { conn_opts: { token: 'fixture', subdomain: 'fixture' } };
+const context: any = { conn_opts: { token: 'fixture', subdomain: 'fixture', shop: 'fixture' } };
 
 /** The records of the service: their numbers count from 1 */
 const numbers = (from: number, count: number, total: number) =>
@@ -62,6 +66,80 @@ const apps: Record<
     serve: (total) =>
       serveAsana(numbers(0, total, total).map((n) => ({ gid: String(n), time: n * 1000 }))),
   },
+  Airtable: {
+    search: searchAirtableRecords,
+    options: { table: 'Base/Table' },
+    page: 100,
+    lists: 1,
+    serve: (total) => serveAirtable(airtablePage(total)),
+  },
+  Shopify: {
+    search: searchShopifyRecords,
+    options: { table: 'Products' },
+    page: 250,
+    lists: 1,
+    serve: (total) => serveShopify(shopifyPage(total)),
+  },
+};
+
+/** An app that reads pages for ever must fail the test, not fill the memory */
+const limitCalls = (page: (position: string | undefined, size: number) => any) => {
+  let calls = 0;
+  return (position: string | undefined, size: number) => {
+    if (++calls > 50) {
+      throw new Error('the search does not end');
+    }
+    return page(position, size);
+  };
+};
+
+/** Airtable's records: the answer for an offset and a page size; the tables are read without the mock's counter */
+const serveAirtable = (page: (offset: string | undefined, size: number) => any) => {
+  const requests = jest.fn(limitCalls(page));
+  jest.spyOn(QorusRequest, 'get').mockImplementation((async (request: any) => {
+    if (request.path === '/v0/meta/bases') {
+      return { data: { bases: [{ id: 'app1', name: 'Base' }] } };
+    }
+    if (request.path.startsWith('/v0/meta/')) {
+      return { data: { tables: [{ id: 'tbl1', name: 'Table' }] } };
+    }
+    return { data: requests(request.params.offset, Number(request.params.pageSize)) };
+  }) as any);
+  return requests as any;
+};
+
+const airtablePage = (total: number) => (offset: string | undefined, size: number) => {
+  const from = Number(offset ?? 0);
+  return {
+    records: numbers(from, size, total).map((id) => ({ id: String(id), createdTime: 't', fields: {} })),
+    ...(from + size < total && { offset: String(from + size) }),
+  };
+};
+
+/** Shopify's products: the answer for a cursor and a page size */
+const serveShopify = (answer: (cursor: string | undefined, size: number) => any) => {
+  const page = limitCalls(answer);
+  return jest.spyOn(shopify, 'executeShopifyGraphQL').mockImplementation(
+    async (_context: any, query: string) =>
+      ({
+        data: page(/after: "([^"]*)"/.exec(query)?.[1], Number(/first: (\w+)/.exec(query)![1])),
+      }) as any
+  );
+};
+
+const shopifyPage = (total: number) => (cursor: string | undefined, size: number) => {
+  if (!(size >= 1 && size <= 250)) {
+    throw new Error(`the service takes pages of 1 to 250 products, not ${size}`);
+  }
+  const from = Number(cursor ?? 0);
+  return {
+    products: {
+      edges: numbers(from, size, total).map((id) => ({
+        node: { id: `gid://shopify/Product/${id}`, title: 'x' },
+      })),
+      pageInfo: { hasNextPage: from + size < total, endCursor: total ? String(from + size) : null },
+    },
+  };
 };
 
 /** Asana's search as its documentation describes it: at most 100 tasks, no offset, and equal tasks in any order */
@@ -128,6 +206,44 @@ describe.each(Object.keys(apps))('%s record search', (name) => {
     const requests = serve(page + 1);
     await read(search, options);
     expect(requests).toHaveBeenCalledTimes(2 * lists);
+  });
+});
+
+describe('Airtable pages', () => {
+  const table = { table: 'Base/Table' };
+
+  it('reads on after a page with fewer records than asked for, or with none', async () => {
+    const pages: Record<string, any> = {
+      first: { records: [{ id: '1', fields: {} }], offset: 'second' },
+      second: { records: [], offset: 'third' },
+      third: { records: [{ id: '2', fields: {} }] },
+    };
+    serveAirtable((offset) => pages[offset ?? 'first']);
+    expect(await read(searchAirtableRecords, table)).toEqual([1, 2]);
+  });
+
+  it.each([
+    ['without a list of records', () => ({}), /no list of records/],
+    ['that names its own page as the next', () => ({ records: [], offset: 'x' }), /same page/],
+  ])('refuses an answer %s', async (_name, answer, message) => {
+    serveAirtable(answer);
+    await expect(read(searchAirtableRecords, table)).rejects.toThrow(message);
+  });
+});
+
+describe('Shopify pages', () => {
+  const table = { table: 'Products' };
+  it.each([
+    ['without products', () => ({}), /no products/],
+    ['without the place of the next page', () => ({ products: { edges: [], pageInfo: { hasNextPage: true } } }), /not where/],
+    [
+      'that names its own page as the next',
+      () => ({ products: { edges: [], pageInfo: { hasNextPage: true, endCursor: 'x' } } }),
+      /not where/,
+    ],
+  ])('refuses an answer %s', async (_name, answer, message) => {
+    serveShopify(answer);
+    await expect(read(searchShopifyRecords, table)).rejects.toThrow(message);
   });
 });
 

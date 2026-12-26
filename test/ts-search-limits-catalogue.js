@@ -1,9 +1,9 @@
 // Copyright (C) 2026 Qore Technologies, s.r.o.
 // SPDX-License-Identifier: MIT
 //
-// The app of ts-search-limits.qtest: its tables are searched by the built search function of Freshdesk, whose service is
-// replaced here by one with 620 records, with pages of at most 100 records, or 30 for a query.  The test sets the
-// directory of the built apps in its copy of this file.
+// The app of ts-search-limits.qtest: each of its tables is searched by the built search function of an app of the
+// catalogue; the service of that app is replaced here by one with 620 records, whose pages have at most as many records
+// as those of the real one.  The test sets the directory of the built apps in its copy of this file.
 const apps = "%APPS%";
 const TOTAL = 620;
 const operand = {"type_code": "any", "type": "any"};
@@ -12,14 +12,14 @@ const expressions = {"==": {"type": "operator", "subtype": "generic", "name": "=
     "varargs": false, "return_type": "bool"}};
 const field = (name, type) => ({"type": type, "display_name": name, "short_desc": name, "desc": name});
 
-const page = (from, size, max, total) => {
+const page = (from, size, max, total = TOTAL) => {
     if (!(size >= 1 && size <= max)) {
         throw new Error("the service refuses pages of " + size + " records");
     }
     return Array.from({"length": Math.max(0, Math.min(size, total - from))}, (_, i) => from + i + 1);
 };
 
-const load = () => {
+const loadFreshdesk = () => {
     const {freshdeskClient} = require(apps + "/freshdesk/client.js");
     const search = require(apps + "/freshdesk/helpers/record-based/search-records.js").searchFreshdeskRecords;
     let total;
@@ -43,6 +43,35 @@ const load = () => {
     return {"freshdesk": table(TOTAL), "freshdesk-page": table(100), "freshdesk-250": table(250),
         "freshdesk-query": table(TOTAL, status)};
 };
+const load = () => {
+    const fromApp = (path) => require(apps + path);
+    require(apps + "/../../node_modules/@qoretechnologies/ts-toolkit").QorusRequest.get = async (request) => {
+        if (request.path === "/v0/meta/bases") {
+            return {"data": {"bases": [{"id": "app1", "name": "Base"}]}};
+        }
+        if (request.path.startsWith("/v0/meta/")) {
+            return {"data": {"tables": [{"id": "tbl1", "name": "Table"}]}};
+        }
+        const from = Number(request.params.offset ?? 0);
+        const size = Number(request.params.pageSize);
+        const records = page(from, size, 100).map((id) => ({"id": String(id), "createdTime": "t", "fields": {}}));
+        return {"data": {records, ...(from + size < TOTAL ? {"offset": String(from + size)} : {})}};
+    };
+    fromApp("/shopify/helpers/constants.js").executeShopifyGraphQL = async (ctx, query) => {
+        const from = Number((/after: "([^"]*)"/.exec(query) ?? [])[1] ?? 0);
+        const size = Number(/first: (\w+)/.exec(query)[1]);
+        const edges = page(from, size, 250).map((id) => ({"node": {"id": "gid://shopify/Product/" + id, "title": "x"}}));
+        return {"data": {"products": {edges, "pageInfo": {"hasNextPage": from + size < TOTAL,
+            "endCursor": String(from + size)}}}};
+    };
+    const airtable = fromApp("/airtable/helpers/record-based/search-records.js").searchAirtableRecords;
+    const shopify = fromApp("/shopify/helpers/record-based/search-records.js").searchShopifyRecords;
+    return {
+        ...loadFreshdesk(),
+        "airtable": (ctx, where, opts) => airtable(ctx, where, {...opts, "table": "Base/Table"}),
+        "shopify": (ctx, where, opts) => shopify(ctx, where, {...opts, "table": "Products"}),
+    };
+};
 // a workspace's program loads no file later
 const searches = load();
 
@@ -55,6 +84,6 @@ exports.actionsCatalogue = {
             "get_table_list": async () => Object.keys(searches),
             "get_record_type": async () => ({"type": "hash", "fields": {"id": field("id", "string")}}),
             "search_records": async (ctx, where, opts) =>
-                searches[opts.table]({"conn_opts": {"token": "fixture", "subdomain": "fixture"}}, where, opts)});
+                searches[opts.table]({"conn_opts": {"token": "fixture", "shop": "fixture", "subdomain": "fixture"}}, where, opts)});
     },
 };

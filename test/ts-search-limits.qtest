@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: MIT
 #
 # A search through a table of an app gives all records, or as many as its limit, also if the pages of the service are
-# smaller than the blocks that the module asks for: the built search function of Freshdesk with a stand-in for its service
+# smaller than the blocks that the module asks for: the built search functions of the apps with a stand-in for their
+# services
 %modern
 %prepend-module-path "${SCRIPT_DIR}/../qlib"
 
@@ -36,7 +37,7 @@ public class TsSearchLimitsTest inherits QUnit::Test {
         #! the built apps
         const Apps = "/../ts/dist/apps";
 
-        #! the records of the service
+        #! the records of each service
         const Total = 620;
     }
 
@@ -101,15 +102,16 @@ public class TsSearchLimitsTest inherits QUnit::Test {
     }
 
     searchTest(string connection) {
-        # no limit, limits below, at and above the pages of 100 records, and one above the number of records
-        foreach *int limit in (NOTHING, 5, 99, 100, 101, 150, 200, 250, 1000) {
-            foreach int block_size in (7, 100, 250, 1000) {
-                check(connection, "freshdesk", block_size, limit, getIds(min(limit ?? Total, Total)));
+        foreach string table in ("airtable", "shopify", "freshdesk") {
+            # no limit, limits below, at and above the pages of 100 and 250 records, and one above the number of records
+            foreach *int limit in (NOTHING, 0, 5, 99, 100, 101, 150, 200, 250, 251, 400, 1000) {
+                foreach int block_size in (7, 100, 250, 1000) {
+                    check(connection, table, block_size, limit, getIds(min(limit ?? Total, Total)));
+                }
             }
+            # the default block size
+            assertEq(Total, (map $1, getProvider(connection, table).searchRecords()).size(), table);
         }
-        check(connection, "freshdesk", 1000, 0, ());
-        # the default block size
-        assertEq(Total, (map $1, getProvider(connection, "freshdesk").searchRecords()).size());
         # one page that is full, and nothing after it
         check(connection, "freshdesk-page", 1000, NOTHING, getIds(100));
         check(connection, "freshdesk-page", 1000, 100, getIds(100));

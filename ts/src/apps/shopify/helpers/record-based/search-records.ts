@@ -12,6 +12,7 @@ import {
   TQoreSearchRecordsIterator,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, mapObjectToColumnFormat } from '../../../../global/helpers';
+import { createBlockReader } from '../../../../global/helpers/record-blocks';
 import { executeShopifyGraphQL } from '../constants';
 import { convertWhereToShopifyQuery } from './apply-where-condition';
 import {
@@ -35,7 +36,8 @@ export const searchShopifyRecords: TQoreSearchRecordsFunction = async (ctx, wher
   });
 
   const tableName = opts?.table as TShopifyRecordType | undefined;
-  const limit = Math.min((opts?.limit as number | undefined) ?? MAX_PAGE_SIZE, MAX_PAGE_SIZE);
+  // without a limit, all matching products are returned
+  const limit = (opts?.limit as number | undefined) ?? Infinity;
 
   if (!tableName) {
     throw new ShopifyRecordError('Table name is required in opts.table');
@@ -61,24 +63,17 @@ export const searchShopifyRecords: TQoreSearchRecordsFunction = async (ctx, wher
 
   const reverse = orderBy?.direction === 'desc';
 
-  // Iterator state
   let cursor: string | null = null;
-  let hasMore = limit > 0;
-  let fetchedProducts: TShopifyProduct[] = [];
-  let recordsBuffer: Record<string, unknown>[] = [];
-  let offset = 0;
 
-  /**
-   * Fetch a page of products from Shopify
-   */
-  const fetchPage = async (): Promise<void> => {
+  /** Reads the next page of products */
+  const readPage = async () => {
     const cursorParam = cursor ? `, after: "${cursor}"` : '';
     const queryParam = queryString ? `, query: "${queryString}"` : '';
 
     const graphqlQuery = `
       query {
         products(
-          first: ${limit}
+          first: ${Math.min(limit, MAX_PAGE_SIZE)}
           sortKey: ${sortKey}
           reverse: ${reverse}
           ${cursorParam}
@@ -105,47 +100,25 @@ export const searchShopifyRecords: TQoreSearchRecordsFunction = async (ctx, wher
     const products = response.data?.products;
 
     if (!products) {
-      hasMore = false;
-      return;
+      throw new ShopifyRecordError('The answer has no products');
     }
 
-    fetchedProducts = products.edges.map((edge: { node: TShopifyProduct }) => edge.node);
-    cursor = products.pageInfo.endCursor;
-    hasMore = products.pageInfo.hasNextPage && !!cursor;
+    const { hasNextPage, endCursor } = products.pageInfo;
+    if (hasNextPage && (!endCursor || endCursor === cursor)) {
+      throw new ShopifyRecordError('The answer says that more products follow, but not where');
+    }
+    cursor = endCursor;
 
-    // Transform products to flat records
-    const newRecords = fetchedProducts.map((product) => transformProductToRecord(product));
-
-    // Add to buffer
-    recordsBuffer = [...recordsBuffer, ...newRecords];
+    const records = products.edges.map((edge: { node: TShopifyProduct }) =>
+      transformProductToRecord(edge.node)
+    );
+    return { records, hasMore: hasNextPage };
   };
+  const readBlock = createBlockReader<Record<string, unknown>>(ShopifyRecordError, limit, readPage);
 
-  // Fetch initial page
-  await fetchPage();
-
-  /**
-   * Iterator function that returns batches of records
-   */
   const getRecords: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
-    const pageSize = Math.min(blockSize || limit, limit);
-
-    // If we need more records and there are more pages, fetch them
-    while (recordsBuffer.length - offset < pageSize && hasMore) {
-      await fetchPage();
-    }
-
-    // Get batch from buffer
-    const endIndex = Math.min(offset + pageSize, recordsBuffer.length);
-    const batch = recordsBuffer.slice(offset, endIndex);
-
-    if (batch.length === 0) {
-      return null;
-    }
-
-    offset = endIndex;
-
-    // Return records in column format
-    return mapObjectToColumnFormat(batch);
+    const records = await readBlock(blockSize);
+    return records && mapObjectToColumnFormat(records);
   };
 
   return getRecords;

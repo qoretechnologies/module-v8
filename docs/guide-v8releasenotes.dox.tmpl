@@ -12,6 +12,9 @@
       service does not give more, where it could end early without an error; a limit of 0 gives no records in every app,
       where some took it as no limit; and "contains" in ActiveCampaign compares the records itself, as the word search of
       the service can leave out records that have the text
+    - @b Behaviour @b change: a search in a table of Airtable or Shopify gives every matching record, or as many as its
+      limit, where it ended after the first 100 records of Airtable and the first 250 products of Shopify without an error,
+      also with a higher limit
 
     @section v8_2_3 v8 Module Version 2.3
     - the entries of version 2.2 that came with version 1.3 of the TypeScriptActionInterface module were added without a new
