@@ -214,6 +214,8 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         HttpServer server;
         PollHandler handler();
         string url;
+        #! holds the port of refusedUrl()
+        *Socket refusing;
         #! each tenant's own Program, governed by a sandbox whose isolation domain is the tenant
         hash<string, Program> tenant_programs = {};
         hash<string, SandboxManager> tenant_sandboxes = {};
@@ -288,7 +290,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         TenantActionRunner::setCatalogue(script, (dir,), catalogue_pool);
         server = new HttpServer(<HttpServerOptionInfo>{});
         server.setDefaultHandler("poll", handler);
-        url = sprintf("http://localhost:%d/", server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1",
+        url = sprintf("http://127.0.0.1:%d/", server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1",
             "service": 0}).port);
     }
 
@@ -558,12 +560,15 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
     }
 
     #! Returns an address that refuses each connection
+    /** Nothing listens at a port that is only bound, and nobody else can listen there while the socket exists
+    */
     private string refusedUrl() {
-        Socket s();
-        s.bindINET("127.0.0.1", "0", True, AF_INET);
-        int port = s.getSocketInfo(False).port;
-        s.close();
-        return sprintf("http://localhost:%d/", port);
+        if (!refusing) {
+            Socket s();
+            s.bindINET("127.0.0.1", "0", True, AF_INET);
+            refusing = s;
+        }
+        return sprintf("http://127.0.0.1:%d/", refusing.getSocketInfo(False).port);
     }
 
     #! Returns a private static member of the runner
