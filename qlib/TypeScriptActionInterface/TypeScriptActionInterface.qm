@@ -728,6 +728,9 @@ rest_modifiers: {
       action that it names; before, it also registered the other pending actions of the app
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - a stop of an event data provider whose event function runs in a \c ts-proxy child process returns when the
+      process server has been shut down, also when the provider is destroyed; before, it waited without end; see
+      @ref TypeScriptActionInterface::TypeScriptActionEventDataProvider::stop() "TypeScriptActionEventDataProvider::stop()"
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)

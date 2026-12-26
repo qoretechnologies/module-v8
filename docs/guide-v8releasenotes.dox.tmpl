@@ -5,6 +5,8 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - a stop of a TypeScript event data provider whose event function runs in a \c ts-proxy child process returns
+      when the process server has been shut down, also when the provider is destroyed; before, it waited without end
     - @b Behaviour @b change: an update or a delete of records through a table of a TypeScript app is refused with the
       error \c APP-TABLE-CONDITION-UNSUPPORTED before anything is changed, with and without a condition; use one of the
       app's single actions instead, if it has one; this applies to every TypeScript app, also to an app that an
