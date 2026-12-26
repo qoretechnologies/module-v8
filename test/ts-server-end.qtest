@@ -202,6 +202,8 @@ class TsServerEndTest inherits QUnit::Test {
         const CallMs = 1200000;
         #! the signals that the module set handlers for
         const Signals = ("SIGTERM", "SIGINT", "SIGHUP", "SIGUSR2");
+        #! the kinds of calls that a thread of the program makes after its end: an action, a table search, an event
+        const LateKinds = ("call", "search", "event");
         #! the options of each host: the default execution mode and ir
         const Modes = {
             "default": (),
@@ -226,6 +228,16 @@ class TsServerEndTest inherits QUnit::Test {
         addTestCase("the program ends while an action runs", \runningCallTest());
         addTestCase("the program ends while an event function runs", \runningEventTest());
         addTestCase("the program ends while the server is being started", \startingTest());
+        # one case for each kind of call, so that each is checked also when another fails
+        foreach string kind in (LateKinds) {
+            addTestCase(sprintf("a late %s of a program that started the server", kind), \lateStartedTest(), kind);
+            addTestCase(sprintf("a late %s of a program with the server on demand", kind), \lateOnDemandTest(),
+                kind);
+        }
+        addTestCase("a late call of a program that used the server on demand", \lateUsedTest());
+        addTestCase("a late call of a program without the server", \lateNoServerTest(), "call");
+        addTestCase("a late search of a program without the server", \lateNoServerTest(), "search");
+        addTestCase("a stop of an event after the end of the program", \lateStopTest());
         set_return_value(main());
     }
 
@@ -240,7 +252,7 @@ class TsServerEndTest inherits QUnit::Test {
     private run(string what, list<string> steps, code check, int rc = 0, *int sig) {
         foreach hash<auto> m in (Modes.pairIterator()) {
             string msg = sprintf("%s (%s)", what, m.key);
-            list<Lifetime> children;
+            list<Lifetime> children = ();
             list<string> args = map $1 == "fifo"
                 ? "fifo=" + (children += new Lifetime(dir.path, sprintf("children-%d", ++seq)))[-1].path
                 : $1, steps;
@@ -287,6 +299,91 @@ class TsServerEndTest inherits QUnit::Test {
     private static started(Host host, Lifetime children) {
         host.expect("started True");
         children.read();
+    }
+
+    #! Returns the PID of the host, from its step "pid"
+    private int hostPid(Host host) {
+        *string pid = (host.line() =~ x/^host pid ([0-9]+)$/)[0];
+        if (!exists pid) {
+            throw "TEST-ERROR", "the host did not tell its PID";
+        }
+        return pid.toInt();
+    }
+
+    #! The program has ended: the exit hook of the module has shut the server down, and then the test's hook has run
+    private static ended(Host host) {
+        host.expect("handler calls 0");
+        host.expect("end");
+        host.expect("hook");
+    }
+
+    #! A thread of the program makes a call of each kind once the program has ended, and the server was used: the
+    #! call is refused, and the app's code does not run in the host
+    /** @param what the description of the server's use
+        @param steps the steps that start or use the server
+        @param check checks the output of these steps
+    */
+    private lateRefusedTest(string what, list<string> steps, code check, string kind) {
+        run(sprintf("%s: late %s", what, kind), ("app",) + steps + ("pid", "late=" + kind),
+            sub (Host host, list<Lifetime> children) {
+                check(host, children);
+                int pid = hostPid(host);
+                ended(host);
+                string l = host.line();
+                # the app's code gives the PID of the process that runs it
+                assertFalse(l == sprintf("late %s: pid %d", kind, pid), sprintf("late %s: not run in the host",
+                    kind));
+                assertRegex(sprintf("^late %s: TS-SERVER-ERROR: the process is ending", kind), l,
+                    sprintf("late %s: refused", kind));
+            });
+    }
+
+    #! The program started the server: a late call, search or event start (given) is refused
+    lateStartedTest(string kind) {
+        lateRefusedTest("started", ("fifo", "start"), sub (Host host, list<Lifetime> children) {
+            started(host, children[0]);
+        }, kind);
+    }
+
+    #! The server starts on demand and was never started: a late call, search or event start (given) is refused, as it
+    #! would have started the server
+    lateOnDemandTest(string kind) {
+        lateRefusedTest("on demand", ("on-demand",), sub (Host host, list<Lifetime> children) {
+            host.expect("on demand");
+        }, kind);
+    }
+
+    #! The server started on demand for a call of the program, which ran in a child; a late call is refused
+    lateUsedTest() {
+        lateRefusedTest("used on demand", ("fifo", "on-demand", "call"), sub (Host host, list<Lifetime> children) {
+            host.expect("on demand");
+            *string pid = (host.line() =~ x/^call pid ([0-9]+)$/)[0];
+            assertTrue(exists pid, "the call before the end gives a PID");
+            children[0].read();
+            assertTrue(exists children[0].waitEnd(Guard), "the children end when the program ends");
+            assertTrue(inlist(pid.toInt(), children[0].waitEnd(Guard)), "the call before the end ran in a child");
+        }, "call");
+    }
+
+    #! A program that never used the server runs its late calls and searches itself, as before its end
+    lateNoServerTest(string kind) {
+        run("no server: late " + kind, ("app", "pid", "late=" + kind), sub (Host host, list<Lifetime> children) {
+            int pid = hostPid(host);
+            ended(host);
+            # the app's code ran in the host's own process
+            host.expect(sprintf("late %s: pid %d", kind, pid));
+        });
+    }
+
+    #! An event that ran in a child when the program ended is stopped by a thread of the program afterwards: the stop
+    #! returns, and the program ends
+    lateStopTest() {
+        run("late stop", ("app", "fifo", "start", "event", "late=stop"), sub (Host host, list<Lifetime> children) {
+            started(host, children[0]);
+            assertRegex("^event from [0-9]+$", host.line());
+            ended(host);
+            host.expect("late stop: stopped");
+        });
     }
 
     endTest() {

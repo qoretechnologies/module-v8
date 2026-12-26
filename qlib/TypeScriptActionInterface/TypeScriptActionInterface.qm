@@ -206,7 +206,10 @@ api.registerApp({ ...myApp, external_io: true });
 
     The server is shut down when the program ends, also if it never called
     @ref TypeScriptActionInterface::TypeScriptActionInterface::shutdownServer() "shutdownServer()", and the process
-    ends with its own exit status; afterwards the server cannot be started again.  A child process ends by itself when
+    ends with its own exit status; afterwards the server cannot be started again, and a call that the program's
+    threads make then, which would have gone to the server, is refused with \c TS-SERVER-ERROR: the code of an app
+    never runs in the host's own process instead.  A program that does not start the server on demand, and whose
+    server did not run when it ended, runs such calls itself, as before its end.  A child process ends by itself when
     its host ends in any way, also by a signal, as it sees the end of its connection.  A host that ends the process
     from its own signal handler can shut the server down first:
 
@@ -760,8 +763,10 @@ rest_modifiers: {
       @ref TypeScriptActionInterface::TypeScriptActionEventDataProvider::stop() "TypeScriptActionEventDataProvider::stop()"
     - @b Behaviour @b change: the process server no longer sets handlers for \c SIGTERM, \c SIGINT, \c SIGHUP and
       \c SIGUSR2, which replaced those of the host and kept the process from ending on these signals; the host is
-      responsible for its signals, and a program that started the server ends at its end, as the server is shut
-      down then; see @ref typescriptactioninterface_process_server
+      responsible for its signals (without a handler of the host, \c SIGHUP and \c SIGUSR2 now end the process as
+      \c SIGTERM and \c SIGINT do), and a program that started the server ends at its end, as the server is shut
+      down then; a call made after that, which would have gone to the server, is refused with
+      \c TS-SERVER-ERROR; see @ref typescriptactioninterface_process_server
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)

@@ -631,6 +631,9 @@ class TsaiProcessState {
         #! Set when the process ends (see exitHook()): the server is not started again
         static bool process_ending;
 
+        #! Set when the process ends if the server was running then (see exitHook())
+        static bool server_at_end;
+
         #! In-process pool for concurrent access without IPC overhead
         static JavaScriptInProcessPool in_process_server;
 
@@ -862,11 +865,18 @@ class TsaiProcessState {
     }
 
     #! Starts the process server if it has not been started and it starts on demand
+    /** @return True if the server runs; False if the calls of the process run in this process, as no server is used
+
+        @throw TS-SERVER-ERROR the process is ending (see exitHook()) and its calls went to the server: the server
+        started on demand, or it ran when the process began to end.  Such a call is refused, as the server is not
+        started again; it does not run in this process instead, where the code of the apps would run outside of their
+        own processes, and where an event that it starts would keep the process from ending
+    */
     static bool checkServer() {
         if (server) {
             return True;
         }
-        if (!on_demand) {
+        if (!on_demand && !process_ending) {
             return False;
         }
 
@@ -876,7 +886,14 @@ class TsaiProcessState {
         if (server) {
             return True;
         }
-        if (on_demand && !process_ending) {
+        if (process_ending) {
+            if (on_demand || server_at_end) {
+                throw "TS-SERVER-ERROR", "the process is ending; the TypeScript action process server is shut down "
+                    "and is not started again";
+            }
+            return False;
+        }
+        if (on_demand) {
             TsaiProcessState::startServerIntern();
             return True;
         }
@@ -912,13 +929,15 @@ class TsaiProcessState {
     /** The server is not started again afterwards: the exit hooks of the module's other threads, such as the thread
         that starts failed apps again, can run after this one, and a server started then would keep the process from
         ending.  A start that is under way when the hook runs holds the server lock, and the hook shuts down the server
-        that it started
+        that it started.  The library still waits for the program's threads after the hook: a call that they make then,
+        which would have gone to the server, is refused (see checkServer())
     */
     private:internal static exitHook() {
         {
             sm.lock();
             on_exit sm.unlock();
             process_ending = True;
+            server_at_end = exists server;
         }
         TsaiProcessState::shutdownServer();
     }

@@ -18,11 +18,21 @@
 #   stop            shuts the server down
 #   run=<ms>,<fifo> runs the app's action in a thread for <ms> milliseconds, and goes on when it runs in the child
 #   event           starts the app's event in a thread, and goes on when its first event has arrived
+#   pid             prints the PID of the host
+#   on-demand       sets the server to start on demand
+#   call            calls the app's action "pid", and prints the PID that it returns
+#   late=<kind>     starts a thread that waits until the program has ended and the process server has been shut
+#                   down (TsServerEndHook), then calls the app's action "pid" (call), searches its table (search) or
+#                   starts its event (event), and prints the PID that it got or the error, as "late <kind>: ..."; or
+#                   stops the event that the step "event" started (stop), and prints "late stop: stopped"
 #   rc=<n>          sets the exit status of the program
 #   exit=<n>        ends the process with exit()
 # At its end it prints the number of calls of its handlers, and "end"
 
 %modern
+%append-module-path "${SCRIPT_DIR}"
+# first: its exit hook runs after the hook of TypeScriptActionInterface, which shuts the server down
+%requires TsServerEndHook
 %requires TypeScriptActionInterface
 %requires DataProvider
 %requires v8
@@ -46,9 +56,10 @@ sub say(string fmt) {
     stdout.sync();
 }
 
+#! Returns the provider of the app's action, or of its table "t" for "tables/t"
 AbstractDataProvider sub provider(string action) {
     TypeScriptAppRestConnection conn({"name": "end", "url": "tsrest-server-end-test://conn.example.com"});
-    return conn.getDataProvider().getChildProviderEx(action);
+    return conn.getDataProvider().getChildProviderPath(action);
 }
 
 Queue signals();
@@ -61,6 +72,8 @@ code handler = sub (int sig) {
 };
 # the objects that the threads use until the process ends
 list<auto> keep;
+# the provider of the event that the step "event" started
+*AbstractDataProvider event_provider;
 
 foreach string step in (ARGV) {
     (*string name, *string arg) = (step =~ x/^([^=]+)(?:=(.*))?$/);
@@ -68,7 +81,14 @@ foreach string step in (ARGV) {
         case "app": {
             string script = get_script_dir() + "/ts-server-end-catalogue.js";
             setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
-            JavaScriptProgramPool pool("var exports = {};\n" + ReadOnlyFile::readTextFile(script), script,
+            # the module's helper for calls in this process, which the programs of the module's own app loading have
+            JavaScriptProgramPool pool("var exports = {};
+async function runWithTimeout(promise, delay) {
+    let timer;
+    const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timed out')), delay); });
+    return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
+}
+" + ReadOnlyFile::readTextFile(script), script,
                 sub (JavaScriptProgram pgm) {});
             pool.getProgram().getGlobal().exports.actionsCatalogue.registerAppActions(
                 TypeScriptActionInterface::getInterface());
@@ -137,7 +157,52 @@ foreach string step in (ARGV) {
             keep += (p, obs);
             cast<Observable>(p).registerObserver(obs);
             cast<DelayedObservable>(p).observersReady();
+            event_provider = p;
             say("event from %d", obs.events.get(Guard).n);
+            break;
+        }
+        case "pid":
+            say("host pid %d", getpid());
+            break;
+        case "on-demand":
+            TypeScriptActionInterface::startServerOnDemand();
+            say("on demand");
+            break;
+        case "call":
+            say("call pid %d", provider("pid").doRequest());
+            break;
+        case "late": {
+            string kind = arg;
+            AbstractDataProvider p = kind == "stop"
+                ? event_provider
+                : provider(kind == "search" ? "tables/t" : kind == "event" ? "event" : "pid");
+            EventObserver obs();
+            keep += (p, obs);
+            ++TsServerEndHook::waiting;
+            background sub () {
+                try {
+                    TsServerEndHook::wait();
+                    switch (kind) {
+                        case "call":
+                            say("late call: pid %d", p.doRequest());
+                            break;
+                        case "search":
+                            say("late search: pid %d", p.searchRecordsBulk().getValue().pid[0]);
+                            break;
+                        case "event":
+                            cast<Observable>(p).registerObserver(obs);
+                            cast<DelayedObservable>(p).observersReady();
+                            say("late event: pid %d", obs.events.get(Guard).n);
+                            break;
+                        case "stop":
+                            cast<TypeScriptActionEventDataProvider>(p).stopEvents();
+                            say("late stop: stopped");
+                            break;
+                    }
+                } catch (hash<ExceptionInfo> ex) {
+                    say("late %s: %s: %s", kind, ex.err, ex.desc);
+                }
+            }();
             break;
         }
         case "rc":
