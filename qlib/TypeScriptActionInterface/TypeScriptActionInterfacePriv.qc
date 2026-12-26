@@ -355,13 +355,41 @@ function setenv(vr, value) {
                 if (is_readable(map_file) && File::readTextFile(map_file) == map_data) {
                     return;
                 }
-                File f();
-                f.open2(map_file, O_CREAT | O_WRONLY | O_TRUNC, 0644);
-                f.write(map_data);
+                TypeScriptActionInterfacePriv::replaceFile(map_file, map_data);
             } catch (hash<ExceptionInfo> ex) {
                 TSAI::error("Failed to write app-dir map %y: %s: %s", map_file, ex.err, ex.desc);
             }
         }
+    }
+
+    #! Replaces a file, or creates it, so that other processes read the previous data or the new data, never a part
+    /** The data is written to a new file in the same directory, which then takes the file's name; if that fails, the
+        file is left as it was and the new one is removed.
+
+        Only if the permissions do not allow a new file in the directory, and the file exists and can be written, the
+        data is written to the file itself; another process can then read a part of it.  This is decided before
+        anything is written, and never for another error: a full disk must not cost the previous data.
+    */
+    private static replaceFile(string path, string file_data) {
+        string new_path = path + "." + UUID::get();
+        {
+            File f();
+            if (f.open(new_path, O_CREAT | O_EXCL | O_WRONLY, 0644)) {
+                int err = errno();
+                if ((err == EACCES || err == EPERM || err == EROFS) && is_writable(path)) {
+                    f.open2(path, O_WRONLY | O_TRUNC);
+                    f.write(file_data);
+                    return;
+                }
+                throw "FILE-OPEN2-ERROR", sprintf("cannot create %y: %s", new_path, strerror(err)), err;
+            }
+            on_error unlink(new_path);
+            f.write(file_data);
+            # the data must be on the disk before the name leads to it
+            f.sync();
+        }
+        on_error unlink(new_path);
+        rename(new_path, path);
     }
 
     #! Register a dynamic JavaScript file
