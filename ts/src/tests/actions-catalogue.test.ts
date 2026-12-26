@@ -56,6 +56,7 @@ describe('Qorus Apps Catalogue tests', () => {
       registerApp: (app) => checkAppBatch(app.name),
       registerExistingApp: (app) => checkAppBatch(app.name),
       registerOrSkipApp: (_folder, register) => register(),
+      registerOrSkipExistingApp: (_name, register) => register(),
       registerAction: (action) => {
         expect(declared).toContain(`${action.app}/${action.action}`);
       },
@@ -71,6 +72,7 @@ describe('Qorus Apps Catalogue tests', () => {
       registerExistingApp: jest.fn(),
       registerAction: jest.fn(),
       registerOrSkipApp: jest.fn(),
+      registerOrSkipExistingApp: jest.fn(),
     };
     for (const version of [undefined, 1, 2, 4, null, '3']) {
       const incompatible = { ...api, getCatalogueProtocolVersion: version === undefined
@@ -85,6 +87,8 @@ describe('Qorus Apps Catalogue tests', () => {
     expect(api.registerAction).not.toHaveBeenCalled();
     expect(api.registerDiscoveryInventory).not.toHaveBeenCalled();
     expect(() => assertQoreApi(api)).not.toThrow();
+    expect(() => assertQoreApi({ ...api, registerOrSkipExistingApp: undefined } as unknown as IQoreApi))
+      .toThrow(/callback registerOrSkipExistingApp/);
     expect(() => assertQoreApi({ ...api, registerAction: undefined } as unknown as IQoreApi))
       .toThrow(/callback registerAction/);
     expect(() => assertQoreApi({ getCatalogueProtocolVersion: api.getCatalogueProtocolVersion } as IQoreApi))
@@ -310,6 +314,7 @@ describe('Qorus Apps Catalogue tests', () => {
           },
           registerExistingApp: () => undefined,
           registerAction: (action) => registered.push(`${action.app}/${action.action}`),
+          registerOrSkipExistingApp: (_name, register) => register(),
           registerOrSkipApp: (folder, register) => {
             try {
               register();
@@ -355,6 +360,7 @@ describe('Qorus Apps Catalogue tests', () => {
           registerApp: (app) => registered.push(app.name),
           registerExistingApp: () => undefined,
           registerAction: () => undefined,
+          registerOrSkipExistingApp: (_name, register) => register(),
           registerOrSkipApp: (folder, register) => {
             try {
               register();
@@ -397,6 +403,7 @@ describe('Qorus Apps Catalogue tests', () => {
             registerApp: register('app'),
             registerExistingApp: register('existing'),
             registerAction: () => undefined,
+            registerOrSkipExistingApp: (_name, registerExisting) => registerExisting(),
             registerOrSkipApp: (folder, registerCustom) => {
               try {
                 registerCustom();
@@ -414,27 +421,93 @@ describe('Qorus Apps Catalogue tests', () => {
     }
   );
 
-  it('Registers the custom apps also if an existing app cannot be registered, and raises that error', () => {
+  it('Registers all other apps if an existing app cannot be registered, also a custom app with its name', () => {
     const root = mkdtempSync(join(tmpdir(), 'custom-apps-'));
     try {
-      mkdirSync(join(root, 'good'));
-      writeFileSync(join(root, 'good', 'index.js'), "exports.default = { name: 'Good', actions: [] };");
+      forEach({ good: 'Good', same: 'BusinessCentral' }, (name, folder) => {
+        mkdirSync(join(root, folder));
+        writeFileSync(
+          join(root, folder, 'index.js'),
+          `exports.default = { name: '${name}', actions: [{ app: '${name}', action: 'echo' }] };`
+        );
+      });
       withCustomAppsDir(root, () => {
         const catalogue = freshCatalogue();
+        catalogue.loadAllNewApps();
         const registered: string[] = [];
-        expect(() =>
-          catalogue.registerAppActions({
+        const actions: string[] = [];
+        const left: string[] = [];
+        catalogue.registerAppActions({
+          getCatalogueProtocolVersion: () => CATALOGUE_PROTOCOL_VERSION,
+          registerDiscoveryInventory: () => undefined,
+          registerApp: (app) => registered.push(app.name),
+          registerExistingApp: () => {
+            throw new Error('made-up missing module');
+          },
+          registerAction: (action) => actions.push(`${action.app}/${action.action}`),
+          registerOrSkipApp: (_folder, register) => register(),
+          registerOrSkipExistingApp: (name, register) => {
+            try {
+              register();
+            } catch (error) {
+              left.push(`${name}: ${String(error)}`);
+            }
+          },
+        });
+        expect(left).toEqual(['BusinessCentral: Error: made-up missing module']);
+        expect(registered.slice(0, 2)).toEqual(['Good', 'BusinessCentral']);
+        expect(registered).toContain('Slack');
+        // the actions of the app that is left out are not registered for the custom app
+        expect(actions.filter((name) => name.startsWith('BusinessCentral/'))).toEqual(['BusinessCentral/echo']);
+      });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it.each([
+    ['a broken folder', 'exports.default = {', ['Package']],
+    ['a good folder', "exports.default = { name: 'Own', actions: [] };", ['Package', 'Own']],
+  ])('Registers a custom app of the package beside %s with its name in CUSTOM_APPS_DIR', (_what, text, expected) => {
+    const root = mkdtempSync(join(tmpdir(), 'custom-apps-'));
+    const packageDir = join(__dirname, '..', 'customApps');
+    try {
+      mkdirSync(join(root, 'same'));
+      writeFileSync(join(root, 'same', 'index.js'), text);
+      withCustomAppsDir(root, () => {
+        // the package ships no custom app: one is made up in its folder
+        const actual = jest.requireActual<typeof import('fs')>('fs');
+        const made = [join(packageDir, 'same'), join(packageDir, 'same', 'index.js')];
+        const fake = {
+          ...actual,
+          readdirSync: (dir: string) => (dir === packageDir ? ['same'] : actual.readdirSync(dir)),
+          statSync: (file: string) => actual.statSync(file === made[0] ? root : file),
+          existsSync: (file: string) => made.includes(file) || actual.existsSync(file),
+        };
+        jest.doMock('fs', () => ({ __esModule: true, ...fake, default: fake }));
+        jest.doMock(made[1], () => ({ default: { name: 'Package', actions: [] } }), { virtual: true });
+        try {
+          const registered: string[] = [];
+          freshCatalogue().registerAppActions({
             getCatalogueProtocolVersion: () => CATALOGUE_PROTOCOL_VERSION,
             registerDiscoveryInventory: () => undefined,
             registerApp: (app) => registered.push(app.name),
-            registerExistingApp: () => {
-              throw new Error('made-up missing module');
-            },
+            registerExistingApp: () => undefined,
             registerAction: () => undefined,
-            registerOrSkipApp: (_folder, register) => register(),
-          })
-        ).toThrow('made-up missing module');
-        expect(registered).toEqual(['Good']);
+            registerOrSkipExistingApp: (_name, register) => register(),
+            registerOrSkipApp: (_folder, register) => {
+              try {
+                register();
+              } catch {
+                // the broken folder is left out
+              }
+            },
+          });
+          expect(registered).toEqual(expected);
+        } finally {
+          jest.dontMock('fs');
+          jest.dontMock(made[1]);
+        }
       });
     } finally {
       rmSync(root, { recursive: true, force: true });

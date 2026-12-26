@@ -199,6 +199,8 @@ public class TypeScriptActionInterface {
             "checkAppActions": \TypeScriptActionInterface::checkAppActionsUnchecked(),
             "getSchemaDataProvider": \TypeScriptActionInterface::getSchemaDataProviderUnchecked(),
             "deregisterFailedDynamicApp": \TypeScriptActionInterface::deregisterFailedDynamicAppUnchecked(),
+            "undoExistingApp": \TypeScriptActionInterface::undoExistingAppUnchecked(),
+            "getModulePath": \TypeScriptActionInterface::getModulePath(),
             "restoreDynamicInventory": \TypeScriptActionInterface::restoreDynamicInventoryUnchecked(),
         });
     }
@@ -883,6 +885,28 @@ TypeScriptActionInterface::setCallTimeout(1h);
     #! Deregisters an app that a failed dynamic registration registered; its directory is kept (qore#8389)
     private:internal static deregisterFailedDynamicAppUnchecked(string name) {
         TypeScriptActionInterface::deregisterDynamicAppIntern(name, True, True);
+    }
+
+    #! Takes back the registration of an app that another module provides, if the app did not start (qore#10091)
+    /** Only what this module keeps of the app is removed: the app's own module registers it in the catalogue, where an
+        entry that it made stays (see removeFailedApp()).  The name is free then, and the module does not try to start the
+        app again.  A failure that was reported stays in the catalogue
+
+        @param name the name of an app that registerExistingApp() registered
+
+        @return @ref False if the app has started: it stays, as its error is one of an action
+    */
+    private:internal static bool undoExistingAppUnchecked(string name) {
+        AppChangeHelper ach(name);
+        if (TypeScriptActionInterface::hasStarted(name)) {
+            return False;
+        }
+        # the waiting actions of the app go with it
+        TypeScriptActionInterface::countRemoval(name, True);
+        remove appcasemap{name.lwr()};
+        remove appmap{name};
+        TypeScriptActionInterface::forgetStartFailure(name);
+        return True;
     }
 
     #! Reports the failure of a registration; in a dynamic registration, only if the registration succeeds
@@ -1747,8 +1771,11 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         JavaScriptProgram pgm = app.getProgram();
         JavaScriptProgramPool pool;
         bool first;
-        on_error TSAI::error("TypeScriptActionInterface: error registering existing app %y: %s", app.name,
-            TSAI::getExceptionText($1));
+        # the error of an app that is left out is logged once, by registerOrSkipExistingApp()
+        on_error if (!DynamicAppContextHelper::optional()) {
+            TSAI::error("TypeScriptActionInterface: error registering existing app %y: %s", app.name,
+                TSAI::getExceptionText($1));
+        }
         try {
             hash<auto> pool_info = TsaiProcessState::Internal.poolGetPoolInfo(pgm);
             pool = pool_info.pool;
@@ -2014,6 +2041,9 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         }
 
         if (!_pool_clone_mode) {
+            if (DynamicAppContextHelper::optional()) {
+                DynamicAppContextHelper::setName(app.name);
+            }
             TypeScriptActionInterface::rememberDiscoveryIdentity(app.name);
             bool has_complete_inventory_batch
                 = TypeScriptActionInterface::consumeDiscoveryInventoryBatch(
@@ -2272,6 +2302,9 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             # In clone mode, existing apps have no JS closures to capture; skip
             return;
         }
+        if (DynamicAppContextHelper::optional()) {
+            DynamicAppContextHelper::setName(app.name);
+        }
         TypeScriptActionInterface::rememberDiscoveryIdentity(app.name);
         TypeScriptActionInterface::consumeDiscoveryInventoryBatch(app.name);
         on_error DataProviderActionCatalog::reportInitializationFailure(
@@ -2295,6 +2328,11 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 return;
             }
             throw "APP-ERROR", sprintf("App %y has already been registered", app.name);
+        }
+
+        if (DynamicAppContextHelper::optional()) {
+            # recorded only here, as the app that has the name of one that is refused above must not be changed
+            DynamicAppContextHelper::addApp(app.name);
         }
 
         # load the referenced module immediately
@@ -2532,7 +2570,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 if (app_loads{app}) {
                     TypeScriptActionInterface::restorePendingApp(app);
                 }
-                if (log_reason) {
+                # the error of an app that is left out is logged once, by the function that leaves it out
+                if (log_reason && !DynamicAppContextHelper::optional()) {
                     TSAI::error("app %y could not be started: %s", app, TSAI::getErrorLine(failure));
                 }
                 if (failed) {
@@ -4541,6 +4580,11 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             # In clone mode, only extract async call closures; skip all global state registration
             captureActionClosures(action, pool);
             return;
+        }
+        # the undo of an app that is left out removes the actions of this app only, so it cannot add one to another app
+        if (DynamicAppContextHelper::optional() && action.app != DynamicAppContextHelper::getName()) {
+            throw "TYPESCRIPT-ACTION-ERROR", sprintf("app %y cannot register action %y of app %y: an app can register "
+                "only its own actions", DynamicAppContextHelper::getName(), action.action, action.app);
         }
         TypeScriptActionInterface::rememberDiscoveryIdentity(action.app,
             action.action);
