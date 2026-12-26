@@ -23,10 +23,7 @@ const uploadFile = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const byteChars = atob(file.content);
-      const byteNumbers = new Array(byteChars.length);
-      for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
-      const blob = new Blob([new Uint8Array(byteNumbers)], { type: file.mime_type });
+      const blob = new Blob([Buffer.from(file.content, 'base64')], { type: file.mime_type });
 
       const formData = new FormData();
       formData.append('file', blob, file.name);

@@ -860,6 +860,30 @@ rest_modifiers: {
       hashes, and restricted code cannot register an app with a schema location whose scheme has no handler (see
       @ref typescriptactioninterface_caller_paths)
     - the module requires ConnectionProvider 3.6, RestClient 2.7 and Logger 1.5
+    - the actions, value lists and triggers of Google Contacts, Google Docs, Google Forms, Google Meet, Google Sheets,
+      Google Tasks and YouTube run for tenants; before, each request failed with \c TS-TENANT-APP-UNSUPPORTED
+    - the Google Sheets action to delete a row requires the row number, which has no default value any more; the actions
+      to delete, clear, format and update rows and the tables accept only whole row numbers from 1, and before any
+      request: one wrong number in a list is an error, where the tables left it out before
+    - the actions of Google Sheets, Google Tasks and YouTube that change or delete something, and the Google Docs action
+      that adds text, refuse an ID without text, \c "." and \c ".." before any request; the Google Contacts action that
+      adds a contact to a group accepts only the resource names of a group and a contact, and the YouTube action that
+      updates a video changes nothing if the video is not found
+    - records can be created and searched in the tables of the Google Sheets app; before, each request was refused because
+      the sheet that the caller gave was not found.  The function of an app that gives the fields of a table gets the
+      options of the record operation, and the fields are retrieved again when a call has another value for a required
+      option, such as another sheet; before, the fields of the first sheet were used for every sheet
+    - a record with a value for a column that the sheet does not have is refused in the tables of the Google Sheets app
+      before anything is written; before, the value was lost.  The actions that add and update rows check the columns of
+      the sheet as well
+    - the tables and the actions of the Google Sheets app work with a sheet whose title has spaces or punctuation or is
+      like the name of a cell, such as \c Q1, and a worksheet can be created with more than 26 columns
+    - the headers of a spreadsheet that the Google Sheets app creates are written to the sheet that the service's answer
+      names, also if that sheet has the ID 0, and an answer without a sheet is an error; before, the headers were left out
+      without an error in both cases
+    - deleting a row with the Google Sheets app looks up the sheet before the request, not after it
+    - a worksheet that the Google Sheets app replaces is deleted in the request that adds the new one, so the old
+      worksheet is kept if the new one cannot be added
     - a redirect of an app's server to another origin does not get the headers that the connection's options
       \c headers and \c ping_headers have, and errors and logs do not show their values (see
       @ref typescriptactioninterface_connection_headers)

@@ -59,6 +59,13 @@
     reach what no sandbox controls:
     - its code is loaded by a loader of the module, only from the directories of the option \c roots; a module object
       gives no access to Node.js's module loader
+    - \c require() finds the files of a package that is required by its name as Node.js does, but without the field
+      \c imports (names that start with a hash sign), the condition \c module-sync and percent-encoded characters in a
+      target: a package with the field \c exports in its \c package.json gives the names of that field, with the
+      conditions \c require, \c node and \c default; a file that the field names must be in the package, and a target
+      or a name with an empty part (such as <tt>a//b</tt>) is refused, also where Node.js takes it.  The field does not
+      protect the other files of a package: a path can load them, as in Node.js.  Only \c roots limits what can be
+      loaded, and a \c package.json outside of the roots is not read
     - it gets no access to %Qore's namespaces (no \c qore global), to the host's environment (an empty
       \c process.env) or to its output (\c console is silent), and \c import() is refused
     - the builtins of Node.js that reach files, processes or the network are refused, except, while the program loads,
@@ -67,6 +74,12 @@
       kept stops working at the seal, also a function or a prototype taken from them
     - \c fetch(), \c http and \c https reach the network only through the host bridge (the option \c bridge): the host
       makes each request for it under the caller's sandbox
+    - \c fetch() takes text, bytes, a form (\c FormData), a \c Blob or a stream as the body of a request; a form is encoded
+      and a stream is read to its end before the request is made, and a body of these kinds with more than 64 MiB
+      (67108864 bytes, as encoded) is refused with an error; a form or a stream is not taken by \c http and \c https,
+      and any other object (ex: a plain object that was not converted to JSON) by none of them
+    - a stream can be the body of one request: a stream that was already read or closed is refused with a \c TypeError; the
+      signal of a request also ends the reading of its stream, with the signal's reason
     - a call can be ended from another thread with @ref V8::JavaScriptProgram::terminate() "terminate()" (a time
       limit), or by a heap check with @ref V8::JavaScriptProgram::requestHeapCheck() "requestHeapCheck()" (a memory
       limit); the program cannot be used any more then

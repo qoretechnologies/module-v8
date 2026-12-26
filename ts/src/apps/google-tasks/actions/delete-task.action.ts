@@ -4,6 +4,7 @@ import { GOOGLE_TASKS_APP_NAME, GoogleTasksError } from '../constants';
 import { createGoogleTasksClient } from '../helpers/constants';
 import { getGoogleTasksListAllowedValues } from '../helpers/get-list-allowed-values';
 import { getGoogleTaskAllowedValues } from '../helpers/get-task-allowed-values';
+import { checkPathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_task';
 
@@ -39,8 +40,8 @@ const deleteTask = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       await client.tasks.delete({
-        tasklist: taskList,
-        task,
+        tasklist: checkPathId(taskList, 'taskList', GoogleTasksError),
+        task: checkPathId(task, 'task', GoogleTasksError),
       });
 
       return { id: task };

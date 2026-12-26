@@ -1,14 +1,6 @@
-import { Client } from '@microsoft/microsoft-graph-client';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
-export const createActiveDirectoryClient = (token: string) => {
-  const client = Client.initWithMiddleware({
-    authProvider: {
-      getAccessToken: () => Promise.resolve(token!),
-    },
-  });
-
-  return client;
-};
+export const createActiveDirectoryClient = createMicrosoftGraphClient;
 
 export const getActiveDirectoryFilterString = (
   filter: { field: string; operator?: string; value: string } | undefined

@@ -1,4 +1,3 @@
-import { Client } from '@microsoft/microsoft-graph-client';
 import {
   EQoreAppActionCode,
   QoreAppCreator,
@@ -14,6 +13,7 @@ import {
   IOutlookRecipient,
   mapOutlookRecipientToAddress,
 } from '../helpers/get-recepient-allowed-values';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
 const options = {
   calendarId: {
@@ -207,11 +207,7 @@ const CreateOutlookEvent = QoreAppCreator.createLocalizedAction<typeof options>(
       ? dayjs(end).format(OUTLOOK_DATE_FORMAT)
       : dayjs(start).add(1, 'hour').format(OUTLOOK_DATE_FORMAT);
 
-    const client = Client.initWithMiddleware({
-      authProvider: {
-        getAccessToken: () => Promise.resolve(token!),
-      },
-    });
+    const client = createMicrosoftGraphClient(token!);
 
     const itemInput = {
       subject: title,

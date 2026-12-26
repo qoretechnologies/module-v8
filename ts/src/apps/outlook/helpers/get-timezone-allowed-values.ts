@@ -1,9 +1,9 @@
-import { Client } from '@microsoft/microsoft-graph-client';
 import {
   IQoreAllowedValue,
   TCustomConnOptions,
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
 export const getOutlookTimezonesAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -21,11 +21,7 @@ export const getOutlookTimezonesAllowedValues: TQoreGetAllowedValuesFunction<
     );
   }
 
-  const client = Client.initWithMiddleware({
-    authProvider: {
-      getAccessToken: () => Promise.resolve(token!),
-    },
-  });
+  const client = createMicrosoftGraphClient(token!);
 
   const allowedValues: IQoreAllowedValue<string>[] = [];
 

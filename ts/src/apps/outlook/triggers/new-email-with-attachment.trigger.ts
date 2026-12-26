@@ -1,12 +1,13 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { OUTLOOK_APP_NAME } from '../constants';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
-import { Client, PageCollection } from '@microsoft/microsoft-graph-client';
+import { PageCollection } from '@microsoft/microsoft-graph-client';
 import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { Message } from '@microsoft/microsoft-graph-types';
 import { getOutlookMailFoldersAllowedValues } from '../helpers/get-email-folder-allowed-values';
 import { OutlookAttachmentMimeTypeAllowedValues } from '../helpers/get-attachment-mime-type-allowed-values';
 import { getOutlookEmailAllowedValues } from '../helpers/get-outlook-email-allowed-values';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
 const options = {
   senderFilter: {
@@ -298,11 +299,7 @@ const OutlookEmailAttachmentTrigger = QoreAppCreator.createLocalizedTrigger<
 });
 
 const getLastOutlookEmails = async (token: string) => {
-  const client = Client.initWithMiddleware({
-    authProvider: {
-      getAccessToken: () => Promise.resolve(token!),
-    },
-  });
+  const client = createMicrosoftGraphClient(token!);
 
   try {
     const response: PageCollection = await client
@@ -339,11 +336,7 @@ const getLastOutlookEmails = async (token: string) => {
 };
 
 const fetchEmailAttachments = async (token: string, emailId: string) => {
-  const client = Client.initWithMiddleware({
-    authProvider: {
-      getAccessToken: () => Promise.resolve(token),
-    },
-  });
+  const client = createMicrosoftGraphClient(token);
 
   try {
     const response = await client.api(`/me/messages/${emailId}/attachments`).get();
@@ -355,11 +348,7 @@ const fetchEmailAttachments = async (token: string, emailId: string) => {
 };
 
 const deleteEmail = async (token: string, emailId: string): Promise<void> => {
-  const client = Client.initWithMiddleware({
-    authProvider: {
-      getAccessToken: () => Promise.resolve(token),
-    },
-  });
+  const client = createMicrosoftGraphClient(token);
 
   try {
     await client.api(`/me/messages/${emailId}`).delete();
@@ -369,11 +358,7 @@ const deleteEmail = async (token: string, emailId: string): Promise<void> => {
 };
 
 const moveEmail = async (token: string, emailId: string, targetFolderId: string): Promise<void> => {
-  const client = Client.initWithMiddleware({
-    authProvider: {
-      getAccessToken: () => Promise.resolve(token),
-    },
-  });
+  const client = createMicrosoftGraphClient(token);
 
   try {
     await client.api(`/me/messages/${emailId}/move`).post({

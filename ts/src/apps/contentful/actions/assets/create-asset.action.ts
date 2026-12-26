@@ -5,6 +5,7 @@ import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { contentfulBaseOptions } from '../../helpers/shared-options';
 import { ensureAssetProcessed, flattenAsset, getDefaultLocale } from '../../helpers/contentful-type-mapping';
 import { ContentfulAssetResponseType } from '../../response-types';
+import { writeAfter } from '../../../../global/helpers/unconfirmed-request';
 
 const action = 'create_asset';
 
@@ -92,13 +93,15 @@ const CreateAsset = QoreAppCreator.createLocalizedAction<typeof options>({
 
       // Ensure the uploaded file is processed (rehosted by Contentful) before returning; an
       // unprocessed asset holds only an upload URL and cannot be published.
-      asset = (await ensureAssetProcessed(client, asset.sys.id)) as typeof asset;
+      asset = (await writeAfter('The asset was created', () =>
+        ensureAssetProcessed(client, asset.sys.id)
+      )) as typeof asset;
 
       if (shouldPublish) {
-        asset = await client.asset.publish(
-          { assetId: asset.sys.id },
-          { sys: { version: asset.sys.version } } as any
-        ) as any;
+        const { id, version } = asset.sys;
+        asset = (await writeAfter('The asset was created', () =>
+          client.asset.publish({ assetId: id }, { sys: { version } } as any)
+        )) as any;
       }
 
       return flattenAsset(asset, defaultLocale);

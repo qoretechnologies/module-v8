@@ -2,22 +2,23 @@ import {
   TQoreSearchRecordsFunction,
   TQoreSearchRecordsIterator,
 } from '@qoretechnologies/ts-toolkit';
-import { getQoreContextRequiredValues, mapObjectToColumnFormat } from '../../../../global/helpers';
+import { mapObjectToColumnFormat } from '../../../../global/helpers';
 import { GoogleSheetsError } from '../../constants';
+import { quoteSheetTitle } from '../../actions/constants';
 import { createGoogleSheetsClient } from '../constants';
-import { columnIndexToLetter, extractRowIds, getGoogleSheetsTableIdByName } from './constants';
+import {
+  columnIndexToLetter,
+  extractRowIds,
+  getGoogleSheetsRecordCallValues,
+  getGoogleSheetsTableIdByName,
+} from './constants';
 
 export const searchGoogleSheetsRecords: TQoreSearchRecordsFunction = async (
   ctx,
   whereConditions,
   opts
 ) => {
-  const { token, sheet_id } = getQoreContextRequiredValues({
-    context: ctx,
-    optionFields: ['sheet_id'],
-    connectionFields: ['token'],
-    ErrorClass: GoogleSheetsError,
-  });
+  const { token, sheet_id } = getGoogleSheetsRecordCallValues(ctx, opts);
 
   const tableName = opts?.table;
 
@@ -51,7 +52,7 @@ export const searchGoogleSheetsRecords: TQoreSearchRecordsFunction = async (
 
     const headerResponse = await sheetsClient.spreadsheets.values.get({
       spreadsheetId,
-      range: `${sheetTitle}!1:1`,
+      range: `${quoteSheetTitle(sheetTitle)}!1:1`,
     });
 
     const headers = headerResponse.data.values?.[0] || [];
@@ -61,7 +62,7 @@ export const searchGoogleSheetsRecords: TQoreSearchRecordsFunction = async (
     }
 
     const lastColumn = columnIndexToLetter(headers.length - 1);
-    const ranges = rowIds.map((rowId) => `${sheetTitle}!A${rowId}:${lastColumn}${rowId}`);
+    const ranges = rowIds.map((rowId) => `${quoteSheetTitle(sheetTitle)}!A${rowId}:${lastColumn}${rowId}`);
 
     const batchResponse = await sheetsClient.spreadsheets.values.batchGet({
       spreadsheetId,

@@ -1,4 +1,3 @@
-import { Client } from '@microsoft/microsoft-graph-client';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { OUTLOOK_APP_NAME } from '../constants';
 import { OutlookAttachmentMimeTypeAllowedValues } from '../helpers/get-attachment-mime-type-allowed-values';
@@ -14,6 +13,7 @@ import {
   filterOutlookEmailsByAttachments,
 } from '../helpers/search-emails.helpers';
 import { OutlookSearchEmailResponseType } from './response-types/search-email.response-type';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
 const options = {
   limit: {
@@ -162,11 +162,7 @@ const SearchOutlookEmails = QoreAppCreator.createLocalizedAction<typeof options>
 
     const needAttachments = hasAttachmentFilters || searchOptions.includeAttachments;
 
-    const client = Client.initWithMiddleware({
-      authProvider: {
-        getAccessToken: () => Promise.resolve(token),
-      },
-    });
+    const client = createMicrosoftGraphClient(token);
 
     const filter = buildOutlookEmailFilter({
       startDateTime: searchOptions.startDateTime,

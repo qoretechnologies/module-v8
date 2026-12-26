@@ -1,0 +1,279 @@
+// Copyright 2026 Qore Technologies, s.r.o.
+// SPDX-License-Identifier: MIT
+
+import { AsyncLocalStorage } from 'async_hooks';
+import http from 'http';
+import https from 'https';
+import { AddressInfo, Socket } from 'net';
+
+/**
+ * What the stand-in does with a request: a status, no answer at all, a connection that is never opened, the error that a
+ * tenant's program gets if its host refuses the request, or an answer 200 that breaks off, that ends in the middle of
+ * JSON, or that is empty, without or with a length of 0; "bare" is a status without a body and without its type
+ */
+export type TOutcome =
+  | number
+  | 'close'
+  | 'refuse'
+  | 'deny'
+  | 'break'
+  | 'garble'
+  | 'empty'
+  | 'length 0'
+  | 'bare 202'
+  | 'bare 204';
+
+export interface IRequest {
+  /** method, path and body: the same for a repeated request */
+  key: string;
+  write: boolean;
+  /** the host that the request named; not given if the service did not get the request */
+  host?: string;
+}
+
+export interface IScenario {
+  /** gives the outcome of the writing request with this number, counted from 1; default: 200 */
+  write?: (count: number) => TOutcome;
+  /** gives the outcome of the reading request with this number, counted from 1; default: 200 */
+  read?: (count: number) => TOutcome;
+  headers?: Record<string, string>;
+  /** the body of an answer; default: an empty object */
+  answer?: (method: string, url: string) => unknown;
+  /** the text that takes the place of the body of an answer with an error status; it is no JSON */
+  errorPage?: string;
+}
+
+interface IRun extends IScenario {
+  requests: IRequest[];
+}
+
+export const CLOSED_PORT = 2;
+const READS = ['GET', 'HEAD', 'OPTIONS'];
+/** Services that take a search or a report as a POST request */
+const READING_PATH = /\/(search|query|suiteql|reports\/custom)([/?]|$)/;
+const READING_BODY = /^\{"query":"\s*(query\b|\{)/;
+
+const isWrite = (method: string, url: string, body: string) =>
+  !READS.includes(method) &&
+  !(method === 'POST' && (READING_PATH.test(url) || READING_BODY.test(body)));
+
+const runs = new AsyncLocalStorage<string>();
+
+/**
+ * A service on the loopback interface that gets the requests of every client library in the process, whatever host
+ * they name.  Runs can overlap: each one gets only the requests of the code that it started.
+ */
+export class StandInService {
+  private runs = new Map<string, IRun>();
+  private server: http.Server;
+  private count = 0;
+  private original = {
+    httpRequest: http.request,
+    httpGet: http.get,
+    httpsRequest: https.request,
+    httpsGet: https.get,
+    fetch: global.fetch,
+  };
+
+  async start() {
+    this.server = http.createServer((request, response) => {
+      const chunks: Buffer[] = [];
+      request.on('data', (chunk) => chunks.push(chunk));
+      request.on('end', () => this.handle(request, response, Buffer.concat(chunks).toString()));
+    });
+    await new Promise<void>((resolve) => this.server.listen(0, '127.0.0.1', resolve));
+
+    const send = (first: any, second?: any, third?: any) => {
+      const named = typeof first === 'string' || first instanceof URL;
+      const url = named ? new URL(first) : undefined;
+      const options = named ? (typeof second === 'object' ? second : {}) : first;
+      const callback = [first, second, third].find((value) => typeof value === 'function');
+      const headers = Object.fromEntries(
+        Object.entries(options.headers ?? {}).filter(([name]) => name.toLowerCase() !== 'host')
+      );
+
+      const method = String(options.method ?? 'GET').toUpperCase();
+      const denied = this.denied(method);
+      const request = this.original.httpRequest(
+        {
+          method: options.method,
+          path: url ? url.pathname + url.search : options.path,
+          headers: {
+            ...headers,
+            'x-run': runs.getStore() ?? '',
+            'x-host': url?.host ?? options.hostname ?? options.host ?? '',
+          } as http.OutgoingHttpHeaders,
+          host: '127.0.0.1',
+          port: this.port(method),
+          agent: false,
+          // the refusal comes from the connection, when the library already sends the body
+          ...(denied && {
+            agent: undefined,
+            createConnection: () =>
+              Object.assign(new Socket(), {
+                _write: (_chunk: unknown, _encoding: unknown, done: (error: Error) => void) =>
+                  done(denied),
+                _writev: null,
+              }),
+          }),
+        },
+        callback
+      );
+
+      return request;
+    };
+    const get = (...args: [any, any?, any?]) => {
+      const request = send(...args);
+      request.end();
+      return request;
+    };
+    http.request = https.request = send as typeof http.request;
+    http.get = https.get = get as typeof http.get;
+    global.fetch = (async (input: any, init: any = {}) => {
+      const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
+      const method = String(init.method ?? input.method ?? 'GET').toUpperCase();
+      const denied = this.denied(method);
+      if (denied) {
+        throw denied;
+      }
+      const { agent: _agent, dispatcher: _dispatcher, ...options } = init;
+      const headers = new Headers(options.headers ?? input.headers ?? {});
+      headers.set('x-run', runs.getStore() ?? '');
+      headers.set('x-host', url.host);
+
+      const target = `http://127.0.0.1:${this.port(method)}${url.pathname}${url.search}`;
+
+      return this.original.fetch(target, { method: input.method, ...options, headers });
+    }) as typeof fetch;
+  }
+
+  async stop() {
+    http.request = this.original.httpRequest;
+    http.get = this.original.httpGet;
+    https.request = this.original.httpsRequest;
+    https.get = this.original.httpsGet;
+    global.fetch = this.original.fetch;
+    this.server.closeAllConnections();
+    await new Promise((resolve) => this.server.close(resolve));
+  }
+
+  /** Runs the code against the service; gives its error, if any, and the requests that it sent */
+  async run(scenario: IScenario, code: () => unknown) {
+    const id = String(++this.count);
+    const run: IRun = { ...scenario, requests: [] };
+    this.runs.set(id, run);
+    const outcome = await runs.run(id, async () => {
+      try {
+        return { result: await code() };
+      } catch (error) {
+        return { error: error as Error };
+      }
+    });
+    const writes = run.requests.filter(({ write }) => write);
+
+    return {
+      ...(outcome as { result?: any; error?: Error }),
+      reads: run.requests.filter(({ write }) => !write).map(({ key }) => key),
+      writes: writes.map(({ key }) => key),
+      hosts: run.requests.map(({ host }) => host),
+    };
+  }
+
+  /**
+   * The outcome of the next writing request of the run; none for a request that reads before the first one that writes.
+   * A later one that reads can be a redirected write, which is sent on as GET.
+   */
+  private next(run: IRun | undefined, method: string) {
+    const writes = run?.requests.filter(({ write }) => write).length ?? 0;
+
+    return writes || !READS.includes(method) ? run?.write?.(writes + 1) : undefined;
+  }
+
+  /** The error of a request that the host of a tenant's program refuses */
+  private denied(method: string) {
+    const run = this.runs.get(runs.getStore() ?? '');
+    if (this.next(run, method) !== 'deny') {
+      return undefined;
+    }
+    run!.requests.push({ key: 'denied', write: true });
+    return Object.assign(
+      new Error("TS-TENANT-EGRESS-DENIED: the host's egress policy refused the request"),
+      { code: 'TS-TENANT-EGRESS-DENIED' }
+    );
+  }
+
+  /**
+   * The port of the service, or one where nothing listens if the next request of the run is to be refused; fetch() does
+   * not try some ports, such as 1
+   */
+  private port(method: string) {
+    const run = this.runs.get(runs.getStore() ?? '');
+    if (this.next(run, method) === 'refuse') {
+      // the attempt is counted here, as the service cannot see it
+      run!.requests.push({ key: 'refused', write: true });
+      return CLOSED_PORT;
+    }
+    return (this.server.address() as AddressInfo).port;
+  }
+
+  private handle(request: http.IncomingMessage, response: http.ServerResponse, body: string) {
+    const run = this.runs.get(String(request.headers['x-run']));
+    const method = request.method!;
+    const write = isWrite(method, request.url!, body);
+    if (!run) {
+      request.socket.destroy();
+      return;
+    }
+    const host = String(request.headers['x-host']);
+    run.requests.push({ key: `${method} ${request.url} ${body}`, write, host });
+    const count = run.requests.filter((entry) => entry.write === write).length;
+    const outcome = (write ? run.write : run.read)?.(count) ?? 200;
+    if (outcome === 'break' || outcome === 'garble') {
+      const part = '{"id": "1", "da';
+      response.writeHead(200, {
+        Connection: 'close',
+        ...run.headers,
+        'Content-Type': 'application/json',
+        'Content-Length': outcome === 'break' ? 1000 : part.length,
+      });
+      response.end(part, outcome === 'break' ? () => request.socket.destroy() : undefined);
+      return;
+    }
+    if (outcome === 'empty' || outcome === 'length 0') {
+      response.writeHead(200, {
+        Connection: 'close',
+        ...run.headers,
+        'Content-Type': 'application/json',
+        ...(outcome === 'length 0' && { 'Content-Length': 0 }),
+      });
+      response.end();
+      return;
+    }
+    if (outcome === 'bare 202' || outcome === 'bare 204') {
+      response.writeHead(Number(outcome.slice(5)), { Connection: 'close', ...run.headers });
+      response.end();
+      return;
+    }
+    if (typeof outcome === 'string') {
+      request.socket.destroy();
+      return;
+    }
+    if (run.errorPage !== undefined && outcome >= 400) {
+      response.writeHead(outcome, {
+        Connection: 'close',
+        ...run.headers,
+        'Content-Type': 'text/html',
+      });
+      response.end(run.errorPage);
+      return;
+    }
+    const answer = run.answer?.(method, request.url!) ?? {};
+    const xml = typeof answer === 'string';
+    response.writeHead(outcome, {
+      'Content-Type': xml ? 'application/xml' : 'application/json',
+      Connection: 'close',
+      ...run.headers,
+    });
+    response.end(xml ? answer : JSON.stringify(answer));
+  }
+}

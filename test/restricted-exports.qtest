@@ -1,0 +1,499 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+%modern
+
+%requires qore >= 3.0
+%requires QUnit
+%requires FsUtil
+%requires v8
+%requires json
+%requires TypeScriptActionInterface
+
+%exec-class RestrictedExportsTest
+
+#! require() of a restricted JavaScript program finds the files that the "exports" field of a package names
+/** Each name is required in a restricted program and in an unrestricted one, whose require() is that of Node.js: both
+    must load the same file, or refuse the name with the same error code.  A package decides with "exports" which of its
+    files other code can load and under which names; without it, each file has the name of its path.
+
+    The scan of TenantActionRunner::probeApps() must follow the same files: it is asked for the same names.
+*/
+class RestrictedExportsTest inherits QUnit::Test {
+    public {
+        #! returns the name of the file that each name loads, or the code of the error
+        const MainSource = "
+const ids = %s;
+const load = %s;
+globalThis.loaded = JSON.stringify(Object.fromEntries(ids.map((id) => {
+    let r;
+    try { r = load(id).file; } catch (e) { r = 'error: ' + e.code; }
+    return [id, r];
+})));
+";
+
+        #! package.json of each package; each file of a package gives its own name
+        const Packages = {
+            "names": {
+                "main": "./main.js",
+                "exports": {
+                    ".": {"import": "./esm/index.js", "require": "./cjs/index.js"},
+                    "./lib/composer": {"import": "./esm/composer.js", "require": "./cjs/composer.js"},
+                    "./data.json": "./data.json",
+                    "./first": {"default": "./cjs/default.js", "require": "./cjs/require.js"},
+                    "./nested": {"browser": "./cjs/none.js", "node": {"import": "./esm/index.js",
+                        "require": {"default": "./cjs/nested.js"}}, "default": "./cjs/default.js"},
+                    "./through": {"node": {"import": "./esm/index.js"}, "default": "./cjs/default.js"},
+                    "./unmatched": {"import": "./esm/index.js"},
+                    "./list": ({"import": "./esm/index.js"}, "invalid", "./cjs/list.js"),
+                    "./null": NOTHING,
+                    "./main": NOTHING,
+                    "./gone": "./cjs/gone.js",
+                },
+            },
+            "patterns": {
+                "exports": {
+                    "./*": "./cjs/*.js",
+                    "./deep/*": "./cjs/deep/*.js",
+                    "./deep/private/*": NOTHING,
+                    "./twice/*": "./cjs/*/*.js",
+                    "./*.js": "./cjs/*.js",
+                    "./own/exact": "./cjs/exact.js",
+                    "./own/*": "./cjs/pattern.js",
+                },
+            },
+            "invalid": {
+                "exports": {
+                    ".": "./cjs/index.js",
+                    "./up": "./../names/cjs/index.js",
+                    "./hidden": "./cjs/../../names/cjs/index.js",
+                    "./encoded": "./cjs/%%2e%%2e/%%2e%%2e/names/cjs/index.js",
+                    "./modules": "./node_modules/inner/index.js",
+                    "./absolute": "/etc/hostname",
+                    "./bare": "names",
+                    "./number": 1,
+                    "./up/*": "./cjs/*",
+                },
+            },
+            "string": {"main": "./main.js", "exports": "./cjs/index.js"},
+            "conditions": {"exports": {"import": "./esm/index.js", "default": "./cjs/index.js"}},
+            "mixed": {"exports": {".": "./cjs/index.js", "require": "./cjs/index.js"}},
+            "closed": {"main": "./main.js", "exports": {}},
+            "@scope/names": {"exports": {".": "./cjs/index.js", "./sub": "./cjs/composer.js"}},
+            "plain": {"main": "./main.js"},
+            "bare": {},
+            "nullexports": {"main": "./main.js", "exports": NOTHING},
+        };
+
+        #! the files that each package has
+        const Files = ("main.js", "index.js", "data.json", "cjs/index.js", "cjs/composer.js", "cjs/default.js",
+            "cjs/require.js", "cjs/nested.js", "cjs/list.js", "cjs/exact.js", "cjs/pattern.js", "cjs/one.js",
+            "cjs/deep/two.js", "cjs/deep/private/three.js", "cjs/one/one.js", "node_modules/inner/index.js");
+
+        #! the names that are required, with what they load
+        const Expected = {
+            # a package and its exact names, with the conditions in the order of the package
+            "names": "names/cjs/index.js",
+            "names/lib/composer": "names/cjs/composer.js",
+            "names/data.json": "names/data.json",
+            "names/first": "names/cjs/default.js",
+            "names/nested": "names/cjs/nested.js",
+            "names/through": "names/cjs/default.js",
+            "names/list": "names/cjs/list.js",
+            # names that the package does not give, although the files exist
+            "names/cjs/index.js": "error: ERR_PACKAGE_PATH_NOT_EXPORTED",
+            "names/main.js": "error: ERR_PACKAGE_PATH_NOT_EXPORTED",
+            "names/lib/composer.js": "error: ERR_PACKAGE_PATH_NOT_EXPORTED",
+            "names/unmatched": "error: ERR_PACKAGE_PATH_NOT_EXPORTED",
+            "names/null": "error: ERR_PACKAGE_PATH_NOT_EXPORTED",
+            "names/main": "error: ERR_PACKAGE_PATH_NOT_EXPORTED",
+            "names/": "error: ERR_PACKAGE_PATH_NOT_EXPORTED",
+            "names/gone": "error: MODULE_NOT_FOUND",
+            # patterns: the longest text before the "*" decides, and an exact name comes first
+            "patterns/one": "patterns/cjs/one.js",
+            "patterns/one.js": "patterns/cjs/one.js",
+            "patterns/deep/two": "patterns/cjs/deep/two.js",
+            "patterns/deep/private/three": "error: ERR_PACKAGE_PATH_NOT_EXPORTED",
+            "patterns/twice/one": "patterns/cjs/one/one.js",
+            "patterns/own/exact": "patterns/cjs/exact.js",
+            "patterns/own/other": "patterns/cjs/pattern.js",
+            "patterns/none": "error: MODULE_NOT_FOUND",
+            "patterns": "error: ERR_PACKAGE_PATH_NOT_EXPORTED",
+            "patterns/../names/main": "error: ERR_INVALID_MODULE_SPECIFIER",
+            # a target must be a path in the package
+            "invalid": "invalid/cjs/index.js",
+            "invalid/up": "error: ERR_INVALID_PACKAGE_TARGET",
+            "invalid/hidden": "error: ERR_INVALID_PACKAGE_TARGET",
+            "invalid/encoded": "error: ERR_INVALID_PACKAGE_TARGET",
+            "invalid/modules": "error: ERR_INVALID_PACKAGE_TARGET",
+            "invalid/absolute": "error: ERR_INVALID_PACKAGE_TARGET",
+            "invalid/bare": "error: ERR_INVALID_PACKAGE_TARGET",
+            "invalid/number": "error: ERR_INVALID_PACKAGE_TARGET",
+            "invalid/up/../../names/main.js": "error: ERR_INVALID_MODULE_SPECIFIER",
+            # the short forms
+            "string": "string/cjs/index.js",
+            "string/main.js": "error: ERR_PACKAGE_PATH_NOT_EXPORTED",
+            "conditions": "conditions/cjs/index.js",
+            "mixed": "error: ERR_INVALID_PACKAGE_CONFIG",
+            "closed": "error: ERR_PACKAGE_PATH_NOT_EXPORTED",
+            "@scope/names": "@scope/names/cjs/index.js",
+            "@scope/names/sub": "@scope/names/cjs/composer.js",
+            "@scope/names/cjs/index.js": "error: ERR_PACKAGE_PATH_NOT_EXPORTED",
+            # without "exports", each file has the name of its path
+            "plain": "plain/main.js",
+            "plain/cjs/composer": "plain/cjs/composer.js",
+            "plain/cjs/composer.js": "plain/cjs/composer.js",
+            "plain/cjs": "plain/cjs/index.js",
+            "plain/data.json": "plain/data.json",
+            "bare": "bare/index.js",
+            "nullexports": "nullexports/main.js",
+            "nullexports/cjs/one": "nullexports/cjs/one.js",
+            "missing": "error: MODULE_NOT_FOUND",
+            "missing/lib": "error: MODULE_NOT_FOUND",
+        };
+    }
+
+    private {
+        string dir;
+        #! the names of all cases, for the scan
+        hash<string, bool> all_names;
+    }
+
+    constructor() : QUnit::Test("restricted-exports", "1.0", \ARGV) {
+        addTestCase("a restricted program loads the files that Node.js loads", \namesTest());
+        addTestCase("a package beside the program comes before one of a node_modules root", \rootTest());
+        addTestCase("a link in a package does not lead out of it", \linkTest());
+        addTestCase("a package.json gives no file of another package or of the host", \otherFilesTest());
+        addTestCase("a directory has no exports", \directoryTest());
+        addTestCase("the \"main\" of a package can name a directory", \mainTest());
+        addTestCase("a package.json outside of the roots is not read", \outsideTest());
+        # after the cases above, as it uses their packages
+        addTestCase("the scan of the apps finds the files that the program loads", \scanTest());
+        addTestCase("the scan reports an app by the files that the program loads", \probeTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        dir = make_tmp_dir("v8-restricted-exports-");
+        makePackages(dir + "/app/node_modules", Packages, "");
+        # a file outside of the roots
+        write(dir + "/beyond.js", "");
+    }
+
+    globalTearDown() {
+        if (dir) {
+            remove_tree(dir);
+        }
+    }
+
+    private makePackages(string modules, hash<auto> packages, string prefix) {
+        foreach hash<auto> i in (packages.pairIterator()) {
+            string pkg = modules + "/" + i.key;
+            foreach string file in (Files) {
+                string path = pkg + "/" + file;
+                mkdir_ex(dirname(path), 0755, True);
+                string name = make_json(prefix + i.key + "/" + file);
+                write(path, file =~ /json$/ ? sprintf("{\"file\": %s}", name) : sprintf("exports.file = %s;\nexports.f = () => require(%s);\n", name, make_json(getProbe(prefix + i.key + "/" + file))));
+            }
+            write(pkg + "/package.json", replace(make_json(i.value), "%%", "%"));
+        }
+    }
+
+    #! the name of the file outside of the roots, in a form that is different for each file that requires it
+    /** The scan reports each name that a file requires and that is outside of the roots: so it tells which files it reads
+    */
+    private string getProbe(string file) {
+        return dir + "/" + replace(file, "/", "|") + "/../beyond.js";
+    }
+
+    private static write(string path, string text) {
+        File f();
+        f.open2(path, O_CREAT | O_WRONLY | O_TRUNC);
+        f.write(text);
+    }
+
+    private hash<auto> load(bool restricted, list<string> ids, *list<string> roots) {
+        map all_names{$1} = True, ids;
+        string main = dir + "/app/main.js";
+        # the require() of a restricted program finds the packages beside its main module; an unrestricted program gets
+        # such a function from Node.js
+        string src = sprintf(MainSource, make_json(ids), restricted ? "require"
+            : sprintf("require('module').createRequire(%s)", make_json(main)));
+        V8::JavaScriptProgram p(src, main, restricted ? {"restricted": True, "roots": (dir + "/app",) + (roots ?? ())}
+            : NOTHING);
+        return parse_json(p.getGlobal().getProperty("loaded"));
+    }
+
+    namesTest() {
+        list<string> ids = keys Expected;
+        hash<auto> node = load(False, ids);
+        hash<auto> restricted = load(True, ids);
+        foreach string id in (ids) {
+            assertEq(Expected{id}, restricted{id}, id);
+            assertEq(node{id}, restricted{id}, id + ": as Node.js");
+        }
+    }
+
+    rootTest() {
+        string root = dir + "/shared/node_modules";
+        makePackages(root, {"names": Packages.names, "shared": Packages.names, "sharedplain": {}}, "root:");
+        assertEq({
+            "names/lib/composer": "names/cjs/composer.js",
+            "shared": "root:shared/cjs/index.js",
+            "shared/lib/composer": "root:shared/cjs/composer.js",
+            "shared/cjs/composer.js": "error: ERR_PACKAGE_PATH_NOT_EXPORTED",
+            "sharedplain/cjs/composer": "root:sharedplain/cjs/composer.js",
+        }, load(True, ("names/lib/composer", "shared", "shared/lib/composer", "shared/cjs/composer.js",
+            "sharedplain/cjs/composer"), (root,)));
+    }
+
+    linkTest() {
+        string modules = dir + "/app/node_modules";
+        makePackages(modules, {"links": {"exports": {"./inside": "./cjs/inside.js", "./other": "./cjs/other.js",
+            "./outside": "./cjs/outside.js"}}}, "");
+        write(dir + "/outside.js", "exports.file = 'outside';");
+        symlink("one.js", modules + "/links/cjs/inside.js");
+        symlink(modules + "/names/main.js", modules + "/links/cjs/other.js");
+        symlink(dir + "/outside.js", modules + "/links/cjs/outside.js");
+        assertEq({
+            "links/inside": "links/cjs/one.js",
+            "links/other": "error: QORE_TENANT_DENIED_BUILTIN",
+            "links/outside": "error: QORE_TENANT_DENIED_BUILTIN",
+        }, load(True, ("links/inside", "links/other", "links/outside")));
+        # a package that is a link itself is the package that the link leads to
+        rename(modules + "/links", dir + "/app/links-real");
+        symlink(dir + "/app/links-real", modules + "/links");
+        assertEq({"links/inside": "links/cjs/one.js"}, load(True, ("links/inside",)));
+    }
+
+    #! What the package.json of a package names: no way leads to a file that is not in the package
+    otherFilesTest() {
+        string modules = dir + "/app/node_modules";
+        string host = dir + "/host.js";
+        write(host, "exports.file = 'host';");
+        # the file of the package "names" that all these names mean; it can be loaded under its own name
+        const string Own = "names/lib/composer";
+        const string Other = "names/cjs/composer.js";
+        # from the package to the directory of the packages, and to the one with the file of the host
+        const string Up = "./../";
+        const string HostUp = "./../../../";
+        makePackages(modules, {"reach": {"exports": {
+            "./other": Up + Other,
+            "./through": "./cjs/../../" + Other,
+            "./encoded": "./cjs/%%2E%%2e/..%%2f" + Other,
+            "./back": "./..\\names\\cjs\\composer.js",
+            "./host": HostUp + "host.js",
+            "./hostpath": host,
+            "./url": "file://" + host,
+            "./listed": (Up + Other, host),
+            "./condition": {"node": {"require": Up + Other}, "default": "./cjs/index.js"},
+            "./files/*": "./cjs/*",
+            "./any/*": Up + "*",
+        }}}, "");
+        hash<string, string> expected = map {"reach/" + $1: "error: ERR_INVALID_PACKAGE_TARGET"},
+            ("other", "through", "encoded", "back", "host", "hostpath", "url", "listed", "condition",
+            "any/" + Other);
+        # also with the text that a pattern takes from the name
+        expected += map {"reach/files/" + $1: "error: ERR_INVALID_MODULE_SPECIFIER"},
+            ("../../" + Other, "%2e%2e/%2e%2e/" + Other, "../../../../host.js", "..\\..\\names\\main.js",
+            host.substr(1) + "/../x.js");
+        expected{Own} = Other;
+        assertEq(expected, load(True, keys expected));
+        assertEq(expected, load(False, keys expected), "as Node.js");
+
+        # without "exports", "main" can lead to another package, as in Node.js, but not to a file outside of the roots
+        makePackages(modules, {
+            "mainother": {"main": "../" + Other},
+            "mainhost": {"main": "../../../host.js"},
+        }, "");
+        assertEq({"mainother": Other, "mainhost": "error: QORE_TENANT_DENIED_BUILTIN"},
+            load(True, ("mainother", "mainhost")));
+    }
+
+    #! What is in a package.json outside of the roots hides no package of the program, and no error has a text of it
+    outsideTest() {
+        const string Text = "text of the host";
+        # the walk up from the program reaches this directory before the root that is a node_modules directory
+        string above = dir + "/node_modules";
+        string root = dir + "/more/node_modules";
+        string modules = dir + "/app/node_modules";
+        map mkdir_ex(above + "/" + $1, 0755, True), ("hosttext", "shadow", "entry", "linkin", "refused");
+        write(above + "/hosttext/package.json", make_json({"exports": {".": "not-relative " + Text}}));
+        write(above + "/shadow/package.json", make_json({"exports": {"./other": "./other.js"}}));
+        write(above + "/entry/package.json", make_json({"main": "../../app/node_modules/names/main.js"}));
+        # a link to a package.json in the roots does not make the directory a package of the program
+        symlink(modules + "/names/package.json", above + "/linkin/package.json");
+        # a file that is there is refused, as before
+        write(above + "/refused/package.json", make_json({"exports": {".": "not-relative " + Text}}));
+        write(above + "/refused/index.js", "");
+        makePackages(root, {"shadow": {}, "linkin": Packages.names}, "more:");
+        # a link from a package of the program to a file outside of the roots
+        makePackages(modules, {"linkout": {}}, "");
+        write(dir + "/host.json", make_json({"main": "./main.js", "exports": {".": "not-relative " + Text}}));
+        unlink(modules + "/linkout/package.json");
+        symlink(dir + "/host.json", modules + "/linkout/package.json");
+
+        hash<string, string> expected = {
+            "hosttext": "error: MODULE_NOT_FOUND",
+            "shadow": "more:shadow/index.js",
+            "entry": "error: MODULE_NOT_FOUND",
+            "../node_modules/entry": "error: MODULE_NOT_FOUND",
+            "linkin/lib/composer": "more:linkin/cjs/composer.js",
+            "refused": "error: QORE_TENANT_DENIED_BUILTIN",
+            "linkout": "linkout/index.js",
+        };
+        string src = sprintf("globalThis.loaded = JSON.stringify(%s.map((id) => { "
+            "try { return {file: require(id).file}; } "
+            "catch (e) { return {file: 'error: ' + e.code, text: e.message + e.stack}; } }));",
+            make_json(keys expected));
+        V8::JavaScriptProgram p(src, dir + "/app/main.js", {"restricted": True, "roots": (dir + "/app", root)});
+        list<auto> loaded = parse_json(p.getGlobal().getProperty("loaded"));
+        # each error with a text of the package.json says so
+        assertEq(expected, map {
+            (keys expected)[$#]: $1.file + (($1.text ?? "").find(Text) < 0 ? "" : " with its text"),
+        }, loaded);
+    }
+
+    #! "exports" counts for a package that is required by its name; a directory has "main" and its index file
+    directoryTest() {
+        string modules = dir + "/app/node_modules";
+        const string Other = "names/cjs/composer.js";
+        makePackages(modules, {
+            "dot": {"exports": {".": "../" + Other}},
+            "text": {"exports": "../" + Other},
+            "dotmain": {"main": "./main.js", "exports": {".": "./cjs/one.js", "./sub": "./cjs/one.js"}},
+            "inner": {},
+            "nomain": {"main": 1},
+        }, "");
+        write(modules + "/inner/cjs/package.json", make_json({"exports": "../../" + Other}));
+        write(modules + "/inner/cjs/one/index.js", "exports.file = 'inner/cjs/one/index.js';");
+        write(modules + "/inner/cjs/one/package.json", make_json({"main": "./one.js", "exports": "../../../" + Other}));
+        hash<string, string> expected = {
+            "./node_modules/dot": "dot/index.js",
+            "./node_modules/text": "text/index.js",
+            "./node_modules/dotmain": "dotmain/main.js",
+            "./node_modules/dotmain/sub": "error: MODULE_NOT_FOUND",
+            "./node_modules/names": "names/main.js",
+            "./node_modules/names/cjs/index.js": "names/cjs/index.js",
+            "./node_modules/nomain": "nomain/index.js",
+            "dotmain": "dotmain/cjs/one.js",
+            "inner/cjs": "inner/cjs/index.js",
+            "inner/cjs/one/": "inner/cjs/one/one.js",
+        };
+        assertEq(expected, load(True, keys expected));
+        assertEq(expected, load(False, keys expected), "as Node.js");
+    }
+
+    #! A directory that "main" names has its index file: the "main" of its own package.json does not count
+    mainTest() {
+        string modules = dir + "/app/node_modules";
+        makePackages(modules, {
+            "self": {"main": "."},
+            "selfslash": {"main": "./"},
+            "selfname": {"main": "../selfname"},
+            "first": {"main": "../second"},
+            "second": {"main": "../first"},
+            "maindir": {"main": "./dir"},
+            "mainempty": {"main": "./cjs/deep"},
+            "mainmissing": {"main": "./none"},
+        }, "");
+        mkdir_ex(modules + "/maindir/dir", 0755, True);
+        write(modules + "/maindir/dir/index.js", sprintf("exports.file = 'maindir/dir/index.js';
+exports.f = () => require(%s);", make_json(getProbe("maindir/dir/index.js"))));
+        write(modules + "/maindir/dir/package.json", make_json({"main": "../main.js"}));
+        hash<string, string> expected = {
+            "self": "self/index.js",
+            "selfslash": "selfslash/index.js",
+            "selfname": "selfname/index.js",
+            "first": "second/index.js",
+            "second": "first/index.js",
+            "maindir": "maindir/dir/index.js",
+            "maindir/dir": "maindir/main.js",
+            "mainempty": "mainempty/index.js",
+            "mainmissing": "mainmissing/index.js",
+            "./node_modules/self": "self/index.js",
+            "./node_modules/first": "second/index.js",
+        };
+        assertEq(expected, load(True, keys expected));
+        assertEq(expected, load(False, keys expected), "as Node.js");
+    }
+
+    #! Registers an app whose entry is the given code, with the actions, and returns what probeApps() reports for it
+    private hash<auto> probe(string app, string code, list<string> actions = ("go",)) {
+        string script = dir + "/app/" + app + ".js";
+        write(script, sprintf("%s
+exports.actionsCatalogue = {registerAppActions: (api) => {
+    api.registerApp({name: %s, display_name: 'A', short_desc: 'A', desc: 'A', groups: ['Other'], logo: 'PHN2Zy8+',
+        logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml', rest: {data: 'json', url: 'https://x.invalid'}});
+    for (const name of %s) {
+        api.registerAction({app: %s, action: name, display_name: name, short_desc: name, desc: name, action_code: 2,
+            api_function: async () => ({})});
+    }
+}};
+", code, make_json(app), make_json(actions), make_json(app)));
+        JavaScriptProgramPool pool(sprintf("globalThis.require = require('module').createRequire(%s);
+var exports = {};
+async function runWithTimeout(p, d) { return await (typeof p === 'function' ? p() : p); }
+%s", make_json(script), ReadOnlyFile::readTextFile(script)), script, sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (dir + "/app",), pool);
+        hash<auto> rv = TenantActionRunner::probeApps(app){app};
+        assertNothing(rv.error, app);
+        return rv;
+    }
+
+    #! For each name of the cases above, the scan reads the file that the program loads, or refuses it as the program does
+    scanTest() {
+        list<string> ids = keys all_names;
+        assertGt(80, ids.size());
+        # each name is required by an action of its own
+        string code = "";
+        foreach string id in (ids) {
+            write(sprintf("%s/app/n%d.action.js", dir, $#), sprintf("exports.f = () => require(%s);", make_json(id)));
+            code += sprintf("require('./n%d.action.js');\n", $#);
+        }
+        hash<auto> actions = probe("exports-scan", code, map "n" + $#, ids).builtin_sources.actions;
+        hash<auto> loaded = load(True, ids);
+        int files = 0;
+        foreach string id in (ids) {
+            list<string> found = map $1.builtin, actions{"n" + $#};
+            string r = loaded{id};
+            if (r =~ /QORE_TENANT_DENIED_BUILTIN/) {
+                assertEq(1, found.size(), id);
+                assertEq(True, found[0].find("(" + id + ")") > 0, sprintf("%s: %y", id, found));
+            } else {
+                assertEq(r =~ /^error|json$/ ? () : (sprintf("loading a file outside of the module's roots (%s)",
+                    getProbe(r)),), found, sprintf("%s: %s", id, r));
+                if (r !~ /^error|json$/) {
+                    ++files;
+                }
+            }
+        }
+        assertGt(30, files);
+    }
+
+    #! An app is unavailable if the program loads a file that needs a refused builtin in a function, and only then
+    probeTest() {
+        string modules = dir + "/app/node_modules/";
+        const string Lazy = "exports.f = () => require('fs').readFileSync;";
+        makePackages(modules, {
+            "bypath": {},
+            "byname": {"exports": {"./lib/x": "./cjs/lazy.js"}},
+            "otherfile": {"exports": {"./lib/x": "./cjs/one.js"}},
+        }, "");
+        foreach string file in ("bypath/lib/x.js", "byname/cjs/lazy.js", "otherfile/lib/x.js")  {
+            mkdir_ex(dirname(modules + file), 0755, True);
+            write(modules + file, Lazy);
+        }
+        write(modules + "otherfile/cjs/one.js", "exports.f = () => 1;");
+        foreach hash<auto> i in ({"bypath": False, "byname": False, "otherfile": True}.pairIterator()) {
+            hash<auto> h = probe("exports-" + i.key, sprintf("const x = require('%s/lib/x');", i.key));
+            assertEq(i.value, h.available, sprintf("%s: %y", i.key, h));
+            assertEq(i.value ? NOTHING : "fs", h.builtin, i.key);
+            assertEq(i.value ? NOTHING : i.key, h.package, i.key);
+        }
+    }
+}

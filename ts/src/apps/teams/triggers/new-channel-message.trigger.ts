@@ -1,4 +1,4 @@
-import { Client, PageCollection } from '@microsoft/microsoft-graph-client';
+import { PageCollection } from '@microsoft/microsoft-graph-client';
 import { ChatMessage } from '@microsoft/microsoft-graph-types';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
@@ -6,6 +6,7 @@ import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-trigge
 import { TEAMS_APP_NAME } from '../constants';
 import { getTeamsChannelIdAllowedValues } from '../helpers/get-channel-id-allowed-values';
 import { getTeamsTeamIdAllowedValues } from '../helpers/get-team-id-allowed-values';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
 const options = {
   teamId: {
@@ -184,11 +185,7 @@ const TeamsNewChannelMessageTrigger = QoreAppCreator.createLocalizedTrigger({
 });
 
 const getLastTeamsChannelMessages = async (token: string, teamId: string, channelId: string) => {
-  const client = Client.initWithMiddleware({
-    authProvider: {
-      getAccessToken: () => Promise.resolve(token),
-    },
-  });
+  const client = createMicrosoftGraphClient(token);
 
   try {
     const response: PageCollection = await client

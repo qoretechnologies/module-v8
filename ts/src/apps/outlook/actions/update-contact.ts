@@ -1,4 +1,3 @@
-import { Client } from '@microsoft/microsoft-graph-client';
 import {
   EQoreAppActionCode,
   QoreAppCreator,
@@ -7,6 +6,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { OUTLOOK_APP_NAME } from '../constants';
 import { getOutlookContactIdAllowedValues } from '../helpers/get-contact-id-allowed-values';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
 const options = {
   contactId: {
@@ -190,11 +190,7 @@ const UpdateOutlookContact = QoreAppCreator.createLocalizedAction<typeof options
       throw new Error('At least one field to update must be provided');
     }
 
-    const client = Client.initWithMiddleware({
-      authProvider: {
-        getAccessToken: () => Promise.resolve(token!),
-      },
-    });
+    const client = createMicrosoftGraphClient(token!);
 
     const formattedEmailAddresses = emailAddresses
       ? emailAddresses.map((email) => ({

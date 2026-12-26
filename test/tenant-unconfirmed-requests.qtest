@@ -1,0 +1,384 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# Actions of shipped apps that write, in a tenant's program and in the main system, with a service that does not
+# confirm a request.  The rows for every app are in ts/src/tests/writing-actions-send-once.test.ts.
+# Run with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT set to the built catalogue (ts/dist/index.js).
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires qore >= 3.0
+%requires QUnit
+%requires FsUtil
+%requires json
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires DataProvider
+%exec-class TenantUnconfirmedRequestsTest
+
+#! A server that answers one writing request as it is told, or closes its connection without an answer
+class UnconfirmingServer {
+    private {
+        Socket listener();
+        Counter running();
+        bool stopped;
+        Mutex lck();
+        int writes;
+        #! the first writing request that is not confirmed
+        int first;
+        #! the status of its answer; 0: none
+        int status;
+        string answer;
+        string content_type;
+        #! the redirect that the first request is answered with, and the status of the next answer
+        *hash<auto> redirect;
+        list<hash<auto>> requests;
+    }
+
+    public {
+        int port;
+    }
+
+    constructor() {
+        listener.bindINET("127.0.0.1", 0, True);
+        listener.listen(20);
+        port = listener.getSocketInfo().port;
+        running.inc();
+        background serve();
+    }
+
+    stop() {
+        stopped = True;
+        running.waitForZero();
+        listener.close();
+    }
+
+    #! @param page the body of the answers instead of JSON
+    set(int first, int status, auto answer, *string page) {
+        AutoLock al(lck);
+        writes = 0;
+        requests = ();
+        redirect = NOTHING;
+        self.first = first;
+        self.status = status;
+        self.answer = page ?? make_json(answer);
+        content_type = page ? "text/html" : "application/json";
+    }
+
+    #! answers the first request with a redirect, and the others with the status \a then
+    setRedirect(int status, string location, int then, auto answer) {
+        set(1, then, answer);
+        AutoLock al(lck);
+        redirect = {"status": status, "location": location, "then": then};
+    }
+
+    #! returns the method, path, body and login of each request since the last call of set()
+    list<hash<auto>> getRequests() {
+        AutoLock al(lck);
+        return requests;
+    }
+
+    #! returns the number of writing requests since the last call of set()
+    int count() {
+        AutoLock al(lck);
+        return writes;
+    }
+
+    private serve() {
+        on_exit running.dec();
+        while (!stopped) {
+            *Socket s = listener.accept(100ms);
+            if (!s) {
+                continue;
+            }
+            try {
+                hash<auto> h = s.readHTTPHeader(5s);
+                *string sent;
+                if (int len = h."content-length".toInt()) {
+                    sent = binary_to_string(s.recvBinary(len, 5s));
+                }
+                int code = 200;
+                string body;
+                string type;
+                string location;
+                {
+                    AutoLock al(lck);
+                    body = answer;
+                    type = content_type;
+                    if (h.method != "GET" && ++writes >= first) {
+                        code = status;
+                    }
+                    requests += {
+                        "method": h.method,
+                        "path": h.path,
+                        "body": sent,
+                        "login": h.authorization ?? h."x-api-key",
+                    };
+                    if (redirect) {
+                        code = requests.size() == 1 ? redirect.status : redirect.then;
+                        location = requests.size() == 1 ? sprintf("Location: %s\r\n", redirect.location) : "";
+                    }
+                }
+                if (code) {
+                    s.send(sprintf("HTTP/1.1 %d Test\r\nConnection: close\r\nRetry-After: 0\r\n%sContent-Type: "
+                        "%s\r\nContent-Length: %d\r\n\r\n%s", code, location, type, body.size(), body));
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                # the client is gone
+            }
+            s.close();
+        }
+    }
+}
+
+class TenantUnconfirmedRequestsTest inherits QUnit::Test {
+    public {
+        const Source = "%modern
+%requires TypeScriptActionInterface
+auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
+    return conn.getDataProvider().getChildProviderEx('go').doRequest();
+}
+";
+        const Text = "The service didn't confirm the request. It may have been carried out: check before you send it "
+            "again.";
+
+        #! an action for each client library
+        const Calls = {
+            "teams": {"call": "send-chat-message", "args": {"chatId": "c", "message": "m", "contentType": "text"}},
+            "webflow": {"call": "mark_order_status", "args": {"site": "s", "order": "o", "status": "refunded"}},
+            "amazon-ses": {"call": "send_email", "args": {"from_email": "a@example.com", "to_emails": "b@example.com",
+                "subject": "s", "body_text": "t"}},
+            "contentful": {"call": "archive_entry", "args": {"space_id": "s", "environment_id": "master",
+                "entry_id": "e"}},
+            "claude": {"call": "send_message", "args": {"model": "m", "message": "m"}},
+            "patreon": {"call": "post_trigger", "args": {"campaignId": "c", "trigger": "posts:publish"}},
+        };
+
+        #! the apps whose redirects this module's code follows, at the same host only
+        const Redirected = ("claude", "patreon");
+
+        #! the library of Amazon reads configuration files of the machine, which a tenant's program cannot
+        const MainSystemOnly = "amazon-ses";
+    }
+
+    private {
+        # static: the host's code that the module keeps must not hold the test object
+        static JavaScriptProgramPool catalogue_pool;
+        UnconfirmingServer server();
+        TmpDir tmp();
+        *string dist;
+    }
+
+    constructor() : QUnit::Test("TenantUnconfirmedRequests", "1.0", \ARGV) {
+        dist = ENV.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT ? dirname(ENV.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT) : NOTHING;
+        if (!dist || !is_dir(dist + "/apps/teams")) {
+            dist = NOTHING;
+        }
+        foreach string app in (keys Calls) {
+            addTestCase(app + ": one request", \onceTest(), app);
+        }
+        addTestCase("a request that the sandbox refuses", \refusedTest());
+        addTestCase("a request that the service answers", \answeredTest());
+        addTestCase("a request that the library refuses", \unsentTest());
+        foreach string app in (Redirected) {
+            addTestCase(app + ": a redirected request", \redirectTest(), app);
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        if (!dist) {
+            return;
+        }
+        string script = tmp.path + "/catalogue.js";
+        string source = replace(ReadOnlyFile::readTextFile(get_script_dir() + "/tenant-unconfirmed-requests.js"),
+            "DIST", dist);
+        {
+            File f();
+            f.open2(script, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+            f.write(source);
+        }
+        # the host's calls need the timer of the time limit, as in the module's own code: it keeps the event loop
+        # running
+        catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { let t; "
+            "try { return await Promise.race([typeof p === 'function' ? p() : p, new Promise((r, j) => { "
+            "t = setTimeout(() => j(new Error('time limit')), d); })]); } finally { clearTimeout(t); } }\n" + source,
+            script, sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (tmp.path, dist, realpath(dirname(dist) + "/node_modules")),
+            catalogue_pool);
+        TypeScriptActionInterface::initApp("unconfirmed-test", True);
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            # a connection of the main system
+            if (conn.name =~ /^main-/) {
+                return;
+            }
+            return {"tenant": "a", "connection": conn.name,
+                "conn_opts": conn.getRealOptions() + {"url": "https://conn.example.com"}};
+        });
+    }
+
+    globalTearDown() {
+        server.stop();
+    }
+
+    #! runs a call of an app as a tenant's code or as the main system's
+    private hash<auto> run(string app, hash<auto> call, bool tenant, bool network = True) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(Source, "run");
+        if (tenant) {
+            SandboxManager sm();
+            sm.setNetworkDefaultPolicy(network);
+            if (V8::SandboxCapture::hasIsolationDomains()) {
+                call_object_method(sm, "setIsolationDomain", "a");
+            }
+            p.setSandboxManager(sm);
+        }
+        TypeScriptAppRestConnection conn({"name": tenant ? "a-one" : "main-one",
+            "url": "tsrest-unconfirmed-test://conn.example.com",
+            "opts": {"request": make_json(call + {"app": app, "url": sprintf("http://127.0.0.1:%d", server.port)})}});
+        hash<auto> r = p.callFunction("run", conn);
+        assertEq(NOTHING, r.missing, app + " is loaded");
+        return r;
+    }
+
+    private checkCatalogue() {
+        if (!dist) {
+            testSkip("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT is not set to a built catalogue");
+        }
+    }
+
+    onceTest(string app) {
+        checkCatalogue();
+        foreach bool tenant in (app == MainSystemOnly ? (False,) : (True, False)) {
+            foreach int status in ((503, 0)) {
+                string label = sprintf("%s, %s", tenant ? "tenant" : "main system",
+                    status ? "status 503" : "no answer");
+                server.set(1, status, {});
+                hash<auto> r = run(app, Calls{app}, tenant);
+                if (r.lacks) {
+                    # Claude needs a class that only later versions of a tenant's program have
+                    assertEq((True, "FormData", 0), (tenant, r.lacks, server.count()), label);
+                    continue;
+                }
+                assertEq(1, server.count(), label + ": " + (r.error ?? r.result));
+                assertRegex(Text, r.error ?? "no error", label);
+                assertRegex(status ? "\\(HTTP status 503\\)" : "\\(no answer\\)", r.error ?? "no error", label);
+            }
+        }
+    }
+
+    #! nothing is sent, and the error gives the reason
+    refusedTest() {
+        checkCatalogue();
+        foreach hash<auto> i in ((Calls - MainSystemOnly).pairIterator()) {
+            server.set(1, 200, {});
+            hash<auto> r = run(i.key, i.value, True, False);
+            assertEq(0, server.count(), i.key);
+            if (r.lacks) {
+                continue;
+            }
+            assertRegex("network policy refused the request", r.error ?? "no error", i.key);
+            assertNRegex("confirm", r.error ?? "", i.key);
+        }
+    }
+
+    #! an accepted request succeeds, and a refused one is no unconfirmed one, also if the answer is not JSON
+    answeredTest() {
+        checkCatalogue();
+        hash<auto> found = {"id": "1", "data": {"id": "1", "attributes": {"secret": "s"}}, "sys": {"id": "1"}};
+        foreach hash<auto> i in (Calls.pairIterator()) {
+            foreach bool tenant in (i.key == MainSystemOnly ? (False,) : (True, False)) {
+                string label = sprintf("%s, %s", i.key, tenant ? "tenant" : "main system");
+                if (i.key != MainSystemOnly) {
+                    server.set(1, 200, found);
+                    hash<auto> r = run(i.key, i.value, tenant);
+                    if (r.lacks) {
+                        continue;
+                    }
+                    assertEq((1, NOTHING), (server.count(), r.error), label);
+                }
+                server.set(1, 401, NOTHING, "<p>no</p>");
+                hash<auto> r = run(i.key, i.value, tenant);
+                assertEq(1, server.count(), label);
+                if (i.key == "webflow") {
+                    # its library loses this status
+                    assertRegex("\\(the answer can't be read\\)", r.error ?? "no error", label);
+                } else {
+                    assertEq(True, exists r.error, label);
+                    assertNRegex("confirm", r.error, label);
+                }
+            }
+        }
+    }
+
+    #! nothing is sent, and the error of the library is kept
+    unsentTest() {
+        checkCatalogue();
+        foreach bool tenant in ((True, False)) {
+            server.set(1, 200, {});
+            hash<auto> call = Calls.claude + {"args": Calls.claude.args + {"max_tokens": 32000}};
+            hash<auto> r = run("claude", call, tenant);
+            assertEq(0, server.count());
+            if (!r.lacks) {
+                assertRegex("Streaming is required", r.error ?? "no error");
+            }
+        }
+    }
+
+    #! each request is sent by itself: the ones after a redirect also pass the check of the sandbox
+    redirectTest(string app) {
+        checkCatalogue();
+        hash<auto> found = {"id": "1", "data": {"id": "1", "attributes": {"secret": "s"}}};
+        foreach bool tenant in ((True, False)) {
+            foreach int status in ((302, 303, 307, 308)) {
+                string label = sprintf("%s, status %d", tenant ? "tenant" : "main system", status);
+                bool still_writes = status >= 307;
+
+                server.setRedirect(status, "/other?a=b", 200, found);
+                hash<auto> r = run(app, Calls{app}, tenant);
+                if (r.lacks) {
+                    # as in onceTest()
+                    assertEq((True, "FormData"), (tenant, r.lacks), label);
+                    continue;
+                }
+                assertEq(NOTHING, r.error, label);
+                list<hash<auto>> requests = server.getRequests();
+                assertEq(2, requests.size(), label);
+                assertEq("POST", requests[0].method, label);
+                assertEq(True, requests[0].body.val(), label);
+                assertRegex("made-up", requests[0].login, label);
+                assertEq({
+                    "method": still_writes ? "POST" : "GET",
+                    "path": "/other?a=b",
+                    "body": still_writes ? requests[0].body : NOTHING,
+                    "login": requests[0].login,
+                }, requests[1], label);
+
+                # nothing is sent to another host, or to the same one with another port
+                foreach string location in ("https://other.example.com/x", "//other.example.com/x",
+                    "https://" + (app == "claude" ? "api.anthropic.com" : "patreon.com") + ":8443/x", "http://[") {
+                    server.setRedirect(status, location, 200, found);
+                    r = run(app, Calls{app}, tenant);
+                    assertEq(1, server.getRequests().size(), label + ": " + location);
+                    assertRegex(Text, r.error ?? "no error", label + ": " + location);
+                    assertRegex(sprintf("\\(HTTP status %d\\)", status), r.error ?? "no error", label);
+                }
+
+                # the last request decides what a refusal says of the one that writes
+                foreach int then in (403, 429) {
+                    server.setRedirect(status, "/other", then, {});
+                    r = run(app, Calls{app}, tenant);
+                    assertEq(2, server.getRequests().size(), sprintf("%s, then %d", label, then));
+                    assertEq(True, exists r.error, label);
+                    assertEq(!still_writes, r.error =~ /It may have been carried out/,
+                        sprintf("%s, then %d: %s", label, then, r.error));
+                }
+            }
+        }
+    }
+}

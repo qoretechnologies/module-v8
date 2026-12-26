@@ -1,4 +1,3 @@
-import { Client } from '@microsoft/microsoft-graph-client';
 import {
   EQoreAppActionCode,
   QoreAppCreator,
@@ -8,6 +7,7 @@ import {
 import { OUTLOOK_APP_NAME } from '../constants';
 import { getOutlookCalendarIdAllowedValues } from '../helpers/get-calendar-id-allowed-values';
 import { getOutlookEventIdAllowedValues } from '../helpers/get-event-id-allowed-values';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
 const options = {
   calendarId: {
@@ -52,11 +52,7 @@ const DeleteOutlookEvent = QoreAppCreator.createLocalizedAction<typeof options>(
       );
     }
 
-    const client = Client.initWithMiddleware({
-      authProvider: {
-        getAccessToken: () => Promise.resolve(token!),
-      },
-    });
+    const client = createMicrosoftGraphClient(token!);
 
     try {
       await client.api(`/me/calendars/${calendarId}/events/${eventId}`).delete();

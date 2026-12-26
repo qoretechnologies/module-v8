@@ -1,9 +1,9 @@
 import { drive } from '@googleapis/drive';
-import { OAuth2Client } from 'google-auth-library';
+import { createGoogleClient } from '../../../global/google-client';
+import { sendConfirmed } from '../../../global/helpers/google-write-once';
 
 export const createGoogleDriveClient = (token: string) => {
-  const auth = new OAuth2Client();
-  auth.setCredentials({ access_token: token });
+  const auth = createGoogleClient(token);
 
-  return drive({ version: 'v3', auth });
+  return drive({ version: 'v3', auth, adapter: sendConfirmed });
 };

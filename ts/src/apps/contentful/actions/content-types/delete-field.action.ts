@@ -5,6 +5,7 @@ import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { getContentfulFieldAllowedValues } from '../../helpers/get-field-allowed-values';
 import { contentfulBaseWithContentTypeOptions } from '../../helpers/shared-options';
 import { ContentfulContentTypeResponseType } from '../../response-types';
+import { writeAfter } from '../../../../global/helpers/unconfirmed-request';
 
 const action = 'delete_field_from_content_type';
 
@@ -57,13 +58,15 @@ const DeleteField = QoreAppCreator.createLocalizedAction<typeof options>({
       // Then, remove the field entirely
       const fieldsWithoutField = withOmitted.fields.filter((f) => f.id !== field_id);
 
-      const updated = await client.contentType.update(
-        { contentTypeId: content_type_id },
-        {
-          ...withOmitted,
-          fields: fieldsWithoutField,
-          sys: withOmitted.sys as any,
-        }
+      const updated = await writeAfter('The field was marked as omitted', () =>
+        client.contentType.update(
+          { contentTypeId: content_type_id },
+          {
+            ...withOmitted,
+            fields: fieldsWithoutField,
+            sys: withOmitted.sys as any,
+          }
+        )
       );
 
       return {

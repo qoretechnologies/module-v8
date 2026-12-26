@@ -6,6 +6,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
 import { GoogleSheetsError } from '../../constants';
+import { quoteSheetTitle } from '../../actions/constants';
 import { createGoogleSheetsClient } from '../constants';
 import { getGoogleSheetsTableIdByName } from './constants';
 
@@ -41,7 +42,7 @@ export const getGoogleSheetsRecordType: TQoreGetRecordTypeFunction = async (cont
 
     const fullSheetResponse = await sheetsClient.spreadsheets.get({
       spreadsheetId,
-      ranges: [`${sheetTitle}`],
+      ranges: [quoteSheetTitle(sheetTitle)],
       includeGridData: true,
     });
 

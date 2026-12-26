@@ -1,4 +1,3 @@
-import { Client } from '@microsoft/microsoft-graph-client';
 import {
   EQoreAppActionCode,
   QoreAppCreator,
@@ -8,6 +7,8 @@ import {
 import { TEAMS_APP_NAME } from '../constants';
 import { getTeamsMeetingIdAllowedValues } from '../helpers/get-meeting-id-allowed-values';
 import { TeamsMeetingSourceOption } from '../triggers/constants';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { isUnconfirmedRequest } from '../../../global/helpers/unconfirmed-request';
 
 const options = {
   meetingId: {
@@ -61,11 +62,7 @@ const DeleteTeamsMeeting = QoreAppCreator.createLocalizedAction<
       throw new Error('Team ID is required to delete team meetings');
     }
 
-    const client = Client.initWithMiddleware({
-      authProvider: {
-        getAccessToken: () => Promise.resolve(token),
-      },
-    });
+    const client = createMicrosoftGraphClient(token);
 
     try {
       const headers: Record<string, string> = {};
@@ -84,6 +81,9 @@ const DeleteTeamsMeeting = QoreAppCreator.createLocalizedAction<
         error: '',
       };
     } catch (error) {
+      if (isUnconfirmedRequest(error)) {
+        throw new Error(`Failed to delete Teams meeting: ${error.message}`);
+      }
       return {
         success: false,
         error: `Failed to delete Teams meeting: ${error.message}`,

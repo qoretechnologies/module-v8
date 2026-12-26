@@ -64,6 +64,12 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
     private {
         hash<string, AbstractDataField> record_type;
 
+        #! The values of the required record options that @ref record_type was retrieved with
+        hash<auto> record_type_key = {};
+
+        #! The names of the options that the app requires for its records
+        list<string> required_options = ();
+
         *hash<string, *hash<string, hash<DataProviderOptionInfo>>> option_map;
 
         #! Option function map; type -> function map
@@ -107,6 +113,8 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         update_records = appinfo.update_records;
         upsert_records = appinfo.upsert_records;
         delete_records = appinfo.delete_records;
+        required_options = map $1.key, ((appinfo.search_options ?? {}) + appinfo.create_options).pairIterator(),
+            $1.value.required;
 
         self.ofmap = ofmap;
 
@@ -122,6 +130,7 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
     private resetConnectionData() {
         TypeScriptActionDataProviderBase::resetConnectionData();
         remove record_type;
+        record_type_key = {};
     }
 
     #! Evaluates the option functions with the connection that has been set
@@ -214,37 +223,25 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         is ignored
     */
     private *hash<string, AbstractDataField> getRecordTypeImpl(*hash<auto> search_options) {
-        if (!record_type) {
-            checkRecordTypeIntern();
-        }
-        return TsaiProcessState::fieldsForCaller(record_type);
+        return getRecordTypeIntern(NOTHING, search_options);
     }
 
     #! Returns the description of the record type in the context of the given options
     private *hash<string, AbstractDataField> getRecordTypeWithOptionsImpl(*hash<auto> options,
             *hash<auto> search_options) {
-        if (!record_type) {
-            checkRecordTypeIntern(options);
-        }
-        return TsaiProcessState::fieldsForCaller(record_type);
+        return getRecordTypeIntern(options, search_options);
     }
 
     #! Returns the description of the record type for creating records in the context of the given options
     private *hash<string, AbstractDataField> getCreateRecordTypeWithOptionsImpl(*hash<auto> options,
             *hash<auto> create_options) {
-        if (!record_type) {
-            checkRecordTypeIntern(options);
-        }
-        return TsaiProcessState::fieldsForCaller(record_type);
+        return getRecordTypeIntern(options, create_options);
     }
 
     #! Returns the description of the record type for updating records in the context of the given options
     private *hash<string, AbstractDataField> getUpdateRecordTypeWithOptionsImpl(*hash<auto> options,
             *hash<auto> search_options) {
-        if (!record_type) {
-            checkRecordTypeIntern(options);
-        }
-        return TsaiProcessState::fieldsForCaller(record_type);
+        return getRecordTypeIntern(options, search_options);
     }
 
     #! Returns an iterator for zero or more records matching the search options
@@ -533,13 +530,23 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         return info;
     }
 
-    private synchronized checkRecordTypeIntern(*hash<auto> options = TSAI::getDataContextHash()) {
-        if (record_type) {
-            return;
+    #! Returns the record type for the given options
+    /** The app's function gets the options of the data context if no options are given, and the options of the record
+        operation in any case.  The type is kept until a call has another value for an option that the app requires for
+        its records, such as the sheet of a spreadsheet.  A call without a value for any of these options gets the
+        type that was retrieved last.
+    */
+    private synchronized *hash<string, AbstractDataField> getRecordTypeIntern(*hash<auto> options,
+            *hash<auto> record_options) {
+        options = (options ?? TSAI::getDataContextHash()) + record_options;
+        hash<auto> key = map {$1: options{$1}}, required_options, exists options{$1};
+        if (!record_type || (key && key != record_type_key)) {
+            auto v = getAsyncValue(get_record_type, getCallContextInfo(options), name);
+            AnswerFunctionsHelper afh();
+            record_type = TypeScriptActionInterface::getType("record_type", v, NOTHING, NOTHING, self).getFields();
+            record_type_key = key;
         }
-        auto v = getAsyncValue(get_record_type, getCallContextInfo(options), name);
-        AnswerFunctionsHelper afh();
-        record_type = TypeScriptActionInterface::getType("record_type", v, NOTHING, NOTHING, self).getFields();
+        return TsaiProcessState::fieldsForCaller(record_type);
     }
 
     private static hash<DataProviderOptionInfo> getDataProviderOption(string app, string type, string name, auto v,

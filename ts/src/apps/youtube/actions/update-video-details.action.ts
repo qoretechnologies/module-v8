@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { checkPathId } from '../../../global/helpers/path-id';
 import { YOUTUBE_APP_NAME, YouTubeError } from '../constants';
 import { createYouTubeClient } from '../helpers/constants';
 import { getYouTubeCategoryAllowedValues } from '../helpers/get-category-allowed-values';
@@ -61,6 +62,8 @@ const updateVideoDetails = QoreAppCreator.createLocalizedAction<typeof options>(
       ErrorClass: YouTubeError,
     });
 
+    checkPathId(video, 'video', YouTubeError);
+
     const client = createYouTubeClient(token);
     const { forKids, description, tags, category, privacy, title } = obj || {};
 
@@ -84,6 +87,11 @@ const updateVideoDetails = QoreAppCreator.createLocalizedAction<typeof options>(
         part: ['snippet'],
         id: [video],
       });
+
+      if (!getRes.data.items?.length) {
+        throw new YouTubeError(`Video with ID ${video} not found`);
+      }
+
       let categoryIdToUse: string | undefined;
 
       if (typeof category === 'string' && /^\d+$/.test(category.trim())) {

@@ -124,12 +124,15 @@ set(QORE_DOX_TMPL_SRC
 file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/images")
 
 # the bootstrap of restricted programs, embedded in the module (qoretechnologies/qore#6845)
+set(RESTRICTED_RESOLVER qlib/TypeScriptActionInterface/js/resolve-modules.cjs)
 set(RESTRICTED_BOOTSTRAP_H ${CMAKE_CURRENT_BINARY_DIR}/include/restricted-bootstrap.js.h)
 add_custom_command(OUTPUT ${RESTRICTED_BOOTSTRAP_H}
     COMMAND ${CMAKE_COMMAND} -DINPUT=${CMAKE_SOURCE_DIR}/src/restricted-bootstrap.js
         -DOUTPUT=${RESTRICTED_BOOTSTRAP_H} -DNAME=QORE_V8_RESTRICTED_BOOTSTRAP
+        -DEMBED=${RESTRICTED_RESOLVER} -DEMBED_ROOT=${CMAKE_SOURCE_DIR}
         -P ${CMAKE_SOURCE_DIR}/cmake/EmbedJavaScript.cmake
-    DEPENDS ${CMAKE_SOURCE_DIR}/src/restricted-bootstrap.js ${CMAKE_SOURCE_DIR}/cmake/EmbedJavaScript.cmake
+    DEPENDS ${CMAKE_SOURCE_DIR}/src/restricted-bootstrap.js ${CMAKE_SOURCE_DIR}/${RESTRICTED_RESOLVER}
+        ${CMAKE_SOURCE_DIR}/cmake/EmbedJavaScript.cmake
     COMMENT "Embedding the restricted program bootstrap")
 set_source_files_properties(src/QoreV8Program.cpp PROPERTIES OBJECT_DEPENDS ${RESTRICTED_BOOTSTRAP_H})
 

@@ -326,6 +326,10 @@ public class TenantActionRunner {
                 "async bytes() { return this.#stream ? new Uint8Array(await this.#read()) : super.bytes(); } "
                 "async arrayBuffer() { return this.#stream ? (await this.bytes()).buffer : super.arrayBuffer(); } "
                 "async text() { return this.#stream ? (await this.#read()).toString('utf8') : super.text(); } "
+                "async blob() { "
+                    "if (!this.#stream) { return super.blob(); } "
+                    "return new Blob([await this.#read()], {type: this.headers.get('content-type') || ''}); "
+                "} "
                 "clone() { "
                     "if (!this.#stream) { return super.clone(); } "
                     "const [own, copy] = this.#stream.tee(); "
@@ -2193,13 +2197,13 @@ public class TenantActionRunner {
         unavailable (getActionInfo() reports it, and its calls and those of its functions, such as value lists and
         types, are refused with \c TS-TENANT-APP-UNSUPPORTED); a builtin that a source requires at its top is required
         before the seal, and is only reported.  The packages
-        are resolved as the restricted program resolves them, with its roots: a package entry declared with
-        \c exports in its \c package.json (the \c "." entry with the \c require, \c node or \c default
-        condition) before \c main, and bare names from the roots that are \c node_modules directories too.  A
+        are resolved as the restricted program resolves them, with its roots: the names that a package
+        gives with \c exports in its \c package.json, with the conditions \c require, \c node and \c default in the
+        order of the package, else \c main, and bare names from the roots that are \c node_modules directories too.  A
         dynamic \c import(), which the restricted program refuses whatever it imports, is a finding as a refused
-        builtin is (reported as \c "import()"), and so is a package outside of the program's roots, which the
-        program refuses to load.  The runtime refusal of a builtin stays the backstop; it is for the call only, and
-        does not make the app unavailable.
+        builtin is (reported as \c "import()"; for the one that is left out see @ref GoogleClientFile), and so is a
+        package outside of the program's roots, which the program refuses to load.  The runtime refusal of a builtin
+        stays the backstop; it is for the call only, and does not make the app unavailable.
 
         @return a hash by app: \c available (if tenants can run the app), \c builtin and \c package (the builtin
         that the load or the shared code needs, and the package that requires it, if refused), \c error (a load or dependency scan
@@ -2214,9 +2218,11 @@ public class TenantActionRunner {
     static hash<string, hash<auto>> probeApps(*softlist<string> apps) [dom=PROCESS_CONTROL] {
         TenantActionRunner::checkTrusted("probeApps");
         hash<string, hash<auto>> rv = {};
-        string scanner_path = get_script_dir() + "/js/scan-dependencies.cjs";
-        V8::JavaScriptProgram scanner(sprintf("const scanDependencies = require(%s);\n", make_json(scanner_path))
-            + replace(ScannerSource, "%REFUSED%", make_json(RefusedBuiltins)),
+        string js_dir = get_script_dir() + "/js/";
+        V8::JavaScriptProgram scanner(sprintf("const scanDependencies = require(%s);\nconst makeResolver = require(%s);\n",
+                make_json(js_dir + "scan-dependencies.cjs"), make_json(js_dir + "resolve-modules.cjs"))
+            + replace(replace(ScannerSource, "%REFUSED%", make_json(RefusedBuiltins)), "%GAXIOS_VERSION%",
+                make_json(GaxiosVersion)),
             "qore-tenant-scan.js");
         foreach string app in (apps ?? TsaiProcessState::getCatalogueAppNames()) {
             # mixed value types: not inferred from a literal
@@ -2302,6 +2308,15 @@ public class TenantActionRunner {
         "cluster", "worker_threads", "vm", "v8", "inspector", "repl", "readline", "module", "wasi", "trace_events",
         "sqlite");
 
+    #! the file of the module's catalogue that gives the clients of Google's libraries the fetch() of the program
+    /** The import() of the libraries' HTTP client (gaxios, @ref GaxiosVersion) is no finding of @ref probeApps() for
+        code of the module's catalogue that gets its client from this file, as it is not reached then
+    */
+    const GoogleClientFile = "global/google-client.js";
+
+    #! the version of gaxios whose import() is not reached with such a client (see scanBuiltins())
+    const GaxiosVersion = "7.1.3";
+
     #! Scans an app and the packages that it depends on for the builtins that a sealed restricted program refuses
     /** The app's sources and, transitively, the packages that they require from node_modules directories (as Node.js
         resolves them) are scanned for the builtins of Node.js that a sealed restricted program refuses, with whether
@@ -2310,6 +2325,11 @@ public class TenantActionRunner {
         action and trigger files) and each action (the closure of its file) are scanned apart, so that a finding can
         be attributed to the actions that reach it.  The scanner runs in a program of the full runtime, with the
         probe's trust.
+
+        One finding is left out: the import() in gaxios, the HTTP client of Google's libraries, which it reaches only
+        without a fetch implementation or with a proxy.  This holds only for code of an app of the module's own
+        catalogue that gets its client from the catalogue's @ref GoogleClientFile, and only for the file and the
+        version of gaxios that this was checked for (@ref GaxiosVersion).  The program refuses import() in any case
 
         @return a hash: \c shared (the findings of the shared code), \c actions (the findings by action, or by the name
         of the file if it is not certain which action the file defines) and \c registered (the registered actions among
@@ -2335,8 +2355,10 @@ public class TenantActionRunner {
         # the directories that the app's programs may load, as buildProgram() gives them: the scan resolves the
         # modules as the program does, also from a root that is a node_modules directory (qoretechnologies/qore#6932)
         list<string> roots = src.roots ?? TenantActionRunner::getScriptRoots(dirname(src.script));
+        # only for an app of the module's own catalogue, whose files no one else writes
+        *string google_client = src.master ? dirname(src.script) + DirSep + GoogleClientFile : NOTHING;
         hash<auto> h = parse_json(scanner.getGlobal().getProperty("qoreTenantScan").callAsFunctionArgs(NOTHING,
-            (entry, roots)));
+            (entry, roots, google_client)));
         code to_finding = hash<auto> sub (list<auto> f) {
             return {"package": f[0], "builtin": f[1], "lazy": f[2]};
         };
@@ -2382,105 +2404,38 @@ public class TenantActionRunner {
 const fs = require("fs");
 const path = require("path");
 const REFUSED = new Set(%REFUSED%);
+const GAXIOS_VERSION = %GAXIOS_VERSION%;
 const OTHER = new Set(["assert", "assert/strict", "buffer", "events", "stream", "stream/promises", "stream/web",
     "string_decoder", "url", "util", "util/types", "querystring", "punycode", "zlib", "crypto", "path", "path/posix",
     "timers", "timers/promises", "perf_hooks", "async_hooks", "diagnostics_channel", "http", "https", "http2", "os",
     "process", "tty"]);
 const DYNAMIC_IMPORT = "import()";
-// the resolution of the restricted loader (src/restricted-bootstrap.js: tryFile(), resolveFile()), so that the
-// scan follows the files that the program loads (qoretechnologies/qore#6932)
-const isFile = (f) => { try { return fs.statSync(f).isFile(); } catch (e) { return false; } };
-const isDir = (f) => { try { return fs.statSync(f).isDirectory(); } catch (e) { return false; } };
-// a file, a file with an extension, or a directory: its package.json "exports" (the "." entry with the require, node
-// or default condition) or "main", else its index file
-function tryFile(f) {
-    for (const c of [f, f + ".js", f + ".cjs", f + ".json"]) {
-        if (isFile(c)) {
-            return c;
-        }
-    }
-    if (isDir(f)) {
-        const pkgFile = path.join(f, "package.json");
-        if (isFile(pkgFile)) {
-            let pkg;
-            try { pkg = JSON.parse(fs.readFileSync(pkgFile, "utf8")); } catch (e) { pkg = {}; }
-            let entry = pkg.main;
-            const ex = pkg.exports;
-            if (typeof ex === "string") {
-                entry = ex;
-            } else if (ex && typeof ex === "object") {
-                const dot = ex["."] !== undefined ? ex["."] : ex;
-                const pick = (v) => {
-                    if (typeof v === "string") return v;
-                    if (v && typeof v === "object") {
-                        for (const k of ["require", "node", "default"]) {
-                            if (v[k] !== undefined) {
-                                const r = pick(v[k]);
-                                if (r) return r;
-                            }
-                        }
-                    }
-                    return undefined;
-                };
-                entry = pick(dot) || entry;
-            }
-            if (entry) {
-                const r = tryFile(path.resolve(f, entry));
-                if (r) return r;
+// the refusal of a file, as in the restricted program (src/restricted-bootstrap.js)
+const denied = (what) => Object.assign(new Error(what), {builtin: what});
+// the file of gaxios with import(), if it is the package in the node_modules directory of the program, in the version
+// that was checked (see GaxiosVersion)
+function isCheckedGaxios(f, roots) {
+    for (const r of roots) {
+        const dir = path.join(r, "node_modules", "gaxios");
+        if (f === path.join(dir, "build", "cjs", "src", "gaxios.js")) {
+            try {
+                const pkg = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
+                return pkg.name === "gaxios" && pkg.version === GAXIOS_VERSION;
+            } catch (e) {
+                return false;
             }
         }
-        for (const c of ["index.js", "index.cjs", "index.json"]) {
-            const i = path.join(f, c);
-            if (isFile(i)) return i;
-        }
     }
-    return null;
+    return false;
 }
-// the file of a module that a file in dir requires, or null: relative to dir, else from the node_modules directories
-// above dir, then from the roots that are node_modules directories (as NODE_PATH serves bare names)
-function resolveId(id, dir, roots) {
-    if (id.startsWith("./") || id.startsWith("../") || id.startsWith("/") || id === "." || id === "..") {
-        return tryFile(path.resolve(dir, id));
-    }
-    for (let d = dir; ; ) {
-        if (path.basename(d) !== "node_modules") {
-            const c = tryFile(path.join(d, "node_modules", id));
-            if (c) return c;
-        }
-        const up = path.dirname(d);
-        if (up === d) break;
-        d = up;
-    }
-    for (const r of roots) {
-        if (path.basename(r) === "node_modules") {
-            const c = tryFile(path.join(r, id));
-            if (c) return c;
-        }
-    }
-    return null;
-}
-// the real path of a file inside the roots, or null: the program refuses to load a file outside of them
-function insideRoots(file, roots) {
-    let real;
-    try {
-        real = fs.realpathSync(file);
-    } catch (e) {
-        return null;
-    }
-    for (const r of roots) {
-        if (real === r || real.startsWith(r + path.sep)) {
-            return real;
-        }
-    }
-    return null;
-}
-// the modules that a file requires and the refused builtins that it requires: {deps: [file], refused: [[name, lazy]]}
-function fileInfo(f, roots, memo) {
+// the modules that a file requires and the refused builtins that it requires: {deps: [file], refused: [[name, lazy]],
+// with_client: [[name, lazy]]}; the last are not reached with a client of client_file
+function fileInfo(f, resolver, roots, memo) {
     let info = memo.get(f);
     if (info) {
         return info;
     }
-    info = {deps: [], refused: [], pkg: ""};
+    info = {deps: [], refused: [], with_client: [], pkg: ""};
     memo.set(f, info);
     const nm = f.lastIndexOf(path.sep + "node_modules" + path.sep);
     if (nm >= 0) {
@@ -2508,17 +2463,19 @@ function fileInfo(f, roots, memo) {
     }
     info.text = text;
     for (const [name, lazy] of dependencies) {
-        if (name === DYNAMIC_IMPORT || REFUSED.has(name)) {
+        if (name === DYNAMIC_IMPORT && lazy && isCheckedGaxios(f, roots)) {
+            info.with_client.push([name, lazy]);
+        } else if (name === DYNAMIC_IMPORT || REFUSED.has(name)) {
             info.refused.push([name, lazy]);
         } else if (!OTHER.has(name)) {
-            const r = resolveId(name, path.dirname(f), roots);
-            if (r) {
-                const real = insideRoots(r, roots);
-                if (real) {
-                    info.deps.push(real);
-                } else {
-                    // the program refuses to load it, with the error of a refused builtin (src/restricted-bootstrap.js)
-                    info.refused.push(["loading a file outside of the module\x27s roots (" + name + ")", lazy]);
+            try {
+                info.deps.push(resolver.resolveFile(name, path.dirname(f)));
+            } catch (e) {
+                if (e.builtin) {
+                    // the program refuses to load it, with the error of a refused builtin
+                    info.refused.push([e.builtin, lazy]);
+                } else if (!resolver.isNotFound(e)) {
+                    throw e;
                 }
             }
         }
@@ -2528,17 +2485,22 @@ function fileInfo(f, roots, memo) {
 const ACTION_FILE = /\.(action|trigger)\.c?js$/;
 // the refused builtins in the modules that a module reaches: [package, builtin, lazy]; action files are not followed
 // when skip_actions is set, and are collected in actions instead
-function closure(start, roots, memo, skip_actions, actions) {
+function closure(start, resolver, roots, memo, skip_actions, actions, client) {
     const found = new Map();
     const seen = new Set([start]);
     const queue = [start];
-    while (queue.length) {
-        const info = fileInfo(queue.pop(), roots, memo);
-        for (const [name, lazy] of info.refused) {
-            const key = info.pkg + "\u0000" + name;
+    const with_client = [];
+    const add = (pkg, list) => {
+        for (const [name, lazy] of list) {
+            const key = pkg + "\u0000" + name;
             const old = found.get(key);
-            found.set(key, [info.pkg, name, (old && old[2]) || lazy]);
+            found.set(key, [pkg, name, (old && old[2]) || lazy]);
         }
+    };
+    while (queue.length) {
+        const info = fileInfo(queue.pop(), resolver, roots, memo);
+        add(info.pkg, info.refused);
+        with_client.push([info.pkg, info.with_client]);
         for (const d of info.deps) {
             if (seen.has(d)) {
                 continue;
@@ -2549,6 +2511,11 @@ function closure(start, roots, memo, skip_actions, actions) {
                 continue;
             }
             queue.push(d);
+        }
+    }
+    if (!client || !seen.has(client)) {
+        for (const [pkg, list] of with_client) {
+            add(pkg, list);
         }
     }
     return Array.from(found.values());
@@ -2577,7 +2544,8 @@ function actionNames(file, text) {
     return Array.from(new Set(names));
 }
 // the findings of an app: those of its shared code (its entry, without its actions), and those of each action file
-globalThis.qoreTenantScan = function (entry, root_list) {
+// client_file creates the clients of the Google libraries; it is given only for an app of the catalogue of the module
+globalThis.qoreTenantScan = function (entry, root_list, client_file) {
     // the real paths of the roots, as the program compares them
     const roots = [];
     for (const r of root_list) {
@@ -2586,6 +2554,9 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         } catch (e) {
         }
     }
+    // finds the files as the restricted program does: the program has the same resolver
+    const resolver = makeResolver(fs, path, roots, denied);
+    const client = client_file ? resolver.insideRoots(client_file) : null;
     const memo = new Map();
     const action_files = [];
     let start = entry;
@@ -2596,13 +2567,13 @@ globalThis.qoreTenantScan = function (entry, root_list) {
     } catch (e) {
         return JSON.stringify({shared: [], actions: []});
     }
-    const real_start = insideRoots(start, roots) || start;
-    const shared = closure(real_start, roots, memo, true, action_files);
+    const real_start = resolver.insideRoots(start) || start;
+    const shared = closure(real_start, resolver, roots, memo, true, action_files, client);
     const actions = [];
     for (const af of action_files) {
-        const info = fileInfo(af, roots, memo);
+        const info = fileInfo(af, resolver, roots, memo);
         actions.push({file: path.basename(af), names: actionNames(af, info.text || ""),
-            findings: closure(af, roots, memo, false, null)});
+            findings: closure(af, resolver, roots, memo, false, null, client)});
     }
     return JSON.stringify({shared: shared, actions: actions});
 };

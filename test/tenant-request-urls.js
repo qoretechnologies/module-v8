@@ -4,7 +4,7 @@
 // The requests of tenant-request-urls.qtest: the test runs them in a tenant's program and in an unrestricted program,
 // where they are Node.js's own, and compares what the server gets; the server answers with the request's target
 (() => {
-    const viaFetch = async (url) => (await fetch(url)).text();
+    const viaFetch = async (url, opts) => (await fetch(url, opts)).text();
     const viaHttp = (...args) => new Promise((resolve, reject) => {
         const r = require("http").request(...args, (res) => {
             let text = "";
@@ -169,6 +169,14 @@
             // the server answers after the time limit of the call
             "late": {
                 "redirect": url("/late"),
+            },
+            // the body of the request is a stream without an end: one that waits, and one that gives nothing
+            "waiting": {
+                "stream": () => viaFetch(o + "/x", {"method": "POST", "body": new (require("stream").PassThrough)()}),
+            },
+            "empty": {
+                "stream": () => viaFetch(o + "/x", {"method": "POST",
+                    "body": (async function* () { for (;;) { yield ""; } })()}),
             },
             // no request is made, except the first one of a redirect
             "refused": {

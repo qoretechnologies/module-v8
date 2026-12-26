@@ -1,10 +1,10 @@
-import { Client } from '@microsoft/microsoft-graph-client';
 import {
   TQoreAppActionOption,
   TQoreGetDependentOptionsFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { getTeamsChannelMembersAllowedValues } from './get-channel-member-allowed-values';
 import { getTeamsChannelAddableMembersAllowedValues } from './get-member-allowed-values';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
 export const getTeamsChannelIdDependentOptions: TQoreGetDependentOptionsFunction = async (
   context
@@ -25,11 +25,7 @@ export const getTeamsChannelIdDependentOptions: TQoreGetDependentOptionsFunction
     );
   }
 
-  const client = Client.initWithMiddleware({
-    authProvider: {
-      getAccessToken: () => Promise.resolve(token!),
-    },
-  });
+  const client = createMicrosoftGraphClient(token!);
 
   const channelInfo = await client.api(`/teams/${teamId}/channels/${channelId}`).get();
 

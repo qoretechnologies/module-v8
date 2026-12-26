@@ -1,7 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { WEBFLOW_APP_NAME, WebflowError } from '../constants';
-import { createWebflowClient } from '../helpers/constants';
+import { createWebflowClient, webflowWrite } from '../helpers/constants';
 
 const action = 'publish_site';
 const options = {
@@ -44,10 +44,16 @@ const publishSite = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const client = createWebflowClient(token);
 
-      const response = await client.sites.publish(site, {
-        ...(customDomains?.length && { customDomains }),
-        publishToWebflowSubdomain: publishToWebflowSubdomain || false,
-      });
+      const response = await webflowWrite((once) =>
+        client.sites.publish(
+          site,
+          {
+            ...(customDomains?.length && { customDomains }),
+            publishToWebflowSubdomain: publishToWebflowSubdomain || false,
+          },
+          once
+        )
+      );
 
       return response;
     } catch (error) {

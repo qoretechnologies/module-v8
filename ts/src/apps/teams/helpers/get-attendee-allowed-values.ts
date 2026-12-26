@@ -1,9 +1,9 @@
-import { Client } from '@microsoft/microsoft-graph-client';
 import {
   IQoreAllowedValue,
   TCustomConnOptions,
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
 export const getTeamsAttendeesAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -15,11 +15,7 @@ export const getTeamsAttendeesAllowedValues: TQoreGetAllowedValuesFunction<
     throw new Error('Token is required to get attendees allowed values');
   }
 
-  const client = Client.initWithMiddleware({
-    authProvider: {
-      getAccessToken: () => Promise.resolve(token),
-    },
-  });
+  const client = createMicrosoftGraphClient(token);
 
   const allowedValues: IQoreAllowedValue<string>[] = [];
 

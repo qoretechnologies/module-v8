@@ -1,0 +1,165 @@
+// Copyright 2026 Qore Technologies, s.r.o.
+// SPDX-License-Identifier: MIT
+
+import {
+  checkAnswer,
+  checkRedirectedAnswer,
+  getUnconfirmedError,
+  isReadMethod,
+  isRedirect,
+  isUnconfirmedStatus,
+  UnconfirmedRequestError,
+  wasNeverSent,
+} from './unconfirmed-request';
+
+const MAX_REDIRECTS = 5;
+
+/** What a request for the address of a redirect consists of; the rest of it is the same as in the first request */
+export interface IHop {
+  url: URL;
+  method: string;
+  headers: Headers;
+  body: unknown;
+}
+
+interface IAnswer {
+  status: number;
+  headers: { get: (name: string) => string | null };
+}
+
+/** The headers that describe a body, as in the standard of fetch() */
+const BODY_HEADERS = [
+  'content-encoding',
+  'content-language',
+  'content-length',
+  'content-location',
+  'content-type',
+];
+
+/** The same scheme, name and port; or a change from http to https, each with its default port */
+const isSameHost = (from: URL, to: URL): boolean =>
+  !to.username &&
+  !to.password &&
+  (to.origin === from.origin ||
+    (from.protocol === 'http:' &&
+      to.protocol === 'https:' &&
+      to.hostname === from.hostname &&
+      !from.port &&
+      !to.port));
+
+const isStream = (body: any): boolean =>
+  !!body &&
+  typeof body === 'object' &&
+  (typeof body.pipe === 'function' ||
+    typeof body.getReader === 'function' ||
+    typeof body[Symbol.asyncIterator] === 'function');
+
+/**
+ * Gives the request that follows a redirect, with the method and the body as in the standard of fetch().
+ *
+ * @return nothing if the redirect is not followed: it has no valid address, it leads to another host, which must get
+ * neither the login nor the body, or the body is a stream that was already sent
+ */
+export const getNextHop = ({ status, headers }: IAnswer, last: IHop): IHop | undefined => {
+  const location = headers.get('location');
+  let url: URL;
+  try {
+    url = new URL(location ?? '', last.url);
+  } catch {
+    return undefined;
+  }
+  if (!location || !isSameHost(last.url, url)) {
+    return undefined;
+  }
+  const method = last.method.toUpperCase();
+  if (
+    (status === 303 && !isReadMethod(method)) ||
+    ([301, 302].includes(status) && method === 'POST')
+  ) {
+    const rest = new Headers(last.headers);
+    BODY_HEADERS.forEach((name) => rest.delete(name));
+
+    return { url, method: 'GET', headers: rest, body: undefined };
+  }
+
+  return isStream(last.body) ? undefined : { ...last, url };
+};
+
+/**
+ * Sends a request that writes and follows redirects at the same host.  The libraries do not tell if an error came
+ * after a redirect, that is, if the service had the request: here it is known, as each request is sent by itself.
+ *
+ * An error after the first answer always says that the request may have been carried out, as does a redirect that is
+ * not followed.  The caller's time limit must be one for all requests.
+ *
+ * @param first the first request
+ * @param send sends one request and follows no redirect
+ */
+export const sendAndFollow = async <T extends IAnswer>(
+  first: IHop,
+  send: (hop: IHop) => Promise<T>
+): Promise<T> => {
+  let hop = first;
+  for (let redirects = 0; ; ++redirects) {
+    let answer: T;
+    try {
+      answer = await send(hop);
+    } catch (error) {
+      if (!redirects && wasNeverSent(error)) {
+        throw error;
+      }
+      throw getUnconfirmedError(error, undefined, redirects > 0);
+    }
+    const { status } = answer;
+    if (isRedirect(status) && redirects < MAX_REDIRECTS) {
+      const next = getNextHop(answer, hop);
+      if (next) {
+        hop = next;
+        continue;
+      }
+    }
+    if (isUnconfirmedStatus(status)) {
+      throw new UnconfirmedRequestError(status);
+    }
+    if (redirects) {
+      checkRedirectedAnswer(status, hop.method);
+    }
+
+    return answer;
+  }
+};
+
+/**
+ * fetch() for a client library: a request that writes and that the service did not confirm ends with the error that
+ * says so.  Only here it is known if a request was sent, and what the status of its answer is: an error of a library
+ * can also come from its own checks, or from an answer that it cannot read.
+ */
+export const fetchConfirmed: typeof fetch = async (url, init) => {
+  if (isReadMethod(init?.method)) {
+    return fetch(url, init);
+  }
+  const first = {
+    url: new URL(url instanceof Request ? url.url : url),
+    method: init!.method!,
+    headers: new Headers(init!.headers),
+    body: init!.body,
+  };
+  const response = await sendAndFollow(first, async ({ url: target, method, headers, body }) => {
+    const answer = await fetch(target.href, {
+      ...init,
+      method,
+      headers,
+      body: body as BodyInit,
+      redirect: 'manual',
+    });
+    if (isRedirect(answer.status)) {
+      // frees the connection
+      await answer.body?.cancel();
+    }
+
+    return answer;
+  });
+  await checkAnswer(response);
+
+  return response;
+};
