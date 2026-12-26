@@ -4,7 +4,7 @@
     SPDX-License-Identifier: MIT
 */
 
-#! What actions of the catalogue send if an amount or a text is not given
+#! What actions of the catalogue send if an amount, a text or a column is not given
 /** Each action is called as a workflow calls it, by the host and by a tenant's program: the type of the request is read
     with the options as the context, then the request is made, and the server on the loopback interface records it.
     Set QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT to the built catalogue (ts/dist/index.js) to run the test.
@@ -34,11 +34,23 @@ class ServiceHandler inherits AbstractHttpRequestHandler {
     private {
         Mutex m();
         list<hash<auto>> requests = ();
+        #! The row of the database behind the Supabase requests
+        hash<auto> row = SavedRow;
+    }
+
+    public {
+        #! A row whose columns no longer have their default values
+        const SavedRow = {"id": 1, "name": "old", "status": "done", "amount": 7};
+        #! The values that the database gives the columns of a new row
+        const RowDefaults = {"status": "new", "amount": 5};
     }
 
     hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
         # QuickBooks requests have an ID of their own
         string path = regex_subst(cx.raw_path, "[?&]requestid=[^&]+", "");
+        if (path =~ /baserow|supabase|azure/) {
+            return makeResponse(200, make_json(answer(hdr.method, path, body)), {"Content-Type": MimeTypeJson});
+        }
         if (hdr.method == "GET") {
             return makeResponse(200, make_json(path =~ /issue/ ? {"id": "1", "fields": {"description":
                 path =~ /A-2/ ? Document : NOTHING}} : {"Bill": {"Id": "1", "SyncToken": "0"}}),
@@ -53,6 +65,68 @@ class ServiceHandler inherits AbstractHttpRequestHandler {
             ? makeResponse(204)
             : makeResponse(path =~ /comment$|worklog/ ? 201 : 200, make_json({"id": "1", "Bill": {"Id": "1"}}),
                 {"Content-Type": MimeTypeJson});
+    }
+
+    #! Answers the requests of the apps whose columns come from the service
+    private auto answer(string method, string path, *data body) {
+        *string text = body ? binary_to_string(binary(body), "UTF-8") : NOTHING;
+        if (method !~ /^(GET|OPTIONS)$/) {
+            AutoLock al(m);
+            requests += {"request": method + " " + regex_subst(path, "[?].*", ""), "body": parse_json(text)};
+        }
+        if (method == "OPTIONS") {
+            return {"count": 4, "value": (
+                location("e81700f7-3be2-46de-8624-2eb35882fcaa", "ResourceAreas", "") + {"area": "Location",
+                    "routeTemplate": "_apis/{resource}/{areaId}"},
+                location("72c7ddf8-2cdc-4f60-90cd-ab71c14a399b", "workItems", "{id}"),
+                location("b51fd764-e5c2-4b9b-aaf7-3395cf4bdd94", "fields", "{fieldNameOrRefName}"),
+                location("7c8d7a76-4a09-43e8-b5df-bd792f4ac6aa", "workItemTypes", "{type}"),
+            )};
+        }
+        switch (path) {
+            case =~ /database\/fields/:
+                return ({"id": 1, "name": "Name", "type": "text", "primary": True, "text_default": ""},
+                    {"id": 2, "name": "Status", "type": "text", "text_default": "new"},
+                    {"id": 3, "name": "Amount", "type": "number", "number_default": "0"},
+                    {"id": 4, "name": "Paid", "type": "boolean", "boolean_default": False});
+            case =~ /supabase.*rest\/v1\/([?]|$)/:
+                # "amount" has a default value and must not be null
+                return {"definitions": {"t": {"required": ("id", "amount"), "properties": {
+                    "id": {"type": "integer"}, "name": {"type": "string"},
+                    "status": {"type": "string", "default": "new"}, "amount": {"type": "integer", "default": 5}}}}};
+            case =~ /supabase/: {
+                # as the database does it: the columns that are sent are written; a new row has the default values of
+                # the others, and a row that exists keeps its values
+                AutoLock al(m);
+                hash<auto> sent = parse_json(text)[0];
+                row = (sent.id == row.id ? row : RowDefaults) + sent;
+                return row;
+            }
+            case =~ /ResourceAreas/i:
+                return {"count": 0, "value": ()};
+            case =~ /wit\/fields/i:
+                return {"count": 2, "value": (field("Title"), field("State"))};
+            case =~ /wit\/workItemTypes/i:
+                return {"name": "Task", "fields": ({"name": "Title", "referenceName": "System.Title"},
+                    {"name": "State", "referenceName": "System.State", "defaultValue": "New"})};
+        }
+        return {"id": 1, "fields": {"System.WorkItemType": "Task", "System.Title": "t", "System.State": "Closed"}};
+    }
+
+    private static hash<auto> field(string name) {
+        return {"name": name, "referenceName": "System." + name, "type": 0, "readOnly": False};
+    }
+
+    private static hash<auto> location(string id, string name, string last) {
+        return {"id": id, "area": "wit", "resourceName": name, "routeTemplate": "{project}/_apis/{area}/" + name + "/"
+            + last, "resourceVersion": 3, "minVersion": "1.0", "maxVersion": "7.2", "releasedVersion": "7.1"};
+    }
+
+    #! Returns the row of the database and sets it back
+    hash<auto> takeRow() {
+        AutoLock al(m);
+        on_exit row = SavedRow;
+        return row;
     }
 
     list<hash<auto>> take() {
@@ -83,6 +157,23 @@ class ActionDefaultsTest inherits QUnit::Test {
                 "dir": "jira",
                 "actions": ("addComment", "updateComment", "addWorklog", "editIssue"),
                 "opts": {"token": "made-up", "cloud_id": "c", "ssl_verify_cert": False},
+            },
+            "Baserow": {
+                "dir": "baserow",
+                "actions": ("create_row", "update_row"),
+                "opts": {"token": "made-up", "url": "https://api.baserow.io"},
+            },
+            "Supabase": {
+                "dir": "supabase",
+                "actions": ("upsert_row",),
+                "opts": {"token": "made-up", "projectId": "madeup"},
+            },
+            "AzureDevOps": {
+                "dir": "azure-devops",
+                "actions": ("update_work_item",),
+                "opts": {"token": "made-up", "organization": "o"},
+                # its library needs the file system, which a tenant's program does not have
+                "host": True,
             },
         };
 
@@ -183,6 +274,36 @@ class ActionDefaultsTest inherits QUnit::Test {
             {"app": "Jira", "action": "editIssue", "name": "an empty description that is given",
                 "opts": {"issueIdOrKey": "A-2", "fields": {"description": Empty}},
                 "request": "PUT /rest/api/3/issue/A-2", "body": {"fields": {"description": Empty}}},
+
+            {"app": "Baserow", "action": "update_row", "name": "one column",
+                "opts": {"table": 7, "row": 1, "data": {"Name": "n"}},
+                "request": "PATCH /api.baserow.io/api/database/rows/table/7/1/", "body": {"Name": "n"}},
+            {"app": "Baserow", "action": "update_row", "name": "a column with its default value",
+                "opts": {"table": 7, "row": 1, "data": {"Status": "new", "Paid": False}},
+                "request": "PATCH /api.baserow.io/api/database/rows/table/7/1/",
+                "body": {"Status": "new", "Paid": False}},
+            {"app": "Supabase", "action": "upsert_row", "name": "one column of a row that exists",
+                "opts": {"tableName": "t", "values": {"id": 1, "name": "n"}},
+                "request": "POST /madeup.supabase.co/rest/v1/t", "body": ({"id": 1, "name": "n"},),
+                "row": {"id": 1, "name": "n", "status": "done", "amount": 7}},
+            {"app": "Supabase", "action": "upsert_row", "name": "one column of a new row",
+                "opts": {"tableName": "t", "values": {"id": 2, "name": "n"}},
+                "request": "POST /madeup.supabase.co/rest/v1/t", "body": ({"id": 2, "name": "n"},),
+                "row": {"id": 2, "name": "n", "status": "new", "amount": 5}},
+            {"app": "Supabase", "action": "upsert_row", "name": "a column with its default value",
+                "opts": {"tableName": "t", "values": {"id": 1, "status": "new"}},
+                "request": "POST /madeup.supabase.co/rest/v1/t", "body": ({"id": 1, "status": "new"},),
+                "row": {"id": 1, "name": "old", "status": "new", "amount": 7}},
+            {"app": "AzureDevOps", "action": "update_work_item", "name": "only the title",
+                "opts": {"project": "p", "itemId": 1, "properties": {"System.Title": "t"}},
+                "request": "PATCH /dev.azure.com/o/p/_apis/wit/workItems/1",
+                "body": ({"op": "add", "path": "/fields/System.Title", "value": "t"},)},
+            {"app": "AzureDevOps", "action": "update_work_item", "name": "a field with its default value",
+                "opts": {"project": "p", "itemId": 1, "properties": {"System.Title": "t", "System.State": "New"}},
+                "missing_without": "unsupported fields in value: \\[\"System.State\"\\]",
+                "request": "PATCH /dev.azure.com/o/p/_apis/wit/workItems/1",
+                "body": ({"op": "add", "path": "/fields/System.Title", "value": "t"},
+                    {"op": "add", "path": "/fields/System.State", "value": "New"})},
         );
 
         #! An app of the catalogue under a name and with a server of its own, and only the actions of the test
@@ -397,7 +518,7 @@ auto sub action(object conn, string name, auto opts, bool with_context) {
     }
 
     private callTest(hash<auto> call) {
-        foreach string name in ("host", "7-a") {
+        foreach string name in (Apps{call.app}.host ? ("host",) : ("host", "7-a")) {
             foreach bool with_context in (True, False) {
                 string label = sprintf("%s, %s the options' context", name == "host" ? "the host" : "a tenant",
                     with_context ? "with" : "without");
@@ -409,12 +530,17 @@ auto sub action(object conn, string name, auto opts, bool with_context) {
                     error = ex;
                 }
                 list<hash<auto>> requests = service.take();
-                if (call.missing) {
-                    assertRegex(call.missing, error.desc ?? "no error", label + ": the error names the option");
+                # without the options' context the action has only the columns that it declares itself
+                *string refusal = with_context ? call.missing : (call.missing_without ?? call.missing);
+                if (refusal) {
+                    assertRegex(refusal, error.desc ?? "no error", label + ": the error names the option");
                     assertEq((), requests, label + ": nothing is sent");
                 } else {
                     assertNothing(error ? error.err + ": " + error.desc : NOTHING, label);
                     assertEq(({"request": call.request, "body": call.body},), requests, label);
+                    if (call.row) {
+                        assertEq(call.row, service.takeRow(), label + ": the row in the database");
+                    }
                 }
             }
         }
