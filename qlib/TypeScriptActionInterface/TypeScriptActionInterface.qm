@@ -245,10 +245,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       resolution and for each redirect; the host can refuse more with
       @ref TypeScriptActionInterface::TenantActionRunner::setEgressPolicy() "setEgressPolicy()" and meter the bytes
       with @ref TypeScriptActionInterface::TenantActionRunner::setEgressMeter() "setEgressMeter()"
-    - a redirect to another origin (scheme, host or port) is made without the request's credentials: the headers that
+    - a redirect of a request of the program to another origin (scheme, host or port) is made without the headers that
       @ref Qore::HTTPClient::isOriginBoundHeader() "HTTPClient::isOriginBoundHeader()" names (\c Authorization,
       \c Cookie, \c X-Api-Key and headers whose names contain \c token, \c secret, \c api-key, \c apikey, \c password
-      or \c auth) and \c Proxy-Authorization are removed for the rest of the redirects; a credential in a header with
+      or \c auth) and without \c Proxy-Authorization, also for the rest of the redirects; a credential in a header with
       another name is sent on: use <tt>redirect: "manual"</tt> for it
     - a redirect that would repeat the request's body at another origin (the status 307 or 308, or 301 or 302 for
       another method than \c POST) is an error, as a body can carry credentials too
@@ -352,12 +352,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
 
     @section typescriptactioninterface_connection_owner The Owner of a Connection
 
-    Calls for a tenant's connection are always made in the tenant's context, by
+    The record searches, dynamic options and types, event functions and the post-auth function of a tenant's connection
+    are called in the tenant's context, by
     @ref TypeScriptActionInterface::TenantActionRunner "TenantActionRunner": the calls of sandboxed code, and the calls
     of trusted code for a connection that the host's resolver
     (@ref TypeScriptActionInterface::TenantActionRunner::setTenantContextResolver() "setTenantContextResolver()") gives
-    a tenant context.  They are never given to the process server, and their results are not kept in the caches that
-    the calls for other connections use.  The host's own connections use the process server and the caches.  If the
+    a tenant context.  These calls are never given to the process server, and their results are not kept in the caches
+    that the calls for other connections use.  The host's own connections use the process server and the caches.  If the
     resolver raises an exception, the call is not made and the exception is raised to the caller.  A tenant's event
     actions are refused (see @ref typescriptactioninterface_tenants).
 
@@ -600,10 +601,10 @@ rest_modifiers: {
       Craft, NocoDB and SeaTable apps and to any app that has this option and no post-auth function; without the
       option, a connection uses the app's own server.  This applies to connections that are stored with the option
       \c url; the form for new connections does not store it yet.
-    - calls for a tenant's connection are always made in the tenant's context: record searches, dynamic options and
-      types, event functions and the post-auth function that is called while a connection is created; a host with a
+    - the record searches, dynamic options and types and event functions of a tenant's connection, and the post-auth
+      function that is called while it is created, are called in the tenant's context; a host with a
       tenant context resolver gives the configuration of every connection of an app the key \c sandboxed, and that of a
-      tenant's also \c group_namespace; the resolver gets the connection itself, and the calls for a tenant's connection
+      tenant's also \c group_namespace; the resolver gets the connection itself, and these calls
       are made only for the tenant that the resolver gave when the connection was created
       (see @ref typescriptactioninterface_connection_owner)
     - if the host has a tenant context resolver, an error is logged once for each connection that is used without a
@@ -615,17 +616,17 @@ rest_modifiers: {
       QuickBooks apps check the form of the account values, and a Zoho CRM connection takes the data center by the
       code that Zoho's answer names, such as \c "us"
       (see @ref typescriptactioninterface_oauth2_answer)
-    - the REST schema of an app is published for the whole process when the app is registered, so that the options and
-      the request types of the app's actions are complete for every caller also after code in a sandbox read them first;
+    - the REST schema of an app is published for the whole process when the app is registered, and not only for the code
+      that reads the options and the request types of the app's actions first, also if this is code in a sandbox;
       an app that is registered on its first use is registered as the module's own code, whoever uses it first
       (<a href="https://github.com/qoretechnologies/qore/issues/9872">issue 9872</a>)
     - an app that is removed and registered again under the same name has the request types of its new REST schema;
       before, the types of the removed app could stay
-    - the request type of an action with a REST schema is built once for every caller also when code in a sandbox reads
+    - the request type of an action with a REST schema is kept for the whole process also when code in a sandbox reads
       it first; before, each connection of such code built the type again until trusted code had read it
       (<a href="https://github.com/qoretechnologies/qore/issues/9872">issue 9872</a>)
-    - the first use of an action registers the action for every caller, whoever uses it first; code in a sandbox can use
-      the other actions of an app when one of them cannot be registered
+    - an action that is registered on its first use is registered for the whole process, whoever uses it first;
+      code in a sandbox can use the other actions of an app when one of them cannot be registered
     - an app whose registration is cancelled can be used afterwards
     - @ref TypeScriptActionInterface::TypeScriptActionInterface::initApp() "initApp()" with the app's actions
       can be called while another thread uses the app for the first time; for an app that is initialized already, it now
@@ -635,10 +636,10 @@ rest_modifiers: {
       that reads it is cancelled) is an error for that reader, and the next reader builds it again; before, the action
       had no such type from then on, so that a request could be sent without its fields and without an error
       (<a href="https://github.com/qoretechnologies/qore/issues/9872">issue 9872</a>)
-    - a redirect of a tenant's request to another origin is made without the request's credentials, a \c HEAD request
-      stays one after a redirect with the status 303, and the \c fetch() option <tt>redirect: "error"</tt> is applied
-      (see @ref typescriptactioninterface_tenants); a redirect from \c http:// to \c https:// at the same host, with the
-      default ports, keeps them
+    - a redirect of a request of a tenant's program to another origin is made without the headers that are named at
+      @ref typescriptactioninterface_tenants, such as \c Authorization and \c Cookie; a redirect from \c http:// to
+      \c https:// at the same host, with the default ports, keeps them.  A \c HEAD request stays one after a redirect
+      with the status 303, and the \c fetch() option <tt>redirect: "error"</tt> is applied
     - a redirect that would repeat the body of a tenant's request at another origin is an error, except one from
       \c http:// to \c https:// at the same host, with the default ports (see @ref typescriptactioninterface_tenants)
     - a relative redirect of a tenant's request goes to the path relative to the one that was redirected, where it went to
@@ -693,11 +694,10 @@ rest_modifiers: {
     - The functions of an action's \c override_options (allowed values, allowed values of list elements, default
       values, dynamic types and dependent options) are registered with the action, as those of its \c options are, and
       the programs of tenants and of the in-process pool have them.  Once the action is registered, sandboxed code
-      gets their values also if no other code has read the type of the action, except for an action that overrides a
-      field inside an option of the REST schema (\c "from.id"); such a call failed with \c TS-TENANT-ERROR or
-      \c ASYNC-CALL-ERROR, as the functions were registered only when the type was read.  Fields with the same name in
-      two override options (\c "from.kind" and \c "to.kind", or in the types of two options) use their own functions,
-      where both used those of the last one
+      gets their values also if no other code has read the type of the action; such a call failed with
+      \c TS-TENANT-ERROR or \c ASYNC-CALL-ERROR, as the functions were registered only when the type was read.  Fields
+      with the same name in two override options (\c "from.kind" and \c "to.kind", or in the types of two options)
+      use their own functions, where both used those of the last one
       (<a href="https://github.com/qoretechnologies/module-v8/issues/396">issue 396</a>)
     - A new data provider of an action with a REST schema whose type was read before also gives the allowed values of
       list elements, the default values by the name of the option and the dependent options of \c override_options,
