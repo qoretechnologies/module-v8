@@ -928,10 +928,6 @@ rest_modifiers: {
       action do
     - Zoom: the times of a meeting or webinar that is created or updated are sent in UTC with "Z"; they were sent with
       the offset of the server's time zone, a form that Zoom does not document
-    - if a server redirects an app's request to another server, the request is sent there without the login of the
-      connection, so the app can report that the login was refused (401), and a request that writes data is refused with
-      an error that asks for the final address: in both cases, enter the final address in the connection; see
-      @ref typescriptactioninterface_redirects
     - if a server redirects a request that an app's functions make to another server, the request is sent there without
       the login of the connection, so the app can report that the login was refused (401), and a request whose body
       would be sent again there is refused with an error that asks for the final address: in both cases, enter the final
