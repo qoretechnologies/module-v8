@@ -1,6 +1,5 @@
 import { TAllowedPaths } from '@qoretechnologies/ts-toolkit';
 import { getJiraCommentIdAllowedValues } from './helpers/get-comment-id-allowed-values';
-import { getJiraIssueDescriptionDefaultValue } from './helpers/get-default-description-value';
 import { getJiraFieldIdAllowedValues } from './helpers/get-field-id-allowed-values';
 import { getJiraIssueIdAllowedValues } from './helpers/get-issue-id-allowed-values';
 import {
@@ -12,6 +11,7 @@ import { getJiraProjectIdAllowedValues } from './helpers/get-project-id-allowed-
 import { getJiraProjectTemplateKeyAllowedValues } from './helpers/get-project-template-key-allowed-values';
 import { getJiraUserIdAllowedValues } from './helpers/get-user-id-allowed-values';
 import { getJiraWorklogIdAllowedValues } from './helpers/get-worklog-id-allowed-values';
+import { omitJiraDescriptionWithoutValue } from './helpers/omit-description-without-value';
 import { jiraDocumentFormatOption } from './options/jira-document.option';
 
 export const JIRA_APP_NAME = 'Jira';
@@ -186,6 +186,7 @@ export const JIRA_ALLOWED_PATHS: TAllowedPaths = {
       },
     },
     PUT: {
+      request_data_converter: omitJiraDescriptionWithoutValue,
       override_options: {
         issueIdOrKey: {
           allowed_values_creatable: true,
@@ -210,7 +211,6 @@ export const JIRA_ALLOWED_PATHS: TAllowedPaths = {
                   type: 'hash',
                   fields: jiraDocumentFormatOption.type.fields,
                 },
-                get_default_value: getJiraIssueDescriptionDefaultValue,
                 required: false,
               },
               issuetype: {
@@ -318,7 +318,7 @@ export const JIRA_ALLOWED_PATHS: TAllowedPaths = {
           allowed_values_creatable: true,
           get_allowed_values: getJiraCommentIdAllowedValues,
         },
-        body: { ...jiraDocumentFormatOption, required: false },
+        body: jiraDocumentFormatOption,
       },
     },
   },
@@ -329,7 +329,7 @@ export const JIRA_ALLOWED_PATHS: TAllowedPaths = {
           allowed_values_creatable: true,
           get_allowed_values: getJiraIssueIdAllowedValues,
         },
-        comment: jiraDocumentFormatOption,
+        comment: { ...jiraDocumentFormatOption, required: false },
         timeSpent: {
           required_groups: ['worklog_group'],
         },

@@ -21,7 +21,7 @@ type AccountBasedLineItem = TQoreMappedOptions<typeof accountBasedLineItems>['li
 type ItemBasedLineItem = TQoreMappedOptions<typeof itemBasedLineItems>['line_items'][number];
 
 const lineItemsCommonOptions = {
-  amount: { required: true, type: 'number', default_value: 1 },
+  amount: { required: true, type: 'number' },
   description: {
     type: 'string',
     required: false,

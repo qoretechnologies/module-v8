@@ -76,7 +76,6 @@ export const NETSUITE_SIMPLIFIED_SALES_ORDER_ALLOWED_PATHS = {
                 amount: {
                   type: 'number',
                   required: true,
-                  default_value: 1,
                 },
                 quantity: {
                   type: 'number',

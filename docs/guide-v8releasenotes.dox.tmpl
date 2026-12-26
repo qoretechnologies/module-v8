@@ -27,6 +27,16 @@
         says what was changed before;
         "delete meeting" ends with an error if the service didn't confirm the deletion; for a deletion that it refused,
         \c success is still \c false
+    - @b Behaviour @b change: an amount or a text that is missing is no longer replaced by an example value; a saved flow
+      that relied on the value ends with an error that names the option, and a value that was saved with the flow is
+      sent as before
+      - QuickBooks "create bill" and "update bill", and NetSuite "create sales order (simplified)": a line without an
+        amount is refused; before, it was sent with the amount 1
+      - Jira "add comment" and "update comment": a call without a text is refused, and "add worklog" sends no comment if
+        none is given; before, each sent the text "Hello world"
+      - Jira "edit issue": the description is sent only if it is given; before, an edit without it replaced the
+        description of the issue by the text "Hello world", so issues that were edited with an older version may have
+        lost their description
     - @ref V8::JavaScriptPromise::wait() "JavaScriptPromise::wait()" runs the promise jobs and \c process.nextTick()
       callbacks that are queued before it waits for an event; before, they could run only after an unrelated event,
       such as the end of the call's own timer; an exception that such a callback throws and that nothing catches is
