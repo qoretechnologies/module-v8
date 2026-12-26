@@ -1467,6 +1467,10 @@
           "source": "Whether to use the PayPal sandbox or production environment",
           "message": "Určuje, či sa má použiť sandboxové prostredie alebo produkčné prostredie PayPal"
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBheXBhbA.option.ZW52aXJvbm1lbnQ.desc": {
+          "source": "Choose Production for live payments or Sandbox for tests; there is no default value, and a connection without one is refused.",
+          "message": "Zvoľte Výrobné prostredie pre skutočné platby alebo Sandbox pre testy; predvolená hodnota neexistuje a pripojenie bez hodnoty sa odmietne."
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBheXBhbA.option.ZW52aXJvbm1lbnQ.allowed_values.c3RyaW5nOmFwaS1t.display_name": {
           "source": "Production",
           "message": "Výrobné prostredie"

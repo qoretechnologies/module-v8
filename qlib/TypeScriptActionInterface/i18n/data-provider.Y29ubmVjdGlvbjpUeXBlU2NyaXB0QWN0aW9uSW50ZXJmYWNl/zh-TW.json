@@ -1467,6 +1467,10 @@
           "source": "Whether to use the PayPal sandbox or production environment",
           "message": "是否使用 PayPal 沙盒環境或生產環境"
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBheXBhbA.option.ZW52aXJvbm1lbnQ.desc": {
+          "source": "Choose Production for live payments or Sandbox for tests; there is no default value, and a connection without one is refused.",
+          "message": "實際付款請選擇生產環境，測試請選擇沙盒；沒有預設值，沒有值的連線會被拒絕。"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBheXBhbA.option.ZW52aXJvbm1lbnQ.allowed_values.c3RyaW5nOmFwaS1t.display_name": {
           "source": "Production",
           "message": "生產環境"

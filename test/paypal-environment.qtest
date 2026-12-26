@@ -1,0 +1,98 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# A PayPal connection uses the servers that are stored with it: without a stored environment the connection is
+# refused with an error that names the option, so that neither an action, a trigger, its token nor its connection test
+# reaches PayPal's production servers unless they were chosen (qoretechnologies/qore#10113).  No request is sent: the
+# addresses are checked where the connection makes them.
+%modern
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%exec-class PayPalEnvironmentTest
+
+class PayPalEnvironmentTest inherits QUnit::Test {
+    public {
+        const App = "PayPal";
+
+        #! the credentials of the connections; no request is sent with them
+        const Opts = {
+            "oauth2_client_id": "fixture-id",
+            "oauth2_client_secret": "fixture-secret",
+            "token": "fixture-token",
+        };
+    }
+
+    constructor() : QUnit::Test("PayPal environment", "1.0", \ARGV) {
+        if (hasCatalogue()) {
+            addTestCase("a connection without an environment is refused", \missingTest());
+            addTestCase("a connection with an environment that is not a value is refused", \emptyTest());
+            addTestCase("a connection uses the servers of its environment", \storedTest());
+            addTestCase("the option has no default value", \optionTest());
+        } else {
+            addTestCase("PayPal environment", sub () {
+                testSkip("set QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT=ts/dist/index.js to run this test");
+            });
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        if (hasCatalogue()) {
+            TypeScriptActionInterface::initApp(App, True);
+        }
+    }
+
+    private static bool hasCatalogue() {
+        *string script = ENV.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT;
+        return script.val() && is_file(script);
+    }
+
+    private TypeScriptAppRestConnection connection(*hash<auto> opts) {
+        return new TypeScriptAppRestConnection({
+            "name": "paypal-environment-" + get_random_string(6),
+            "desc": "PayPal environment test",
+            "url": "tsrest-paypal://",
+            "opts": Opts + opts,
+        });
+    }
+
+    missingTest() {
+        # the connection test, a custom API call, the token and every action and trigger need the connection
+        assertThrows("CONNECTION-OPTION-ERROR", "missing required options \\[\"environment\"\\]", \connection());
+    }
+
+    emptyTest() {
+        foreach auto value in ("", NULL) {
+            assertThrows("CONNECTION-OPTION-ERROR", "environment", \connection(), {"environment": value},
+                sprintf("%y", value));
+        }
+    }
+
+    storedTest() {
+        foreach hash<auto> i in ({"env": "api-m", "host": "api-m.paypal.com"},
+                {"env": "api-m.sandbox", "host": "api-m.sandbox.paypal.com"}) {
+            TypeScriptAppRestConnection conn = connection({"environment": i.env});
+            hash<auto> opts = conn.getConnectionOptions();
+            # the connection test and a custom API call use the connection's URL
+            assertEq("tsrest-paypal://" + i.host, conn.url, i.env);
+            assertEq("https://" + i.host, opts.url, i.env);
+            # the token
+            assertEq("https://" + i.host + "/v1/oauth2/token", opts.oauth2_token_url, i.env);
+            # the app's actions and triggers build their requests from this value
+            assertEq(i.env, opts.environment, i.env);
+            assertEq(i.env, conn.getRealOptions().environment, i.env);
+        }
+    }
+
+    optionTest() {
+        hash<ConnectionSchemeInfo> info = ConnectionSchemeCache::getScheme("tsrest-paypal");
+        assertFalse(exists info.options.environment.default_value);
+        assertEq(("api-m", "api-m.sandbox"), map $1.value, info.options.environment.allowed_values);
+        # required options are listed in the scheme, not in the option
+        assertTrue(inlist("environment", info.required_options.split(",")));
+    }
+}

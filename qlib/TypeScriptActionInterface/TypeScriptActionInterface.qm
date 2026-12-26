@@ -398,6 +398,12 @@ rest_modifiers: {
     - an event source of a tenant that is stopped while it waits for the answer to a request gives back its program and
       its place among the tenant's concurrent calls
 
+    @section TypeScriptActionInterface_v1_1_1 TypeScriptActionInterface v1.1.1
+    - the actions of an app are registered one after the other, where each one registered the next inside its own
+      registration, so that an app with many actions needed a large stack and actions could be missing
+    - @ref TypeScriptActionInterface::TypeScriptActionInterface::initAppAction() "initAppAction()" registers only the
+      action that it names; before, it also registered the other pending actions of the app
+
     @section typescriptactioninterfaceupcoming Upcoming release
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
