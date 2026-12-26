@@ -134,6 +134,8 @@ function setenv(vr, value) {
     let hasBody = body !== undefined || copy !== undefined;
     let method = given.method ?? request?.method ?? 'GET';
     const headers = new Headers(given.headers ?? request?.headers);
+    // the argument can be an iterator, which was read here: the first request gets what was read
+    if (given.headers) given.headers = headers;
     let response = await nativeFetch(input, { ...given, redirect: 'manual' });
     let url = new URL(request ? request.url : input);
     for (let count = 0; ; ++count) {

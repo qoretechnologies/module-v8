@@ -27,8 +27,17 @@ const makeBody = (text, kind) => {
         default: return text;
     }
 };
+// the headers in the form in which an app can give them: an iterator can be read once
+const makeHeaders = (headers, form) => {
+    switch (form) {
+        case "entries of a Map": return new Map(Object.entries(headers)).entries();
+        case "entries of a Headers object": return new Headers(headers).entries();
+        default: return headers;
+    }
+};
 const viaFetch = (f, make) => async (r) => {
-    const init = {"method": r.method, "headers": r.headers, "body": makeBody(r.body, r.kind), ...r.init};
+    const init = {"method": r.method, "headers": makeHeaders(r.headers, r.form), "body": makeBody(r.body, r.kind),
+        ...r.init};
     if (r.kind && /stream/.test(r.kind)) {
         init.duplex = "half";
     }
@@ -45,6 +54,8 @@ const clients = {
     "fetch": viaFetch((...args) => fetch(...args)),
     "early fetch": viaFetch(earlyFetch),
     "Request": viaFetch((...args) => fetch(...args), true),
+    // the headers of the second argument take the place of those of the Request
+    "Request and init": viaFetch((url, init) => fetch(new Request(url, {"headers": {"X-Replaced": "r"}}), init)),
     "axios": viaAxios((...args) => axios(...args)),
     "early axios": viaAxios((...args) => earlyAxios(...args)),
 };

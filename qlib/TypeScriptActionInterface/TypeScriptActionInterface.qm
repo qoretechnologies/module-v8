@@ -237,7 +237,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       login of the \c auth option of \c axios
     - a request that would repeat its body there (the status 307 or 308, or 301 or 302 for another method than
       \c POST) fails with the message "The service redirected the request to another server. Enter the final address
-      of the service in the connection."
+      of the service in the connection."; with \c fetch(), an empty text is a body too
     - a redirect at the same server is followed with the login and the body.  An answer such as 308 without a
       \c Location is no redirect: the app gets it
     - an app that handles redirects itself, with <tt>redirect: "manual"</tt> or <tt>maxRedirects: 0</tt>, gets each
