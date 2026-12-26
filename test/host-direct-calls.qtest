@@ -195,9 +195,16 @@ class MemberBase inherits OwnBase { constructor() { if (given_conn) { conn = giv
 class MemberAction inherits OwnAction {
     constructor(object fctx) : OwnAction(fctx) { if (given_conn) { conn = given_conn; } }
 }
+sub giveHost(DataProvider::AbstractDataProvider prov, object conn) {
+    prov.setConnection(conn);
+}
 # gives a provider a connection of another class, which has no owner
-sub giveConnection(DataProvider::AbstractDataProvider prov, string url) {
+sub giveOther(DataProvider::AbstractDataProvider prov, string url) {
     prov.setConnection(new RestClient::RestConnection({'name': 'host', 'url': url}));
+}
+object sub copyOther(DataProvider::AbstractDataProvider prov, string url) {
+    return cast<TypeScriptActionInterface::TypeScriptActionDataProviderBase>(prov).copyForConnection(
+        new RestClient::RestConnection({'name': 'host', 'url': url}));
 }
 object sub ownBase(object fctx, *object conn) { given_conn = conn; return new OwnBase(); }
 object sub ownAction(object fctx, *object conn) { given_conn = conn; return new OwnAction(fctx); }
@@ -790,19 +797,24 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
                     sprintf("%s: %s: %s: %s: %y", conn.key, use, h.err, h.desc, h.v));
             }
         }
-        # a provider of the main system to which the workspace gives a connection of another class
-        object changed = provider("function");
-        try {
-            workspace.callFunction("giveConnection", changed, "rest" + url.substr(5));
-            assertTrue(sandbox("a").getUncontrolledApiPolicy());
-            foreach string use in ("callEntry", "call") {
-                hash<auto> h = use == "call" ? main_system.callFunction(use, changed, {})
-                    : main_system.callFunction(use, changed);
-                assertEq("TS-TENANT-ERROR", h.err, sprintf("%s: %s: %y", use, h.desc, h.v));
+        # a workspace gives a provider of the main system neither the main system's connection nor one without an owner
+        foreach string func in ("giveOther", "giveHost") {
+            object changed = provider("function");
+            try {
+                workspace.callFunction(func, changed, func == "giveHost" ? provider("function", "other").getConnection()
+                    : "rest" + url.substr(5));
+                fail(func + ": no error");
+            } catch (hash<ExceptionInfo> ex) {
+                assertEq("TS-TENANT-ERROR", ex.err, func + ": " + ex.desc);
             }
-        } catch (hash<ExceptionInfo> ex) {
-            assertEq("TS-TENANT-ERROR", ex.err, ex.desc);
-            assertFalse(sandbox("a").getUncontrolledApiPolicy());
+            assertEq("host", changed.getConnection().name);
+        }
+        # a copy that the workspace makes with a connection without an owner
+        object copied = workspace.callFunction("copyOther", provider("function"), "rest" + url.substr(5));
+        foreach string use in ("callEntry", "call") {
+            hash<auto> h = use == "call" ? main_system.callFunction(use, copied, {})
+                : main_system.callFunction(use, copied);
+            assertEq("TS-TENANT-ERROR", h.err, sprintf("%s: %s: %y", use, h.desc, h.v));
         }
         assertEq(before, requests());
         # the same calls with a provider of the main system

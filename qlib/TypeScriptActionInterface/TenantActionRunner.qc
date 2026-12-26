@@ -1275,13 +1275,14 @@ public class TenantActionRunner {
         return !TenantActionRunner::isTenantSource(src);
     }
 
-    #! Refuses a connection that restricted code gives a data provider, unless it was created as its own tenant's
+    #! Refuses a connection that a tenant's code gives a data provider, unless it was created as its own tenant's
     /** The provider can be one that the host uses too, whose calls are made for the connection that it has then
 
-        @throw TS-TENANT-ERROR the calling code is restricted, and the connection was not created as its tenant's
+        @throw TS-TENANT-ERROR the calling code is a tenant's (isTenantCode()), and the connection was not created as
+        its tenant's
     */
     static checkGivenConnection(AbstractConnection conn) {
-        if (!SandboxManager::isRestricted()) {
+        if (!TenantActionRunner::isTenantCode()) {
             return;
         }
         *code resolver;

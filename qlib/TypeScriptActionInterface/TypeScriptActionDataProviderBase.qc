@@ -236,7 +236,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         sandboxed or acts for sandboxed code whose sandbox did not create the provider (such as a copy that the module
         made for it, which copyForConnection() gives a connection), with a %Qore library whose setLogger() refuses
         such code (qoretechnologies/qore#6842)
-        @throw TS-TENANT-ERROR the calling code is restricted, and the connection was not created as its tenant's
+        @throw TS-TENANT-ERROR the calling code is a tenant's (TenantActionRunner::isTenantCode()), and the connection
+        was not created as its tenant's
     */
     setConnection(RestConnection conn) {
         TenantActionRunner::checkGivenConnection(conn);

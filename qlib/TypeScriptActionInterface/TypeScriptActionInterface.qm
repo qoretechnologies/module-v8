@@ -455,7 +455,8 @@ TypeScriptAppRestConnection own({"name": "crm", "url": "tsrest-freshdesk://x", "
     \c new, is made only for a tenant's connection too: it is refused (\c TS-TENANT-ERROR) without a connection, and
     with a connection of the host.
 
-    Restricted code can give a data provider only a connection that was created as its own tenant's
+    Restricted code, and code whose sandbox has an isolation domain, can give a data provider only a connection that was
+    created as its own tenant's
     (@ref TypeScriptActionInterface::TypeScriptActionDataProviderBase::setConnection() "setConnection()").
 
     @section typescriptactioninterface_data_terms Data Processing and Billing Declarations
@@ -752,7 +753,8 @@ rest_modifiers: {
 
     @section typescriptactioninterfaceupcoming Upcoming release
     - a connection or a data provider that code whose sandbox has an isolation domain creates is a tenant's, also if the
-      sandbox allows uncontrolled APIs (see @ref typescriptactioninterface_connection_owner)
+      sandbox allows uncontrolled APIs, and such code can give a data provider only a connection of its own tenant (see
+      @ref typescriptactioninterface_connection_owner)
     - the process server and its further child processes are started with the rights of the module, not with those of
       the code whose call needs them: a call of code that may not control processes can start them on demand if the
       code is that of the host's main system.  If the start fails, such code gets the error's code and a fixed text;
