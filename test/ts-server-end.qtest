@@ -191,13 +191,15 @@ class Host {
     }
 }
 
-#! Tests that the process server leaves the signals of the process to the host
+#! Tests that the process server leaves the signals of the process to the host, and that a host that started it ends
 /** The module set handlers for SIGTERM, SIGINT, SIGHUP and SIGUSR2 that replaced the host's, so that the process did
-    not end on these signals
+    not end on these signals, and the thread of the server's master listener kept a program that ended from ending
 */
 class TsServerEndTest inherits QUnit::Test {
     public {
         const Guard = 1m;
+        #! the time of the action that runs when the program ends, in milliseconds: much longer than the guard
+        const CallMs = 1200000;
         #! the signals that the module set handlers for
         const Signals = ("SIGTERM", "SIGINT", "SIGHUP", "SIGUSR2");
         #! the options of each host: the default execution mode and ir
@@ -213,11 +215,17 @@ class TsServerEndTest inherits QUnit::Test {
     }
 
     constructor() : Test("TsServerEndTest", "1.0") {
+        addTestCase("a program that started the server ends at its end", \endTest());
+        addTestCase("a program ends with the exit status that it set", \statusTest());
+        addTestCase("a program that calls exit()", \exitTest());
         addTestCase("the host shut the server down itself", \hostStopTest());
         addTestCase("a second start after the host shut the server down", \secondStartTest());
         addTestCase("the default action of a signal ends the host", \defaultActionTest());
         addTestCase("a handler set before the start of the server", \handlerBeforeTest());
         addTestCase("a handler set after the start of the server", \handlerAfterTest());
+        addTestCase("the program ends while an action runs", \runningCallTest());
+        addTestCase("the program ends while an event function runs", \runningEventTest());
+        addTestCase("the program ends while the server is being started", \startingTest());
         set_return_value(main());
     }
 
@@ -281,25 +289,47 @@ class TsServerEndTest inherits QUnit::Test {
         children.read();
     }
 
+    endTest() {
+        run("no step", ("fifo", "start"), sub (Host host, list<Lifetime> children) {
+            started(host, children[0]);
+            host.expect("handler calls 0");
+            host.expect("end");
+        });
+    }
+
+    statusTest() {
+        run("rc=7", ("fifo", "start", "rc=7"), sub (Host host, list<Lifetime> children) {
+            started(host, children[0]);
+            host.expect("handler calls 0");
+            host.expect("end");
+        }, 7);
+    }
+
+    exitTest() {
+        run("exit=5", ("fifo", "start", "exit=5"), sub (Host host, list<Lifetime> children) {
+            started(host, children[0]);
+            host.expect("handler calls 0");
+        }, 5);
+    }
+
     hostStopTest() {
         run("stop", ("fifo", "start", "stop"), sub (Host host, list<Lifetime> children) {
             started(host, children[0]);
             host.expect("stopped");
             # the children end when the server is shut down, before the program ends
             assertTrue(exists children[0].waitEnd(Guard), "the children end when the host shuts the server down");
+            # the module's own shutdown at the end of the program does nothing then, and raises no error
             host.expect("handler calls 0");
             host.expect("end");
         });
     }
 
     secondStartTest() {
-        run("second start", ("fifo", "start", "stop", "fifo", "start", "stop"),
-                sub (Host host, list<Lifetime> children) {
+        run("second start", ("fifo", "start", "stop", "fifo", "start"), sub (Host host, list<Lifetime> children) {
             started(host, children[0]);
             host.expect("stopped");
             assertTrue(exists children[0].waitEnd(Guard), "the children of the first start end");
             started(host, children[1]);
-            host.expect("stopped");
             host.expect("handler calls 0");
             host.expect("end");
         });
@@ -327,19 +357,69 @@ class TsServerEndTest inherits QUnit::Test {
         }
     }
 
-    #! A handler of the host for the signal is called once, and the host goes on, shuts the server down and ends
+    #! A handler of the host for the signal is called once, and the host goes on and ends at its end
     private handlerTest(string sig, list<string> steps, string when) {
-        run(sprintf("%s, a handler set %s the start", sig, when), steps + ("ready", "signal", "stop"),
+        run(sprintf("%s, a handler set %s the start", sig, when), steps + ("ready", "signal"),
             sub (Host host, list<Lifetime> children) {
                 started(host, children[0]);
                 host.expect("ready");
                 host.proc.sendSignal(NameToSignal{sig});
                 host.write("go");
                 host.expect(sprintf("signal %d", NameToSignal{sig}));
-                host.expect("stopped");
                 host.expect("handler calls 1");
                 host.expect("end");
             });
+    }
+
+    #! The program ends while an action runs in a child, for longer than the test's guard
+    runningCallTest() {
+        string fifo = dir.path + "/running.fifo";
+        if (mkfifo(fifo)) {
+            throw "TEST-ERROR", sprintf("%s: %s", fifo, strerror());
+        }
+        run("an action runs", ("app", "fifo", "start", "run=" + CallMs + "," + fifo),
+            sub (Host host, list<Lifetime> children) {
+                started(host, children[0]);
+                assertRegex("^running [0-9]+$", host.line());
+                host.expect("handler calls 0");
+                host.expect("end");
+                # the call ends with an error when the server is shut down
+                assertRegex("^call: [A-Z-]+: ", host.line());
+            });
+    }
+
+    #! The program ends while an event function runs in a child; it runs until it is stopped
+    runningEventTest() {
+        run("an event function runs", ("app", "fifo", "start", "event"), sub (Host host, list<Lifetime> children) {
+            started(host, children[0]);
+            assertRegex("^event from [0-9]+$", host.line());
+            host.expect("handler calls 0");
+            host.expect("end");
+        });
+    }
+
+    #! The program ends while a start of the server waits for its child, which the test holds
+    /** The module's shutdown at the end waits for the start, and then shuts down the server that it started
+    */
+    startingTest() {
+        string ready = dir.path + "/start-ready.fifo";
+        string release = dir.path + "/start-release.fifo";
+        foreach string fifo in (ready, release) {
+            if (mkfifo(fifo)) {
+                throw "TEST-ERROR", sprintf("%s: %s", fifo, strerror());
+            }
+        }
+        run("a start runs", ("fifo", "start-held=" + ready + "," + release), sub (Host host, list<Lifetime> children) {
+            host.expect("start held");
+            host.expect("handler calls 0");
+            host.expect("end");
+            # the child is released once the program's code has ended
+            File f();
+            f.open2(release, O_RDWR);
+            f.write("1");
+            host.expect("started True");
+            children[0].read();
+        });
     }
 }
 %else

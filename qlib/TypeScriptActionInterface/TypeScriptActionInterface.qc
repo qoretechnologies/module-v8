@@ -1354,6 +1354,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
         @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the server is
         process-wide and runs the calls of every caller
+        @throw TS-SERVER-ERROR the process is ending: the server was shut down when the program ended
     */
     static bool startServer() [dom=PROCESS_CONTROL] {
         # the server is process-wide (qoretechnologies/qore#6749)
@@ -1370,8 +1371,9 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
 
     #! Shuts the server down if it's running
-    /** Does nothing if the server is not running.  A host that ends the process on a signal can call this method from
-        its own signal handler first (see @ref typescriptactioninterface_process_server)
+    /** Does nothing if the server is not running.  The module shuts the server down itself when the program ends; a
+        host that ends the process on a signal can call this method from its own signal handler first (see
+        @ref typescriptactioninterface_process_server)
 
         @param signal ignored; earlier versions of the module set the method up as their signal handler
 

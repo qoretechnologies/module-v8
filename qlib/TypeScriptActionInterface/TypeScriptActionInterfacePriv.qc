@@ -628,6 +628,9 @@ class TsaiProcessState {
         #! On-demand server flag
         static bool on_demand;
 
+        #! Set when the process ends (see exitHook()): the server is not started again
+        static bool process_ending;
+
         #! In-process pool for concurrent access without IPC overhead
         static JavaScriptInProcessPool in_process_server;
 
@@ -873,7 +876,7 @@ class TsaiProcessState {
         if (server) {
             return True;
         }
-        if (on_demand) {
+        if (on_demand && !process_ending) {
             TsaiProcessState::startServerIntern();
             return True;
         }
@@ -884,11 +887,40 @@ class TsaiProcessState {
     #! Starts the process server; must be called with the server lock held
     /** No signal handler is set: the signals of the process are the host's (see
         @ref typescriptactioninterface_process_server).  A child process ends when its host ends, as it sees the end
-        of its command channel
+        of its command channel, and the server is shut down before the library waits for the threads of the process
+        when the program ends (see registerExitHook())
     */
     static startServerIntern() {
+        if (process_ending) {
+            throw "TS-SERVER-ERROR", "the process is ending; the TypeScript action process server cannot be started";
+        }
         server = new JavaScriptThreadProcessPool();
         DataProvider::registerShutdownHandler(server.uniqueHash(), \TsaiProcessState::shutdownServer());
+    }
+
+    #! Registers the exit hook that shuts the process server down; called when the module is initialized
+    /** The server's master listener thread runs until the server is shut down, and the library waits for every
+        thread of the process before the process ends: without the hook, a program that started the server and did not
+        shut it down would never end.  The hook runs before the library waits for the threads
+        (see register_exit_hook())
+    */
+    static registerExitHook() {
+        register_exit_hook(\TsaiProcessState::exitHook());
+    }
+
+    #! Shuts the process server down when the process ends
+    /** The server is not started again afterwards: the exit hooks of the module's other threads, such as the thread
+        that starts failed apps again, can run after this one, and a server started then would keep the process from
+        ending.  A start that is under way when the hook runs holds the server lock, and the hook shuts down the server
+        that it started
+    */
+    private:internal static exitHook() {
+        {
+            sm.lock();
+            on_exit sm.unlock();
+            process_ending = True;
+        }
+        TsaiProcessState::shutdownServer();
     }
 
     #! Shuts the process server down if it's running
