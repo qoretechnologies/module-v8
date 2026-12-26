@@ -1,14 +1,11 @@
 import { youtube } from '@googleapis/youtube';
-import { OAuth2Client } from 'google-auth-library';
+import { createGoogleClient } from '../../../global/google-client';
 
 export const createYouTubeClient = (token: string) => {
-  const auth = new OAuth2Client();
-  auth.setCredentials({ access_token: token });
+  const auth = createGoogleClient(token);
 
   return youtube({
     version: 'v3',
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+    auth,
   });
 };

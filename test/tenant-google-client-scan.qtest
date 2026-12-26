@@ -1,0 +1,199 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+
+%requires FsUtil
+%requires QUnit
+%requires json
+
+%exec-class TenantGoogleClientScanTest
+
+#! The scan of the apps leaves out the import() of one version of gaxios, for the clients of one file only
+/** The module reads its catalogue from the environment when it is initialized, so a child process scans the apps that
+    this test writes: tenant-google-client-scan-child.q
+*/
+class TenantGoogleClientScanTest inherits QUnit::Test {
+    private {
+        #! as in gaxios: import() is reached only without a fetch implementation
+        const Gaxios = "exports.request = async (opts) => opts.fetch || (await import('node-fetch')).default;\n";
+        const GaxiosFile = "build/cjs/src/gaxios.js";
+        const Client = "exports.createGoogleClient = () => require('gaxios');\n";
+        const ClientFile = "global/google-client.js";
+
+        #! each app is an object with a function that loads it, as the scan follows only a require() with a fixed name
+        const Catalogue = "
+const apps = {%s};
+const register = (api, name) => {
+    const action = apps[name]();
+    api.registerApp({name, display_name: name, short_desc: name, desc: name, groups: ['Other'], logo: 'PHN2Zy8+',
+        logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml'});
+    api.registerAction(action);
+    return name;
+};
+exports.actionsCatalogue = {
+    registerAppActions(api) { %s },
+    getNewAppDirs() { return Object.keys(apps); },
+    loadAppFromPath(api, dir) { return register(api, dir.slice(dir.lastIndexOf('/') + 1)); },
+};
+";
+        const Index = "exports.definition = require('./run.action').definition;\n";
+        const Action = "
+%s
+exports.definition = {app: '%s', action: '%s', display_name: 'run', short_desc: 'run', desc: 'run', action_code: 2,
+    api_function: async () => ({})};
+";
+        #! what the action of each app requires
+        const Apps = {
+            "shared-client": "require('../../global/google-client');",
+            "shared-client-direct": "require('../../global/google-client'); require('gaxios');",
+            "no-client": "require('gaxios');",
+            "own-client": "require('./global/google-client');",
+            "other-package": "require('../../global/google-client'); require('other-http');",
+            "nested-package": "require('../../global/google-client'); require('nesting');",
+            "other-file": "require('../../global/google-client'); require('gaxios/build/cjs/src/other');",
+        };
+
+        TmpDir tmp();
+    }
+
+    constructor() : QUnit::Test("TenantGoogleClientScan", "1.0", \ARGV) {
+        addTestCase("the client of the module's catalogue", \catalogueTest());
+        addTestCase("another catalogue with the same files", \scriptTest());
+        addTestCase("the shipped apps get their clients from one file", \sourceTest());
+        set_return_value(main());
+    }
+
+    private static writeFile(string file, string content) {
+        mkdir(dirname(file), 0700, True);
+        File f();
+        f.open2(file, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        f.write(content);
+    }
+
+    #! the scan attributes what it finds only to an action whose name is in one file
+    private static string actionName(string app) {
+        return "run_" + replace(app, "-", "_");
+    }
+
+    private static writeGaxios(string dir, string version, string name = "gaxios") {
+        writeFile(dir + "/package.json", make_json({"name": name, "version": version, "main": GaxiosFile}));
+        writeFile(dir + "/" + GaxiosFile, Gaxios);
+        writeFile(dir + "/build/cjs/src/other.js", Gaxios);
+    }
+
+    #! writes a catalogue with the apps and returns its script; its files are in the directory out of the package
+    private string writeCatalogue(string name, string version, string package_name = "gaxios", bool master = True,
+            hash<string, string> use = Apps, string out = "/dist") {
+        string dir = tmp.path + "/" + name;
+        foreach hash<auto> i in (use.pairIterator()) {
+            string app = dir + out + "/apps/" + i.key;
+            writeFile(app + "/index.js", Index);
+            writeFile(app + "/run.action.js", sprintf(Action, i.value, i.key, actionName(i.key)));
+        }
+        writeFile(dir + out + "/apps/own-client/global/google-client.js", Client);
+        writeFile(dir + out + "/" + ClientFile, Client);
+        writeFile(dir + out + "/ts-app-dirs.yaml", make_json(map {$1: $1}, keys use));
+        writeFile(dir + out + "/index.js", sprintf(Catalogue,
+            (foldl $1 + ", " + $2, (map sprintf("'%s': () => require('./apps/%s').definition", $1, $1), keys use)),
+            master ? "" : "for (const name of Object.keys(apps)) { register(api, name); }"));
+        writeGaxios(dir + "/node_modules/gaxios", version, package_name);
+        writeGaxios(dir + "/node_modules/other-http", version);
+        writeGaxios(dir + "/node_modules/nesting/node_modules/gaxios", version);
+        writeFile(dir + "/node_modules/nesting/index.js", "require('gaxios');\n");
+        return dir + out + "/index.js";
+    }
+
+    #! returns for each app if its action is available, or the package that makes it unavailable
+    private hash<auto> scan(string variable, string script, hash<string, string> use = Apps) {
+        foreach string v in ("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT", "QORE_TYPESCRIPT_ACTION_SCRIPTS") {
+            unsetenv(v);
+        }
+        setenv(variable, script);
+        on_exit unsetenv(variable);
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        int rc;
+        string out = backquote(sprintf("%s -b %s/tenant-google-client-scan-child.q %s 2>&1", qore, get_script_dir(),
+            (foldl $1 + " " + $2, keys use)), \rc);
+        assertEq(0, rc, out);
+        return parse_json((out =~ x/^(\{.*\})$/m)[0] ?? "null");
+    }
+
+    private static hash<auto> refused(string package_name) {
+        return {"builtin": "import()", "package": package_name};
+    }
+
+    #! every app that reaches gaxios
+    private static hash<auto> allRefused() {
+        return map {$1: refused("gaxios")}, keys Apps;
+    }
+
+    catalogueTest() {
+        string var = "QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT";
+        assertEq({
+            "shared-client": "available",
+            "shared-client-direct": "available",
+            "no-client": refused("gaxios"),
+            "own-client": refused("gaxios"),
+            "other-package": refused("other-http"),
+            "nested-package": refused("gaxios"),
+            "other-file": refused("gaxios"),
+        }, scan(var, writeCatalogue("one", "7.1.3")));
+        # another version, and another package in the directory
+        assertEq(allRefused() - "other-package", scan(var, writeCatalogue("two", "7.1.4")) - "other-package");
+        assertEq(allRefused()."shared-client", scan(var, writeCatalogue("three", "7.1.3", "gaxios-fork"))
+            ."shared-client");
+        # a client file that is a link to another place
+        string script = writeCatalogue("four", "7.1.3");
+        string file = tmp.path + "/four/dist/" + ClientFile;
+        rename(file, tmp.path + "/client.js");
+        symlink(tmp.path + "/client.js", file);
+        assertEq("loading a file outside of the module's roots (../../global/google-client)",
+            scan(var, script)."shared-client".builtin);
+    }
+
+    scriptTest() {
+        hash<auto> h = scan("QORE_TYPESCRIPT_ACTION_SCRIPTS", writeCatalogue("five", "7.1.3", "gaxios", False));
+        # its actions are files of their own as well
+        assertEq(allRefused() - "other-package", h - "other-package");
+        # the actions of a script share its entry file, so the apps that use the client file are scanned alone as well
+        hash<string, string> use = Apps{"shared-client", "shared-client-direct"};
+        assertEq(allRefused(){"shared-client", "shared-client-direct"}, scan("QORE_TYPESCRIPT_ACTION_SCRIPTS",
+            writeCatalogue("six", "7.1.3", "gaxios", False, use), use));
+        # a script beside its node_modules directory has the directory of the package as a root, as the module's
+        # catalogue has it
+        assertEq(allRefused(){"shared-client", "shared-client-direct"}, scan("QORE_TYPESCRIPT_ACTION_SCRIPTS",
+            writeCatalogue("seven", "7.1.3", "gaxios", False, use, ""), use));
+    }
+
+    #! the scan cannot see a client that an app creates itself beside those of the shared file
+    sourceTest() {
+        string apps = get_script_dir() + "/../ts/src/apps";
+        int users;
+        foreach string file in (listFiles(apps)) {
+            string text = ReadOnlyFile::readTextFile(file);
+            if (text =~ /from '(google-auth-library|gaxios|googleapis-common)'/) {
+                # its libraries have clients of another kind, with connections of their own: not for tenants
+                assertRegex("/google-analytics/", file);
+            }
+            if (text =~ /^import \{ [a-z]+ \} from '@googleapis\//m) {
+                assertRegex("from '(\\.\\./)+global/google-client'", text, file);
+                assertRegex("[ {]auth(,| \\})", text, file);
+                ++users;
+            }
+        }
+        assertEq(8, users);
+    }
+
+    private static list<string> listFiles(string dir) {
+        Dir d();
+        d.chdir(dir);
+        list<string> rv = map dir + "/" + $1, d.listFiles("\\.ts$");
+        map rv += listFiles(dir + "/" + $1), d.listDirs();
+        return rv;
+    }
+}

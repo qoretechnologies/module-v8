@@ -1,9 +1,8 @@
 import { meet } from '@googleapis/meet';
-import { OAuth2Client } from 'google-auth-library';
+import { createGoogleClient } from '../../../global/google-client';
 
 export const createGoogleMeetClient = (token: string) => {
-  const auth = new OAuth2Client();
-  auth.setCredentials({ access_token: token });
+  const auth = createGoogleClient(token);
 
   return meet({ version: 'v2', auth });
 };
