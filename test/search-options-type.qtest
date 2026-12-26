@@ -1,0 +1,147 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# The options of a table search can be a hash whose values all have one type
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires DataProvider
+%requires HttpServer
+%requires Mime
+%requires json
+%exec-class SearchOptionsTypeTest
+
+#! A service with five pages of two records
+class PagesHandler inherits AbstractHttpRequestHandler {
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        int page = (hdr.path =~ x/\/([0-9]+)$/)[0].toInt();
+        return makeResponse(200, make_json({
+            "ids": page > 5 ? () : (page * 2 - 1, page * 2),
+            "next": page < 5 ? (page + 1).toString() : NOTHING,
+        }), {"Content-Type": MimeTypeJson});
+    }
+}
+
+class SearchOptionsTypeTest inherits QUnit::Test {
+    public {
+        #! The time limit of a call, as in the module's own programs
+        const DefaultCode = "var exports = {};
+function promiseState(promise) {
+  const pendingState = { status: 'pending' };
+  return Promise.race([promise, pendingState]).then((value) => value, () => pendingState);
+}
+async function runWithTimeout(promise, delay) {
+  if (typeof promise === 'function') {
+    promise = promise();
+  }
+  if (!(promise instanceof Promise)) {
+    return promise;
+  }
+  // as in the module: the wait for a promise that is settled at once does not last until the timer ends
+  await promiseState(promise);
+  let timeout;
+  const top = new Promise((_, reject) => (timeout = setTimeout(() => reject(new Error('Request timed out')), delay)));
+  return Promise.race([promise, top]).finally(() => clearTimeout(timeout));
+}
+";
+
+        #! only a guard against a hang
+        const HangGuard = 2m;
+
+        const Kinds = ("pages", "cursor");
+
+        const All = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+    }
+
+    private {
+        HttpServer server;
+        JavaScriptProgramPool pool;
+        string service;
+    }
+
+    constructor() : QUnit::Test("SearchOptionsType", "1.0", \ARGV) {
+        foreach string kind in (Kinds) {
+            addTestCase(kind + ": in this process", \optionsTest(), kind);
+        }
+        addTestCase("start the process server", \startTest());
+        foreach string kind in (Kinds) {
+            addTestCase(kind + ": with the process server", \optionsTest(), kind);
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        server = new HttpServer();
+        server.setDefaultHandler("pages", new PagesHandler());
+        service = sprintf("http://127.0.0.1:%d",
+            server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port);
+        string script = get_script_dir() + "/search-ends-catalogue.js";
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        pool = new JavaScriptProgramPool(DefaultCode + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        map TypeScriptActionInterface::initApp("search-ends-" + $1, True), Kinds;
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+        delete server;
+    }
+
+    startTest() {
+        JavaScriptProgramProxy::setStartupTimeout(HangGuard);
+        assertTrue(TypeScriptActionInterface::startServer());
+        assertTrue(TypeScriptActionInterface::checkServer());
+    }
+
+    private static list<auto> readAll(AbstractDataProviderBulkRecordInterface i) {
+        list<auto> ids = ();
+        while (*hash<auto> h = i.getValue()) {
+            ids += h.id;
+        }
+        return ids;
+    }
+
+    optionsTest(string kind) {
+        TypeScriptAppRestConnection c({
+            "name": "host",
+            "url": sprintf("tsrest-search-ends-%s://x.example.com", kind),
+            "opts": {"token": "x", "service": service},
+            "sandboxed": False,
+        });
+        AbstractDataProvider prov = c.getDataProvider().getChildProviderPath("tables/items");
+        hash<string, int> enough = {"max_records": 10};
+        hash<string, int> less = {"max_records": 3};
+        hash<string, bool> required = {"requires_result": True};
+        *hash<DataProviderExpression> no_condition;
+        *hash<auto> no_values;
+        # both forms of the call; the block size is the number of records that the app gives in a block, as a block with
+        # fewer records than asked for is the last one: see AbstractDataProviderBulkRecordInterface::getShapedValue()
+        foreach code search in (
+            AbstractDataProviderBulkRecordInterface sub (*hash<auto> opts) {
+                return prov.searchRecordsBulk(2, no_condition, opts);
+            },
+            AbstractDataProviderBulkRecordInterface sub (*hash<auto> opts) {
+                return prov.searchRecordsBulk(2, no_values, opts);
+            },
+        ) {
+            string form = sprintf("form %d", $# + 1);
+            assertEq(All, readAll(search(NOTHING)), form);
+            assertEq(All, readAll(search(enough)), form);
+            assertEq(All, readAll(search(required)), form);
+            # the option is applied
+            assertThrows("MAX-RECORDS-EXCEEDED", sub () { readAll(search(less)); }, NOTHING, form);
+        }
+        # the caller's options are not changed
+        assertEq({"max_records": 10}, enough);
+        assertEq({"requires_result": True}, required);
+    }
+}

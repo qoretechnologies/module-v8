@@ -42,6 +42,48 @@ hash<auto> sub get_post_auth_args(hash<ConnectionSchemeInfo> info, hash<auto> op
     };
 }
 
+#! The TLS options of connections and clients that the prefixes of drop_tls_options() do not cover
+const OtherTlsOptions = {
+    "accept_all_certs": True,
+};
+
+#! The most names of TLS options that drop_tls_options() logs
+const MaxLoggedTlsOptions = 5;
+
+#! The most characters of a name of a TLS option that drop_tls_options() logs
+const MaxLoggedTlsOption = 64;
+
+#! Removes the TLS options from the options that an app's function returned for a connection
+/** The TLS options of a connection are its owner's: they tell which server the connection's credentials are sent to
+
+    The app chooses the names and their number, so the log has only the first ones, shortened, and the number of the
+    others.  A logger that refuses the entry does not make the call fail, which has ended already.
+
+    @param opts the options that the function returned
+    @param what what returned them, for the log
+
+    @return the options without all TLS options, also those that only a client has or that a later version can have
+*/
+*hash<auto> sub drop_tls_options(*hash<auto> opts, string what) {
+    *list<string> names = map $1, keys opts, $1 =~ /^(ssl|tls)_/i || OtherTlsOptions{$1.lwr()};
+    if (!names) {
+        return opts;
+    }
+    list<string> shown = map $1.length() > MaxLoggedTlsOption ? $1.substr(0, MaxLoggedTlsOption) + "..." : $1,
+        names[0..(MaxLoggedTlsOptions - 1)];
+    int more = names.size() - shown.size();
+    try {
+        TSAI::warn("%s: the TLS options are not taken over: %y%s", what, shown,
+            more ? sprintf(" and %d more", more) : "");
+    } catch (hash<ExceptionInfo> ex) {
+        # as in TenantActionRunner::getConnectionTls(): only the stop of the call is no error of the logger
+        if (ex.err == "THREAD-CANCELLED" || ex.err == "PROGRAM-INTERRUPTED") {
+            rethrow;
+        }
+    }
+    return opts - names;
+}
+
 #! Generic REST client class for apps provided by the TypeScript API
 public class TypeScriptAppRestClient inherits RestClient {
     public {
@@ -1186,6 +1228,7 @@ hash<auto> metadata = client.introspectOAuth2Token(
             } + get_post_auth_args(conn.getConnectionSchemeInfo(), {
                 "url": getURL(),
             } + conn.getRealOptions() + new_opts, h));
+            rv = drop_tls_options(rv, call.label);
             # We have to use the connection scheme if a URL was returned
             if (rv.url && rv.url =~ /^https?:\/\//) {
                 rv.url = regex_subst(rv.url, "^https?://", conn.getType() + "://");
@@ -1693,6 +1736,25 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         static Mutex missing_owner_lock();
         #! the most connections that warnMissingOwner() logs in a process
         const MaxMissingOwners = 1000;
+
+        #! the headers that describe a message and hold nothing private, in lower case (see getPrivateHeaderNames())
+        const MessageHeaders = {
+            "accept": True,
+            "accept-charset": True,
+            "accept-encoding": True,
+            "accept-language": True,
+            "cache-control": True,
+            "connection": True,
+            "content-encoding": True,
+            "content-language": True,
+            "content-length": True,
+            "content-type": True,
+            "date": True,
+            "expect": True,
+            "pragma": True,
+            "transfer-encoding": True,
+            "user-agent": True,
+        };
     }
 
     #! Creates the object
@@ -2274,6 +2336,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             } + get_post_auth_args(info, {
                 "url": real_url,
             } + real_opts + new_opts, resp));
+            rv = drop_tls_options(rv, call.label);
             # We have to use the connection scheme if a URL was returned
             if (rv.url && rv.url =~ /^https?:\/\//) {
                 rv.url = regex_subst(rv.url, "^https?://", scheme + "://");
@@ -2382,6 +2445,57 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             rv.update_options = update_options;
         }
         return rv + opts;
+    }
+
+    #! Returns the options of a client that this connection creates
+    /** The CA certificates in \c ssl_ca_cert_data, which no client reads by itself, are given to the client as a trust
+        store, as other connections do.  This is done here and not in getConnectionOptions(), which is also called for
+        the URLs of a connection that is being created: no certificate is needed there and no location is read.
+
+        The headers of the connection that can be private are declared to the client as sensitive, so that it sends them
+        only to the origin (the scheme, the host and the port) of the request, not to another one that a server
+        redirects to, and shows no value of them in its errors and logs.
+
+        @param rtopts the runtime options of the client
+
+        @return the options of a client of the connection
+
+        @throw CONNECTION-OPTION-ERROR the CA certificate options are invalid or cannot be read
+    */
+    private:hierarchy hash<auto> getClientCreationOptions(*hash<auto> rtopts) {
+        hash<auto> rv = getCaTrustClientOptions(RestConnection::getClientCreationOptions(rtopts));
+        if (*list<string> names = getPrivateHeaderNames(rv)) {
+            rv.sensitive_headers = RestClient::RestDiagnostics::mergeSensitiveHeaders(rv.sensitive_headers, names);
+        }
+        return rv;
+    }
+
+    #! Returns the names of the headers of the connection that can be private
+    /** These are the headers of the options \c headers and \c ping_headers, which the user or a post-auth function of the
+        app sets, except those that the definition of the app has with the same value, and those that only describe a
+        message.  The client itself knows the header that \c token_api_key_header names, and the
+        headers that have a name of a credential, such as \c Authorization.
+
+        @param opts the options of the client
+
+        @return the names, if there are any
+    */
+    private:internal *list<string> getPrivateHeaderNames(hash<auto> opts) {
+        hash<string, bool> rv;
+        foreach string option in (("headers", "ping_headers")) {
+            if (opts{option}.typeCode() != NT_HASH) {
+                continue;
+            }
+            auto defined = info.options{option}.default_value;
+            foreach hash<auto> i in (opts{option}.pairIterator()) {
+                # a name that no request can have is left to the client
+                if (!MessageHeaders{i.key.lwr()} && i.key =~ /^[!-~]+$/
+                    && !(defined.typeCode() == NT_HASH && defined{i.key} === i.value)) {
+                    rv{i.key} = True;
+                }
+            }
+        }
+        return keys rv;
     }
 
     #! Returns the value of a URL option
@@ -2715,10 +2829,12 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         } catch (hash<ExceptionInfo> ex) {
             TypeScriptAppRestConnection::raisePostAuthError(rv.opts.app, call.label, ex);
         }
+        new_opts = drop_tls_options(new_opts, call.label);
         if (!new_opts) {
             return;
         }
-        rv.opts += new_opts;
+        # a new hash: the options that were given can be a hash of strings, which takes no other value
+        rv.opts = rv.opts + new_opts;
         if (new_opts.url.val()) {
             if (new_opts.url =~ /^https?:\/\//) {
                 rv.url = regex_subst(new_opts.url, "^https?://", conn_scheme);

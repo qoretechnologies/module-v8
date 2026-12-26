@@ -1,0 +1,309 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+%modern
+%no-child-restrictions
+%requires qore >= 3.0
+%requires QUnit
+%requires Mime
+%requires json
+%requires v8
+%requires TypeScriptActionInterface
+%requires HttpServer
+%requires ConnectionProvider
+%requires DataProvider
+%exec-class ConnectionRedirectsTest
+
+#! records the headers of each request; "/to/<status>/<the location in hexadecimal>" redirects
+class RedirectHandler inherits AbstractHttpRequestHandler {
+    private {
+        list<hash<auto>> received = ();
+        Mutex lck();
+        *string location;
+        int status = 302;
+    }
+
+    #! sets where each request that is not redirected yet is redirected to
+    redirect(int status, string location) {
+        AutoLock al(lck);
+        self.status = status;
+        self.location = location;
+        received = ();
+    }
+
+    list<hash<auto>> take() {
+        AutoLock al(lck);
+        on_exit received = ();
+        return received;
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        AutoLock al(lck);
+        received += {"port": cx."socket-info".port, "method": hdr.method, "headers": hdr, "body": body.val()};
+        if (hdr.path =~ /echo/) {
+            # an error with the headers of the request
+            return makeResponse(400, "refused: " + make_json(hdr - ("host", "path", "method")),
+                {"Content-Type": MimeTypeText});
+        }
+        if (hdr.path !~ /landed/) {
+            return makeResponse(status, "moved", {"Location": location});
+        }
+        return makeResponse(200, make_json({"ok": True}), {"Content-Type": MimeTypeJson});
+    }
+}
+
+#! a connection with the client of the HubSpot app, which is chosen by the name of the app
+class HubspotClientConnection inherits TypeScriptAppRestConnection {
+    constructor(hash<auto> config) : TypeScriptAppRestConnection(config) {
+        app = "hubspot";
+    }
+}
+
+#! The headers of an app's connection are sent only to the origin of the connection
+class ConnectionRedirectsTest inherits QUnit::Test {
+    public {
+        #! the headers that the user enters: one with a name of a credential, and others
+        const UserHeaders = {
+            "X-Room": "room-value",
+            "x-Door": "door-value",
+            "X-Door-Secret": "secret-value",
+            "Accept-Language": "en-GB",
+        };
+
+        const UserPingHeaders = {"X-Ping-Room": "ping-value"};
+
+        #! the options of an Amazon connection
+        const AwsOptions = {"region": "us-east-1", "access_key_id": "made-up", "secret_access_key": "made-up"};
+    }
+
+    private {
+        # static: the host's code that the module keeps must not hold the test object
+        static JavaScriptProgramPool catalogue_pool;
+
+        HttpServer server;
+        RedirectHandler handler();
+        #! the ports of the server: without and with TLS, and that of another origin without TLS
+        int own;
+        int tls;
+        int other;
+        #! the certificate of the server with TLS
+        string cert;
+    }
+
+    constructor() : QUnit::Test("ConnectionRedirects", "1.0", \ARGV) {
+        addTestCase("the requests of each client", \clientsTest());
+        addTestCase("the connection test", \pingTest());
+        addTestCase("the header with the login of an app", \loginTest());
+        addTestCase("the headers of the definition and of a function", \definitionTest());
+        addTestCase("a redirect that comes back", \backTest());
+        addTestCase("the options that a client is created with", \optionTest());
+        addTestCase("the errors of a client", \errorTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("redirect", handler);
+        string text = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+            "-out /dev/stdout -days 1 -nodes -subj /CN=own -addext subjectAltName=IP:127.0.0.1 2>/dev/null");
+        cert = (text =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0] + "\n";
+        string key = (text =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0] + "\n";
+        tls = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0,
+            "cert": new SSLCertificate(cert), "key": new SSLPrivateKey(key), "enable_h3": False}).port;
+        own = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+        other = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+
+        string script = get_script_dir() + "/connection-redirects.js";
+        catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        map TypeScriptActionInterface::initApp($1, True), ("redirect-key", "redirect-auth", "redirect-aws");
+    }
+
+    globalTearDown() {
+        if (server) {
+            server.stop();
+        }
+    }
+
+    #! returns the configuration of a connection to the server
+    private hash<auto> config(string app, *hash<auto> opts) {
+        return {"name": "c", "url": "tsrest-" + app + "://", "opts": (app == "redirect-key"
+            ? {"url": "http://127.0.0.1:" + own}
+            : {"server": "127.0.0.1:" + tls, "ssl_ca_cert_data": cert})
+            + {"headers": UserHeaders, "ping_headers": UserPingHeaders} + opts};
+    }
+
+    private TypeScriptAppRestConnection connection(string app, *hash<auto> opts) {
+        return new TypeScriptAppRestConnection(config(app, opts));
+    }
+
+    private string otherUrl(string path = "/landed") {
+        return sprintf("http://127.0.0.1:%d%s", other, path);
+    }
+
+    #! returns the names of the headers of a request that have one of the values
+    private list<string> has(hash<auto> request, list<string> names) {
+        return map $1.lwr(), names, exists request.headers{$1.lwr()};
+    }
+
+    #! makes a call that is redirected to another origin and to the same one, and checks the headers that arrive
+    /** @param name the description
+        @param call the call
+        @param only the headers that only the origin of the connection gets
+        @param all the headers that every server gets
+        @param port the port of the connection
+        @param body True if the request has a body
+    */
+    private check(string name, code call, list<string> only, list<string> all, int port, bool body = False) {
+        list<string> names = map $1.lwr(), only + all;
+        foreach int status in ((301, 302, 303, 307, 308)) {
+            foreach bool same in ((True, False)) {
+                string d = sprintf("%s: %d to %s origin", name, status, same ? "the same" : "another");
+                handler.redirect(status, same ? "/landed" : otherUrl());
+                call();
+                list<hash<auto>> l = handler.take();
+                assertEq((port, same ? port : other), (map $1.port, l), d);
+                assertEq(names, has(l[0], names), d);
+                assertEq(same ? names : (map $1.lwr(), all), has(l[1], names), d);
+                assertEq(body && status > 303, l[1].body, d);
+            }
+        }
+    }
+
+    clientsTest() {
+        hash<string, AbstractConnection> connections = {
+            "app": connection("redirect-key"),
+            "hubspot": new HubspotClientConnection(config("redirect-key")),
+            "aws": new TypeScriptAwsAppRestConnection(config("redirect-aws", AwsOptions)),
+        };
+        list<string> only = ("X-Room", "X-Door", "X-Door-Secret");
+        list<string> all = ("Accept-Language",);
+        foreach hash<auto> i in (connections.pairIterator()) {
+            object conn = i.value;
+            int port = i.key == "aws" ? tls : own;
+            string url = sprintf("%s://127.0.0.1:%d", port == tls ? "https" : "http", port);
+            hash<string, object> clients = {
+                "get()": conn.get(),
+                "getAsync()": conn.getAsync(),
+                "a copy of get()": conn.get().copyWithUrl(url),
+                "a copy of getAsync()": conn.getAsync().copyWithUrl(url),
+            };
+            foreach hash<auto> c in (clients.pairIterator()) {
+                object client = c.value;
+                string d = i.key + ", " + c.key;
+                check(d + " GET", sub () { client.restGet("/x"); }, only, all, port);
+                check(d + " POST", sub () { client.restPost("/x", {"a": 1}); }, only, all, port, True);
+            }
+            # there is no app "hubspot" in this test, only its client
+            if (i.key == "hubspot") {
+                continue;
+            }
+            AbstractDataProvider generic = conn.getDataProvider().getChildProviderEx("__call__");
+            check(i.key + ", generic call", sub () { generic.doRequest({"method": "GET", "path": "/x"}); }, only, all,
+                port);
+        }
+    }
+
+    pingTest() {
+        list<string> only = ("X-Room", "X-Door", "X-Door-Secret", "X-Ping-Room");
+        foreach hash<auto> i in ({"redirect-key": {}, "redirect-auth": {"token": "t"}}.pairIterator()) {
+            TypeScriptAppRestConnection conn = connection(i.key, i.value);
+            check(i.key + ", ping", sub () { assertTrue(conn.ping().ok); }, only, ("Accept-Language",),
+                i.key == "redirect-key" ? own : tls);
+        }
+    }
+
+    loginTest() {
+        TypeScriptAppRestConnection conn = connection("redirect-key", {"token": "login-value"});
+        check("get()", sub () { conn.get().get("/x"); }, ("X-Entry", "X-Room"), (), own);
+        check("getAsync()", sub () { conn.getAsync().restGet("/x"); }, ("X-Entry", "X-Room"), (), own);
+        check("ping", sub () { conn.ping(); }, ("X-Entry", "X-Room"), (), own);
+    }
+
+    definitionTest() {
+        TypeScriptAppRestConnection conn = connection("redirect-auth", {"token": "t"});
+        check("get()", sub () { conn.get().get("/x"); }, ("X-Pass", "X-Room"), (), tls);
+        check("getAsync()", sub () { conn.getAsync().restGet("/x"); }, ("X-Pass", "X-Room"), (), tls);
+
+        # the headers that the definition has are public, but not a value that the user enters
+        hash<auto> cfg = config("redirect-auth", {"token": "t"});
+        remove cfg.opts.ping_headers;
+        conn = new TypeScriptAppRestConnection(cfg);
+        check("ping", sub () { conn.ping(); }, ("X-Pass", "X-Room"), ("X-Format", "Accept"), tls);
+        cfg.opts.ping_headers = {"X-Format": "my own"};
+        conn = new TypeScriptAppRestConnection(cfg);
+        check("ping with a value of the user", sub () { conn.ping(); }, ("X-Pass", "X-Room", "X-Format"), (), tls);
+    }
+
+    #! the connection's server gets the headers again
+    backTest() {
+        TypeScriptAppRestConnection conn = connection("redirect-key", {"token": "login-value"});
+        code first = auto sub () { return conn.get().get("/x"); };
+        code second = auto sub () { return conn.getAsync().restGet("/x"); };
+        foreach code call in ((first, second)) {
+            # the other server redirects each request to the address where it came from
+            RedirectHandler back();
+            back.redirect(302, sprintf("http://127.0.0.1:%d/landed", own));
+            int port;
+            HttpServer s(<HttpServerOptionInfo>{});
+            on_exit s.stop();
+            s.setDefaultHandler("back", back);
+            port = s.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+            handler.redirect(302, sprintf("http://127.0.0.1:%d/x", port));
+            call();
+            assertEq((), has(back.take()[0], ("X-Entry", "X-Room", "X-Door")));
+            assertEq((("x-entry", "x-room", "x-door"), ("x-entry", "x-room", "x-door")),
+                (map has($1, ("X-Entry", "X-Room", "X-Door")), handler.take()));
+        }
+    }
+
+    optionTest() {
+        code names = list<auto> sub (TypeScriptAppRestConnection conn) {
+            assertEq(sort(conn.get(False).getSensitiveHeaders()), sort(conn.getAsync(False).getSensitiveHeaders()));
+            return sort(conn.get(False).getSensitiveHeaders());
+        };
+        assertEq(("x-door", "x-door-secret", "x-entry", "x-ping-room", "x-room"), names(connection("redirect-key")));
+        hash<auto> cfg = config("redirect-key");
+        # names that the user declares are kept
+        assertEq(("x-door", "x-door-secret", "x-entry", "x-mine", "x-ping-room", "x-room"),
+            names(connection("redirect-key", {"sensitive_headers": ("X-Mine", "X-ROOM")})));
+        # without headers there is only the one with the login of the app
+        cfg.opts -= ("headers", "ping_headers");
+        assertEq(("x-entry",), names(new TypeScriptAppRestConnection(cfg)));
+        cfg.opts.headers = {"Accept": "text/plain", "USER-AGENT": "me", "content-type": "text/plain"};
+        assertEq(("x-entry",), names(new TypeScriptAppRestConnection(cfg)));
+        # a name that no request can have is refused by the client itself
+        foreach string name in (("", "a b", "a\nb")) {
+            cfg.opts.headers = {name: "a", "X-Room": "a"};
+            TypeScriptAppRestConnection bad(cfg);
+            assertThrows("HTTP-CLIENT-OPTION-ERROR", sub () { bad.get(False); });
+        }
+        # the options of the connection are not changed
+        TypeScriptAppRestConnection conn = connection("redirect-key");
+        conn.get(False);
+        assertNothing(conn.getRealOptions().sensitive_headers);
+        assertEq(UserHeaders, conn.getRealOptions().headers);
+    }
+
+    #! an error does not have the values of the headers, but the other values of the answer
+    errorTest() {
+        hash<auto> opts = {"headers": UserHeaders + {"Accept": "application/made-up"}};
+        TypeScriptAppRestConnection conn = connection("redirect-key", opts);
+        code first = auto sub () { return conn.get().get("/echo"); };
+        code second = auto sub () { return conn.getAsync().restGet("/echo"); };
+        foreach code call in ((first, second)) {
+            try {
+                call();
+                fail("no error");
+            } catch (hash<ExceptionInfo> ex) {
+                string text = sprintf("%s %s %y", ex.err, ex.desc, ex.arg);
+                assertNRegex("room-value|door-value|secret-value", text);
+                assertRegex("application/made-up", text);
+                assertRegex("en-GB", text);
+            }
+        }
+    }
+}

@@ -157,6 +157,7 @@ public hashdecl TsTenantPollResult {
     - a request to a URL with a user or a password before its host is refused
     - a redirect keeps the credentials and the body of a request only at the same origin (the scheme, the host and the
       port), and from \c http with the port 80 to \c https with the port 443 at the same host
+    - the requests to the connection's own address use its TLS options: see @ref tenant_tls_options
     - a call has a time limit, a heap cap and a limit of concurrent calls per tenant (setTenantLimits())
 
     The errors are defined: \c TS-TENANT-ERROR (an invalid context, an unknown app or action, or an argument
@@ -170,6 +171,49 @@ public hashdecl TsTenantPollResult {
     runner is shut down) and
     \c TS-TENANT-ACTION-ERROR (an error of the action); their args are plain data and never contain credentials or
     request headers.
+
+    @anchor tenant_tls_options
+    <b>TLS</b>: the server of a request that an app's own code makes is verified with the default CA certificates.  A
+    request to the connection's own address (the scheme, the host and the port of \c url in \c conn_opts, if it is an
+    \c https URL) uses these TLS options of the connection (\c conn_opts); see
+    @ref ConnectionProvider::HttpConnection "HttpConnection" for their values:
+    |!Option|!Description
+    |\c ssl_ca_cert_data|the CA certificates that the server is verified against, instead of the default ones; the \
+        certificate must be for the host of the address
+    |\c ssl_ca_file, \c ssl_ca_path|the same in a file or a directory
+    |\c ssl_pinned_cert|the only certificate that is accepted; it replaces the check of the CA and of the host name
+    |\c ssl_cert_data, \c ssl_key_data, \c ssl_key_password|the client certificate and its key
+    |\c ssl_cert_path, \c ssl_key_path|the same in files
+
+    The server of such a request is always verified: \c ssl_verify_cert is not used.  To use a server whose certificate
+    no public CA signed, give the connection:
+    - a certificate of the server's own that is for the host of the address: the certificate in \c ssl_ca_cert_data or
+      in \c ssl_pinned_cert
+    - a certificate for another host name: the certificate in \c ssl_pinned_cert; \c ssl_ca_cert_data is not enough
+    - a certificate of a private CA: the certificate of the CA in \c ssl_ca_cert_data
+
+    A pinned certificate must be replaced in the connection when the server gets a new one.
+
+    A client certificate is sent only to the address entered in the connection: it is not used if the app has a function
+    that can change the address (\c set_options_post_auth or \c set_options_post_auth_code), also if the user enters the
+    server of such an app.  The host must not save a \c url that an action returns in \c connection_update as the address
+    of the connection: the client certificate would be sent there.
+
+    The clients that the connection creates for its login, its ping and the calls of the server use the options too, and
+    \c ssl_verify_cert as well.  For code of a workspace that uses such a client itself, give the CA certificates in
+    \c ssl_ca_cert_data: a file is read with the rights of that code.
+
+    The options are not used for another host, port or scheme, also not after a redirect to one.  If the connection has
+    no \c https address, or none yet, as an app's function gives it after the login, they are not used at all, and each
+    call logs a warning with their names.  Neither the request of
+    an action nor the app's code can give them; the TLS options that an app's function returns for a connection are not
+    taken over.  An option that names a file is read under the sandbox of the call, so that its file-system policy
+    decides, and only as a path; without a sandbox, or if the caller cannot use the file system, no file is read.  An
+    option that cannot be used raises an error in the app's request that names the option, but neither the file nor any
+    content.
+
+    The app of a connection gets the options of the connection in \c conn_opts, and these are among them, also a key and
+    its password.
 
     @anchor tenant_plain_data
     <b>The plain-data rule</b> (qoretechnologies/qore#9266): a tenant's program runs as the module's trusted code, so
@@ -312,6 +356,39 @@ public class TenantActionRunner {
         #! the error of a redirect to a URL with user information
         const RedirectUserInfoError = "the server redirected the request to a URL with user information, or with a URL "
             "with user information in it";
+
+        #! The TLS options of a connection that the requests to the connection's own address are made with
+        /** None of them turns the check of the server off: \c ssl_verify_cert is not among them.  Neither is
+            \c ssl_trust_store, which is an object and not plain data
+        */
+        const TlsOptions = map {$1: True}, ("ssl_ca_cert_data", "ssl_ca_file", "ssl_ca_path", "ssl_pinned_cert")
+            + TlsClientOptions;
+
+        #! The options of @ref TlsOptions for the client certificate
+        const TlsClientOptions = ("ssl_cert_data", "ssl_cert_path", "ssl_key_data", "ssl_key_password", "ssl_key_path");
+
+        #! The options of @ref TlsOptions that name files, each with the option that gives the content itself, if any
+        const TlsFileOptions = {
+            "ssl_ca_file": NOTHING,
+            "ssl_ca_path": NOTHING,
+            "ssl_cert_path": "ssl_cert_data",
+            "ssl_key_path": "ssl_key_data",
+        };
+
+        #! the reasons for which a server's certificate is refused, by the numbers of OpenSSL's verification errors
+        /** The other reasons are given in OpenSSL's words only
+        */
+        const CertificateReasons = {
+            # unable to get issuer certificate, self-signed certificate in certificate chain, unable to get local issuer
+            # certificate, unable to verify the first certificate
+            "2": "it was issued by an unknown CA",
+            "19": "it was issued by an unknown CA",
+            "20": "it was issued by an unknown CA",
+            "21": "it was issued by an unknown CA",
+            # hostname mismatch, IP address mismatch
+            "62": "it was issued for another host",
+            "64": "it was issued for another host",
+        };
 
         #! builds a tenant's program for an app as trusted code; created when the module is initialized
         static code build;
@@ -946,6 +1023,10 @@ public class TenantActionRunner {
             *softlist<auto> args, *V8::SandboxCapture capture) {
         hash<TsTenantContext> tctx = cast<hash<TsTenantContext>>(ctx);
         TenantActionRunner::checkContext(tctx);
+        # the functions of an action, such as its value lists and types, are refused as the action itself
+        if (api.action) {
+            TenantActionRunner::checkActionSupported({"app": api.app, "action": api.action});
+        }
         bool search = api.type == "search_records";
         auto rv = TenantActionRunner::run(tctx, api.app, {
             "key": api.key,
@@ -1157,7 +1238,7 @@ public class TenantActionRunner {
             throw ErrorContext, sprintf("the call returned a connection update for connection %y, but no connection "
                 "update handler is set", conn.name);
         }
-        if (update.typeCode() == NT_HASH && update) {
+        if (update.typeCode() == NT_HASH && (update = drop_tls_options(update, "the connection update of an app"))) {
             call_function(handler, conn, update);
         }
     }
@@ -1268,10 +1349,14 @@ public class TenantActionRunner {
         TenantActionRunner::checkActionSupported(info);
         switch (info.action_code) {
             case DPAT_API:
-                return TenantActionRunner::run(c, info.app, {
+                auto rv = TenantActionRunner::run(c, info.app, {
                     "key": sprintf("app-%s-%s-api_function", info.app, info.action),
                     "args": (req, ropts, TenantActionRunner::getDataContext(c)),
                 });
+                if (rv.typeCode() == NT_HASH && rv.connection_update.typeCode() == NT_HASH) {
+                    rv.connection_update = drop_tls_options(rv.connection_update, "the connection update of an app");
+                }
+                return rv;
             case DPAT_FIND:
             case DPAT_FIND_SINGLE:
             case DPAT_CREATE:
@@ -1451,6 +1536,7 @@ public class TenantActionRunner {
                 "tenant": c.tenant,
                 "connection": c.connection,
                 "capture": capture,
+                "tls": TenantActionRunner::getConnectionTls(c, info.app),
             }, seen);
         # the source's own thread releases the call and the program from now on; no loop and no call that can wait may
         # stand between its start and this line: a cancellation raised there would release both twice
@@ -1657,6 +1743,7 @@ public class TenantActionRunner {
             "tenant": c.tenant,
             "connection": c.connection,
             "capture": capture,
+            "tls": TenantActionRunner::getConnectionTls(c, info.app),
         }, seen);
         # the poll's own thread releases the call and the program from now on; no loop and no call that can wait may
         # stand between its start and this line: a cancellation raised there would release the call twice
@@ -2100,8 +2187,9 @@ public class TenantActionRunner {
         The app's sources and the packages that they depend on are scanned too (see scanBuiltins()): a builtin that
         a function requires (lazily) is refused when the function runs, after the seal, so the app is marked
         unavailable when its shared code requires one, and otherwise each action whose own code does is marked
-        unavailable (getActionInfo() reports it, and its calls are refused with \c TS-TENANT-APP-UNSUPPORTED); a
-        builtin that a source requires at its top is required before the seal, and is only reported.  The packages
+        unavailable (getActionInfo() reports it, and its calls and those of its functions, such as value lists and
+        types, are refused with \c TS-TENANT-APP-UNSUPPORTED); a builtin that a source requires at its top is required
+        before the seal, and is only reported.  The packages
         are resolved as the restricted program resolves them, with its roots: a package entry declared with
         \c exports in its \c package.json (the \c "." entry with the \c require, \c node or \c default
         condition) before \c main, and bare names from the roots that are \c node_modules directories too.  A
@@ -2113,7 +2201,8 @@ public class TenantActionRunner {
         @return a hash by app: \c available (if tenants can run the app), \c builtin and \c package (the builtin
         that the load or the shared code needs, and the package that requires it, if refused), \c error (a load or dependency scan
         error, if any), \c unavailable_actions (the actions that tenants cannot run: action ->
-        \c builtin and \c package), \c runtime_builtins (the refused builtins that the app or its packages
+        \c builtin and \c package; the name of the file, which has no effect on calls, if it is not certain which
+        registered action it defines), \c runtime_builtins (the refused builtins that the app or its packages
         require, anywhere) and \c builtin_sources (the findings: \c shared and \c actions, each a list of
         \c package, \c builtin and \c lazy)
 
@@ -2149,7 +2238,8 @@ public class TenantActionRunner {
                 r.available = False;
                 r.error = r.error ?? sprintf("%s: %s", ex.err, ex.desc);
             }
-            {
+            # nothing is recorded for a name that no catalogue registered: an app can be registered with it later
+            if (TenantActionRunner::getSource(app)) {
                 AutoLock al(lock);
                 if (r.error && !exists unsupported{app}.builtin) {
                     # The host can inspect r.error; tenant callers receive only the availability decision.
@@ -2177,6 +2267,8 @@ public class TenantActionRunner {
                 AutoLock al(lock);
                 unsupported{app} = {"builtin": shared_lazy.builtin};
             } else if (r.available) {
+                # the marks of the app are those of this probe: an action that was repaired since the last one has none
+                *hash<string, hash<auto>> marks;
                 foreach hash<auto> i in (scan.actions.pairIterator()) {
                     *hash<auto> lazy = (sort((select i.value, $1.lazy), int sub (hash<auto> a, hash<auto> b) {
                         return a.builtin <=> b.builtin;
@@ -2185,8 +2277,16 @@ public class TenantActionRunner {
                         continue;
                     }
                     r.unavailable_actions{i.key} = {"builtin": lazy.builtin, "package": lazy.package};
-                    AutoLock al(lock);
-                    unsupported_actions{app}{i.key} = {"builtin": lazy.builtin, "package": lazy.package};
+                    # only what belongs to one registered action is recorded
+                    if (scan.registered{i.key}) {
+                        marks{i.key} = {"builtin": lazy.builtin, "package": lazy.package};
+                    }
+                }
+                AutoLock al(lock);
+                if (marks) {
+                    unsupported_actions{app} = marks;
+                } else {
+                    remove unsupported_actions{app};
                 }
             }
             rv{app} = r;
@@ -2208,8 +2308,10 @@ public class TenantActionRunner {
         be attributed to the actions that reach it.  The scanner runs in a program of the full runtime, with the
         probe's trust.
 
-        @return a hash: \c shared (the findings of the shared code) and \c actions (the findings by action); a
-        finding is a hash: \c package (empty for the app's own sources), \c builtin and \c lazy
+        @return a hash: \c shared (the findings of the shared code), \c actions (the findings by action, or by the name
+        of the file if it is not certain which action the file defines) and \c registered (the registered actions among
+        them, with @ref True); a finding is a hash: \c package (empty for the app's own sources), \c builtin and
+        \c lazy
     */
     private:internal static hash<auto> scanBuiltins(V8::JavaScriptProgram scanner, string app) {
         *hash<auto> src = TenantActionRunner::getSource(app);
@@ -2236,8 +2338,40 @@ public class TenantActionRunner {
             return {"package": f[0], "builtin": f[1], "lazy": f[2]};
         };
         rv.shared = map to_finding($1), h.shared;
-        rv.actions = map {$1.key: (map to_finding($1), $1.value)}, (h.actions ?? {}).pairIterator();
+        # the names are found in the text of a file, where one can also be in a comment or in the data of a request, and
+        # the files of a script are those of all its apps: a file defines a registered action for certain only if it has
+        # no other registered name, no other file has the name, and no other app of the script has such an action.  What
+        # is not certain is reported with the name of the file; the action is refused when it reaches the builtin
+        list<string> others = src.master ? () : ((map $1, TsaiProcessState::getCatalogueAppNames(), $1 != app
+            && TenantActionRunner::getSource($1).script == src.script) ?? ());
+        hash<string, int> files = {};
+        foreach hash<auto> i in (\h.actions) {
+            i.names = (select i.names, TenantActionRunner::isRegisteredAction(app, $1)) ?? ();
+            map ++files{$1}, i.names;
+        }
+        foreach hash<auto> i in (h.actions) {
+            string action = i.file;
+            if (i.names.size() == 1 && files{i.names[0]} == 1
+                && !(select others, TenantActionRunner::isRegisteredAction($1, i.names[0]))) {
+                action = i.names[0];
+                rv.registered{action} = True;
+            }
+            rv.actions{action} = (rv.actions{action} ?? ()) + (map to_finding($1), i.findings);
+        }
         return rv;
+    }
+
+    #! Returns @ref True if an app has a registered action
+    private:internal static bool isRegisteredAction(string app, string name) {
+        try {
+            return exists DataProviderActionCatalog::getAppAction(app, name, False);
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err == "THREAD-CANCELLED") {
+                rethrow;
+            }
+            # the app has no registered actions
+            return False;
+        }
     }
 
     #! the scanner of probeApps(): JavaScript of the full runtime that reads the sources (see scanBuiltins())
@@ -2416,7 +2550,30 @@ function closure(start, roots, memo, skip_actions, actions) {
     }
     return Array.from(found.values());
 }
-// the findings of an app: those of its shared code (its entry, without its actions), and those of each action
+// the names that an action file can register its action with: the constant "action", the value of a key "action" (a
+// string, or the name of a constant), and the name of the file, as it is and with underscores
+function actionNames(file, text) {
+    const names = [];
+    const constant = (name) => {
+        const re = "\\bconst " + name.replace(/\$/g, "\\$&") + "\\s*=\\s*[\"\x27]([^\"\x27]+)[\"\x27]";
+        const m = new RegExp(re).exec(text);
+        if (m) {
+            names.push(m[1]);
+        }
+    };
+    constant("action");
+    for (const m of text.matchAll(/\baction["\x27]?\s*:\s*(?:["\x27]([^"\x27]+)["\x27]|([A-Za-z_$][\w$]*)\s*[,}\n])/g)) {
+        if (m[1]) {
+            names.push(m[1]);
+        } else {
+            constant(m[2]);
+        }
+    }
+    const base = path.basename(file).replace(ACTION_FILE, "");
+    names.push(base, base.replace(/-/g, "_"));
+    return Array.from(new Set(names));
+}
+// the findings of an app: those of its shared code (its entry, without its actions), and those of each action file
 globalThis.qoreTenantScan = function (entry, root_list) {
     // the real paths of the roots, as the program compares them
     const roots = [];
@@ -2434,16 +2591,15 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             start = path.join(entry, "index.js");
         }
     } catch (e) {
-        return JSON.stringify({shared: [], actions: {}});
+        return JSON.stringify({shared: [], actions: []});
     }
     const real_start = insideRoots(start, roots) || start;
     const shared = closure(real_start, roots, memo, true, action_files);
-    const actions = {};
+    const actions = [];
     for (const af of action_files) {
         const info = fileInfo(af, roots, memo);
-        const m = /\bconst action\s*=\s*["\x27]([^"\x27]+)["\x27]/.exec(info.text || "");
-        const name = m ? m[1] : path.basename(af).replace(ACTION_FILE, "");
-        actions[name] = closure(af, roots, memo, false, null);
+        actions.push({file: path.basename(af), names: actionNames(af, info.text || ""),
+            findings: closure(af, roots, memo, false, null)});
     }
     return JSON.stringify({shared: shared, actions: actions});
 };
@@ -2582,6 +2738,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             "tenant": ctx.tenant,
             "connection": ctx.connection,
             "capture": capture,
+            "tls": TenantActionRunner::getConnectionTls(ctx, app),
             "deadline": now_us() + milliseconds(to_ms),
         };
         ProgramCallBinding binding(pgm.bridge_key, call);
@@ -3203,13 +3360,13 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                     throw ErrorEgress, "the host's egress policy refused the request";
                 }
             }
-            HTTPClient hc({
+            HTTPClient hc = TenantActionRunner::getClient({
                 "url": base,
                 "pre_encoded_urls": True,
                 "redirect_passthru": True,
                 "timeout": req.timeout_ms ?? 60000,
                 "connect_timeout": 30000,
-            });
+            }, call);
             hash<auto> info;
             hash<auto> resp;
             if (src) {
@@ -3238,6 +3395,16 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                 }
                 if (ex.err == "NETWORK-ACCESS-DENIED") {
                     throw ErrorEgress, "the sandbox's network policy refused the request";
+                }
+                if (*string reason = TenantActionRunner::getCertificateError(ex)) {
+                    string desc = sprintf("the certificate of the server%s was refused: %s",
+                        hop ? " that the request was redirected to" : "", reason);
+                    if (TenantActionRunner::isTlsAddress(base, call)) {
+                        desc += ".  To use this server, give its certificate in the connection's option "
+                            "ssl_pinned_cert, or the certificate of its CA in ssl_ca_cert_data.  The option "
+                            "ssl_verify_cert is not used for requests of a workspace.";
+                    }
+                    throw ex.err, desc;
                 }
                 if (ex.err == "HTTP-CLIENT-RECEIVE-ERROR" && ex.arg.status_code) {
                     resp = ex.arg;
@@ -3353,6 +3520,140 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             resp."content-length" = size.toString();
         }
         return resp;
+    }
+
+    #! Returns the reason for which a server's certificate was refused, or nothing if the error is another one
+    /** The error of Qore's client names the subject of the certificate as well, which the caller does not get: it can
+        be the name of a host that the caller has not given
+    */
+    private:internal static *string getCertificateError(hash<ExceptionInfo> ex) {
+        if (ex.err != "SOCKET-SSL-ERROR" || ex.desc !~ /certificate verify failed/) {
+            return;
+        }
+        *list<*string> m = (ex.desc =~ x/verify error (\d+)(?: depth \d+)?: ([^:]+)/);
+        if (!m) {
+            return "certificate verify failed";
+        }
+        return CertificateReasons{m[0]} ? sprintf("%s (%s)", CertificateReasons{m[0]}, m[1]) : m[1];
+    }
+
+    #! Returns the TLS options of the connection of a call, and the origin that they are for
+    /** They are read from the context of the call before the program gets anything, so that neither the request of the
+        action nor the app's code gives or changes them
+
+        @param ctx the context of the call
+        @param app the name of the app
+
+        @return a hash with \c origin (the connection's own address, see getOrigin()), \c opts (the options that have a
+        value, if any), or @ref nothing if the connection has no https address; a warning with the names of the options
+        is logged then, as the requests are made without them.  It is no error: a server without TLS needs none of them,
+        and an app's function can give the address after the login
+    */
+    private:internal static *hash<auto> getConnectionTls(hash<TsTenantContext> ctx, string app) {
+        *hash<auto> opts = map {$1.key: $1.value}, ctx.conn_opts.pairIterator(), TlsOptions{$1.key}
+            && exists $1.value && $1.value !== NULL
+            # an empty value, as of an empty form field, counts as not set
+            && (($1.value.typeCode() != NT_STRING && $1.value.typeCode() != NT_BINARY) || $1.value.size());
+        *list<auto> origin = TenantActionRunner::getTlsOrigin(ctx.conn_opts.url);
+        if (!origin) {
+            if (opts) {
+                try {
+                    TSAI::warn("tenant %y: connection %y of app %y: the TLS options %y are not used for the requests of "
+                        "the app's code, as the connection has no https address", ctx.tenant, ctx.connection, app,
+                        keys opts);
+                } catch (hash<ExceptionInfo> ex) {
+                    # a logger that refuses the entry, as one that the host does not share with the tenant's code, does
+                    # not make the call fail
+                    if (ex.err == "THREAD-CANCELLED" || ex.err == "PROGRAM-INTERRUPTED") {
+                        rethrow;
+                    }
+                }
+            }
+            return;
+        }
+        # the address can be the one that the app's function returned, also in a connection that was saved with it: the
+        # client certificate is for the address that was entered only.  The server is verified at any address
+        if (TsaiProcessState::getPostAuthCall(app) || TsaiProcessState::getPostAuthCodeCall(app)) {
+            opts -= TlsClientOptions;
+        }
+        # the data is used in the place of the file
+        opts -= (map $1.key, TlsFileOptions.pairIterator(), $1.value && exists opts{$1.value});
+        return {
+            "origin": origin,
+            "opts": opts,
+        };
+    }
+
+    #! Returns the origin of a connection's own address, or nothing if it is no https address that a request can have
+    /** An address that the app's function gives after the login has a placeholder until then: \c "auto", or a name in
+        double braces
+
+        @param url the address of the connection
+    */
+    private:internal static *list<auto> getTlsOrigin(auto url) {
+        if (url.typeCode() != NT_STRING || url !~ /^https:\/\//i) {
+            return;
+        }
+        list<auto> origin;
+        try {
+            origin = TenantActionRunner::getOrigin(url);
+        } catch () {
+            return;
+        }
+        if (origin[1] == "auto" || origin[1] =~ /\{\{/) {
+            return;
+        }
+        return origin;
+    }
+
+    #! Returns @ref True if a request is made to the connection's own address, for which its TLS options are
+    /** @param base the scheme and the authority of the request
+        @param call the call that the request is made for
+    */
+    private:internal static bool isTlsAddress(string base, *hash<auto> call) {
+        return call.tls && TenantActionRunner::getOrigin(base) == call.tls.origin;
+    }
+
+    #! Returns the client of a request
+    /** The TLS options of the call's connection are used only if the request is made to the origin of the connection's
+        own address (the scheme, the host and the port); any other server is verified with the default CA certificates.
+        No option turns the check of the server off.
+        The client makes one request and follows no redirect, so that each redirect is decided here again.
+
+        A file of the options is read under the sandbox of the call, which decides if the tenant can read it; without a
+        sandbox, or if the code of the call may not use the file system (PO_NO_FILESYSTEM), none is read.  The errors
+        name neither a file nor any content.
+
+        @param opts the options of the client; \c url is the scheme and the authority of the request
+        @param call the call that the request is made for
+
+        @throw TS-TENANT-ERROR a TLS option of the connection cannot be used
+    */
+    static private:internal HTTPClient getClient(hash<auto> opts, *hash<auto> call) {
+        # not every version of Qore verifies the server without it
+        opts.ssl_verify_cert = True;
+        if (!call.tls.opts || !TenantActionRunner::isTlsAddress(opts.url, call)) {
+            return new HTTPClient(opts);
+        }
+        hash<auto> tls = call.tls.opts;
+        foreach string opt in (keys tls{keys TlsFileOptions}) {
+            if (!call.capture.isSandboxed()) {
+                throw ErrorContext, sprintf("the connection's option %y names a file, which is not read for the call: "
+                    "give its content in an option", opt);
+            }
+            # a location is read by its handler, which can take it from another connection
+            if (tls{opt}.typeCode() != NT_STRING || tls{opt} =~ /^[a-z][a-z0-9+.-]*:\/\//i) {
+                throw ErrorContext, sprintf("the connection's option %y is not the path of a file: give its content in an "
+                    "option", opt);
+            }
+        }
+        try {
+            return new HTTPClient(opts + HttpClientIo::http_client_ca_trust_options(tls));
+        } catch (hash<ExceptionInfo> ex) {
+            # the description can have a path in it
+            throw ErrorContext, sprintf("the connection's TLS options (%s) cannot be used: %s",
+                (foldl $1 + ", " + $2, keys tls), ex.err);
+        }
     }
 
     #! Refuses a host that Qore's client does not take for the name or the address that the egress policy is asked for

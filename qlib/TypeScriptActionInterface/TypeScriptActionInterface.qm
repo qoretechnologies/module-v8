@@ -32,9 +32,11 @@
 # sandbox; 3.40.1: code in a sandbox without reflection can use data types (qore#9939)
 %requires(reexport) DataProvider >= 3.40.1
 %requires(reexport) TypeScriptProxy >= 1.1
-%requires ConnectionProvider
+# 3.6: AbstractConnection::callerMayUpdateStoredOptions()
+%requires ConnectionProvider >= 3.6
 %requires ProviderIndexUtil
-%requires RestClient
+# 2.7: RestDiagnostics::mergeSensitiveHeaders()
+%requires RestClient >= 2.7
 %requires RestClientIo
 %requires Swagger
 %requires OpenApi3
@@ -42,7 +44,8 @@
 %requires FileLocationHandler >= 3.12
 %requires FsUtil
 %requires Util
-%requires Logger
+# 1.5: LoggerWrapper::getLoggerForCaller()
+%requires Logger >= 1.5
 %requires AsyncSocketIo
 %requires GoogleDataProvider
 
@@ -296,6 +299,12 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       mark in such a name starts the query, as nothing tells it from one that the app writes itself, and a
       connection of the server uses the clients of Node.js: an app encodes names with \c encodeURIComponent(); the
       host's egress policy gets the path and the query that are sent
+    - a request to the connection's own address uses the connection's CA certificates (\c ssl_ca_cert_data), pinned
+      certificate (\c ssl_pinned_cert) and client certificate; the server of any other request is verified with the
+      default CA certificates.  \c ssl_verify_cert is not used for the requests of an app's own code: their server is
+      always verified (see @ref tenant_tls_options)
+    - the error \c SOCKET-SSL-ERROR of a request whose server's certificate is refused gives the reason, as "the
+      certificate of the server was refused: certificate has expired"
     - a request to a URL of more than 65536 characters is refused with \c TS-TENANT-EGRESS-DENIED, also after a redirect
       (see @ref TypeScriptActionInterface::TenantActionRunner::MaxUrlLength "TenantActionRunner::MaxUrlLength")
     - no redirect is followed after the time limit of the call
@@ -370,8 +379,16 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()": each app is loaded in a
       restricted program, and the module graph of the app and of the packages that it requires is scanned for the
       builtins of Node.js that tenants do not get; one that a function requires (when it runs, after the seal) makes
-      the app unavailable if its shared code reaches it, and otherwise each action whose own code reaches it;
-      @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" reports both
+      the app unavailable if its shared code reaches it, and otherwise each action whose own code reaches it, with the
+      functions of the action, such as its value lists and types, if the text of its file tells for certain which
+      registered action it is; any other action is refused when it reaches the builtin.  A file whose own action name
+      is computed must not have the name of another registered action in its text as a value of a key \c action, if no
+      other file has that name: the other action is taken for the one of the file, and it is refused although it can
+      run.  A later probe replaces the marks of the actions if it finds the app available, and removes the mark of an
+      app that could not be loaded or scanned before if it ends without an error; an app that is marked because of a
+      builtin stays marked until the process ends, also after a probe that finds none.
+      @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" reports the marks of apps
+      and actions
 
     @section typescriptactioninterface_connection_owner The Owner of a Connection
 
@@ -590,6 +607,26 @@ rest_modifiers: {
     app whose rules are invalid is not registered (\c REST-MODIFIER-ERROR); see
     @ref TypeScriptActionInterface::TypeScriptActionInterface::getPingResponseErrors() "getPingResponseErrors()".
 
+    @section typescriptactioninterface_connection_headers Headers of a Connection and Redirects
+
+    The clients of an app's connection follow the redirects of a server.  At another origin (scheme, host or port), such
+    a request does not have:
+    - the login of the app in \c Authorization, or in the header that \c token_api_key_header names
+    - the headers of the connection's options \c headers and \c ping_headers, also those that a post-auth function of the
+      app returned, except the ones that only describe a message, such as \c Accept, \c Content-Type and \c User-Agent,
+      and the ones that the app's definition has with the same value
+
+    The values of these headers, if they have at least four characters, are also replaced by \c "<redacted>" in the
+    errors and logs of the clients.  A redirect to the same origin has all headers.
+
+    This does not cover:
+    - a login in the query of the URL, in the path or in the body of a request: a redirect with the status 307 or 308
+      sends the body again, also to another origin, and the \c Location is used as the server gives it
+    - a header that is given with a single request and not with the connection, unless its name is that of a credential:
+      it contains \c token, \c secret, \c api-key, \c apikey, \c password or \c auth, or is \c Cookie
+    - requests that the code of an app makes itself; for those of a tenant see
+      @ref typescriptactioninterface_tenants
+
     @section typescriptactioninterface_oauth2_answer Values of an OAuth2 Answer in Post-Auth Functions
 
     An app's post-auth functions are given the options of the connection in \c context.conn_opts and the provider's
@@ -792,6 +829,27 @@ rest_modifiers: {
     - \c info, \c openapi_schema_map, \c swagger_schema_map and the entries of the maps of an app definition must be
       hashes, and restricted code cannot register an app with a schema location whose scheme has no handler (see
       @ref typescriptactioninterface_caller_paths)
+    - the module requires ConnectionProvider 3.6, RestClient 2.7 and Logger 1.5
+    - a redirect of an app's server to another origin does not get the headers that the connection's options
+      \c headers and \c ping_headers have, and errors and logs do not show their values (see
+      @ref typescriptactioninterface_connection_headers)
+    - the requests of a tenant's action to the connection's own address use the CA certificates, the pinned certificate
+      and the client certificate of the connection, so that an app can use a server whose certificate is not signed by a
+      public CA; the TLS options that an app's function returns for a connection are not taken over; a warning is
+      logged if a connection has such options and no \c https address that they are for (see @ref tenant_tls_options)
+    - @b behaviour @b change: the clients that a connection creates for its login, its ping and the calls of the server
+      use the CA certificates in \c ssl_ca_cert_data, which they ignored: these certificates replace the default ones,
+      as in other connections, also for the login.  A connection fails now if its option has a CA certificate that did
+      not sign the certificate of its server, or if its login is at another host whose certificate another CA signed,
+      such as a public one.  Remove the option if the server has a certificate of a public CA; otherwise add the CA
+      certificate of the login's host to the option, which can have more than one
+    - @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()" marks an action with its registered
+      name, also if its file has another name, and records no app that is not registered; @b behaviour @b change: the
+      value lists, dependent options and types of a marked action are refused as the action itself
+    - a connection whose options are all strings no longer fails with \c RUNTIME-TYPE-ERROR if a post-auth function
+      returns an option of another type (see @ref typescriptactioninterface_connection_errors)
+    - the requests of a single poll of a trigger use the TLS options of the connection as the requests of an
+      action do
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)

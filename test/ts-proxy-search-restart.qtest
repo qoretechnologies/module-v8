@@ -1,0 +1,349 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# A search that is started when the child process of its proxy has ended runs in the new child to its end; a search whose
+# child ends later has ended with it
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires DataProvider
+%requires HttpServer
+%requires Mime
+%requires json
+%exec-class TsProxySearchRestartTest
+
+#! A service with pages of two records; the first request of a page can be held until the test releases it
+class PagesHandler inherits AbstractHttpRequestHandler {
+    public {
+        const Pages = 5;
+        const PageSize = 2;
+    }
+
+    private {
+        Mutex m();
+        list<int> requests = ();
+        *int hold_page;
+        bool empty;
+        #! The pages of the held requests that have arrived
+        Queue held();
+        #! Has an entry for each held request that can be answered
+        Queue released();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        int page = (hdr.path =~ x/\/([0-9]+)$/)[0].toInt();
+        bool wait;
+        bool none;
+        {
+            AutoLock al(m);
+            requests += page;
+            if (exists hold_page && page == hold_page) {
+                wait = True;
+                remove hold_page;
+            }
+            none = empty;
+        }
+        if (wait) {
+            held.push(page);
+            released.get(TsProxySearchRestartTest::HangGuard);
+        }
+        # the end of the range is not a part of it
+        list<int> ids = none || page > Pages ? cast<list<int>>(())
+            : (map $1, xrange((page - 1) * PageSize + 1, page * PageSize + 1));
+        hash<HttpResponseInfo> rv = makeResponse(200, make_json({
+            "ids": ids,
+            "next": !none && page < Pages ? (page + 1).toString() : NOTHING,
+        }), {"Content-Type": MimeTypeJson});
+        # a child must not reuse a connection that the server closes when it is idle
+        rv.close = True;
+        return rv;
+    }
+
+    #! Forgets the requests and sets the page whose next request is held, or whether there are no records
+    reset(*int hold_page, *bool empty) {
+        AutoLock al(m);
+        requests = ();
+        self.hold_page = hold_page;
+        self.empty = empty ?? False;
+    }
+
+    release() {
+        released.push(True);
+    }
+
+    int waitHeld() {
+        return held.get(TsProxySearchRestartTest::HangGuard);
+    }
+
+    list<int> getRequests() {
+        AutoLock al(m);
+        return requests;
+    }
+}
+
+class TsProxySearchRestartTest inherits QUnit::Test {
+    public {
+        #! only a guard against a hang
+        const HangGuard = 2m;
+
+        const Kinds = ("pages", "cursor");
+
+        #! All records of the service
+        const All = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+    }
+
+    private {
+        HttpServer server;
+        PagesHandler handler();
+        JavaScriptProgramPool pool;
+        string service;
+        int searches = 0;
+    }
+
+    constructor() : QUnit::Test("TsProxySearchRestart", "1.0", \ARGV) {
+        foreach string kind in (Kinds) {
+            addTestCase(kind + ": a search after the end of an idle child", \idleChildTest(), kind);
+            addTestCase(kind + ": a search after a cancelled one", \cancelledTest(), kind);
+            addTestCase(kind + ": the child ends while the search is started", \startTest(), kind);
+            addTestCase(kind + ": the child ends between two blocks", \betweenBlocksTest(), kind);
+            addTestCase(kind + ": the child ends while a block is read", \duringBlockTest(), kind);
+            addTestCase(kind + ": a search without records after the end of the child", \noRecordsTest(), kind);
+            addTestCase(kind + ": through the pool", \poolTest(), kind);
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        server = new HttpServer();
+        server.setDefaultHandler("pages", handler);
+        service = sprintf("http://127.0.0.1:%d",
+            server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port);
+        # the child processes load the apps from the script
+        string script = get_script_dir() + "/search-ends-catalogue.js";
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        JavaScriptProgramProxy::setStartupTimeout(HangGuard);
+        # and this process knows them, for the searches through the pool
+        pool = new JavaScriptProgramPool("var exports = {};\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        map TypeScriptActionInterface::initApp("search-ends-" + $1, True), Kinds;
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+        delete server;
+    }
+
+    private static int getPid(JavaScriptProgramProxy proxy) {
+        return proxy.getInfo()."proxy-pid";
+    }
+
+    private static *hash<ExceptionInfo> getError(code call) {
+        try {
+            call();
+        } catch (hash<ExceptionInfo> ex) {
+            return ex;
+        }
+    }
+
+    #! Ends the child; the next command finds it ended, or loses it before it is answered
+    private endChild(JavaScriptProgramProxy proxy) {
+        assertEq(0, kill(TsProxySearchRestartTest::getPid(proxy), SIGKILL));
+    }
+
+    #! Starts a search and returns its ID and its first block
+    private hash<auto> start(JavaScriptProgramProxy proxy, string kind) {
+        string id = "search-" + ++searches;
+        *hash<auto> block = proxy.searchRecords("search-ends-" + kind, id, "conn", {
+            "token": "x",
+            "service": service,
+        }, PagesHandler::PageSize, NOTHING, {"table": "items"});
+        return {"id": id, "block": block};
+    }
+
+    #! Reads the remaining blocks of the search and returns all of its records
+    private list<auto> readAll(JavaScriptProgramProxy proxy, hash<auto> search) {
+        list<auto> ids = ();
+        *hash<auto> block = search.block;
+        while (block.firstValue().lsize()) {
+            ids += block.id;
+            block = proxy.getRecords(search.id);
+        }
+        proxy.releaseSearch(search.id);
+        return ids;
+    }
+
+    #! A search on the proxy gives each record once, with one request for each page
+    private checkSearch(JavaScriptProgramProxy proxy, string kind) {
+        handler.reset();
+        assertEq(All, readAll(proxy, start(proxy, kind)), kind);
+        assertEq((1, 2, 3, 4, 5) + (kind == "pages" ? (6,) : ()), handler.getRequests(), kind);
+    }
+
+    #! The search has ended, and every call for it raises the same error and makes no request
+    private checkInterrupted(JavaScriptProgramProxy proxy, hash<auto> search) {
+        list<int> requests = handler.getRequests();
+        for (int i = 0; i < 2; ++i) {
+            assertThrows("SEARCH-ERROR", search.id, \proxy.getRecords(), search.id);
+        }
+        assertEq(requests, handler.getRequests());
+        proxy.releaseSearch(search.id);
+    }
+
+    idleChildTest(string kind) {
+        JavaScriptProgramProxy proxy();
+        checkSearch(proxy, kind);
+        int pid = TsProxySearchRestartTest::getPid(proxy);
+        endChild(proxy);
+        checkSearch(proxy, kind);
+        int new_pid = TsProxySearchRestartTest::getPid(proxy);
+        assertNeq(pid, new_pid);
+        # and the next search needs no new child
+        checkSearch(proxy, kind);
+        assertEq(new_pid, TsProxySearchRestartTest::getPid(proxy));
+    }
+
+    cancelledTest(string kind) {
+        JavaScriptProgramProxy proxy();
+        int pid = TsProxySearchRestartTest::getPid(proxy);
+        handler.reset(2);
+        hash<auto> search = start(proxy, kind);
+        assertEq((1, 2), search.block.id);
+        Queue result();
+        int tid = background sub () {
+            result.push(TsProxySearchRestartTest::getError(sub () { proxy.getRecords(search.id); }));
+        }();
+        {
+            on_exit handler.release();
+            assertEq(2, handler.waitHeld());
+            cancel_thread(tid);
+            assertEq("THREAD-CANCELLED", result.get(HangGuard).err);
+        }
+        checkInterrupted(proxy, search);
+        checkSearch(proxy, kind);
+        assertNeq(pid, TsProxySearchRestartTest::getPid(proxy));
+    }
+
+    #! The command is sent again to a new child, which starts the search from its beginning
+    startTest(string kind) {
+        JavaScriptProgramProxy proxy();
+        int pid = TsProxySearchRestartTest::getPid(proxy);
+        handler.reset(1);
+        Queue result();
+        background sub () {
+            *hash<auto> search;
+            *hash<ExceptionInfo> ex = TsProxySearchRestartTest::getError(sub () { search = start(proxy, kind); });
+            result.push({"search": search, "error": ex});
+        }();
+        hash<auto> h;
+        {
+            on_exit handler.release();
+            assertEq(1, handler.waitHeld());
+            assertEq(0, kill(pid, SIGKILL));
+            h = result.get(HangGuard);
+        }
+        assertNothing(h.error);
+        assertNeq(pid, TsProxySearchRestartTest::getPid(proxy));
+        assertEq(All, readAll(proxy, h.search));
+        assertEq((1, 1, 2, 3, 4, 5) + (kind == "pages" ? (6,) : ()), handler.getRequests());
+        checkSearch(proxy, kind);
+    }
+
+    betweenBlocksTest(string kind) {
+        JavaScriptProgramProxy proxy();
+        handler.reset();
+        hash<auto> search = start(proxy, kind);
+        assertEq((1, 2), search.block.id);
+        assertEq((3, 4), proxy.getRecords(search.id).id);
+        endChild(proxy);
+        checkInterrupted(proxy, search);
+        assertEq((1, 2), handler.getRequests());
+        checkSearch(proxy, kind);
+    }
+
+    duringBlockTest(string kind) {
+        JavaScriptProgramProxy proxy();
+        int pid = TsProxySearchRestartTest::getPid(proxy);
+        handler.reset(2);
+        hash<auto> search = start(proxy, kind);
+        assertEq((1, 2), search.block.id);
+        Queue result();
+        background sub () {
+            result.push(TsProxySearchRestartTest::getError(sub () { proxy.getRecords(search.id); }));
+        }();
+        {
+            on_exit handler.release();
+            assertEq(2, handler.waitHeld());
+            assertEq(0, kill(pid, SIGKILL));
+            *hash<ExceptionInfo> ex = result.get(HangGuard);
+            assertEq("SEARCH-ERROR", ex.err);
+            assertRegex(search.id, ex.desc);
+        }
+        checkInterrupted(proxy, search);
+        assertEq((1, 2), handler.getRequests());
+        checkSearch(proxy, kind);
+    }
+
+    #! A search that gives no records is not kept as an open one
+    noRecordsTest(string kind) {
+        JavaScriptProgramProxy proxy();
+        endChild(proxy);
+        handler.reset(NOTHING, True);
+        hash<auto> search = start(proxy, kind);
+        assertEq(0, search.block.firstValue().lsize());
+        assertThrows("SEARCH-ERROR", \proxy.getRecords(), search.id);
+        assertEq((1,), handler.getRequests());
+        checkSearch(proxy, kind);
+    }
+
+    poolTest(string kind) {
+        assertTrue(TypeScriptActionInterface::startServer());
+        on_exit TypeScriptActionInterface::shutdownServer();
+        code search = AbstractDataProviderBulkRecordInterface sub (string k) {
+            TypeScriptAppRestConnection c({
+                "name": "host",
+                "url": sprintf("tsrest-search-ends-%s://x.example.com", k),
+                "opts": {"token": "x", "service": service},
+                "sandboxed": False,
+            });
+            return c.getDataProvider().getChildProviderPath("tables/items").searchRecordsBulk(PagesHandler::PageSize);
+        };
+        code read = list<auto> sub (AbstractDataProviderBulkRecordInterface i) {
+            list<auto> ids = ();
+            while (*hash<auto> h = i.getValue()) {
+                ids += h.id;
+            }
+            return ids;
+        };
+        # each of the searches after a cancelled one is the first on a new child
+        for (int n = 0; n < 3; ++n) {
+            handler.reset(2);
+            *AbstractDataProviderBulkRecordInterface i = search(kind);
+            assertTrue(i instanceof TypeScriptBulkRecordProxyInterface);
+            assertEq((1, 2), i.getValue().id);
+            Queue result();
+            int tid = background sub () {
+                result.push(TsProxySearchRestartTest::getError(\i.getValue()));
+            }();
+            {
+                on_exit handler.release();
+                assertEq(2, handler.waitHeld());
+                cancel_thread(tid);
+                assertEq("THREAD-CANCELLED", result.get(HangGuard).err);
+            }
+            remove i;
+            foreach string k in (Kinds) {
+                handler.reset();
+                assertEq(All, read(search(k)), k);
+            }
+        }
+    }
+}

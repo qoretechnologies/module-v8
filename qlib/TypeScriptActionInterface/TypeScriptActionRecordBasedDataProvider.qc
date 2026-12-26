@@ -261,7 +261,7 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
     */
     AbstractDataProviderBulkRecordInterface searchRecordsBulk(int block_size = 1000,
             *hash<auto> where_cond, *hash<auto> search_options) {
-        search_options.table = name;
+        search_options = getOptionsWithTable(search_options);
         hash<DataContextInfo> cctx = getCallContextInfo({
             "table": name,
         });
@@ -301,7 +301,7 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
     */
     AbstractDataProviderBulkRecordInterface searchRecordsBulk(int block_size = 1000,
             *hash<DataProviderExpression> where_cond, *hash<auto> search_options) {
-        search_options.table = name;
+        search_options = getOptionsWithTable(search_options);
         hash<DataContextInfo> cctx = getCallContextInfo({
             "table": name,
         });
@@ -325,6 +325,16 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
             return new TypeScriptBulkRecordInterface(block_size, self, get_records, cctx,
                 info.expressions ? NOTHING : where_cond, search_options);
         }
+    }
+
+    #! Returns the search options with the name of the table
+    /** The caller's options can have a type for all their values, such as \c hash<string, int>, which does not accept
+        the name; they are copied to a hash without such a type
+    */
+    private:internal hash<auto> getOptionsWithTable(*hash<auto> search_options) {
+        hash<auto!> rv = search_options ?? {};
+        rv.table = name;
+        return rv;
     }
 
     static hash<DataProviderInfo> getDataProviderInfo(hash<AppInfo> appinfo,
