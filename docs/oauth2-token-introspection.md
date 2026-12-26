@@ -21,6 +21,19 @@ signing, malformed response, and configuration failures produce a sanitized
 `OAUTH2-INTROSPECTION-ERROR` without request or response data. The supplied signer
 is responsible for keeping its own logging free of credentials.
 
+## Encryption
+
+The request contains the token and, without an alternate service, the client secret. It is
+sent only to an address that starts with `https://`. An address that starts with `http://` or
+has no scheme is refused with `OAUTH2-INTROSPECTION-ERROR` before anything is sent, and the
+description names the option or argument with the address. With `oauth2_alt_token_url`, both
+that address and the introspection URL are checked, because the alternate service sends the
+token on to the introspection URL. The introspection URL can start with a part such as
+`{{server}}` only if the request has a value for it that starts with `https://`.
+
+A server on this host (`localhost`, `127.x.x.x` or `::1`) is accepted without encryption for
+development and tests. These are the rules of `RestClient` for token requests.
+
 ## Direct requests
 
 When `oauth2_alt_token_url` is absent, the method posts `client_id`,
@@ -98,6 +111,9 @@ requests do not acquire an `oauth2_operation` field from this API and retain the
 existing behavior. Callers that do not request introspection remain unaffected.
 
 ## Verification
+
+`test/oauth2-introspection-encryption.qtest` checks which addresses are refused, and that a
+local server gets no request then.
 
 `test/hubspot-oauth.qtest` exercises the generic client independently of the
 HubSpot subclass and integrates it with the CMS checker. It covers form and Basic

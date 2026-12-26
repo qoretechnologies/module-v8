@@ -38,6 +38,8 @@
 # 2.7: RestDiagnostics::mergeSensitiveHeaders()
 %requires RestClient >= 2.7
 %requires RestClient >= 2.21
+# 2.32: the check of the encryption of a token request
+%requires RestClient >= 2.32
 %requires RestClientIo
 %requires Swagger
 %requires OpenApi3
@@ -954,6 +956,11 @@ rest_modifiers: {
       only a part of the records has the app's own statement in its args: the places and IDs of the created records as
       \c created, and the places of the records known not to have been created as \c not_created
       (<a href="https://github.com/qoretechnologies/qore/issues/10089">issue 10089</a>)
+    - @ref TypeScriptActionInterface::TypeScriptAppRestClient::introspectOAuth2Token() "introspectOAuth2Token()" sends
+      a token only to an address that starts with \c "https://", and raises \c OAUTH2-INTROSPECTION-ERROR for another
+      one, also for \c "rests://", before anything is sent; with \c oauth2_alt_token_url, both addresses are checked.
+      A server on this host is accepted without encryption, for development and tests.  The module requires RestClient
+      2.32.
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)
