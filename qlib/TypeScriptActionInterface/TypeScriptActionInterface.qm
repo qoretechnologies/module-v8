@@ -729,9 +729,10 @@ rest_modifiers: {
 
     @section typescriptactioninterfaceupcoming Upcoming release
     - @b Behaviour @b change: creating records in a table of an app raises \c CREATE-RECORD-ERROR if the app's result does
-      not have one value for each given record; before, records could get the IDs of other records.  An error of an app
-      that created only a part of the records has the places and IDs of the created records and the places of the
-      others in its args, as \c created and \c not_created
+      not have one value for each given record; before, records could get the IDs of other records.  Some of the records
+      may exist then, so they must be looked up before any of them is created again.  An error of an app that created
+      only a part of the records has the app's own statement in its args: the places and IDs of the created records as
+      \c created, and the places of the others as \c not_created
       (<a href="https://github.com/qoretechnologies/qore/issues/10089">issue 10089</a>)
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types

@@ -881,9 +881,13 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     }
 
     #! Returns the two properties of an app's error that say what a call for creating records did, if it has them
-    /** An app that created only a part of the records gives them with its error, so that the caller can go on with the
-        others.  They come from the code of the app: they are copied value by value, only the two names below and only
-        plain numbers and strings, and all of them are left out if one value is not as described.
+    /** An app that created only a part of the records gives them with its error.  They come from the code of the app:
+        they are copied value by value, only the two names below and only plain numbers and strings, and all of them are
+        left out if one value is not as described.
+
+        The values are the app's own statement.  Only their types and sizes are checked: the number of the given records
+        is not known here, so a place can be greater than it, and a record can be in a list twice, in both lists or in
+        none.  A record that is in none of them may exist.
 
         @param err the properties of the error
 

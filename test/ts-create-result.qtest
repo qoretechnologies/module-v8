@@ -88,8 +88,11 @@ public class TsCreateResultTest inherits QUnit::Test {
         # a value for all records, and no result at all
         assertEq(recs + {"id": ("id-a", "id-b", "id-c"), "number": 7}, create("constant", recs));
         assertEq(recs, create("nothing", recs));
-        # a record without any value
+        # a record without any value, also in bulk format, where it has no column
         assertEq({"id": "id-new"}, single("no-values", {}));
+        assertEq({"id": ("id-new",)}, create("no-values", {}));
+        assertEq({}, single("no-values-nothing", {}) ?? {});
+        assertEq({}, create("no-values-nothing", {}) ?? {});
     }
 
     refuseTest(string c) {
@@ -112,6 +115,16 @@ public class TsCreateResultTest inherits QUnit::Test {
             ("empty", {"name": "a"}));
         assertThrows("CREATE-RECORD-ERROR", "0 values in column \"id\" for 1 given record:", \single(),
             ("short", {"name": "b"}));
+        # one record without any value
+        foreach code call in (\single(), \create()) {
+            assertThrows("CREATE-RECORD-ERROR", "2 values in column \"id\" for 1 given record:.*back: id-1, id-2$",
+                call, ("no-values-two", {}));
+            assertThrows("CREATE-RECORD-ERROR", "0 values in column \"id\" for 1 given record:.*; no ID came back$",
+                call, ("no-values-empty", {}));
+        }
+        # the records of the error may exist
+        assertThrows("CREATE-RECORD-ERROR", "some of them may exist, so check that before you create any of them again; ",
+            \create(), ("short", recs));
         # no records
         assertEq({"name": (), "id": ()}, create("all", {"name": ()}));
         # the text has 50 IDs, the args have all values

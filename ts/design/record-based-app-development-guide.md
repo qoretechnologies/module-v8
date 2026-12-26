@@ -302,15 +302,20 @@ each given record, in the order of the records; with a list of another length, t
 `CREATE-RECORD-ERROR`.
 
 If the service refuses some records, or a later request fails after an earlier one created records, throw an error;
-do not return the created records only. Give the error two properties, so that the caller can go on with the other
-records:
+do not return the created records only. Give the error two properties that say what is known:
 
 - `created`: a list of `{ record, id }`; `record` is the place of the record in the given ones, from 1 (leave it out if
   the service does not say which record the ID belongs to), and `id` is the ID as a string or an integer
-- `not_created`: a list of the places of the other records
+- `not_created`: a list of the places of the records that were certainly not created: the service refused them, or they
+  were not sent
+
+If a request was sent and its result is not known, for example after a time limit, its records may exist. Put them into
+neither list, and say in the message that they may exist and must be looked up first. Never advise the caller to create
+such records again.
 
 The caller gets them in the args of the error. They are given only if every value is of these types, with at most
-100,000 records in both lists together and IDs of up to 1,000 characters; any other property is left out.
+100,000 records in both lists together and IDs of up to 1,000 characters; any other property is left out. Nothing else is
+checked: a place beyond the last record, or a record in both lists, reaches the caller as the app gave it.
 
 ---
 

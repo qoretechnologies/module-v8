@@ -433,7 +433,7 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         create_options.table = name;
         rec = makeBulk(rec);
         *hash<auto> rv = getAsyncValue(create_records, getCallContextInfo(), rec, create_options);
-        checkCreateResult(rec, rv);
+        checkCreateResult(1, rv);
         foreach hash<auto> h in ((rec + rv).contextIterator()) {
             # return the first record + any output data
             return h;
@@ -454,7 +454,8 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         create_options.table = name;
         recs = makeBulk(recs);
         *hash<auto> rv = getAsyncValue(create_records, getCallContextInfo(), recs, create_options);
-        checkCreateResult(recs, rv);
+        # a hash without any column is one record without values, as the base class counts it
+        checkCreateResult(recs ? recs.firstValue().size() : 1, rv);
         return recs + rv;
     }
 
@@ -462,19 +463,14 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
     /** The result is joined to the given records by position: with a column of another length, a record would get the
         ID of another one.  A function that gives no columns gives nothing to join, and is accepted.
 
-        @param recs the given records in bulk format, where every value is a list
+        @param size the number of the given records
         @param rv the result of the function
 
         @throw CREATE-RECORD-ERROR a column of the result does not have one value for each given record; the error
         gives the first IDs that came back, as the records that they belong to exist, and its args have the whole
         result as \c result
     */
-    private:internal checkCreateResult(hash<auto> recs, *hash<auto> rv) {
-        # a record without any value has no column that gives the number of records
-        if (!recs) {
-            return;
-        }
-        int size = recs.firstValue().lsize();
+    private:internal checkCreateResult(int size, *hash<auto> rv) {
         *hash<auto> columns = map {$1.key: $1.value}, rv.pairIterator(), $1.value.typeCode() == NT_LIST;
         *string wrong = (map $1.key, columns.pairIterator(), $1.value.size() != size)[0];
         if (!exists wrong) {
@@ -491,9 +487,9 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
             }
         }
         throw "CREATE-RECORD-ERROR", sprintf("the function for creating records in table %y returned %d value%s in "
-            "column %y for %d given record%s: the result cannot be assigned to the records, and some may not have "
-            "been created; %s", name, columns{wrong}.size(), columns{wrong}.size() == 1 ? "" : "s", wrong, size,
-            size == 1 ? "" : "s", created), {"result": rv};
+            "column %y for %d given record%s: the result cannot be assigned to the records; some of them may exist, "
+            "so check that before you create any of them again; %s", name, columns{wrong}.size(),
+            columns{wrong}.size() == 1 ? "" : "s", wrong, size, size == 1 ? "" : "s", created), {"result": rv};
     }
 
     private int updateRecordsImpl(hash<auto> set, *hash<auto> where_cond, *hash<auto> search_options) {

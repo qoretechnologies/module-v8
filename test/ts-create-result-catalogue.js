@@ -14,8 +14,11 @@ exports.actionsCatalogue = {
             "get_record_type": async () => ({"type": "hash", "fields": {"id": field("id", "string"),
                 "number": field("number", "int"), "name": field("name", "string")}}),
             "create_records": async (ctx, records, opts) => {
-                if (opts.table === "no-values") {
-                    return {"id": ["id-new"]};
+                // a record without any value
+                const noValues = {"no-values": {"id": ["id-new"]}, "no-values-two": {"id": ["id-1", "id-2"]},
+                    "no-values-empty": {"id": []}, "no-values-nothing": {}}[opts.table];
+                if (noValues) {
+                    return noValues;
                 }
                 const ids = records.name.map((name) => "id-" + name);
                 switch (opts.table) {
