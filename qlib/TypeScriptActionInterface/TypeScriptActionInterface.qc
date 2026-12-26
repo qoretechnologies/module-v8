@@ -3307,15 +3307,17 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         if (conn.app_info) {
             TypeScriptActionInterface::checkCatalogueEntry(conn.app_info);
         }
-        # if this step registered the connection scheme, and if the scheme was pending before
+        # if this step registered the data provider and the connection scheme, and if the scheme was pending before
+        bool own_provider = False;
         bool own_scheme = False;
         bool pending_scheme = False;
         on_error if (conn && TypeScriptActionInterface::isCurrentStart(app)) {
-            TypeScriptActionInterface::unpublishConnection(app, conn, own_scheme, pending_scheme);
+            TypeScriptActionInterface::unpublishConnection(app, conn, own_provider, own_scheme, pending_scheme);
         }
         if (conn) {
             TypeScriptActionInterface::checkRootUnchecked();
             TsaiProcessState::Internal.rootRegisterChild(appname, conn.prov);
+            own_provider = True;
             # other threads can create connections of the app from the registration of the scheme on, which need these
             TypeScriptActionInterface::setConnectionMaps(app, conn);
             if (conn.app_info) {
@@ -3453,12 +3455,15 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
         @param app the app
         @param conn what the start prepared
+        @param own_provider the step registered the data provider; one that other code registered stays
         @param own_scheme the step registered the scheme
         @param pending_scheme the scheme was pending before
     */
-    private:internal static unpublishConnection(string app, hash<AppConnectionInfo> conn,
+    private:internal static unpublishConnection(string app, hash<AppConnectionInfo> conn, bool own_provider,
             bool own_scheme, bool pending_scheme) {
-        TsaiProcessState::Internal.rootDeregisterChild(app.lwr());
+        if (own_provider) {
+            TsaiProcessState::Internal.rootDeregisterChild(app.lwr());
+        }
         remove app_uncontrolled{app};
         if (own_scheme && TypeScriptActionInterface::deregisterOwnScheme(conn.scheme_name, conn.scheme)
                 && pending_scheme) {
