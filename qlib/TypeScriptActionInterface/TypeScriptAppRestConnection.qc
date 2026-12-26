@@ -3207,8 +3207,10 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         bool option_error = ex.err == "CONNECTION-OPTION-ERROR"
             || (ex.arg.typeCode() == NT_HASH && ex.arg.err === "CONNECTION-OPTION-ERROR");
         string message;
-        if (ex.arg.typeCode() == NT_HASH && ex.arg.message.typeCode() == NT_STRING && ex.arg.message.val()) {
-            # the message of a rejected promise's error
+        if (ex.arg.typeCode() == NT_HASH && !exists ex.arg.status && ex.arg.message.typeCode() == NT_STRING
+            && ex.arg.message.val()) {
+            # the message of a rejected promise's error; that of an HTTP client's error does not have the service's
+            # answer, which only the description has
             message = ex.arg.message;
         } else {
             message = ex.desc;

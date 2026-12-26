@@ -782,7 +782,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             }
             Queue q();
             code push_val = sub (string w, auto v) {
-                if (w == "rejected" || (v.name && v.message && v.stack)) {
+                if (w != "then" || TypeScriptActionDataProviderBase::isErrorValue(v)) {
                     # the parts of an error are read one by one, can have the same text and are copied for the error
                     # that is raised: together they are in the program's limit
                     if (js.isRestricted()) {
@@ -790,13 +790,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     }
                     q.push({
                         "where": w,
-                        "err": {
-                            'name': v.name,
-                            'message': v.message,
-                            'stack': v.stack,
-                            'errstr': v.toString(),
-                            'err': v,
-                        },
+                        # a property that cannot be read must not replace the error by another one
+                        "err": TypeScriptActionDataProviderBase::getErrorValues(v),
                     });
                 } else {
                     q.push({
@@ -849,10 +844,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     rv = rv.val;
                 } else {
                     errloc = rv."where";
-                    err = rv.err ?? rv.val;
-                    if (err instanceof JavaScriptObject) {
-                        err = err.toData();
-                    }
+                    err = rv.err;
                 }
             } catch (hash<ExceptionInfo> ex) {
                 TSAI::error("Error waiting for async JavaScript request %y: %s", api.label, TSAI::getExceptionText(ex));
@@ -1074,82 +1066,87 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         return js.isRestricted() ? js.toData(l) : (map $1.toData(), l);
     }
 
-    static processError(reference<string> desc, reference<hash<auto>> arg, *string errloc, auto err) {
-        *string name;
-        *string message;
-        *string errstr;
-        *string stack;
-        if (err.typeCode() == NT_HASH && err.size() == 5 && err.name && err.message && err.stack && err.errstr
-            && err.err) {
-            name = err.name;
-            message = err.message;
-            stack = err.stack;
-            errstr = err.errstr;
-            err = err.err;
-            if (err instanceof JavaScriptObject) {
-                err = err.toData();
-            }
-        }
-        else if (err instanceof JavaScriptObject) {
-            name = err.name;
-            message = err.message;
-            stack = err.stack;
-            errstr = err.toString();
-            err = err.toData();
-        } else if (err.typeCode() == NT_LIST && (err[0] instanceof JavaScriptObject)) {
-            err = TypeScriptActionDataProviderBase::listToData(err);
-        }
+    #! The greatest number of characters of a text of an error that is given on
+    const MaxErrorText = 10000;
 
+    #! The greatest number of characters of the name, the code and the status text of an error that are given on
+    const MaxErrorName = 200;
+
+    #! The greatest number of values and of levels of the data of an answer that are read for the text of an error
+    const MaxErrorDataValues = 1000;
+    const MaxErrorDataDepth = 10;
+
+    #! Makes the text and the argument of the exception for an error of an app
+    /** Only the properties that are needed are read, each one by itself: the error of a library has the request with
+        the login of the connection, and an error can have properties that cannot be read, which must not replace it by
+        another one.
+
+        @param desc is set to the text
+        @param arg is set to the argument; see getErrorArgument()
+        @param errloc where the error was raised
+        @param err the error: a @ref V8::JavaScriptObject "JavaScriptObject", or a hash with the keys \c name,
+        \c message, \c stack, \c errstr and \c err (the object)
+    */
+    static processError(reference<string> desc, reference<hash<auto>> arg, *string errloc, auto err) {
+        if (err instanceof JavaScriptObject) {
+            err = TypeScriptActionDataProviderBase::getErrorValues(err);
+        }
+        *string name = TypeScriptActionDataProviderBase::getErrorString(err, "name", MaxErrorName);
+        *string message = TypeScriptActionDataProviderBase::getErrorString(err, "message");
+        *string stack = TypeScriptActionDataProviderBase::getErrorString(err, "stack");
+        *string errstr = TypeScriptActionDataProviderBase::getErrorString(err, "errstr");
+        if (err.typeCode() == NT_HASH && err.hasKey("errstr") && err.hasKey("err")) {
+            err = err.err;
+        }
         if (exists stack) {
             stack =~ s/\n+/\n/g;
         }
 
-        # strip non-serializable data from err
-        err = TypeScriptActionEventDataProviderBase::stripNonSerializableData(err);
-
-        if (err._err{"message", "name", "code"}.size() == 3) {
-            desc = sprintf("Error in async request: %s: %s: ", err._err.name, err._err."code");
-            if (err._err.response{"status", "statusText"}.size() == 2) {
-                desc += sprintf("%s %s: ", err._err.response.status, err._err.response.statusText);
+        *int status = TypeScriptActionDataProviderBase::getErrorStatus(err);
+        auto cause = TypeScriptActionDataProviderBase::getErrorProperty(err, "_err");
+        if (TypeScriptActionDataProviderBase::hasErrorProperties(cause, ("message", "name", "code"))) {
+            *string cause_message = TypeScriptActionDataProviderBase::getErrorString(cause, "message");
+            *string cause_name = TypeScriptActionDataProviderBase::getErrorString(cause, "name", MaxErrorName);
+            desc = sprintf("Error in async request: %s: %s: ", cause_name,
+                TypeScriptActionDataProviderBase::getErrorString(cause, "code", MaxErrorName));
+            auto response = TypeScriptActionDataProviderBase::getErrorProperty(cause, "response");
+            if (TypeScriptActionDataProviderBase::hasErrorProperties(response, ("status", "statusText"))) {
+                desc += sprintf("%s %s: ", TypeScriptActionDataProviderBase::getErrorString(response, "status",
+                    MaxErrorName), TypeScriptActionDataProviderBase::getErrorString(response, "statusText",
+                    MaxErrorName));
             }
-            if (err._err.response."data".error_summary.val()) {
-                desc += sprintf("%y: ", err._err.response."data".error_summary);
+            auto summary = TypeScriptActionDataProviderBase::getErrorProperty(
+                TypeScriptActionDataProviderBase::getErrorProperty(response, "data"), "error_summary");
+            if (summary.val()) {
+                desc += TypeScriptActionDataProviderBase::getErrorDataText(summary) + ": ";
             }
-            desc += err._err.message;
+            desc += cause_message;
             if (exists stack) {
                 desc += sprintf(" detail: %s", stack);
             }
-            if (err._err{"config", "response"}.size() == 2) {
-                arg = err._err{"config", "response"};
-            } else {
-                arg = err;
-            }
+            arg = TypeScriptActionDataProviderBase::getErrorArgument(name ?? cause_name, message ?? cause_message,
+                status ?? TypeScriptActionDataProviderBase::getErrorStatus(cause), err);
             return;
         }
-        if (err.response{"status", "statusText", "headers", "data"}.size() == 4) {
+        arg = TypeScriptActionDataProviderBase::getErrorArgument(name, message, status, err);
+        auto response = TypeScriptActionDataProviderBase::getErrorProperty(err, "response");
+        if (TypeScriptActionDataProviderBase::hasErrorProperties(response, ("status", "statusText", "headers",
+            "data"))) {
+            string data = TypeScriptActionDataProviderBase::getErrorDataText(
+                TypeScriptActionDataProviderBase::getErrorProperty(response, "data"));
             if (errstr.val()) {
-                desc = sprintf("Error in async request: %s: %y", errstr, err.response."data");
+                desc = sprintf("Error in async request: %s: %s", errstr, data);
             } else {
-                desc = sprintf("Error in async request: %d %s: %y", err.response.status, err.response.statusText,
-                    err.response."data");
+                desc = sprintf("Error in async request: %d %s: %s",
+                    TypeScriptActionDataProviderBase::getErrorProperty(response, "status"),
+                    TypeScriptActionDataProviderBase::getErrorString(response, "statusText", MaxErrorName), data);
             }
             if (exists stack) {
                 desc += sprintf(" detail: %s", stack);
             }
             return;
-        }
-        if (!err && !errstr) {
-            err = sprintf("No JavaScript exception information available: %y (from: %s)", err, errloc);
         }
         desc = "Error in async request";
-        # the error's own message, for callers that report it to the user (qoretechnologies/qore#8493); its other
-        # properties are not given, as they can hold a request with its credentials
-        if (message.val()) {
-            arg = {"name": name, "message": message} + TypeScriptActionDataProviderBase::getCreationArg(err);
-            if (err.typeCode() == NT_HASH && err.err.typeCode() == NT_STRING) {
-                arg.err = err.err;
-            }
-        }
         if (exists errloc) {
             desc += sprintf(" (promise %s)", errloc);
         }
@@ -1159,6 +1156,209 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             desc += sprintf(" detail: %s", errstr);
         } else if (exists name) {
             desc += sprintf(" %s", name);
+        }
+    }
+
+    #! Returns True if a value that a promise gives is an error
+    private:internal static bool isErrorValue(auto v) {
+        foreach string key in (("name", "message", "stack")) {
+            if (!TypeScriptActionDataProviderBase::getErrorProperty(v, key)) {
+                return False;
+            }
+        }
+        return True;
+    }
+
+    #! Returns what processError() needs of a thrown value; never raises an exception for a property
+    private:internal static hash<auto> getErrorValues(auto v) {
+        hash<auto!> rv = {
+            "name": TypeScriptActionDataProviderBase::getErrorString(v, "name", MaxErrorName),
+            "message": TypeScriptActionDataProviderBase::getErrorString(v, "message"),
+            "stack": TypeScriptActionDataProviderBase::getErrorString(v, "stack"),
+            "errstr": NOTHING,
+            "err": v,
+        };
+        if (v.typeCode() == NT_STRING || v.typeCode() == NT_INT || v.typeCode() == NT_FLOAT) {
+            # a thrown text: an exception of Qore that passes through JavaScript is one as well
+            rv.message = rv.errstr = TypeScriptActionDataProviderBase::cutErrorText(v.toString());
+        } else if (exists rv.message || exists rv.stack) {
+            try {
+                rv.errstr = TypeScriptActionDataProviderBase::cutErrorText(v.toString());
+            } catch () {
+                # the error has no text of its own
+            }
+        }
+        return rv;
+    }
+
+    #! Returns the argument of the exception for an error; it has only values that were checked
+    /** @param name the class of the error
+        @param message the error's own message, for callers that report it to the user (qoretechnologies/qore#8493)
+        @param status the HTTP status
+        @param err the error
+
+        @return a hash with these keys, each one only if the error has it in that form
+        - \c name: the class of the error
+        - \c message: its message
+        - \c status: the HTTP status as an integer
+        - \c err: the code that the app gave to its error
+        - \c option: the name of the connection option that the app refuses
+        - \c created, \c not_created: see getCreationArg()
+    */
+    private:internal static hash<auto> getErrorArgument(*string name, *string message, *int status, auto err) {
+        hash<auto!> rv = (message.val() ? (exists name ? {"name": name} : {}) + {"message": message} : {})
+            + (exists status ? {"status": status} : {});
+        # a value in another form is left out and not cut: it can be a text that has a login
+        *string code = TypeScriptActionDataProviderBase::getErrorString(err, "err");
+        if (code.size() <= MaxErrorName && code =~ /^[A-Z][A-Z0-9]*([-_][A-Z0-9]+)+\z/) {
+            rv.err = code;
+        }
+        *string option = TypeScriptActionDataProviderBase::getErrorString(err, "option");
+        if (option.size() <= MaxErrorName && option =~ /^[A-Za-z_][A-Za-z0-9_]*\z/) {
+            rv.option = option;
+        }
+        try {
+            rv += TypeScriptActionDataProviderBase::getCreationArg(
+                map {$1: TypeScriptActionDataProviderBase::getCreationList(err, $1)}, ("created", "not_created"));
+        } catch () {
+            # a list that is not plain data is left out
+        }
+        return rv;
+    }
+
+    #! Returns one of the lists of getCreationArg() as plain data
+    private:internal static auto getCreationList(auto err, string key) {
+        auto v = TypeScriptActionDataProviderBase::getErrorProperty(err, key);
+        if (v.typeCode() == NT_LIST && v.size() <= MaxCreationRecords) {
+            int left = MaxCreationRecords * 4;
+            return TypeScriptActionDataProviderBase::getPlainData(v, \left, MaxErrorDataDepth - 2);
+        }
+    }
+
+    #! Returns the HTTP status of an error, if it has one
+    private:internal static *int getErrorStatus(auto err) {
+        foreach auto v in (err, TypeScriptActionDataProviderBase::getErrorProperty(err, "response")) {
+            auto status = TypeScriptActionDataProviderBase::getErrorProperty(v, "status");
+            if (status.typeCode() == NT_INT && status >= 100 && status <= 599) {
+                return status;
+            }
+        }
+    }
+
+    #! Returns a property of an error as a text that is not longer than the limit; nothing for another type
+    private:internal static *string getErrorString(auto err, string key, int max = MaxErrorText) {
+        auto v = TypeScriptActionDataProviderBase::getErrorProperty(err, key);
+        return TypeScriptActionDataProviderBase::cutErrorText(v.typeCode() == NT_INT ? v.toString() : v, max);
+    }
+
+    #! Returns a text that is not longer than the limit; nothing for another type
+    private:internal static *string cutErrorText(auto v, int max = MaxErrorText) {
+        if (v.typeCode() != NT_STRING) {
+            return;
+        }
+        return v.length() > max ? v.substr(0, max - 3) + "..." : v;
+    }
+
+    #! Returns the text of the data of an answer
+    private:internal static string getErrorDataText(auto v) {
+        try {
+            int left = MaxErrorDataValues;
+            return TypeScriptActionDataProviderBase::cutErrorText(
+                sprintf("%y", TypeScriptActionDataProviderBase::getPlainData(v, \left)));
+        } catch () {
+            return "<data that cannot be read>";
+        }
+    }
+
+    #! Returns a copy of plain data: texts, numbers, dates, lists, and objects without a class
+    /** The data of an answer can be an object of the library, such as a stream, that leads to the request with its
+        login, and that may have no end: such an object is never read, a text stands in its place.
+
+        @param v the value
+        @param left the number of values that can still be read; what follows them is left out
+        @param depth the level of the value
+
+        @throw JAVASCRIPT-EXCEPTION a property cannot be read
+    */
+    private:internal static auto getPlainData(auto v, reference<int> left, int depth = 0) {
+        if (--left < 0 || depth > MaxErrorDataDepth) {
+            return "...";
+        }
+        switch (v.typeCode()) {
+            case NT_STRING:
+                return TypeScriptActionDataProviderBase::cutErrorText(v);
+
+            case NT_INT:
+            case NT_BOOLEAN:
+            case NT_FLOAT:
+            case NT_NUMBER:
+            case NT_DATE:
+            case NT_NOTHING:
+            case NT_NULL:
+                return v;
+
+            case NT_LIST: {
+                list<auto!> rv = ();
+                foreach auto e in (v) {
+                    push rv, TypeScriptActionDataProviderBase::getPlainData(e, \left, depth + 1);
+                    if (left < 0) {
+                        break;
+                    }
+                }
+                return rv;
+            }
+        }
+        bool plain = v.typeCode() == NT_HASH;
+        if (v instanceof JavaScriptObject) {
+            auto cls = v.getProperty("constructor");
+            plain = !exists cls || (cls instanceof JavaScriptObject && cls.getProperty("name") === "Object");
+        }
+        if (!plain) {
+            return "<data that is not text>";
+        }
+        hash<auto!> rv = {};
+        foreach string key in (v.typeCode() == NT_HASH ? keys v : v.getPropertyList()) {
+            rv{key} = TypeScriptActionDataProviderBase::getPlainData(v.typeCode() == NT_HASH ? v{key}
+                : v.getProperty(key), \left, depth + 1);
+            if (left < 0) {
+                break;
+            }
+        }
+        return rv;
+    }
+
+    #! Returns True if the error has all properties, and they are listed when its data is read
+    private:internal static bool hasErrorProperties(auto err, softlist<string> names) {
+        hash<string, bool> listed;
+        if (err.typeCode() == NT_HASH) {
+            listed = map {$1: True}, keys err;
+        } else if (err instanceof JavaScriptObject) {
+            try {
+                listed = map {$1: True}, err.getPropertyList();
+            } catch () {
+                return False;
+            }
+        }
+        foreach string name in (names) {
+            if (!listed{name}) {
+                return False;
+            }
+        }
+        return True;
+    }
+
+    #! Returns a property of an error; nothing if the error does not have it, or if it cannot be read
+    private:internal static auto getErrorProperty(auto err, string key) {
+        if (err.typeCode() == NT_HASH) {
+            # a member that a hashdecl does not have cannot be read
+            return err.hasKey(key) ? err{key} : NOTHING;
+        }
+        if (err instanceof JavaScriptObject) {
+            try {
+                return err.getProperty(key);
+            } catch () {
+                # the other properties are given
+            }
         }
     }
 
