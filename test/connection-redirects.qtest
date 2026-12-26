@@ -94,6 +94,7 @@ class ConnectionRedirectsTest inherits QUnit::Test {
         addTestCase("the requests of each client", \clientsTest());
         addTestCase("the connection test", \pingTest());
         addTestCase("the polled requests of a connection", \pollTest());
+        addTestCase("the login in a header of a polled request", \pollLoginTest());
         addTestCase("the CA certificates of a polled request", \pollTlsTest());
         addTestCase("the header with the login of an app", \loginTest());
         addTestCase("the headers of the definition and of a function", \definitionTest());
@@ -273,6 +274,33 @@ class ConnectionRedirectsTest inherits QUnit::Test {
 
         # the options of the connection are not changed
         assertNothing(conn.getRealOptions().sensitive_headers);
+    }
+
+    #! the header that the option names is declared, also if only the request has it
+    pollLoginTest() {
+        code call = sub (TypeScriptAppRestConnection conn, string name) {
+            assertEq(200, ConnectionRedirectsTest::drive(conn.startPollRequest("GET", "/x", NOTHING,
+                {name: "login-value", "X-One": "b"})).code);
+        };
+        # the definition of the app has the option
+        TypeScriptAppRestConnection conn = connection("redirect-key");
+        foreach string name in ("X-Entry", "x-entry") {
+            check("login in " + name, sub () { call(conn, name); }, ("X-Entry", "X-Room"), ("X-One",), own);
+        }
+        # without headers in the options, and with names that the user declares
+        hash<auto> cfg = config("redirect-key", {"sensitive_headers": ("X-Mine",)});
+        cfg.opts -= ("headers", "ping_headers");
+        conn = new TypeScriptAppRestConnection(cfg);
+        check("login without other headers", sub () { call(conn, "X-Entry"); }, ("X-Entry",), ("X-One",), own);
+        check("declared name", sub () { call(conn, "X-Mine"); }, ("X-Mine",), ("X-One",), own);
+        # the connection has the option
+        conn = connection("redirect-key", {"token_api_key_header": "X-Own-Entry"});
+        check("login in the header of the connection", sub () { call(conn, "X-Own-Entry"); }, ("X-Own-Entry",),
+            ("X-One",), own);
+        # without the option, it is a header like others
+        conn = connection("redirect-auth", {"token": "t"});
+        assertNothing(conn.getRealOptions().token_api_key_header);
+        check("without the option", sub () { call(conn, "X-Entry"); }, ("X-Room",), ("X-Entry", "X-One"), tls);
     }
 
     pollTlsTest() {

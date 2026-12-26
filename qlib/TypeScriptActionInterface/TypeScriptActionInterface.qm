@@ -581,7 +581,8 @@ rest_modifiers: {
     - an absolute URL that the caller gives as the path of \c startPollRequest(): the request goes to that URL itself with
       the headers of the options
     - a header that is given with a single request and not with the connection, unless its name is that of a credential:
-      it contains \c token, \c secret, \c api-key, \c apikey, \c password or \c auth, or is \c Cookie
+      it contains \c token, \c secret, \c api-key, \c apikey, \c password or \c auth, or is \c Cookie, or it is the
+      one that \c token_api_key_header names
     - requests that the code of an app makes itself; for those of a tenant see
       @ref typescriptactioninterface_tenants
 
