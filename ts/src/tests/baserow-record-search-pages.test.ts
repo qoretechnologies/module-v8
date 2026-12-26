@@ -7,6 +7,9 @@ import { searchBaserowRecords } from '../apps/baserow/helpers/record-based/searc
 
 const context: any = { conn_opts: { token: 'fixture', url: 'https://example.invalid' } };
 
+/** The client, whose request() is private: every request of the app goes through it */
+const client: any = baserowClient;
+
 type TPage = { page: number; size: number };
 
 /**
@@ -19,7 +22,7 @@ const serve = (
 ) => {
   const requests: TPage[] = [];
   jest.spyOn(baserowTables, 'getBaserowTableIdByName').mockResolvedValue(7);
-  jest.spyOn(baserowClient, 'request').mockImplementation(async ({ params }: any) => {
+  jest.spyOn(client, 'request').mockImplementation(async ({ params }: any) => {
     const request = { page: Number(params.page), size: Number(params.size) };
     requests.push(request);
     const { page, size } = request;
@@ -165,7 +168,7 @@ describe('Baserow record search', () => {
       orderBy: { column: 'name', ascending: false },
     } as any);
     expect(await ids(next, 1000)).toEqual(count(450));
-    const calls = (baserowClient.request as jest.Mock).mock.calls.map(([request]) => request);
+    const calls = (client.request as jest.Mock).mock.calls.map(([request]) => request);
     expect(calls).toHaveLength(3);
     for (const { path, method, params } of calls) {
       expect(path).toBe('database/rows/table/7');
