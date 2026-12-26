@@ -324,7 +324,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     */
     private *object getRestClientForGenericCallImpl() {
         checkCallerAccess();
-        return conn ? conn.get(False) : NOTHING;
+        return conn ? TenantActionRunner::getConnectionClient(conn, False, False) : NOTHING;
     }
 
     #! Returns the logger interface for logging
@@ -1289,7 +1289,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             # for a sandboxed caller or a tenant's call, as the cache is shared by every caller
             # (qoretechnologies/qore#7185)
             if (_ts_no_io || _ts_tenant_calls || SandboxManager::isSandboxed()
-                || !SandboxManager::isProcessWideRegistrationAllowed()) {
+                || !SandboxManager::isProcessWideRegistrationAllowed() || TenantActionRunner::isTenantCall(self)) {
                 hash<auto> info;
                 debug("Retrieving %sreference data with REST for data provider %y type %y: %s %s", rtype, getName(),
                     type, ref_rest.method, ref_rest.path);
@@ -1555,7 +1555,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     private synchronized checkRestClient(*hash<auto> action_opts) {
         checkCallerAccess();
         if (!rest) {
-            rest = conn.get();
+            rest = cast<RestClient>(TenantActionRunner::getConnectionClient(conn));
         }
         # get connection update options
         if (action_opts) {

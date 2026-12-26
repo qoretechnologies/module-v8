@@ -1727,6 +1727,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             "isTenantMarked": \TypeScriptAppRestConnection::isTenantMarked(),
             "resolveTenant": \TypeScriptAppRestConnection::resolveTenant(),
             "isOwnTenant": \TypeScriptAppRestConnection::isOwnTenant(),
+            "isMadeByRestrictedCode": \TypeScriptAppRestConnection::isMadeByRestrictedCode(),
             "hasGroupKey": \TypeScriptAppRestConnection::hasGroupKey(),
             "warnMissingOwner": \TypeScriptAppRestConnection::warnMissingOwner(),
         });
@@ -1828,6 +1829,13 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             TypeScriptAppRestConnection::refuseUnknownOwner(conn);
         }
         return conn.internal_info.sandboxed.toBool() || TypeScriptAppRestConnection::isTenantOwner(owner);
+    }
+
+    #! Returns @ref True if restricted code made the connection
+    /** The sandbox of this code governs the connection as long as it exists, whichever code uses it
+    */
+    private:internal static bool isMadeByRestrictedCode(AbstractConnection conn) {
+        return TypeScriptAppRestConnection::getOwner(conn).restricted ?? False;
     }
 
     #! Refuses the use of a deserialized connection, whose data can be any code's

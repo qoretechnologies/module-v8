@@ -1,0 +1,738 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# The requests that the module makes itself for a tenant's connection are made under the host's sandbox for the tenant:
+# the actions with a REST schema, the generic API call, the REST value lists and the Google actions
+# (TenantActionRunner::getConnectionClient())
+%modern
+%no-child-restrictions
+
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%requires HttpServer
+%requires ConnectionProvider
+%requires DataProvider
+%requires v8
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires GoogleDataProvider
+%requires TypeScriptActionInterface
+%endif
+%exec-class ConnectionClientRulesTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! Publishes a made-up Discovery document through the base class, as its caches are private to it
+class RulesDiscoveryFixture inherits GoogleDataProviderBase {
+    static seed(string api) {
+        hash<auto> id = {"id": {"type": "string", "location": "path", "required": True}};
+        registerSchemaInfo(api, {
+            "schemas": {"Item": {"id": "Item", "type": "object", "properties": {"v": {"type": "string"}}}},
+            "resources": {"items": {"methods": {
+                "get": {"httpMethod": "GET", "path": "items/{id}", "parameters": id, "response": {"$ref": "Item"}},
+            }}},
+        });
+    }
+}
+
+#! Records the port and the path of each request
+class AddressHandler inherits AbstractHttpRequestHandler {
+    public {
+        #! the address that a request to /items is redirected to
+        *string location;
+        #! the token that the service takes; any other one is refused, if set
+        *string token;
+    }
+
+    private {
+        list<string> requests = ();
+        Mutex m();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        string path = (hdr.path =~ x/^\/?([^?]*)/)[0];
+        {
+            AutoLock al(m);
+            push requests, sprintf("%s/%s", hdr.host, path);
+        }
+        hash<auto> json = {"Content-Type": "application/json"};
+        if (path == "token") {
+            return makeResponse(200, make_json({"access_token": "new-token", "token_type": "bearer",
+                "expires_in": 3600, "refresh_token": "refresh-2"}), json);
+        }
+        if (token && hdr.authorization != "Bearer " + token) {
+            return makeResponse(401, make_json({"error": "expired"}), json);
+        }
+        if (location && path =~ /^items/) {
+            return makeResponse(307, "", {"Location": location});
+        }
+        return makeResponse(200, make_json(path == "values" ? {"values": ("one", "two")} : {"v": "sent"}), json);
+    }
+
+    list<string> take() {
+        AutoLock al(m);
+        on_exit requests = ();
+        return requests;
+    }
+}
+
+class ConnectionClientRulesTest inherits QUnit::Test {
+    private {
+        const App = "client-rules";
+        const GoogleApp = App + "-google";
+        #! apps with a login at the address that the rules allow, and at the one that they deny
+        const LoginApp = App + "-login";
+        const DeniedLoginApp = App + "-login-denied";
+        #! an app whose I/O a sandbox does not control
+        const OpenApp = App + "-open";
+
+        const Generic = {"method": "POST", "path": "/items", "body": {}};
+
+        #! the ways to a request that the module makes itself: the app, the child, the request and its path
+        const Ways = {
+            "an action with a schema": (App, "plain", {}, "/items"),
+            "an action with a converter": (App, "converted", {}, "/items"),
+            "a generic call": (App, "__call__", Generic, "/items"),
+            "a value list": (App, "choose", NOTHING, "/values"),
+            "a Google action": (GoogleApp, "read", {"id": "a"}, "/items/a"),
+            "a child of a Google app": (GoogleApp, "get", {"id": "a"}, "/items/a"),
+        };
+
+        #! code of the host that a sandbox governs
+        const HostCode = "auto sub request(object prov, auto req) { return prov.doRequest(req); }\n"
+            "bool sub restricted() { return SandboxManager::isRestricted(); }";
+
+        #! code that makes connections; restricted in the programs of maker()
+        const MakerCode = "%requires TypeScriptActionInterface\n"
+            "class Own inherits TypeScriptActionInterface::TypeScriptAppRestConnection {\n"
+            "    constructor(hash<auto> config) : TypeScriptAppRestConnection(config) {}\n}\n"
+            "object sub make(hash<auto> config) {\n"
+            "    return new TypeScriptActionInterface::TypeScriptAppRestConnection(config);\n}\n"
+            "object sub makeOwn(hash<auto> config) { return new Own(config); }\n"
+            "object sub load(binary data) { return Serializable::deserialize(data); }\n";
+
+        #! set for a child process that runs only sandboxOnlyTest()
+        const PartVar = "CONNECTION_CLIENT_RULES_PART";
+
+        HttpServer server;
+        AddressHandler handler();
+        TmpDir dir();
+        JavaScriptProgramPool pool;
+
+        #! the addresses of the server: the rules of the tenant allow the first one and deny the second one
+        string allowed;
+        string denied;
+        #! an address with TLS that the rules allow
+        *string secure;
+
+        #! the tenant's rules
+        Program rules;
+
+        #! the tenants for which the host's sandbox was used
+        Sequence governed(0);
+    }
+
+    constructor() : Test("ConnectionClientRules", "1.0", \ARGV) {
+        if (ENV{PartVar}) {
+            addTestCase("a host with the sandbox and without the resolver", \sandboxOnlyTest());
+            set_return_value(main());
+            return;
+        }
+        addTestCase("a host with only one of the hooks", \oneHookTest());
+        addTestCase("a host without hooks", \noHooksTest());
+        addTestCase("a marked connection without hooks", \markedTest());
+        addTestCase("a connection that restricted code made, without hooks", \madeTest());
+        addTestCase("a host without a sandbox for its tenants", \noSandboxTest());
+        addTestCase("the host sets the sandbox", \setSandboxTest());
+        addTestCase("the requests of the host's own connection", \hostTest());
+        addTestCase("the requests of a tenant's connection", \tenantTest());
+        addTestCase("a provider that is created under the tenant's rules", \createdTest());
+        addTestCase("the calls of a user interface and of a flow", \stepsTest());
+        addTestCase("new rules", \newRulesTest());
+        addTestCase("value lists that are kept", \keptTest());
+        addTestCase("code of the host that a sandbox governs", \hostSandboxTest());
+        addTestCase("a redirect to an address that the rules deny", \redirectTest());
+        addTestCase("a child that is only retrieved", \retrievedTest());
+        addTestCase("the client that an action gives", \actionClientTest());
+        addTestCase("a new token", \tokenTest());
+        addTestCase("an app that cannot be used in a sandbox", \openTest());
+        addTestCase("a sandbox that governs nothing, and a resolver that fails", \failedTest());
+        set_return_value(main());
+    }
+
+    private globalSetUp() {
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("address", handler);
+        allowed = address("127.0.0.1");
+        denied = address("127.0.0.2");
+        *string pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+            "-out /dev/stdout -days 1 -nodes -subj /CN=localhost 2>/dev/null");
+        # without the openssl program, the test of the login is skipped
+        if (pem.val()) {
+            secure = address("127.0.0.1", {
+                "key": new SSLPrivateKey((pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0]),
+                "cert": new SSLCertificate(
+                    (pem =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0]),
+                "enable_h3": False,
+            });
+        }
+        rules = program(("127.0.0.2/32",));
+
+        string path = dir.path + DirSep;
+        writeFile(path + "schema.json", make_json({"openapi": "3.0.3", "info": {"title": App, "version": "1"},
+            "paths": {"/items": {"post": {"operationId": "create", "responses": {"200": {"description": "ok",
+                "content": {"application/json": {"schema": {"type": "object",
+                    "properties": {"v": {"type": "string"}}}}}}}}}}}));
+        string source = sprintf("exports.actionsCatalogue = {registerAppActions: (api) => {
+    const text = (name) => ({display_name: name, short_desc: name, desc: name});
+    const opt = (name, more) => ({type: 'string', ...text(name), ...more});
+    const app = (name, more, modifiers) => api.registerApp({name, ...text(name), groups: ['Other'], logo: 'PHN2Zy8+',
+        logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml',
+        rest: {data: 'json', url: 'https://app.example', oauth2_grant_type: 'none'}, ...more,
+        rest_modifiers: {options: {url: opt('url')}, ...modifiers}});
+    const action = (name, action, more) => api.registerAction({app: name, action, ...text(action), action_code: 2,
+        ...more});
+    app('client-rules', {openapi: %s});
+    action('client-rules', 'plain', {openapi_path: '/items/POST'});
+    action('client-rules', 'choose', {options: {choice: opt('choice', {
+        rest_get_allowed_values: {method: 'GET', path: '/values', values: 'body.values'}})},
+        api_function: async () => ({})});
+    action('client-rules', 'converted', {openapi_path: '/items/POST', request_data_converter: (req) => req,
+        response_data_converter: (resp) => ({body: {v: 'converted ' + resp.body.v}})});
+    app('client-rules-google', {google_app: {api: 'client-rules-api', resource: 'items'}});
+    action('client-rules-google', 'read', {google_action: {resource: 'items/get'}});
+    // a function runs when the connection gets a token; the server of the tokens has one of the two addresses
+    for (const [name, server] of Object.entries(%s)) {
+        app(name, {openapi: %s, rest: {data: 'json', url: 'https://' + %s,
+            oauth2_grant_type: 'authorization_code', oauth2_auth_url: 'http://' + server + '/authorize',
+            oauth2_token_url: 'http://' + server + '/token', oauth2_client_id: 'made-up',
+            oauth2_client_secret: 'made-up'}}, {options: {url: opt('url'), where: opt('where')},
+            set_options_post_auth_code: async () => {
+                try { require('child_process'); return {where: 'full'}; } catch (e) { return {where: 'restricted'}; }
+            }});
+        action(name, 'plain', {openapi_path: '/items/POST'});
+    }
+    app('client-rules-open', {openapi: %s, external_io: true});
+    action('client-rules-open', 'plain', {openapi_path: '/items/POST'});
+}};
+", make_json(path + "schema.json"), make_json({LoginApp: allowed, DeniedLoginApp: denied}),
+            make_json(path + "schema.json"), make_json(secure ?? "none"), make_json(path + "schema.json"));
+        string script = path + "catalogue.js";
+        writeFile(script, source);
+        RulesDiscoveryFixture::seed("client-rules-api");
+        pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + source, script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (dir.path,), pool);
+        map TypeScriptActionInterface::initApp($1, True), (App, GoogleApp, LoginApp, DeniedLoginApp, OpenApp);
+    }
+
+    private globalTearDown() {
+        if (server) {
+            server.stop();
+        }
+    }
+
+    private string address(string node, *hash<auto> opts) {
+        return sprintf("%s:%d", node, server.addListener(cast<hash<HttpListenerOptionInfo>>({"node": node, "service": 0}
+            + opts)).port);
+    }
+
+    private static writeFile(string path, string text) {
+        File f();
+        f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        f.write(text);
+    }
+
+    #! Returns a program with a sandbox that denies some addresses
+    /** @param ranges the addresses
+        @param domain the tenant; if empty, it is the sandbox of the host's own code
+    */
+    private static Program program(softlist<string> ranges, string domain = "a") {
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setFilesystemDefaultPolicy(True);
+        map sm.addNetworkDeniedIPRange($1), ranges;
+        if (domain) {
+            sm.setIsolationDomain(domain);
+        } else {
+            sm.setUncontrolledApiPolicy(True);
+            # the level that a host sets for code that it trusts, if the library has enforcement levels
+            if (sm.hasCallableMethod("setEnforcementLevel")) {
+                # QSEL_CODE_SAFETY
+                call_object_method(sm, "setEnforcementLevel", 0);
+            }
+        }
+        Program rv(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        rv.parse(HostCode, "host");
+        rv.setSandboxManager(sm);
+        return rv;
+    }
+
+    #! Returns a connection; those with a name that starts with "own" are the tenant's
+    /** Each one has a token of its own: the module keeps the value lists of the host's connections, by their options
+    */
+    private static TypeScriptAppRestConnection connection(string name, string app, string server, *hash<auto> opts) {
+        return new TypeScriptAppRestConnection({"name": name, "url": "tsrest-" + app + "://",
+            "opts": {"token": UUID::get(), "url": "http://" + server} + opts});
+    }
+
+    #! Makes the call of a way with a provider of a connection
+    private static auto call(AbstractDataProvider root, list<auto> way) {
+        AbstractDataProvider prov = root.getChildProviderEx(way[1]);
+        if (!exists way[2]) {
+            return map $1.value, prov.getReferenceData("choice");
+        }
+        return value(prov.doRequest(way[2]));
+    }
+
+    #! Returns the value in the answer of a request, which has the whole response or its body
+    private static auto value(auto rv) {
+        return rv.body.v ?? rv.v;
+    }
+
+    #! Returns the answer of a call that the service gets
+    private static auto answer(list<auto> way) {
+        return exists way[2] ? (way[1] == "converted" ? "converted sent" : "sent") : ("one", "two");
+    }
+
+    #! Checks that a call is refused by the rules and that the service gets only the given requests
+    private refused(code c, string label, softlist<string> requests = (), string err = "NETWORK-ACCESS-DENIED") {
+        try {
+            auto rv = c();
+            fail(sprintf("%s: not refused: %y", label, rv));
+        } catch (hash<ExceptionInfo> ex) {
+            assertRegex(err, ex.err + ": " + ex.desc, label);
+        }
+        assertEq(requests, handler.take(), label);
+    }
+
+    noHooksTest() {
+        foreach hash<auto> i in (Ways.pairIterator()) {
+            foreach string server in (allowed, denied) {
+                assertEq(answer(i.value), call(connection("own", i.value[0], server).getDataProvider(), i.value),
+                    i.key);
+                assertEq((server + i.value[3],), handler.take(), i.key);
+            }
+        }
+    }
+
+    #! Returns the configuration of the tenant's connection
+    private static hash<auto> config(string app, string server, *hash<auto> opts) {
+        return {"name": "own", "url": "tsrest-" + app + "://",
+            "opts": {"token": UUID::get(), "url": "http://" + server} + opts};
+    }
+
+    #! Returns a program of restricted code that makes connections, and the sandbox that governs it
+    private static list<object> maker(softlist<string> ranges = "127.0.0.2/32") {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(MakerCode, "maker");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setFilesystemDefaultPolicy(True);
+        map sm.addNetworkDeniedIPRange($1), ranges;
+        sm.setIsolationDomain("a");
+        p.setSandboxManager(sm);
+        return (p, sm);
+    }
+
+    #! Without hooks, nothing is known about the rules of a connection that the host marks as a tenant's
+    markedTest() {
+        foreach hash<auto> i in (Ways.pairIterator()) {
+            foreach hash<auto> owner in ({"sandboxed": True}, {"sandboxed": True, "group_namespace": 5}) {
+                refused(sub () {
+                    call((new TypeScriptAppRestConnection(config(i.value[0], allowed) + owner)).getDataProvider(),
+                        i.value);
+                }, i.key, (), "TS-TENANT-HOOK-MISSING.*setTenantContextResolver");
+            }
+            assertEq(answer(i.value), call((new TypeScriptAppRestConnection(config(i.value[0], denied)
+                + {"sandboxed": False})).getDataProvider(), i.value), i.key);
+            assertEq((denied + i.value[3],), handler.take(), i.key);
+        }
+    }
+
+    #! The sandbox of restricted code governs the connections that this code made, also after its program has ended
+    madeTest() {
+        # a program whose code is still needed
+        Program kept = maker()[0];
+        hash<string, code> makers = {
+            "a governed call": object sub (hash<auto> config) {
+                return SandboxManager::callGoverned(object sub () {
+                    return new TypeScriptAppRestConnection(config); }, kept);
+            },
+            "a program": object sub (hash<auto> config) { return kept.callFunction("make", config); },
+            "a subclass": object sub (hash<auto> config) { return kept.callFunction("makeOwn", config); },
+            "a copy": object sub (hash<auto> config) { return kept.callFunction("make", config).copy(); },
+            "a program that is gone": object sub (hash<auto> config) {
+                return maker()[0].callFunction("make", config);
+            },
+            "a program and a sandbox that are deleted": object sub (hash<auto> config) {
+                list<object> l = maker();
+                Program p = l[0];
+                SandboxManager sm = l[1];
+                l = ();
+                object rv = p.callFunction("make", config);
+                delete sm;
+                delete p;
+                return rv;
+            },
+        };
+        # restricted code cannot restore a connection from data
+        assertThrows("DESERIALIZATION-ERROR", \kept.callFunction(), ("load",
+            (new TypeScriptAppRestConnection(config(App, denied))).serialize()));
+        foreach hash<auto> m in (makers.pairIterator()) {
+            foreach hash<auto> i in (Ways.pairIterator()) {
+                string label = m.key + ": " + i.key;
+                refused(sub () { call(m.value(config(i.value[0], denied)).getDataProvider(), i.value); }, label);
+                code run = auto sub () {
+                    return call(m.value(config(i.value[0], allowed)).getDataProvider(), i.value);
+                };
+                if (i.value[1] == "converted") {
+                    # a function of the app needs the hooks
+                    refused(run, label, (), "TS-TENANT-HOOK-MISSING");
+                } else {
+                    assertEq(answer(i.value), run(), label);
+                    assertEq((allowed + i.value[3],), handler.take(), label);
+                }
+            }
+            handler.location = "http://" + denied + "/landed";
+            on_exit remove handler.location;
+            refused(sub () { call(m.value(config(App, allowed)).getDataProvider(), (App, "plain", {})); },
+                m.key + ": redirect", (allowed + "/items",));
+            remove handler.location;
+            if (secure) {
+                # the login for a new token
+                refused(sub () {
+                    call(m.value(config(DeniedLoginApp, allowed, {"oauth2_refresh_token": "refresh-1",
+                        "oauth2_token_expiry": now_us() - 1h, "ssl_verify_cert": False})).getDataProvider(),
+                        (DeniedLoginApp, "plain", {}));
+                }, m.key + ": token");
+            }
+        }
+    }
+
+    #! The hooks can be set only once in a process: another one sets the sandbox and not the resolver
+    oneHookTest() {
+        # the interpreter: this one, unless this test runs as an executable that qcc compiled
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        *string mode = (select QORE_ARGV, $1 =~ /^--exec-mode=/)[0];
+        int rc;
+        string out = backquote(sprintf("%s=1 '%s' -b --enable-debug %s '%s' 2>&1", PartVar, qore,
+            mode ? "'" + mode + "'" : "", get_script_path()), \rc);
+        assertEq(0, rc, out.substr(-2000));
+        assertRegex("1 test case, 1 succeeded", out);
+    }
+
+    #! Runs in the child process of oneHookTest()
+    sandboxOnlyTest() {
+        setSandbox();
+        Program p = maker()[0];
+        foreach hash<auto> i in (Ways.pairIterator()) {
+            hash<string, object> conns = {
+                "made": p.callFunction("make", config(i.value[0], allowed)),
+                "marked": new TypeScriptAppRestConnection(config(i.value[0], allowed) + {"sandboxed": True}),
+            };
+            foreach hash<auto> c in (conns.pairIterator()) {
+                refused(sub () { call(c.value.getDataProvider(), i.value); }, c.key + ": " + i.key, (),
+                    "TS-TENANT-HOOK-MISSING.*setTenantContextResolver");
+            }
+            assertEq(answer(i.value), call(connection("host", i.value[0], denied).getDataProvider(), i.value), i.key);
+            assertEq((denied + i.value[3],), handler.take(), i.key);
+        }
+        assertEq(0, governed.getCurrent());
+    }
+
+    noSandboxTest() {
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            if (conn.name == "failed") {
+                throw "RESOLVER-ERROR", "made to fail";
+            }
+            return conn.name =~ /^own/ ? {"tenant": "a", "connection": conn.name, "conn_opts": conn.getRealOptions()}
+                : NOTHING;
+        });
+        foreach hash<auto> i in (Ways.pairIterator()) {
+            foreach AbstractConnection conn in (connection("own", i.value[0], allowed),
+                    maker()[0].callFunction("make", config(i.value[0], allowed))) {
+                refused(sub () { call(conn.getDataProvider(), i.value); }, i.key, (),
+                    "TS-TENANT-HOOK-MISSING.*setTrustedCallSandbox");
+            }
+            assertEq(answer(i.value), call(connection("host", i.value[0], denied).getDataProvider(), i.value), i.key);
+            assertEq((denied + i.value[3],), handler.take(), i.key);
+        }
+    }
+
+    setSandboxTest() {
+        setSandbox();
+        assertTrue(TenantActionRunner::hasTenantContextResolver());
+    }
+
+    private setSandbox() {
+        TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code run) {
+            assertEq("a", ctx.tenant);
+            governed.next();
+            return ctx.connection == "own-free" ? run() : SandboxManager::callGoverned(run, rules);
+        });
+    }
+
+    hostTest() {
+        int before = governed.getCurrent();
+        foreach hash<auto> i in (Ways.pairIterator()) {
+            foreach string server in (allowed, denied) {
+                assertEq(answer(i.value), call(connection("host", i.value[0], server).getDataProvider(), i.value),
+                    i.key);
+                assertEq((server + i.value[3],), handler.take(), i.key);
+            }
+        }
+        assertEq(before, governed.getCurrent());
+    }
+
+    tenantTest() {
+        foreach hash<auto> i in (Ways.pairIterator()) {
+            assertEq(answer(i.value), call(connection("own", i.value[0], allowed).getDataProvider(), i.value), i.key);
+            assertEq((allowed + i.value[3],), handler.take(), i.key);
+            refused(sub () { call(connection("own", i.value[0], denied).getDataProvider(), i.value); }, i.key);
+            # with the hooks, the host's sandbox holds for a connection whose maker's sandbox denies nothing
+            int before = governed.getCurrent();
+            refused(sub () {
+                call(maker(())[0].callFunction("make", config(i.value[0], denied)).getDataProvider(), i.value);
+            }, "made: " + i.key);
+            assertGt(before, governed.getCurrent(), i.key);
+        }
+    }
+
+    #! A host can create the provider under the tenant's rules and use it, or its child, outside
+    createdTest() {
+        foreach hash<auto> i in (Ways.pairIterator()) {
+            foreach string server in (allowed, denied) {
+                TypeScriptAppRestConnection conn = connection("own", i.value[0], server);
+                hash<string, code> calls = {
+                    "the provider": auto sub () {
+                        return call(SandboxManager::callGoverned(object sub () { return conn.getDataProvider(); },
+                            rules), i.value);
+                    },
+                    "everything": auto sub () {
+                        return SandboxManager::callGoverned(auto sub () {
+                            return call(conn.getDataProvider(), i.value);
+                        }, rules);
+                    },
+                };
+                foreach hash<auto> c in (calls.pairIterator()) {
+                    string label = sprintf("%s, %s created under the rules", i.key, c.key);
+                    if (server == allowed) {
+                        assertEq(answer(i.value), c.value(), label);
+                        assertEq((allowed + i.value[3],), handler.take(), label);
+                    } else {
+                        refused(c.value, label);
+                    }
+                }
+            }
+        }
+    }
+
+    #! The provider is created under the rules, and the host asks it for types and values before the request
+    stepsTest() {
+        foreach string server in (allowed, denied) {
+            bool sent = server == allowed;
+            TypeScriptAppRestConnection conn = connection("own", App, server);
+            AbstractDataProvider root = SandboxManager::callGoverned(object sub () { return conn.getDataProvider(); },
+                rules);
+            AbstractDataProvider prov = root.getChildProviderEx("plain");
+            AbstractDataProvider choose = root.getChildProviderEx("choose");
+            # the types need no request
+            assertTrue(choose.getRequestType().getFields().hasKey("choice"));
+            assertTrue(exists prov.getResponseType());
+            assertTrue(choose.getSupportedReferenceData().hasKey("choice"));
+            assertEq((), handler.take());
+            hash<string, code> steps = {
+                "/values": auto sub () { return map $1.value, choose.getReferenceData("choice"); },
+                "/items": auto sub () { return value(prov.doRequest({})); },
+            };
+            foreach hash<auto> step in (steps.pairIterator()) {
+                string label = server + step.key;
+                if (sent) {
+                    assertTrue(exists step.value(), label);
+                    assertEq((server + step.key,), handler.take(), label);
+                } else {
+                    refused(step.value, label);
+                }
+            }
+            # a thread of its own, as that of a timer
+            Queue result();
+            background sub () {
+                try {
+                    result.push(value(prov.doRequest({})));
+                } catch (hash<ExceptionInfo> ex) {
+                    result.push(ex.err);
+                }
+            }();
+            assertEq(sent ? "sent" : "NETWORK-ACCESS-DENIED", result.get(30s), server);
+            assertEq(sent ? (server + "/items",) : (), handler.take(), server);
+        }
+    }
+
+    #! No client is kept from an earlier request
+    newRulesTest() {
+        AbstractDataProvider prov = connection("own", App, allowed).getDataProvider().getChildProviderEx("plain");
+        assertEq("sent", value(prov.doRequest({})));
+        assertEq((allowed + "/items",), handler.take());
+        Program old = rules;
+        on_exit rules = old;
+        rules = program(("127.0.0.0/8",));
+        refused(sub () { prov.doRequest({}); }, "the same provider");
+    }
+
+    #! The value lists of the host's connections are kept, and those of a tenant's connection are not
+    keptTest() {
+        foreach string name in ("host", "own") {
+            AbstractDataProvider prov = connection(name, App, allowed).getDataProvider().getChildProviderEx("choose");
+            foreach int i in (xrange(0, 2)) {
+                assertEq(("one", "two"), (map $1.value, prov.getReferenceData("choice")), name);
+                assertEq(name == "own" || !i ? (allowed + "/values",) : (), handler.take(), name);
+            }
+        }
+    }
+
+    #! Both the tenant's rules and those of the host's code hold
+    hostSandboxTest() {
+        Program open = program((), "");
+        Program closed = program(("127.0.0.1/32",), "");
+        assertFalse(open.callFunction("restricted"));
+        assertFalse(closed.callFunction("restricted"));
+        code request = auto sub (Program caller, string name, string server) {
+            return value(caller.callFunction("request", connection(name, App, server).getDataProvider()
+                .getChildProviderEx("plain"), {}));
+        };
+        assertEq("sent", request(open, "host", denied));
+        assertEq((denied + "/items",), handler.take());
+        assertEq("sent", request(open, "own", allowed));
+        assertEq((allowed + "/items",), handler.take());
+        refused(sub () { request(open, "own", denied); }, "the tenant's rules");
+        refused(sub () { request(closed, "own", allowed); }, "the rules of the host's code");
+
+        # the tenant's own code is governed by its own sandbox, and the host is not asked for another one
+        assertTrue(rules.callFunction("restricted"));
+        TypeScriptAppRestConnection conn = connection("own", App, allowed);
+        AbstractDataProvider prov = conn.getDataProvider().getChildProviderEx("plain");
+        int before = governed.getCurrent();
+        assertEq("sent", value(rules.callFunction("request", prov, {})));
+        assertEq((allowed + "/items",), handler.take());
+        assertEq(before, governed.getCurrent());
+    }
+
+    redirectTest() {
+        handler.location = "http://" + denied + "/landed";
+        on_exit remove handler.location;
+        foreach hash<auto> i in ((Ways - "a value list").pairIterator()) {
+            assertEq(answer(i.value), call(connection("host", i.value[0], allowed).getDataProvider(), i.value), i.key);
+            assertEq((allowed + i.value[3], denied + "/landed"), handler.take(), i.key);
+            refused(sub () { call(connection("own", i.value[0], allowed).getDataProvider(), i.value); }, i.key,
+                (allowed + i.value[3],));
+        }
+    }
+
+    #! The client that the provider of an action gives for generic calls follows the rules too
+    actionClientTest() {
+        code post = auto sub (string name, string server) {
+            return value(connection(name, App, server).getDataProvider().getChildProviderEx("plain")
+                .getRestClientForGenericCall().post("/items", {}));
+        };
+        foreach string server in (allowed, denied) {
+            assertEq("sent", post("host", server));
+            assertEq((server + "/items",), handler.take());
+        }
+        assertEq("sent", post("own", allowed));
+        assertEq((allowed + "/items",), handler.take());
+        refused(sub () { post("own", denied); }, "the client of an action");
+    }
+
+    #! Retrieving a child creates no client: neither the resolver nor the host's sandbox is needed before a call
+    retrievedTest() {
+        foreach string name in ("host", "own", "own-free", "failed") {
+            AbstractDataProvider root = connection(name, App, allowed).getDataProvider();
+            int before = governed.getCurrent();
+            assertTrue(inlist("__call__", root.getChildProviderNames()), name);
+            assertTrue(root.hasGenericApiCallChild(), name);
+            AbstractDataProvider child = root.getChildProviderEx("plain");
+            assertFalse(child.hasGenericApiCallChild(), name);
+            assertEq(before, governed.getCurrent(), name);
+            assertEq((), handler.take(), name);
+        }
+        # the child for generic calls has the client
+        assertThrows("RESOLVER-ERROR", sub () {
+            connection("failed", App, allowed).getDataProvider().getChildProviderEx("__call__");
+        });
+    }
+
+    #! The login that the client makes for a new token follows the rules too
+    tokenTest() {
+        if (!secure) {
+            testSkip("no openssl program to create the certificate of the service");
+        }
+        handler.token = "new-token";
+        on_exit remove handler.token;
+        list<auto> way = (LoginApp, "plain", {});
+        # the token has run out
+        hash<auto> opts = {"oauth2_refresh_token": "refresh-1", "oauth2_token_expiry": now_us() - 1h,
+            "ssl_verify_cert": False};
+        hash<auto> updated;
+        # a host stores the options that a login gives
+        code root = object sub (string name, string app) {
+            TypeScriptAppRestConnection c = connection(name, app, allowed, opts);
+            c.setUpdateOptionsCode(sub (hash<auto> new_opts) { updated += new_opts; });
+            return c.getDataProvider();
+        };
+        foreach string name in ("host", "own") {
+            updated = {};
+            assertEq("sent", call(root(name, LoginApp), way), name);
+            assertEq((allowed + "/token", secure + "/items"), handler.take(), name);
+            # the app's function runs in the program of the connection's owner
+            assertEq({"token": "new-token", "where": name == "host" ? "full" : "restricted"},
+                updated{"token", "where"}, name);
+        }
+        assertEq("sent", call(root("host", DeniedLoginApp), way));
+        assertEq((denied + "/token", secure + "/items"), handler.take());
+        refused(sub () { call(root("own", DeniedLoginApp), way); }, "token");
+    }
+
+    openTest() {
+        foreach string child in ("plain", "__call__") {
+            list<auto> way = (OpenApp, child, child == "plain" ? {} : Generic);
+            assertEq("sent", call(connection("host", OpenApp, denied).getDataProvider(), way), child);
+            assertEq((denied + "/items",), handler.take(), child);
+            refused(sub () { call(connection("own", OpenApp, allowed).getDataProvider(), way); }, child, (),
+                "APP-SANDBOX-ACCESS-DENIED");
+        }
+    }
+
+    failedTest() {
+        foreach hash<auto> i in (Ways.pairIterator()) {
+            refused(sub () { call(connection("own-free", i.value[0], allowed).getDataProvider(), i.value); }, i.key, (),
+                "TS-TENANT-ERROR.*governs nothing");
+        }
+        list<auto> way = Ways."an action with a schema";
+        refused(sub () { call(connection("failed", App, allowed).getDataProvider(), way); }, "resolver", (),
+            "RESOLVER-ERROR");
+    }
+}
+%else
+class ConnectionClientRulesTest inherits QUnit::Test {
+    constructor() : Test("ConnectionClientRules", "1.0", \ARGV) {
+        addTestCase("skip", sub () { testSkip("a required external module is not available"); });
+        set_return_value(main());
+    }
+}
+%endif

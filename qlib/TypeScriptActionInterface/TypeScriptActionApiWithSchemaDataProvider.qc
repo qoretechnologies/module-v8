@@ -1047,7 +1047,7 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         # schema's request provider with the call, which is shared by every provider and connection of the API path
         # and is never changed for a call, so that concurrent calls cannot use each other's client and credentials
         # (qoretechnologies/qore#7185)
-        RestClient client = conn.get();
+        RestClient client = cast<RestClient>(TenantActionRunner::getConnectionClient(conn));
         if (req && req.typeCode() == NT_HASH) {
             checkUpdateRestOptions(client, req);
         }

@@ -157,6 +157,17 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         return conn;
     }
 
+    #! Returns @ref True if this provider has the child provider for generic API calls
+    /** The question is asked for each child that is retrieved, so it creates no client: the client is created, by the
+        rules of the connection's owner, when the child for generic API calls itself is retrieved
+    */
+    bool hasGenericApiCallChild() {
+        *bool prior = _generic_call_question;
+        _generic_call_question = True;
+        on_exit _generic_call_question = prior;
+        return AbstractDataProvider::hasGenericApiCallChild();
+    }
+
     #! Preserves the app connection's authentication and request policies for generic API calls
     /** @return the app-specific synchronous client, or @ref NOTHING when no connection is set
 
@@ -165,7 +176,11 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
     */
     private *object getRestClientForGenericCallImpl() {
         checkCallerAccess();
-        return conn ? conn.get(False) : NOTHING;
+        if (!conn || _generic_call_question) {
+            # hasGenericApiCallChild() only needs to know if there is a connection
+            return conn;
+        }
+        return TenantActionRunner::getConnectionClient(conn, False, False);
     }
 
     #! Returns the data provider name
@@ -419,7 +434,8 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         # the client of a connection is given to the constructors: the client of an existing provider can be set only by
         # its owner
         GoogleApiParentDataProvider google = conn
-            ? GoogleApiParentDataProviderClass.newObjectArgs((conn.getAsync(),) + google_api_args)
+            ? GoogleApiParentDataProviderClass.newObjectArgs(
+                (TenantActionRunner::getConnectionClient(conn, True),) + google_api_args)
             : google_api_provider;
         if ((*AbstractDataProvider p = google.getChildProvider(name)) && (p instanceof GoogleDataProviderBase)) {
             if (!conn) {
@@ -454,4 +470,7 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
 
 namespace Priv {
 thread_local *RestConnection _thread_conn;
+
+# set while a provider is asked if it has the child for generic API calls
+thread_local *bool _generic_call_question;
 }
