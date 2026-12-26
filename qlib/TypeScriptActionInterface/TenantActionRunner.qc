@@ -1012,6 +1012,26 @@ public class TenantActionRunner {
         return call_function(host_call, src, call, call_args);
     }
 
+    #! Raises an error without the ones that came with it, if there are any; otherwise the caller raises it again
+    /** An error that is raised while another one is handled, for example in an \c on_error statement, comes with that
+        one.  @c rethrow keeps such errors with their arguments, which can have live objects.  The log has the code and
+        the place of each; not the texts, as an app can write a login in one
+    */
+    private:internal static checkFurtherErrors(hash<ExceptionInfo> ex) {
+        if (ex.next) {
+            list<string> places = ();
+            for (*hash<ExceptionInfo> e = ex; e; e = e.next) {
+                places += sprintf("%s at %s:%d", e.err, e.file, e.line);
+            }
+            try {
+                TSAI::error("several errors in a call of the main system's code: %s", places.join(", "));
+            } catch () {
+                # an error of the host's logger, which can be the reason for a further error, is not the caller's
+            }
+            throw ex.err, ex.desc, TenantActionRunner::plainData(ex.arg);
+        }
+    }
+
     #! Makes a registered call for the main system's own code; runs as trusted code (see init())
     /** No live object leaves the call: its answer and the argument of its error are plain data
     */
@@ -1044,6 +1064,7 @@ public class TenantActionRunner {
             call.async_call = rv;
             return TenantActionRunner::hostRecords(call);
         } catch (hash<ExceptionInfo> ex) {
+            TenantActionRunner::checkFurtherErrors(ex);
             rethrow ex.err, ex.desc, TenantActionRunner::plainData(ex.arg);
         }
     }
@@ -1153,6 +1174,7 @@ public class TenantActionRunner {
             return new TypeScriptBulkRecordProxyInterface(block_size, src, conn_name, conn_opts,
                 cast<*hash<DataProviderExpression>>(where_cond), search_options, cast<hash<DataContextInfo>>(cctx));
         } catch (hash<ExceptionInfo> ex) {
+            TenantActionRunner::checkFurtherErrors(ex);
             rethrow ex.err, ex.desc, TenantActionRunner::plainData(ex.arg);
         }
     }

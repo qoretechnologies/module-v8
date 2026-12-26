@@ -16,6 +16,7 @@
 %requires HttpServer
 %requires ConnectionProvider
 %requires DataProvider
+%requires Logger
 %requires v8
 %try-module json
 %define MISSING_EXTERNAL_MODULE
@@ -44,8 +45,28 @@ class CountingHandler inherits AbstractHttpRequestHandler {
     }
 }
 
+#! Keeps the messages about calls with several errors
+class SeveralErrorsAppender inherits LoggerAppenderWithLayout {
+    public {
+        list<string> messages = ();
+    }
+
+    constructor() : LoggerAppenderWithLayout("several-errors", new LoggerLayoutPattern("%m")) {
+        open();
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG && params =~ /^several errors/) {
+            messages += params;
+        }
+    }
+}
+
 class HostDirectCallsTest inherits QUnit::Test {
     private {
+        #! the module's log
+        SeveralErrorsAppender log();
+
         #! the options of the services and jobs of a server's main system
         const ServerOptions = PO_MODERN | PO_REQUIRE_OUR | PO_NO_TOP_LEVEL_STATEMENTS | PO_NO_THREAD_CONTROL
             | PO_NO_PROCESS_CONTROL | PO_NO_INHERIT_USER_FUNC_VARIANTS | PO_NO_INHERIT_GLOBAL_VARS
@@ -106,6 +127,14 @@ hash<auto> sub callInherited(object o) {
 hash<auto> sub callEntry(object o) {
     return entry(o, 'app-host-direct-function-api_function', 'api_function', auto sub () { return 'given'; },
         ({}, {}, {'conn_opts': {'url': 'x'}}));
+}
+hash<auto> sub failure(DataProvider::AbstractDataProvider prov, *bool search) {
+    try {
+        search ? prov.searchRecords().next() : prov.doRequest({});
+    } catch (hash<ExceptionInfo> ex) {
+        return ex;
+    }
+    return {};
 }
 hash<auto> sub search(DataProvider::AbstractDataProvider prov) {
     return attempt(auto sub () { return map $1.id, prov.searchRecords(); });
@@ -280,12 +309,17 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
 
         #! the tenants for which the host's sandbox was used
         list<string> sandboxed_for = ();
+        #! if the host's function for the sandbox fails
+        bool fail_sandbox = False;
         #! the number of the last module of a workspace
         Sequence modules(1);
         Mutex m();
     }
 
     constructor() : Test("HostDirectCalls", "1.0", \ARGV) {
+        Logger logger("test", LoggerLevel::getLevelInfo());
+        logger.addAppender(log);
+        DataProvider::setGlobalLogger(logger);
         addTestCase("without a tenant context resolver no caller is the main system's", \noResolverTest());
         addTestCase("the host sets its hooks", \setHooksTest());
         foreach string mode in ("direct", "server", "in-process") {
@@ -338,6 +372,9 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
                 \workspaceConnectionTest(), \trustedSandbox());
             addTestCase(mode + ": a call of the main system's code with the system's policy", \systemPolicyTest());
             addTestCase(mode + ": an error of the host's hook", \hookErrorTest());
+            addTestCase(mode + ": errors that follow each other in the host's hook", \hookErrorsTest());
+            addTestCase(mode + ": errors that follow each other in the host's sandbox function",
+                \sandboxErrorsTest());
             addTestCase(mode + ": an app whose I/O a sandbox does not control", \appAccessTest());
             addTestCase(mode + ": the main system's code with a tenant's connection", \tenantConnectionTest());
             addTestCase(mode + ": the arguments are plain data", \argumentsTest());
@@ -584,6 +621,9 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
             if (conn.name == "failing") {
                 throw "HOOK-ERROR", "made to fail", {"object": new Mutex(), "n": 1};
             }
+            if (conn.name == "failing twice") {
+                failTwice();
+            }
             return conn.name == "own"
                 ? {"tenant": "a", "connection": conn.name, "conn_opts": {"url": "https://tenant.example.com"}}
                 : NOTHING;
@@ -598,6 +638,9 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
             {
                 AutoLock al(m);
                 sandboxed_for += ctx.tenant;
+            }
+            if (fail_sandbox) {
+                failTwice();
             }
             return host_sandbox.callFunction("run", call);
         });
@@ -936,6 +979,48 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
         hash<auto> h = main_system.callFunction("call", provider("function", "failing"), {});
         assertEq("HOOK-ERROR", h.err, h.desc);
         assertEq({"object": NOTHING, "n": 1}, h.arg);
+    }
+
+    #! Raises an error that another one follows, both with an object
+    static failTwice() {
+        on_error throw "SECOND-ERROR", "also made to fail", {"object": new Mutex(), "n": 2};
+        throw "HOOK-ERROR", "made to fail", {"object": new Mutex(), "n": 1};
+    }
+
+    #! Returns the codes and arguments of an error and of those that it comes with
+    private list<auto> errors(hash<auto> ex) {
+        list<auto> rv = ();
+        for (*hash<auto> e = ex; e; e = e.next) {
+            rv += {"err": e.err, "arg": e.arg};
+        }
+        return rv;
+    }
+
+    #! The code gets one error, with plain data, and none of those that it came with; the log names the place of each
+    hookErrorsTest() {
+        foreach bool search in (False, True) {
+            log.messages = ();
+            hash<auto> h = main_system.callFunction("failure", provider(search ? "tables/items" : "function",
+                "failing twice"), search);
+            assertEq(({"err": "HOOK-ERROR", "arg": {"object": NOTHING, "n": 1}},), errors(h), string(search));
+            assertEq(1, log.messages.size(), string(search));
+            string file = get_script_name();
+            assertRegex(sprintf(": HOOK-ERROR at .*%s:[0-9]+, SECOND-ERROR at .*%s:[0-9]+$", file, file),
+                log.messages[0]);
+            # an app can write a login in the text of an error
+            assertNRegex("made to fail", log.messages[0]);
+        }
+    }
+
+    #! As hookErrorsTest(), for the host's function for the sandbox of a tenant's call
+    sandboxErrorsTest() {
+        fail_sandbox = True;
+        on_exit fail_sandbox = False;
+        foreach bool search in (False, True) {
+            hash<auto> h = main_system.callFunction("failure", provider(search ? "tables/items" : "function", "own"),
+                search);
+            assertEq(({"err": "HOOK-ERROR", "arg": {"object": NOTHING, "n": 1}},), errors(h), string(search));
+        }
     }
 
     #! The calls of restricted code are refused if it may not use the app; the main system's are not
