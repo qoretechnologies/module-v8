@@ -1216,6 +1216,24 @@ describe.each(GOOGLE_WRITES)('%s %s %j, writing request %i', (app, action, opts,
 });
 
 it.each<TCall>([
+  ['google-docs', 'upload_document', { file: FILE }],
+  ['google-docs', 'create_document_from_text', { document_name: 'n', document_content: 'c' }],
+])(
+  '%s %s sends a stream, which cannot be sent again: 307 and 308 at the same host are not followed',
+  async (app, action, opts) => {
+    for (const status of [307, 308]) {
+      const { writes, hosts, error } = await run(app, action, opts, {
+        headers: { ...NOW, location: '/other' },
+        write: (count) => (count === 1 ? status : 200),
+      });
+      expect(writes).toHaveLength(1);
+      expect(hosts).toHaveLength(1);
+      expect(error?.message).toContain(`${TEXT} (HTTP status ${status})`);
+    }
+  }
+);
+
+it.each<TCall>([
   ['google-contacts', 'list_groups', {}],
   ['google-docs', 'get_document_by_id', { document_id: 'd' }],
   ['google-docs', 'search_documents', {}],
