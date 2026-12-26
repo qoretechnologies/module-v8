@@ -59,6 +59,31 @@ class RecordingHandler inherits AbstractHttpRequestHandler {
     }
 }
 
+#! The provider of a Google action; a call can wait when its client has been made
+class HeldGoogleProvider inherits TypeScriptActionGoogleApiDataProvider {
+    public {
+        #! the next call waits
+        transient bool hold = False;
+        transient Queue held();
+        transient Queue release();
+    }
+
+    constructor(TypeScriptActionDataProviderBase prov, string api)
+            : TypeScriptActionGoogleApiDataProvider("held", {"app": {"api": api}, "resource": "items/get"}, NOTHING,
+                prov, NOTHING, NOTHING) {
+    }
+
+    private auto checkRestClient(*hash<auto> action_opts) {
+        auto rv = TypeScriptActionGoogleApiDataProvider::checkRestClient(action_opts);
+        if (hold) {
+            hold = False;
+            held.push(True);
+            release.get(30s);
+        }
+        return rv;
+    }
+}
+
 #! The Google providers of an app make the requests of a connection with the client of that connection
 /** The Google library lets only the owner of a provider replace its client, so the module makes the provider for a
     connection with the connection's client
@@ -86,7 +111,8 @@ class GoogleProviderClientTest inherits QUnit::Test {
             "}\n"
             "auto sub request(string app, string url, string token, string child, hash<auto> req) {\n"
             "    return provider(app, url, token, child).doRequest(req);\n"
-            "}\n";
+            "}\n"
+            "auto sub call(object prov, hash<auto> req) { return prov.doRequest(req); }\n";
     }
 
     private {
@@ -100,6 +126,8 @@ class GoogleProviderClientTest inherits QUnit::Test {
         addTestCase("the providers of the Google app", \appTest());
         addTestCase("the provider of a Google action", \actionTest());
         addTestCase("a Google provider has the client of its connection", \ownClientTest());
+        addTestCase("a call uses the client that was made for it", \callClientTest());
+        addTestCase("the rules of the caller", \callerRulesTest());
         addTestCase("the provider without a connection", \noConnectionTest());
         set_return_value(main());
     }
@@ -176,6 +204,67 @@ class GoogleProviderClientTest inherits QUnit::Test {
                 assertEq({"name": "n", "note": "old"}, result.get(30s), label);
                 assertEq(("GET first", "GET second", "PUT second", "PUT first"), handler.taken(), label);
             }
+        }
+    }
+
+    private TypeScriptAppRestConnection connection(string token) {
+        return new TypeScriptAppRestConnection({"name": token, "url": url,
+            "opts": {"app": App, "ssl_verify_cert": False, "token": token}});
+    }
+
+    private HeldGoogleProvider heldProvider(string token) {
+        HeldGoogleProvider rv(cast<TypeScriptActionDataProviderBase>(connection(token).getDataProvider()
+            .getChildProviderEx("change")), Api);
+        rv.setConnection(connection(token));
+        return rv;
+    }
+
+    #! Starts a call; the answer or the error is in the queue
+    private static Queue start(code call) {
+        Queue rv();
+        background sub () {
+            try {
+                rv.push(call());
+            } catch (hash<ExceptionInfo> ex) {
+                rv.push(ex.err + ": " + ex.desc);
+            }
+        }();
+        return rv;
+    }
+
+    #! The client of a call is made, then another call of the same provider makes its own for another connection
+    callClientTest() {
+        HeldGoogleProvider prov = heldProvider("one");
+        prov.hold = True;
+        Queue result = start(auto sub () { return prov.doRequest({"id": "a"}); });
+        {
+            on_exit prov.release.push(True);
+            assertTrue(prov.held.get(30s));
+            prov.setConnection(connection("two"));
+            assertEq({"name": "n", "note": "old"}, prov.doRequest({"id": "b"}));
+        }
+        assertEq({"name": "n", "note": "old"}, result.get(30s));
+        assertEq(("GET two", "GET one"), handler.taken());
+    }
+
+    #! The rules of a caller govern its request, whoever makes a client with the same provider meanwhile
+    callerRulesTest() {
+        Program tenant = program(True);
+        HeldGoogleProvider prov = heldProvider("rules");
+        assertEq({"name": "n", "note": "old"}, tenant.callFunction("call", prov, {"id": "a"}));
+        assertEq(("GET rules",), handler.taken());
+        tenant.getSandboxManager().addNetworkDeniedIPRange("127.0.0.0/8");
+        foreach bool meanwhile in (False, True) {
+            string label = meanwhile ? "with a call of the main system" : "alone";
+            prov.hold = meanwhile;
+            Queue result = start(auto sub () { return tenant.callFunction("call", prov, {"id": "a"}); });
+            if (meanwhile) {
+                on_exit prov.release.push(True);
+                assertTrue(prov.held.get(30s), label);
+                assertEq({"name": "n", "note": "old"}, prov.doRequest({"id": "b"}), label);
+            }
+            assertRegex("^NETWORK-ACCESS-DENIED", result.get(30s), label);
+            assertEq(meanwhile ? ("GET rules",) : (), handler.taken(), label);
         }
     }
 
