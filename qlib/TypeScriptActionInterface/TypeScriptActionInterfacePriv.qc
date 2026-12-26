@@ -882,18 +882,19 @@ class TsaiProcessState {
     }
 
     #! Starts the process server; must be called with the server lock held
+    /** No signal handler is set: the signals of the process are the host's (see
+        @ref typescriptactioninterface_process_server).  A child process ends when its host ends, as it sees the end
+        of its command channel
+    */
     static startServerIntern() {
         server = new JavaScriptThreadProcessPool();
-        # the handlers are the module's own, so that they also run when no trusted code is on the stack
-        set_signal_handler(SIGTERM, \TsaiProcessState::shutdownServer());
-        set_signal_handler(SIGINT, \TsaiProcessState::shutdownServer());
-        set_signal_handler(SIGHUP, \TsaiProcessState::shutdownServer());
-        set_signal_handler(SIGUSR2, \TsaiProcessState::shutdownServer());
-
         DataProvider::registerShutdownHandler(server.uniqueHash(), \TsaiProcessState::shutdownServer());
     }
 
     #! Shuts the process server down if it's running
+    /** @param signal ignored; kept for the callers of the public method
+        TypeScriptActionInterface::TypeScriptActionInterface::shutdownServer()
+    */
     static shutdownServer(*int signal) {
         sm.lock();
         on_exit sm.unlock();

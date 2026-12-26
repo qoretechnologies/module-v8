@@ -1347,7 +1347,10 @@ TypeScriptActionInterface::registerDiscoveryInventory((
     }
 
     #! Start the process server to run JavaScript code in dedicated processes
-    /** @return True if the server was started
+    /** The server sets no signal handlers: the host is responsible for the signals of the process (see
+        @ref typescriptactioninterface_process_server)
+
+        @return True if the server was started
 
         @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the server is
         process-wide and runs the calls of every caller
@@ -1367,7 +1370,12 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
 
     #! Shuts the server down if it's running
-    /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the server is
+    /** Does nothing if the server is not running.  A host that ends the process on a signal can call this method from
+        its own signal handler first (see @ref typescriptactioninterface_process_server)
+
+        @param signal ignored; earlier versions of the module set the method up as their signal handler
+
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the server is
         process-wide and runs the calls of every caller
     */
     static shutdownServer(*int signal) [dom=PROCESS_CONTROL] {

@@ -64,6 +64,9 @@ class TsProxy inherits TypeScriptProxy {
         bool test_send_error_used;
         bool test_hold_reply_used;
         bool startup_complete;
+
+        #! TEST: the FIFO that the child keeps open until it ends (see TS_PROXY_TEST_LIFETIME_FIFO)
+        *File test_lifetime;
     }
 
     constructor() : TypeScriptProxy(False) {
@@ -81,6 +84,15 @@ class TsProxy inherits TypeScriptProxy {
 
         info("Connecting to server at %y (logdir %y)", opts.socket, opts.logdir);
         @debug {
+            # TEST: the child writes its PID to the FIFO and keeps it open until it ends, so that a test sees the end
+            # of every child that its host started, which are not its own children, by the end of the FIFO's data:
+            # the file is never closed here, as the process always ends with exit(), which closes no file, or by a
+            # signal; the kernel closes it when it ends the process (the child starts no processes of its own)
+            if ((*string lifetime_fifo = getenv("TS_PROXY_TEST_LIFETIME_FIFO")).val()) {
+                test_lifetime = new File();
+                test_lifetime.open2(lifetime_fifo, O_WRONLY);
+                test_lifetime.write(sprintf("%d\n", getpid()));
+            }
             # TEST: a child that runs but never starts: it waits until it is terminated
             if (getenv("TS_PROXY_TEST_STARTUP_HANG")) {
                 Queue never_started();

@@ -190,6 +190,24 @@ api.registerApp({ ...myApp, external_io: true });
     A connection that the application marked as invalid because its app could not be started stays invalid until the
     application loads it again.
 
+    @section typescriptactioninterface_process_server The Process Server and Signals
+
+    @ref TypeScriptActionInterface::TypeScriptActionInterface::startServer() "TypeScriptActionInterface::startServer()"
+    starts the server that runs JavaScript code in \c ts-proxy child processes.  The module sets no signal handlers:
+    the host is responsible for the signals of its process, and the handlers that it sets, before or after the start
+    of the server, are the ones that are called.  Without a handler, the default action of a signal applies, such as
+    the end of the process for \c SIGTERM.
+
+    A child process ends by itself when its host ends in any way, also by a signal, as it sees the end of its
+    connection.  A host that ends the process from its own signal handler can shut the server down first:
+
+    @code{.py}
+set_signal_handler(SIGTERM, sub (int sig) {
+    TypeScriptActionInterface::shutdownServer();
+    exit(128 + sig);
+});
+    @endcode
+
     @section typescriptactioninterface_time_limits Time Limits
 
     Each call of an app's or action's function, such as an action's API function, a record operation, or a webhook
@@ -731,6 +749,9 @@ rest_modifiers: {
     - a stop of an event data provider whose event function runs in a \c ts-proxy child process returns when the
       process server has been shut down, also when the provider is destroyed; before, it waited without end; see
       @ref TypeScriptActionInterface::TypeScriptActionEventDataProvider::stop() "TypeScriptActionEventDataProvider::stop()"
+    - @b Behaviour @b change: the process server no longer sets handlers for \c SIGTERM, \c SIGINT, \c SIGHUP and
+      \c SIGUSR2, which replaced those of the host and kept the process from ending on these signals; the host is
+      responsible for its signals; see @ref typescriptactioninterface_process_server
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)

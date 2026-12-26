@@ -1,0 +1,354 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+# test-platform: macos - signals and their default actions, the end of processes and of ts-proxy child processes
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+
+%exec-class TsServerEndTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! The children that a host's server starts: they are not children of the test, so their ends are seen through a FIFO
+/** Each child writes its PID to the FIFO and keeps it open until it ends (\c TS_PROXY_TEST_LIFETIME_FIFO): it never
+    closes it itself, so the data of the FIFO ends when the kernel has ended every child that opened it
+*/
+class Lifetime {
+    public {
+        #! the path of the FIFO
+        string path;
+    }
+
+    private {
+        #! the reader of the children's data; open from the start, so that the children can open the FIFO
+        File f();
+        #! a writer of the test's own, so that the data does not end before reading has started
+        File placeholder();
+        #! the PIDs of the children, once their data has ended
+        Queue ended();
+        #! set once reading has started
+        bool reading;
+        #! the PIDs, once the data has ended
+        *list<int> pids;
+    }
+
+    constructor(string dir, string name) {
+        path = sprintf("%s/%s.fifo", dir, name);
+        if (mkfifo(path)) {
+            throw "TEST-ERROR", sprintf("%s: %s", path, strerror());
+        }
+        # no open waits: the writer can be opened as a reader exists, and then the reader that blocks in its reads,
+        # as a writer exists
+        File first();
+        first.open2(path, O_RDONLY | O_NONBLOCK);
+        placeholder.open2(path, O_WRONLY | O_NONBLOCK);
+        f.open2(path, O_RDONLY);
+        first.close();
+    }
+
+    #! Reads the data of the children until every child that opened the FIFO has closed it
+    read() {
+        # from now on the data ends when the last child has ended
+        placeholder.close();
+        reading = True;
+        background sub () {
+            string data;
+            while (*string s = f.read(4096)) {
+                data += s;
+            }
+            ended.push(map $1.toInt(), data.split("\n"), $1.val());
+        }();
+    }
+
+    #! Returns the PIDs of the children once all of them have ended, or NOTHING if they still run after the guard; the
+    #! PIDs are kept for the next call
+    *list<int> waitEnd(timeout guard) {
+        if (!reading) {
+            read();
+        }
+        if (exists pids) {
+            return pids;
+        }
+        try {
+            return pids = ended.get(guard);
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err != "QUEUE-TIMEOUT") {
+                rethrow;
+            }
+        }
+    }
+}
+
+#! A host of the process server: ts-server-end-host.q with the steps given
+class Host {
+    public {
+        #! the host process
+        Process proc;
+    }
+
+    private {
+        #! the output that has not been returned as a line yet
+        string buf = "";
+        #! all output
+        string all = "";
+        #! the error output
+        string err = "";
+        #! the safety ceiling for each wait
+        date guard;
+    }
+
+    constructor(list<string> opts, list<string> steps, date guard) {
+        self.guard = guard;
+        hash<auto> env = Process::getEnvironment() + {
+            # ts-proxy of this source tree, which the host runs with --enable-debug, so that its test hooks are active
+            "PATH": get_script_dir() + "/../bin:" + ENV.PATH,
+            "QORE_MODULE_DIR": get_script_dir() + "/../qlib"
+                + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""),
+        };
+        # no hook or catalogue of the test's environment reaches the host
+        env -= (select keys env, $1.equalPartial("TS_PROXY_TEST_"));
+        remove env.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT;
+        remove env.QORE_TYPESCRIPT_ACTION_SCRIPTS;
+        remove env.QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS;
+        # the interpreter: this one, unless this test runs as an executable that qcc compiled
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        proc = new Process(qore, ("--enable-debug",) + opts + (get_script_dir() + "/ts-server-end-host.q",) + steps,
+            {"env": env, "close_fds": True});
+    }
+
+    #! Returns the next line that the host printed for the test, without its prefix; the module's log lines are skipped;
+    #! raises an error if it does not come in time or the output ends
+    string line() {
+        date limit = now_us() + guard;
+        while (True) {
+            if (*int i = buf.find("\n") + 1) {
+                string l = buf.substr(0, i - 1);
+                splice buf, 0, i;
+                if (l.equalPartial("host: ")) {
+                    return l.substr(6);
+                }
+                continue;
+            }
+            date left = limit - now_us();
+            *string s = left > 0s ? proc.readStdout(4096, left) : NOTHING;
+            if (!exists s) {
+                throw "TEST-ERROR", sprintf("no line from the host (running: %y); output: %y; error output: %y",
+                    proc.running(), all + buf, errors());
+            }
+            buf += s;
+            all += s;
+        }
+    }
+
+    #! Returns the next line of the output, which must be the line given
+    expect(string text) {
+        string l = line();
+        if (l != text) {
+            throw "TEST-ERROR", sprintf("expected %y from the host; got %y; output: %y; error output: %y", text, l,
+                all + buf, errors());
+        }
+    }
+
+    #! Returns the error output of the host that has arrived
+    string errors() {
+        while (*string s = proc.readStderr(4096, 1ms)) {
+            err += s;
+        }
+        return err;
+    }
+
+    #! Writes a line to the host's standard input
+    write(string text) {
+        proc.write(text + "\n");
+    }
+
+    #! Returns the output of the host after its end; NOTHING if it did not end in time
+    *string waitEnd() {
+        if (!proc.wait(guard)) {
+            return;
+        }
+        while (*string s = proc.readStdout(4096, 1ms)) {
+            buf += s;
+            all += s;
+        }
+        return all;
+    }
+
+    #! Ends the host if it still runs; the test ends every process that it starts
+    stop() {
+        if (proc.running()) {
+            proc.terminate();
+            proc.wait();
+        }
+    }
+}
+
+#! Tests that the process server leaves the signals of the process to the host
+/** The module set handlers for SIGTERM, SIGINT, SIGHUP and SIGUSR2 that replaced the host's, so that the process did
+    not end on these signals
+*/
+class TsServerEndTest inherits QUnit::Test {
+    public {
+        const Guard = 1m;
+        #! the signals that the module set handlers for
+        const Signals = ("SIGTERM", "SIGINT", "SIGHUP", "SIGUSR2");
+        #! the options of each host: the default execution mode and ir
+        const Modes = {
+            "default": (),
+            "ir": ("--exec-mode=ir",),
+        };
+    }
+
+    private {
+        TmpDir dir("tsse-");
+        int seq;
+    }
+
+    constructor() : Test("TsServerEndTest", "1.0") {
+        addTestCase("the host shut the server down itself", \hostStopTest());
+        addTestCase("a second start after the host shut the server down", \secondStartTest());
+        addTestCase("the default action of a signal ends the host", \defaultActionTest());
+        addTestCase("a handler set before the start of the server", \handlerBeforeTest());
+        addTestCase("a handler set after the start of the server", \handlerAfterTest());
+        set_return_value(main());
+    }
+
+    #! Runs a host with the steps given in each mode, and checks its end and the end of its children
+    /** @param what the description of the case
+        @param steps the host's steps; \c fifo stands for the step that sets the FIFO of the children of the next start
+        @param check checks the host's output while it runs, with the host and the FIFOs of its starts, in their
+        order; then the host ends
+        @param rc the expected exit status
+        @param sig the signal that ends the host, if any
+    */
+    private run(string what, list<string> steps, code check, int rc = 0, *int sig) {
+        foreach hash<auto> m in (Modes.pairIterator()) {
+            string msg = sprintf("%s (%s)", what, m.key);
+            list<Lifetime> children;
+            list<string> args = map $1 == "fifo"
+                ? "fifo=" + (children += new Lifetime(dir.path, sprintf("children-%d", ++seq)))[-1].path
+                : $1, steps;
+            Host host(m.value, args, Guard);
+            on_exit host.stop();
+            check(host, children);
+            *string out = host.waitEnd();
+            assertTrue(exists out, msg + ": the host ends by itself");
+            if (!exists out) {
+                continue;
+            }
+            string ends = sprintf("exit status %y, signal %y; output: %y; error output: %y", host.proc.exitCode(),
+                host.proc.termSignal(), out, host.errors());
+            if (sig) {
+                # the default action: Qore ends a process on SIGTERM and SIGHUP that have no handler with the exit
+                # status 128 + the signal; other signals end it with the kernel's default action
+                if (sig == SIGTERM || sig == SIGHUP) {
+                    assertEq(NOTHING, host.proc.termSignal(), msg + ": not ended by the signal itself; " + ends);
+                    assertEq(128 + sig, host.proc.exitCode(), msg + ": the exit status; " + ends);
+                } else {
+                    assertEq(sig, host.proc.termSignal(), msg + ": the signal ended the host; " + ends);
+                }
+            } else {
+                assertEq(rc, host.proc.exitCode(), msg + ": the exit status; " + ends);
+            }
+            assertNoChildren(msg, children);
+        }
+    }
+
+    #! Checks that every child of the host has ended
+    /** The end of the FIFO's data is the proof: a child closes its end only when the kernel ends the process (see
+        Lifetime); the state of the PIDs is not checked, as a child can still be seen as running a moment after it
+        has closed its files
+    */
+    private assertNoChildren(string msg, list<Lifetime> children) {
+        foreach Lifetime l in (children) {
+            *list<int> pids = l.waitEnd(Guard);
+            assertTrue(exists pids, msg + ": every child of the host has ended");
+            assertTrue(pids.size() > 0, msg + ": the children reported their PIDs");
+        }
+    }
+
+    #! The host has started the server: its children have opened the FIFO
+    private static started(Host host, Lifetime children) {
+        host.expect("started True");
+        children.read();
+    }
+
+    hostStopTest() {
+        run("stop", ("fifo", "start", "stop"), sub (Host host, list<Lifetime> children) {
+            started(host, children[0]);
+            host.expect("stopped");
+            # the children end when the server is shut down, before the program ends
+            assertTrue(exists children[0].waitEnd(Guard), "the children end when the host shuts the server down");
+            host.expect("handler calls 0");
+            host.expect("end");
+        });
+    }
+
+    secondStartTest() {
+        run("second start", ("fifo", "start", "stop", "fifo", "start", "stop"),
+                sub (Host host, list<Lifetime> children) {
+            started(host, children[0]);
+            host.expect("stopped");
+            assertTrue(exists children[0].waitEnd(Guard), "the children of the first start end");
+            started(host, children[1]);
+            host.expect("stopped");
+            host.expect("handler calls 0");
+            host.expect("end");
+        });
+    }
+
+    defaultActionTest() {
+        foreach string sig in (Signals) {
+            run(sig + ", no handler", ("fifo", "start", "ready"), sub (Host host, list<Lifetime> children) {
+                started(host, children[0]);
+                host.expect("ready");
+                host.proc.sendSignal(NameToSignal{sig});
+            }, 0, NameToSignal{sig});
+        }
+    }
+
+    handlerBeforeTest() {
+        foreach string sig in (Signals) {
+            handlerTest(sig, ("handler=" + sig, "fifo", "start"), "before");
+        }
+    }
+
+    handlerAfterTest() {
+        foreach string sig in (Signals) {
+            handlerTest(sig, ("fifo", "start", "handler=" + sig), "after");
+        }
+    }
+
+    #! A handler of the host for the signal is called once, and the host goes on, shuts the server down and ends
+    private handlerTest(string sig, list<string> steps, string when) {
+        run(sprintf("%s, a handler set %s the start", sig, when), steps + ("ready", "signal", "stop"),
+            sub (Host host, list<Lifetime> children) {
+                started(host, children[0]);
+                host.expect("ready");
+                host.proc.sendSignal(NameToSignal{sig});
+                host.write("go");
+                host.expect(sprintf("signal %d", NameToSignal{sig}));
+                host.expect("stopped");
+                host.expect("handler calls 1");
+                host.expect("end");
+            });
+    }
+}
+%else
+class TsServerEndTest inherits QUnit::Test {
+    constructor() : Test("TsServerEndTest", "1.0") {
+        addTestCase("process module", sub () {
+            testSkip("the process module is unavailable");
+        });
+        set_return_value(main());
+    }
+}
+%endif
