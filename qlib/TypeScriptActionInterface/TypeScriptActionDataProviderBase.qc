@@ -894,7 +894,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         @return a hash with these keys, or @ref nothing "NOTHING"
         - \c created: a list of hashes with \c record (the place of the record in the given ones, from 1; missing if
           the service did not say it) and \c id (the ID as a string or an integer) for each created record
-        - \c not_created: a list of the places of the other records
+        - \c not_created: a list of the places of the records known not to have been created
     */
     static *hash<auto> getCreationArg(auto err) {
         # a member that a hashdecl does not have cannot be read, so the keys are checked first
