@@ -816,6 +816,12 @@ class TsaiProcessState {
         */
         const FinishClient = "tsai_finish_client";
 
+        #! The errors that stop the running code whatever it does: a cancellation, an interruption, a limit of a sandbox
+        const StopErrors = (
+            "THREAD-CANCELLED", "PROGRAM-INTERRUPTED", "SANDBOX-TIMEOUT", "SANDBOX-MEMORY-LIMIT",
+            "STACK-LIMIT-EXCEEDED",
+        );
+
         #! The interface that the JavaScript app catalogues register their apps with
         /** @see TypeScriptActionInterface::getInterface()
         */
@@ -1258,9 +1264,8 @@ class TsaiProcessState {
                 throw "TS-SERVER-START-ERROR", "the process server was not started: the process ends";
             }
             if (!start_running) {
-                TsaiProcessState::startServerThread();
-            }
-            if (always) {
+                TsaiProcessState::startServerThread(always);
+            } else if (always) {
                 start_always = True;
             }
             int no = start_no;
@@ -1282,11 +1287,18 @@ class TsaiProcessState {
     }
 
     #! Starts the module's own thread that starts the server; called with @ref start_lock held
-    private:internal static startServerThread() {
+    /** @param always @ref False: only if the server starts on demand; the thread reads it without the lock, so it is
+        set before the thread exists, and an earlier start leaves nothing for this one
+    */
+    private:internal static startServerThread(*bool always) {
         code start = server_start;
         ++start_no;
+        start_always = always;
         start_running = True;
-        on_error start_running = False;
+        on_error {
+            start_running = False;
+            remove start_always;
+        }
         try {
             start();
         } catch (hash<ExceptionInfo> ex) {

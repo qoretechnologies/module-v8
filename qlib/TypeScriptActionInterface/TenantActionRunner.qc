@@ -1089,6 +1089,7 @@ public class TenantActionRunner {
             return TenantActionRunner::plainData(TypeScriptActionDataProviderBase::execAsyncValueDirect(NOTHING, call,
                 args));
         } catch (hash<ExceptionInfo> ex) {
+            TenantActionRunner::checkFurtherErrors(ex);
             rethrow ex.err, ex.desc, TenantActionRunner::plainData(ex.arg);
         }
     }
@@ -1097,33 +1098,32 @@ public class TenantActionRunner {
     /** Called by the data provider of a table for each search that is not a tenant's
 
         @param src the data provider
-        @param conn_name the name of the provider's connection
-        @param conn_opts the options of the connection
+        @param conn the provider's connection, if any; its options are read only if the caller is the main system's own
         @param block_size the number of records in a block
         @param where_cond the search criteria
         @param search_options the search options
         @param cctx the context of the search
 
         @return the search, or @ref nothing if the process server does not make it: the calling code is not the main
-        system's own (isHostCaller()), the connection is a tenant's, or the server is not used
+        system's own (isHostCaller()), there is no connection, it is a tenant's, or the server is not used
 
         @throw TS-TENANT-ERROR an argument contains a value that is not plain data
     */
     private:internal static *AbstractDataProviderBulkRecordInterface searchHost(
-            TypeScriptActionRecordBasedDataProvider src, string conn_name, *hash<auto> conn_opts, int block_size,
+            TypeScriptActionRecordBasedDataProvider src, *AbstractConnection conn, int block_size,
             *hash<DataProviderExpression> where_cond, *hash<auto> search_options, hash<DataContextInfo> cctx) {
-        if (_ts_tenant_calls || !TenantActionRunner::isHostCaller()) {
+        if (!conn || _ts_tenant_calls || !TenantActionRunner::isHostCaller()) {
             return;
         }
         # as in dispatchHost(); a search for a tenant's connection is not made here
         hash<TsPlainCount> used = <TsPlainCount>{"max_bytes": 0};
-        list<auto> args = TenantActionRunner::plainCopyMembers((conn_opts, where_cond, search_options, cctx), "args",
-            \used);
+        list<auto> args = TenantActionRunner::plainCopyMembers((conn.getRealOptions(), where_cond, search_options,
+            cctx), "args", \used);
         # waited for here, where the caller can be interrupted
         if (TsaiProcessState::needsServerStart() && !TenantActionRunner::isTenantSource(src)) {
             TsaiProcessState::waitForServer();
         }
-        *TypeScriptBulkRecordProxyInterface search = call_function(host_search_call, src, conn_name, args[0] ?? {},
+        *TypeScriptBulkRecordProxyInterface search = call_function(host_search_call, src, conn.name, args[0] ?? {},
             block_size, args[1], args[2] ?? {}, args[3]);
         if (!search) {
             return;
@@ -1148,8 +1148,9 @@ public class TenantActionRunner {
                 if (ex.err == "MAX-RECORDS-EXCEEDED" || ex.err == "NO-DATA") {
                     # raised by the class of all searches when the block has arrived; they do not end a search
                     remove failure;
-                } else if (ex.err != "THREAD-CANCELLED" && ex.err != "PROGRAM-INTERRUPTED") {
-                    # the codes of a call that was stopped would tell a later caller that it is stopped itself
+                } else if (!inlist(ex.err, TsaiProcessState::StopErrors)) {
+                    # the codes of a call that was stopped would tell a later caller that it is stopped itself, or that
+                    # it has reached a limit of its sandbox
                     failure = {"err": ex.err, "desc": ex.desc};
                 }
                 rethrow;
@@ -1184,6 +1185,7 @@ public class TenantActionRunner {
         try {
             return TenantActionRunner::plainData(search.getValue());
         } catch (hash<ExceptionInfo> ex) {
+            TenantActionRunner::checkFurtherErrors(ex);
             rethrow ex.err, ex.desc, TenantActionRunner::plainData(ex.arg);
         }
     }

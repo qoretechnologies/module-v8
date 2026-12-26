@@ -145,6 +145,7 @@ hash<auto> sub firstUse(string app) {
         }
         addTestCase("server: a search of a service whose call is cancelled when the records have arrived",
             \cancelledTest());
+        addTestCase("server: a search of a service that a limit of the sandbox ends", \limitTest());
         addTestCase("server: a workspace gets no records from a search of the main system", \workspaceTest());
         addTestCase("server: a search of a service with a workspace's connection", \workspaceConnectionTest());
         set_return_value(main());
@@ -290,6 +291,20 @@ hash<auto> sub firstUse(string app) {
         }
         # the next search works
         assertEq(5, callers{who}.callFunction("search", provider("tables/quick")).v.size());
+    }
+
+    #! A limit that a call has reached is not told to a later caller, who has not reached it
+    limitTest() {
+        foreach string err in ("SANDBOX-TIMEOUT", "SANDBOX-MEMORY-LIMIT", "STACK-LIMIT-EXCEEDED") {
+            object search = callers."a service".callFunction("bulk", provider("tables/quick"), 2).v;
+            assertEq((1, 2), callers."a service".callFunction("next", search).v.id);
+            hook.set("Search .* continuing", sub () {
+                throw err, "made to reach a limit";
+            });
+            assertEq(err, callers."a service".callFunction("next", search).err);
+            hash<auto> h = callers."a service".callFunction("next", search);
+            assertEq("SEARCH-ERROR", h.err, sprintf("%s: %y", err, h));
+        }
     }
 
     private bool hasCode(auto v) {

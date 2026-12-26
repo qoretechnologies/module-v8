@@ -267,8 +267,8 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         });
         where_cond = cast<*hash<DataProviderExpression>>(getSearchExpression(where_cond, search_options));
         # the main system's own code that a sandbox governs: the process server makes the search, if it is used
-        if (conn && (*AbstractDataProviderBulkRecordInterface search = TsaiProcessState::Internal.runnerSearchHost(self,
-            conn.name, conn.getRealOptions(), block_size, where_cond, search_options, cctx))) {
+        if (*AbstractDataProviderBulkRecordInterface search = TsaiProcessState::Internal.runnerSearchHost(self, conn,
+            block_size, where_cond, search_options, cctx)) {
             return search;
         }
         bool tenant = TenantActionRunner::isTenantCall(self);
@@ -312,8 +312,8 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         });
         where_cond = processSearchParameters(where_cond, search_options);
         # the main system's own code that a sandbox governs: the process server makes the search, if it is used
-        if (conn && (*AbstractDataProviderBulkRecordInterface search = TsaiProcessState::Internal.runnerSearchHost(self,
-            conn.name, conn.getRealOptions(), block_size, where_cond, search_options, cctx))) {
+        if (*AbstractDataProviderBulkRecordInterface search = TsaiProcessState::Internal.runnerSearchHost(self, conn,
+            block_size, where_cond, search_options, cctx)) {
             return search;
         }
         bool tenant = TenantActionRunner::isTenantCall(self);
