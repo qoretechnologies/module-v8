@@ -18,7 +18,10 @@ exports.actionsCatalogue = {
                 "lines": desc("lines", {"type": {"type": "list", "element_type": "any"}}),
                 "received": desc("received", {"type": "*string"}),
             }}),
-            "create_records": async (ctx, records) => ({"received": [JSON.stringify(records)]}),
+            // each column of the result has one value for each record
+            "create_records": async (ctx, records) => ({
+                "received": Object.values(records)[0].map(() => JSON.stringify(records)),
+            }),
             "upsert_records": async (ctx, records) => [JSON.stringify(records)],
         });
     },

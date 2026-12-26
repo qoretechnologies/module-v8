@@ -172,7 +172,7 @@ auto sub run(auto ctx, string app, string action, auto records) {
         hash<auto> columns = {"name": ("n", "m"), "links": "a"};
         string received = "{\"name\":[\"n\",\"m\"],\"links\":[\"a\",\"a\"]}";
         check("create columns", "call", "create bulk", columns,
-            {"name": ("n", "m"), "links": ("a", "a"), "received": (received,)});
+            {"name": ("n", "m"), "links": ("a", "a"), "received": (received, received)});
         check("upsert columns", "call", "upsert bulk", columns, (received,));
 
         assertEq({}, wrong, "the records for the caller: " + caller);
