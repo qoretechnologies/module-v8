@@ -107,8 +107,10 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 "JavaScriptObject catalogue = pgm.getGlobal().exports.actionsCatalogue;": "the load of a tenant's program",
                 "call_function(egress_meter, call.tenant, call.connection, bytes_out, bytes_in);": "the host's meter",
                 "if (!call_function(egress_policy, call.tenant, call.connection, ui, ips)) {": "the host's hook",
-                "V8::SandboxCapture capture = call_function(host_sandbox, tctx,":
-                    "the host's sandbox for the tenant calls of trusted code, which takes its capture",
+                "return call_function(host_sandbox, ctx, auto sub () {":
+                    "the host's sandbox for a tenant's connection that trusted code uses: the module's own closure "
+                    "takes its capture for a call, or creates the client of the connection; a function of the app that "
+                    "the connection needs is called through execAsyncValueArgs()",
             },
         };
 
@@ -265,12 +267,15 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
         assertGt(-1, start);
         int check = src.find("TenantActionRunner::checkDispatchAccess();", start);
         assertGt(-1, check);
-        # only the main system's own code, whose calls are made as trusted code's, does without the check
-        assertRegex("if \\(\\(request_data_converter \\|\\| response_data_converter\\)\\s+"
+        # only the main system's own code, whose calls are made as trusted code's, does without the check; a function of the
+        # app can also give the address of the request
+        assertRegex("if \\(\\(request_data_converter \\|\\| response_data_converter "
+            "\\|\\| hasConnectionUpdate\\(req\\)\\)\\s+"
             "&& !TsaiProcessState::Internal\\.runnerIsHostCaller\\(\\)\\) \\{\\s*(#[^\\n]*\\s*)*$",
             src.substr(start, check - start));
         # nothing of the request is prepared before it
-        foreach string step in ("checkDataProviderIntern();", "conn.get();", "getAsyncValue(", "prov.doRequest(") {
+        foreach string step in ("checkDataProviderIntern();", "TenantActionRunner::getConnectionClient(",
+            "checkUpdateRestOptions(", "getAsyncValue(", "prov.doRequest(") {
             assertGt(check, src.find(step, start), step);
         }
     }
