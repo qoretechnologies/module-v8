@@ -196,7 +196,7 @@ const formatSpreadsheetRows = QoreAppCreator.createLocalizedAction<typeof option
           return {
             repeatCell: {
               range: {
-                sheetId: parseInt(sheet_id),
+                sheetId: targetSheet.properties!.sheetId!,
                 startRowIndex: zeroBasedRowIndex,
                 endRowIndex: zeroBasedRowIndex + 1,
                 startColumnIndex: 0,

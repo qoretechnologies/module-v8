@@ -80,7 +80,7 @@ const createSpreadsheetColumn = QoreAppCreator.createLocalizedAction<typeof opti
             {
               insertDimension: {
                 range: {
-                  sheetId: parseInt(sheet_id),
+                  sheetId: targetSheet.properties!.sheetId!,
                   dimension: 'COLUMNS',
                   startIndex: column_index,
                   endIndex: column_index + 1,
@@ -121,7 +121,7 @@ const createSpreadsheetColumn = QoreAppCreator.createLocalizedAction<typeof opti
                 {
                   repeatCell: {
                     range: {
-                      sheetId: parseInt(sheet_id),
+                      sheetId: targetSheet.properties!.sheetId!,
                       startRowIndex: 0,
                       endRowIndex: 1,
                       startColumnIndex: column_index,

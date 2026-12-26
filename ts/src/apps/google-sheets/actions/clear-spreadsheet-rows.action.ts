@@ -76,7 +76,7 @@ const clearSpreadsheetRows = QoreAppCreator.createLocalizedAction<typeof options
         return {
           updateCells: {
             range: {
-              sheetId: parseInt(sheet_id),
+              sheetId: targetSheet.properties!.sheetId!,
               startRowIndex: zeroBasedRowIndex,
               endRowIndex: zeroBasedRowIndex + 1,
             },

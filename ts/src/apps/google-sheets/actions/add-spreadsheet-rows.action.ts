@@ -118,7 +118,7 @@ const addSpreadsheetRows = QoreAppCreator.createLocalizedAction<
       let startRowIndex, endRowIndex, response;
 
       if (insert_at_start) {
-        const sheetId = parseInt(sheet_id);
+        const sheetId = targetSheet.properties!.sheetId!;
 
         await sheetsClient.spreadsheets.batchUpdate({
           spreadsheetId: spreadsheet_id,
