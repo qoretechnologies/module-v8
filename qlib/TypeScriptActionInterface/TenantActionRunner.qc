@@ -2196,9 +2196,11 @@ public class TenantActionRunner {
         gives with \c exports in its \c package.json, with the conditions \c require, \c node and \c default in the
         order of the package, else \c main, and bare names from the roots that are \c node_modules directories too.  A
         dynamic \c import(), which the restricted program refuses whatever it imports, is a finding as a refused
-        builtin is (reported as \c "import()"; for the one that is left out see @ref GoogleClientFile), and so is a
-        package outside of the program's roots, which the program refuses to load.  The runtime refusal of a builtin
-        stays the backstop; it is for the call only, and does not make the app unavailable.
+        builtin is (reported as \c "import()"; for the one that is left out see @ref GoogleClientFile).  At the top of a
+        source it is only reported too, although the program refuses it there as well: such an app is listed as
+        available, and what needs the imported module fails when it is used.  A package outside of the program's roots,
+        which the program refuses to load, is also a finding.  The runtime refusal of a builtin stays the backstop; it
+        is for the call only, and does not make the app unavailable.
 
         @return a hash by app: \c available (if tenants can run the app), \c builtin and \c package (the builtin
         that the load or the shared code needs, and the package that requires it, if refused), \c error (a load or dependency scan
@@ -2321,10 +2323,12 @@ public class TenantActionRunner {
         be attributed to the actions that reach it.  The scanner runs in a program of the full runtime, with the
         probe's trust.
 
-        One finding is left out: the import() in gaxios, the HTTP client of Google's libraries, which it reaches only
-        without a fetch implementation or with a proxy.  This holds only for code of an app of the module's own
-        catalogue that gets its client from the catalogue's @ref GoogleClientFile, and only for the file and the
-        version of gaxios that this was checked for (@ref GaxiosVersion).  The program refuses import() in any case
+        One finding is left out: the import() in gaxios, the HTTP client of Google's libraries.  gaxios reaches it only
+        without a fetch implementation, with a proxy, or for its own option \c multipart if there is no
+        \c crypto.randomUUID(); Google's libraries do not use that option.  This holds only for code of an app of the
+        module's own catalogue that gets its client from the catalogue's @ref GoogleClientFile, and only for the file
+        and the version of gaxios that this was checked for (@ref GaxiosVersion).  The program refuses import() in any
+        case.
 
         @return a hash: \c shared (the findings of the shared code), \c actions (the findings by action, or by the name
         of the file if it is not certain which action the file defines) and \c registered (the registered actions among

@@ -6,7 +6,8 @@
 
     @section v8_2_2 v8 Module Version 2.2
     - a @ref v8restricted "restricted program" finds the files that the field \c exports of a package names, also for a
-      name such as <tt>package/path</tt>
+      name such as <tt>package/path</tt>; for a directory outside of the roots whose file is
+      named only in its package.json, the error is now "Cannot find module" instead of the one that names the roots
     - @b Behaviour @b change: an update or a delete of records through a table of a TypeScript app is refused with the
       error \c APP-TABLE-CONDITION-UNSUPPORTED before anything is changed, with and without a condition; use one of the
       app's single actions instead, if it has one; this applies to every TypeScript app, also to an app that an
@@ -22,6 +23,8 @@
         same host; if it leads to another one, the action ends with the same error, and nothing is sent there
       - Contentful: the actions that delete an entry, an asset or a content type stop if the service didn't confirm that
         it was unpublished
+      - Google Docs and YouTube: an upload is sent as a stream, which cannot be sent a second time, so a redirect with
+        the status 307 or 308 is not followed at the same host either; the action ends with the same error
       - Teams: "update channel" ends with an error if the service didn't confirm one of its changes, and the error
         says what was changed before;
         "delete meeting" ends with an error if the service didn't confirm the deletion; for a deletion that it refused,
