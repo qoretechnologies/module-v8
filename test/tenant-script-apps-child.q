@@ -69,7 +69,8 @@ rv.probe = TenantActionRunner::probeApps(("tenant-test", "tenant-vm-app", "tenan
 # a name that is probed before a catalogue registers an app with it
 rv.late_probe = TenantActionRunner::probeApps("tenant-late")."tenant-late";
 {
-    string script = get_script_dir() + "/tenant-late-catalogue.js";
+    # an absolute path: a pool takes a relative one as that of a file in the current directory
+    string script = realpath(get_script_dir()) + "/tenant-late-catalogue.js";
     JavaScriptProgramPool pool("var exports = {};\nasync function runWithTimeout(p, d) { "
         "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
         sub (V8::JavaScriptProgram pgm) {
