@@ -213,6 +213,12 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
             \overrideCancelTest());
         addTestCase("a registration of override options that reaches a limit fails", \overrideStopTest());
         addTestCase("a nested override option needs no larger stack for a tenant's program", \overrideStackTest());
+        # the first call of the app, and the first of its action "route": no trusted code has read the types of its actions
+        # before, as overrideNamesTest() does, so the order of the cases matters
+        addTestCase("the first call of an app gives a sandboxed caller the allowed values of an override option",
+            \overrideFirstCallTest());
+        addTestCase("the first call of an action gives a sandboxed caller the values of fields inside an option",
+            \nestedOverrideFirstCallTest());
         addTestCase("the name of an override option is only in the names of its own functions",
             \overrideNamesTest());
         addTestCase("a sandboxed tenant runs an action with plain data", \runTest());
@@ -263,10 +269,6 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         addTestCase("the requests of nested option functions after an await have the call's context",
             \nestedEgressTest());
         addTestCase("a nested option function that throws", \nestedErrorTest());
-        # the first of these cases makes the first call of the app; no trusted code reads the type of its action before
-        # overrideTrustedTest(), so the order of the cases matters
-        addTestCase("the first call of an app gives a sandboxed caller the allowed values of an override option",
-            \overrideFirstCallTest());
         addTestCase("the functions of override options are registered with the action",
             \overrideRegistrationTest());
         addTestCase("an invalid override option does not keep the functions of the others from being registered",
@@ -1063,6 +1065,11 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
     overrideFirstCallTest() {
         hash<auto> rv = overrideTenant("o1").callFunction("option", overrideConn("o1"), "transfer", "allowed", "currency");
         assertEq(("restricted",), rv.result, sprintf("%y", rv));
+    }
+
+    #! each kind of function of a field inside an option of the REST schema, before any other code reads the type
+    nestedOverrideFirstCallTest() {
+        checkOverrideCalls(overrideTenant("o1"), overrideConn("o1"), getNestedOverrideCalls("restricted"));
     }
 
     overrideRegistrationTest() {
