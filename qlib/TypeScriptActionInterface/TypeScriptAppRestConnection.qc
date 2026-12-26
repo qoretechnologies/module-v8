@@ -83,6 +83,13 @@ public class TypeScriptAppRestClient inherits RestClient {
         *hash<auto> oauth1_opts;
         #! Custom token path (saved for auth error mapping)
         *string custom_token_path_saved;
+        #! The connection that the client was created with, which no subclass can change
+        TypeScriptAppRestConnection created_conn;
+
+        #! Gives the connection of a client to the module's own code
+        static bool internal_set = TsaiProcessState::setInternal({
+            "clientGetConnection": \TypeScriptAppRestClient::getCreatedConnection(),
+        });
     }
 
     #! calls the base class HTTPClient constructor and optionally connects to the REST server
@@ -90,6 +97,7 @@ public class TypeScriptAppRestClient inherits RestClient {
             : RestClient(TypeScriptAppRestClient::getRestClientOptions(opts, conn.getAppName()), True) {
         # a strong reference: for code that was lent the connection, only the client has the copy that it is made from
         self.conn = conn;
+        created_conn = conn;
         post_auth = TsaiProcessState::getPostAuthCall(conn.getAppName());
         post_auth_code = TsaiProcessState::getPostAuthCodeCall(conn.getAppName());
         oauth1_opts = TypeScriptAppRestClient::extractOAuth1Options(opts, conn.getAppName());
@@ -1135,6 +1143,11 @@ hash<auto> metadata = client.introspectOAuth2Token(
         return conn;
     }
 
+    #! Returns the connection that a client was created with, whatever a subclass returns
+    private:internal static TypeScriptAppRestConnection getCreatedConnection(TypeScriptAppRestClient client) {
+        return client.created_conn;
+    }
+
     #! Copies a client whose constructor also requires the TypeScript connection
     private AbstractRestClient copySelf(hash<auto> opts) {
         if (token_header) {
@@ -1676,7 +1689,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         transient bool constructed = False;
         #! @ref True for a connection that getProbe() made, whose configuration is checked by the code that uses it
         transient bool probe = False;
-        #! the owner if restricted code created or deserialized the connection: used in place of \c owner
+        #! the owner if a tenant's code created or deserialized the connection: used in place of \c owner
         transient *hash<auto> restricted_owner = TypeScriptAppRestConnection::getRestrictedOwner();
 
         #! Gives the methods for the owner of a connection to the module's own code
@@ -1945,11 +1958,11 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
         @param config the configuration of the connection that is being created
 
-        @return the tenant, or @ref nothing if the connection is not a tenant's, restricted code creates it, no
+        @return the tenant, or @ref nothing if the connection is not a tenant's, a tenant's code creates it, no
         resolver is set, or the resolver gives no tenant
     */
     private:internal static *string getCreationTenant(hash<auto> config) {
-        if (_tsrc_probe || !TypeScriptAppRestConnection::isTenantOwner(config) || SandboxManager::isRestricted()
+        if (_tsrc_probe || !TypeScriptAppRestConnection::isTenantOwner(config) || TenantActionRunner::isTenantCode()
             || !TsaiProcessState::Internal.runnerHasResolver()) {
             return;
         }
@@ -2030,12 +2043,13 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         }
     }
 
-    #! Returns the owner of a connection that restricted code creates or deserializes, or @ref nothing
-    /** The host can govern its own code with a sandbox too: such code may use uncontrolled APIs
-        (SandboxManager::isRestricted()), and its configuration counts as that of code that no sandbox governs
+    #! Returns the owner of a connection that a tenant's code creates or deserializes, or @ref nothing
+    /** The host can govern its own code with a sandbox too: such code may use uncontrolled APIs and has no isolation
+        domain (TenantActionRunner::isTenantCode()), and its configuration counts as that of code that no sandbox
+        governs
     */
     private:internal static *hash<auto> getRestrictedOwner() {
-        if (SandboxManager::isRestricted()) {
+        if (TenantActionRunner::isTenantCode()) {
             return {
                 "restricted": True,
                 "sandboxed": True,

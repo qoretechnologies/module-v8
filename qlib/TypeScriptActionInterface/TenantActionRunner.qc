@@ -957,8 +957,15 @@ public class TenantActionRunner {
         if (api.type == "get_records") {
             return;
         }
+        # a data provider that a tenant's code made: its call is made for a tenant's connection or not at all
+        bool tenant_provider = TsaiProcessState::Internal.baseIsTenantProvider(src);
         *AbstractConnection conn = TenantActionRunner::getCallConnection(src);
         if (!conn) {
+            if (tenant_provider) {
+                tenant = True;
+                throw ErrorContext, sprintf("%s: the data provider was created by sandboxed code and has no connection; "
+                    "the call is refused", api.label);
+            }
             return;
         }
         # a connection that its host marked as a sandboxed caller's: never run as trusted code
@@ -967,7 +974,7 @@ public class TenantActionRunner {
             AutoLock al(lock);
             resolver = context_resolver;
         }
-        bool marked = TsaiProcessState::Internal.isTenantMarked(conn, exists resolver);
+        bool marked = TsaiProcessState::Internal.isTenantMarked(conn, exists resolver) || tenant_provider;
         if (!resolver) {
             if (marked) {
                 tenant = True;
@@ -1140,8 +1147,7 @@ public class TenantActionRunner {
         raised to the caller
     */
     static bool canUseKeptAnswer(object src) {
-        if (_ts_tenant_calls || SandboxManager::isRestricted()
-            || (SandboxManager::isSandboxed() && (new V8::SandboxCapture()).getIsolationDomain().val())) {
+        if (_ts_tenant_calls || TenantActionRunner::isTenantCode()) {
             return False;
         }
         return !TenantActionRunner::isTenantSource(src);
@@ -1185,8 +1191,20 @@ public class TenantActionRunner {
         }
     }
 
-    #! Returns @ref True if the connection of a call is a tenant's
+    #! Returns @ref True if the calling code is a tenant's: it is restricted, or its sandbox has an isolation domain
+    /** Code with an isolation domain can have a sandbox that allows uncontrolled APIs; isRestricted() is @ref False
+        for it
+    */
+    static bool isTenantCode() {
+        return SandboxManager::isRestricted()
+            || (SandboxManager::isSandboxed() && (new V8::SandboxCapture()).getIsolationDomain().val());
+    }
+
+    #! Returns @ref True if the connection or the data provider of a call is a tenant's
     private:internal static bool isTenantSource(*object src) {
+        if (TsaiProcessState::Internal.baseIsTenantProvider(src)) {
+            return True;
+        }
         *AbstractConnection conn = TenantActionRunner::getCallConnection(src);
         if (!conn) {
             return False;
@@ -1270,15 +1288,17 @@ public class TenantActionRunner {
     }
 
     #! Returns the connection of a call
+    /** The member that the module's own code set is read: a subclass of the caller's can override the public methods
+    */
     private:internal static *AbstractConnection getCallConnection(*object src) {
         if (src instanceof AbstractConnection) {
             return src;
         }
         if (src instanceof TypeScriptActionDataProviderBase) {
-            return cast<TypeScriptActionDataProviderBase>(src).getConnection() ?? _thread_conn;
+            return TsaiProcessState::Internal.baseGetCallConnection(src) ?? _thread_conn;
         }
         if (src instanceof TypeScriptAppRestClient) {
-            return cast<TypeScriptAppRestClient>(src).getAppConnection();
+            return TsaiProcessState::Internal.clientGetConnection(src);
         }
         return _thread_conn;
     }

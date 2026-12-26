@@ -77,6 +77,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             "getLogins": \TypeScriptActionDataProviderBase::getLogins(),
             "getCleanText": \TypeScriptActionDataProviderBase::getCleanText(),
             "baseCheckCallerAccess": \TypeScriptActionDataProviderBase::checkCallerAccessInternal(),
+            "baseGetCallConnection": \TypeScriptActionDataProviderBase::getCallConnectionInternal(),
+            "baseIsTenantProvider": \TypeScriptActionDataProviderBase::isTenantProviderInternal(),
         });
 
         #! The logins that are removed from the text of an error, in the order in which they are applied
@@ -144,6 +146,11 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     private:internal {
         #! The app that the callers of the provider must be allowed to use; unlike "app", no caller can change it
         string access_app;
+
+        #! A tenant's code created the provider, or gave it a connection that has no owner of its own
+        /** The initial value is also assigned after deserialization; a copy keeps the value
+        */
+        transient bool tenant_provider = TenantActionRunner::isTenantCode();
     }
 
     #! Creates the object from the arguments
@@ -237,8 +244,27 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             setLogger(clogger);
         }
         self.conn = conn;
+        checkConnectionOwner(conn);
         resetConnectionData();
         connectionSet();
+    }
+
+    #! Notes that a tenant's code gives the provider a connection of another class, which does not tell its owner
+    private:internal checkConnectionOwner(RestConnection conn) {
+        if (!(conn instanceof TypeScriptAppRestConnection) && TenantActionRunner::isTenantCode()) {
+            tenant_provider = True;
+        }
+    }
+
+    #! Returns the connection of a provider, whatever a subclass returns
+    private:internal static *RestConnection getCallConnectionInternal(TypeScriptActionDataProviderBase prov) {
+        return prov.conn;
+    }
+
+    #! Returns @ref True if the source of a call is a provider of a tenant's code
+    private:internal static bool isTenantProviderInternal(*object src) {
+        return src instanceof TypeScriptActionDataProviderBase
+            && cast<TypeScriptActionDataProviderBase>(src).tenant_provider;
     }
 
     #! Sets the connection of a provider that the module has just made, which no other code holds
@@ -250,6 +276,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             logger = conn.getLogger();
         }
         self.conn = conn;
+        checkConnectionOwner(conn);
         resetConnectionData();
         connectionSet();
     }

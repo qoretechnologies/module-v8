@@ -214,6 +214,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TenantActionRunner::startPoll": "starts a single poll of the tenant's own",
             "TenantActionRunner::waitPoll": "gets the result of a single poll of the tenant's own",
             "TenantActionRunner::supportsPoll": "a property of an action of the catalogue",
+            "TenantActionRunner::isTenantCode": "tells the calling code which restrictions govern it",
             "TenantActionRunner::mapError": "converts its argument",
             "TenantActionRunner::plainData": "converts its argument",
             # constants

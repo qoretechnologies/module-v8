@@ -441,14 +441,19 @@ TypeScriptAppRestConnection own({"name": "crm", "url": "tsrest-freshdesk://x", "
     context of the isolation domain of that code.  A host creates its connections from their configuration.
 
     The keys of a connection that restricted code creates (see
-    @ref Qore::SandboxManager::isRestricted() "SandboxManager::isRestricted()") are not read: the connection is a
-    tenant's, the resolver gets the connection itself, and the context must be the one of the isolation domain of that
-    code; without an isolation domain, the calls for the connection are refused.  A sandbox that governs the host's own
-    code does not make it restricted: the connection that such code creates has the owner that the keys give.  The
+    @ref Qore::SandboxManager::isRestricted() "SandboxManager::isRestricted()"), or code whose sandbox has an isolation
+    domain, are not read: the connection is a tenant's, the resolver gets the connection itself, and the context must
+    be the one of the isolation domain of that code; without an isolation domain, the calls for the connection are
+    refused.  A sandbox without an isolation domain that allows uncontrolled APIs, as one that governs the host's own
+    code, does not change this: the connection that such code creates has the owner that the keys give.  The
     function that is called while a connection of the host is created is then called as for other code of the host, not
     under that sandbox, if a resolver is set and gives the connection no context.  Any other call of an app's function
     by code that a sandbox governs needs a tenant context.  The host's code gets the options and types that depend on
     option values if a data provider of the host's own connection has them from an earlier call.
+
+    A call with a data provider of a class that the code of a tenant declares, or that this code has created with
+    \c new, is made only for a tenant's connection too: it is refused (\c TS-TENANT-ERROR) without a connection, and
+    with a connection of the host.
 
     Restricted code can give a data provider only a connection that was created as its own tenant's
     (@ref TypeScriptActionInterface::TypeScriptActionDataProviderBase::setConnection() "setConnection()").
@@ -746,6 +751,8 @@ rest_modifiers: {
       action that it names; before, it also registered the other pending actions of the app
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - a connection or a data provider that code whose sandbox has an isolation domain creates is a tenant's, also if the
+      sandbox allows uncontrolled APIs (see @ref typescriptactioninterface_connection_owner)
     - the code of a host's main system that a sandbox governs can call the actions of the apps and search their tables
       directly again, also if its parse options do not allow process control; the code of a tenant cannot (see
       @ref typescriptactioninterface_tenants)
