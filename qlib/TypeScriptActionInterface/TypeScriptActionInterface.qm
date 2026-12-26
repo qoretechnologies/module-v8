@@ -32,11 +32,11 @@
 # sandbox; 3.40.1: code in a sandbox without reflection can use data types (qore#9939)
 %requires(reexport) DataProvider >= 3.40.1
 %requires(reexport) TypeScriptProxy >= 1.1
-# 3.6: AbstractConnection::callerMayUpdateStoredOptions()
-%requires ConnectionProvider >= 3.6
+# 3.10: AbstractConnection::callerMayUpdateStoredOptions(), which not every ConnectionProvider 3.9 has
+%requires ConnectionProvider >= 3.10
 %requires ProviderIndexUtil
-# 2.7: RestDiagnostics::mergeSensitiveHeaders()
-%requires RestClient >= 2.7
+# 2.8: RestDiagnostics::mergeSensitiveHeaders(), which not every RestClient 2.7 has
+%requires RestClient >= 2.8
 %requires RestClientIo
 %requires Swagger
 %requires OpenApi3
@@ -769,7 +769,7 @@ rest_modifiers: {
       action that it names; before, it also registered the other pending actions of the app
 
     @section typescriptactioninterfaceupcoming Upcoming release
-    - the module requires ConnectionProvider 3.6, RestClient 2.7 and Logger 1.5
+    - the module requires ConnectionProvider 3.10, RestClient 2.8 and Logger 1.5
     - a redirect of an app's server to another origin does not get the headers that the connection's options
       \c headers and \c ping_headers have, and errors and logs do not show their values (see
       @ref typescriptactioninterface_connection_headers)
