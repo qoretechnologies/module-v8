@@ -1170,11 +1170,22 @@ class TsaiProcessState {
             return True;
         }
         # the host can stop the server again before this thread goes on: the call must not run in the host's process then
-        while (on_demand) {
+        while (on_demand && !process_ending) {
             TsaiProcessState::waitForServer();
             if (server) {
                 return True;
             }
+        }
+        if (!process_ending) {
+            return False;
+        }
+
+        # exitHook() sets both members with the lock held
+        sm.lock();
+        on_exit sm.unlock();
+        if (on_demand || server_at_end) {
+            throw "TS-SERVER-ERROR", "the process is ending; the TypeScript action process server is shut down "
+                "and is not started again";
         }
         return False;
     }
@@ -1197,7 +1208,7 @@ class TsaiProcessState {
 
     #! Returns @ref True if the next call starts the process server
     static bool needsServerStart() {
-        return !server && on_demand && !in_process_server && !in_process_on_demand;
+        return !server && on_demand && !process_ending && !in_process_server && !in_process_on_demand;
     }
 
     #! Starts the process server, unless it runs already, and waits until it runs
@@ -1417,6 +1428,10 @@ class TsaiProcessState {
         the end before it reads whether the child has started a server, and a start notes its process before it checks
         for the end, each side with @ref child_lock held (see startServerIntern()), so a start under way when the child
         ends either is refused or is waited for
+
+        The callers that wait for a start are released first (see markServerEnd()): they get their error at once, and do
+        not wait with the hook for the start that is under way.  The hook that initServerStart() registers can run after
+        this one, which would be too late for them
     */
     private:internal static exitHook() {
         defer_thread_cancel(\TsaiProcessState::exitHookIntern());
@@ -1424,6 +1439,7 @@ class TsaiProcessState {
 
     #! Shuts the process server down when the process ends; see exitHook()
     private:internal static exitHookIntern() {
+        TsaiProcessState::markServerEnd();
         int pid = getpid();
         if (pid != owner_pid) {
             bool started;

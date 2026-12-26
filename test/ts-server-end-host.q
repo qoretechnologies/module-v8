@@ -12,7 +12,11 @@
 #   start           starts the server
 #   start-held=<ready>,<release>
 #                   starts the server in a thread, with its child held before it connects (it tells <ready>, and
-#                   connects when <release> is written), and goes on when the child is held
+#                   connects when <release> is written), and goes on when the child is held; prints
+#                   "start held, limit <n> s" with the limit that the module has for a start
+#   call-held=<ready>,<release>
+#                   as start-held, but the server starts on demand, for a call of the app's action "pid" in the thread;
+#                   prints "held call: pid <n>" or the error
 #   ready           prints "ready" and waits for a line on its standard input
 #   signal          waits for a signal to the handler and prints it
 #   stop            shuts the server down
@@ -59,8 +63,9 @@
 #                   "hook: cancellation pending <bool>"
 #   fork-start-held=<dir>,<ready FIFO>,<release FIFO>
 #                   as fork, but a thread of the child starts the server (its own), held as with start-held; the child
-#                   prints "fork child start held" when the start is under way, and its main thread then ends while
-#                   the start is held; the thread prints "fork child started <result>" when its start returns
+#                   prints "fork child start held, limit <n> s" (the module's limit for a start) when the start is
+#                   under way, and its main thread then ends while the start is held; the thread prints
+#                   "fork child started <result>" when its start returns
 #   destructor-error
 #                   makes the deletion of the first proxy that is deleted from now on raise an error (debug hook)
 #   fork=<dir>      creates a child process with fork(), which prints "fork child <pid>" and ends normally, printing
@@ -272,15 +277,26 @@ async function runWithTimeout(promise, delay) {
         case "start":
             say("started %y", TypeScriptActionInterface::startServer());
             break;
-        case "start-held": {
+        case "start-held":
+        case "call-held": {
+            *AbstractDataProvider p;
+            if (name == "call-held") {
+                TypeScriptActionInterface::startServerOnDemand();
+                p = provider("pid");
+                keep += p;
+            }
             (string ready, string release) = arg.split(",");
             setenv("TS_PROXY_TEST_SIGNAL_SEND_READY", ready);
             setenv("TS_PROXY_TEST_STARTUP_HOLD_RELEASE", release);
             background sub () {
                 try {
-                    say("started %y", TypeScriptActionInterface::startServer());
+                    if (p) {
+                        say("held call: pid %d", p.doRequest());
+                    } else {
+                        say("started %y", TypeScriptActionInterface::startServer());
+                    }
                 } catch (hash<ExceptionInfo> ex) {
-                    say("start: %s: %s", ex.err, ex.desc);
+                    say("%s: %s: %s", p ? "held call" : "start", ex.err, ex.desc);
                 }
             }();
             # the child is held: the start is under way
@@ -288,7 +304,7 @@ async function runWithTimeout(promise, delay) {
             r.read(1);
             unsetenv("TS_PROXY_TEST_SIGNAL_SEND_READY");
             unsetenv("TS_PROXY_TEST_STARTUP_HOLD_RELEASE");
-            say("start held");
+            say("start held, limit %d s", JavaScriptProgramProxy::getStartupTimeout().durationSeconds());
             break;
         }
         case "ready":
@@ -480,7 +496,8 @@ async function runWithTimeout(promise, delay) {
                     r.read(1);
                     unsetenv("TS_PROXY_TEST_SIGNAL_SEND_READY");
                     unsetenv("TS_PROXY_TEST_STARTUP_HOLD_RELEASE");
-                    say("fork child start held");
+                    say("fork child start held, limit %d s",
+                        JavaScriptProgramProxy::getStartupTimeout().durationSeconds());
                 }
                 break;
             }

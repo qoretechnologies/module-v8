@@ -109,6 +109,12 @@ hash<auto> sub create(hash<auto> config) {
 
         const App = "host-start";
 
+        #! the time that a start of the server has here and in the programs that the test starts
+        /** A held start must not end by itself while the test waits: the module's own limit is as long as the test's
+            waits, and a caller that nothing else releases would get an error then
+        */
+        const StartLimit = 10m;
+
         #! starts a child process of the module: fails or waits if the test wants it, and counts the starts
         /** A Qore script, as the module runs it with the interpreter in debug mode */
         const Wrapper = "#!/usr/bin/env qore
@@ -176,6 +182,8 @@ class Ending {
     }
 
     private start() {
+        printf(\"limit %%d s\\n\", TypeScriptActionInterface::JavaScriptProgramProxy::getStartupTimeout()
+            .durationSeconds());
         try {
             printf(\"started %%y\\n\", TypeScriptActionInterface::startServer());
         } catch (hash<ExceptionInfo> ex) {
@@ -211,6 +219,8 @@ class Forking {
 
     private child() {
         background sub () {
+            say('limit %%d s', TypeScriptActionInterface::JavaScriptProgramProxy::getStartupTimeout()
+                .durationSeconds());
             try {
                 say('started %%y', TypeScriptActionInterface::startServer());
             } catch (hash<ExceptionInfo> ex) {
@@ -251,6 +261,8 @@ class Forking {
     }
 
     constructor() : QUnit::Test("host-server-start", "1.0", \ARGV) {
+        JavaScriptProgramProxy::setStartupTimeout(StartLimit);
+        setenv("QORE_TYPESCRIPT_PROXY_STARTUP_TIMEOUT_SECS", string(StartLimit.durationSeconds()));
         Logger logger("test", LoggerLevel::getLevelInfo());
         log.open();
         logger.addAppender(log);
@@ -657,6 +669,7 @@ class Forking {
         while (out !~ /^(waiter|started).*\n/m && (*string str = p.readStdout(4096, 1m))) {
             out += str;
         }
+        assertRegex(sprintf("(?m)^limit %d s$", StartLimit.durationSeconds()), out);
         assertRegex("(?m)^waiter: TS-SERVER-START-ERROR$", out);
         go();
         assertTrue(p.wait(1m), "the process ends");
@@ -733,6 +746,7 @@ class Forking {
         p.write("end\n");
         out += readUntil(p, "^(waiter|started).*\n");
         assertRegex("(?m)^child runs$", out);
+        assertRegex(sprintf("(?m)^limit %d s$", StartLimit.durationSeconds()), out);
         assertRegex("(?m)^waiter: TS-SERVER-START-ERROR$", out);
         go();
         out += readUntil(p, "^child status -?[0-9]+\n");

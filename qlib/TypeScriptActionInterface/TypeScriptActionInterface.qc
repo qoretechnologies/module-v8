@@ -1409,8 +1409,9 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
         @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the server is
         process-wide and runs the calls of every caller
-        @throw TS-SERVER-ERROR the process is ending: the server was shut down when the program ended; or the server is
-        being shut down (see shutdownServer())
+        @throw TS-SERVER-START-ERROR the process is ending: the server is not started, also if the program ends while
+        this call waits for the start
+        @throw TS-SERVER-ERROR the server is being shut down (see shutdownServer())
     */
     static bool startServer() [dom=PROCESS_CONTROL] {
         # the server is process-wide (qoretechnologies/qore#6749)

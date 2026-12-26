@@ -89,6 +89,9 @@ class Lifetime {
 #! A host of the process server: ts-server-end-host.q with the steps given
 class Host {
     public {
+        #! the limit in seconds for a start of the server that the test holds: much longer than the guard
+        const HeldStartLimit = "600";
+
         #! the host process
         Process proc;
     }
@@ -114,6 +117,11 @@ class Host {
         };
         # no hook or catalogue of the test's environment reaches the host
         env -= (select keys env, $1.equalPartial("TS_PROXY_TEST_"));
+        if (exists (select steps, $1 =~ /^(call|start|fork-start)-held=/)[0]) {
+            # a held start must not end by itself while the test waits: the module's own limit for a start is as long
+            # as the guard, and a caller that nothing else releases would get an error then
+            env.QORE_TYPESCRIPT_PROXY_STARTUP_TIMEOUT_SECS = HeldStartLimit;
+        }
         remove env.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT;
         remove env.QORE_TYPESCRIPT_ACTION_SCRIPTS;
         remove env.QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS;
@@ -204,6 +212,8 @@ class TsServerEndTest inherits QUnit::Test {
         const Signals = ("SIGTERM", "SIGINT", "SIGHUP", "SIGUSR2");
         #! the kinds of calls that a thread of the program makes after its end: an action, a table search, an event
         const LateKinds = ("call", "search", "event");
+        #! the error of a caller that waits for the start of the server, or asks for it, when the process ends
+        const NotStarted = "TS-SERVER-START-ERROR: the process server was not started: the process ends";
         #! the options of each host: the default execution mode and ir
         const Modes = {
             "default": (),
@@ -228,6 +238,7 @@ class TsServerEndTest inherits QUnit::Test {
         addTestCase("the program ends while an action runs", \runningCallTest());
         addTestCase("the program ends while an event function runs", \runningEventTest());
         addTestCase("the program ends while the server is being started", \startingTest());
+        addTestCase("the program ends while a call waits for the start of the server", \startingCallTest());
         # one case for each kind of call, so that each is checked also when another fails
         foreach string kind in (LateKinds) {
             addTestCase(sprintf("a late %s of a program that started the server", kind), \lateStartedTest(), kind);
@@ -426,8 +437,12 @@ class TsServerEndTest inherits QUnit::Test {
                 host.expect("handler calls 0");
                 host.expect("end");
                 # the observer's answer comes while the server is being deleted, before the test's hook runs
-                assertRegex(sprintf("^observer %s: TS-SERVER-ERROR: the process is ending", what), host.line(),
-                    sprintf("observer %s: refused", what));
+                if (what == "start") {
+                    host.expect("observer start: " + NotStarted);
+                } else {
+                    assertRegex("^observer call: TS-SERVER-ERROR: the process is ending", host.line(),
+                        "observer call: refused");
+                }
                 host.expect("hook");
             });
     }
@@ -628,7 +643,8 @@ class TsServerEndTest inherits QUnit::Test {
     }
 
     #! A thread of a child process created with fork() starts a server of the child's own, held, while the child's main
-    #! thread ends: the child's exit hook waits for the start and shuts the server down, and the child ends
+    #! thread ends: the caller gets its error at once, the child's exit hook waits for the start and shuts the server
+    #! down, and the child ends
     forkStartHeldTest() {
         string ready = dir.path + "/fork-start-ready.fifo";
         string release = dir.path + "/fork-start-release.fifo";
@@ -648,15 +664,16 @@ class TsServerEndTest inherits QUnit::Test {
                 on_exit if (!child_ended && Process::checkPid(cpid.toInt())) {
                     Process::terminate(cpid.toInt());
                 }
-                host.expect("fork child start held");
+                host.expect("fork child start held, limit " + Host::HeldStartLimit + " s");
                 host.expect("fork child end");
+                # the caller does not wait for the start, which is still held
+                host.expect("fork child start: " + NotStarted);
                 # the start goes on in the child, whose exit hook waits for it
                 File f();
                 f.open2(release, O_RDWR);
                 f.write("1");
-                # the start returns, and the child's exit hooks run: the module's shuts the server down, then the
-                # test's runs; the start's thread and the hook print in either order
-                assertEq(("fork child started True", "hook"), twoLines(host), "the start and the child's exit hooks");
+                # the module's exit hook shuts the server down, then the test's runs
+                host.expect("hook");
                 host.expect("fork child ended");
                 child_ended = True;
                 assertTrue(exists children[0].waitEnd(Guard), "the children of the child's server have ended");
@@ -677,7 +694,7 @@ class TsServerEndTest inherits QUnit::Test {
         }
         run("fork while a start runs", ("fifo", "start-held=" + ready + "," + release, "fork=" + dir.path),
             sub (Host host, list<Lifetime> children) {
-                host.expect("start held");
+                host.expect("start held, limit " + Host::HeldStartLimit + " s");
                 *string cpid = (host.line() =~ x/^fork child ([0-9]+)$/)[0];
                 if (!exists cpid) {
                     throw "TEST-ERROR", "the child of fork() did not tell its PID";
@@ -694,13 +711,13 @@ class TsServerEndTest inherits QUnit::Test {
                 child_ended = True;
                 host.expect("handler calls 0");
                 host.expect("end");
+                host.expect("start: " + NotStarted);
                 # the start goes on in the parent
                 File f();
                 f.open2(release, O_RDWR);
                 f.write("1");
-                # the parent's exit hooks run after the start: the start's thread and the test's hook print in either
-                # order
-                assertEq(("hook", "started True"), twoLines(host), "the start returns, and the exit hooks run");
+                # the parent's exit hook waits for the start, and then the test's hook runs
+                host.expect("hook");
                 children[0].read();
             });
     }
@@ -822,24 +839,40 @@ class TsServerEndTest inherits QUnit::Test {
     /** The module's shutdown at the end waits for the start, and then shuts down the server that it started
     */
     startingTest() {
-        string ready = dir.path + "/start-ready.fifo";
-        string release = dir.path + "/start-release.fifo";
+        startHeldTest("a start runs", "start-held", "start: " + NotStarted);
+    }
+
+    #! The same with a call of an action that starts the server on demand
+    startingCallTest() {
+        startHeldTest("a call waits for the start", "call-held", "held call: " + NotStarted
+            + " (context: API function for app \"server-end-test\" action \"pid\")");
+    }
+
+    #! A start of the server is held when the program ends
+    /** @param what the description of the case
+        @param step the step of the host that starts the server
+        @param answer the line that the host prints when the caller that waits for the start gets its error
+    */
+    private startHeldTest(string what, string step, string answer) {
+        string ready = sprintf("%s/%s-ready.fifo", dir.path, step);
+        string release = sprintf("%s/%s-release.fifo", dir.path, step);
         foreach string fifo in (ready, release) {
             if (mkfifo(fifo)) {
                 throw "TEST-ERROR", sprintf("%s: %s", fifo, strerror());
             }
         }
-        run("a start runs", ("fifo", "start-held=" + ready + "," + release), sub (Host host, list<Lifetime> children) {
-            host.expect("start held");
+        run(what, ("app", "fifo", step + "=" + ready + "," + release), sub (Host host, list<Lifetime> children) {
+            host.expect("start held, limit " + Host::HeldStartLimit + " s");
             host.expect("handler calls 0");
             host.expect("end");
+            # the caller gets its error while the start is still held
+            host.expect(answer);
             # the child is released once the program's code has ended
             File f();
             f.open2(release, O_RDWR);
             f.write("1");
-            # the module's exit hook waits for the start, and then the test's hook runs: the start's thread and the
-            # test's hook print in either order
-            assertEq(("hook", "started True"), twoLines(host), "the start returns, and the exit hooks run");
+            # the module's exit hook waits for the start, and then the test's hook runs
+            host.expect("hook");
             children[0].read();
         });
     }
