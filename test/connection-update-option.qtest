@@ -108,6 +108,9 @@ class ConnectionUpdateOptionTest inherits QUnit::Test {
         addTestCase("the rules of a workspace, in the host's code", \workspaceTest(), False);
         addTestCase("the rules of a workspace for the connection's own address", \ownAddressTest());
         addTestCase("code that may not run the app's code", \accessTest());
+        addTestCase("the main system's own code, which a sandbox governs", \hostCodeTest());
+        map addTestCase("code that a sandbox governs and that is not the main system's: " + $1, \otherCodeTest(), $1),
+            ("a workspace", "a workspace that may use uncontrolled APIs", "a sandbox that denies the network");
         set_return_value(main());
     }
 
@@ -334,6 +337,60 @@ class ConnectionUpdateOptionTest inherits QUnit::Test {
         pgm.parse(WorkspaceCode, "no process control");
         foreach hash<auto> i in (Kinds.pairIterator()) {
             refused(action(provider(App, "host", closed), i.key), i.key, "one", pgm, "INVALID-FUNCTION-ACCESS");
+        }
+    }
+
+    #! Returns a program that may not control processes, as the services and jobs of a server
+    /** @param domain the workspace; if empty, the sandbox is the one of the main system's code
+        @param uncontrolled if the sandbox allows uncontrolled APIs
+        @param network if the sandbox allows connections
+    */
+    private static Program service(*string domain, bool uncontrolled = True, bool network = True) {
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(network);
+        sm.setFilesystemDefaultPolicy(True);
+        sm.setUncontrolledApiPolicy(uncontrolled);
+        if (domain) {
+            sm.setIsolationDomain(domain);
+        } else if (sm.hasCallableMethod("setEnforcementLevel")) {
+            # QSEL_CODE_SAFETY: the level that a host sets for code that it trusts, if the library has such levels
+            call_object_method(sm, "setEnforcementLevel", 0);
+        }
+        Program rv(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS | PO_NO_PROCESS_CONTROL);
+        rv.parse(WorkspaceCode, "service");
+        rv.setSandboxManager(sm);
+        return rv;
+    }
+
+    #! The main system's code may run the app's code: its requests go to the address that the function returns
+    hostCodeTest() {
+        Program pgm = service();
+        assertFalse(pgm.callFunction("restricted"));
+        foreach hash<auto> i in (Kinds.pairIterator()) {
+            AbstractDataProvider prov = action(provider(), i.key);
+            foreach hash<auto> a in ({"one": one, "two": two}.pairIterator()) {
+                assertEq(a.value, request(prov, i.key, a.key, pgm), i.key);
+                assertEq((sprintf("%s/%s/%s", a.value, a.key, i.value),), handler.take(), i.key);
+            }
+        }
+    }
+
+    #! Other code without the right to control processes is refused, for its own connection and for the main system's
+    otherCodeTest(string which) {
+        Program pgm;
+        hash<string, string> kinds = Kinds;
+        switch (which) {
+            case "a workspace": pgm = service("a", False); break;
+            case "a workspace that may use uncontrolled APIs":
+                pgm = service("a");
+                kinds = Kinds{"a value list",};
+                break;
+            default: pgm = service(NOTHING, True, False); break;
+        }
+        foreach hash<auto> i in (kinds.pairIterator()) {
+            foreach string name in ("own", "host") {
+                refused(action(provider(App, name), i.key), i.key, "one", pgm, "INVALID-FUNCTION-ACCESS");
+            }
         }
     }
 

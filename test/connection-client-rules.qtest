@@ -201,6 +201,8 @@ class ConnectionClientRulesTest inherits QUnit::Test {
             ($1, "TS-TENANT-HOOK-MISSING")), keys ProviderWays;
         map addTestCase("a tenant's app provider without hooks: " + $1, \ownAppTest(),
             ($1, "TS-TENANT-HOOK-MISSING")), keys Ways;
+        addTestCase("a function called with a tenant's data provider without hooks", \ownFunctionTest(),
+            "TS-TENANT-HOOK-MISSING");
         map addTestCase("the first user of an app: " + $1, \runPart(), $1), FirstStates;
         addTestCase("a host without a sandbox for its tenants", \noSandboxTest());
         addTestCase("the host sets the sandbox", \setSandboxTest());
@@ -210,6 +212,7 @@ class ConnectionClientRulesTest inherits QUnit::Test {
         map addTestCase("a tenant's data provider: " + $1, \ownProviderTest(), ($1, "TS-TENANT-ERROR")),
             keys ProviderWays;
         map addTestCase("a tenant's app provider: " + $1, \ownAppTest(), ($1, "TS-TENANT-ERROR")), keys Ways;
+        addTestCase("a function called with a tenant's data provider", \ownFunctionTest(), "TS-TENANT-ERROR");
         addTestCase("the calls of a user interface and of a flow", \stepsTest());
         addTestCase("new rules", \newRulesTest());
         addTestCase("value lists that are kept", \keptTest());
@@ -687,6 +690,21 @@ class ConnectionClientRulesTest inherits QUnit::Test {
             assertEq((allowed + info[2],), handler.take(), way + ": " + func);
             refused(sub () { own(denied); }, way + ": " + func);
         }
+    }
+
+    #! The host's code calls an app's function with a data provider that a tenant's code gave a connection
+    /** Only the data provider tells that the call is a tenant's: the connection is the host's own, and nothing marks it
+    */
+    ownFunctionTest(string err) {
+        Program tenant = tenantProgram();
+        AbstractDataProvider prov = connection("host", App, allowed).getDataProvider().getChildProviderEx("choose");
+        # the host's own provider with the same connection
+        assertEq({}, prov.doRequest({}));
+        AbstractDataProvider own = tenant.callFunction("copyAgain", prov, "rest://" + allowed, prov.getConnection());
+        assertEq(prov.getConnection().uniqueHash(), own.getConnection().uniqueHash());
+        refused(sub () { own.doRequest({}); }, "the host's connection", (), err);
+        refused(sub () { tenant.callFunction("copyOther", prov, "rest://" + allowed).doRequest({}); },
+            "a connection without an owner", (), err);
     }
 
     #! The host's code uses the provider of a whole app that a tenant's code gave a connection
